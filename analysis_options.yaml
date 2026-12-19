@@ -12,6 +12,7 @@ analyzer:
     - 'lib/l10n/'    # Exclude a specific generated directory
     - 'lib/di/'    # Exclude a specific generated directory
     - 'lib/stacked/'    # Exclude a specific generated directory
+    - 'tool/play_rollout/**'  # Its own package and options; see its README
 linter:
   rules:
     - avoid_print  # Discourages usage of `print` statements

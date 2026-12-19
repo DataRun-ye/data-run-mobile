@@ -1,0 +1,11 @@
+# The app's rules (../../analysis_options.yaml), for this separate package.
+analyzer:
+  language:
+    strict-raw-types: true
+linter:
+  rules:
+    - prefer_single_quotes
+    - sort_constructors_first
+    - unnecessary_null_checks
+    - unnecessary_overrides
+    - prefer_const_constructors

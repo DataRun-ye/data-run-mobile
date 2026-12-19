@@ -82,7 +82,7 @@ class PaginatedTableSource extends DataTableSource {
   DataCell _getStatusCell(SubmissionSummary d) {
     return DataCell(StatusCell(
         id: d.id,
-        onTap: d.syncStatus.isSyncFailed
+        onTap: d.syncStatus.isSyncFailed || d.syncStatus.isRefused
             ? () => onFailedSyncClicked?.call(d)
             : null));
   }

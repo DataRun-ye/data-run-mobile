@@ -66,9 +66,12 @@ class _PaginatedItemsTableState extends ConsumerState<PaginatedItemsTable>
       onFailedSyncClicked: (item) {
         appLocator<ConfirmationService>().confirmAndExecute(
             context: context,
-            title: S.current.syncFailed,
-            body:
-                '${S.current.syncErrors}: ${submissionSyncFailureMessage(item.lastSyncMessage)}',
+            title: item.syncStatus.isRefused
+                ? S.current.refused
+                : S.current.syncFailed,
+            body: item.syncStatus.isRefused
+                ? submissionRefusalMessage(item.lastSyncMessage)
+                : '${S.current.syncErrors}: ${submissionSyncFailureMessage(item.lastSyncMessage)}',
             confirmLabel: S.current.ok,
             action: () {});
       },

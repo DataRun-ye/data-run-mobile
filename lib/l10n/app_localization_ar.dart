@@ -1265,6 +1265,25 @@ class AppLocalizationsAr extends AppLocalizations {
   String get syncFailed => 'فشل مزامنة';
 
   @override
+  String get refused => 'مرفوض';
+
+  @override
+  String get refusedInvalidHousehold =>
+      'لم يقبل السيرفر هذا السجل: فيه منزل غير صالح. عدّل السجل واختر المنزل من القائمة، ثم اجعله نهائياً وأرسله من جديد.';
+
+  @override
+  String get refusedHouseholdRepeated =>
+      'لم يقبل السيرفر هذا السجل: المنزل نفسه مكرر فيه. عدّل السجل واحذف التكرار، ثم اجعله نهائياً وأرسله من جديد.';
+
+  @override
+  String get refusedOtherForm =>
+      'لم يقبل السيرفر هذا السجل: لدى السيرفر سجل آخر بالرقم نفسه في استمارة أخرى. لن يُرسل مرة أخرى؛ أبلغ مشرفك.';
+
+  @override
+  String get refusedChangeNotSaved =>
+      'استُلم هذا السجل من قبل، ولم يُحفظ تعديلك. لن يُرسل مرة أخرى؛ اطلب من مشرفك تصحيحه.';
+
+  @override
   String get cancelSyncing => 'إيقاف والمزامنة لاحقًا';
 
   @override

@@ -2276,6 +2276,36 @@ abstract class AppLocalizations {
   /// **'Sync Failed'**
   String get syncFailed;
 
+  /// No description provided for @refused.
+  ///
+  /// In en, this message translates to:
+  /// **'Refused'**
+  String get refused;
+
+  /// No description provided for @refusedInvalidHousehold.
+  ///
+  /// In en, this message translates to:
+  /// **'The server refused this record: a household in it is not valid. Edit the record, choose the household from the list, then make it final and send it again.'**
+  String get refusedInvalidHousehold;
+
+  /// No description provided for @refusedHouseholdRepeated.
+  ///
+  /// In en, this message translates to:
+  /// **'The server refused this record: the same household appears twice in it. Edit the record, remove the repeat, then make it final and send it again.'**
+  String get refusedHouseholdRepeated;
+
+  /// No description provided for @refusedOtherForm.
+  ///
+  /// In en, this message translates to:
+  /// **'The server refused this record: it holds another record with the same number in a different form. It will not be sent again; tell your supervisor.'**
+  String get refusedOtherForm;
+
+  /// No description provided for @refusedChangeNotSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'This record was already received. Your change was not saved. It will not be sent again; ask your supervisor to correct it.'**
+  String get refusedChangeNotSaved;
+
   /// No description provided for @cancelSyncing.
   ///
   /// In en, this message translates to:

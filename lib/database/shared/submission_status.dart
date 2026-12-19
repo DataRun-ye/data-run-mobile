@@ -3,10 +3,14 @@ enum InstanceSyncStatus {
   finalized, // Marked final and ready to send
   synced, // Successfully sent to the server
   syncFailed, // Tried to sync but failed
-  uploading;
+  uploading,
+
+  /// The server refused it for good (`FinalRefusal`): never sent again
+  /// unless the user edits it and makes it final again.
+  refused;
 
   static List<InstanceSyncStatus> get filterIcons =>
-      [draft, finalized, synced, syncFailed];
+      [draft, finalized, synced, syncFailed, refused];
 
   bool get isToSync => toSyncStatuses.contains(this);
 
@@ -19,6 +23,8 @@ enum InstanceSyncStatus {
   bool get isDraft => draft == this;
 
   bool get isSyncFailed => syncFailed == this;
+
+  bool get isRefused => refused == this;
 
   static List<InstanceSyncStatus> get toSyncStatuses =>
       [InstanceSyncStatus.finalized, InstanceSyncStatus.syncFailed];
@@ -37,6 +43,7 @@ enum InstanceSyncStatus {
       == 'synced' => InstanceSyncStatus.synced,
       == 'syncfailed' => InstanceSyncStatus.syncFailed,
       == 'uploading' => InstanceSyncStatus.uploading,
+      == 'refused' => InstanceSyncStatus.refused,
       // TODO: Handle this case.
       String() => throw UnimplementedError(),
       // TODO: Handle this case.

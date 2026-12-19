@@ -62,6 +62,13 @@ Use the strict comment-out labels in `05-classification-reconciliation.md`. Reva
 - `finishedEntryTime` is written when the user marks a valid submission complete; draft saves do not create or advance it.
 - Invalid completion exposes errors and lets the user remain for review or save a draft.
 - An unsynced completed submission may return to draft and be completed again while retaining submission/repeat identities.
+- Since 6.1.3, an uploaded item the server refuses with a final code
+  (`FinalRefusal`: E4117, E4118, E4123, E4127, each justified there) becomes
+  `refused`: it is never sent again, and its Arabic reason shows on tap. It
+  is sent again only after the user edits it and makes it final again. Every
+  other failure, and every failed request, stays `syncFailed` and is sent
+  again as before. The state is a new value of the stored sync-state text:
+  schema 7 is unchanged.
 - Synced editing is not a validated general product capability. Current code permits it when `assignment_forms.canEditSubmissions` is true, so deployed permission data can expose an incomplete policy.
 
 ### Identity
@@ -173,6 +180,9 @@ Before changing ownership, state, persistence, sync, or storage, preserve and te
 - active datasource membership/order and user/form GetIt scope lifecycle.
 
 `test/fixtures/database/schema_v3.sql` captures the observed production schema.
+`test/fixtures/database/app_6.1.2_schema_v7.sql` is a database written by app
+6.1.2's own code, with records in every state it produces;
+`test/dev/app_6_1_2_database_upgrade_test.dart` opens it with the current code.
 `test/dev/app_database_migration_test.dart` proves schema 3/4/5/6 to 7 upgrades
 preserve active cached form/submission JSON, remove only obsolete normalized
 repeat/data-value and data-element tables, and add the bounded Reference cache.

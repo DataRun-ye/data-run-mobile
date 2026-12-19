@@ -4,6 +4,7 @@ import 'package:datarunmobile/core/code_generator.dart';
 import 'package:datarunmobile/core/data_instance/form_data_util.dart';
 import 'package:datarunmobile/core/data_instance/repeat_metadata_normalizer.dart';
 import 'package:datarunmobile/core/exception/failure_snapshot.dart';
+import 'package:datarunmobile/core/exception/final_refusal.dart';
 import 'package:datarunmobile/core/sync/sync_summary_model.dart';
 import 'package:datarunmobile/core/util/string_extension.dart';
 import 'package:datarunmobile/database/app_database.dart';
@@ -68,9 +69,12 @@ class DataInstancesDao extends DatabaseAccessor<AppDatabase>
         final failure = summary.failed.containsKey(id)
             ? FailureSnapshot.fromServerResponse(failedValue)
             : FailureSnapshot.badResponse();
+        final refused = FinalRefusal.codeOf(failure.serverFailure) != null;
         updates.add(_PerRowUpdate(
           id: id,
-          syncState: InstanceSyncStatus.syncFailed,
+          syncState: refused
+              ? InstanceSyncStatus.refused
+              : InstanceSyncStatus.syncFailed,
           lastSyncMessage: failure.encode(),
           lastSyncDate: now,
           isToUpdate: false,

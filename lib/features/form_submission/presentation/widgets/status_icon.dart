@@ -71,6 +71,8 @@ class _StatusIconState extends State<StatusIcon>
             return Icon(Icons.edit_note, color: Colors.grey[500], size: 20);
           case InstanceSyncStatus.syncFailed:
             return const Icon(Icons.error, color: Colors.red, size: 20);
+          case InstanceSyncStatus.refused:
+            return const Icon(Icons.block, color: Colors.red, size: 20);
           case InstanceSyncStatus.uploading:
             return RotationTransition(
               turns: _controller,

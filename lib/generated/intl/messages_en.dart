@@ -578,6 +578,19 @@ class MessageLookup extends MessageLookupByLibrary {
     "referenceUseExisting": MessageLookupByLibrary.simpleMessage(
       "Use existing",
     ),
+    "refused": MessageLookupByLibrary.simpleMessage("Refused"),
+    "refusedChangeNotSaved": MessageLookupByLibrary.simpleMessage(
+      "This record was already received. Your change was not saved. It will not be sent again; ask your supervisor to correct it.",
+    ),
+    "refusedHouseholdRepeated": MessageLookupByLibrary.simpleMessage(
+      "The server refused this record: the same household appears twice in it. Edit the record, remove the repeat, then make it final and send it again.",
+    ),
+    "refusedInvalidHousehold": MessageLookupByLibrary.simpleMessage(
+      "The server refused this record: a household in it is not valid. Edit the record, choose the household from the list, then make it final and send it again.",
+    ),
+    "refusedOtherForm": MessageLookupByLibrary.simpleMessage(
+      "The server refused this record: it holds another record with the same number in a different form. It will not be sent again; tell your supervisor.",
+    ),
     "reported": MessageLookupByLibrary.simpleMessage("Reported"),
     "reportedResources": MessageLookupByLibrary.simpleMessage(
       "Reported Resources",

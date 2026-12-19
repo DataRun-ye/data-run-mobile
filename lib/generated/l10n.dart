@@ -3072,6 +3072,51 @@ class S {
     return Intl.message('Sync Failed', name: 'syncFailed', desc: '', args: []);
   }
 
+  /// `Refused`
+  String get refused {
+    return Intl.message('Refused', name: 'refused', desc: '', args: []);
+  }
+
+  /// `The server refused this record: a household in it is not valid. Edit the record, choose the household from the list, then make it final and send it again.`
+  String get refusedInvalidHousehold {
+    return Intl.message(
+      'The server refused this record: a household in it is not valid. Edit the record, choose the household from the list, then make it final and send it again.',
+      name: 'refusedInvalidHousehold',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `The server refused this record: the same household appears twice in it. Edit the record, remove the repeat, then make it final and send it again.`
+  String get refusedHouseholdRepeated {
+    return Intl.message(
+      'The server refused this record: the same household appears twice in it. Edit the record, remove the repeat, then make it final and send it again.',
+      name: 'refusedHouseholdRepeated',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `The server refused this record: it holds another record with the same number in a different form. It will not be sent again; tell your supervisor.`
+  String get refusedOtherForm {
+    return Intl.message(
+      'The server refused this record: it holds another record with the same number in a different form. It will not be sent again; tell your supervisor.',
+      name: 'refusedOtherForm',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `This record was already received. Your change was not saved. It will not be sent again; ask your supervisor to correct it.`
+  String get refusedChangeNotSaved {
+    return Intl.message(
+      'This record was already received. Your change was not saved. It will not be sent again; ask your supervisor to correct it.',
+      name: 'refusedChangeNotSaved',
+      desc: '',
+      args: [],
+    );
+  }
+
   /// `Cancel Syncing`
   String get cancelSyncing {
     return Intl.message(

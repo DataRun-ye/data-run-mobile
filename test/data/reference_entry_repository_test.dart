@@ -144,6 +144,56 @@ void main() {
     });
   });
 
+  test('a list refreshed once drops are no longer allowed drops nothing',
+      () async {
+    await repository.replaceScope(
+      orgUnitUid: 'org-1',
+      entries: const [
+        ReferenceEntry(
+          uid: 'a1234567890',
+          orgUnitUid: 'org-1',
+          displayName: 'Old Canonical Name Here',
+        ),
+        ReferenceEntry(
+          uid: 'b1234567890',
+          orgUnitUid: 'org-1',
+          displayName: 'Not Listed Any More',
+        ),
+      ],
+      keepUids: const {},
+    );
+    var asked = 0;
+
+    final dropped = await repository.replaceScope(
+      orgUnitUid: 'org-1',
+      entries: const [
+        ReferenceEntry(
+          uid: 'a1234567890',
+          orgUnitUid: 'org-1',
+          displayName: 'New Canonical Name Here',
+        ),
+        ReferenceEntry(
+          uid: 'c1234567890',
+          orgUnitUid: 'org-1',
+          displayName: 'New Household Here',
+        ),
+      ],
+      keepUids: const {},
+      mayDrop: () {
+        asked++;
+        return false;
+      },
+    );
+
+    expect(asked, 1);
+    expect(dropped, 0);
+    expect(await _names(database), {
+      'a1234567890': 'New Canonical Name Here',
+      'b1234567890': 'Not Listed Any More',
+      'c1234567890': 'New Household Here',
+    });
+  });
+
   test('an entry a record not yet sent uses stays after the server drops it',
       () async {
     await repository.replaceScope(

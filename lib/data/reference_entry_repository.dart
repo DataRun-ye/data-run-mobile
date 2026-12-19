@@ -84,10 +84,17 @@ class ReferenceEntryRepository {
   /// no longer lists are dropped, except those in [keepUids] (see
   /// [findUidsUsedByUnsentRecords]). An empty [entries] means the village has
   /// none. All or nothing; returns how many entries were dropped.
+  ///
+  /// [mayDrop] is asked last, inside the transaction, just before entries are
+  /// dropped; when it says no, the list is refreshed and nothing is dropped.
+  /// The phone has one database connection, and nothing outside a
+  /// transaction reads or writes until it ends, so the answer still holds
+  /// when the entries go.
   Future<int> replaceScope({
     required String orgUnitUid,
     required List<ReferenceEntry> entries,
     required Set<String> keepUids,
+    bool Function()? mayDrop,
   }) async {
     for (final entry in entries) {
       if (!ReferenceUid.isValid(entry.uid)) {
@@ -137,6 +144,7 @@ class ReferenceEntryRepository {
       final dropped = onPhone
           .where((uid) => !listed.contains(uid) && !keepUids.contains(uid))
           .toSet();
+      if (dropped.isEmpty || !(mayDrop?.call() ?? true)) return 0;
       for (final chunk in _chunks(dropped)) {
         await (_database.delete(_database.referenceEntries)
               ..where((row) => row.uid.isIn(chunk)))

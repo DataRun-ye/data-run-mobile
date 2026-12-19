@@ -45,6 +45,10 @@ class ReferenceEntryDatasource extends AbstractDatasource<ReferenceEntry> {
       resourceName: resourceName,
     );
     var persistedCount = 0;
+    // Once the person has left the sync, they may be working on the phone:
+    // no village starts, no further page is requested, and no list is
+    // replaced or dropped from.
+    final cancelled = isCancelled ?? () => false;
 
     try {
       final scopes = await _repository.findSyncScopes();
@@ -71,6 +75,7 @@ class ReferenceEntryDatasource extends AbstractDatasource<ReferenceEntry> {
         final entries = <ReferenceEntry>[];
         var pageNumber = 0;
         while (true) {
+          if (cancelled()) return;
           final page = await _fetchPage(
             assignmentUid: scope.assignmentUid,
             pageNumber: pageNumber,
@@ -92,16 +97,19 @@ class ReferenceEntryDatasource extends AbstractDatasource<ReferenceEntry> {
           }
           pageNumber++;
         }
+        if (cancelled()) return;
         await _repository.replaceScope(
           orgUnitUid: scope.orgUnitUid,
           entries: entries,
           keepUids: keepUids,
+          mayDrop: () => !cancelled(),
         );
         persistedCount += entries.length;
       }
 
       Future<void> worker() async {
-        while (firstError == null && nextScope < scopes.length) {
+        while (
+            firstError == null && !cancelled() && nextScope < scopes.length) {
           final scope = scopes[nextScope++];
           try {
             await syncScope(scope);
@@ -120,6 +128,16 @@ class ReferenceEntryDatasource extends AbstractDatasource<ReferenceEntry> {
       final failure = firstError;
       if (failure != null) {
         Error.throwWithStackTrace(failure, firstStackTrace!);
+      }
+      if (cancelled()) {
+        logger(
+          percentage: 100,
+          message: 'Sync cancelled',
+          resources: persistedCount,
+          syncProgressState: SyncProgressState.CANCELLED,
+          completed: true,
+        );
+        return const [];
       }
 
       await _recordSummary(

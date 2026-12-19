@@ -1,6 +1,11 @@
+import 'package:datarunmobile/app/di/injection.dart';
+import 'package:datarunmobile/core/auth/session_operation_tracker.dart';
 import 'package:datarunmobile/core/http/http_client.dart';
+import 'package:datarunmobile/core/sync/model/sync_progress_event.dart';
+import 'package:datarunmobile/core/sync_manager/sync_manager.dart';
 import 'package:datarunmobile/database/app_database.dart';
 import 'package:datarunmobile/data/reference_entry_repository.dart';
+import 'package:datarunmobile/datasource/abstract_datasource.dart';
 import 'package:datarunmobile/datasource/remote_data_sources/reference_entry_datasource.dart';
 import 'package:datarunmobile/database/shared/submission_status.dart';
 import 'package:dio/dio.dart';
@@ -255,13 +260,66 @@ void main() {
       reason: 'villages after the failure must not start',
     );
   });
+
+  test('leaving the sync stops the household lists before the next village',
+      () async {
+    await appLocator.reset();
+    appLocator.enableRegisteringMultipleInstancesOfOneType();
+    addTearDown(appLocator.reset);
+    late final SyncManager manager;
+    final client = _VillagesHttpClient(
+      villages: 12,
+      entriesPerVillage: 1,
+      // The person presses "cancel syncing" while village 1's list is on its
+      // way; villages 0 to 3 are in flight.
+      beforeAnswer: (village) async {
+        if (village == 1) manager.cancel();
+      },
+    );
+    for (var village = 0; village < 12; village++) {
+      await _seedEntry(database, 'x${village.toString().padLeft(10, '0')}',
+          'Household Not Listed Here', 'org-$village');
+    }
+    appLocator.registerFactory<AbstractDatasource<dynamic>>(
+      () => ReferenceEntryDatasource(
+        database,
+        client,
+        repository: _FixedScopeRepository(database, client.scopes),
+      ),
+    );
+    manager = SyncManager(SessionOperationTracker());
+    addTearDown(manager.onDispose);
+
+    await manager.syncAll();
+
+    expect(client.requestedVillages, everyElement(lessThan(4)),
+        reason: 'no village starts after the person left');
+    expect(
+      await _uids(database),
+      containsAll([
+        for (var village = 1; village < 12; village++)
+          'x${village.toString().padLeft(10, '0')}',
+      ]),
+      reason: 'no list is replaced once the person left',
+    );
+    expect(manager.globalState.completed, isTrue);
+    expect(
+        manager.globalState.overallState, isNot(SyncProgressState.SUCCEEDED));
+    expect(manager.retryableResourceCount, 1,
+        reason: 'the household lists are synced again next time');
+  });
 }
 
-Future<void> _seedEntry(AppDatabase database, String uid, String name) =>
+Future<void> _seedEntry(
+  AppDatabase database,
+  String uid,
+  String name, [
+  String orgUnitUid = 'org-1',
+]) =>
     database.into(database.referenceEntries).insert(
           ReferenceEntriesCompanion.insert(
             uid: uid,
-            orgUnitUid: 'org-1',
+            orgUnitUid: orgUnitUid,
             displayName: name,
           ),
         );
@@ -383,6 +441,7 @@ class _VillagesHttpClient extends HttpClient<dynamic> {
     required int villages,
     required this.entriesPerVillage,
     this.failingVillage,
+    this.beforeAnswer,
   }) : scopes = List.generate(
           villages,
           (index) => ReferenceCatalogScope(
@@ -394,6 +453,10 @@ class _VillagesHttpClient extends HttpClient<dynamic> {
   final List<ReferenceCatalogScope> scopes;
   final int entriesPerVillage;
   final int? failingVillage;
+
+  /// Runs when a village's list is requested, before the answer: what the
+  /// person does on the phone meanwhile.
+  final Future<void> Function(int village)? beforeAnswer;
   final List<int> requestedVillages = [];
   int _inFlight = 0;
   int maxInFlight = 0;
@@ -416,6 +479,7 @@ class _VillagesHttpClient extends HttpClient<dynamic> {
     if (_inFlight > maxInFlight) maxInFlight = _inFlight;
     try {
       await Future<void>.delayed(const Duration(milliseconds: 20));
+      await beforeAnswer?.call(village);
       if (village == failingVillage) {
         throw StateError('connection interrupted');
       }

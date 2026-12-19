@@ -1,5 +1,3 @@
-import 'dart:io';
-
 import 'package:datarunmobile/database/shared/assignment_model.dart';
 import 'package:datarunmobile/data/teams.provider.dart';
 import 'package:datarunmobile/features/assignment/application/assignment_model.provider.dart';
@@ -166,14 +164,16 @@ class AssignmentFilterQuery with EquatableMixin {
     Map<String, dynamic>? filters,
     this.sortBy,
     this.ascending = true,
-    bool? isCardView,
-  })  : filters = filters ?? {},
-        this.isCardView = isCardView ?? Platform.isAndroid;
+    this.isCardView = false,
+  }) : filters = filters ?? {};
 
   final String searchQuery;
   final Map<String, dynamic> filters;
   final String? sortBy; // Sorting field, e.g., "dueDate"
   final bool ascending; // Sorting order
+
+  /// Cards instead of the table. The table is the default on every screen,
+  /// phones included; the person's switch lasts while the list is open.
   final bool isCardView;
 
   bool get hasFilters => filters.isNotEmpty || searchQuery.isNotEmpty;

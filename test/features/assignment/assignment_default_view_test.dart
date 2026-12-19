@@ -6,6 +6,7 @@ import 'package:datarunmobile/database/shared/submission_status.dart';
 import 'package:datarunmobile/database/shared/value_type.dart';
 import 'package:datarunmobile/di/injection.dart';
 import 'package:datarunmobile/features/assignment/application/assignment_filter.provider.dart';
+import 'package:datarunmobile/features/assignment/presentation/assignment_card_view/assignments_card_view.dart';
 import 'package:datarunmobile/features/assignment/presentation/assignment_screen.dart';
 import 'package:datarunmobile/features/assignment/presentation/assignments_table/assignment_table_view.dart';
 import 'package:datarunmobile/generated/l10n.dart';
@@ -103,6 +104,38 @@ void main() {
       reason: '$shown lies at $box, outside the $screen screen',
     );
   }
+
+  test('the assignment list opens on the table, whatever the platform', () {
+    expect(AssignmentFilterQuery().isCardView, isFalse);
+    expect(AssignmentFilterQuery().copyWith(searchQuery: 'x').isCardView,
+        isFalse);
+  });
+
+  testWidgets('a phone opens the assignment list on the table',
+      (tester) async {
+    const phone = Size(360, 640);
+    await openAssignments(tester, phone);
+
+    expect(find.byType(AssignmentTableView), findsOneWidget);
+    expect(find.byType(AssignmentsCardView), findsNothing);
+    expectOnScreen(tester, find.text(S.current.team), phone);
+    await closeScreen(tester);
+  });
+
+  testWidgets('the person can still switch to cards and back', (tester) async {
+    await openAssignments(tester, const Size(1024, 768));
+    final toggle = find.byTooltip(S.current.toggleBetweenListAndCardView);
+
+    await tester.tap(toggle);
+    await tester.pumpAndSettle();
+    expect(find.byType(AssignmentsCardView), findsOneWidget);
+    expect(find.byType(AssignmentTableView), findsNothing);
+
+    await tester.tap(toggle);
+    await tester.pumpAndSettle();
+    expect(find.byType(AssignmentTableView), findsOneWidget);
+    await closeScreen(tester);
+  });
 
   for (final phone in const [Size(360, 640), Size(320, 568)]) {
     testWidgets(

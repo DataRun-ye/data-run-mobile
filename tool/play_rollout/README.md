@@ -76,7 +76,56 @@ Other options: `--track` (default `production`), `--priority` (0 to 5, default
 `org.datarun.app`). `--help` lists them.
 
 If the app's publishing needs review, Google Play publishes the release after
-the review; the priority still applies.
+the review; the priority still applies. With managed publishing on, an approved
+release waits until someone presses "Publish changes" in the Play Console.
+
+## What a rollout changes on the track
+
+The tool writes the whole track in the edit, so check the "now" and "after
+this edit" lists it prints before adding `--commit`:
+
+- **A full rollout supersedes every earlier release on the track.** After the
+  edit the track holds only the new release. The release users had until now
+  stops being served, and any other draft, halted or staged release on that
+  track is removed in the same edit. If one of them should stay, don't commit;
+  sort it out in the Console first.
+- **A staged rollout (`--rollout`)** keeps the completed release that the
+  other users still get, and removes any other draft or halted release.
+- **From a Console draft** the tool keeps only its name and release notes.
+  Anything else set on the draft, such as country targeting, is not carried
+  over.
+- **If other changes are already in review,** committing cancels that review
+  and sends everything for review together (Google Play's default for
+  `edits.commit`).
+
+## When Google Play wants the changes sent for review by hand
+
+Sometimes Google Play does not send an app's changes for review on its own,
+for example after a rejected update. Its API then publishes an edit only when
+the commit says `changesNotSentForReview=true`: the changes then wait under
+"Changes not yet sent for review" on the Console's Publishing overview page
+until someone presses "Send for review". The dry run's validation does not
+show this; the commit does.
+
+This tool does not pass `changesNotSentForReview`. In that case `--commit` ends
+with "Google Play refused: ..." and the tool discards the edit, so nothing is
+published and the track stays as it was. What to do:
+
+1. Do not roll the release out from the Console instead. That would fix its
+   in-app update priority at 0 for good, and phones would not be required to
+   update.
+2. Look at the Publishing overview page.
+   - If it lists changes not yet sent for review, send them (or discard the
+     ones that should not go).
+   - If it shows a rejection, deal with it first.
+   Then run the dry run and the commit again. Google Play does not document
+   whether this clears the refusal, so step 3 may still be needed.
+3. If the commit is still refused, it has to be sent with
+   `changesNotSentForReview=true`, which takes a change to this tool: in
+   `bin/play_rollout.dart`, `api.edits.commit(packageName, editId,
+   changesNotSentForReview: true)`. After that commit, press "Send for review"
+   on the Publishing overview page. The release goes out with the priority
+   once it is approved (and published, with managed publishing on).
 
 ## Checks
 

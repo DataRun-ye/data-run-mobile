@@ -69,15 +69,15 @@ class DataInstancesDao extends DatabaseAccessor<AppDatabase>
         final failure = summary.failed.containsKey(id)
             ? FailureSnapshot.fromServerResponse(failedValue)
             : FailureSnapshot.badResponse();
-        final refused = FinalRefusal.codeOf(failure.serverFailure) != null;
+        final finalCode = FinalRefusal.codeOf(failure.serverFailure);
         updates.add(_PerRowUpdate(
           id: id,
-          syncState: refused
+          syncState: finalCode != null
               ? InstanceSyncStatus.refused
               : InstanceSyncStatus.syncFailed,
           lastSyncMessage: failure.encode(),
           lastSyncDate: now,
-          serverHoldsIt: false,
+          serverHoldsIt: finalCode == FinalRefusal.alreadyReceived,
         ));
       }
     }

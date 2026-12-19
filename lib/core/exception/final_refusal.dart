@@ -33,6 +33,12 @@ import 'package:datarunmobile/core/exception/server_failure.dart';
 abstract final class FinalRefusal {
   static const Set<String> codes = {'E4117', 'E4118', 'E4123', 'E4127'};
 
+  /// The one final code that also says the server holds this very record:
+  /// E4127 is answered only for a stored record of the same form, made by the
+  /// uploader (`StoredSubmissionGuard` in data-run-api). E4123 names another
+  /// form's record with the same uid, not this one.
+  static const String alreadyReceived = 'E4127';
+
   static final RegExp _leadingCode = RegExp(r'^\s*(E\d{4})\s*:');
 
   /// The final code of a refused item, or null when the failure is not final.

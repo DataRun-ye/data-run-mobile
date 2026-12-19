@@ -223,6 +223,50 @@ void main() {
       await expectStillHeld('held0000004', InstanceSyncStatus.syncFailed);
     });
 
+    test('an E4127 refusal says the server holds it, even when the phone '
+        'never learnt that', () async {
+      // Its first send stored it, but the answer was lost (or the app was
+      // stopped mid-send), so the phone never recorded that.
+      await _insert(db, 'unknown0001');
+      await db.customStatement(
+          'UPDATE assignment_forms SET can_edit_submissions = 0');
+      await sendAgain(
+          'unknown0001',
+          (request) => request.answer({
+                'failed': {'unknown0001': _changeRefused},
+              }));
+
+      final saved = await row('unknown0001');
+      expect(saved.syncState, InstanceSyncStatus.refused);
+      expect(saved.isToUpdate, isTrue);
+      expect(await table.canDeleteLocalOnly(['unknown0001']), isFalse);
+      expect(await canEditSubmission(db, submissionId: 'unknown0001'), isTrue,
+          reason: 'the refused copy still opens; the server decides');
+    });
+
+    test('other final refusals say nothing about this record on the server',
+        () async {
+      await _insert(db, 'otherform01');
+      await _insert(db, 'household01');
+      final send = uploads.upload(['otherform01', 'household01']);
+      (await api.sent(0)).answer({
+        'failed': {
+          'otherform01': 'E4123: Submission `otherform01` is a record of '
+              'form `form-2`',
+          'household01': 'E4117: Invalid Reference value',
+        },
+      });
+      await send;
+
+      for (final id in ['otherform01', 'household01']) {
+        final saved = await row(id);
+        expect(saved.syncState, InstanceSyncStatus.refused, reason: id);
+        expect(saved.isToUpdate, isFalse, reason: id);
+      }
+      expect(await table.canDeleteLocalOnly(['otherform01', 'household01']),
+          isTrue);
+    });
+
     test('a record never sent stays deletable when its send fails', () async {
       await _insert(db, 'never000001');
       await sendAgain('never000001', (request) => request.fail(_offline()));

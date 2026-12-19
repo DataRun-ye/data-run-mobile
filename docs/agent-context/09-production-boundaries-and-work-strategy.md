@@ -75,7 +75,8 @@ Use the strict comment-out labels in `05-classification-reconciliation.md`. Reva
   it; its edit goes with the next send.
 - `isToUpdate` is the phone's only record that the server holds a
   submission, and the local delete guard relies on it. Since 6.1.3 an answer
-  that the server holds it sets it, and nothing clears it: a failed send says
+  that the server holds it sets it (a success, or an E4127 refusal: "already
+  received"), and nothing clears it: a failed send says
   nothing about an earlier successful one. Rows that 6.1.2 already cleared
   stay cleared.
 - Synced editing is not a validated general product capability. Current code permits it when `assignment_forms.canEditSubmissions` is true, so deployed permission data can expose an incomplete policy.

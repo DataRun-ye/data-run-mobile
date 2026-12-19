@@ -308,15 +308,20 @@ class AuthManager extends ChangeNotifier {
             userSession,
             instanceName: 'activeUser',
           );
+          // One upload service per session: every table screen of the
+          // session sends through it.
+          getIt.registerLazySingleton<SubmissionUploadService>(
+            () => SubmissionUploadService(
+              database: database,
+              apiClient: getIt<HttpClient<dynamic>>(),
+              operationTracker: _sessionOperationTracker,
+              practice: userSession.practice,
+            ),
+          );
           getIt.registerFactory<SubmissionTableService>(
             () => SubmissionTableService(
               database: database,
-              uploadService: SubmissionUploadService(
-                database: database,
-                apiClient: getIt<HttpClient<dynamic>>(),
-                operationTracker: _sessionOperationTracker,
-                practice: userSession.practice,
-              ),
+              uploadService: getIt<SubmissionUploadService>(),
             ),
           );
         } catch (_) {

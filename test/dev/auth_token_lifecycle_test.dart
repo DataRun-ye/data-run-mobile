@@ -17,17 +17,21 @@ import 'package:datarunmobile/core/auth/auth_storage.dart';
 import 'package:datarunmobile/core/auth/token_refresher.dart';
 import 'package:datarunmobile/core/auth/token_storage.dart';
 import 'package:datarunmobile/core/exception/http_errors.dart';
+import 'package:datarunmobile/core/form/element_template/field_template.entity.dart';
 import 'package:datarunmobile/core/http/default_http_adapter.dart';
+import 'package:datarunmobile/core/http/http_client.dart';
 import 'package:datarunmobile/core/network/reactive_connectivity_service.dart';
 import 'package:datarunmobile/core/secure_storage/storage_service.dart';
 import 'package:datarunmobile/core/user/cache_keys.dart';
 import 'package:datarunmobile/core/user_session/session_storage.dart';
 import 'package:datarunmobile/core/user_session/user_session.dart';
 import 'package:datarunmobile/database/db_factory/database_factory.dart';
+import 'package:datarunmobile/database/shared/value_type.dart';
+import 'package:datarunmobile/features/data_instance/application/submission_table_service.dart';
 import 'package:datarunmobile/features/form_submission/application/field_context_registry.dart';
 import 'package:datarunmobile/features/form_submission/application/form_scope.dart';
 import 'package:dio/dio.dart';
-import 'package:drift/drift.dart' show QueryExecutor;
+import 'package:drift/drift.dart' show QueryExecutor, Value;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -347,6 +351,44 @@ void main() {
       (await database.dataInstancesDao.getById('cut-off'))!.syncState,
       InstanceSyncStatus.finalized,
     );
+    await authManager.logout();
+  });
+
+  test('every table screen of a session sends one upload at a time',
+      () async {
+    appLocator.registerSingleton<DatabaseFactory>(
+      _TestDatabaseFactory(),
+      dispose: (factory) => factory.close(),
+    );
+    await authStorage.persistAuthenticatedSession(_userSession, _loginTokens);
+    final authManager = createAuthManager(isOnline: false);
+    await authManager.initialize();
+    final uploads = _HeldUploadClient();
+    appLocator.registerSingleton<HttpClient<dynamic>>(uploads);
+    final database = appLocator<AppDatabase>();
+    await _insertSendable(database, ['first000001', 'second00001']);
+
+    final first = appLocator<SubmissionTableService>().sync(['first000001']);
+    await _waitFor(() => uploads.replies.length == 1);
+    final second = appLocator<SubmissionTableService>().sync(['second00001']);
+    for (var turn = 0; turn < 50; turn++) {
+      await Future<void>.delayed(Duration.zero);
+    }
+    expect(uploads.replies, hasLength(1),
+        reason: 'a send from another table screen waits for the first');
+
+    uploads.replies[0].complete(_answer({
+      'created': ['first000001'],
+    }));
+    await _waitFor(() => uploads.replies.length == 2);
+    expect(
+      (await database.dataInstancesDao.getById('first000001'))!.syncState,
+      InstanceSyncStatus.synced,
+    );
+    uploads.replies[1].complete(_answer({
+      'created': ['second00001'],
+    }));
+    await Future.wait([first, second]);
     await authManager.logout();
   });
 
@@ -880,4 +922,58 @@ Future<void> _waitFor(bool Function() condition) async {
     await Future<void>.delayed(Duration.zero);
   }
   fail('Condition did not become true');
+}
+
+Future<void> _insertSendable(AppDatabase database, List<String> ids) async {
+  await database.customStatement('''
+    INSERT INTO form_templates (id, version_uid, version_number, name)
+    VALUES ('form-1', 'version-1', 1, 'Session upload form');
+  ''');
+  await database.into(database.formTemplateVersions).insert(
+        FormTemplateVersion(
+          id: 'version-1',
+          template: 'form-1',
+          versionNumber: 1,
+          fields: [
+            FieldTemplate(id: 'text', name: 'textField', type: ValueType.Text),
+          ],
+          sections: const [],
+          options: const [],
+        ),
+      );
+  for (final id in ids) {
+    await database.into(database.dataInstances).insert(
+          DataInstancesCompanion.insert(
+            id: id,
+            formTemplate: 'form-1',
+            templateVersion: 'version-1',
+            syncState: InstanceSyncStatus.finalized,
+            isToUpdate: false,
+            formData: const Value({'textField': 'value'}),
+          ),
+        );
+  }
+}
+
+Response<dynamic> _answer(Map<String, dynamic> summary) => Response<dynamic>(
+      data: summary,
+      requestOptions: RequestOptions(path: 'dataSubmission/bulk'),
+    );
+
+/// Holds every upload request until the test answers it.
+class _HeldUploadClient extends HttpClient<dynamic> {
+  final List<Completer<Response<dynamic>>> replies = [];
+
+  @override
+  Future<Response<dynamic>> request({
+    required String resourceName,
+    String? path,
+    required String method,
+    Object? data,
+    Map<String, dynamic>? headers,
+  }) {
+    final reply = Completer<Response<dynamic>>();
+    replies.add(reply);
+    return reply.future;
+  }
 }

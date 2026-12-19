@@ -6,6 +6,7 @@ import 'package:datarunmobile/database/app_database.dart';
 import 'package:datarunmobile/database/dao/data_submissions_dao.dart';
 import 'package:datarunmobile/features/data_instance/application/reference_upload_payload_builder.dart';
 import 'package:datarunmobile/features/data_instance/application/submission_upload_result.dart';
+import 'package:synchronized/synchronized.dart';
 
 class SubmissionUploadService {
   SubmissionUploadService({
@@ -33,8 +34,15 @@ class SubmissionUploadService {
   final SessionOperationTracker _operationTracker;
   final ReferenceUploadPayloadBuilder _payloadBuilder;
 
+  /// One send at a time: a send that starts while another is out waits for
+  /// that one's result to be written. A record marked uploading then belongs
+  /// to the one send in flight, even when the person edits it, makes it
+  /// final and sends it again before the first answer arrives.
+  final Lock _oneSendAtATime = Lock();
+
   Future<SubmissionUploadResult> upload(Iterable<String> ids) =>
-      _operationTracker.track(() => _upload(ids));
+      _operationTracker
+          .track(() => _oneSendAtATime.synchronized(() => _upload(ids)));
 
   Future<SubmissionUploadResult> _upload(Iterable<String> ids) async {
     final submissions = await _dao.prepareUpload(ids);

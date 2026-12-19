@@ -99,17 +99,29 @@ class DataInstancesDao extends DatabaseAccessor<AppDatabase>
         )));
   }
 
+  /// Writes a send's result. Its outcome (state, reason, time) goes only to a
+  /// record still marked uploading, which belongs to this send (the session
+  /// sends one upload at a time). A record the person saved while the request
+  /// was out keeps the state they gave it, and its edit goes with the next
+  /// send. Whether the server holds the record is written whatever the person
+  /// did since.
   Future<void> _applyRowUpdates(Iterable<_PerRowUpdate> updates) async {
     if (updates.isEmpty) return;
 
     await transaction(() async {
       for (final updateValue in updates) {
         await (update(dataInstances)
-              ..where((table) => table.id.equals(updateValue.id)))
+              ..where((table) =>
+                  table.id.equals(updateValue.id) &
+                  table.syncState.equals(InstanceSyncStatus.uploading.name)))
             .write(DataInstancesCompanion(
           syncState: Value(updateValue.syncState),
           lastSyncMessage: Value(updateValue.lastSyncMessage),
           lastSyncDate: Value(updateValue.lastSyncDate),
+        ));
+        await (update(dataInstances)
+              ..where((table) => table.id.equals(updateValue.id)))
+            .write(DataInstancesCompanion(
           isToUpdate: Value(updateValue.isToUpdate),
         ));
       }

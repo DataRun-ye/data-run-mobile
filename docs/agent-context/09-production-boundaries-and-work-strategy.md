@@ -69,6 +69,10 @@ Use the strict comment-out labels in `05-classification-reconciliation.md`. Reva
   other failure, and every failed request, stays `syncFailed` and is sent
   again as before. The state is a new value of the stored sync-state text:
   schema 7 is unchanged.
+- Since 6.1.3, a session sends one upload at a time, and a send's result
+  (state, reason, time) is written only to records still marked `uploading`.
+  A record the user saves while its upload is out keeps the state they gave
+  it; its edit goes with the next send.
 - Synced editing is not a validated general product capability. Current code permits it when `assignment_forms.canEditSubmissions` is true, so deployed permission data can expose an incomplete policy.
 
 ### Identity

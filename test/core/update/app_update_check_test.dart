@@ -1,6 +1,7 @@
 import 'package:datarunmobile/core/update/app_update_check.dart';
 import 'package:datarunmobile/generated/l10n.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:in_app_update/in_app_update.dart';
@@ -68,6 +69,156 @@ void main() {
     );
   });
 
+  test('only a declined required update stops work', () {
+    expect(requiredUpdateBlocksWork(AppUpdateResult.userDeniedUpdate), isTrue);
+    expect(requiredUpdateBlocksWork(AppUpdateResult.success), isFalse);
+    expect(requiredUpdateBlocksWork(AppUpdateResult.inAppUpdateFailed), isFalse,
+        reason: 'Play failing never blocks');
+  });
+
+  group('a required update', () {
+    const channel = MethodChannel('de.ffuf.in_app_update/methods');
+    late List<String> calls;
+    late Object? Function(String method) play;
+
+    setUp(() {
+      calls = [];
+      AppUpdateCheck.resetForTest();
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(channel, (call) async {
+        calls.add(call.method);
+        return play(call.method);
+      });
+    });
+
+    tearDown(() {
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(channel, null);
+      AppUpdateCheck.resetForTest();
+    });
+
+    /// Google Play's answers: a required update is available, and the
+    /// person's answer to its screen is [immediate].
+    Object? Function(String) required(Object? Function() immediate) =>
+        (method) => switch (method) {
+              'checkForUpdate' => _requiredUpdateInfo,
+              'performImmediateUpdate' => immediate(),
+              _ => throw PlatformException(code: 'UNEXPECTED $method'),
+            };
+
+    Never declined() => throw PlatformException(code: 'USER_DENIED_UPDATE');
+
+    Future<void> openHome(WidgetTester tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          locale: const Locale('ar'),
+          localizationsDelegates: const [
+            S.delegate,
+            GlobalMaterialLocalizations.delegate,
+            GlobalCupertinoLocalizations.delegate,
+            GlobalWidgetsLocalizations.delegate,
+          ],
+          supportedLocales: S.delegate.supportedLocales,
+          home: const Scaffold(body: AppUpdateCheck(child: Text('home'))),
+        ),
+      );
+    }
+
+    Future<void> checkNow(WidgetTester tester) async {
+      final check = tester
+          .state<AppUpdateCheckState>(find.byType(AppUpdateCheck))
+          .check();
+      await tester.pumpAndSettle();
+      await check;
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('declined, stops work with a message and an update button',
+        (tester) async {
+      play = required(declined);
+      await openHome(tester);
+      await checkNow(tester);
+
+      expect(calls, ['checkForUpdate', 'performImmediateUpdate']);
+      expect(find.text('home'), findsNothing);
+      expect(find.text(S.current.updateRequired), findsOneWidget);
+      expect(RegExp(r'[؀-ۿ]').hasMatch(S.current.updateRequired), isTrue);
+      expect(find.widgetWithText(FilledButton, S.current.updateNow),
+          findsOneWidget);
+    });
+
+    testWidgets('the update button asks Play again, until it is installed',
+        (tester) async {
+      play = required(declined);
+      await openHome(tester);
+      await checkNow(tester);
+
+      await tester.tap(find.text(S.current.updateNow));
+      await tester.pumpAndSettle();
+      expect(calls, hasLength(4), reason: 'checked and asked again');
+      expect(find.text(S.current.updateRequired), findsOneWidget,
+          reason: 'declined again: still stopped');
+
+      play = required(() => null);
+      await tester.tap(find.text(S.current.updateNow));
+      await tester.pumpAndSettle();
+      expect(calls, hasLength(6));
+      expect(find.text('home'), findsOneWidget);
+      expect(find.text(S.current.updateRequired), findsNothing);
+    });
+
+    testWidgets('declined, stays stopped when the home screen is built again',
+        (tester) async {
+      play = required(declined);
+      await openHome(tester);
+      await checkNow(tester);
+
+      await tester.pumpWidget(const SizedBox.shrink());
+      await openHome(tester);
+      await tester.pumpAndSettle();
+      expect(find.text(S.current.updateRequired), findsOneWidget);
+      expect(find.text('home'), findsNothing);
+      expect(calls, hasLength(2), reason: 'Play is asked once per start');
+    });
+
+    testWidgets('Play failing to install it never stops work', (tester) async {
+      play = required(
+          () => throw PlatformException(code: 'IN_APP_UPDATE_FAILED'));
+      await openHome(tester);
+      await checkNow(tester);
+      expect(find.text('home'), findsOneWidget);
+      expect(find.text(S.current.updateRequired), findsNothing);
+    });
+
+    testWidgets('Play unavailable or erring never stops work', (tester) async {
+      for (final unavailable in <Object? Function(String)>[
+        (_) => throw PlatformException(code: 'TASK_FAILURE'),
+        (_) => throw MissingPluginException(),
+        required(() =>
+            throw PlatformException(code: 'REQUIRE_FOREGROUND_ACTIVITY')),
+      ]) {
+        play = unavailable;
+        await openHome(tester);
+        await checkNow(tester);
+        expect(find.text('home'), findsOneWidget);
+        expect(find.text(S.current.updateRequired), findsNothing);
+      }
+    });
+
+    testWidgets('declined, then Play unavailable on the retry: work carries on',
+        (tester) async {
+      play = required(declined);
+      await openHome(tester);
+      await checkNow(tester);
+      expect(find.text(S.current.updateRequired), findsOneWidget);
+
+      play = (_) => throw PlatformException(code: 'TASK_FAILURE');
+      await tester.tap(find.text(S.current.updateNow));
+      await tester.pumpAndSettle();
+      expect(find.text('home'), findsOneWidget);
+    });
+  });
+
   testWidgets('the restart offer stays on the home screen, never over a form',
       (tester) async {
     final navigator = GlobalKey<NavigatorState>();
@@ -106,3 +257,14 @@ void main() {
     expect(restart, findsOneWidget);
   });
 }
+
+const _requiredUpdateInfo = {
+  'updateAvailability': 2,
+  'immediateAllowed': true,
+  'flexibleAllowed': true,
+  'installStatus': 0,
+  'packageName': 'org.datarun.app',
+  'updatePriority': requiredUpdatePriority,
+  'availableVersionCode': 100,
+  'clientVersionStalenessDays': 1,
+};

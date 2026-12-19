@@ -754,8 +754,12 @@ class MessageLookup extends MessageLookupByLibrary {
     "unsupportedValueType": MessageLookupByLibrary.simpleMessage(
       "Unsupported value type",
     ),
+    "updateNow": MessageLookupByLibrary.simpleMessage("Update"),
     "updateReadyToInstall": MessageLookupByLibrary.simpleMessage(
       "A new version of the app is ready to install",
+    ),
+    "updateRequired": MessageLookupByLibrary.simpleMessage(
+      "This version must be updated before you can carry on working. Tap Update to install the new version from Google Play. The records saved on this phone stay as they are.",
     ),
     "urlFieldHint": MessageLookupByLibrary.simpleMessage("Enter a URL"),
     "user": MessageLookupByLibrary.simpleMessage("user"),

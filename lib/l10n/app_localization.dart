@@ -1772,6 +1772,18 @@ abstract class AppLocalizations {
   /// **'Restart'**
   String get restartToUpdate;
 
+  /// No description provided for @updateRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'This version must be updated before you can carry on working. Tap Update to install the new version from Google Play. The records saved on this phone stay as they are.'**
+  String get updateRequired;
+
+  /// No description provided for @updateNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Update'**
+  String get updateNow;
+
   /// No description provided for @practice.
   ///
   /// In en, this message translates to:

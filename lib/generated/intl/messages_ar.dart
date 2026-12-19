@@ -741,8 +741,12 @@ class MessageLookup extends MessageLookupByLibrary {
     "unsupportedValueType": MessageLookupByLibrary.simpleMessage(
       "نوع غير مدعوم للقيمة",
     ),
+    "updateNow": MessageLookupByLibrary.simpleMessage("تحديث"),
     "updateReadyToInstall": MessageLookupByLibrary.simpleMessage(
       "إصدار جديد من التطبيق جاهز للتثبيت",
+    ),
+    "updateRequired": MessageLookupByLibrary.simpleMessage(
+      "يجب تحديث التطبيق قبل متابعة العمل. اضغط «تحديث» لتثبيت الإصدار الجديد من Google Play. السجلات المحفوظة على الهاتف تبقى كما هي.",
     ),
     "urlFieldHint": MessageLookupByLibrary.simpleMessage("أدخل رابط URL"),
     "user": MessageLookupByLibrary.simpleMessage("مستخدم"),

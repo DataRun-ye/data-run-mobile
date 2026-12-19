@@ -971,6 +971,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get restartToUpdate => 'Restart';
 
   @override
+  String get updateRequired =>
+      'This version must be updated before you can carry on working. Tap Update to install the new version from Google Play. The records saved on this phone stay as they are.';
+
+  @override
+  String get updateNow => 'Update';
+
+  @override
   String get practice => 'Practice';
 
   @override

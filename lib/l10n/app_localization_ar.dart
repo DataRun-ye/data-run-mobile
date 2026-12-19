@@ -967,6 +967,13 @@ class AppLocalizationsAr extends AppLocalizations {
   String get restartToUpdate => 'إعادة التشغيل';
 
   @override
+  String get updateRequired =>
+      'يجب تحديث التطبيق قبل متابعة العمل. اضغط «تحديث» لتثبيت الإصدار الجديد من Google Play. السجلات المحفوظة على الهاتف تبقى كما هي.';
+
+  @override
+  String get updateNow => 'تحديث';
+
+  @override
   String get practice => 'تدريب';
 
   @override

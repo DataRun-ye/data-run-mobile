@@ -394,6 +394,8 @@
   "referenceRecordAgain": "Record again",
   "updateReadyToInstall": "A new version of the app is ready to install",
   "restartToUpdate": "Restart",
+  "updateRequired": "This version must be updated before you can carry on working. Tap Update to install the new version from Google Play. The records saved on this phone stay as they are.",
+  "updateNow": "Update",
   "practice": "Practice",
   "practiceHint": "Train without affecting real data: what you send is checked but not counted as real work",
   "practiceBar": "PRACTICE — not counted as real work",

@@ -37,6 +37,12 @@ AppUpdateAction decideAppUpdate({
   return flexibleAllowed ? AppUpdateAction.offer : AppUpdateAction.none;
 }
 
+/// Whether work stops after Google Play has answered a required update: only
+/// when the person declined it. Play's own failure leaves the app usable, as
+/// does any call that never reached Play.
+bool requiredUpdateBlocksWork(AppUpdateResult result) =>
+    result == AppUpdateResult.userDeniedUpdate;
+
 /// Asks Google Play once per app start whether a newer version exists, then
 /// offers it, requires it, or asks to restart into a downloaded one; see
 /// [decideAppUpdate]. Installs that did not come from Google Play, and phones
@@ -45,6 +51,12 @@ AppUpdateAction decideAppUpdate({
 /// The restart offer is a bar on the screen this widget wraps (the home
 /// screen), not a snack bar over whatever screen is open: restarting drops
 /// anything not yet saved, so it is offered only where no form is open.
+///
+/// A required update the person declines on Play's screen replaces that
+/// screen with [RequiredUpdateNotice], whose button asks Play again, until
+/// the update is installed or Play cannot be reached; see
+/// [requiredUpdateBlocksWork]. Forms are reached only through the home screen,
+/// so no work starts meanwhile. Records already saved stay on the phone.
 class AppUpdateCheck extends StatefulWidget {
   const AppUpdateCheck({super.key, required this.child});
 
@@ -52,10 +64,16 @@ class AppUpdateCheck extends StatefulWidget {
 
   static bool _checkedThisRun = false;
 
+  /// The person declined a required update in this run. Kept for the run,
+  /// not by one screen, so that a home screen built again (after logging out
+  /// and in, say) stays stopped while Play is asked only once per start.
+  static bool _requiredUpdateDeclined = false;
+
   /// Forgets this run's check, for tests that start the app over.
   @visibleForTesting
   static void resetForTest() {
     _checkedThisRun = false;
+    _requiredUpdateDeclined = false;
   }
 
   @override
@@ -65,6 +83,7 @@ class AppUpdateCheck extends StatefulWidget {
 class AppUpdateCheckState extends State<AppUpdateCheck> {
   StreamSubscription<InstallStatus>? _installStates;
   bool _updateReady = false;
+  bool _checking = false;
 
   @override
   void initState() {
@@ -88,11 +107,13 @@ class AppUpdateCheckState extends State<AppUpdateCheck> {
         immediateAllowed: info.immediateUpdateAllowed,
         flexibleAllowed: info.flexibleUpdateAllowed,
       );
+      if (action != AppUpdateAction.require) _stopWork(false);
       switch (action) {
         case AppUpdateAction.none:
           return;
         case AppUpdateAction.require:
-          await InAppUpdate.performImmediateUpdate();
+          final result = await InAppUpdate.performImmediateUpdate();
+          _stopWork(requiredUpdateBlocksWork(result));
         case AppUpdateAction.offer:
           _installStates ??= InAppUpdate.installUpdateListener.listen((status) {
             if (status == InstallStatus.downloaded) offerRestart();
@@ -102,7 +123,24 @@ class AppUpdateCheckState extends State<AppUpdateCheck> {
           offerRestart();
       }
     } catch (error) {
+      // Play unavailable or failing: never stop work on its account.
+      _stopWork(false);
       logInfo('In-app update check skipped: $error');
+    }
+  }
+
+  void _stopWork(bool stop) {
+    AppUpdateCheck._requiredUpdateDeclined = stop;
+    if (mounted) setState(() {});
+  }
+
+  /// The notice's button: asks Play again.
+  Future<void> _askAgain() async {
+    setState(() => _checking = true);
+    try {
+      await check();
+    } finally {
+      if (mounted) setState(() => _checking = false);
     }
   }
 
@@ -129,11 +167,52 @@ class AppUpdateCheckState extends State<AppUpdateCheck> {
 
   @override
   Widget build(BuildContext context) {
+    if (AppUpdateCheck._requiredUpdateDeclined) {
+      return RequiredUpdateNotice(onUpdate: _checking ? null : _askAgain);
+    }
     return Column(
       children: [
         Expanded(child: widget.child),
         if (_updateReady) UpdateReadyBar(onRestart: _restart),
       ],
+    );
+  }
+}
+
+/// Stops work until a required update is installed: why, in the person's
+/// language, and an "update" button that opens Google Play's update screen.
+class RequiredUpdateNotice extends StatelessWidget {
+  const RequiredUpdateNotice({super.key, required this.onUpdate});
+
+  /// Null while Play is being asked.
+  final VoidCallback? onUpdate;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Center(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(Icons.system_update,
+                size: 56, color: theme.colorScheme.primary),
+            const SizedBox(height: 16),
+            Text(
+              S.of(context).updateRequired,
+              textAlign: TextAlign.center,
+              style: theme.textTheme.titleMedium,
+            ),
+            const SizedBox(height: 24),
+            FilledButton.icon(
+              onPressed: onUpdate,
+              icon: const Icon(Icons.system_update),
+              label: Text(S.of(context).updateNow),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

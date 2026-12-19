@@ -2337,6 +2337,21 @@ class S {
     return Intl.message('Restart', name: 'restartToUpdate', desc: '', args: []);
   }
 
+  /// `This version must be updated before you can carry on working. Tap Update to install the new version from Google Play. The records saved on this phone stay as they are.`
+  String get updateRequired {
+    return Intl.message(
+      'This version must be updated before you can carry on working. Tap Update to install the new version from Google Play. The records saved on this phone stay as they are.',
+      name: 'updateRequired',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Update`
+  String get updateNow {
+    return Intl.message('Update', name: 'updateNow', desc: '', args: []);
+  }
+
   /// `Practice`
   String get practice {
     return Intl.message('Practice', name: 'practice', desc: '', args: []);

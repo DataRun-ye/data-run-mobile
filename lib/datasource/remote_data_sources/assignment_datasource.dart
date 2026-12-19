@@ -69,8 +69,13 @@ class AssignmentDatasource extends BaseDataSource<$AssignmentsTable, Assignment>
   Future<List<AssignmentForm>> _getExtraAssignmentForms() async {
     final extraResourceName = 'assignments/forms';
 
+    // 2 marks an app whose household list sync drops what the server
+    // deleted (6.1.3). The server serves household-list forms to 1 and above
+    // (ReferenceAssignmentFormGate); a server setting can raise that to 2 so
+    // older apps stop receiving them. Uploads keep referenceVersion=1: the
+    // server matches that exact value to route them.
     final versionResourcePath =
-        '$extraResourceName?paged=false&referenceVersion=1';
+        '$extraResourceName?paged=false&referenceVersion=2';
     final response = await apiClient.request(
         resourceName: versionResourcePath, method: 'get');
 

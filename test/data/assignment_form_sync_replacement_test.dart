@@ -38,7 +38,7 @@ void main() {
 
     expect(client.requestedResources, [
       'assignments?paged=false',
-      'assignments/forms?paged=false&referenceVersion=1',
+      'assignments/forms?paged=false&referenceVersion=2',
     ]);
     expect(await database.select(database.assignmentForms).get(), isEmpty);
     expect(events.last.syncProgressState, SyncProgressState.SUCCEEDED);
@@ -181,7 +181,7 @@ class _AssignmentHttpClient extends HttpClient<dynamic> {
     Map<String, dynamic>? headers,
   }) async {
     requestedResources.add(resourceName);
-    if (resourceName == 'assignments/forms?paged=false&referenceVersion=1' &&
+    if (resourceName == 'assignments/forms?paged=false&referenceVersion=2' &&
         failForms) {
       throw StateError('assignment forms unavailable');
     }

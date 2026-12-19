@@ -105,6 +105,91 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byKey(practiceBarKey), findsNothing);
   });
+
+  group('the practice day also ends at midnight while the app stays open', () {
+    late DateTime now;
+
+    Future<void> pumpBar(WidgetTester tester) async {
+      await tester.pumpWidget(MaterialApp(
+        debugShowCheckedModeBanner: false,
+        localizationsDelegates: const [
+          S.delegate,
+          GlobalMaterialLocalizations.delegate,
+          GlobalWidgetsLocalizations.delegate,
+          GlobalCupertinoLocalizations.delegate,
+        ],
+        supportedLocales: S.delegate.supportedLocales,
+        locale: const Locale('ar'),
+        builder: (context, child) =>
+            PracticeBar(clock: () => now, child: child!),
+        home: const Scaffold(body: SizedBox.expand()),
+      ));
+    }
+
+    /// Moves the clock and the app's timers forward together.
+    Future<void> elapse(WidgetTester tester, Duration duration) async {
+      now = now.add(duration);
+      await tester.pump(duration);
+    }
+
+    testWidgets('the check runs at midnight, not before', (tester) async {
+      now = DateTime(2026, 12, 19, 23, 59);
+      authManager.session = _session.asPractice(DateTime(2026, 12, 19, 9));
+      await pumpBar(tester);
+
+      await elapse(tester, const Duration(seconds: 59));
+      expect(authManager.checks, isEmpty, reason: 'still the practice day');
+
+      await elapse(tester, const Duration(seconds: 2));
+      expect(authManager.checks, hasLength(1));
+      expect(authManager.checks.single.day, 20,
+          reason: 'checked once the next day has begun');
+    });
+
+    testWidgets('the practice session ends at midnight and the bar goes',
+        (tester) async {
+      now = DateTime(2026, 12, 19, 22);
+      authManager
+        ..session = _session.asPractice(DateTime(2026, 12, 19, 9))
+        ..endsPracticeAfterMidnight = true;
+      await pumpBar(tester);
+      await tester.pump();
+      expect(find.byKey(practiceBarKey), findsOneWidget);
+
+      await elapse(tester, const Duration(hours: 2, seconds: 2));
+      await tester.pump();
+      expect(authManager.activeUserSession, isNull);
+      expect(find.byKey(practiceBarKey), findsNothing);
+
+      await elapse(tester, const Duration(days: 1));
+      expect(authManager.checks, hasLength(1),
+          reason: 'no session, no further check');
+    });
+
+    testWidgets('a real session is never checked', (tester) async {
+      now = DateTime(2026, 12, 19, 23, 59);
+      authManager.session = _session;
+      await pumpBar(tester);
+
+      await elapse(tester, const Duration(days: 2));
+      expect(authManager.checks, isEmpty);
+    });
+
+    testWidgets('practice that begins later is checked at its own midnight',
+        (tester) async {
+      now = DateTime(2026, 12, 19, 8);
+      authManager.session = _session;
+      await pumpBar(tester);
+
+      authManager
+        ..session = _session.asPractice(DateTime(2026, 12, 19, 20))
+        ..notify();
+      await elapse(tester, const Duration(hours: 12));
+      await elapse(tester, const Duration(hours: 4, seconds: 2));
+      expect(authManager.checks, hasLength(1));
+      expect(authManager.checks.single.day, 20);
+    });
+  });
 }
 
 const _session = UserSession(
@@ -125,12 +210,23 @@ class _FakeAuthManager extends ChangeNotifier implements AuthManager {
   @override
   UserSession? get activeUserSession => session;
 
+  /// The times at which the bar asked whether the practice day is over.
+  final checks = <DateTime>[];
+
+  /// What [endPracticeIfDayIsOver] does, as [AuthManager] does it.
+  bool endsPracticeAfterMidnight = false;
+
   @override
-  Future<void> endPracticeIfDayIsOver([DateTime? now]) async {}
+  Future<void> endPracticeIfDayIsOver([DateTime? now]) async {
+    checks.add(now!);
+    if (endsPracticeAfterMidnight && session?.practiceDayIsOver(now) == true) {
+      session = null;
+      notifyListeners();
+    }
+  }
 
   void notify() => notifyListeners();
 
   @override
-  dynamic noSuchMethod(Invocation invocation) =>
-      super.noSuchMethod(invocation);
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }

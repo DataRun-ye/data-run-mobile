@@ -12,16 +12,21 @@ const practiceBarKey = Key('practiceBar');
 
 /// Shows a full-width "practice" bar above every screen while a practice
 /// session is active, so nobody mistakes practice for real work, or real work
-/// for practice. When the app returns to the foreground, it also ends a
-/// practice session whose day is over ([AuthManager.endPracticeIfDayIsOver]).
+/// for practice. It also ends a practice session whose day is over
+/// ([AuthManager.endPracticeIfDayIsOver]) when the app returns to the
+/// foreground and, while the app stays open, at midnight.
 ///
 /// The app draws edge to edge, so the bar sits below the system status bar
 /// and the screens below the bar: it never covers the clock or the system
 /// icons. The status bar keeps the app bar's colour and icon style.
 class PracticeBar extends StatefulWidget {
-  const PracticeBar({super.key, required this.child});
+  const PracticeBar(
+      {super.key, required this.child, this.clock = DateTime.now});
 
   final Widget child;
+
+  /// The phone's time; tests replace it.
+  final DateTime Function() clock;
 
   @override
   State<PracticeBar> createState() => _PracticeBarState();
@@ -29,28 +34,58 @@ class PracticeBar extends StatefulWidget {
 
 class _PracticeBarState extends State<PracticeBar> {
   late final AppLifecycleListener _lifecycle;
+  AuthManager? _authManager;
+
+  /// Fires just after the next midnight while a practice session is open.
+  Timer? _dayEnd;
 
   @override
   void initState() {
     super.initState();
     _lifecycle = AppLifecycleListener(onResume: _endPracticeIfDayIsOver);
+    if (appLocator.isRegistered<AuthManager>()) {
+      _authManager = appLocator<AuthManager>()..addListener(_scheduleDayEnd);
+      _scheduleDayEnd();
+    }
+  }
+
+  /// Times the check for the next midnight (phone time) while a practice
+  /// session is open. Timers do not run while the phone sleeps the app, so a
+  /// return to the foreground checks and times it again.
+  void _scheduleDayEnd() {
+    _dayEnd?.cancel();
+    _dayEnd = null;
+    if (_authManager?.activeUserSession?.practice != true) return;
+    final now = widget.clock();
+    final nextMidnight = DateTime(now.year, now.month, now.day + 1);
+    _dayEnd = Timer(
+      nextMidnight.difference(now) + const Duration(seconds: 1),
+      _endPracticeIfDayIsOver,
+    );
   }
 
   void _endPracticeIfDayIsOver() {
-    if (!appLocator.isRegistered<AuthManager>()) return;
-    unawaited(appLocator<AuthManager>()
-        .endPracticeIfDayIsOver()
+    final authManager = _authManager;
+    if (authManager == null) return;
+    unawaited(authManager
+        .endPracticeIfDayIsOver(widget.clock())
         .catchError((Object error, StackTrace stackTrace) {
       logError(
         'Failed to end a practice session whose day is over',
         source: error,
         stackTrace: stackTrace,
       );
+    }).whenComplete(() {
+      // A session that goes on (the phone's clock moved back) is timed for
+      // its own midnight; one that ended has no timer.
+      if (mounted) _scheduleDayEnd();
     }));
   }
 
   @override
   void dispose() {
+    _dayEnd?.cancel();
+    _authManager?.removeListener(_scheduleDayEnd);
     _lifecycle.dispose();
     super.dispose();
   }
@@ -58,8 +93,8 @@ class _PracticeBarState extends State<PracticeBar> {
   @override
   Widget build(BuildContext context) {
     final child = widget.child;
-    if (!appLocator.isRegistered<AuthManager>()) return child;
-    final authManager = appLocator<AuthManager>();
+    final authManager = _authManager;
+    if (authManager == null) return child;
     return ListenableBuilder(
       listenable: authManager,
       builder: (context, _) {
@@ -95,8 +130,7 @@ class _PracticeStrip extends StatelessWidget {
     final statusBarColor =
         theme.appBarTheme.backgroundColor ?? theme.colorScheme.primary;
     final overlayStyle = theme.appBarTheme.systemOverlayStyle ??
-        (ThemeData.estimateBrightnessForColor(statusBarColor) ==
-                Brightness.dark
+        (ThemeData.estimateBrightnessForColor(statusBarColor) == Brightness.dark
             ? SystemUiOverlayStyle.light
             : SystemUiOverlayStyle.dark);
     return AnnotatedRegion<SystemUiOverlayStyle>(

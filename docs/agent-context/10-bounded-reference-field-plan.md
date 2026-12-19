@@ -300,14 +300,20 @@ It must not extend `BaseDataSource`. It:
    template contains `Reference`;
 2. groups them by local org unit;
 3. requests every page through one authorized assignment per group;
-4. upserts each page in a bounded transaction;
+4. once a village's pages have all arrived, replaces the phone's copy of that
+   village in one transaction (`ReferenceEntryRepository.replaceScope`);
 5. records one retryable sync-resource outcome;
-6. restarts from the first page on retry, relying on UID-idempotent upsert.
+6. restarts from the first page on retry.
 
-Each successful page is retained if a later page fails. Existing rows are not
-deleted merely because one fetch omitted them. A known UID's server name
-refreshes the local display name. A local row unknown to the server remains
-available for a later submission upload.
+Since 6.1.3, a village's successful list is the phone's list for that
+village: a known UID's server name refreshes the local display name, new
+entries are added, and entries the server no longer lists are dropped, except
+entries that a record on the phone not yet sent uses (draft, finalized,
+failed, refused or uploading; found once per sync by
+`findUidsUsedByUnsentRecords`). Those include households added on the phone,
+which stay available for their record's upload. A successful empty list means
+the village has none. A village whose fetch fails keeps its copy as it was,
+earlier pages included. Before 6.1.3 the sync only added and updated.
 
 An incoming UID already cached under another org unit is a typed
 synchronization conflict. The mobile preserves its existing row and fails that
@@ -318,7 +324,11 @@ convention. Do not add a second cursor protocol or depend on an unbounded
 `paged=false` response.
 
 This rule deliberately avoids an `available` column, run markers, staging
-tables, and interpreting a network failure as deletion.
+tables, and interpreting a network failure as deletion. On a laptop, a sync
+of 300 villages of 400 names (3,000 records, 600 unsent) took 3.5 s when the
+server dropped a tenth of the entries and 2.9 s unchanged, against 2.6 s and
+2.3 s before the replace; the unsent-record lookup is one 3 ms pass
+(`test/dev/reference_list_replace_measurement_test.dart`).
 
 Assignment access controls whether the form workflow is reachable. Removing
 assignment access does not erase catalog identity or saved form values.

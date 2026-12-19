@@ -23,6 +23,10 @@ enum InstanceSyncStatus {
   static List<InstanceSyncStatus> get toSyncStatuses =>
       [InstanceSyncStatus.finalized, InstanceSyncStatus.syncFailed];
 
+  /// Every state of a record the server does not hold yet: all but [synced].
+  static List<InstanceSyncStatus> get notYetSent =>
+      values.where((status) => status != synced).toList(growable: false);
+
   static List<String> get toNames => values.map((v) => v.name).toList();
 
   static InstanceSyncStatus getValue(String? status) {

@@ -2,7 +2,9 @@ import 'package:datarunmobile/core/http/http_client.dart';
 import 'package:datarunmobile/database/app_database.dart';
 import 'package:datarunmobile/data/reference_entry_repository.dart';
 import 'package:datarunmobile/datasource/remote_data_sources/reference_entry_datasource.dart';
+import 'package:datarunmobile/database/shared/submission_status.dart';
 import 'package:dio/dio.dart';
+import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -43,8 +45,9 @@ void main() {
     );
   });
 
-  test('interrupted sync keeps completed pages and retry restarts at page zero',
+  test('a village whose list fails part way keeps its copy as it was',
       () async {
+    await _seedEntry(database, 'x0000000001', 'Household Kept Until Then');
     var failSecondPage = true;
     final client = _FakeReferenceHttpClient(
       responseForPage: (page) {
@@ -64,13 +67,11 @@ void main() {
       datasource.syncWithRemote(),
       throwsA(isA<StateError>()),
     );
-    expect(
-      await database.select(database.referenceEntries).get(),
-      hasLength(3),
-    );
+    expect(await _uids(database), {'x0000000001'},
+        reason: 'a failed fetch changes nothing, not even its first page');
     final failedSummary =
         await database.select(database.syncSummaries).getSingle();
-    expect(failedSummary.successCount, 3);
+    expect(failedSummary.successCount, 0);
     expect(failedSummary.failureCount, 1);
 
     failSecondPage = false;
@@ -78,15 +79,79 @@ void main() {
     await datasource.syncWithRemote();
 
     expect(client.requestedPages, [0, 1]);
-    expect(
-      await database.select(database.referenceEntries).get(),
-      hasLength(6),
-    );
+    expect(await _uids(database), hasLength(6));
+    expect(await _uids(database), isNot(contains('x0000000001')));
     final successfulSummary =
         await database.select(database.syncSummaries).getSingle();
     expect(successfulSummary.successCount, 6);
     expect(successfulSummary.failureCount, 0);
     expect(successfulSummary.lastSuccessfulSync, isNotNull);
+  });
+
+  test(
+      "a village's list replaces the phone's copy but keeps what unsent "
+      'records use', () async {
+    await _seedEntry(database, 'x0000000001', 'Dropped Duplicate Here');
+    await _seedEntry(database, 'x0000000002', 'Added On This Phone');
+    await _seedEntry(database, 'x0000000003', 'Picked In A Draft');
+    await _seedEntry(database, 'x0000000004', 'Picked In A Sent Record');
+    await _seedRecord(
+        database, 'finalized01', InstanceSyncStatus.finalized, 'x0000000002');
+    await _seedRecord(
+        database, 'draft000001', InstanceSyncStatus.draft, 'x0000000003');
+    await _seedRecord(
+        database, 'synced00001', InstanceSyncStatus.synced, 'x0000000004');
+    final client = _FakeReferenceHttpClient(
+      responseForPage: (page) => _pageResponse(
+        page: page,
+        totalPages: 1,
+        itemCount: 2,
+      ),
+    );
+
+    await _datasource(database, client).syncWithRemote();
+
+    expect(await _uids(database), {
+      'r0000000000',
+      'r0000000001',
+      'x0000000002',
+      'x0000000003',
+    });
+  });
+
+  test('a successful empty list means the village has none', () async {
+    await _seedEntry(database, 'x0000000001', 'Dropped Duplicate Here');
+    await _seedEntry(database, 'x0000000002', 'Picked In A Failed Record');
+    await _seedRecord(
+        database, 'failed00001', InstanceSyncStatus.syncFailed, 'x0000000002');
+    final client = _FakeReferenceHttpClient(
+      responseForPage: (page) => _pageResponse(
+        page: page,
+        totalPages: 0,
+        itemCount: 0,
+      ),
+    );
+
+    await _datasource(database, client).syncWithRemote();
+
+    expect(await _uids(database), {'x0000000002'});
+  });
+
+  test('a page larger than the page size fails before writing', () async {
+    await _seedEntry(database, 'x0000000001', 'Household Kept');
+    final client = _FakeReferenceHttpClient(
+      responseForPage: (page) => _pageResponse(
+        page: page,
+        totalPages: 1,
+        itemCount: ReferenceEntryDatasource.pageSize + 1,
+      ),
+    );
+
+    await expectLater(
+      _datasource(database, client).syncWithRemote(),
+      throwsFormatException,
+    );
+    expect(await _uids(database), {'x0000000001'});
   });
 
   test('no eligible scope makes no request and completes successfully',
@@ -191,6 +256,42 @@ void main() {
     );
   });
 }
+
+Future<void> _seedEntry(AppDatabase database, String uid, String name) =>
+    database.into(database.referenceEntries).insert(
+          ReferenceEntriesCompanion.insert(
+            uid: uid,
+            orgUnitUid: 'org-1',
+            displayName: name,
+          ),
+        );
+
+Future<void> _seedRecord(
+  AppDatabase database,
+  String id,
+  InstanceSyncStatus state,
+  String household,
+) =>
+    database.into(database.dataInstances).insert(
+          DataInstancesCompanion.insert(
+            id: id,
+            formTemplate: 'form-1',
+            templateVersion: 'version-1',
+            formData: Value({
+              'households': [
+                {'_id': 'row-$id', 'household': household},
+              ],
+            }),
+            syncState: state,
+            isToUpdate: state == InstanceSyncStatus.synced,
+          ),
+        );
+
+Future<Set<String>> _uids(AppDatabase database) async => {
+      for (final entry
+          in await database.select(database.referenceEntries).get())
+        entry.uid,
+    };
 
 ReferenceEntryDatasource _datasource(
   AppDatabase database,

@@ -1,5 +1,6 @@
 import 'package:datarunmobile/core/form/element_template/field_template.entity.dart';
 import 'package:datarunmobile/database/app_database.dart';
+import 'package:datarunmobile/database/shared/submission_status.dart';
 import 'package:datarunmobile/database/shared/value_type.dart';
 import 'package:datarunmobile/data/reference_entry_repository.dart';
 import 'package:drift/drift.dart' show Value;
@@ -89,9 +90,8 @@ void main() {
     expect(await repository.findSyncScopes(), isEmpty);
   });
 
-  test('upsert refreshes names but retains rows omitted by a server page',
-      () async {
-    await repository.upsertRemotePage(
+  test("a village's list sync drops what the server no longer lists", () async {
+    await repository.replaceScope(
       orgUnitUid: 'org-1',
       entries: const [
         ReferenceEntry(
@@ -102,12 +102,24 @@ void main() {
         ReferenceEntry(
           uid: 'b1234567890',
           orgUnitUid: 'org-1',
-          displayName: 'Local Name Stays Here',
+          displayName: 'Duplicate Name Here',
         ),
       ],
+      keepUids: const {},
+    );
+    await repository.replaceScope(
+      orgUnitUid: 'org-2',
+      entries: const [
+        ReferenceEntry(
+          uid: 'c1234567890',
+          orgUnitUid: 'org-2',
+          displayName: 'Other Village Name',
+        ),
+      ],
+      keepUids: const {},
     );
 
-    await repository.upsertRemotePage(
+    final dropped = await repository.replaceScope(
       orgUnitUid: 'org-1',
       entries: const [
         ReferenceEntry(
@@ -115,28 +127,103 @@ void main() {
           orgUnitUid: 'org-1',
           displayName: 'New Canonical Name Here',
         ),
+        ReferenceEntry(
+          uid: 'd1234567890',
+          orgUnitUid: 'org-1',
+          displayName: 'New Household Here',
+        ),
       ],
+      keepUids: const {},
     );
 
-    expect(
-      (await repository.findInScope(
-        uid: 'a1234567890',
-        orgUnitUid: 'org-1',
-      ))
-          ?.displayName,
-      'New Canonical Name Here',
+    expect(dropped, 1);
+    expect(await _names(database), {
+      'a1234567890': 'New Canonical Name Here',
+      'c1234567890': 'Other Village Name',
+      'd1234567890': 'New Household Here',
+    });
+  });
+
+  test('an entry a record not yet sent uses stays after the server drops it',
+      () async {
+    await repository.replaceScope(
+      orgUnitUid: 'org-1',
+      entries: const [
+        ReferenceEntry(
+          uid: 'a1234567890',
+          orgUnitUid: 'org-1',
+          displayName: 'Listed Name Here',
+        ),
+        ReferenceEntry(
+          uid: 'b1234567890',
+          orgUnitUid: 'org-1',
+          displayName: 'Added On The Phone',
+        ),
+      ],
+      keepUids: const {},
     );
-    expect(
-      await repository.findInScope(
-        uid: 'b1234567890',
-        orgUnitUid: 'org-1',
-      ),
-      isNotNull,
+
+    final dropped = await repository.replaceScope(
+      orgUnitUid: 'org-1',
+      entries: const [],
+      keepUids: const {'b1234567890'},
     );
+
+    expect(dropped, 1, reason: 'an empty list means the village has none');
+    expect(await _names(database), {'b1234567890': 'Added On The Phone'});
+  });
+
+  test('finds the entries used by records not yet sent, at any depth',
+      () async {
+    Future<void> record(
+      String id,
+      InstanceSyncStatus state,
+      Map<String, dynamic> formData,
+    ) =>
+        database.into(database.dataInstances).insert(
+              DataInstancesCompanion.insert(
+                id: id,
+                formTemplate: 'form-1',
+                templateVersion: 'version-1',
+                formData: Value(formData),
+                syncState: state,
+                isToUpdate: state == InstanceSyncStatus.synced,
+              ),
+            );
+
+    await record('draft000001', InstanceSyncStatus.draft, {
+      'household': 'a1234567890',
+    });
+    await record('final000001', InstanceSyncStatus.finalized, {
+      'section': {
+        'rows': [
+          {'_id': 'row-1', 'household': 'b1234567890'},
+        ],
+      },
+    });
+    await record('failed00001', InstanceSyncStatus.syncFailed, {
+      'household': 'c1234567890',
+    });
+    await record('upload00001', InstanceSyncStatus.uploading, {
+      'household': 'd1234567890',
+    });
+    await record('synced00001', InstanceSyncStatus.synced, {
+      'household': 'e1234567890',
+    });
+
+    final used = await repository.findUidsUsedByUnsentRecords();
+
+    expect(
+      used,
+      containsAll(['a1234567890', 'b1234567890', 'c1234567890', 'd1234567890']),
+    );
+    expect(used, isNot(contains('e1234567890')),
+        reason: 'a sent record no longer needs its entry on the phone');
   });
 
   test('cross-org UID conflict preserves the existing row', () async {
-    await repository.upsertRemotePage(
+    await repository.replaceScope(
+      keepUids: const {},
       orgUnitUid: 'org-1',
       entries: const [
         ReferenceEntry(
@@ -148,7 +235,8 @@ void main() {
     );
 
     await expectLater(
-      repository.upsertRemotePage(
+      repository.replaceScope(
+        keepUids: const {},
         orgUnitUid: 'org-2',
         entries: const [
           ReferenceEntry(
@@ -177,12 +265,11 @@ void main() {
         displayName: 'Person ${index.toString().padLeft(4, '0')} Name Here',
       ),
     );
-    for (var offset = 0; offset < entries.length; offset += 500) {
-      await repository.upsertRemotePage(
-        orgUnitUid: 'org-1',
-        entries: entries.sublist(offset, offset + 500),
-      );
-    }
+    await repository.replaceScope(
+      keepUids: const {},
+      orgUnitUid: 'org-1',
+      entries: entries,
+    );
 
     final result = await repository.search(
       orgUnitUid: 'org-1',
@@ -204,7 +291,8 @@ void main() {
   });
 
   test('finds an entry with the same name once spelling is ignored', () async {
-    await repository.upsertRemotePage(orgUnitUid: 'org-1', entries: [
+    await repository
+        .replaceScope(orgUnitUid: 'org-1', keepUids: const {}, entries: [
       ReferenceEntry(
         uid: _referenceUid(1),
         orgUnitUid: 'org-1',
@@ -216,7 +304,8 @@ void main() {
         displayName: 'فاطمة محمد حسن علي',
       ),
     ]);
-    await repository.upsertRemotePage(orgUnitUid: 'org-2', entries: [
+    await repository
+        .replaceScope(orgUnitUid: 'org-2', keepUids: const {}, entries: [
       ReferenceEntry(
         uid: _referenceUid(3),
         orgUnitUid: 'org-2',
@@ -251,7 +340,8 @@ void main() {
   });
 
   test('search matches spelling variants and words in any order', () async {
-    await repository.upsertRemotePage(orgUnitUid: 'org-1', entries: [
+    await repository
+        .replaceScope(orgUnitUid: 'org-1', keepUids: const {}, entries: [
       ReferenceEntry(
         uid: _referenceUid(1),
         orgUnitUid: 'org-1',
@@ -268,7 +358,8 @@ void main() {
         displayName: 'محمد حسن',
       ),
     ]);
-    await repository.upsertRemotePage(orgUnitUid: 'org-2', entries: [
+    await repository
+        .replaceScope(orgUnitUid: 'org-2', keepUids: const {}, entries: [
       ReferenceEntry(
         uid: _referenceUid(4),
         orgUnitUid: 'org-2',
@@ -299,7 +390,8 @@ void main() {
             : 'منزل ${index.toString().padLeft(3, '0')}',
       ),
     );
-    await repository.upsertRemotePage(orgUnitUid: 'org-1', entries: entries);
+    await repository.replaceScope(
+        orgUnitUid: 'org-1', entries: entries, keepUids: const {});
 
     final result = await repository.search(
       orgUnitUid: 'org-1',
@@ -313,29 +405,10 @@ void main() {
     expect(result.first.uid, _referenceUid(1));
   });
 
-  test('rejects an oversized remote page before writing', () async {
-    final oversizedPage = List.generate(
-      ReferenceEntryRepository.maxRemotePageSize + 1,
-      (index) => ReferenceEntry(
-        uid: _referenceUid(index),
-        orgUnitUid: 'org-1',
-        displayName: 'Person Name Number Here',
-      ),
-    );
-
-    await expectLater(
-      repository.upsertRemotePage(
-        orgUnitUid: 'org-1',
-        entries: oversizedPage,
-      ),
-      throwsArgumentError,
-    );
-    expect(await database.select(database.referenceEntries).get(), isEmpty);
-  });
-
   test('rejects a malformed UID before writing', () async {
     await expectLater(
-      repository.upsertRemotePage(
+      repository.replaceScope(
+        keepUids: const {},
         orgUnitUid: 'org-1',
         entries: const [
           ReferenceEntry(
@@ -393,3 +466,8 @@ Future<void> _seedReferenceAssignment(AppDatabase database) async {
 }
 
 String _referenceUid(int index) => 'r${index.toString().padLeft(10, '0')}';
+
+Future<Map<String, String>> _names(AppDatabase database) async {
+  final entries = await database.select(database.referenceEntries).get();
+  return {for (final entry in entries) entry.uid: entry.displayName};
+}

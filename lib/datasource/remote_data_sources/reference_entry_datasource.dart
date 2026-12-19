@@ -18,7 +18,8 @@ class ReferenceEntryDatasource extends AbstractDatasource<ReferenceEntry> {
     ReferenceEntryRepository? repository,
   }) : _repository = repository ?? ReferenceEntryRepository(_database);
 
-  static const int pageSize = ReferenceEntryRepository.maxRemotePageSize;
+  /// Entries per requested page; a village's list may span several.
+  static const int pageSize = 500;
 
   /// Villages whose lists are fetched at the same time.
   static const int maxConcurrentScopes = 4;
@@ -47,6 +48,11 @@ class ReferenceEntryDatasource extends AbstractDatasource<ReferenceEntry> {
     try {
       final scopes = await _repository.findSyncScopes();
       logger(percentage: 5, message: 'Found ${scopes.length} scopes');
+      // Found once per sync: the entries that records not yet sent use stay
+      // on the phone even when their village's list no longer has them.
+      final keepUids = scopes.isEmpty
+          ? const <String>{}
+          : await _repository.findUidsUsedByUnsentRecords();
 
       // Each village is one small request whose time is mostly fixed
       // overhead (about 0.2 s on the server plus the network round trip), so
@@ -58,7 +64,10 @@ class ReferenceEntryDatasource extends AbstractDatasource<ReferenceEntry> {
       Object? firstError;
       StackTrace? firstStackTrace;
 
+      // A village's list replaces the phone's copy once all its pages have
+      // arrived, so a village whose fetch fails keeps its copy as it was.
       Future<void> syncScope(ReferenceCatalogScope scope) async {
+        final entries = <ReferenceEntry>[];
         var pageNumber = 0;
         while (true) {
           final page = await _fetchPage(
@@ -66,20 +75,14 @@ class ReferenceEntryDatasource extends AbstractDatasource<ReferenceEntry> {
             pageNumber: pageNumber,
           );
           _validatePage(page, requestedPage: pageNumber);
-          final entries =
-              page.items.map(_mapRemoteItem).toList(growable: false);
-          await _repository.upsertRemotePage(
-            orgUnitUid: scope.orgUnitUid,
-            entries: entries,
-          );
-          persistedCount += entries.length;
+          entries.addAll(page.items.map(_mapRemoteItem));
 
           final totalPages = page.totalPages < 1 ? 1 : page.totalPages;
           final scopeProgress = (pageNumber + 1) / totalPages;
           logger(
             percentage:
                 5 + ((completedScopes + scopeProgress) / scopes.length) * 90,
-            message: 'Saved page ${pageNumber + 1} of ${page.totalPages}',
+            message: 'Fetched page ${pageNumber + 1} of ${page.totalPages}',
             resources: persistedCount,
           );
 
@@ -88,6 +91,12 @@ class ReferenceEntryDatasource extends AbstractDatasource<ReferenceEntry> {
           }
           pageNumber++;
         }
+        await _repository.replaceScope(
+          orgUnitUid: scope.orgUnitUid,
+          entries: entries,
+          keepUids: keepUids,
+        );
+        persistedCount += entries.length;
       }
 
       Future<void> worker() async {

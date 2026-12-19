@@ -1,5 +1,6 @@
 import 'package:datarunmobile/core/util/search_folding.dart';
 import 'package:datarunmobile/database/app_database.dart';
+import 'package:datarunmobile/database/shared/submission_status.dart';
 import 'package:datarunmobile/database/shared/value_type.dart';
 import 'package:datarunmobile/data/reference_uid.dart';
 import 'package:drift/drift.dart';
@@ -7,7 +8,6 @@ import 'package:drift/drift.dart';
 class ReferenceEntryRepository {
   ReferenceEntryRepository(this._database);
 
-  static const int maxRemotePageSize = 500;
   static const int maxSearchResults = 100;
   static const int maxLookupUids = 500;
 
@@ -79,18 +79,16 @@ class ReferenceEntryRepository {
     return scopesByOrgUnit.values.toList(growable: false);
   }
 
-  Future<void> upsertRemotePage({
+  /// Makes the phone's list for [orgUnitUid] the server's whole list for it,
+  /// [entries]: names are updated, new entries added, and entries the server
+  /// no longer lists are dropped, except those in [keepUids] (see
+  /// [findUidsUsedByUnsentRecords]). An empty [entries] means the village has
+  /// none. All or nothing; returns how many entries were dropped.
+  Future<int> replaceScope({
     required String orgUnitUid,
     required List<ReferenceEntry> entries,
+    required Set<String> keepUids,
   }) async {
-    if (entries.isEmpty) return;
-    if (entries.length > maxRemotePageSize) {
-      throw ArgumentError.value(
-        entries.length,
-        'entries',
-        'A remote page cannot exceed $maxRemotePageSize rows',
-      );
-    }
     for (final entry in entries) {
       if (!ReferenceUid.isValid(entry.uid)) {
         throw FormatException('Invalid Reference UID: ${entry.uid}');
@@ -104,13 +102,23 @@ class ReferenceEntryRepository {
       }
     }
 
-    await _database.transaction(() async {
-      final incomingUids = entries.map((entry) => entry.uid).toSet();
-      final existing = await (_database.select(_database.referenceEntries)
-            ..where((row) => row.uid.isIn(incomingUids)))
-          .get();
-      for (final entry in existing) {
-        if (entry.orgUnitUid != orgUnitUid) {
+    return _database.transaction(() async {
+      final listed = entries.map((entry) => entry.uid).toSet();
+      final uid = _database.referenceEntries.uid;
+      final onPhone = (await (_database.selectOnly(_database.referenceEntries)
+                ..addColumns([uid])
+                ..where(
+                    _database.referenceEntries.orgUnitUid.equals(orgUnitUid)))
+              .map((row) => row.read(uid)!)
+              .get())
+          .toSet();
+
+      // An entry new to this village must not be another village's.
+      for (final chunk in _chunks(listed.difference(onPhone))) {
+        final existing = await (_database.select(_database.referenceEntries)
+              ..where((row) => row.uid.isIn(chunk)))
+            .get();
+        for (final entry in existing) {
           throw ReferenceEntryScopeConflict(
             uid: entry.uid,
             expectedOrgUnitUid: orgUnitUid,
@@ -125,7 +133,45 @@ class ReferenceEntryRepository {
           entries,
         ),
       );
+
+      final dropped = onPhone
+          .where((uid) => !listed.contains(uid) && !keepUids.contains(uid))
+          .toSet();
+      for (final chunk in _chunks(dropped)) {
+        await (_database.delete(_database.referenceEntries)
+              ..where((row) => row.uid.isIn(chunk)))
+            .go();
+      }
+      return dropped.length;
     });
+  }
+
+  /// Every text value of length 11 (a Reference UID's length) in the records
+  /// on the phone not yet sent ([InstanceSyncStatus.notYetSent]), at any
+  /// depth: the entries those records may use, including households added on
+  /// the phone, which a list sync must keep until the record is sent. One
+  /// pass over those records in SQLite; it reads no form, so a value that is
+  /// not a Reference only keeps an entry that would match it anyway.
+  Future<Set<String>> findUidsUsedByUnsentRecords() async {
+    final states = InstanceSyncStatus.notYetSent;
+    final rows = await _database.customSelect(
+      'SELECT DISTINCT value.value AS uid '
+      'FROM data_instances AS record, json_tree(record.form_data) AS value '
+      'WHERE record.sync_state IN (${List.filled(states.length, '?').join(', ')}) '
+      'AND json_valid(record.form_data) '
+      "AND value.type = 'text' AND length(value.value) = 11",
+      variables: [for (final state in states) Variable.withString(state.name)],
+      readsFrom: {_database.dataInstances},
+    ).get();
+    return {for (final row in rows) row.read<String>('uid')};
+  }
+
+  Iterable<Set<String>> _chunks(Set<String> values) sync* {
+    final list = values.toList(growable: false);
+    for (var start = 0; start < list.length; start += maxLookupUids) {
+      final end = start + maxLookupUids;
+      yield list.sublist(start, end > list.length ? list.length : end).toSet();
+    }
   }
 
   /// Names in [orgUnitUid] containing every word of [query], compared with

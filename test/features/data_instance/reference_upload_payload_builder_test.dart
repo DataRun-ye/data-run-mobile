@@ -33,7 +33,8 @@ void main() {
 
   test('adds deduplicated definitions for ordinary and nested References',
       () async {
-    await repository.upsertRemotePage(
+    await repository.replaceScope(
+      keepUids: const {},
       orgUnitUid: 'org-1',
       entries: const [
         ReferenceEntry(
@@ -87,7 +88,8 @@ void main() {
   });
 
   test('does not define a UID cached under another org unit', () async {
-    await repository.upsertRemotePage(
+    await repository.replaceScope(
+      keepUids: const {},
       orgUnitUid: 'org-2',
       entries: const [
         ReferenceEntry(
@@ -125,7 +127,8 @@ void main() {
         displayName: 'Reference Person Name $index',
       ),
     );
-    await repository.upsertRemotePage(
+    await repository.replaceScope(
+      keepUids: const {},
       orgUnitUid: 'org-1',
       entries: entries,
     );

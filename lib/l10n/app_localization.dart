@@ -1784,11 +1784,11 @@ abstract class AppLocalizations {
   /// **'Train without affecting real data: what you send is checked but not counted as real work'**
   String get practiceHint;
 
-  /// No description provided for @practiceRibbon.
+  /// No description provided for @practiceBar.
   ///
   /// In en, this message translates to:
-  /// **'PRACTICE'**
-  String get practiceRibbon;
+  /// **'PRACTICE — not counted as real work'**
+  String get practiceBar;
 
   /// No description provided for @leavePractice.
   ///

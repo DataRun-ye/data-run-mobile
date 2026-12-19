@@ -974,7 +974,7 @@ class AppLocalizationsAr extends AppLocalizations {
       'تدرّب دون التأثير على البيانات الفعلية: يُفحص ما ترسله ولا يُحتسب عملاً فعلياً';
 
   @override
-  String get practiceRibbon => 'تدريب';
+  String get practiceBar => 'وضع التدريب — لا يُحتسب عملاً فعلياً';
 
   @override
   String get leavePractice => 'إنهاء التدريب';

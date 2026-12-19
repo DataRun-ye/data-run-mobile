@@ -531,13 +531,15 @@ class MessageLookup extends MessageLookupByLibrary {
       "Enter a positive integer",
     ),
     "practice": MessageLookupByLibrary.simpleMessage("Practice"),
+    "practiceBar": MessageLookupByLibrary.simpleMessage(
+      "PRACTICE — not counted as real work",
+    ),
     "practiceDayEnded": MessageLookupByLibrary.simpleMessage(
       "Practice ends at midnight. Log in to work for real, or switch on Practice to practise again.",
     ),
     "practiceHint": MessageLookupByLibrary.simpleMessage(
       "Train without affecting real data: what you send is checked but not counted as real work",
     ),
-    "practiceRibbon": MessageLookupByLibrary.simpleMessage("PRACTICE"),
     "preferences": MessageLookupByLibrary.simpleMessage("Preferences"),
     "productionDate": MessageLookupByLibrary.simpleMessage("Production Date"),
     "progressFieldHint": MessageLookupByLibrary.simpleMessage("fieldHintText"),

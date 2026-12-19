@@ -396,7 +396,7 @@
   "restartToUpdate": "Restart",
   "practice": "Practice",
   "practiceHint": "Train without affecting real data: what you send is checked but not counted as real work",
-  "practiceRibbon": "PRACTICE",
+  "practiceBar": "PRACTICE — not counted as real work",
   "leavePractice": "Leave practice",
   "leavePracticeHint": "Deletes the practice data from this phone",
   "practiceDayEnded": "Practice ends at midnight. Log in to work for real, or switch on Practice to practise again.",

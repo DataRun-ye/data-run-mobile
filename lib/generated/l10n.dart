@@ -2352,9 +2352,14 @@ class S {
     );
   }
 
-  /// `PRACTICE`
-  String get practiceRibbon {
-    return Intl.message('PRACTICE', name: 'practiceRibbon', desc: '', args: []);
+  /// `PRACTICE — not counted as real work`
+  String get practiceBar {
+    return Intl.message(
+      'PRACTICE — not counted as real work',
+      name: 'practiceBar',
+      desc: '',
+      args: [],
+    );
   }
 
   /// `Leave practice`

@@ -978,7 +978,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'Train without affecting real data: what you send is checked but not counted as real work';
 
   @override
-  String get practiceRibbon => 'PRACTICE';
+  String get practiceBar => 'PRACTICE — not counted as real work';
 
   @override
   String get leavePractice => 'Leave practice';

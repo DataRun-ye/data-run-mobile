@@ -526,13 +526,15 @@ class MessageLookup extends MessageLookupByLibrary {
       "أدخل عددًا صحيحًا موجبًا",
     ),
     "practice": MessageLookupByLibrary.simpleMessage("تدريب"),
+    "practiceBar": MessageLookupByLibrary.simpleMessage(
+      "وضع التدريب — لا يُحتسب عملاً فعلياً",
+    ),
     "practiceDayEnded": MessageLookupByLibrary.simpleMessage(
       "ينتهي التدريب عند منتصف الليل. سجّل الدخول للعمل الفعلي، أو شغّل «تدريب» لتتدرّب من جديد.",
     ),
     "practiceHint": MessageLookupByLibrary.simpleMessage(
       "تدرّب دون التأثير على البيانات الفعلية: يُفحص ما ترسله ولا يُحتسب عملاً فعلياً",
     ),
-    "practiceRibbon": MessageLookupByLibrary.simpleMessage("تدريب"),
     "preferences": MessageLookupByLibrary.simpleMessage("التفضيلات"),
     "productionDate": MessageLookupByLibrary.simpleMessage("تاريخ الانتاج"),
     "progressFieldHint": MessageLookupByLibrary.simpleMessage("أدخل تقدمًا"),

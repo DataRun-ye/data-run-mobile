@@ -253,7 +253,11 @@ class AuthManager extends ChangeNotifier {
 
   Future<void> _closeFailedLoginScope(String userId) async {
     if (appLocator.hasScope(userId)) {
-      await appLocator.popScopesTill(userId);
+      // Only the user's scope. An open form's scope above it belongs to its
+      // screen, which is still on screen while the login screen slides in and
+      // closes that scope when it goes (form_scope.dart); dropping it here
+      // made that screen's last frames fail.
+      await appLocator.dropScope(userId);
       driftRuntimeOptions.dontWarnAboutMultipleDatabases = false;
     }
     if (_sessionScopeUserId == userId) {
@@ -462,7 +466,11 @@ class AuthManager extends ChangeNotifier {
     if (userId == null) return;
 
     if (appLocator.hasScope(userId)) {
-      await appLocator.popScopesTill(userId);
+      // Only the user's scope. An open form's scope above it belongs to its
+      // screen, which is still on screen while the login screen slides in and
+      // closes that scope when it goes (form_scope.dart); dropping it here
+      // made that screen's last frames fail.
+      await appLocator.dropScope(userId);
       driftRuntimeOptions.dontWarnAboutMultipleDatabases = false;
       logDebug('Ended user session scope popped: $userId');
     }

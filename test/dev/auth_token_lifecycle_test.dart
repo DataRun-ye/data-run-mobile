@@ -24,6 +24,8 @@ import 'package:datarunmobile/core/user/cache_keys.dart';
 import 'package:datarunmobile/core/user_session/session_storage.dart';
 import 'package:datarunmobile/core/user_session/user_session.dart';
 import 'package:datarunmobile/database/db_factory/database_factory.dart';
+import 'package:datarunmobile/features/form_submission/application/field_context_registry.dart';
+import 'package:datarunmobile/features/form_submission/application/form_scope.dart';
 import 'package:dio/dio.dart';
 import 'package:drift/drift.dart' show QueryExecutor;
 import 'package:drift/native.dart';
@@ -283,6 +285,39 @@ void main() {
     expect(authManager.practiceDayEnded, isFalse);
     expect(authManager.activeUserSession?.practice, isFalse);
     await authManager.logout();
+  });
+
+  test('ending a session leaves an open form to close its own objects',
+      () async {
+    final databaseFactory = _TestDatabaseFactory();
+    appLocator.registerSingleton<DatabaseFactory>(
+      databaseFactory,
+      dispose: (factory) => factory.close(),
+    );
+    final authManager = createAuthManager(authApi: _LoginAuthApi());
+    await authManager.login(
+      username: 'test-user',
+      password: 'password',
+      practice: true,
+    );
+    await openFormScope('submission-1', (getIt) async {
+      getIt.registerSingleton<FieldContextRegistry>(FieldContextRegistry());
+    });
+    final token = formScopeToken('submission-1');
+
+    await authManager.endPracticeIfDayIsOver(
+      DateTime.now().add(const Duration(days: 1)),
+    );
+    await _waitFor(() => !appLocator.hasScope('test-user__practice'));
+
+    // The form screen is still on screen while the login screen slides in,
+    // and rebuilds from its scope: it must still be there until the screen
+    // goes and closes it (GlitchTip: FieldContextRegistry not registered).
+    expect(appLocator.hasScope('submission-1'), isTrue);
+    expect(appLocator.isRegistered<FieldContextRegistry>(), isTrue);
+
+    await closeFormScope('submission-1', token: token);
+    expect(appLocator.hasScope('submission-1'), isFalse);
   });
 
   test('opening a session queues uploads cut off by the app stopping',

@@ -270,10 +270,10 @@ void main() {
     final client = _VillagesHttpClient(
       villages: 12,
       entriesPerVillage: 1,
-      // The person presses "cancel syncing" while village 1's list is on its
-      // way; villages 0 to 3 are in flight.
+      // Villages 0 to 3 are requested at once; the person presses "cancel
+      // syncing" as the first answer arrives, before any village's replace.
       beforeAnswer: (village) async {
-        if (village == 1) manager.cancel();
+        if (village == 0) manager.cancel();
       },
     );
     for (var village = 0; village < 12; village++) {
@@ -292,15 +292,15 @@ void main() {
 
     await manager.syncAll();
 
-    expect(client.requestedVillages, everyElement(lessThan(4)),
+    expect(client.requestedVillages, [0, 1, 2, 3],
         reason: 'no village starts after the person left');
     expect(
       await _uids(database),
-      containsAll([
-        for (var village = 1; village < 12; village++)
+      {
+        for (var village = 0; village < 12; village++)
           'x${village.toString().padLeft(10, '0')}',
-      ]),
-      reason: 'no list is replaced once the person left',
+      },
+      reason: 'no list is replaced once the person left, even one in flight',
     );
     expect(manager.globalState.completed, isTrue);
     expect(

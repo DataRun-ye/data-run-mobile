@@ -169,8 +169,26 @@ final class TeamsFamily extends $Family
   String toString() => r'teamsProvider';
 }
 
+/// The teams a Team field lists: those managed by the signed-in user's own
+/// teams, in the assignment's activity, whatever team the assignment is for.
+/// A supervisor also works on the assignments of the teams they manage, and
+/// there the assignment's team manages nobody.
+///
+/// The user's own teams are the stored teams the team sync has not disabled
+/// (a team the server no longer gives the user is disabled, while the teams
+/// it managed may stay stored).
+
 @ProviderFor(managedTeams)
 final managedTeamsProvider = ManagedTeamsFamily._();
+
+/// The teams a Team field lists: those managed by the signed-in user's own
+/// teams, in the assignment's activity, whatever team the assignment is for.
+/// A supervisor also works on the assignments of the teams they manage, and
+/// there the assignment's team manages nobody.
+///
+/// The user's own teams are the stored teams the team sync has not disabled
+/// (a team the server no longer gives the user is disabled, while the teams
+/// it managed may stay stored).
 
 final class ManagedTeamsProvider extends $FunctionalProvider<
         AsyncValue<List<IdentifiableModel>>,
@@ -179,6 +197,14 @@ final class ManagedTeamsProvider extends $FunctionalProvider<
     with
         $FutureModifier<List<IdentifiableModel>>,
         $FutureProvider<List<IdentifiableModel>> {
+  /// The teams a Team field lists: those managed by the signed-in user's own
+  /// teams, in the assignment's activity, whatever team the assignment is for.
+  /// A supervisor also works on the assignments of the teams they manage, and
+  /// there the assignment's team manages nobody.
+  ///
+  /// The user's own teams are the stored teams the team sync has not disabled
+  /// (a team the server no longer gives the user is disabled, while the teams
+  /// it managed may stay stored).
   ManagedTeamsProvider._(
       {required ManagedTeamsFamily super.from, required String? super.argument})
       : super(
@@ -225,7 +251,16 @@ final class ManagedTeamsProvider extends $FunctionalProvider<
   }
 }
 
-String _$managedTeamsHash() => r'fc9bdec4792a463974da21bc21f9314699381679';
+String _$managedTeamsHash() => r'57f09a2c654c9b2610ab53258ac75e7e0a4d76c1';
+
+/// The teams a Team field lists: those managed by the signed-in user's own
+/// teams, in the assignment's activity, whatever team the assignment is for.
+/// A supervisor also works on the assignments of the teams they manage, and
+/// there the assignment's team manages nobody.
+///
+/// The user's own teams are the stored teams the team sync has not disabled
+/// (a team the server no longer gives the user is disabled, while the teams
+/// it managed may stay stored).
 
 final class ManagedTeamsFamily extends $Family
     with $FunctionalFamilyOverride<FutureOr<List<IdentifiableModel>>, String?> {
@@ -237,6 +272,15 @@ final class ManagedTeamsFamily extends $Family
           $allTransitiveDependencies: null,
           isAutoDispose: true,
         );
+
+  /// The teams a Team field lists: those managed by the signed-in user's own
+  /// teams, in the assignment's activity, whatever team the assignment is for.
+  /// A supervisor also works on the assignments of the teams they manage, and
+  /// there the assignment's team manages nobody.
+  ///
+  /// The user's own teams are the stored teams the team sync has not disabled
+  /// (a team the server no longer gives the user is disabled, while the teams
+  /// it managed may stay stored).
 
   ManagedTeamsProvider call({
     String? assignmentId,

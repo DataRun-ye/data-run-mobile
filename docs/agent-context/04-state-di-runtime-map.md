@@ -178,7 +178,7 @@ These rows record the resolved ownership decisions from this pass.
 | Form/field state | Active `reactive_forms`/`FormInstance`; obsolete Riverpod provider sketches removed | Active form bootstrap builds `FormGroup` and `Section`. |
 | Sync orchestration | `SyncManager`/`SyncResourcesController` | Routed sync uses this path; the controller only projects manager events and both alternate app-side sync implementations were removed. |
 | Datasource registration | Explicit `registerUserConfigurationDatasources(...)` only | The unused generated alternative and unreachable concrete user datasource were removed; a registration test locks list membership and submission-pull exclusion. |
-| Team state | `lib/data/teams.provider.dart`; obsolete demo state removed | Assignment-scoped team selection uses `lib/data/teams.provider.dart`. |
+| Team state | `lib/data/teams.provider.dart`; obsolete demo state removed | A Team field lists the teams managed by the user's own enabled teams in the assignment's activity, whatever team the assignment is for (`managedTeamsProvider`, since 6.1.3). |
 
 ## Risk Map For Refactoring
 

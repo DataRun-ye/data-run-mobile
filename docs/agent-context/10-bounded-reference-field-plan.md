@@ -307,13 +307,28 @@ It must not extend `BaseDataSource`. It:
 
 Since 6.1.3, a village's successful list is the phone's list for that
 village: a known UID's server name refreshes the local display name, new
-entries are added, and entries the server no longer lists are dropped, except
-entries that a record on the phone not yet sent uses (draft, finalized,
-failed, refused or uploading; found once per sync by
-`findUidsUsedByUnsentRecords`). Those include households added on the phone,
-which stay available for their record's upload. A successful empty list means
-the village has none. A village whose fetch fails keeps its copy as it was,
-earlier pages included. Before 6.1.3 the sync only added and updated.
+entries are added, and entries the server no longer lists are dropped. A
+successful empty list means the village has none. A village whose fetch fails
+keeps its copy as it was, earlier pages included. Before 6.1.3 the sync only
+added and updated.
+
+No entry that work on the phone uses, or could use, is dropped. Each
+village's replace decides inside its own transaction, and the phone's one
+database connection runs nothing else until it ends. It drops an entry only
+when all of these hold:
+
+- the entry was on the phone when the sync began (`findUidsByScope`), so a
+  household added during the sync stays;
+- no record not yet sent (draft, finalized, failed, refused or uploading)
+  uses it at that moment (`findUidsUsedByUnsentRecords`, read in the same
+  transaction);
+- no form is open (`anyFormOpen` in `form_scope.dart`): a pick or an added
+  household lives only in the form until it is saved;
+- the person has not left the sync. Leaving cancels the run: no village
+  starts after it, and no village's list is replaced.
+
+Households added on the phone therefore stay available for their record's
+upload.
 
 An incoming UID already cached under another org unit is a typed
 synchronization conflict. The mobile preserves its existing row and fails that
@@ -325,9 +340,11 @@ convention. Do not add a second cursor protocol or depend on an unbounded
 
 This rule deliberately avoids an `available` column, run markers, staging
 tables, and interpreting a network failure as deletion. On a laptop, a sync
-of 300 villages of 400 names (3,000 records, 600 unsent) took 3.5 s when the
+of 300 villages of 400 names (3,000 records, 600 unsent) took 4.6 s when the
 server dropped a tenth of the entries and 2.9 s unchanged, against 2.6 s and
-2.3 s before the replace; the unsent-record lookup is one 3 ms pass
+2.3 s before the replace. The unsent-record lookup is one 3 ms pass at the
+start, and again inside each village's transaction only when that village
+still has something to drop
 (`test/dev/reference_list_replace_measurement_test.dart`).
 
 Assignment access controls whether the form workflow is reachable. Removing

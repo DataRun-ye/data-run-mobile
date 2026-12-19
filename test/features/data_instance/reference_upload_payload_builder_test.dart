@@ -34,7 +34,7 @@ void main() {
   test('adds deduplicated definitions for ordinary and nested References',
       () async {
     await repository.replaceScope(
-      keepUids: const {},
+      droppable: const {},
       orgUnitUid: 'org-1',
       entries: const [
         ReferenceEntry(
@@ -89,7 +89,7 @@ void main() {
 
   test('does not define a UID cached under another org unit', () async {
     await repository.replaceScope(
-      keepUids: const {},
+      droppable: const {},
       orgUnitUid: 'org-2',
       entries: const [
         ReferenceEntry(
@@ -128,7 +128,7 @@ void main() {
       ),
     );
     await repository.replaceScope(
-      keepUids: const {},
+      droppable: const {},
       orgUnitUid: 'org-1',
       entries: entries,
     );

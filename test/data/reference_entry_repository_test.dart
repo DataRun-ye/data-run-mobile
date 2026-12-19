@@ -105,7 +105,7 @@ void main() {
           displayName: 'Duplicate Name Here',
         ),
       ],
-      keepUids: const {},
+      droppable: const {},
     );
     await repository.replaceScope(
       orgUnitUid: 'org-2',
@@ -116,7 +116,7 @@ void main() {
           displayName: 'Other Village Name',
         ),
       ],
-      keepUids: const {},
+      droppable: const {},
     );
 
     final dropped = await repository.replaceScope(
@@ -133,7 +133,7 @@ void main() {
           displayName: 'New Household Here',
         ),
       ],
-      keepUids: const {},
+      droppable: await _onPhone(repository, 'org-1'),
     );
 
     expect(dropped, 1);
@@ -160,7 +160,7 @@ void main() {
           displayName: 'Not Listed Any More',
         ),
       ],
-      keepUids: const {},
+      droppable: const {},
     );
     var asked = 0;
 
@@ -178,7 +178,7 @@ void main() {
           displayName: 'New Household Here',
         ),
       ],
-      keepUids: const {},
+      droppable: await _onPhone(repository, 'org-1'),
       mayDrop: () {
         asked++;
         return false;
@@ -210,17 +210,66 @@ void main() {
           displayName: 'Added On The Phone',
         ),
       ],
-      keepUids: const {},
+      droppable: const {},
     );
+    await _record(
+        database, 'draft000001', InstanceSyncStatus.draft, 'b1234567890');
 
     final dropped = await repository.replaceScope(
       orgUnitUid: 'org-1',
       entries: const [],
-      keepUids: const {'b1234567890'},
+      droppable: await _onPhone(repository, 'org-1'),
     );
 
     expect(dropped, 1, reason: 'an empty list means the village has none');
     expect(await _names(database), {'b1234567890': 'Added On The Phone'});
+  });
+
+  test('an entry added after the sync began is never dropped by it', () async {
+    await repository.replaceScope(
+      orgUnitUid: 'org-1',
+      entries: const [
+        ReferenceEntry(
+          uid: 'a1234567890',
+          orgUnitUid: 'org-1',
+          displayName: 'Listed Name Here',
+        ),
+        ReferenceEntry(
+          uid: 'b1234567890',
+          orgUnitUid: 'org-1',
+          displayName: 'Not Listed Any More',
+        ),
+      ],
+      droppable: const {},
+    );
+    final atStart = await repository.findUidsByScope({'org-1', 'org-2'});
+    expect(atStart, {
+      'org-1': {'a1234567890', 'b1234567890'},
+      'org-2': <String>{},
+    });
+    await repository.insertLocal(const ReferenceEntry(
+      uid: 'c1234567890',
+      orgUnitUid: 'org-1',
+      displayName: 'Added While The Lists Sync',
+    ));
+
+    final dropped = await repository.replaceScope(
+      orgUnitUid: 'org-1',
+      entries: const [
+        ReferenceEntry(
+          uid: 'a1234567890',
+          orgUnitUid: 'org-1',
+          displayName: 'Listed Name Here',
+        ),
+      ],
+      droppable: atStart['org-1']!,
+    );
+
+    expect(dropped, 1);
+    expect(await _names(database), {
+      'a1234567890': 'Listed Name Here',
+      'c1234567890': 'Added While The Lists Sync',
+    });
   });
 
   test('finds the entries used by records not yet sent, at any depth',
@@ -260,12 +309,21 @@ void main() {
     await record('synced00001', InstanceSyncStatus.synced, {
       'household': 'e1234567890',
     });
+    await record('refused0001', InstanceSyncStatus.refused, {
+      'household': 'f1234567890',
+    });
 
     final used = await repository.findUidsUsedByUnsentRecords();
 
     expect(
       used,
-      containsAll(['a1234567890', 'b1234567890', 'c1234567890', 'd1234567890']),
+      containsAll([
+        'a1234567890',
+        'b1234567890',
+        'c1234567890',
+        'd1234567890',
+        'f1234567890',
+      ]),
     );
     expect(used, isNot(contains('e1234567890')),
         reason: 'a sent record no longer needs its entry on the phone');
@@ -273,7 +331,7 @@ void main() {
 
   test('cross-org UID conflict preserves the existing row', () async {
     await repository.replaceScope(
-      keepUids: const {},
+      droppable: const {},
       orgUnitUid: 'org-1',
       entries: const [
         ReferenceEntry(
@@ -286,7 +344,7 @@ void main() {
 
     await expectLater(
       repository.replaceScope(
-        keepUids: const {},
+        droppable: const {},
         orgUnitUid: 'org-2',
         entries: const [
           ReferenceEntry(
@@ -316,7 +374,7 @@ void main() {
       ),
     );
     await repository.replaceScope(
-      keepUids: const {},
+      droppable: const {},
       orgUnitUid: 'org-1',
       entries: entries,
     );
@@ -342,7 +400,7 @@ void main() {
 
   test('finds an entry with the same name once spelling is ignored', () async {
     await repository
-        .replaceScope(orgUnitUid: 'org-1', keepUids: const {}, entries: [
+        .replaceScope(orgUnitUid: 'org-1', droppable: const {}, entries: [
       ReferenceEntry(
         uid: _referenceUid(1),
         orgUnitUid: 'org-1',
@@ -355,7 +413,7 @@ void main() {
       ),
     ]);
     await repository
-        .replaceScope(orgUnitUid: 'org-2', keepUids: const {}, entries: [
+        .replaceScope(orgUnitUid: 'org-2', droppable: const {}, entries: [
       ReferenceEntry(
         uid: _referenceUid(3),
         orgUnitUid: 'org-2',
@@ -391,7 +449,7 @@ void main() {
 
   test('search matches spelling variants and words in any order', () async {
     await repository
-        .replaceScope(orgUnitUid: 'org-1', keepUids: const {}, entries: [
+        .replaceScope(orgUnitUid: 'org-1', droppable: const {}, entries: [
       ReferenceEntry(
         uid: _referenceUid(1),
         orgUnitUid: 'org-1',
@@ -409,7 +467,7 @@ void main() {
       ),
     ]);
     await repository
-        .replaceScope(orgUnitUid: 'org-2', keepUids: const {}, entries: [
+        .replaceScope(orgUnitUid: 'org-2', droppable: const {}, entries: [
       ReferenceEntry(
         uid: _referenceUid(4),
         orgUnitUid: 'org-2',
@@ -441,7 +499,7 @@ void main() {
       ),
     );
     await repository.replaceScope(
-        orgUnitUid: 'org-1', entries: entries, keepUids: const {});
+        orgUnitUid: 'org-1', entries: entries, droppable: const {});
 
     final result = await repository.search(
       orgUnitUid: 'org-1',
@@ -458,7 +516,7 @@ void main() {
   test('rejects a malformed UID before writing', () async {
     await expectLater(
       repository.replaceScope(
-        keepUids: const {},
+        droppable: const {},
         orgUnitUid: 'org-1',
         entries: const [
           ReferenceEntry(
@@ -521,3 +579,27 @@ Future<Map<String, String>> _names(AppDatabase database) async {
   final entries = await database.select(database.referenceEntries).get();
   return {for (final entry in entries) entry.uid: entry.displayName};
 }
+
+/// The village's entries now, as a list sync takes them when it begins.
+Future<Set<String>> _onPhone(
+  ReferenceEntryRepository repository,
+  String orgUnitUid,
+) async =>
+    (await repository.findUidsByScope({orgUnitUid}))[orgUnitUid]!;
+
+Future<void> _record(
+  AppDatabase database,
+  String id,
+  InstanceSyncStatus state,
+  String household,
+) =>
+    database.into(database.dataInstances).insert(
+          DataInstancesCompanion.insert(
+            id: id,
+            formTemplate: 'form-1',
+            templateVersion: 'version-1',
+            formData: Value({'household': household}),
+            syncState: state,
+            isToUpdate: state == InstanceSyncStatus.synced,
+          ),
+        );

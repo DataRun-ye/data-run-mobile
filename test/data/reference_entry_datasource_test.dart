@@ -8,6 +8,7 @@ import 'package:datarunmobile/data/reference_entry_repository.dart';
 import 'package:datarunmobile/datasource/abstract_datasource.dart';
 import 'package:datarunmobile/datasource/remote_data_sources/reference_entry_datasource.dart';
 import 'package:datarunmobile/database/shared/submission_status.dart';
+import 'package:datarunmobile/features/form_submission/application/reference_field_service.dart';
 import 'package:dio/dio.dart';
 import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
@@ -235,6 +236,99 @@ void main() {
       await database.select(database.referenceEntries).get(),
       hasLength(30),
     );
+  });
+
+  test(
+      'a household added and saved in a draft while the lists sync stays '
+      '(review B1)', () async {
+    const household = 'p0000000001';
+    final client = _VillagesHttpClient(
+      villages: 6,
+      entriesPerVillage: 1,
+      // The person, on the home screen while the sync carries on, adds a
+      // household in village 4 and saves a draft that uses it, just as that
+      // village's list is requested.
+      beforeAnswer: (village) async {
+        if (village != 4) return;
+        await ReferenceFieldService(database, uidGenerator: () => household)
+            .create(
+                orgUnitUid: 'org-4',
+                displayName: 'Household Added During Sync');
+        await _seedRecord(
+            database, 'draft000001', InstanceSyncStatus.draft, household);
+      },
+    );
+    final datasource = ReferenceEntryDatasource(
+      database,
+      client,
+      repository: _FixedScopeRepository(database, client.scopes),
+    );
+
+    await datasource.syncWithRemote();
+
+    final draft = await (database.select(database.dataInstances)
+          ..where((row) => row.id.equals('draft000001')))
+        .getSingle();
+    expect(draft.syncState, InstanceSyncStatus.draft);
+    expect(
+      await ReferenceEntryRepository(database).findUidsUsedByUnsentRecords(),
+      contains(household),
+    );
+    expect(await _uids(database), contains(household),
+        reason: 'no household that unsent work uses is dropped');
+  });
+
+  test(
+      'an entry the server no longer lists stays when a draft saved while '
+      'the lists sync picks it', () async {
+    final client = _VillagesHttpClient(
+      villages: 6,
+      entriesPerVillage: 1,
+      // On the phone before the sync, no longer listed; a draft that picks
+      // one of them is saved just as village 4's list is requested.
+      beforeAnswer: (village) async {
+        if (village != 4) return;
+        await _seedRecord(
+            database, 'draft000001', InstanceSyncStatus.draft, 'x0400000001');
+      },
+    );
+    await _seedEntry(database, 'x0400000001', 'Picked In The Draft', 'org-4');
+    await _seedEntry(database, 'x0400000002', 'Used By Nothing', 'org-4');
+
+    await ReferenceEntryDatasource(
+      database,
+      client,
+      repository: _FixedScopeRepository(database, client.scopes),
+    ).syncWithRemote();
+
+    expect(await _uids(database), contains('x0400000001'));
+    expect(await _uids(database), isNot(contains('x0400000002')),
+        reason: 'what no work uses is still dropped');
+  });
+
+  test('a household added while the lists sync stays before any record uses it',
+      () async {
+    const household = 'p0000000001';
+    final client = _VillagesHttpClient(
+      villages: 6,
+      entriesPerVillage: 1,
+      beforeAnswer: (village) async {
+        if (village != 4) return;
+        await ReferenceFieldService(database, uidGenerator: () => household)
+            .create(
+                orgUnitUid: 'org-4',
+                displayName: 'Household Added During Sync');
+      },
+    );
+
+    await ReferenceEntryDatasource(
+      database,
+      client,
+      repository: _FixedScopeRepository(database, client.scopes),
+    ).syncWithRemote();
+
+    expect(await _uids(database), contains(household),
+        reason: 'it was not on the phone when the sync began');
   });
 
   test('one failing village fails the sync and starts no new villages',

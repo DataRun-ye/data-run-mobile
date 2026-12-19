@@ -53,11 +53,23 @@ class ReferenceEntryDatasource extends AbstractDatasource<ReferenceEntry> {
     try {
       final scopes = await _repository.findSyncScopes();
       logger(percentage: 5, message: 'Found ${scopes.length} scopes');
-      // Found once per sync: the entries that records not yet sent use stay
-      // on the phone even when their village's list no longer has them.
-      final keepUids = scopes.isEmpty
-          ? const <String>{}
-          : await _repository.findUidsUsedByUnsentRecords();
+      // What each village's replace may drop: the village's entries now, so
+      // an entry added on the phone while the lists sync is never dropped by
+      // this sync, less those that records not yet sent use now, which are
+      // kept anyway. A replace that still has something to drop reads which
+      // entries unsent records use again, inside its transaction, so the usual
+      // sync, where nothing is dropped, reads them once. Each village's set is
+      // let go once it is replaced.
+      final droppable = <String, Set<String>>{};
+      if (scopes.isNotEmpty) {
+        droppable.addAll(await _repository.findUidsByScope(
+          {for (final scope in scopes) scope.orgUnitUid},
+        ));
+        final usedNow = await _repository.findUidsUsedByUnsentRecords();
+        for (final uids in droppable.values) {
+          uids.removeAll(usedNow);
+        }
+      }
 
       // Each village is one small request whose time is mostly fixed
       // overhead (about 0.2 s on the server plus the network round trip), so
@@ -101,7 +113,7 @@ class ReferenceEntryDatasource extends AbstractDatasource<ReferenceEntry> {
         await _repository.replaceScope(
           orgUnitUid: scope.orgUnitUid,
           entries: entries,
-          keepUids: keepUids,
+          droppable: droppable.remove(scope.orgUnitUid) ?? const {},
           mayDrop: () => !cancelled(),
         );
         persistedCount += entries.length;

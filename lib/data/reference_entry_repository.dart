@@ -80,20 +80,28 @@ class ReferenceEntryRepository {
   }
 
   /// Makes the phone's list for [orgUnitUid] the server's whole list for it,
-  /// [entries]: names are updated, new entries added, and entries the server
-  /// no longer lists are dropped, except those in [keepUids] (see
-  /// [findUidsUsedByUnsentRecords]). An empty [entries] means the village has
-  /// none. All or nothing; returns how many entries were dropped.
+  /// [entries], in one transaction: names are updated and new entries added.
+  /// An empty [entries] means the village has none. All or nothing; returns
+  /// how many entries were dropped.
   ///
-  /// [mayDrop] is asked last, inside the transaction, just before entries are
-  /// dropped; when it says no, the list is refreshed and nothing is dropped.
+  /// An entry the server no longer lists is dropped only when all of these
+  /// hold, decided inside the transaction:
+  /// - it is in [droppable]: the sync passes the village's entries when it
+  ///   began ([findUidsByScope]), less those unsent records used then, so an
+  ///   entry added on the phone since then stays;
+  /// - no record not yet sent uses it ([findUidsUsedByUnsentRecords]), read
+  ///   at that moment, so a record saved while the lists sync keeps its
+  ///   entries; read only when there is something to drop;
+  /// - [mayDrop], asked last, still allows it; when it says no, the list is
+  ///   refreshed and nothing is dropped.
+  ///
   /// The phone has one database connection, and nothing outside a
-  /// transaction reads or writes until it ends, so the answer still holds
-  /// when the entries go.
+  /// transaction reads or writes until it ends, so all three still hold when
+  /// the entries go.
   Future<int> replaceScope({
     required String orgUnitUid,
     required List<ReferenceEntry> entries,
-    required Set<String> keepUids,
+    required Set<String> droppable,
     bool Function()? mayDrop,
   }) async {
     for (final entry in entries) {
@@ -141,9 +149,11 @@ class ReferenceEntryRepository {
         ),
       );
 
-      final dropped = onPhone
-          .where((uid) => !listed.contains(uid) && !keepUids.contains(uid))
+      final unlisted = onPhone
+          .where((uid) => droppable.contains(uid) && !listed.contains(uid))
           .toSet();
+      if (unlisted.isEmpty) return 0;
+      final dropped = unlisted.difference(await findUidsUsedByUnsentRecords());
       if (dropped.isEmpty || !(mayDrop?.call() ?? true)) return 0;
       for (final chunk in _chunks(dropped)) {
         await (_database.delete(_database.referenceEntries)
@@ -152,6 +162,35 @@ class ReferenceEntryRepository {
       }
       return dropped.length;
     });
+  }
+
+  /// The entries on the phone in each of [orgUnitUids], by village: taken when
+  /// a list sync begins, they are all it may drop (see [replaceScope]).
+  ///
+  /// One row per village, its uids joined by spaces, which a valid Reference
+  /// UID never contains ([ReferenceUid]): a row per entry took over a second
+  /// for 120,000 entries on a laptop.
+  Future<Map<String, Set<String>>> findUidsByScope(
+    Set<String> orgUnitUids,
+  ) async {
+    final uidsByScope = {
+      for (final orgUnitUid in orgUnitUids) orgUnitUid: <String>{},
+    };
+    for (final chunk in _chunks(orgUnitUids)) {
+      final rows = await _database.customSelect(
+        "SELECT org_unit_uid AS scope, group_concat(uid, ' ') AS uids "
+        'FROM reference_entries '
+        'WHERE org_unit_uid IN (${List.filled(chunk.length, '?').join(', ')}) '
+        'GROUP BY org_unit_uid',
+        variables: [for (final scope in chunk) Variable.withString(scope)],
+        readsFrom: {_database.referenceEntries},
+      ).get();
+      for (final row in rows) {
+        uidsByScope[row.read<String>('scope')]!
+            .addAll(row.read<String>('uids').split(' '));
+      }
+    }
+    return uidsByScope;
   }
 
   /// Every text value of length 11 (a Reference UID's length) in the records

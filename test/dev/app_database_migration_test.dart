@@ -89,23 +89,71 @@ void main() {
       userId: 'migration-test-user',
     );
     addTearDown(database.close);
-    final created =
-        AppDatabase(executor: NativeDatabase.memory(), userId: 'created');
-    addTearDown(created.close);
 
-    final version = await database
-        .customSelect('PRAGMA user_version;')
-        .map((row) => row.read<int>('user_version'))
-        .getSingle();
-    expect(version, 8);
-    for (final table in database.allTables) {
-      expect(
-        await _columnShapes(database, table.actualTableName),
-        await _columnShapes(created, table.actualTableName),
-        reason: '${table.actualTableName} as a new install creates it',
-      );
-    }
+    await _expectSchema8AsNewInstall(database);
     await _expectManagedTeamKeptWithoutUid(database);
+  });
+
+  // drift writes user_version = 8 after the step, in a separate statement.
+  // A start killed between the two leaves the uid column at version 7; so
+  // does a downgrade to 6.1.2, which sets user_version back to 7 and keeps
+  // the column. The next start runs the step again.
+  test('schema 7 with the uid column already added migrates to 8', () async {
+    final schema =
+        File('test/fixtures/database/schema_v7.sql').readAsStringSync();
+    final database = AppDatabase(
+      executor: NativeDatabase.memory(setup: (rawDatabase) {
+        rawDatabase.execute(schema);
+        rawDatabase.execute(_schema7Rows);
+        rawDatabase.execute('ALTER TABLE managed_teams ADD COLUMN uid TEXT;');
+        rawDatabase.execute("UPDATE managed_teams SET uid = 'Tm573000001';");
+        rawDatabase.execute('PRAGMA user_version = 7;');
+      }),
+      userId: 'migration-test-user',
+    );
+    addTearDown(database.close);
+
+    await _expectSchema8AsNewInstall(database);
+    final managed = await database.select(database.managedTeams).getSingle();
+    expect(managed.id, '01JFZ573000000000000000000');
+    expect(managed.uid, 'Tm573000001', reason: 'a stored uid is kept');
+  });
+
+  test('the schema-8 step runs twice on one database file', () async {
+    final directory = Directory.systemTemp.createTempSync('schema8_rerun_');
+    addTearDown(() => directory.deleteSync(recursive: true));
+    final file = File('${directory.path}/app.sqlite');
+    final schema =
+        File('test/fixtures/database/schema_v7.sql').readAsStringSync();
+
+    final first = AppDatabase(
+      executor: NativeDatabase(file, setup: (rawDatabase) {
+        rawDatabase.execute(schema);
+        rawDatabase.execute(_schema7Rows);
+        rawDatabase.execute('PRAGMA user_version = 7;');
+      }),
+      userId: 'migration-test-user',
+    );
+    await _expectSchema8AsNewInstall(first);
+    // As the team sync stores it.
+    await first
+        .customStatement("UPDATE managed_teams SET uid = 'Tm573000001';");
+    await first.close();
+
+    // Back at version 7 with the column kept, as a kill or a downgrade
+    // leaves it; this open runs the step a second time.
+    final second = AppDatabase(
+      executor: NativeDatabase(file, setup: (rawDatabase) {
+        rawDatabase.execute('PRAGMA user_version = 7;');
+      }),
+      userId: 'migration-test-user',
+    );
+    addTearDown(second.close);
+
+    await _expectSchema8AsNewInstall(second);
+    final managed = await second.select(second.managedTeams).getSingle();
+    expect(managed.code, '573');
+    expect(managed.uid, 'Tm573000001', reason: 'a stored uid is kept');
   });
 
   test('schema 3 upgrade preserves populated unowned party tables', () async {
@@ -207,6 +255,26 @@ Future<Set<String>> _columnShapes(
         row.read<int>('pk'),
       ].join(' '),
   };
+}
+
+/// The database opens at version 8, every table as a new install creates it.
+Future<void> _expectSchema8AsNewInstall(AppDatabase database) async {
+  final created =
+      AppDatabase(executor: NativeDatabase.memory(), userId: 'created');
+  addTearDown(created.close);
+
+  final version = await database
+      .customSelect('PRAGMA user_version;')
+      .map((row) => row.read<int>('user_version'))
+      .getSingle();
+  expect(version, 8);
+  for (final table in database.allTables) {
+    expect(
+      await _columnShapes(database, table.actualTableName),
+      await _columnShapes(created, table.actualTableName),
+      reason: '${table.actualTableName} as a new install creates it',
+    );
+  }
 }
 
 /// A managed team stored before schema 8 keeps its row; its uid stays empty

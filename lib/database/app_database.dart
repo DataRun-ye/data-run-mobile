@@ -74,9 +74,23 @@ class AppDatabase extends _$AppDatabase {
             await m.createTable(referenceEntries);
             await m.createIndex(referenceEntryScopeNameIdx);
           }
-          if (from < 8) {
+          // SQLite has no ADD COLUMN IF NOT EXISTS, and drift writes the new
+          // user_version after this step, in a separate statement. A start
+          // killed between the two, or a downgrade that sets user_version
+          // back to 7, leaves the column; the step then runs again.
+          if (from < 8 && !await _hasColumn(managedTeams, managedTeams.uid)) {
             await m.addColumn(managedTeams, managedTeams.uid);
           }
         },
       );
+
+  Future<bool> _hasColumn(
+    TableInfo<Table, dynamic> table,
+    GeneratedColumn<Object> column,
+  ) async {
+    final columns =
+        await customSelect('PRAGMA table_info("${table.actualTableName}");')
+            .get();
+    return columns.any((row) => row.read<String>('name') == column.name);
+  }
 }

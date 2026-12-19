@@ -52,6 +52,12 @@ class AppUpdateCheck extends StatefulWidget {
 
   static bool _checkedThisRun = false;
 
+  /// Forgets this run's check, for tests that start the app over.
+  @visibleForTesting
+  static void resetForTest() {
+    _checkedThisRun = false;
+  }
+
   @override
   State<AppUpdateCheck> createState() => AppUpdateCheckState();
 }
@@ -65,11 +71,14 @@ class AppUpdateCheckState extends State<AppUpdateCheck> {
     super.initState();
     if (!AppUpdateCheck._checkedThisRun && Platform.isAndroid) {
       AppUpdateCheck._checkedThisRun = true;
-      WidgetsBinding.instance.addPostFrameCallback((_) => _check());
+      WidgetsBinding.instance.addPostFrameCallback((_) => check());
     }
   }
 
-  Future<void> _check() async {
+  /// Asks Google Play and acts on its answer. Runs once per app start on
+  /// Android; tests call it directly.
+  @visibleForTesting
+  Future<void> check() async {
     try {
       final info = await InAppUpdate.checkForUpdate();
       final action = decideAppUpdate(

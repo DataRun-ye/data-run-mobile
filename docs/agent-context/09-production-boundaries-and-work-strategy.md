@@ -206,12 +206,14 @@ preserve active cached form/submission JSON and managed teams, remove only
 obsolete normalized repeat/data-value and data-element tables, and add the
 bounded Reference cache and the managed teams' uid. Schema 7 as this branch
 creates it (`test/fixtures/database/schema_v7.sql`, the same statements as
-6.1.2's) upgrades to exactly the schema a new install creates. The schema-8
-step checks for the column first, so it can run again: drift writes
-`user_version` after the step, in a separate statement, so a start killed
-between the two, or a downgrade that sets `user_version` back to 7, leaves
-the column at version 7. The tests open such a database and run the step
-twice on one file. The schema-4 `addColumn` has no such check.
+6.1.2's) upgrades to exactly the schema a new install creates. Every upgrade
+step can run again: drift writes `user_version` after the whole upgrade, in
+a separate statement, so a start killed before it, or a downgrade that sets
+`user_version` back, leaves the steps' changes at the old version. Each step
+adds a column, table or index only if it is missing; the table drops use
+`IF EXISTS`. The tests upgrade schemas 3 to 7 on one file, set
+`user_version` back (to 1 as well, for the schema-2 and schema-3 steps) and
+open it again, to exactly the schema a new install creates, every row kept.
 
 ## Evolution Rule
 

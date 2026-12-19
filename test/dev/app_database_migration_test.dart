@@ -156,6 +156,22 @@ void main() {
     expect(managed.uid, 'Tm573000001', reason: 'a stored uid is kept');
   });
 
+  // drift writes the new user_version after the whole upgrade, in a separate
+  // statement. A start killed before it, or a downgrade that sets
+  // user_version back, leaves every step's change at the old version; the
+  // next start runs every step from that version again.
+  for (final sourceVersion in [3, 4, 5, 6, 7]) {
+    test(
+        'the upgrade from schema $sourceVersion runs twice on one database '
+        'file',
+        () => _expectUpgradeRunsTwice(sourceVersion, setBackTo: sourceVersion));
+  }
+
+  // No schema 1 or 2 database is kept; the upgraded schema-3 file set back
+  // to 1 runs the schema-2 and schema-3 steps again too.
+  test('every upgrade step runs twice on one database file',
+      () => _expectUpgradeRunsTwice(3, setBackTo: 1));
+
   test('schema 3 upgrade preserves populated unowned party tables', () async {
     final database = _openProductionDatabase(
       sourceVersion: 3,
@@ -184,39 +200,126 @@ void main() {
   });
 }
 
+/// Upgrades a database at [sourceVersion] to 8 and stores what the syncs
+/// store, sets user_version back to [setBackTo] with every change kept, and
+/// opens it again: it opens at 8, every table as a new install creates it,
+/// every row kept.
+Future<void> _expectUpgradeRunsTwice(
+  int sourceVersion, {
+  required int setBackTo,
+}) async {
+  final directory = Directory.systemTemp.createTempSync('upgrade_rerun_');
+  addTearDown(() => directory.deleteSync(recursive: true));
+  final file = File('${directory.path}/app.sqlite');
+
+  final first = AppDatabase(
+    executor: NativeDatabase(
+      file,
+      setup: sourceVersion == 7
+          ? _schema7Setup()
+          : _productionSetup(sourceVersion),
+    ),
+    userId: 'migration-test-user',
+  );
+  await _expectSchema8AsNewInstall(first);
+  // As the team sync and the household list sync store them.
+  await first.customStatement("UPDATE managed_teams SET uid = 'Tm573000001';");
+  await first.into(first.referenceEntries).insert(
+        ReferenceEntriesCompanion.insert(
+          uid: 'house000001',
+          orgUnitUid: 'village0001',
+          displayName: 'Household 1',
+        ),
+      );
+  await first.close();
+
+  // Back at the old version with every change kept; this open runs the
+  // steps from that version a second time.
+  final second = AppDatabase(
+    executor: NativeDatabase(file, setup: (rawDatabase) {
+      rawDatabase.execute('PRAGMA user_version = $setBackTo;');
+    }),
+    userId: 'migration-test-user',
+  );
+  addTearDown(second.close);
+
+  await _expectSchema8AsNewInstall(second);
+  expect(
+    await _indexColumns(second, 'reference_entry_scope_name_idx'),
+    ['org_unit_uid', 'display_name'],
+  );
+  final managed = await second.select(second.managedTeams).getSingle();
+  expect(managed.id, '01JFZ573000000000000000000');
+  expect(managed.code, '573');
+  expect(managed.uid, 'Tm573000001', reason: 'a stored uid is kept');
+  final entry = await second.select(second.referenceEntries).getSingle();
+  expect(entry.uid, 'house000001', reason: 'a stored entry is kept');
+  expect(entry.displayName, 'Household 1');
+  if (sourceVersion < 7) {
+    final submission = await (second.select(second.dataInstances)
+          ..where((row) => row.id.equals('submission-1')))
+        .getSingle();
+    expect(submission.formData, {
+      'repeat': [
+        {'value': 'preserved'}
+      ],
+    });
+  }
+}
+
 AppDatabase _openProductionDatabase({
   required int sourceVersion,
+  String? additionalSetup,
+}) {
+  return AppDatabase(
+    executor: NativeDatabase.memory(
+      setup: _productionSetup(sourceVersion, additionalSetup: additionalSetup),
+    ),
+    userId: 'migration-test-user',
+  );
+}
+
+/// Writes the observed production schema 3, moved forward to [sourceVersion]
+/// as that version's app left it, with synthetic rows.
+DatabaseSetup _productionSetup(
+  int sourceVersion, {
   String? additionalSetup,
 }) {
   assert(sourceVersion >= 3 && sourceVersion <= 6);
   final schema =
       File('test/fixtures/database/schema_v3.sql').readAsStringSync();
-  return AppDatabase(
-    executor: NativeDatabase.memory(
-      setup: (rawDatabase) {
-        rawDatabase.execute(schema);
-        if (sourceVersion >= 4) {
-          rawDatabase.execute(
-            'ALTER TABLE sync_summaries '
-            'ADD COLUMN last_successful_sync TEXT NULL;',
-          );
-        }
-        if (additionalSetup != null) {
-          rawDatabase.execute(additionalSetup);
-        }
-        rawDatabase.execute(_syntheticProductionRows);
-        if (sourceVersion >= 5) {
-          rawDatabase.execute('DROP TABLE data_values;');
-          rawDatabase.execute('DROP TABLE repeat_instances;');
-        }
-        if (sourceVersion >= 6) {
-          rawDatabase.execute('DROP TABLE data_elements;');
-        }
-        rawDatabase.execute('PRAGMA user_version = $sourceVersion;');
-      },
-    ),
-    userId: 'migration-test-user',
-  );
+  return (rawDatabase) {
+    rawDatabase.execute(schema);
+    if (sourceVersion >= 4) {
+      rawDatabase.execute(
+        'ALTER TABLE sync_summaries '
+        'ADD COLUMN last_successful_sync TEXT NULL;',
+      );
+    }
+    if (additionalSetup != null) {
+      rawDatabase.execute(additionalSetup);
+    }
+    rawDatabase.execute(_syntheticProductionRows);
+    if (sourceVersion >= 5) {
+      rawDatabase.execute('DROP TABLE data_values;');
+      rawDatabase.execute('DROP TABLE repeat_instances;');
+    }
+    if (sourceVersion >= 6) {
+      rawDatabase.execute('DROP TABLE data_elements;');
+    }
+    rawDatabase.execute('PRAGMA user_version = $sourceVersion;');
+  };
+}
+
+/// Writes schema 7 as this branch creates it, with synthetic rows.
+DatabaseSetup _schema7Setup() {
+  final schema =
+      File('test/fixtures/database/schema_v7.sql').readAsStringSync();
+  return (rawDatabase) {
+    rawDatabase.execute(schema);
+    rawDatabase.execute(_schema7Rows);
+    rawDatabase.execute('PRAGMA user_version = 7;');
+  };
 }
 
 Future<Set<String>> _tableNames(AppDatabase database) async {

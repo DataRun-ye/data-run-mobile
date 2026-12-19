@@ -4,6 +4,7 @@ import 'package:datarunmobile/core/sync/model/sync_progress_event.dart';
 import 'package:datarunmobile/database/app_database.dart';
 import 'package:datarunmobile/datasource/remote_data_sources/assignment_datasource.dart';
 import 'package:dio/dio.dart';
+import 'package:drift/drift.dart' show OrderingTerm;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -58,7 +59,79 @@ void main() {
     );
     expect(events.last.syncProgressState, SyncProgressState.PARTIAL_ERROR);
   });
+
+  test('a successful empty answer means the user has no assignments', () async {
+    appLocator.registerSingleton<HttpClient<dynamic>>(_AssignmentHttpClient());
+
+    await AssignmentDatasource().syncWithRemote();
+
+    expect(await _activeAssignmentIds(database), isEmpty);
+  });
+
+  test('an answer listing assignments disables only the others', () async {
+    await database.customStatement('''
+      INSERT INTO assignments
+        (id, activity, team, org_unit, sync_state, disabled)
+      VALUES
+        ('assignment-2', 'activity-1', 'team-1', 'org-1', 'synced', 0);
+    ''');
+    appLocator.registerSingleton<HttpClient<dynamic>>(
+      _AssignmentHttpClient(assignments: [_assignmentJson('assignment-2')]),
+    );
+
+    await AssignmentDatasource().syncWithRemote();
+
+    expect(await _activeAssignmentIds(database), ['assignment-2']);
+  });
+
+  test('a failed assignments fetch changes nothing', () async {
+    appLocator.registerSingleton<HttpClient<dynamic>>(
+      _AssignmentHttpClient(failAssignments: true),
+    );
+    final events = <SyncProgressEvent>[];
+
+    await AssignmentDatasource().syncWithRemote(progressCallback: events.add);
+
+    expect(await _activeAssignmentIds(database), ['assignment-1']);
+    expect(
+      await database.select(database.assignmentForms).get(),
+      hasLength(1),
+    );
+    expect(events.last.syncProgressState, SyncProgressState.FAILED);
+  });
+
+  test('an answer without the assignments list fails instead of meaning none',
+      () async {
+    appLocator.registerSingleton<HttpClient<dynamic>>(
+      _AssignmentHttpClient(assignmentsBody: <String, dynamic>{}),
+    );
+    final events = <SyncProgressEvent>[];
+
+    await AssignmentDatasource().syncWithRemote(progressCallback: events.add);
+
+    expect(await _activeAssignmentIds(database), ['assignment-1']);
+    expect(
+      await database.select(database.assignmentForms).get(),
+      hasLength(1),
+    );
+    expect(events.last.syncProgressState, SyncProgressState.FAILED);
+  });
 }
+
+Future<List<String>> _activeAssignmentIds(AppDatabase database) async {
+  final rows = await (database.select(database.assignments)
+        ..where((row) => row.disabled.equals(false))
+        ..orderBy([(row) => OrderingTerm.asc(row.id)]))
+      .get();
+  return rows.map((row) => row.id).toList();
+}
+
+Map<String, dynamic> _assignmentJson(String uid) => {
+      'uid': uid,
+      'activity': {'uid': 'activity-1'},
+      'orgUnit': {'uid': 'org-1'},
+      'team': {'uid': 'team-1'},
+    };
 
 Future<void> _seedStaleAccess(AppDatabase database) {
   return database.customStatement('''
@@ -84,9 +157,19 @@ Future<void> _seedStaleAccess(AppDatabase database) {
 }
 
 class _AssignmentHttpClient extends HttpClient<dynamic> {
-  _AssignmentHttpClient({this.failForms = false});
+  _AssignmentHttpClient({
+    this.failForms = false,
+    this.failAssignments = false,
+    this.assignments = const [],
+    this.assignmentsBody,
+  });
 
   final bool failForms;
+  final bool failAssignments;
+  final List<Map<String, dynamic>> assignments;
+
+  /// The whole assignments answer, when it is not `{assignments: [...]}`.
+  final Map<String, dynamic>? assignmentsBody;
   final List<String> requestedResources = [];
 
   @override
@@ -98,13 +181,18 @@ class _AssignmentHttpClient extends HttpClient<dynamic> {
     Map<String, dynamic>? headers,
   }) async {
     requestedResources.add(resourceName);
-    if (resourceName ==
-            'assignments/forms?paged=false&referenceVersion=1' &&
+    if (resourceName == 'assignments/forms?paged=false&referenceVersion=1' &&
         failForms) {
       throw StateError('assignment forms unavailable');
     }
+    if (resourceName == 'assignments?paged=false' && failAssignments) {
+      throw DioException(
+        requestOptions: RequestOptions(path: resourceName),
+        type: DioExceptionType.connectionError,
+      );
+    }
     final responseData = resourceName == 'assignments?paged=false'
-        ? <String, dynamic>{'assignments': []}
+        ? assignmentsBody ?? <String, dynamic>{'assignments': assignments}
         : <String, dynamic>{'assignments': []};
     return Response<dynamic>(
       data: responseData,

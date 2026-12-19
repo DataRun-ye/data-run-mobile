@@ -14,6 +14,12 @@ class AssignmentDatasource extends BaseDataSource<$AssignmentsTable, Assignment>
   @override
   bool get fetchExtraWhenPrimaryEmpty => true;
 
+  /// The server lists every assignment the user has, so a successful empty
+  /// list means none: the old ones are disabled, as they are when the list
+  /// leaves them out.
+  @override
+  bool get emptyAnswerMeansNone => true;
+
   /// Fetch the secondary “forms” and wrap them into CompanionInsert
   @override
   Future<List<CompanionInsert>> extractExtraEntities(

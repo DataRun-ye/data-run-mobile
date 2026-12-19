@@ -165,9 +165,13 @@ abstract class BaseDataSource<T extends TableInfo<T, D>,
 
         logger(percentage: 80, message: rawJson.length.toString());
 
-        // to not disable all in case of fetch error empty list
-        if (liveIds.isNotEmpty &&
-            syncErrors.where((e) => e.type == SyncStage.fetch).isEmpty) {
+        // Only an answer that arrived disables anything: a failed fetch
+        // leaves every row as it was. An empty answer disables every row
+        // only where it means "none" ([emptyAnswerMeansNone]).
+        final answered =
+            syncErrors.where((e) => e.type == SyncStage.fetch).isEmpty;
+        if (answered &&
+            (liveIds.isNotEmpty || (rawJson.isEmpty && emptyAnswerMeansNone))) {
           logger(message: 'disable ${liveIds} Stale items');
 
           // disable anything not in liveIds only if no errors
@@ -231,9 +235,19 @@ abstract class BaseDataSource<T extends TableInfo<T, D>,
       resourceName: resourcePath,
       method: 'get',
     );
-    final raw = response.data?[resourceName] as List? ?? [];
-    return raw.cast<Map<String, dynamic>>();
+    final raw = response.data?[resourceName];
+    if (raw == null && emptyAnswerMeansNone) {
+      throw FormatException('The answer has no $resourceName list');
+    }
+    return (raw as List? ?? []).cast<Map<String, dynamic>>();
   }
+
+  /// Whether a successful answer with no items means the user now has none,
+  /// so [disableStale] disables every stored row. The answer must then carry
+  /// its list: one without it fails the fetch, which changes nothing, rather
+  /// than reading as "none".
+  @protected
+  bool get emptyAnswerMeansNone => false;
 
   /// Step 2: subclasses can override to return extra companion objects for other tables.
   /// Hook2: subclasses override to pull out extra tables’ inserts.

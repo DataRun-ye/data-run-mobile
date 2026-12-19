@@ -6,6 +6,7 @@ import 'package:datarunmobile/core/http/http_client.dart';
 import 'package:datarunmobile/database/app_database.dart';
 import 'package:datarunmobile/database/shared/submission_status.dart';
 import 'package:datarunmobile/database/shared/value_type.dart';
+import 'package:datarunmobile/features/data_instance/application/submission_table_service.dart';
 import 'package:datarunmobile/features/data_instance/application/submission_upload_service.dart';
 import 'package:datarunmobile/features/form_submission/application/submission_edit_access.dart';
 import 'package:dio/dio.dart';
@@ -139,9 +140,100 @@ void main() {
       expect(saved.syncState, InstanceSyncStatus.syncFailed,
           reason: 'the edit has not reached the server');
       expect(saved.formData!['textField'], 'edited');
+      expect(saved.isToUpdate, isTrue,
+          reason: 'the first answer said the server holds it');
+    });
+  });
+
+  group('a failed send of a record the server holds', () {
+    late SubmissionTableService table;
+
+    setUp(() async {
+      table = SubmissionTableService(database: db, uploadService: uploads);
+      await _grant(db, canEdit: true);
+    });
+
+    /// Sends [id], edits it with the permission and makes it final again.
+    Future<void> sendThenEdit(String id) async {
+      await _insert(db, id);
+      final send = uploads.upload([id]);
+      (await api.sent(api.requests.length)).answer({
+        'created': [id],
+      });
+      await send;
+      expect(await table.canDeleteLocalOnly([id]), isFalse);
+      await db.dataInstancesDao.updateData(id, data: {'textField': 'changed'});
+      await db.dataInstancesDao.markFinal(id);
+    }
+
+    Future<void> sendAgain(String id, void Function(_Request) outcome) async {
+      final send = uploads.upload([id]);
+      outcome(await api.sent(api.requests.length));
+      await send;
+    }
+
+    Future<void> expectStillHeld(String id, InstanceSyncStatus state) async {
+      final saved = await row(id);
+      expect(saved.syncState, state);
+      expect(saved.isToUpdate, isTrue, reason: 'the server still holds it');
+      expect(await table.canDeleteLocalOnly([id]), isFalse);
+      expect(await table.deleteLocalOnly([id]),
+          LocalSubmissionDeletionResult.blockedByServerRetention);
+      expect(await row(id), isNotNull);
+      expect(await canEditSubmission(db, submissionId: id), isTrue,
+          reason: 'an unsent change can still be opened, corrected and sent');
+    }
+
+    test('when the request fails, stays protected from deletion', () async {
+      await sendThenEdit('held0000001');
+      await sendAgain('held0000001', (request) => request.fail(_offline()));
+      await expectStillHeld('held0000001', InstanceSyncStatus.syncFailed);
+    });
+
+    test('when the server refuses it, stays protected from deletion',
+        () async {
+      await sendThenEdit('held0000002');
+      await sendAgain(
+          'held0000002',
+          (request) => request.answer({
+                'failed': {
+                  'held0000002': 'E4122: You may not submit form `form-1` '
+                      'for assignment `assignment-1`',
+                },
+              }));
+      await expectStillHeld('held0000002', InstanceSyncStatus.syncFailed);
+    });
+
+    test('when the server refuses the change for good (E4127), stays '
+        'protected from deletion', () async {
+      await sendThenEdit('held0000003');
+      await sendAgain(
+          'held0000003',
+          (request) => request.answer({
+                'failed': {'held0000003': _changeRefused},
+              }));
+      await expectStillHeld('held0000003', InstanceSyncStatus.refused);
+    });
+
+    test('when the answer leaves it out, stays protected from deletion',
+        () async {
+      await sendThenEdit('held0000004');
+      await sendAgain('held0000004',
+          (request) => request.answer({'created': <String>[]}));
+      await expectStillHeld('held0000004', InstanceSyncStatus.syncFailed);
+    });
+
+    test('a record never sent stays deletable when its send fails', () async {
+      await _insert(db, 'never000001');
+      await sendAgain('never000001', (request) => request.fail(_offline()));
+      expect((await row('never000001')).isToUpdate, isFalse);
+      expect(await table.canDeleteLocalOnly(['never000001']), isTrue);
     });
   });
 }
+
+const _changeRefused = 'E4127: This record was already received. Your '
+    'change was not saved. Ask your supervisor to correct it.';
 
 DioException _offline() => DioException(
       requestOptions: RequestOptions(path: 'dataSubmission/bulk'),

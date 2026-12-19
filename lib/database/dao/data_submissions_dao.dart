@@ -63,7 +63,7 @@ class DataInstancesDao extends DatabaseAccessor<AppDatabase>
           syncState: InstanceSyncStatus.synced,
           lastSyncMessage: null,
           lastSyncDate: now,
-          isToUpdate: true,
+          serverHoldsIt: true,
         ));
       } else {
         final failure = summary.failed.containsKey(id)
@@ -77,7 +77,7 @@ class DataInstancesDao extends DatabaseAccessor<AppDatabase>
               : InstanceSyncStatus.syncFailed,
           lastSyncMessage: failure.encode(),
           lastSyncDate: now,
-          isToUpdate: false,
+          serverHoldsIt: false,
         ));
       }
     }
@@ -95,7 +95,7 @@ class DataInstancesDao extends DatabaseAccessor<AppDatabase>
           syncState: InstanceSyncStatus.syncFailed,
           lastSyncMessage: failure.encode(),
           lastSyncDate: now,
-          isToUpdate: false,
+          serverHoldsIt: false,
         )));
   }
 
@@ -103,8 +103,12 @@ class DataInstancesDao extends DatabaseAccessor<AppDatabase>
   /// record still marked uploading, which belongs to this send (the session
   /// sends one upload at a time). A record the person saved while the request
   /// was out keeps the state they gave it, and its edit goes with the next
-  /// send. Whether the server holds the record is written whatever the person
-  /// did since.
+  /// send.
+  ///
+  /// That the server holds the record (`isToUpdate`) is recorded when an
+  /// answer says so, whatever the person did since, and is never cleared: a
+  /// failed send says nothing about an earlier successful one, and the delete
+  /// guard relies on it.
   Future<void> _applyRowUpdates(Iterable<_PerRowUpdate> updates) async {
     if (updates.isEmpty) return;
 
@@ -119,11 +123,11 @@ class DataInstancesDao extends DatabaseAccessor<AppDatabase>
           lastSyncMessage: Value(updateValue.lastSyncMessage),
           lastSyncDate: Value(updateValue.lastSyncDate),
         ));
-        await (update(dataInstances)
-              ..where((table) => table.id.equals(updateValue.id)))
-            .write(DataInstancesCompanion(
-          isToUpdate: Value(updateValue.isToUpdate),
-        ));
+        if (updateValue.serverHoldsIt) {
+          await (update(dataInstances)
+                ..where((table) => table.id.equals(updateValue.id)))
+              .write(const DataInstancesCompanion(isToUpdate: Value(true)));
+        }
       }
     });
   }
@@ -522,13 +526,16 @@ class _PerRowUpdate {
   final InstanceSyncStatus syncState;
   final String? lastSyncMessage;
   final DateTime? lastSyncDate;
-  final bool isToUpdate;
+
+  /// The answer says the server holds the record; false leaves unchanged
+  /// what the phone knows.
+  final bool serverHoldsIt;
 
   _PerRowUpdate({
     required this.id,
     required this.syncState,
     required this.lastSyncMessage,
     required this.lastSyncDate,
-    required this.isToUpdate,
+    required this.serverHoldsIt,
   });
 }

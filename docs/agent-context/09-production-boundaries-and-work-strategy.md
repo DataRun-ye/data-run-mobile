@@ -87,6 +87,11 @@ Use the strict comment-out labels in `05-classification-reconciliation.md`. Reva
 
 - Server/network DTOs should expose external business `uid`, not internal database primary keys.
 - Mobile Drift models commonly store that external UID in a property named `id`.
+- Managed teams are the exception: `managed_teams.id` holds the server's
+  internal id, which a Team field saves. Assignments name a team by uid, so
+  since 6.1.3 (schema 8) a managed team also keeps its `uid`, and the
+  assignment list finds its code by it. A row stored before 6.1.3 has no uid
+  until the next team sync replaces the managed teams.
 - New submission UIDs use the existing 11-character `CodeGenerator.generateUid()` format.
 - Repeat rows use the implemented contract in `07-repeat-uid-contract.md`:
   stable `_id`, `_index`, `_parentId`, and `_submissionUid`; new row IDs are
@@ -195,9 +200,12 @@ Before changing ownership, state, persistence, sync, or storage, preserve and te
 `test/fixtures/database/app_6.1.2_schema_v7.sql` is a database written by app
 6.1.2's own code, with records in every state it produces;
 `test/dev/app_6_1_2_database_upgrade_test.dart` opens it with the current code.
-`test/dev/app_database_migration_test.dart` proves schema 3/4/5/6 to 7 upgrades
-preserve active cached form/submission JSON, remove only obsolete normalized
-repeat/data-value and data-element tables, and add the bounded Reference cache.
+`test/dev/app_database_migration_test.dart` proves schema 3/4/5/6 to 8 upgrades
+preserve active cached form/submission JSON and managed teams, remove only
+obsolete normalized repeat/data-value and data-element tables, and add the
+bounded Reference cache and the managed teams' uid. Schema 7 as this branch
+creates it (`test/fixtures/database/schema_v7.sql`, the same statements as
+6.1.2's) upgrades to exactly the schema a new install creates.
 
 ## Evolution Rule
 

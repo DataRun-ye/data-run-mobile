@@ -3655,9 +3655,14 @@ class $ManagedTeamsTable extends ManagedTeams
       requiredDuringInsert: true,
       defaultConstraints:
           GeneratedColumn.constraintIsAlways('REFERENCES teams (id)'));
+  static const VerificationMeta _uidMeta = const VerificationMeta('uid');
+  @override
+  late final GeneratedColumn<String> uid = GeneratedColumn<String>(
+      'uid', aliasedName, true,
+      type: DriftSqlType.string, requiredDuringInsert: false);
   @override
   List<GeneratedColumn> get $columns =>
-      [id, lastModifiedDate, createdDate, code, activity, managedBy];
+      [id, lastModifiedDate, createdDate, code, activity, managedBy, uid];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
@@ -3701,6 +3706,10 @@ class $ManagedTeamsTable extends ManagedTeams
     } else if (isInserting) {
       context.missing(_managedByMeta);
     }
+    if (data.containsKey('uid')) {
+      context.handle(
+          _uidMeta, uid.isAcceptableOrUnknown(data['uid']!, _uidMeta));
+    }
     return context;
   }
 
@@ -3722,6 +3731,8 @@ class $ManagedTeamsTable extends ManagedTeams
           .read(DriftSqlType.string, data['${effectivePrefix}activity'])!,
       managedBy: attachedDatabase.typeMapping
           .read(DriftSqlType.string, data['${effectivePrefix}managed_by'])!,
+      uid: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}uid']),
     );
   }
 
@@ -3738,13 +3749,15 @@ class ManagedTeam extends DataClass implements Insertable<ManagedTeam> {
   final String? code;
   final String activity;
   final String managedBy;
+  final String? uid;
   const ManagedTeam(
       {required this.id,
       this.lastModifiedDate,
       this.createdDate,
       this.code,
       required this.activity,
-      required this.managedBy});
+      required this.managedBy,
+      this.uid});
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
@@ -3760,6 +3773,9 @@ class ManagedTeam extends DataClass implements Insertable<ManagedTeam> {
     }
     map['activity'] = Variable<String>(activity);
     map['managed_by'] = Variable<String>(managedBy);
+    if (!nullToAbsent || uid != null) {
+      map['uid'] = Variable<String>(uid);
+    }
     return map;
   }
 
@@ -3775,6 +3791,7 @@ class ManagedTeam extends DataClass implements Insertable<ManagedTeam> {
       code: code == null && nullToAbsent ? const Value.absent() : Value(code),
       activity: Value(activity),
       managedBy: Value(managedBy),
+      uid: uid == null && nullToAbsent ? const Value.absent() : Value(uid),
     );
   }
 
@@ -3789,6 +3806,7 @@ class ManagedTeam extends DataClass implements Insertable<ManagedTeam> {
       code: serializer.fromJson<String?>(json['code']),
       activity: serializer.fromJson<String>(json['activity']),
       managedBy: serializer.fromJson<String>(json['managedBy']),
+      uid: serializer.fromJson<String?>(json['uid']),
     );
   }
   @override
@@ -3801,6 +3819,7 @@ class ManagedTeam extends DataClass implements Insertable<ManagedTeam> {
       'code': serializer.toJson<String?>(code),
       'activity': serializer.toJson<String>(activity),
       'managedBy': serializer.toJson<String>(managedBy),
+      'uid': serializer.toJson<String?>(uid),
     };
   }
 
@@ -3810,7 +3829,8 @@ class ManagedTeam extends DataClass implements Insertable<ManagedTeam> {
           Value<DateTime?> createdDate = const Value.absent(),
           Value<String?> code = const Value.absent(),
           String? activity,
-          String? managedBy}) =>
+          String? managedBy,
+          Value<String?> uid = const Value.absent()}) =>
       ManagedTeam(
         id: id ?? this.id,
         lastModifiedDate: lastModifiedDate.present
@@ -3820,6 +3840,7 @@ class ManagedTeam extends DataClass implements Insertable<ManagedTeam> {
         code: code.present ? code.value : this.code,
         activity: activity ?? this.activity,
         managedBy: managedBy ?? this.managedBy,
+        uid: uid.present ? uid.value : this.uid,
       );
   ManagedTeam copyWithCompanion(ManagedTeamsCompanion data) {
     return ManagedTeam(
@@ -3832,6 +3853,7 @@ class ManagedTeam extends DataClass implements Insertable<ManagedTeam> {
       code: data.code.present ? data.code.value : this.code,
       activity: data.activity.present ? data.activity.value : this.activity,
       managedBy: data.managedBy.present ? data.managedBy.value : this.managedBy,
+      uid: data.uid.present ? data.uid.value : this.uid,
     );
   }
 
@@ -3843,14 +3865,15 @@ class ManagedTeam extends DataClass implements Insertable<ManagedTeam> {
           ..write('createdDate: $createdDate, ')
           ..write('code: $code, ')
           ..write('activity: $activity, ')
-          ..write('managedBy: $managedBy')
+          ..write('managedBy: $managedBy, ')
+          ..write('uid: $uid')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode =>
-      Object.hash(id, lastModifiedDate, createdDate, code, activity, managedBy);
+  int get hashCode => Object.hash(
+      id, lastModifiedDate, createdDate, code, activity, managedBy, uid);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -3860,7 +3883,8 @@ class ManagedTeam extends DataClass implements Insertable<ManagedTeam> {
           other.createdDate == this.createdDate &&
           other.code == this.code &&
           other.activity == this.activity &&
-          other.managedBy == this.managedBy);
+          other.managedBy == this.managedBy &&
+          other.uid == this.uid);
 }
 
 class ManagedTeamsCompanion extends UpdateCompanion<ManagedTeam> {
@@ -3870,6 +3894,7 @@ class ManagedTeamsCompanion extends UpdateCompanion<ManagedTeam> {
   final Value<String?> code;
   final Value<String> activity;
   final Value<String> managedBy;
+  final Value<String?> uid;
   final Value<int> rowid;
   const ManagedTeamsCompanion({
     this.id = const Value.absent(),
@@ -3878,6 +3903,7 @@ class ManagedTeamsCompanion extends UpdateCompanion<ManagedTeam> {
     this.code = const Value.absent(),
     this.activity = const Value.absent(),
     this.managedBy = const Value.absent(),
+    this.uid = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   ManagedTeamsCompanion.insert({
@@ -3887,6 +3913,7 @@ class ManagedTeamsCompanion extends UpdateCompanion<ManagedTeam> {
     this.code = const Value.absent(),
     required String activity,
     required String managedBy,
+    this.uid = const Value.absent(),
     this.rowid = const Value.absent(),
   })  : id = Value(id),
         activity = Value(activity),
@@ -3898,6 +3925,7 @@ class ManagedTeamsCompanion extends UpdateCompanion<ManagedTeam> {
     Expression<String>? code,
     Expression<String>? activity,
     Expression<String>? managedBy,
+    Expression<String>? uid,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -3907,6 +3935,7 @@ class ManagedTeamsCompanion extends UpdateCompanion<ManagedTeam> {
       if (code != null) 'code': code,
       if (activity != null) 'activity': activity,
       if (managedBy != null) 'managed_by': managedBy,
+      if (uid != null) 'uid': uid,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -3918,6 +3947,7 @@ class ManagedTeamsCompanion extends UpdateCompanion<ManagedTeam> {
       Value<String?>? code,
       Value<String>? activity,
       Value<String>? managedBy,
+      Value<String?>? uid,
       Value<int>? rowid}) {
     return ManagedTeamsCompanion(
       id: id ?? this.id,
@@ -3926,6 +3956,7 @@ class ManagedTeamsCompanion extends UpdateCompanion<ManagedTeam> {
       code: code ?? this.code,
       activity: activity ?? this.activity,
       managedBy: managedBy ?? this.managedBy,
+      uid: uid ?? this.uid,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -3951,6 +3982,9 @@ class ManagedTeamsCompanion extends UpdateCompanion<ManagedTeam> {
     if (managedBy.present) {
       map['managed_by'] = Variable<String>(managedBy.value);
     }
+    if (uid.present) {
+      map['uid'] = Variable<String>(uid.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -3966,6 +4000,7 @@ class ManagedTeamsCompanion extends UpdateCompanion<ManagedTeam> {
           ..write('code: $code, ')
           ..write('activity: $activity, ')
           ..write('managedBy: $managedBy, ')
+          ..write('uid: $uid, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -11383,6 +11418,7 @@ typedef $$ManagedTeamsTableCreateCompanionBuilder = ManagedTeamsCompanion
   Value<String?> code,
   required String activity,
   required String managedBy,
+  Value<String?> uid,
   Value<int> rowid,
 });
 typedef $$ManagedTeamsTableUpdateCompanionBuilder = ManagedTeamsCompanion
@@ -11393,6 +11429,7 @@ typedef $$ManagedTeamsTableUpdateCompanionBuilder = ManagedTeamsCompanion
   Value<String?> code,
   Value<String> activity,
   Value<String> managedBy,
+  Value<String?> uid,
   Value<int> rowid,
 });
 
@@ -11451,6 +11488,9 @@ class $$ManagedTeamsTableFilterComposer
 
   ColumnFilters<String> get code => $composableBuilder(
       column: $table.code, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get uid => $composableBuilder(
+      column: $table.uid, builder: (column) => ColumnFilters(column));
 
   $$ActivitiesTableFilterComposer get activity {
     final $$ActivitiesTableFilterComposer composer = $composerBuilder(
@@ -11515,6 +11555,9 @@ class $$ManagedTeamsTableOrderingComposer
   ColumnOrderings<String> get code => $composableBuilder(
       column: $table.code, builder: (column) => ColumnOrderings(column));
 
+  ColumnOrderings<String> get uid => $composableBuilder(
+      column: $table.uid, builder: (column) => ColumnOrderings(column));
+
   $$ActivitiesTableOrderingComposer get activity {
     final $$ActivitiesTableOrderingComposer composer = $composerBuilder(
         composer: this,
@@ -11576,6 +11619,9 @@ class $$ManagedTeamsTableAnnotationComposer
 
   GeneratedColumn<String> get code =>
       $composableBuilder(column: $table.code, builder: (column) => column);
+
+  GeneratedColumn<String> get uid =>
+      $composableBuilder(column: $table.uid, builder: (column) => column);
 
   $$ActivitiesTableAnnotationComposer get activity {
     final $$ActivitiesTableAnnotationComposer composer = $composerBuilder(
@@ -11647,6 +11693,7 @@ class $$ManagedTeamsTableTableManager extends RootTableManager<
             Value<String?> code = const Value.absent(),
             Value<String> activity = const Value.absent(),
             Value<String> managedBy = const Value.absent(),
+            Value<String?> uid = const Value.absent(),
             Value<int> rowid = const Value.absent(),
           }) =>
               ManagedTeamsCompanion(
@@ -11656,6 +11703,7 @@ class $$ManagedTeamsTableTableManager extends RootTableManager<
             code: code,
             activity: activity,
             managedBy: managedBy,
+            uid: uid,
             rowid: rowid,
           ),
           createCompanionCallback: ({
@@ -11665,6 +11713,7 @@ class $$ManagedTeamsTableTableManager extends RootTableManager<
             Value<String?> code = const Value.absent(),
             required String activity,
             required String managedBy,
+            Value<String?> uid = const Value.absent(),
             Value<int> rowid = const Value.absent(),
           }) =>
               ManagedTeamsCompanion.insert(
@@ -11674,6 +11723,7 @@ class $$ManagedTeamsTableTableManager extends RootTableManager<
             code: code,
             activity: activity,
             managedBy: managedBy,
+            uid: uid,
             rowid: rowid,
           ),
           withReferenceMapper: (p0) => p0

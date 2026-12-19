@@ -3,9 +3,12 @@ import 'dart:io';
 import 'package:datarunmobile/core/auth/session_operation_tracker.dart';
 import 'package:datarunmobile/core/exception/failure_snapshot.dart';
 import 'package:datarunmobile/core/http/http_client.dart';
+import 'package:datarunmobile/data/teams.provider.dart';
 import 'package:datarunmobile/database/app_database.dart';
 import 'package:datarunmobile/database/shared/submission_status.dart';
 import 'package:datarunmobile/datasource/remote_data_sources/reference_entry_datasource.dart';
+import 'package:datarunmobile/datasource/remote_data_sources/team_datasource.dart';
+import 'package:datarunmobile/di/injection.dart';
 import 'package:datarunmobile/features/data_instance/application/submission_upload_service.dart';
 import 'package:datarunmobile/features/data_instance/presentation/submission_sync_failure_message.dart';
 import 'package:datarunmobile/generated/l10n.dart';
@@ -13,6 +16,7 @@ import 'package:dio/dio.dart';
 import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
 import 'package:flutter/widgets.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 const _changeRefused = 'E4127: This record was already received. Your '
@@ -20,22 +24,14 @@ const _changeRefused = 'E4127: This record was already received. Your '
 
 /// App 6.1.3 opens a database as app 6.1.2 left it
 /// (`test/fixtures/database/app_6.1.2_schema_v7.sql`, written by 6.1.2's own
-/// DAO): the refused state is a new value of the stored sync state text, so
-/// the schema stays 7 and nothing is migrated.
+/// DAO). The refused state is a new value of the stored sync state text; the
+/// one migration, to schema 8, adds the managed teams' uid.
 void main() {
   late AppDatabase db;
 
   setUp(() async {
     await S.load(const Locale('en'));
-    final dump = File('test/fixtures/database/app_6.1.2_schema_v7.sql')
-        .readAsStringSync();
-    db = AppDatabase(
-      executor: NativeDatabase.memory(setup: (raw) {
-        raw.execute(dump);
-        raw.execute('PRAGMA user_version = 7;');
-      }),
-      userId: 'upgrade-test-user',
-    );
+    db = _open612();
   });
 
   tearDown(() => db.close());
@@ -45,14 +41,14 @@ void main() {
           row.id: row.syncState,
       };
 
-  test('opens the 6.1.2 database as it is: schema 7, every record readable',
+  test('opens the 6.1.2 database at schema 8, every record readable',
       () async {
     final version = await db
         .customSelect('PRAGMA user_version;')
         .map((row) => row.read<int>('user_version'))
         .getSingle();
-    expect(version, 7);
-    expect(db.schemaVersion, 7, reason: 'no migration for the refused state');
+    expect(version, 8);
+    expect(db.schemaVersion, 8);
 
     for (final table in db.allTables) {
       final columns = await db
@@ -174,7 +170,75 @@ void main() {
       'house000006',
     });
   });
+
+  test("a supervisor's managed teams get their labels at the first team sync",
+      () async {
+    // 6.1.2's team sync stores a managed team under the server's internal
+    // id, and the assignments name it by its uid. The fixture's activity and
+    // village carry translations '{}', which the assignment list cannot read;
+    // a sync stores a list (BaseDataSource.mapRemoteItem).
+    await db.close();
+    db = _open612(extraRows: '''
+      UPDATE activities SET translations = '[]';
+      UPDATE org_units SET translations = '[]';
+      INSERT INTO managed_teams (id, code, activity, managed_by)
+      VALUES ('$_team573Id', '573', 'activity001', 'team0000001');
+      INSERT INTO assignments (id, activity, team, org_unit, sync_state, disabled)
+      VALUES ('assignment2', 'activity001', '$_team573Uid', 'village0001',
+              'synced', 0);
+    ''');
+    await appLocator.reset();
+    appLocator.registerSingleton<AppDatabase>(db);
+    final server = _Server()
+      ..teams = [
+        {
+          'uid': 'team0000001',
+          'code': 'S1',
+          'activity': {'uid': 'activity001'},
+          'managedTeams': [
+            {'id': _team573Id, 'uid': _team573Uid, 'code': '573'},
+          ],
+        },
+      ];
+    appLocator.registerSingleton<HttpClient<dynamic>>(server);
+    final container = ProviderContainer();
+    addTearDown(() async {
+      container.dispose();
+      await appLocator.reset();
+    });
+    Future<Map<String, String?>> labels() async => {
+          for (final a in await db.assignmentsDao.allAssignments())
+            a.id: a.team.code,
+        };
+
+    expect((await labels())['assignment2'], isNull,
+        reason: 'the uid arrives with the next team sync');
+
+    await TeamDatasource().syncWithRemote();
+
+    expect(await labels(), {'assignment1': 'S1', 'assignment2': '573'});
+    final teamField = await container
+        .read(managedTeamsProvider(assignmentId: 'assignment2').future);
+    expect(teamField.map((team) => team.id), [_team573Id],
+        reason: 'a Team field still saves the internal id');
+  });
 }
+
+AppDatabase _open612({String extraRows = ''}) {
+  final dump =
+      File('test/fixtures/database/app_6.1.2_schema_v7.sql').readAsStringSync();
+  return AppDatabase(
+    executor: NativeDatabase.memory(setup: (raw) {
+      raw.execute(dump);
+      if (extraRows.isNotEmpty) raw.execute(extraRows);
+      raw.execute('PRAGMA user_version = 7;');
+    }),
+    userId: 'upgrade-test-user',
+  );
+}
+
+const _team573Id = '01JFZ573000000000000000000';
+const _team573Uid = 'Tm573000001';
 
 Future<Set<String>> _entries(AppDatabase db) async =>
     {for (final entry in await db.select(db.referenceEntries).get()) entry.uid};
@@ -183,6 +247,7 @@ class _Server extends HttpClient<dynamic> {
   final List<Map<String, dynamic>> uploadAnswers = [];
   final List<Map<String, Map<String, dynamic>>> sent = [];
   List<String> villageList = const [];
+  List<Map<String, dynamic>> teams = const [];
 
   @override
   Future<Response<dynamic>> request({
@@ -199,6 +264,8 @@ class _Server extends HttpClient<dynamic> {
           item['uid'] as String: item,
       });
       answer = uploadAnswers.removeAt(0);
+    } else if (resourceName == 'teams?paged=false') {
+      answer = {'teams': teams};
     } else {
       expect(resourceName,
           startsWith('assignments/assignment1/referenceEntries?page=0'));

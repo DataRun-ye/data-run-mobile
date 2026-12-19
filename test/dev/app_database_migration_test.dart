@@ -7,7 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   for (final sourceVersion in [3, 4, 5, 6]) {
-    test('schema $sourceVersion migrates to 7 without losing cached work',
+    test('schema $sourceVersion migrates to 8 without losing cached work',
         () async {
       final database = _openProductionDatabase(sourceVersion: sourceVersion);
       addTearDown(database.close);
@@ -17,7 +17,7 @@ void main() {
           .map((row) => row.read<int>('user_version'))
           .getSingle();
 
-      expect(version, 7);
+      expect(version, 8);
 
       final actualTables = await _tableNames(database);
       for (final table in database.allTables) {
@@ -73,8 +73,40 @@ void main() {
       expect(actualTables, isNot(contains('assignment_manifests')));
       expect(actualTables, isNot(contains('party_sets')));
       expect(actualTables, isNot(contains('parties')));
+      await _expectManagedTeamKeptWithoutUid(database);
     });
   }
+
+  test('schema 7, as this branch creates it, migrates to 8', () async {
+    final schema =
+        File('test/fixtures/database/schema_v7.sql').readAsStringSync();
+    final database = AppDatabase(
+      executor: NativeDatabase.memory(setup: (rawDatabase) {
+        rawDatabase.execute(schema);
+        rawDatabase.execute(_schema7Rows);
+        rawDatabase.execute('PRAGMA user_version = 7;');
+      }),
+      userId: 'migration-test-user',
+    );
+    addTearDown(database.close);
+    final created =
+        AppDatabase(executor: NativeDatabase.memory(), userId: 'created');
+    addTearDown(created.close);
+
+    final version = await database
+        .customSelect('PRAGMA user_version;')
+        .map((row) => row.read<int>('user_version'))
+        .getSingle();
+    expect(version, 8);
+    for (final table in database.allTables) {
+      expect(
+        await _columnShapes(database, table.actualTableName),
+        await _columnShapes(created, table.actualTableName),
+        reason: '${table.actualTableName} as a new install creates it',
+      );
+    }
+    await _expectManagedTeamKeptWithoutUid(database);
+  });
 
   test('schema 3 upgrade preserves populated unowned party tables', () async {
     final database = _openProductionDatabase(
@@ -99,7 +131,7 @@ void main() {
       variables: [const Variable('legacy-party-set')],
     ).getSingle();
 
-    expect(version, 7);
+    expect(version, 8);
     expect(partySet.read<String>('name'), 'Preserved');
   });
 }
@@ -158,6 +190,39 @@ Future<Set<String>> _columnNames(
   return rows.map((row) => row.read<String>('name')).toSet();
 }
 
+/// Each column's name, type, nullability and key, as SQLite reports it.
+Future<Set<String>> _columnShapes(
+  AppDatabase database,
+  String tableName,
+) async {
+  final rows = await database
+      .customSelect('PRAGMA table_info("${tableName.replaceAll('"', '""')}");')
+      .get();
+  return {
+    for (final row in rows)
+      [
+        row.read<String>('name'),
+        row.read<String>('type'),
+        row.read<int>('notnull'),
+        row.read<int>('pk'),
+      ].join(' '),
+  };
+}
+
+/// A managed team stored before schema 8 keeps its row; its uid stays empty
+/// until the next team sync replaces the managed teams.
+Future<void> _expectManagedTeamKeptWithoutUid(AppDatabase database) async {
+  final shapes = await _columnShapes(database, 'managed_teams');
+  expect(shapes, contains('uid TEXT 0 0'));
+
+  final managed = await database.select(database.managedTeams).getSingle();
+  expect(managed.id, '01JFZ573000000000000000000');
+  expect(managed.code, '573');
+  expect(managed.activity, 'activity-1');
+  expect(managed.managedBy, 'team-1');
+  expect(managed.uid, isNull);
+}
+
 Future<List<String>> _indexColumns(
   AppDatabase database,
   String indexName,
@@ -177,6 +242,8 @@ INSERT INTO activities (id, translations, name, project)
 VALUES ('activity-1', '{}', 'Activity', 'project-1');
 INSERT INTO teams (id, activity)
 VALUES ('team-1', 'activity-1');
+INSERT INTO managed_teams (id, code, activity, managed_by)
+VALUES ('01JFZ573000000000000000000', '573', 'activity-1', 'team-1');
 INSERT INTO assignments (id, activity, team, org_unit, sync_state)
 VALUES ('assignment-1', 'activity-1', 'team-1', 'org-1', 'synced');
 INSERT INTO form_templates (id, version_uid, version_number, name)
@@ -206,4 +273,15 @@ VALUES ('forms', 1, 0);
 INSERT INTO metadata_submissions
   (id, resource_type, metadata_schema, serial_number, version, resource_id)
 VALUES ('legacy-metadata-1', 'legacy', 'legacy', 1, 1, 'resource-1');
+''';
+
+const _schema7Rows = '''
+INSERT INTO projects (id, translations, name)
+VALUES ('project-1', '{}', 'Project');
+INSERT INTO activities (id, translations, name, project)
+VALUES ('activity-1', '{}', 'Activity', 'project-1');
+INSERT INTO teams (id, activity)
+VALUES ('team-1', 'activity-1');
+INSERT INTO managed_teams (id, code, activity, managed_by)
+VALUES ('01JFZ573000000000000000000', '573', 'activity-1', 'team-1');
 ''';

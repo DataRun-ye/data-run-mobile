@@ -7,6 +7,12 @@ import 'package:flutter_test/flutter_test.dart';
 /// A supervisor receives the assignments of the teams he manages (server
 /// 6.5.1). Those teams are not among his own teams, only in the managed-teams
 /// table, and the assignment list must still show them.
+///
+/// A managed team is stored under the server's internal id, which a Team
+/// field saves; assignments refer to it by its uid.
+const _team573Id = '01JFZ573000000000000000000';
+const _team573Uid = 'Tm573000001';
+
 void main() {
   late AppDatabase db;
 
@@ -33,7 +39,8 @@ void main() {
       batch.insert(
         db.managedTeams,
         ManagedTeamsCompanion.insert(
-          id: 'team-573',
+          id: _team573Id,
+          uid: const Value(_team573Uid),
           activity: 'itn',
           managedBy: 'supervisor',
           code: const Value('573'),
@@ -51,7 +58,7 @@ void main() {
         AssignmentsCompanion.insert(
           id: 'managed-assignment',
           activity: 'itn',
-          team: 'team-573',
+          team: _team573Uid,
           orgUnit: 'village',
           syncState: InstanceSyncStatus.synced,
           disabled: const Value(false),
@@ -66,7 +73,7 @@ void main() {
     await db.into(db.assignments).insert(AssignmentsCompanion.insert(
           id: 'no-org-unit',
           activity: 'itn',
-          team: 'team-573',
+          team: _team573Uid,
           orgUnit: 'missing-village',
           syncState: InstanceSyncStatus.synced,
           disabled: const Value(false),
@@ -90,7 +97,7 @@ void main() {
       {for (final a in assignments) a.id: (a.team.id, a.team.code)},
       {
         'own-assignment': ('supervisor', 'S1'),
-        'managed-assignment': ('team-573', '573'),
+        'managed-assignment': (_team573Uid, '573'),
       },
     );
   });

@@ -27,10 +27,11 @@ class AssignmentsDao extends DatabaseAccessor<AppDatabase>
     }
 
     // A supervisor also receives the assignments of the teams he manages.
-    // Those teams are in the managed-teams table, not among his own teams.
+    // Those teams are in the managed-teams table, not among his own teams,
+    // and an assignment names them by uid.
     final managedTeamCodes = {
       for (final team in await attachedDatabase.managers.managedTeams.get())
-        team.id: team.code,
+        if (team.uid != null) team.uid!: team.code,
     };
 
     final result = assignmentWithRefs

@@ -118,7 +118,7 @@ Fetch, extraction, mapping, and database errors now retain their terminal `FAILE
 | `assignment_forms` | `lib/database/tables/assignment_forms.table.dart` | Join/access table between assignment and form with add/view/edit/delete booleans. |
 | `org_units` | `lib/database/tables/org_units.table.dart` | Org unit hierarchy with name/code/path/level/parent. |
 | `activities` | `lib/database/tables/activities.table.dart` | Activity rows linked to project and disabled/date/description fields. |
-| `teams` and `managed_teams` | `lib/database/tables/teams.table.dart`; `managed_teams.table.dart` | Team rows linked to activity; managed teams linked to managing team and activity. |
+| `teams` and `managed_teams` | `lib/database/tables/teams.table.dart`; `managed_teams.table.dart` | Team rows (keyed by uid) linked to activity; managed teams linked to managing team and activity, keyed by the server's internal id (what a Team field saves), with their uid (what assignments use) since schema 8. |
 | `data_option_sets` and `data_options` | `option_sets.table.dart`; `options.table.dart` | Option sets and options, including option order, code/name, option-set FK, deletedAt. |
 | `user_form_permissions` | `user_form_permissions.dart` | Team/form permission rows with converted permissions list. |
 | `data_instances` | `data_submissions.table.dart` | Offline submission data and synced server submissions as one whole `formData` JSON map plus sync flags. |

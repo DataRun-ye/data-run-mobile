@@ -9,7 +9,10 @@ class TeamDatasource extends BaseDataSource<$TeamsTable, Team>
   @override
   String get resourceName => 'teams';
 
-  /// Step 2: pull out ManagedTeam companions
+  /// Step 2: pull out ManagedTeam companions.
+  ///
+  /// A managed team keeps the server's `id` (internal; what a Team field
+  /// saves) and its `uid` (what assignments refer to), both as sent.
   @override
   Future<List<CompanionInsert>> extractExtraEntities(
       List<Map<String, dynamic>> raw) async {

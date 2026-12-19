@@ -1,7 +1,11 @@
 import 'package:datarunmobile/data/app_about_info.provider.dart';
 import 'package:datarunmobile/generated/l10n.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
+
+/// The same in every language; shown left to right.
+const _developerPhone = '+967-738596046';
 
 class AboutPage extends ConsumerWidget {
   const AboutPage({super.key, required this.appAbout});
@@ -21,13 +25,57 @@ class AboutPage extends ConsumerWidget {
         ),
         const SizedBox(height: 24),
         SectionHeader(title: S.of(context).developerInformation),
-        AppInfoCard(
-          icon: Icons.developer_mode,
-          title: S.of(context).developer,
-          subtitle: S.of(context).developerInfoText,
+        Card(
+          child: ListTile(
+            isThreeLine: true,
+            leading: const Icon(Icons.developer_mode),
+            title: Text(S.of(context).developer),
+            subtitle: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _CopyOnTap(S.of(context).developerInfoText),
+                const _CopyOnTap(
+                  _developerPhone,
+                  textDirection: TextDirection.ltr,
+                ),
+              ],
+            ),
+          ),
         ),
       ],
     );
+  }
+}
+
+/// A line of text that copies itself to the clipboard when tapped.
+class _CopyOnTap extends StatelessWidget {
+  const _CopyOnTap(this.value, {this.textDirection});
+
+  final String value;
+  final TextDirection? textDirection;
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: () => _copy(context),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 4),
+        child: Text(value, textDirection: textDirection),
+      ),
+    );
+  }
+
+  Future<void> _copy(BuildContext context) async {
+    await Clipboard.setData(ClipboardData(text: value));
+    if (!context.mounted) return;
+    // In the Arabic sentence a phone's digits would show out of order
+    // ("738596046-967+"); isolating the value keeps its own direction. Only
+    // the message carries the marks: the clipboard gets the value as it is.
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(
+        content: Text(S.of(context).copiedToClipboard('\u2068$value\u2069')),
+      ));
   }
 }
 

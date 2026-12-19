@@ -254,7 +254,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "deleteSelected": m10,
     "demoLogin": MessageLookupByLibrary.simpleMessage("Demo Login"),
     "developer": MessageLookupByLibrary.simpleMessage(
-      "البرنامج الوطني لمكافحة الملاريا",
+      "حمزة السادة — البرنامج الوطني لمكافحة الملاريا",
     ),
     "developerInfoText": MessageLookupByLibrary.simpleMessage(
       "info@nmcpye.org",

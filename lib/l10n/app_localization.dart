@@ -893,7 +893,7 @@ abstract class AppLocalizations {
   /// No description provided for @developer.
   ///
   /// In en, this message translates to:
-  /// **'Hamza For NMCP Yemen'**
+  /// **'Hamza Assada for NMCP Yemen'**
   String get developer;
 
   /// No description provided for @developerInfoText.

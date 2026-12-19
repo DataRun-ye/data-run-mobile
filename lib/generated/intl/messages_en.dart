@@ -252,7 +252,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "deleteRestore": MessageLookupByLibrary.simpleMessage("Delete / Restore"),
     "deleteSelected": m10,
     "demoLogin": MessageLookupByLibrary.simpleMessage("Demo Login"),
-    "developer": MessageLookupByLibrary.simpleMessage("Hamza For NMCP Yemen"),
+    "developer": MessageLookupByLibrary.simpleMessage(
+      "Hamza Assada for NMCP Yemen",
+    ),
     "developerInfoText": MessageLookupByLibrary.simpleMessage(
       "info@nmcpye.org",
     ),

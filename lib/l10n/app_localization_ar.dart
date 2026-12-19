@@ -485,7 +485,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get developerInformation => 'معلومات المطور';
 
   @override
-  String get developer => 'البرنامج الوطني لمكافحة الملاريا';
+  String get developer => 'حمزة السادة — البرنامج الوطني لمكافحة الملاريا';
 
   @override
   String get developerInfoText => 'info@nmcpye.org';

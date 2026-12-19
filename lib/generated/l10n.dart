@@ -1184,10 +1184,10 @@ class S {
     );
   }
 
-  /// `Hamza For NMCP Yemen`
+  /// `Hamza Assada for NMCP Yemen`
   String get developer {
     return Intl.message(
-      'Hamza For NMCP Yemen',
+      'Hamza Assada for NMCP Yemen',
       name: 'developer',
       desc: '',
       args: [],

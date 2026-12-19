@@ -485,7 +485,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get developerInformation => 'Developer Information';
 
   @override
-  String get developer => 'Hamza For NMCP Yemen';
+  String get developer => 'Hamza Assada for NMCP Yemen';
 
   @override
   String get developerInfoText => 'info@nmcpye.org';

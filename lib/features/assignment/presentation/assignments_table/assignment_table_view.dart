@@ -10,6 +10,8 @@ import 'package:datarunmobile/generated/l10n.dart';
 import 'package:flutter/material.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 
+const double _smallPhoneWidth = 320;
+
 class AssignmentTableView extends HookConsumerWidget {
   AssignmentTableView({
     super.key,
@@ -40,15 +42,20 @@ class AssignmentTableView extends HookConsumerWidget {
   Widget _buildTable(BuildContext context,
       Map<String, AssignmentModel> assignments, String searchQuery) {
     final cols = <DataColumn>[
-      DataColumn2(label: Text(S.current.openNewForm), size: ColumnSize.S),
+      DataColumn2(label: Text(S.current.openNewForm), fixedWidth: 64),
       DataColumn2(label: Text(S.current.synced), size: ColumnSize.M),
       DataColumn2(label: Text(S.current.entity), size: ColumnSize.L),
       DataColumn2(label: Text(S.current.team), size: ColumnSize.S),
     ];
-    final minTableWidth = (cols.length * 170.0);
 
     return DataTable2(
-      minWidth: minTableWidth,
+      // The table fits the screen down to a small phone (320 dp wide), so
+      // every column, the team included, shows without scrolling sideways.
+      minWidth: _smallPhoneWidth,
+      columnSpacing: 12,
+      horizontalMargin: 12,
+      // Room for a village name over three lines, and a team code over two.
+      dataRowHeight: 64,
       isVerticalScrollBarVisible: true,
       isHorizontalScrollBarVisible: true,
       showBottomBorder: true,
@@ -88,7 +95,7 @@ class AssignmentTableView extends HookConsumerWidget {
                   ),
                   DataCell(OrgUnitDisplay(
                       orgUnit: assignment.orgUnit, highlightText: searchQuery)),
-                  DataCell(TeamDisplay(team: assignment.team)),
+                  DataCell(TeamDisplay(team: assignment.team, size: 20)),
                 ],
                 onSelectChanged: (_) => onViewDetails(assignment),
               ))

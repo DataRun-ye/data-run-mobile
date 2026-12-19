@@ -3112,20 +3112,20 @@ class S {
     );
   }
 
-  /// `The server refused this record: it holds another record with the same number in a different form. It will not be sent again; tell your supervisor.`
+  /// `The server refused this record: it holds another record with the same number in a different form. Tell your supervisor.`
   String get refusedOtherForm {
     return Intl.message(
-      'The server refused this record: it holds another record with the same number in a different form. It will not be sent again; tell your supervisor.',
+      'The server refused this record: it holds another record with the same number in a different form. Tell your supervisor.',
       name: 'refusedOtherForm',
       desc: '',
       args: [],
     );
   }
 
-  /// `This record was already received. Your change was not saved. It will not be sent again; ask your supervisor to correct it.`
+  /// `This record was already received. Your change was not saved. Ask your supervisor to correct it.`
   String get refusedChangeNotSaved {
     return Intl.message(
-      'This record was already received. Your change was not saved. It will not be sent again; ask your supervisor to correct it.',
+      'This record was already received. Your change was not saved. Ask your supervisor to correct it.',
       name: 'refusedChangeNotSaved',
       desc: '',
       args: [],

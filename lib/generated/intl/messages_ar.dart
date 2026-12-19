@@ -575,7 +575,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "refused": MessageLookupByLibrary.simpleMessage("مرفوض"),
     "refusedChangeNotSaved": MessageLookupByLibrary.simpleMessage(
-      "استُلم هذا السجل من قبل، ولم يُحفظ تعديلك. لن يُرسل مرة أخرى؛ اطلب من مشرفك تصحيحه.",
+      "استُلم هذا السجل من قبل، ولم يُحفظ تعديلك. اطلب من مشرفك تصحيحه.",
     ),
     "refusedHouseholdRepeated": MessageLookupByLibrary.simpleMessage(
       "لم يقبل السيرفر هذا السجل: المنزل نفسه مكرر فيه. عدّل السجل واحذف التكرار، ثم اجعله نهائياً وأرسله من جديد.",
@@ -584,7 +584,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "لم يقبل السيرفر هذا السجل: فيه منزل غير صالح. عدّل السجل واختر المنزل من القائمة، ثم اجعله نهائياً وأرسله من جديد.",
     ),
     "refusedOtherForm": MessageLookupByLibrary.simpleMessage(
-      "لم يقبل السيرفر هذا السجل: لدى السيرفر سجل آخر بالرقم نفسه في استمارة أخرى. لن يُرسل مرة أخرى؛ أبلغ مشرفك.",
+      "لم يقبل السيرفر هذا السجل: لدى السيرفر سجل آخر بالرقم نفسه في استمارة أخرى. أبلغ مشرفك.",
     ),
     "reported": MessageLookupByLibrary.simpleMessage("مرسل"),
     "reportedResources": MessageLookupByLibrary.simpleMessage("موارد المرسلة"),

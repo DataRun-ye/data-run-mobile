@@ -168,6 +168,18 @@ void main() {
       expect(messages['E4127'], S.current.refusedChangeNotSaved);
     });
 
+    test('never says the record will not be sent again', () async {
+      // Editing it and making it final sends it again.
+      for (final locale in const [Locale('ar'), Locale('en')]) {
+        await S.load(locale);
+        for (final code in ['E4117', 'E4118', 'E4123', 'E4127']) {
+          final message = shown('$code: server text');
+          expect(message, isNot(contains('لن يُرسل')), reason: code);
+          expect(message, isNot(contains('not be sent again')), reason: code);
+        }
+      }
+    });
+
     test('other failures show what they showed before', () {
       expect(shown(_formNotPermitted), _formNotPermitted);
       expect(

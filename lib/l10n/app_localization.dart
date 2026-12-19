@@ -2309,13 +2309,13 @@ abstract class AppLocalizations {
   /// No description provided for @refusedOtherForm.
   ///
   /// In en, this message translates to:
-  /// **'The server refused this record: it holds another record with the same number in a different form. It will not be sent again; tell your supervisor.'**
+  /// **'The server refused this record: it holds another record with the same number in a different form. Tell your supervisor.'**
   String get refusedOtherForm;
 
   /// No description provided for @refusedChangeNotSaved.
   ///
   /// In en, this message translates to:
-  /// **'This record was already received. Your change was not saved. It will not be sent again; ask your supervisor to correct it.'**
+  /// **'This record was already received. Your change was not saved. Ask your supervisor to correct it.'**
   String get refusedChangeNotSaved;
 
   /// No description provided for @cancelSyncing.

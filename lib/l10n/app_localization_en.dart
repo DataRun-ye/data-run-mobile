@@ -1288,11 +1288,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get refusedOtherForm =>
-      'The server refused this record: it holds another record with the same number in a different form. It will not be sent again; tell your supervisor.';
+      'The server refused this record: it holds another record with the same number in a different form. Tell your supervisor.';
 
   @override
   String get refusedChangeNotSaved =>
-      'This record was already received. Your change was not saved. It will not be sent again; ask your supervisor to correct it.';
+      'This record was already received. Your change was not saved. Ask your supervisor to correct it.';
 
   @override
   String get cancelSyncing => 'Cancel Syncing';

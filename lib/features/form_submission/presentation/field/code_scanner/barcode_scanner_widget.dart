@@ -34,8 +34,7 @@ class BarcodeScannerWidget extends StatefulWidget {
   _BarcodeScannerWidgetState createState() => _BarcodeScannerWidgetState();
 }
 
-class _BarcodeScannerWidgetState extends State<BarcodeScannerWidget>
-    with WidgetsBindingObserver {
+class _BarcodeScannerWidgetState extends State<BarcodeScannerWidget> {
   late final MobileScannerController _controller;
   StreamSubscription<Object?>? _subscription;
   String? _rawCode;
@@ -104,37 +103,7 @@ class _BarcodeScannerWidgetState extends State<BarcodeScannerWidget>
   }
 
   @override
-  void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (!_controller.value.hasCameraPermission) {
-      logError('- # hasCameraPermission');
-      return;
-    }
-
-    switch (state) {
-      case AppLifecycleState.detached:
-      case AppLifecycleState.hidden:
-      case AppLifecycleState.paused:
-        logDebug('- # AppLifecycleState: detached, hidden, paused');
-        return;
-      case AppLifecycleState.resumed:
-        logDebug('- # AppLifecycleState.resumed:');
-        logDebug('resuming listening barcode scan Controller');
-        _subscription = _controller.barcodes.listen(_handleBarcode);
-        logDebug('start barcode scan Controller');
-        unawaited(_controller.start());
-      case AppLifecycleState.inactive:
-        logDebug('- # AppLifecycleState.inactive:');
-        logDebug('cancel _subscription to barcode scan Controller');
-        unawaited(_subscription?.cancel());
-        _subscription = null;
-        logDebug('stopping barcode scan Controller');
-        unawaited(_controller.stop());
-    }
-  }
-
-  @override
   Future<void> dispose() async {
-    WidgetsBinding.instance.removeObserver(this);
     _errorTimer?.cancel();
     unawaited(_subscription?.cancel());
     _subscription = null;

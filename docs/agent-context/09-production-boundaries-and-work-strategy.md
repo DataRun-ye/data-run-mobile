@@ -89,9 +89,10 @@ Use the strict comment-out labels in `05-classification-reconciliation.md`. Reva
 - Mobile Drift models commonly store that external UID in a property named `id`.
 - Managed teams are the exception: `managed_teams.id` holds the server's
   internal id, which a Team field saves. Assignments name a team by uid, so
-  since 6.1.3 (schema 8) a managed team also keeps its `uid`, and the
-  assignment list finds its code by it. A row stored before 6.1.3 has no uid
-  until the next team sync replaces the managed teams.
+  since 6.1.3 (schema 8) a managed team also keeps its `uid`: the
+  assignment list finds its code by it, and the home card counts its
+  assignments by it. A row stored before 6.1.3 has no uid until the next team
+  sync replaces the managed teams.
 - New submission UIDs use the existing 11-character `CodeGenerator.generateUid()` format.
 - Repeat rows use the implemented contract in `07-repeat-uid-contract.md`:
   stable `_id`, `_index`, `_parentId`, and `_submissionUid`; new row IDs are

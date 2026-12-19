@@ -57,6 +57,8 @@ void main() {
     expect(activities.single.managedAssignments, 0);
   });
   test('counts each activity\'s managed assignments on its own card', () async {
+    // A managed team is stored under the server's internal id; assignments
+    // name it by its uid.
     await db.into(db.projects).insert(
           ProjectsCompanion.insert(id: 'project-1', name: 'Project'),
         );
@@ -69,7 +71,8 @@ void main() {
           );
       await db.into(db.managedTeams).insert(
             ManagedTeamsCompanion.insert(
-              id: 'team-$id',
+              id: '01JFZ${id.toUpperCase()}000000000000000000',
+              uid: Value('team-$id'),
               activity: id,
               managedBy: 'supervisor-$id',
             ),

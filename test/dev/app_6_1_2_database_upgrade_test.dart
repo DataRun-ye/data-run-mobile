@@ -9,6 +9,7 @@ import 'package:datarunmobile/database/shared/submission_status.dart';
 import 'package:datarunmobile/datasource/remote_data_sources/reference_entry_datasource.dart';
 import 'package:datarunmobile/datasource/remote_data_sources/team_datasource.dart';
 import 'package:datarunmobile/di/injection.dart';
+import 'package:datarunmobile/features/activity/application/activity_list.provider.dart';
 import 'package:datarunmobile/features/data_instance/application/submission_upload_service.dart';
 import 'package:datarunmobile/features/data_instance/presentation/submission_sync_failure_message.dart';
 import 'package:datarunmobile/generated/l10n.dart';
@@ -210,13 +211,20 @@ void main() {
           for (final a in await db.assignmentsDao.allAssignments())
             a.id: a.team.code,
         };
+    Future<int> homeCardCount() async => (await loadActivityList(db))
+        .singleWhere((activity) => activity.id == 'activity001')
+        .managedAssignments;
 
     expect((await labels())['assignment2'], isNull,
+        reason: 'the uid arrives with the next team sync');
+    expect(await homeCardCount(), 0,
         reason: 'the uid arrives with the next team sync');
 
     await TeamDatasource().syncWithRemote();
 
     expect(await labels(), {'assignment1': 'S1', 'assignment2': '573'});
+    expect(await homeCardCount(), 1,
+        reason: "the home card counts the managed team's assignment");
     final teamField = await container
         .read(managedTeamsProvider(assignmentId: 'assignment2').future);
     expect(teamField.map((team) => team.id), [_team573Id],

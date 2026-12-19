@@ -8,6 +8,7 @@ import 'package:datarunmobile/data/reference_entry_repository.dart';
 import 'package:datarunmobile/datasource/abstract_datasource.dart';
 import 'package:datarunmobile/datasource/remote_data_sources/reference_entry_datasource.dart';
 import 'package:datarunmobile/database/shared/submission_status.dart';
+import 'package:datarunmobile/features/form_submission/application/form_scope.dart';
 import 'package:datarunmobile/features/form_submission/application/reference_field_service.dart';
 import 'package:dio/dio.dart';
 import 'package:drift/drift.dart' show Value;
@@ -168,6 +169,7 @@ void main() {
     final datasource = ReferenceEntryDatasource(
       database,
       client,
+      anyFormOpen: anyFormOpen,
       repository: _FixedScopeRepository(database, const []),
     );
 
@@ -222,6 +224,7 @@ void main() {
     final datasource = ReferenceEntryDatasource(
       database,
       client,
+      anyFormOpen: anyFormOpen,
       repository: _FixedScopeRepository(database, client.scopes),
     );
 
@@ -261,6 +264,7 @@ void main() {
     final datasource = ReferenceEntryDatasource(
       database,
       client,
+      anyFormOpen: anyFormOpen,
       repository: _FixedScopeRepository(database, client.scopes),
     );
 
@@ -298,6 +302,7 @@ void main() {
     await ReferenceEntryDatasource(
       database,
       client,
+      anyFormOpen: anyFormOpen,
       repository: _FixedScopeRepository(database, client.scopes),
     ).syncWithRemote();
 
@@ -324,11 +329,47 @@ void main() {
     await ReferenceEntryDatasource(
       database,
       client,
+      anyFormOpen: anyFormOpen,
       repository: _FixedScopeRepository(database, client.scopes),
     ).syncWithRemote();
 
     expect(await _uids(database), contains(household),
         reason: 'it was not on the phone when the sync began');
+  });
+
+  test('a list drops nothing while a form is open, whose picks are unsaved',
+      () async {
+    await appLocator.reset();
+    addTearDown(appLocator.reset);
+    addTearDown(() => closeFormScope('submission-1'));
+    var formOpened = false;
+    final client = _VillagesHttpClient(
+      villages: 6,
+      entriesPerVillage: 1,
+      // The person opens a form in village 4 as its list is first requested
+      // and picks an entry the server no longer lists; nothing is saved yet.
+      beforeAnswer: (village) async {
+        if (village != 4 || formOpened) return;
+        formOpened = true;
+        await openFormScope('submission-1', (_) async {});
+      },
+    );
+    await _seedEntry(
+        database, 'x0400000001', 'Picked In The Open Form', 'org-4');
+    final datasource = ReferenceEntryDatasource(
+      database,
+      client,
+      anyFormOpen: anyFormOpen,
+      repository: _FixedScopeRepository(database, client.scopes),
+    );
+
+    await datasource.syncWithRemote();
+    expect(await _uids(database), contains('x0400000001'));
+
+    // The form is closed without saving: no work uses the entry any more.
+    await closeFormScope('submission-1');
+    await datasource.syncWithRemote();
+    expect(await _uids(database), isNot(contains('x0400000001')));
   });
 
   test('one failing village fails the sync and starts no new villages',
@@ -341,6 +382,7 @@ void main() {
     final datasource = ReferenceEntryDatasource(
       database,
       client,
+      anyFormOpen: anyFormOpen,
       repository: _FixedScopeRepository(database, client.scopes),
     );
 
@@ -378,6 +420,7 @@ void main() {
       () => ReferenceEntryDatasource(
         database,
         client,
+        anyFormOpen: anyFormOpen,
         repository: _FixedScopeRepository(database, client.scopes),
       ),
     );
@@ -452,6 +495,7 @@ ReferenceEntryDatasource _datasource(
   return ReferenceEntryDatasource(
     database,
     client,
+    anyFormOpen: anyFormOpen,
     repository: _FixedScopeRepository(
       database,
       const [

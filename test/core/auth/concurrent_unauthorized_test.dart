@@ -91,6 +91,7 @@ void main() {
     final datasource = ReferenceEntryDatasource(
       database,
       DefaultHttpAdapter(dio),
+      anyFormOpen: () => false,
       repository: _FixedScopeRepository(database, scopes),
     );
 

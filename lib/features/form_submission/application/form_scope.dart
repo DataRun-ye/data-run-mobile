@@ -32,6 +32,12 @@ Future<void> openFormScope(
 /// it starts and gives it to [closeFormScope], so it closes only its own.
 Object? formScopeToken(String submissionId) => _openScopes[submissionId];
 
+/// Whether a form is open: from when its scope is ready, before its screen
+/// shows, until the screen closes it. What the person picks or adds in a
+/// form lives only in the form until they save it, so the household lists
+/// drop nothing meanwhile (ReferenceEntryDatasource).
+bool anyFormOpen() => _openScopes.isNotEmpty;
+
 /// Drops the scope of [submissionId] and nothing above it. With a [token],
 /// only while that scope is still the one the token was taken from.
 Future<void> closeFormScope(String submissionId, {Object? token}) {

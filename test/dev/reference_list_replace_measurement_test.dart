@@ -53,6 +53,7 @@ void main() {
       final datasource = ReferenceEntryDatasource(
         database,
         client,
+        anyFormOpen: () => false,
         repository: _Scopes(database, client.scopes),
       );
 

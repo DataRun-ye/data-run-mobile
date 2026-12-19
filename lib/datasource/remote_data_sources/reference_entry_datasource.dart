@@ -15,8 +15,10 @@ class ReferenceEntryDatasource extends AbstractDatasource<ReferenceEntry> {
   ReferenceEntryDatasource(
     this._database,
     this._apiClient, {
+    required bool Function() anyFormOpen,
     ReferenceEntryRepository? repository,
-  }) : _repository = repository ?? ReferenceEntryRepository(_database);
+  })  : _anyFormOpen = anyFormOpen,
+        _repository = repository ?? ReferenceEntryRepository(_database);
 
   /// Entries per requested page; a village's list may span several.
   static const int pageSize = 500;
@@ -27,6 +29,11 @@ class ReferenceEntryDatasource extends AbstractDatasource<ReferenceEntry> {
   final AppDatabase _database;
   final HttpClient<dynamic> _apiClient;
   final ReferenceEntryRepository _repository;
+
+  /// Whether a form is open on the phone ([anyFormOpen] in form_scope.dart).
+  /// What the person picks or adds in a form is not in any saved record until
+  /// they save it, so a village's list drops nothing while a form is open.
+  final bool Function() _anyFormOpen;
 
   @override
   String get resourceName => 'referenceEntries';
@@ -114,7 +121,11 @@ class ReferenceEntryDatasource extends AbstractDatasource<ReferenceEntry> {
           orgUnitUid: scope.orgUnitUid,
           entries: entries,
           droppable: droppable.remove(scope.orgUnitUid) ?? const {},
-          mayDrop: () => !cancelled(),
+          // Asked inside the transaction, just before anything is dropped. A
+          // form not open by then holds only what its record saved, and the
+          // person cannot pick or add a household in it until the transaction
+          // ends: the picker reads and writes the database, which waits.
+          mayDrop: () => !cancelled() && !_anyFormOpen(),
         );
         persistedCount += entries.length;
       }

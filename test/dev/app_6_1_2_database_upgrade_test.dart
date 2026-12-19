@@ -149,7 +149,8 @@ void main() {
       () async {
     final server = _Server()
       ..villageList = const ['house000004', 'house000005', 'house000006'];
-    final listSync = ReferenceEntryDatasource(db, server);
+    final listSync =
+        ReferenceEntryDatasource(db, server, anyFormOpen: () => false);
 
     await listSync.syncWithRemote();
     expect(await _entries(db), {

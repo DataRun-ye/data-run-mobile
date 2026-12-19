@@ -38,6 +38,7 @@ class ReferenceEntryDatasource extends AbstractDatasource<ReferenceEntry> {
   Future<List<Insertable<ReferenceEntry>>> syncWithRemote({
     SyncConfig? options,
     ProgressCallback? progressCallback,
+    bool Function()? isCancelled,
   }) async {
     final logger = SyncLogger(
       progressCallback: progressCallback,

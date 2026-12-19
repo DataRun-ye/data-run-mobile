@@ -28,10 +28,14 @@ abstract class BaseDataSource<T extends TableInfo<T, D>,
   SyncSummariesDao get _summariesDao => db.syncSummariesDao;
 
   /// The master “template” method we’ll never need to override.
+  ///
+  /// One request per resource, so [isCancelled] is left to the sync manager,
+  /// which checks it before the next resource.
   @override
   Future<List<D>> syncWithRemote({
     SyncConfig? options,
     ProgressCallback? progressCallback,
+    bool Function()? isCancelled,
   }) async {
     final SyncLogger logger = SyncLogger(
         progressCallback: progressCallback, resourceName: resourceName);

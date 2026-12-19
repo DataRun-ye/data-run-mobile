@@ -276,6 +276,7 @@ class _FakeDatasource implements AbstractDatasource<dynamic> {
   Future<List<Insertable<dynamic>>> syncWithRemote({
     SyncConfig? options,
     ProgressCallback? progressCallback,
+    bool Function()? isCancelled,
   }) async {
     syncCalls++;
     await onSync?.call(progressCallback);

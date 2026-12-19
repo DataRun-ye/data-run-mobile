@@ -79,7 +79,10 @@ class SyncManager extends Disposable {
     }
 
     try {
-      await remoteSource?.syncWithRemote(progressCallback: recordProgress);
+      await remoteSource?.syncWithRemote(
+        progressCallback: recordProgress,
+        isCancelled: () => _cancelRequested,
+      );
       if (!finalized) {
         recordProgress(SyncProgressEvent(
           resourceName: resourceName,

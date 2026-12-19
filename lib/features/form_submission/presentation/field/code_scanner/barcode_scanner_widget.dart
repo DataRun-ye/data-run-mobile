@@ -80,11 +80,14 @@ class _BarcodeScannerWidgetState extends State<BarcodeScannerWidget> {
     });
   }
 
+  /// Shows the scanner again. [MobileScanner] starts the camera when it is
+  /// shown and stops it when it is removed ([MobileScannerController.autoStart]),
+  /// so this screen never calls `start()` itself: a second start while the
+  /// first is still starting throws `controllerInitializing`.
   void resumeScanning() {
     setState(() {
       _rawCode = null;
       parsedItem = null;
-      _controller.start();
     });
   }
 
@@ -96,9 +99,6 @@ class _BarcodeScannerWidgetState extends State<BarcodeScannerWidget> {
     if (widget.initialRawCode != null) {
       _rawCode = widget.initialRawCode;
       parsedItem = parseRawCode(widget.initialRawCode!);
-    } else {
-      logDebug('Start barcode scan Controller');
-      unawaited(_controller.start());
     }
   }
 

@@ -25,24 +25,32 @@ class DataInstancesDao extends DatabaseAccessor<AppDatabase>
     with _$DataInstancesDaoMixin {
   DataInstancesDao(AppDatabase db) : super(db);
 
-  Future<List<DataInstance>> prepareUpload(Iterable<String> ids) async {
-    var submissions = await (select(dataInstances)
-          ..where((f) =>
-              f.id.isIn(ids) &
-              f.syncState.isIn([
-                InstanceSyncStatus.finalized.name,
-                InstanceSyncStatus.syncFailed.name
-              ])))
-        .get();
+  /// Reads the records among [ids] that are ready to send and marks them
+  /// uploading, in one transaction, so no save lands between the read and
+  /// the mark. The mark takes a record only if it is still ready to send, and
+  /// only the records it marked are returned to be sent. A save made
+  /// meanwhile keeps the state the person gave it; its edit goes with the
+  /// next send.
+  Future<List<DataInstance>> prepareUpload(Iterable<String> ids) {
+    return transaction(() async {
+      final submissions = await (select(dataInstances)
+            ..where((f) => f.id.isIn(ids) & _readyToSend(f)))
+          .get();
 
-    if (submissions.isEmpty) {
-      return const [];
-    }
+      if (submissions.isEmpty) {
+        return const <DataInstance>[];
+      }
 
-    submissions = await _persistRepeatMetadataBeforeUpload(submissions);
-    await markUploading(submissions.map((s) => s.id));
-    return submissions;
+      final marked = await _markUploading(submissions);
+      return _persistRepeatMetadataBeforeUpload(marked);
+    });
   }
+
+  static Expression<bool> _readyToSend($DataInstancesTable table) =>
+      table.syncState.isIn([
+        InstanceSyncStatus.finalized.name,
+        InstanceSyncStatus.syncFailed.name,
+      ]);
 
   Future<void> applyUploadResult(
     List<DataInstance> submissions,
@@ -248,18 +256,25 @@ class DataInstancesDao extends DatabaseAccessor<AppDatabase>
     ));
   }
 
-  /// Mark given submission ids as uploading (persist to DB so UI shows state).
-  Future<void> markUploading(Iterable<String> ids) async {
-    if (ids.isEmpty) return;
-
+  /// Marks each of [submissions] uploading if it is still ready to send, and
+  /// returns those it marked.
+  Future<List<DataInstance>> _markUploading(
+      List<DataInstance> submissions) async {
     final now = DateTime.now().toUtc();
+    final marked = <DataInstance>[];
 
-    await (update(dataInstances)..where((t) => t.id.isIn(ids)))
-        .write(DataInstancesCompanion(
-      syncState: Value(InstanceSyncStatus.uploading),
-      lastSyncMessage: const Value(null),
-      lastSyncDate: Value(now),
-    ));
+    for (final submission in submissions) {
+      final count = await (update(dataInstances)
+            ..where((t) => t.id.equals(submission.id) & _readyToSend(t)))
+          .write(DataInstancesCompanion(
+        syncState: Value(InstanceSyncStatus.uploading),
+        lastSyncMessage: const Value(null),
+        lastSyncDate: Value(now),
+      ));
+      if (count > 0) marked.add(submission);
+    }
+
+    return marked;
   }
 
   Future<void> markDeleted(String id) async {

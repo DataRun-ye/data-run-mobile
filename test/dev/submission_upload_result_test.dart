@@ -7,10 +7,12 @@ import 'package:datarunmobile/database/app_database.dart';
 import 'package:datarunmobile/database/shared/submission_status.dart';
 import 'package:datarunmobile/database/shared/value_type.dart';
 import 'package:datarunmobile/features/data_instance/application/submission_table_service.dart';
+import 'package:datarunmobile/features/data_instance/application/submission_upload_result.dart';
 import 'package:datarunmobile/features/data_instance/application/submission_upload_service.dart';
 import 'package:datarunmobile/features/form_submission/application/submission_edit_access.dart';
 import 'package:dio/dio.dart';
-import 'package:drift/drift.dart' show Value;
+import 'package:drift/drift.dart'
+    show ApplyInterceptor, QueryExecutor, QueryInterceptor, Value;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -20,9 +22,14 @@ void main() {
   late AppDatabase db;
   late _HeldHttpClient api;
   late SubmissionUploadService uploads;
+  late _RecordStatementHook hook;
 
   setUp(() async {
-    db = AppDatabase(executor: NativeDatabase.memory(), userId: 'test-user');
+    hook = _RecordStatementHook();
+    db = AppDatabase(
+      executor: NativeDatabase.memory().interceptWith(hook),
+      userId: 'test-user',
+    );
     api = _HeldHttpClient();
     uploads = SubmissionUploadService(
       database: db,
@@ -142,6 +149,78 @@ void main() {
       expect(saved.formData!['textField'], 'edited');
       expect(saved.isToUpdate, isTrue,
           reason: 'the first answer said the server holds it');
+    });
+  });
+
+  group('a record saved while its send is being prepared', () {
+    // A repeat row without its metadata: the prepare writes the normalised
+    // data back, so it runs three statements on records (a read, then two
+    // writes) before the request.
+    const before = {
+      'textField': 'value',
+      'households': [
+        {'name': 'A'},
+      ],
+    };
+    const edited = {
+      'textField': 'edited',
+      'households': [
+        {'name': 'A'},
+      ],
+    };
+
+    for (final statement in [1, 2, 3]) {
+      test(
+          'keeps the edit, and the edit goes with the next send (saved after '
+          'statement $statement of 3)', () async {
+        await _insert(db, 'prepared001', formData: before);
+        final person = Zone.current;
+        Future<void>? save;
+        hook.after(statement, () async {
+          // The person's save runs on its own, outside the send.
+          save = person.run(() =>
+              db.dataInstancesDao.updateData('prepared001', data: edited));
+          await _settle();
+        });
+
+        await _answerIfSent(api, uploads.upload(['prepared001']));
+        expect(save, isNotNull, reason: 'the save came during the prepare');
+        await save;
+
+        final saved = await row('prepared001');
+        expect(saved.syncState, InstanceSyncStatus.draft,
+            reason: 'not marked sent: the server never got the edit');
+        expect(saved.formData!['textField'], 'edited');
+
+        await db.dataInstancesDao.markFinal('prepared001');
+        final next = uploads.upload(['prepared001']);
+        final nextRequest = await api.sent(api.requests.length);
+        expect(nextRequest.values, ['edited']);
+        nextRequest.answer({
+          'updated': ['prepared001'],
+        });
+        await next;
+        expect((await row('prepared001')).syncState, InstanceSyncStatus.synced);
+      });
+    }
+
+    test('is neither marked nor sent once it is no longer final when marked',
+        () async {
+      // The mark checks the state itself. Here the save runs inside the
+      // prepare, where only that check can stop it.
+      await _insert(db, 'prepared002');
+      hook.after(
+          1,
+          () => db.dataInstancesDao
+              .updateData('prepared002', data: {'textField': 'edited'}));
+
+      final result = await _answerIfSent(api, uploads.upload(['prepared002']));
+
+      expect(api.requests, isEmpty);
+      expect(result.outcome, SubmissionUploadOutcome.nothingToUpload);
+      final saved = await row('prepared002');
+      expect(saved.syncState, InstanceSyncStatus.draft);
+      expect(saved.formData!['textField'], 'edited');
     });
   });
 
@@ -297,6 +376,20 @@ Future<void> _settle() async {
   }
 }
 
+/// Waits for [send], answering its request, if it makes one, as a success
+/// for every record it carries.
+Future<SubmissionUploadResult> _answerIfSent(
+  _HeldHttpClient api,
+  Future<SubmissionUploadResult> send,
+) async {
+  final request = await Future.any<_Request?>([
+    api.sent(api.requests.length),
+    send.then((_) => null),
+  ]);
+  request?.answer({'created': request.uids});
+  return send;
+}
+
 Future<void> _insertTemplate(AppDatabase db) async {
   await db.customStatement('''
     INSERT INTO form_templates (id, version_uid, version_number, name)
@@ -321,6 +414,7 @@ Future<void> _insert(
   String id, {
   InstanceSyncStatus state = InstanceSyncStatus.finalized,
   bool serverHoldsIt = false,
+  Map<String, dynamic> formData = const {'textField': 'value'},
 }) =>
     db.into(db.dataInstances).insert(
           DataInstancesCompanion.insert(
@@ -330,9 +424,43 @@ Future<void> _insert(
             assignment: const Value('assignment-1'),
             syncState: state,
             isToUpdate: serverHoldsIt,
-            formData: const Value({'textField': 'value'}),
+            formData: Value(formData),
           ),
         );
+
+/// Runs one action after a given number of statements on records, counted
+/// from when it is set, and before that statement's result is returned.
+class _RecordStatementHook extends QueryInterceptor {
+  int _left = 0;
+  Future<void> Function()? _action;
+
+  void after(int statements, Future<void> Function() action) {
+    _left = statements;
+    _action = action;
+  }
+
+  Future<T> _counted<T>(String statement, Future<T> run) async {
+    final result = await run;
+    final action = _action;
+    if (action != null && statement.contains('data_instances')) {
+      if (--_left == 0) {
+        _action = null;
+        await action();
+      }
+    }
+    return result;
+  }
+
+  @override
+  Future<List<Map<String, Object?>>> runSelect(
+          QueryExecutor executor, String statement, List<Object?> args) =>
+      _counted(statement, executor.runSelect(statement, args));
+
+  @override
+  Future<int> runUpdate(
+          QueryExecutor executor, String statement, List<Object?> args) =>
+      _counted(statement, executor.runUpdate(statement, args));
+}
 
 /// One request the phone made, held until the test answers it.
 class _Request {

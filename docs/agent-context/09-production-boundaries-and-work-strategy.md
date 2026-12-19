@@ -72,7 +72,9 @@ Use the strict comment-out labels in `05-classification-reconciliation.md`. Reva
 - Since 6.1.3, a session sends one upload at a time, and a send's result
   (state, reason, time) is written only to records still marked `uploading`.
   A record the user saves while its upload is out keeps the state they gave
-  it; its edit goes with the next send.
+  it; its edit goes with the next send. A send reads its records and marks
+  them `uploading` in one transaction, marking only those still final or
+  failed, so a save made while a send is prepared is kept the same way.
 - `isToUpdate` is the phone's only record that the server holds a
   submission, and the local delete guard relies on it. Since 6.1.3 an answer
   that the server holds it sets it (a success, or an E4127 refusal: "already

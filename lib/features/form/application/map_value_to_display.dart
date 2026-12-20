@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:datarunmobile/core/data_instance/field_value.dart';
+import 'package:datarunmobile/core/util/date_helper.dart';
 import 'package:datarunmobile/core/util/string_extension.dart';
 import 'package:datarunmobile/database/shared/value_type.dart';
 import 'package:datarunmobile/core/element_instance/display_value_lookup.dart';
@@ -77,6 +78,9 @@ class MapValueToDisplay {
               (field.properties.values.contains('year') ||
                   field.appearance.contains('year')) =>
         DateFormat.y().format(date),
+      // A date-only field shows the date alone, as the form's date field does.
+      FieldValue(:final valueType) when valueType == ValueType.Date =>
+        DateHelper.uiDateFormat().format(date.toLocal()),
       _ => DateFormat.yMMMMEEEEd().add_jm().format(date.toLocal()),
     };
   }

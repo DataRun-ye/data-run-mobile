@@ -161,6 +161,24 @@ void main() {
       expect(find.text('d9'), findsOneWidget);
     });
   });
+
+  group('a date cell', () {
+    testWidgets('of a date-only field shows the date alone, as the form does',
+        (tester) async {
+      // The records table extracts a date as a DateTime.
+      await pumpCell(tester, field(ValueType.Date, DateTime(2026, 3, 4)));
+
+      expect(find.text('2026-03-04'), findsOneWidget);
+    });
+
+    testWidgets('of a date-time field keeps the time', (tester) async {
+      await pumpCell(tester, field(ValueType.DateTime, '2026-03-04 10:30'),
+          width: 400);
+
+      expect(find.textContaining('2026'), findsOneWidget);
+      expect(find.textContaining('10:30'), findsOneWidget);
+    });
+  });
 }
 
 Future<void> _storeOptionSet(

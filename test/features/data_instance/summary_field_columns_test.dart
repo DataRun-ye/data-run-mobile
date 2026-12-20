@@ -23,7 +23,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:intl/intl.dart' show DateFormat;
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// The records table shows a column for each field the server marks with
@@ -194,11 +193,9 @@ void main() {
       expect(find.text('32'), findsOneWidget);
       expect(find.text('north,south'), findsOneWidget);
       expect(find.text('east,west,mid'), findsOneWidget);
-      String shown(String date) => DateFormat.yMMMMEEEEd()
-          .add_jm()
-          .format(DateTime.parse(date).toLocal());
-      expect(find.text(shown('2026-03-01')), findsOneWidget);
-      expect(find.text(shown('2026-04-10')), findsOneWidget);
+      // A date-only field: the earliest date alone, as the form shows it.
+      expect(find.text('2026-03-01'), findsOneWidget);
+      expect(find.text('2026-04-10'), findsOneWidget);
       expect(tester.takeException(), isNull);
       await closeTable(tester);
     });

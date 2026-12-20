@@ -266,6 +266,32 @@ void main() {
     }
   });
 
+  test(
+      'never to a place whose grant only edits: the server serves a place\'s '
+      'list only with the add permission', () async {
+    await storeTestAssignment(db,
+        assignment: 'a-edits', orgUnit: 'ou-edits', team: 'team-7');
+    await grantForm(db, 'a-edits', listForm, add: false, edit: true);
+    await record('rec00000001', const []);
+    await record('rec00000002', ['pEast000001', 'pEast000002']);
+
+    final move = await placement.planMove(
+        recordId: 'rec00000001', toAssignment: 'a-edits');
+    expect(move.blocks.single.kind, PlacementBlockKind.notOffered);
+    final split = await placement.planSplit(
+        recordId: 'rec00000002',
+        repeatPath: listRows,
+        rowKeys: {'row0'},
+        toAssignment: 'a-edits');
+    expect(split.blocks.single.kind, PlacementBlockKind.notOffered);
+    expect(
+        (await placement.planMove(
+                recordId: 'rec00000001', toAssignment: 'a-north'))
+            .allowed,
+        isTrue,
+        reason: 'an add grant still takes it');
+  });
+
   test('a record whose form version is not on the phone cannot move',
       () async {
     await db.into(db.dataInstances).insert(DataInstancesCompanion.insert(

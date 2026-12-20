@@ -129,6 +129,21 @@ class RecordPlacement {
     ];
   }
 
+  /// The assignments a record of [formId] on [assignmentId] may move to, or
+  /// split rows to: [otherTargets] whose grant holds the add permission.
+  /// The server serves a place's list only with it (its list endpoint,
+  /// 6.5.12), and a record that changes place needs the new place's list;
+  /// an edit-only grant never gets one.
+  Future<List<AddTarget>> placementTargets({
+    required String assignmentId,
+    required String formId,
+  }) async =>
+      [
+        for (final target
+            in await otherTargets(assignmentId: assignmentId, formId: formId))
+          if (target.addPermission) target,
+      ];
+
   /// Whether [record] may change place (move or split) on the phone: it
   /// never left the phone, so the server cannot hold it. A send writes the
   /// record's `lastSyncDate` when it marks it uploading, before the request
@@ -634,11 +649,11 @@ class RecordPlacement {
     return parts.join(' · ');
   }
 
-  /// Null when [toAssignment] is one the add rules offer the record's form
-  /// on, besides its own; else the plan that says it is not.
+  /// Null when [toAssignment] is one of the record's [placementTargets];
+  /// else the plan that says it is not.
   Future<PlacementPlan?> _checkTarget(DataInstance record, String toAssignment,
       {required String fromOrgUnit}) async {
-    final offered = await otherTargets(
+    final offered = await placementTargets(
         assignmentId: record.assignment!, formId: record.formTemplate);
     if (offered.any((target) => target.assignment == toAssignment)) {
       return null;
@@ -910,11 +925,16 @@ class AddTarget {
     required this.team,
     required this.teamLabel,
     this.orgUnitCode,
+    this.addPermission = true,
   });
 
   final String assignment;
   final String orgUnit;
   final String? orgUnitCode;
+
+  /// The grant holds the add permission, not only the edit one: the server
+  /// serves the place's list ([RecordPlacement.placementTargets]).
+  final bool addPermission;
 
   /// The place's code and name.
   final String orgUnitLabel;
@@ -943,18 +963,19 @@ Future<List<AddTarget>> readAddTargets(
   if (stored == null) return const [];
   final grants = db.assignmentForms;
   final granted = {
-    ...await (db.selectOnly(grants)
-          ..addColumns([grants.assignment])
+    for (final row in await (db.selectOnly(grants)
+          ..addColumns([grants.assignment, grants.canAddSubmissions])
           ..where(grants.form.equals(formId) & grantAllowsAddingWhere(grants)))
-        .map((row) => row.read(grants.assignment)!)
-        .get(),
+        .get())
+      row.read(grants.assignment)!:
+          row.read(grants.canAddSubmissions) == true,
   };
   if (granted.isEmpty) return const [];
   final listed =
       await db.assignmentsDao.allAssignments(activityId: activityId);
   return [
     for (final assignment in listed)
-      if (granted.contains(assignment.id))
+      if (granted.containsKey(assignment.id))
         AddTarget(
           assignment: assignment.id,
           orgUnit: assignment.orgUnit.id,
@@ -964,6 +985,7 @@ Future<List<AddTarget>> readAddTargets(
               .join(' '),
           team: assignment.team.id,
           teamLabel: teamLabelOf(assignment.team.code),
+          addPermission: granted[assignment.id]!,
         ),
   ];
 }

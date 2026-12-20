@@ -167,7 +167,7 @@ Future<bool> _moveRecord(
   }
   final targets = record.assignment == null
       ? const <AddTarget>[]
-      : await placement.otherTargets(
+      : await placement.placementTargets(
           assignmentId: record.assignment!, formId: record.formTemplate);
   if (!context.mounted) return false;
   if (targets.isEmpty) {
@@ -290,7 +290,7 @@ class _SplitRecordScreenState extends State<SplitRecordScreen> {
   /// True once split, when the screen has popped.
   Future<bool> _split() async {
     final placement = RecordPlacement(widget.database);
-    final targets = await placement.otherTargets(
+    final targets = await placement.placementTargets(
         assignmentId: widget.record.assignment!,
         formId: widget.record.formTemplate);
     if (!mounted) return false;

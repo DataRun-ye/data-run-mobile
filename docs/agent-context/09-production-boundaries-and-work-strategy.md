@@ -331,7 +331,8 @@ assignment list's rule and the add grant).
   out makes no record. Every way to a new record goes through
   `FormFlowBootstrapper`, which asks.
 - A record that never left the phone can move to another assignment the
-  add rules offer its form on, from the
+  add rules offer its form on whose grant holds the add permission (the
+  server serves a place's list only with it; `placementTargets`), from the
   records table's menu for one selected record. Its data and state are
   unchanged. Rows of its repeats (nested rows with them) can split into a
   new record (a new uid, the original's form version, a draft) on such an

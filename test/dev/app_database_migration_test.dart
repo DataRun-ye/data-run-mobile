@@ -199,7 +199,7 @@ void main() {
         rawDatabase.execute('ALTER TABLE reference_entries '
             'ADD COLUMN added_on_phone INTEGER NULL '
             'CHECK ("added_on_phone" IN (0, 1));');
-        rawDatabase.execute("UPDATE reference_entries SET added_on_phone = 1 "
+        rawDatabase.execute('UPDATE reference_entries SET added_on_phone = 1 '
             "WHERE uid = 'stored00001';");
         rawDatabase.execute('PRAGMA user_version = 8;');
       }),

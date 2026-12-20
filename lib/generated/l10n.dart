@@ -3237,6 +3237,16 @@ class S {
     );
   }
 
+  /// `This record was not sent: no village is set for it. Tell your supervisor.`
+  String get notSentNoAssignment {
+    return Intl.message(
+      'This record was not sent: no village is set for it. Tell your supervisor.',
+      name: 'notSentNoAssignment',
+      desc: '',
+      args: [],
+    );
+  }
+
   /// `The server refused this record: a household in it is not valid. Edit the record, choose the household from the list, then make it final and send it again.`
   String get refusedInvalidHousehold {
     return Intl.message(

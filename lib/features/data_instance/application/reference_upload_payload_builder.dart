@@ -125,7 +125,7 @@ class ReferenceUploadPayloadBuilder {
     }
     if (occurrences.isNotEmpty && submission.assignment == null) {
       throw UploadNotBuilt(
-        DRunErrorCode.uploadAssignmentMissing,
+        DRunErrorCode.uploadNoAssignment,
         'Reference submission ${submission.id} has no assignment',
       );
     }

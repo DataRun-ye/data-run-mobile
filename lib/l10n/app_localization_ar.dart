@@ -1333,6 +1333,10 @@ class AppLocalizationsAr extends AppLocalizations {
       'لم يُرسل هذا السجل: قريته غير موجودة على الهاتف. زامن الإعدادات، ثم أرسله من جديد؛ وإن لم يُرسل فأخبر مشرفك.';
 
   @override
+  String get notSentNoAssignment =>
+      'لم يُرسل هذا السجل: لم تُحدَّد قريته. أخبر مشرفك.';
+
+  @override
   String get refusedInvalidHousehold =>
       'لم يقبل السيرفر هذا السجل: فيه منزل غير صالح. عدّل السجل واختر المنزل من القائمة، ثم اجعله نهائياً وأرسله من جديد.';
 

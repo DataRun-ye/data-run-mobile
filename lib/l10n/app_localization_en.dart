@@ -1337,6 +1337,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'This record was not sent: its village is not on the phone. Sync the settings, then send it again; if it is still not sent, tell your supervisor.';
 
   @override
+  String get notSentNoAssignment =>
+      'This record was not sent: no village is set for it. Tell your supervisor.';
+
+  @override
   String get refusedInvalidHousehold =>
       'The server refused this record: a household in it is not valid. Edit the record, choose the household from the list, then make it final and send it again.';
 

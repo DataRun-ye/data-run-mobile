@@ -40,5 +40,6 @@ enum DRunErrorCode {
   // request (UploadNotBuilt): it fails alone, with one of these.
   uploadFormVersionMissing, // its pinned form version is not on the phone
   uploadInvalidHousehold, // a household value is not a valid uid
-  uploadAssignmentMissing, // a household record without its assignment
+  uploadAssignmentMissing, // a household record's assignment not on the phone
+  uploadNoAssignment, // a household record that names no assignment
 }

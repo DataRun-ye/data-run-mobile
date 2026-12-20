@@ -2384,6 +2384,12 @@ abstract class AppLocalizations {
   /// **'This record was not sent: its village is not on the phone. Sync the settings, then send it again; if it is still not sent, tell your supervisor.'**
   String get notSentAssignmentMissing;
 
+  /// No description provided for @notSentNoAssignment.
+  ///
+  /// In en, this message translates to:
+  /// **'This record was not sent: no village is set for it. Tell your supervisor.'**
+  String get notSentNoAssignment;
+
   /// No description provided for @refusedInvalidHousehold.
   ///
   /// In en, this message translates to:

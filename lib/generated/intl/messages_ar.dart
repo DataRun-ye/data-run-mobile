@@ -498,6 +498,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "notSentInvalidHousehold": MessageLookupByLibrary.simpleMessage(
       "لم يُرسل هذا السجل: فيه منزل غير صالح. عدّل السجل واختر المنزل من القائمة، ثم اجعله نهائياً وأرسله من جديد.",
     ),
+    "notSentNoAssignment": MessageLookupByLibrary.simpleMessage(
+      "لم يُرسل هذا السجل: لم تُحدَّد قريته. أخبر مشرفك.",
+    ),
     "not_started": MessageLookupByLibrary.simpleMessage("لم يبدأ"),
     "notifications": MessageLookupByLibrary.simpleMessage("تنبيهات"),
     "numberFieldHint": MessageLookupByLibrary.simpleMessage("أدخل رقمًا"),

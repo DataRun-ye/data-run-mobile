@@ -73,6 +73,7 @@ class ErrorMessage {
       DRunErrorCode.uploadInvalidHousehold => S.current.notSentInvalidHousehold,
       DRunErrorCode.uploadAssignmentMissing =>
         S.current.notSentAssignmentMissing,
+      DRunErrorCode.uploadNoAssignment => S.current.notSentNoAssignment,
       null => S.current.generalErrorTitle,
     };
   }

@@ -163,6 +163,7 @@ void main() {
       DRunErrorCode.uploadFormVersionMissing,
       DRunErrorCode.uploadInvalidHousehold,
       DRunErrorCode.uploadAssignmentMissing,
+      DRunErrorCode.uploadNoAssignment,
     ];
 
     test('says why in Arabic, each in its own words, never "something went '
@@ -182,7 +183,17 @@ void main() {
       // An invalid household: what to do, as E4117 says it.
       expect(messages[DRunErrorCode.uploadInvalidHousehold],
           contains('اختر المنزل من القائمة'));
+      // A record without an assignment: syncing cannot help, the supervisor
+      // can (N2). One whose assignment is missing: syncing can.
+      expect(messages[DRunErrorCode.uploadNoAssignment],
+          allOf(isNot(contains('زامن')), contains('أخبر مشرفك')));
+      expect(messages[DRunErrorCode.uploadAssignmentMissing], contains('زامن'));
       await S.load(const Locale('en'));
+      expect(
+          submissionSyncFailureMessage(
+              FailureSnapshot(errorCode: DRunErrorCode.uploadNoAssignment)
+                  .encode()),
+          allOf(isNot(contains('Sync')), contains('supervisor')));
       for (final code in localCodes) {
         expect(
             _arabic.hasMatch(submissionSyncFailureMessage(

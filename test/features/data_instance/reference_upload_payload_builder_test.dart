@@ -131,7 +131,8 @@ void main() {
 
   test(
       'names why a record cannot be built: its version not on the phone, '
-      'its household record without an assignment (N4)', () async {
+      'its household record without an assignment or with one not on the '
+      'phone (N4, N2)', () async {
     final noVersion = _submission(id: 'no-version', formData: const {})
         .copyWith(templateVersion: 'version-missing');
     final noAssignment = _submission(
@@ -152,7 +153,9 @@ void main() {
         id: (error as UploadNotBuilt).errorCode,
     }, {
       'no-version': DRunErrorCode.uploadFormVersionMissing,
-      'no-assignment': DRunErrorCode.uploadAssignmentMissing,
+      // Syncing cannot give a record an assignment; syncing can bring one
+      // that is missing.
+      'no-assignment': DRunErrorCode.uploadNoAssignment,
       'unknown-assignment': DRunErrorCode.uploadAssignmentMissing,
     });
   });

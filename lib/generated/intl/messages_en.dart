@@ -501,6 +501,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "notSentInvalidHousehold": MessageLookupByLibrary.simpleMessage(
       "This record was not sent: a household in it is not valid. Edit the record, choose the household from the list, then make it final and send it again.",
     ),
+    "notSentNoAssignment": MessageLookupByLibrary.simpleMessage(
+      "This record was not sent: no village is set for it. Tell your supervisor.",
+    ),
     "not_started": MessageLookupByLibrary.simpleMessage("Not Started"),
     "notifications": MessageLookupByLibrary.simpleMessage("Notifications"),
     "numberFieldHint": MessageLookupByLibrary.simpleMessage("Enter a number"),

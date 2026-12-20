@@ -1508,12 +1508,6 @@ abstract class AppLocalizations {
   /// **'teams'**
   String get teams;
 
-  /// No description provided for @clearAll.
-  ///
-  /// In en, this message translates to:
-  /// **'Clear All'**
-  String get clearAll;
-
   /// No description provided for @copiedToClipboard.
   ///
   /// In en, this message translates to:

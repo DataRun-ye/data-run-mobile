@@ -196,7 +196,6 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "chooseForm": MessageLookupByLibrary.simpleMessage("اختر الاستمارة"),
     "clear": MessageLookupByLibrary.simpleMessage("إلغاء تطبيق عوامل التصفية"),
-    "clearAll": MessageLookupByLibrary.simpleMessage("تفريق الكل"),
     "clearFilters": MessageLookupByLibrary.simpleMessage("إلغا التصفية"),
     "close": MessageLookupByLibrary.simpleMessage("إغلاق"),
     "closeWithoutSaving": MessageLookupByLibrary.simpleMessage("إغلاق وحذف؟"),

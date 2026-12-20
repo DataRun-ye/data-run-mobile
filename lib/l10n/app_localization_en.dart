@@ -835,9 +835,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get teams => 'teams';
 
   @override
-  String get clearAll => 'Clear All';
-
-  @override
   String copiedToClipboard(Object value) {
     return '$value is Copied To Clipboard';
   }

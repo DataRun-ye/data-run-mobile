@@ -135,17 +135,6 @@ class FilterQuery extends _$FilterQuery {
     state = state.copyWith(searchQuery: searchQuery);
   }
 
-  // Remove a specific filter
-  void removeFilter(String filterKey) {
-    final updatedFilters = Map.of(state.filters)..remove(filterKey);
-    state = state.copyWith(filters: updatedFilters);
-  }
-
-  // Clear all filters
-  void clearAllFilters() {
-    state = state.copyWith(filters: {}, sortBy: null, ascending: true);
-  }
-
   // Toggle card/table view
   void toggleCardTableView([bool? isCardView]) {
     state = state.copyWith(

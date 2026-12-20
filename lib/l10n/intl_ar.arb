@@ -281,7 +281,6 @@
   "reset": "تفريغ",
   "sheetDone": "تم",
   "teams": "الفرق",
-  "clearAll": "تفريق الكل",
   "copiedToClipboard": "تم نسخ {value} للحافظة",
   "confirmationWarning": "قد يؤدي تغيير الخيار إلى تفريغ أي بيانات تعتمد على إجابة هذا السؤال، تأكيد؟",
   "restoreItem": "استعادة العنصر",

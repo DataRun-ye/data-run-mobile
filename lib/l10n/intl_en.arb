@@ -319,7 +319,6 @@
   "reset": "Reset",
   "sheetDone": "Done",
   "teams": "teams",
-  "clearAll": "Clear All",
   "copiedToClipboard": "{value} is Copied To Clipboard",
   "confirmationWarning": "Changing response might result clearing data from dependent elements",
   "restoreItem": "Restore Item",

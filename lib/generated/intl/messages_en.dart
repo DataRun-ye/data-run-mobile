@@ -191,7 +191,6 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "chooseForm": MessageLookupByLibrary.simpleMessage("Choose a form"),
     "clear": MessageLookupByLibrary.simpleMessage("Clear"),
-    "clearAll": MessageLookupByLibrary.simpleMessage("Clear All"),
     "clearFilters": MessageLookupByLibrary.simpleMessage("Clear Filters"),
     "close": MessageLookupByLibrary.simpleMessage("Close"),
     "closeWithoutSaving": MessageLookupByLibrary.simpleMessage(

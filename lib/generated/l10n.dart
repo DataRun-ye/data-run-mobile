@@ -1942,11 +1942,6 @@ class S {
     return Intl.message('teams', name: 'teams', desc: '', args: []);
   }
 
-  /// `Clear All`
-  String get clearAll {
-    return Intl.message('Clear All', name: 'clearAll', desc: '', args: []);
-  }
-
   /// `{value} is Copied To Clipboard`
   String copiedToClipboard(Object value) {
     return Intl.message(

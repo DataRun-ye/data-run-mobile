@@ -833,9 +833,6 @@ class AppLocalizationsAr extends AppLocalizations {
   String get teams => 'الفرق';
 
   @override
-  String get clearAll => 'تفريق الكل';
-
-  @override
   String copiedToClipboard(Object value) {
     return 'تم نسخ $value للحافظة';
   }

@@ -771,7 +771,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "اسحب لتغيير عرض العمود؛ انقر مرتين لملاءمته",
     ),
     "summarySearchTotals": MessageLookupByLibrary.simpleMessage(
-      "بحث: الإجمالي يجمع الصفوف الظاهرة فقط",
+      "بحث: الإجمالي يجمع الصفوف المطابقة فقط",
     ),
     "summarySort": MessageLookupByLibrary.simpleMessage("الترتيب"),
     "summaryThisPhoneOnly": MessageLookupByLibrary.simpleMessage(

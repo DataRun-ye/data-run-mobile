@@ -2813,7 +2813,7 @@ abstract class AppLocalizations {
   /// No description provided for @summarySearchTotals.
   ///
   /// In en, this message translates to:
-  /// **'Searched: the totals add up the rows shown only'**
+  /// **'Searched: the totals add up the rows found only'**
   String get summarySearchTotals;
 
   /// No description provided for @summaryFilterAndSort.

@@ -1585,7 +1585,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get summarySearchTotals =>
-      'Searched: the totals add up the rows shown only';
+      'Searched: the totals add up the rows found only';
 
   @override
   String get summaryFilterAndSort => 'Filter and sort';

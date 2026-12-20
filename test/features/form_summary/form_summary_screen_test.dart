@@ -210,7 +210,8 @@ void main() {
     expect(find.text('0403 قرية 3'), findsOneWidget);
     expect(totalsRecords(), '1');
     expect(find.text(s.summaryTotal(1)), findsOneWidget);
-    expect(find.text(s.summarySearchTotals), findsOneWidget);
+    // The rows found, on every page, not only those shown (N7).
+    expect(find.text('بحث: الإجمالي يجمع الصفوف المطابقة فقط'), findsOneWidget);
 
     // Two words, in the name or the code, spelling folded: «قريه» and a
     // 1, in villages 1, 10 to 19 and 21.

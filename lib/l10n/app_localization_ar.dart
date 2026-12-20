@@ -1581,7 +1581,7 @@ class AppLocalizationsAr extends AppLocalizations {
       'لا توجد هنا مهمة يمكن إضافة سجل جديد من هذه الاستمارة إليها';
 
   @override
-  String get summarySearchTotals => 'بحث: الإجمالي يجمع الصفوف الظاهرة فقط';
+  String get summarySearchTotals => 'بحث: الإجمالي يجمع الصفوف المطابقة فقط';
 
   @override
   String get summaryFilterAndSort => 'تصفية وترتيب';

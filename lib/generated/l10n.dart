@@ -3810,10 +3810,10 @@ class S {
     );
   }
 
-  /// `Searched: the totals add up the rows shown only`
+  /// `Searched: the totals add up the rows found only`
   String get summarySearchTotals {
     return Intl.message(
-      'Searched: the totals add up the rows shown only',
+      'Searched: the totals add up the rows found only',
       name: 'summarySearchTotals',
       desc: '',
       args: [],

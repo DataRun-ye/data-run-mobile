@@ -39,13 +39,9 @@ abstract final class FinalRefusal {
   /// form's record with the same uid, not this one.
   static const String alreadyReceived = 'E4127';
 
-  static final RegExp _leadingCode = RegExp(r'^\s*(E\d{4})\s*:');
-
   /// The final code of a refused item, or null when the failure is not final.
   static String? codeOf(ServerFailure? failure) {
-    if (failure == null) return null;
-    final code = failure.code?.trim().toUpperCase() ??
-        _leadingCode.firstMatch(failure.detail ?? '')?.group(1);
+    final code = failure?.serverCode;
     return codes.contains(code) ? code : null;
   }
 }

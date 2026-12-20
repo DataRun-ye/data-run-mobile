@@ -1,4 +1,5 @@
 import 'package:datarunmobile/commons/custom_widgets/choice_sheet.dart';
+import 'package:datarunmobile/core/util/contrast.dart';
 import 'package:datarunmobile/database/app_database.dart';
 import 'package:datarunmobile/di/injection.dart';
 import 'package:datarunmobile/features/form_submission/presentation/form_flow_bootstrapper.dart';
@@ -9,6 +10,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../support/app_theme.dart';
 import '../../support/placement_forms.dart';
 import '../../support/records_harness.dart';
 
@@ -274,6 +276,30 @@ void main() {
       expect(tester.takeException(), isNull);
       expect(isOnScreen(tester, bar, screen), isTrue);
       expect(tester.getSize(bar).height, lessThan(screen.height / 4));
+    });
+  }
+
+  for (final brightness in Brightness.values) {
+    testWidgets('the place bar reads 4.5:1 or more in the app\'s '
+        '${brightness.name} theme', (tester) async {
+      await tester.runAsync(store);
+      await pumpRecordsScreen(
+        tester,
+        Scaffold(body: RecordPlaceBar(database: db, assignmentId: 'a-east')),
+        locale: const Locale('ar'),
+        screen: const Size(360, 640),
+        theme: appTheme(brightness: brightness),
+        settle: false,
+      );
+      await settle(tester);
+      final bar = find.byKey(const ValueKey('record-place-bar'));
+      final fill = tester.widget<Material>(bar).color!;
+      for (final text in tester.widgetList<Text>(
+          find.descendant(of: bar, matching: find.byType(Text)))) {
+        expect(contrastRatio(text.style!.color!, fill),
+            greaterThanOrEqualTo(4.5),
+            reason: text.data);
+      }
     });
   }
 

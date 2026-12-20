@@ -164,7 +164,7 @@ void main() {
       'and nothing moves', (tester) async {
     final form = (await tester.runAsync(
         () => store(entries: ['pEast000001', 'sEast000001'])))!;
-    await openTable(tester, form, textScale: 1.3);
+    await openTable(tester, form, textScale: 2.0);
     await selectTheRecordAndMove(tester);
     await tester.tap(find
         .descendant(
@@ -178,6 +178,14 @@ void main() {
     expect(find.text(S.current.placementListEntries('Listed Entry')),
         findsOneWidget);
     expect(find.byKey(const ValueKey('record-move-confirm')), findsNothing);
+    // At 360 dp and text 2.0 the reason reads whole and its button is
+    // reachable.
+    expect(tester.takeException(), isNull);
+    final ok = find.descendant(
+        of: find.byKey(const ValueKey('placement-blocked')),
+        matching: find.byType(FilledButton));
+    await tester.ensureVisible(ok);
+    expect(isOnScreen(tester, ok, const Size(360, 640)), isTrue);
     final record = (await tester.runAsync(() => (db.select(db.dataInstances)
               ..where((r) => r.id.equals('rec00000001')))
             .getSingle()))!;

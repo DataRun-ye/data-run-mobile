@@ -13,6 +13,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../support/app_theme.dart';
 import '../../support/real_fonts.dart';
 import '../../support/records_harness.dart';
 import '../../support/summary_forms.dart';
@@ -80,7 +81,7 @@ void main() {
       FormSummaryScreen(activityId: testActivity, formId: form.id),
       locale: locale,
       screen: screen,
-      theme: withRealFonts(ThemeData()),
+      theme: withRealFonts(appTheme()),
       overrides: [
         formTemplateProvider(formId: form.id).overrideWith((ref) async => form),
       ],

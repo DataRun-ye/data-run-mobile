@@ -11,7 +11,6 @@ import 'package:datarunmobile/features/form/application/form_provider.dart';
 import 'package:datarunmobile/features/form_submission/presentation/widgets/status_icon.dart';
 import 'package:datarunmobile/features/form_summary/presentation/form_summary_screen.dart';
 import 'package:datarunmobile/generated/l10n.dart';
-import 'package:datarunmobile/main.dart' show App;
 import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
@@ -19,6 +18,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../support/app_theme.dart';
 import '../../support/real_fonts.dart';
 import '../../support/records_harness.dart';
 import '../../support/summary_forms.dart';
@@ -298,7 +298,7 @@ void main() {
         };
         const phone = Size(360, 640);
         final theme =
-            withRealFonts(_appTheme(ColorSeed.values[5], Brightness.light));
+            withRealFonts(appTheme());
         addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
 
         for (final scale in [1.0, 1.3]) {
@@ -424,7 +424,7 @@ void main() {
         FormSummaryScreen(activityId: testActivity, formId: form.id),
         locale: const Locale('ar'),
         screen: phone,
-        theme: withRealFonts(_appTheme(ColorSeed.values[5], Brightness.light)),
+        theme: withRealFonts(appTheme()),
         overrides: [
           formTemplateProvider(formId: form.id)
               .overrideWith((ref) async => form),
@@ -518,7 +518,7 @@ void main() {
           'Arabic', (tester) async {
         final form = (await tester.runAsync(storeEveryState))!;
         // The app's own default: the yellow seed.
-        final theme = withRealFonts(_appTheme(ColorSeed.values[5], brightness));
+        final theme = withRealFonts(appTheme(brightness: brightness));
         final shade = summaryTotalsColor(theme.colorScheme);
         const phone = Size(360, 640);
         final screen = GlobalKey();
@@ -643,7 +643,7 @@ void main() {
       'icon legible on it, in every theme the app offers', () {
     for (final seed in ColorSeed.values) {
       for (final brightness in Brightness.values) {
-        final theme = _appTheme(seed, brightness);
+        final theme = appTheme(seed: seed, brightness: brightness);
         final cs = theme.colorScheme;
         final shade = summaryTotalsColor(cs);
         final reason = '${seed.name} ${brightness.name}';
@@ -680,17 +680,6 @@ void main() {
     }
   });
 }
-
-/// The app's theme, as `main.dart` builds it for [seed] and [brightness].
-ThemeData _appTheme(ColorSeed seed, Brightness brightness) =>
-    const App().buildTheme(
-      colorSeed: seed,
-      base: brightness == Brightness.light
-          ? ThemeData.light(useMaterial3: true)
-          : ThemeData.dark(useMaterial3: true),
-      platform: TargetPlatform.android,
-      brightness: brightness,
-    );
 
 /// The largest difference of two colors in one channel, from 0 to 1.
 double _channels(Color a, Color b) => [

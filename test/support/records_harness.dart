@@ -21,6 +21,8 @@ import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'app_theme.dart';
+
 /// Builders for tests of a form's records: what the phone stores and the
 /// screens that read it. Every form, village, team, label and value they make
 /// is invented.
@@ -234,7 +236,8 @@ Future<void> registerRecordsServices(AppDatabase db) async {
 }
 
 /// Pumps [home] in the app's localizations, on a [screen] sized phone, in
-/// [theme] when given.
+/// [theme]: the app's own light theme unless given ([appTheme]), never a
+/// plain one.
 Future<void> pumpRecordsScreen(
   WidgetTester tester,
   Widget home, {
@@ -252,7 +255,7 @@ Future<void> pumpRecordsScreen(
       overrides: overrides,
       child: MaterialApp(
         locale: locale,
-        theme: theme,
+        theme: theme ?? appTheme(),
         localizationsDelegates: const [
           S.delegate,
           GlobalMaterialLocalizations.delegate,

@@ -129,12 +129,16 @@ class ReferenceEntryRepository {
               .get())
           .toSet();
 
-      // An entry new to this village must not be another village's.
+      // An entry new to this place must not be another place's, unless the
+      // phone added it and the server has not listed it yet: only a record
+      // moved after its entry reached the server (a send's answer lost) puts
+      // one there, and the server's place wins.
       for (final chunk in _chunks(listed.difference(onPhone))) {
         final existing = await (_database.select(_database.referenceEntries)
               ..where((row) => row.uid.isIn(chunk)))
             .get();
         for (final entry in existing) {
+          if (entry.addedOnPhone == true) continue;
           throw ReferenceEntryScopeConflict(
             uid: entry.uid,
             expectedOrgUnitUid: orgUnitUid,

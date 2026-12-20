@@ -403,6 +403,34 @@ void main() {
     expect(await _markers(database), isEmpty);
   });
 
+  // Only a moved record's entry can be in another place than the server's:
+  // when the server had it already (a send's answer lost), the server's
+  // place wins, and the list sync does not fail on it for ever.
+  test("an entry added on the phone and listed by the server in another "
+      "place takes the server's place", () async {
+    await repository.insertLocal(const ReferenceEntry(
+      uid: 'b1234567890',
+      orgUnitUid: 'org-2',
+      displayName: 'Added On The Phone',
+    ));
+
+    await repository.replaceScope(
+      orgUnitUid: 'org-1',
+      entries: const [
+        ReferenceEntry(
+          uid: 'b1234567890',
+          orgUnitUid: 'org-1',
+          displayName: 'Added On The Phone',
+        ),
+      ],
+      droppable: await _onPhone(repository, 'org-1'),
+    );
+
+    final entry = await database.select(database.referenceEntries).getSingle();
+    expect(entry.orgUnitUid, 'org-1');
+    expect(entry.addedOnPhone, isNull);
+  });
+
   test('cross-org UID conflict preserves the existing row', () async {
     await repository.replaceScope(
       droppable: const {},

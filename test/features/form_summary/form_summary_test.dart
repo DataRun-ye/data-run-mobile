@@ -1,0 +1,354 @@
+import 'package:datarunmobile/core/data_instance/form_data_aggregator.dart';
+import 'package:datarunmobile/database/app_database.dart';
+import 'package:datarunmobile/database/shared/form_template_model.dart';
+import 'package:datarunmobile/database/shared/submission_status.dart';
+import 'package:datarunmobile/di/injection.dart';
+import 'package:datarunmobile/features/form_summary/application/form_summary.dart';
+import 'package:datarunmobile/features/form_summary/application/summary_labels.dart';
+import 'package:datarunmobile/features/form_summary/application/summary_layout.dart';
+import 'package:datarunmobile/features/form_summary/application/summary_pass.dart';
+import 'package:datarunmobile/features/form_summary/application/summary_reader.dart';
+import 'package:datarunmobile/generated/l10n.dart';
+import 'package:drift/native.dart';
+import 'package:flutter/widgets.dart' show Locale;
+import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../../support/records_harness.dart';
+import '../../support/summary_forms.dart';
+
+/// A form's summary: one row per group of records, the groups and filters
+/// taken from the form's own metadata, and a totals row. Three form shapes.
+///
+/// Every form, village, team and value here is invented.
+void main() {
+  late AppDatabase db;
+
+  setUp(() async {
+    await appLocator.reset();
+    SharedPreferences.setMockInitialValues({});
+    db = AppDatabase(executor: NativeDatabase.memory(), userId: 'test-user');
+    await registerRecordsServices(db);
+    await S.load(const Locale('en'));
+    // The user's own team holds North, South and East; another team (one he
+    // manages) holds West.
+    await storeTestTeam(db, 'team-own', code: '7');
+    for (final (assignment, orgUnit, name, code, team) in [
+      ('a-north', 'ou-north', 'North', '0412', 'team-own'),
+      ('a-south', 'ou-south', 'South', '0413', 'team-own'),
+      ('a-east', 'ou-east', 'East', '0415', 'team-own'),
+      ('a-west', 'ou-west', 'West', '0420', 'team-other'),
+    ]) {
+      await storeTestAssignment(db,
+          assignment: assignment,
+          orgUnit: orgUnit,
+          orgUnitName: name,
+          orgUnitCode: code,
+          team: team);
+    }
+  });
+
+  tearDown(() async {
+    await db.close();
+    await appLocator.reset();
+  });
+
+  Future<SummarySource> sourceOf(FormTemplateModel form) async {
+    final layout = SummaryLayout.of(form);
+    final facts = summaryPass(await readSummaryInput(db,
+        activityId: testActivity, formId: form.id, layout: layout));
+    final labels = await readSummaryLabels(db,
+        activityId: testActivity, layout: layout, facts: facts);
+    return SummarySource(layout: layout, facts: facts, labels: labels);
+  }
+
+  SummaryRow rowOf(FormSummary summary, String label) =>
+      summary.rows.singleWhere((row) => row.group.label == label);
+
+  group('a household-like form', () {
+    late FormTemplateModel form;
+
+    setUp(() async {
+      await storeTestOptionSet(db, 'workDays', {
+        'day-1': 'Day one',
+        'day-2': 'Day two',
+        'day-3': 'Day three',
+      });
+      form = await storeHouseholdForm(db);
+      Future<void> record(String id, String assignment, String day,
+              InstanceSyncStatus state, List<int> population,
+              {int dayOfMonth = 1}) =>
+          storeTestRecord(db,
+              id: id,
+              formId: householdForm,
+              assignment: assignment,
+              state: state,
+              createdDate: DateTime.utc(2026, 5, dayOfMonth, 9),
+              data: householdRecord(
+                  workDay: day,
+                  status: 'DONE',
+                  households: [
+                    for (final people in population)
+                      household(population: people, nets: 2, weight: 0.1),
+                  ]));
+      await record('r1', 'a-north', 'day-1', InstanceSyncStatus.synced, [6, 7]);
+      await record('r2', 'a-north', 'day-2', InstanceSyncStatus.draft, [4],
+          dayOfMonth: 2);
+      await record(
+          'r3', 'a-south', 'day-1', InstanceSyncStatus.refused, [5, 5, 5]);
+      await record('r4', 'a-south', 'day-1', InstanceSyncStatus.finalized, [2]);
+    });
+
+    test('offers the village, the entry day and the marked record fields as '
+        'groups; the team only when the records span teams', () async {
+      final source = await sourceOf(form);
+
+      expect(source.keys.map((key) => key.id),
+          ['village', 'entryDay', 'main.day01', 'main.sts01']);
+      expect(source.keys[2].label, 'Work day');
+      expect(source.keys[3].label, 'Status');
+
+      await storeTestRecord(db,
+          id: 'r5',
+          formId: householdForm,
+          assignment: 'a-west',
+          data: householdRecord(households: [household()]));
+      expect((await sourceOf(form)).keys.map((key) => key.id),
+          ['village', 'team', 'entryDay', 'main.day01', 'main.sts01']);
+    });
+
+    test('by village: each row adds up its records; drafts count; the '
+        'own team\'s village without records shows empty', () async {
+      final source = await sourceOf(form);
+      final summary = source.build(groupBy: source.keys.first);
+
+      expect(summary.rows.map((row) => row.group.label),
+          ['0412 North', '0413 South', '0415 East']);
+      final north = rowOf(summary, '0412 North');
+      expect(north.records, 2);
+      expect(north.recordIds, unorderedEquals(['r1', 'r2']));
+      expect(north.notSent, 1, reason: 'the draft');
+      expect(north.refused, 0);
+      expect(north.rows['households.rows'], 3);
+      expect(north.values['households.rows.pop01'], 17);
+      expect(north.values['households.rows.kg01'], 0.3);
+      // No household answered: each still counts as a row, none as yes.
+      expect(north.values['households.rows.yes01'],
+          const TrueOfRows(trueRows: 0, rows: 3));
+
+      final south = rowOf(summary, '0413 South');
+      expect(south.records, 2);
+      expect(south.notSent, 1, reason: 'the final one, not yet sent');
+      expect(south.refused, 1);
+      expect(south.values['households.rows.pop01'], 17);
+      expect(south.values['households.rows.kg01'], 0.4);
+
+      final east = rowOf(summary, '0415 East');
+      expect(east.records, 0);
+      expect(east.isEmpty, isTrue);
+      // West belongs to another team: never shown as an empty village.
+      expect(summary.rows.where((row) => row.group.label.contains('West')),
+          isEmpty);
+
+      expect(summary.totals.records, 4);
+      expect(summary.totals.notSent, 2);
+      expect(summary.totals.refused, 1);
+      expect(summary.totals.rows['households.rows'], 7);
+      expect(summary.totals.values['households.rows.pop01'], 34);
+      expect(summary.totals.values['households.rows.net01'], 14);
+      expect(summary.totals.values['households.rows.kg01'], 0.7);
+      expect(summary.groupCount, 2, reason: 'groups that hold records');
+    });
+
+    test('a day\'s filter with grouping by village gives the paper daily '
+        'sheet', () async {
+      final source = await sourceOf(form);
+      final day = source.keys.singleWhere((key) => key.id == 'main.day01');
+
+      expect(
+          source.valuesOf(day).map((value) => (value.label, value.records)),
+          [('Day one', 3), ('Day two', 1)],
+          reason: 'in the option set\'s order, with their record counts');
+
+      final summary = source.build(
+        groupBy: source.keys.first,
+        filter: SummaryFilter(keyValues: {day.id: 'day-1'}),
+      );
+
+      expect(rowOf(summary, '0412 North').recordIds, ['r1']);
+      expect(rowOf(summary, '0413 South').recordIds,
+          unorderedEquals(['r3', 'r4']));
+      expect(rowOf(summary, '0415 East').isEmpty, isTrue);
+      expect(summary.totals.records, 3);
+      expect(summary.totals.values['households.rows.pop01'], 30);
+    });
+
+    test('grouped by the work day, rows follow the option set', () async {
+      final source = await sourceOf(form);
+      final day = source.keys.singleWhere((key) => key.id == 'main.day01');
+
+      final summary = source.build(groupBy: day);
+
+      expect(summary.rows.map((row) => row.group.label),
+          ['Day one', 'Day two'],
+          reason: 'no empty rows for a key other than the village');
+      expect(rowOf(summary, 'Day one').recordIds,
+          unorderedEquals(['r1', 'r3', 'r4']));
+      expect(rowOf(summary, 'Day one').assignments,
+          unorderedEquals(['a-north', 'a-south']));
+    });
+
+    test('filters by state: all, not sent, sent, refused', () async {
+      final source = await sourceOf(form);
+      Iterable<String> ids(SummaryStateFilter state) => source
+          .build(
+              groupBy: source.keys.first,
+              filter: SummaryFilter(state: state))
+          .rows
+          .expand((row) => row.recordIds);
+
+      expect(ids(SummaryStateFilter.all),
+          unorderedEquals(['r1', 'r2', 'r3', 'r4']));
+      expect(ids(SummaryStateFilter.notSent), unorderedEquals(['r2', 'r4']));
+      expect(ids(SummaryStateFilter.sent), ['r1']);
+      expect(ids(SummaryStateFilter.refused), ['r3']);
+    });
+
+    test('filters by the entry day', () async {
+      final source = await sourceOf(form);
+      final summary = source.build(
+        groupBy: source.keys.first,
+        filter: SummaryFilter(
+          entered: (DateTime.utc(2026, 5, 2), DateTime.utc(2026, 5, 3)),
+        ),
+      );
+
+      expect(summary.rows.expand((row) => row.recordIds), ['r2']);
+    });
+
+    test('sorts by any column, and back', () async {
+      final source = await sourceOf(form);
+      final summary = source.build(groupBy: source.keys.first);
+      final population =
+          SummaryColumn.value(source.layout.values.first.path);
+
+      expect(
+          sortSummaryRows(summary.rows, population, ascending: false)
+              .map((row) => row.group.label),
+          ['0412 North', '0413 South', '0415 East']);
+      expect(
+          sortSummaryRows(summary.rows, SummaryColumn.refused,
+                  ascending: false)
+              .first
+              .group
+              .label,
+          '0413 South');
+      expect(
+          sortSummaryRows(summary.rows, SummaryColumn.group, ascending: false)
+              .map((row) => row.group.label),
+          ['0415 East', '0413 South', '0412 North']);
+    });
+  });
+
+  test('a warehouse-like form: by voucher date, lines counted, quantities '
+      'added up', () async {
+    await storeTestOptionSet(db, 'items', {'nets': 'Nets', 'tags': 'Tags'});
+    final form = await storeWarehouseForm(db);
+    await storeTestRecord(db,
+        id: 'w1',
+        formId: warehouseForm,
+        assignment: 'a-north',
+        data: warehouseRecord(voucherDate: '2026-05-03', lines: [
+          {'category': 'nets', 'quantity': 100, 'expiry': '2029-01-01'},
+          {'category': 'tags', 'quantity': 20, 'expiry': '2027-06-30'},
+        ]));
+    await storeTestRecord(db,
+        id: 'w2',
+        formId: warehouseForm,
+        assignment: 'a-north',
+        data: warehouseRecord(voucherDate: '2026-05-04', lines: [
+          {'category': 'nets', 'quantity': 50},
+        ]));
+
+    final source = await sourceOf(form);
+    expect(source.keys.map((key) => key.id),
+        ['village', 'entryDay', 'invoice.vdt01']);
+    final summary = source.build(groupBy: source.keys.last);
+
+    expect(summary.rows.map((row) => row.group.label),
+        ['2026-05-03', '2026-05-04']);
+    final first = rowOf(summary, '2026-05-03');
+    expect(first.rows['invoice.lines'], 2);
+    expect(first.values['invoice.lines.qty01'], 120);
+    expect(
+        first.values['invoice.lines.exp01'],
+        ValueRange<DateTime>(
+            min: DateTime.parse('2027-06-30'),
+            max: DateTime.parse('2029-01-01')));
+    expect(summary.totals.values['invoice.lines.qty01'], 170);
+  });
+
+  test('a form without repeats: by outcome, yes records out of records',
+      () async {
+    await storeTestOptionSet(
+        db, 'outcomes', {'met': 'Met', 'absent': 'Absent'});
+    final form = await storeVisitForm(db);
+    Future<void> visit(String id, String outcome, bool reached, int people) =>
+        storeTestRecord(db,
+            id: id,
+            formId: visitForm,
+            assignment: 'a-south',
+            data: visitRecord(
+                visitDay: '2026-05-0${people % 3 + 1}',
+                outcome: outcome,
+                reached: reached,
+                people: people));
+    await visit('v1', 'met', true, 4);
+    await visit('v2', 'met', false, 2);
+    await visit('v3', 'absent', false, 0);
+
+    final source = await sourceOf(form);
+    expect(source.keys.map((key) => key.id),
+        ['village', 'entryDay', 'main.vday1', 'main.out01', 'main.rch01']);
+    final summary = source.build(
+        groupBy: source.keys.singleWhere((key) => key.id == 'main.out01'));
+
+    expect(summary.rows.map((row) => row.group.label), ['Met', 'Absent']);
+    expect(rowOf(summary, 'Met').values['main.rch01'],
+        const TrueOfRows(trueRows: 1, rows: 2));
+    expect(rowOf(summary, 'Met').values['main.ppl01'], 6);
+    expect(summary.totals.values['main.rch01'],
+        const TrueOfRows(trueRows: 1, rows: 3));
+    expect(summary.totals.rows, isEmpty);
+
+    final byReached = source.build(
+        groupBy: source.keys.singleWhere((key) => key.id == 'main.rch01'));
+    expect(byReached.rows.map((row) => (row.group.label, row.records)),
+        [('Yes', 1), ('No', 2)]);
+  });
+
+  test('an unreadable record counts as a record and adds nothing', () async {
+    final form = await storeHouseholdForm(db);
+    await storeTestRecord(db,
+        id: 'good',
+        formId: householdForm,
+        assignment: 'a-north',
+        data: householdRecord(households: [household(population: 3)]));
+    await storeTestRecord(db,
+        id: 'bad',
+        formId: householdForm,
+        assignment: 'a-north',
+        data: householdRecord(households: [household(population: 3)]));
+    await db.customStatement(
+        "UPDATE data_instances SET form_data = '{broken' WHERE id = 'bad'");
+
+    final source = await sourceOf(form);
+    final summary = source.build(groupBy: source.keys.first);
+
+    final north = rowOf(summary, '0412 North');
+    expect(north.records, 2);
+    expect(north.unreadable, 1);
+    expect(north.values['households.rows.pop01'], 3);
+    expect(summary.totals.unreadable, 1);
+  });
+}

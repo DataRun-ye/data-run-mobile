@@ -67,6 +67,7 @@ class RecordFacts {
     this.lacksColumns = false,
     this.values = const {},
     this.rows = const {},
+    this.keys = const {},
   });
 
   final String id;
@@ -87,6 +88,10 @@ class RecordFacts {
 
   /// The number of rows of each counted repeat, by the section's path.
   final Map<String, int> rows;
+
+  /// The record's value of each field that can group records, by the
+  /// field's path, as stored.
+  final Map<String, Object?> keys;
 }
 
 /// Runs [summaryPass] on another isolate, so the decoding of every record
@@ -142,6 +147,13 @@ RecordFacts _factsOf(
       if (value != null) values[column.path] = value;
     }
 
+    final keys = <String, Object?>{};
+    for (final key in layout.keys) {
+      final field = version.fields[key.path];
+      if (field == null) continue;
+      keys[key.path] = _raw(data, field);
+    }
+
     final rows = <String, int>{};
     for (final repeat in layout.repeats) {
       final section = version.sections[repeat.path];
@@ -159,6 +171,7 @@ RecordFacts _factsOf(
       lacksColumns: lacksColumns,
       values: values,
       rows: rows,
+      keys: keys,
     );
   } catch (_) {
     return unreadable();

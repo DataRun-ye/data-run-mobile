@@ -45,10 +45,45 @@ class SummaryRepeat {
   final String label;
 }
 
+/// A field marked `showInSummary` outside any repeat whose value can group
+/// records: a choice, a status, a yes/no, a date, a team or a place.
+class SummaryKeyField {
+  const SummaryKeyField({
+    required this.path,
+    required this.type,
+    required this.label,
+    this.optionSet,
+  });
+
+  final String path;
+  final ValueType type;
+  final String label;
+
+  /// A choice's own option set, where its labels and order come from.
+  final String? optionSet;
+
+  /// The types whose value groups records. A multi-select would put one
+  /// record in several groups; text and numbers are not groups.
+  static bool groups(ValueType? type) =>
+      type == ValueType.SelectOne ||
+      type == ValueType.Progress ||
+      type == ValueType.YesNo ||
+      type == ValueType.Boolean ||
+      type == ValueType.TrueOnly ||
+      type == ValueType.Date ||
+      type == ValueType.DateTime ||
+      type == ValueType.Team ||
+      type == ValueType.OrganisationUnit;
+}
+
 /// What a form's summary shows of its records, read from the metadata of
 /// the form's latest version alone: no form or field is named in code.
 class SummaryLayout {
-  const SummaryLayout({required this.values, required this.repeats});
+  const SummaryLayout({
+    required this.values,
+    required this.repeats,
+    this.keys = const [],
+  });
 
   factory SummaryLayout.of(FormTemplateModel form) {
     final sections = {
@@ -57,9 +92,19 @@ class SummaryLayout {
     };
     final values = <SummaryValueField>[];
     final repeats = <SummaryRepeat>[];
+    final keys = <SummaryKeyField>[];
 
     for (final field in fieldsInFormOrder(form)) {
       if (!field.showInSummary || field.path == null) continue;
+      if (SummaryKeyField.groups(field.type) &&
+          outermostRepeat(field.path!, sections) == null) {
+        keys.add(SummaryKeyField(
+          path: field.path!,
+          type: field.type!,
+          label: labelOf(field),
+          optionSet: field.optionSet,
+        ));
+      }
       final kind = _kindOf(field.type);
       if (kind == null) continue;
       values.add(SummaryValueField(
@@ -73,7 +118,7 @@ class SummaryLayout {
       }
     }
 
-    return SummaryLayout(values: values, repeats: repeats);
+    return SummaryLayout(values: values, repeats: repeats, keys: keys);
   }
 
   /// The marked fields a summary row adds up, in form order.
@@ -82,8 +127,15 @@ class SummaryLayout {
   /// The repeats whose rows a summary row counts, in form order.
   final List<SummaryRepeat> repeats;
 
+  /// The marked fields outside repeats that can group records, in form
+  /// order.
+  final List<SummaryKeyField> keys;
+
   /// The paths of the fields the summary pass reads.
-  Set<String> get fieldPaths => {for (final value in values) value.path};
+  Set<String> get fieldPaths => {
+        for (final value in values) value.path,
+        for (final key in keys) key.path,
+      };
 
   static SummaryValueKind? _kindOf(ValueType? type) {
     if (type == null) return null;

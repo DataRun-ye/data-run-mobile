@@ -1,0 +1,155 @@
+import 'package:datarunmobile/data/teams.provider.dart';
+import 'package:datarunmobile/database/app_database.dart';
+import 'package:datarunmobile/database/shared/submission_status.dart';
+import 'package:datarunmobile/di/injection.dart';
+import 'package:datarunmobile/features/form_summary/application/add_targets.dart';
+import 'package:drift/drift.dart' show Value;
+import 'package:drift/native.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../../support/records_harness.dart';
+import '../../support/summary_forms.dart';
+
+/// The assignments a new record of a form can be made on, from a summary
+/// row's records table: exactly those on which the assignment list offers
+/// the form.
+///
+/// Every village, team and value here is invented.
+void main() {
+  late AppDatabase db;
+
+  setUp(() async {
+    await appLocator.reset();
+    SharedPreferences.setMockInitialValues({});
+    db = AppDatabase(executor: NativeDatabase.memory(), userId: 'test-user');
+    await registerRecordsServices(db);
+  });
+
+  tearDown(() async {
+    await db.close();
+    await appLocator.reset();
+  });
+
+  Future<void> grant(String assignment, String form) =>
+      db.into(db.assignmentForms).insert(AssignmentFormsCompanion.insert(
+            assignment: assignment,
+            form: form,
+          ));
+
+  test(
+      'the assignment list\'s rule: shown in the list, granted the form, the '
+      'form stored', () async {
+    await storeTestTeam(db, 'team-own', code: '7');
+    // A team the user manages: not among his own teams, named by uid.
+    await db.into(db.managedTeams).insert(ManagedTeamsCompanion.insert(
+          id: 'managed-internal-id',
+          uid: const Value('team-managed'),
+          code: const Value('12'),
+          activity: testActivity,
+          managedBy: 'team-own',
+        ));
+    await storeHouseholdForm(db);
+    for (final (assignment, team, disabled, activity) in [
+      ('a-open', 'team-own', false, testActivity),
+      ('a-managed', 'team-managed', false, testActivity),
+      ('a-closed', 'team-own', true, testActivity),
+      ('a-other-form', 'team-own', false, testActivity),
+      ('a-elsewhere', 'team-own', false, 'activity-2'),
+    ]) {
+      await storeTestAssignment(db,
+          assignment: assignment,
+          orgUnit: 'ou-$assignment',
+          orgUnitName: 'Village $assignment',
+          orgUnitCode: assignment.length.toString(),
+          team: team,
+          activity: activity,
+          disabled: disabled);
+    }
+    await grant('a-open', householdForm);
+    await grant('a-managed', householdForm);
+    await grant('a-closed', householdForm);
+    await grant('a-elsewhere', householdForm);
+    // Granted a form the phone does not hold.
+    await grant('a-other-form', 'form-not-stored');
+
+    final targets = await readAddTargets(db,
+        activityId: testActivity, formId: householdForm);
+    expect(targets.map((t) => t.assignment),
+        unorderedEquals(['a-open', 'a-managed']));
+    final managed = targets.singleWhere((t) => t.assignment == 'a-managed');
+    expect(managed.teamLabel, endsWith('12'));
+    expect(managed.villageLabel, '9 Village a-managed');
+
+    // The same as the list: each assignment the list shows offers the form
+    // in its sheet exactly when it is a target.
+    final container = ProviderContainer();
+    addTearDown(container.dispose);
+    final listed =
+        await db.assignmentsDao.allAssignments(activityId: testActivity);
+    for (final assignment in listed) {
+      final forms = await container
+          .read(userAvailableFormsProvider(assignment: assignment.id).future);
+      final offered = assignment.availableFormCount > 0 &&
+          forms.any((form) =>
+              form.isAvailableLocally &&
+              form.assignmentForm.form == householdForm);
+      expect(targets.any((t) => t.assignment == assignment.id), offered,
+          reason: assignment.id);
+    }
+
+    // A form not stored on the phone has no target.
+    expect(
+        await readAddTargets(db,
+            activityId: testActivity, formId: 'form-not-stored'),
+        isEmpty);
+  });
+
+  test('at 2,000 assignments and 16,000 grants, one read', () async {
+    const assignments = 2000;
+    await storeTestTeam(db, 'team-own', code: '1');
+    await storeHouseholdForm(db);
+    await db.batch((batch) {
+      batch.insertAll(db.orgUnits, [
+        for (var a = 0; a < assignments; a++)
+          OrgUnitsCompanion.insert(
+              id: 'ou-$a',
+              name: 'Village $a',
+              code: Value('V$a'),
+              path: 'ou-$a',
+              level: 4),
+      ]);
+      batch.insertAll(db.assignments, [
+        for (var a = 0; a < assignments; a++)
+          AssignmentsCompanion.insert(
+            id: 'a-$a',
+            activity: testActivity,
+            team: 'team-own',
+            orgUnit: 'ou-$a',
+            syncState: InstanceSyncStatus.synced,
+            disabled: const Value(false),
+          ),
+      ]);
+      batch.insertAll(db.assignmentForms, [
+        for (var a = 0; a < assignments; a++)
+          for (var f = 0; f < 8; f++)
+            AssignmentFormsCompanion.insert(
+              assignment: 'a-$a',
+              // Every other assignment holds the household form.
+              form: f == 0 && a.isEven ? householdForm : 'form-$f',
+            ),
+      ]);
+    });
+
+    final watch = Stopwatch()..start();
+    final targets = await readAddTargets(db,
+        activityId: testActivity, formId: householdForm);
+    watch.stop();
+    // ignore: avoid_print
+    print('add targets at $assignments assignments: '
+        '${watch.elapsedMilliseconds} ms');
+    expect(targets.length, assignments / 2);
+    expect(watch.elapsedMilliseconds, lessThan(2000));
+  });
+}

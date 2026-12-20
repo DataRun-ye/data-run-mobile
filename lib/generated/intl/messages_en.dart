@@ -600,7 +600,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "placementListEntries": m24,
     "placementNotAllowed": MessageLookupByLibrary.simpleMessage(
-      "A record can be moved or split only before the server has it: a draft, a final record, or one whose sending failed.",
+      "A record can be moved or split only before it is first sent. This one has been sent, or is being sent, and the server may have it: ask your supervisor to correct its place.",
     ),
     "placementNotOffered": MessageLookupByLibrary.simpleMessage(
       "A record of this form cannot be added in that place.",

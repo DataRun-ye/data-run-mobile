@@ -275,7 +275,10 @@ class DataInstancesDao extends DatabaseAccessor<AppDatabase>
   /// many. Call it when a session opens, when no upload can be in flight: such
   /// a row was cut off when the app last stopped (killed, crashed, or
   /// restarted into an update) and would otherwise never be offered for
-  /// sending again. Sending it again is safe; the server saves by uid.
+  /// sending again. Sending it again is safe: the server saves by uid, and
+  /// the record keeps the date its send was marked with, so it can no longer
+  /// change place (`RecordPlacement.canChangePlace`): the cut-off request
+  /// may have reached the server.
   Future<int> requeueInterruptedUploads() {
     return (update(dataInstances)
           ..where((t) => t.syncState.equals(InstanceSyncStatus.uploading.name)))
@@ -285,7 +288,9 @@ class DataInstancesDao extends DatabaseAccessor<AppDatabase>
   }
 
   /// Marks each of [submissions] uploading if it is still ready to send, and
-  /// returns those it marked.
+  /// returns those it marked. The mark's date (`lastSyncDate`) is written
+  /// before the request goes out, and no later write clears it: it is how
+  /// the phone knows a record left it (`RecordPlacement.canChangePlace`).
   Future<List<DataInstance>> _markUploading(
       List<DataInstance> submissions) async {
     final now = DateTime.now().toUtc();

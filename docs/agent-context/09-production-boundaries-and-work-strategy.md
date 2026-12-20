@@ -330,15 +330,22 @@ assignment list's rule and the add grant).
   by place and team; a place picked is asked about in its turn). Backing
   out makes no record. Every way to a new record goes through
   `FormFlowBootstrapper`, which asks.
-- A record the server does not hold yet (draft, final, or failed and never
-  received: no `isToUpdate`; never sending, sent, refused or deleted) can
-  move to another assignment the add rules offer its form on, from the
+- A record that never left the phone can move to another assignment the
+  add rules offer its form on, from the
   records table's menu for one selected record. Its data and state are
   unchanged. Rows of its repeats (nested rows with them) can split into a
   new record (a new uid, the original's form version, a draft) on such an
   assignment: their metadata is made anew by `RepeatMetadataNormalizer`,
   values outside the repeats are copied but list entries, and the original
   keeps the rest and becomes a draft, as any data change makes it.
+- "Never left the phone" is `lastSyncDate == null`, a draft or final
+  record, not deleted, no `isToUpdate` (`RecordPlacement.canChangePlace`).
+  A send writes that date when it marks the record uploading, before the
+  request goes out (6.0.0 on, 6.1.2 included). A failed state does not
+  mean the server lacks the record: an answer can be lost, and a stop of
+  the app cuts a send off, while the server saved it. So a record sent
+  once, even one refused on its first send, never changes place on the
+  phone; its place goes to the supervisor.
 - When the place changes, the entries added on this phone that only the
   moved record or rows use go to the new place, and the upload defines them
   there. A pick from the old place's list (or an entry not on the phone),

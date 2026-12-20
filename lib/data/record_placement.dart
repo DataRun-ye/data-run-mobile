@@ -129,18 +129,25 @@ class RecordPlacement {
     ];
   }
 
-  /// Whether [record] may change place (move or split) on the phone: the
-  /// server does not hold it yet. A draft, a final record, or one whose send
-  /// failed and was never received; never one being sent, sent, refused
-  /// (E4127 among them says the server has it), deleted, or one the server
-  /// answered it holds (`isToUpdate`).
+  /// Whether [record] may change place (move or split) on the phone: it
+  /// never left the phone, so the server cannot hold it. A send writes the
+  /// record's `lastSyncDate` when it marks it uploading, before the request
+  /// goes out (app 6.0.0 on, 6.1.2 included), so a record without that date
+  /// was never in a request. A record with it may be on the server whatever
+  /// its state says: an answer can be lost, and a stop of the app cuts a
+  /// send off; only the server's own answer could tell, and none came.
+  ///
+  /// So: a draft or a final record, never sent, not deleted, not one the
+  /// server answered it holds (`isToUpdate`, also set by an older app's
+  /// download). A record sent once goes to the supervisor instead, even one
+  /// refused on its first send.
   static bool canChangePlace(DataInstance record) =>
+      record.lastSyncDate == null &&
       !record.isToUpdate &&
       !record.deleted &&
       const {
         InstanceSyncStatus.draft,
         InstanceSyncStatus.finalized,
-        InstanceSyncStatus.syncFailed,
       }.contains(record.syncState);
 
   /// What moving the record [recordId] to [toAssignment] does, or what
@@ -678,7 +685,7 @@ class RecordPlacement {
 
 /// Why a record, or part of it, cannot change place.
 enum PlacementBlockKind {
-  /// The server holds it, or it is being sent, refused or deleted
+  /// It left the phone once, so the server may hold it, or it is deleted
   /// ([RecordPlacement.canChangePlace]).
   notAllowed,
 

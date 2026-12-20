@@ -592,7 +592,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "placementListEntries": m24,
     "placementNotAllowed": MessageLookupByLibrary.simpleMessage(
-      "يمكن نقل السجل أو تقسيمه قبل وصوله إلى السيرفر فقط: مسودة أو نهائي أو فشل إرساله.",
+      "يمكن نقل السجل أو تقسيمه قبل أول إرسال له فقط. هذا السجل أُرسل أو يُرسل الآن، وقد يكون عند السيرفر: اطلب من مشرفك تصحيح مكانه.",
     ),
     "placementNotOffered": MessageLookupByLibrary.simpleMessage(
       "لا يمكن إضافة سجل من هذه الاستمارة في ذلك المكان.",

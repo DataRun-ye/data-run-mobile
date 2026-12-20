@@ -2903,7 +2903,7 @@ abstract class AppLocalizations {
   /// No description provided for @placementNotAllowed.
   ///
   /// In en, this message translates to:
-  /// **'A record can be moved or split only before the server has it: a draft, a final record, or one whose sending failed.'**
+  /// **'A record can be moved or split only before it is first sent. This one has been sent, or is being sent, and the server may have it: ask your supervisor to correct its place.'**
   String get placementNotAllowed;
 
   /// No description provided for @placementUnreadable.

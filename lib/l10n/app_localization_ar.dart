@@ -1638,7 +1638,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get placementNotAllowed =>
-      'يمكن نقل السجل أو تقسيمه قبل وصوله إلى السيرفر فقط: مسودة أو نهائي أو فشل إرساله.';
+      'يمكن نقل السجل أو تقسيمه قبل أول إرسال له فقط. هذا السجل أُرسل أو يُرسل الآن، وقد يكون عند السيرفر: اطلب من مشرفك تصحيح مكانه.';
 
   @override
   String get placementUnreadable =>

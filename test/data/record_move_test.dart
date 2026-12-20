@@ -1,3 +1,4 @@
+import 'package:datarunmobile/core/exception/failure_snapshot.dart';
 import 'package:datarunmobile/data/record_placement.dart';
 import 'package:datarunmobile/database/app_database.dart';
 import 'package:datarunmobile/database/shared/submission_status.dart';
@@ -44,7 +45,8 @@ void main() {
       {String assignment = 'a-east',
       InstanceSyncStatus state = InstanceSyncStatus.draft,
       bool isToUpdate = false,
-      bool deleted = false}) async {
+      bool deleted = false,
+      DateTime? lastSyncDate}) async {
     await db.into(db.dataInstances).insert(DataInstancesCompanion.insert(
           id: id,
           formTemplate: listForm,
@@ -53,6 +55,7 @@ void main() {
           syncState: state,
           isToUpdate: isToUpdate,
           deleted: Value(deleted),
+          lastSyncDate: Value(lastSyncDate),
           formData: Value({
             'main': {'workDay': '2026-05-01'},
             'visits': {
@@ -138,23 +141,43 @@ void main() {
     expect(plan.blocks.single.kind, PlacementBlockKind.sharedEntries);
   });
 
-  test('only a record the server does not hold may move', () async {
+  test('only a record that never left the phone may move', () async {
+    // A send marks a record uploading, with its date, before the request
+    // goes out: a record with that date may be on the server whatever its
+    // state says, as when the answer was lost or the app stopped the send.
+    final sentOnce = DateTime.utc(2026, 5, 2);
     final cases = {
-      'draft000001': (InstanceSyncStatus.draft, false, false, true),
-      'final000001': (InstanceSyncStatus.finalized, false, false, true),
-      'failed00001': (InstanceSyncStatus.syncFailed, false, false, true),
-      'failedHeld1': (InstanceSyncStatus.syncFailed, true, false, false),
-      'sending0001': (InstanceSyncStatus.uploading, false, false, false),
-      'sent0000001': (InstanceSyncStatus.synced, true, false, false),
-      'refused0001': (InstanceSyncStatus.refused, false, false, false),
-      'deleted0001': (InstanceSyncStatus.draft, false, true, false),
+      'draft000001': (InstanceSyncStatus.draft, false, false, null, true),
+      'final000001': (InstanceSyncStatus.finalized, false, false, null, true),
+      'lostAnswer1':
+          (InstanceSyncStatus.syncFailed, false, false, sentOnce, false),
+      'cutOffSend1':
+          (InstanceSyncStatus.finalized, false, false, sentOnce, false),
+      'editedAfter':
+          (InstanceSyncStatus.draft, false, false, sentOnce, false),
+      'failedHeld1':
+          (InstanceSyncStatus.syncFailed, true, false, sentOnce, false),
+      'sending0001':
+          (InstanceSyncStatus.uploading, false, false, sentOnce, false),
+      'sent0000001': (InstanceSyncStatus.synced, true, false, sentOnce, false),
+      'refused0001':
+          (InstanceSyncStatus.refused, false, false, sentOnce, false),
+      'deleted0001': (InstanceSyncStatus.draft, false, true, null, false),
+      // States only a send writes, never without its date: refused alike.
+      'failedNoDay': (InstanceSyncStatus.syncFailed, false, false, null, false),
     };
-    for (final MapEntry(key: id, value: (state, held, deleted, _))
+    for (final MapEntry(key: id, value: (state, held, deleted, date, _))
         in cases.entries) {
       await record(id, const [],
-          state: state, isToUpdate: held, deleted: deleted);
+          state: state,
+          isToUpdate: held,
+          deleted: deleted,
+          lastSyncDate: date);
     }
-    for (final MapEntry(key: id, value: (_, _, _, allowed)) in cases.entries) {
+    for (final MapEntry(key: id, value: (_, _, _, _, allowed))
+        in cases.entries) {
+      expect(RecordPlacement.canChangePlace(await stored(id)), allowed,
+          reason: id);
       final plan =
           await placement.planMove(recordId: id, toAssignment: 'a-north');
       expect(plan.allowed, allowed, reason: id);
@@ -163,6 +186,45 @@ void main() {
             reason: id);
       }
     }
+  });
+
+  test(
+      'a send whose answer was lost, or that a stop of the app cut off, '
+      'leaves the record unable to move: the server may hold it', () async {
+    await record('lost0000001', ['pEast000001'],
+        state: InstanceSyncStatus.finalized);
+    await record('cutOff00001', ['pEast000002'],
+        state: InstanceSyncStatus.finalized);
+    expect(
+        (await placement.planMove(
+                recordId: 'lost0000001', toAssignment: 'a-north'))
+            .allowed,
+        isTrue,
+        reason: 'never sent yet');
+
+    final dao = db.dataInstancesDao;
+    final prepared = await dao.prepareUpload(['lost0000001', 'cutOff00001']);
+    await dao.markUploadFailed(
+        [for (final r in prepared) if (r.id == 'lost0000001') r],
+        FailureSnapshot.fromError(Exception('connection reset')));
+    await dao.requeueInterruptedUploads();
+
+    for (final id in ['lost0000001', 'cutOff00001']) {
+      final after = await stored(id);
+      expect(after.isToUpdate, isFalse, reason: 'no answer said received');
+      expect(RecordPlacement.canChangePlace(after), isFalse, reason: id);
+      await expectLater(
+          placement.move(recordId: id, toAssignment: 'a-north'),
+          throwsA(isA<PlacementBlocked>()),
+          reason: id);
+      expect((await stored(id)).assignment, 'a-east');
+    }
+    expect((await stored('lost0000001')).syncState,
+        InstanceSyncStatus.syncFailed);
+    expect((await stored('cutOff00001')).syncState,
+        InstanceSyncStatus.finalized);
+    expect((await entry('pEast000001')).orgUnitUid, 'ou-east');
+    expect((await entry('pEast000002')).orgUnitUid, 'ou-east');
   });
 
   test(

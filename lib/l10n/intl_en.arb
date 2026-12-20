@@ -639,7 +639,7 @@
     }
   },
   "placementBlockedTitle": "Not possible now",
-  "placementNotAllowed": "A record can be moved or split only before the server has it: a draft, a final record, or one whose sending failed.",
+  "placementNotAllowed": "A record can be moved or split only before it is first sent. This one has been sent, or is being sent, and the server may have it: ask your supervisor to correct its place.",
   "placementUnreadable": "This record, its form version or its place cannot be read on this phone. Sync, then try again.",
   "placementNotOffered": "A record of this form cannot be added in that place.",
   "placementListEntries": "It holds entries from its place's list, which cannot go to another place: {names}. Remove them from the record first, then choose them again from the new place's list.",

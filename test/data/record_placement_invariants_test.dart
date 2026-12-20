@@ -143,6 +143,9 @@ Future<void> _insert(AppDatabase db, String id, String assignment,
     String form, Map<String, dynamic> data,
     {InstanceSyncStatus state = InstanceSyncStatus.draft}) {
   final sent = state == InstanceSyncStatus.synced;
+  // Only a send writes these states, and it dates the record first.
+  final leftThePhone = state != InstanceSyncStatus.draft &&
+      state != InstanceSyncStatus.finalized;
   return db.into(db.dataInstances).insert(DataInstancesCompanion.insert(
         id: id,
         formTemplate: form,
@@ -150,6 +153,7 @@ Future<void> _insert(AppDatabase db, String id, String assignment,
         assignment: Value(assignment),
         syncState: state,
         isToUpdate: sent,
+        lastSyncDate: Value(leftThePhone ? DateTime.utc(2026, 5, 2) : null),
         formData: Value(
             RepeatMetadataNormalizer.normalizeFormData(data, submissionUid: id)),
       ));
@@ -236,7 +240,7 @@ Future<void> _scenario(int seed, String user) async {
     await _insert(db, 'rec0000000$i', random.nextBool() ? 'a-a' : 'a-a2', form,
         _randomData(random, form, pool),
         state: i == 0
-            ? states[random.nextInt(3)]
+            ? states[random.nextInt(2)]
             : states[random.nextInt(states.length)]);
   }
 

@@ -1642,7 +1642,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get placementNotAllowed =>
-      'A record can be moved or split only before the server has it: a draft, a final record, or one whose sending failed.';
+      'A record can be moved or split only before it is first sent. This one has been sent, or is being sent, and the server may have it: ask your supervisor to correct its place.';
 
   @override
   String get placementUnreadable =>

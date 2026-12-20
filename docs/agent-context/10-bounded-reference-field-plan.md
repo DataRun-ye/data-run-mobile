@@ -343,10 +343,11 @@ whose earlier send reached the server unanswered) takes the server's place
 instead of failing the sync; an unmarked one in another place still fails
 it.
 
-A record not yet received may move or split to another place with the
-entries added on the phone that only it uses (see 09, "A Record's Place"):
-this does not move identity between org units on the server, which has
-never seen those entries.
+A record that never left the phone (no `lastSyncDate`, see 09, "A
+Record's Place") may move or split to another place with the entries added
+on the phone that only it uses. Its own send never carried those entries.
+The marker says only that no list sync has listed an entry yet, not that
+the server lacks it.
 
 An incoming UID already cached under another org unit is a typed
 synchronization conflict. The mobile preserves its existing row and fails that

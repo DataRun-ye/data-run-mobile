@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:datarunmobile/core/auth/session_operation_tracker.dart';
 import 'package:datarunmobile/core/exception/failure_snapshot.dart';
 import 'package:datarunmobile/core/http/http_client.dart';
+import 'package:datarunmobile/data/record_placement.dart';
 import 'package:datarunmobile/data/teams.provider.dart';
 import 'package:datarunmobile/database/app_database.dart';
 import 'package:datarunmobile/database/shared/submission_status.dart';
@@ -85,6 +86,30 @@ void main() {
         S.current.refusedChangeNotSaved,
         reason: 'failed under 6.1.2, it shows its code\'s message, which '
             'never says it will not be sent again');
+  });
+
+  test(
+      'a record 6.1.2 ever sent cannot move or split, whatever its state '
+      'says; its draft and final record, never sent, can', () async {
+    // 6.1.2 wrote the send's date when it marked a record uploading, before
+    // the request, and cleared isToUpdate on every failure: the refused,
+    // failed and cut-off records may be on the server.
+    await db.dataInstancesDao.requeueInterruptedUploads();
+    final placement = RecordPlacement(db);
+    final canChange = {
+      for (final record in await db.select(db.dataInstances).get())
+        record.id: RecordPlacement.canChangePlace(record),
+    };
+    expect(canChange, {
+      'draft000001': true,
+      'final000001': true,
+      'synced00001': false,
+      'refusedby01': false,
+      'failed00001': false,
+      'request0001': false,
+      'upload00001': false,
+    });
+    expect(await placement.splitRepeatsOf('refusedby01'), isEmpty);
   });
 
   test('records 6.1.2 left unsent are sent; a final refusal stops for good',

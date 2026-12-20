@@ -202,6 +202,23 @@ void main() {
       expect(find.text('No'), findsOneWidget);
     });
   });
+
+  group('a scanned code cell', () {
+    testWidgets('shows a code shorter than 10 characters whole',
+        (tester) async {
+      await pumpCell(tester, field(ValueType.ScannedCode, 'AB12'));
+
+      expect(find.text('AB12'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('shows a longer code\'s first 10 characters', (tester) async {
+      await pumpCell(tester, field(ValueType.ScannedCode, '0123456789ABCDEF'),
+          width: 200);
+
+      expect(find.text('0123456789'), findsOneWidget);
+    });
+  });
 }
 
 Future<void> _storeOptionSet(

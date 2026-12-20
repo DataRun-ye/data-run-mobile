@@ -150,11 +150,17 @@ class RepeatTableDataSource extends DataTableSource {
 
     switch (field.type) {
       case ValueType.ScannedCode:
+        final code = field.value?.toString();
         cellContent = Row(
           children: [
             const Icon(Icons.qr_code_scanner),
             const SizedBox(width: 4),
-            Text(field.value?.toString().substring(0, 10) ?? '-'),
+            // Its first 10 characters; a shorter code whole.
+            Text(code == null
+                ? '-'
+                : code.length > 10
+                    ? code.substring(0, 10)
+                    : code),
           ],
         );
         break;

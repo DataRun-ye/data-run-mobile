@@ -143,17 +143,17 @@ class SubmissionTableCell extends StatelessWidget {
           optionSet: fieldValue.optionSet,
         );
       case ValueType.ScannedCode:
-        return fieldValue.value != null
-            ? Row(
-                mainAxisSize: MainAxisSize.min,
-                key: ValueKey(fieldValue.id),
-                children: [
-                  const Expanded(child: Icon(Icons.qr_code_scanner)),
-                  const SizedBox(width: 4),
-                  Text(fieldValue.value!.toString().substring(0, 10)),
-                ],
-              )
-            : Text('');
+        final code = fieldValue.value!.toString();
+        return Row(
+          mainAxisSize: MainAxisSize.min,
+          key: ValueKey(fieldValue.id),
+          children: [
+            const Expanded(child: Icon(Icons.qr_code_scanner)),
+            const SizedBox(width: 4),
+            // Its first 10 characters; a shorter code whole.
+            Text(code.length > 10 ? code.substring(0, 10) : code),
+          ],
+        );
       case ValueType.Section:
       case ValueType.RepeatableSection:
       case ValueType.Attribute:

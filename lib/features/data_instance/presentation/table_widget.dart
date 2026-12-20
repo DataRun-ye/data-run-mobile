@@ -4,6 +4,7 @@ import 'package:datarunmobile/database/shared/form_template_model.dart';
 import 'package:data_table_2/data_table_2.dart';
 import 'package:datarunmobile/app/di/injection.dart';
 import 'package:datarunmobile/app/stacked/app.router.dart';
+import 'package:datarunmobile/commons/custom_widgets/reload_when_shown.dart';
 import 'package:datarunmobile/features/data_instance/application/submission_table_service.dart';
 import 'package:datarunmobile/features/data_instance/application/table.providers.dart';
 import 'package:datarunmobile/features/data_instance/application/table_controller.provider.dart';
@@ -45,7 +46,7 @@ class PaginatedItemsTable extends ConsumerStatefulWidget {
 }
 
 class _PaginatedItemsTableState extends ConsumerState<PaginatedItemsTable>
-    with TableColumnsBuildExtension {
+    with TableColumnsBuildExtension, ReloadWhenShown {
   late final PaginatorController _paginator;
   late final PaginatedTableSource _source;
   StreamSubscription<void>? _recordChanges;
@@ -114,9 +115,11 @@ class _PaginatedItemsTableState extends ConsumerState<PaginatedItemsTable>
 
     // The page shows its records as they are now: it reloads after every
     // write to the stored records, a save that keeps their number included.
+    // Under the form it opened, it reloads once when it shows again.
     _recordChanges = appLocator<SubmissionTableService>()
         .watchRecordChanges()
-        .listen((_) => _reloadCurrentPage(force: true));
+        .listen((_) =>
+            reloadWhenShown(() => _reloadCurrentPage(force: true)));
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) _reloadCurrentPage(force: true);
     });

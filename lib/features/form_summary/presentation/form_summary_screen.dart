@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:data_table_2/data_table_2.dart';
 import 'package:datarunmobile/app/di/injection.dart';
+import 'package:datarunmobile/commons/custom_widgets/reload_when_shown.dart';
 import 'package:datarunmobile/core/data_instance/form_data_aggregator.dart';
 import 'package:datarunmobile/core/form/element_template/get_item_local_string.dart';
 import 'package:datarunmobile/core/util/date_helper.dart';
@@ -47,7 +48,8 @@ class FormSummaryScreen extends ConsumerStatefulWidget {
   ConsumerState<FormSummaryScreen> createState() => _FormSummaryScreenState();
 }
 
-class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen> {
+class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
+    with ReloadWhenShown {
   final _vertical = ScrollController();
   final _horizontal = ScrollController();
   StreamSubscription<void>? _changes;
@@ -90,10 +92,11 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen> {
       fireImmediately: true,
     );
     // Recomputed after any change to the stored records, so a correction
-    // shows on the way back from the form.
+    // shows on the way back from the form; under the form, once, when it
+    // shows again.
     _changes = appLocator<SubmissionTableService>()
         .watchRecordChanges()
-        .listen((_) => _reload());
+        .listen((_) => reloadWhenShown(_reload));
   }
 
   @override

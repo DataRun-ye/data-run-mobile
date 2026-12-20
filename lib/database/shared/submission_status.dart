@@ -9,6 +9,17 @@ enum InstanceSyncStatus {
   /// unless the user edits it and makes it final again.
   refused;
 
+  /// The order the app shows states in, from not yet sent to sent: a
+  /// record's badges, the assignment list's, the summary's.
+  static const List<InstanceSyncStatus> displayOrder = [
+    draft,
+    finalized,
+    uploading,
+    syncFailed,
+    refused,
+    synced,
+  ];
+
   static List<InstanceSyncStatus> get filterIcons =>
       [draft, finalized, synced, syncFailed, refused];
 

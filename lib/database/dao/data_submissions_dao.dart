@@ -391,6 +391,28 @@ class DataInstancesDao extends DatabaseAccessor<AppDatabase>
     });
   }
 
+  /// How many records each assignment of [activityId] holds in each state,
+  /// deleted ones left out: every badge of the assignment list from one
+  /// statement.
+  Selectable<({String assignment, InstanceSyncStatus state, int count})>
+      selectStatusByAssignment(String activityId) {
+    final assignments = attachedDatabase.assignments;
+    final count = dataInstances.id.count();
+    final query = selectOnly(dataInstances).join([
+      innerJoin(assignments, assignments.id.equalsExp(dataInstances.assignment),
+          useColumns: false),
+    ])
+      ..addColumns([dataInstances.assignment, dataInstances.syncState, count])
+      ..where(assignments.activity.equals(activityId) &
+          dataInstances.deleted.isNotValue(true))
+      ..groupBy([dataInstances.assignment, dataInstances.syncState]);
+    return query.map((row) => (
+          assignment: row.read(dataInstances.assignment)!,
+          state: InstanceSyncStatus.getValue(row.read(dataInstances.syncState)),
+          count: row.read(count)!,
+        ));
+  }
+
   $DataInstancesTable get table => dataInstances;
 
   // Helper method to calculate the date range based on the enum

@@ -33,6 +33,7 @@ class AssignmentTableView extends ConsumerStatefulWidget {
 class _AssignmentTableViewState extends ConsumerState<AssignmentTableView> {
   final _paginator = PaginatorController();
   late final _rows = _AssignmentRows(
+    activityId: widget.activityId,
     onViewDetails: (assignment) => widget.onViewDetails(assignment),
   );
   int _rowsPerPage = 20;
@@ -102,8 +103,9 @@ class _AssignmentTableViewState extends ConsumerState<AssignmentTableView> {
 /// The rows of the assignment table; the table asks only for the page it
 /// shows.
 class _AssignmentRows extends DataTableSource {
-  _AssignmentRows({required this.onViewDetails});
+  _AssignmentRows({required this.activityId, required this.onViewDetails});
 
+  final String activityId;
   final void Function(AssignmentModel) onViewDetails;
 
   List<AssignmentModel> _assignments = const [];
@@ -132,7 +134,8 @@ class _AssignmentRows extends DataTableSource {
       index: index,
       cells: [
         DataCell(_OpenFormButton(assignment: assignment)),
-        DataCell(SyncStatusBadgesView(assignmentId: assignment.id)),
+        DataCell(AssignmentSyncStatusBadges(
+            activityId: activityId, assignmentId: assignment.id)),
         DataCell(OrgUnitDisplay(
             orgUnit: assignment.orgUnit, highlightText: _searchQuery)),
         DataCell(TeamDisplay(team: assignment.team, size: 20)),

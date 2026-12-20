@@ -3,6 +3,7 @@ import 'package:datarunmobile/database/shared/form_template_model.dart';
 import 'package:datarunmobile/database/shared/submission_status.dart';
 import 'package:datarunmobile/di/injection.dart';
 import 'package:datarunmobile/features/assignment/application/assignment_filter.provider.dart';
+import 'package:datarunmobile/features/assignment/presentation/assignment_card_view/assignment_overview_item.dart';
 import 'package:datarunmobile/features/assignment/presentation/assignment_screen.dart';
 import 'package:datarunmobile/generated/l10n.dart';
 import 'package:drift/drift.dart' hide isNull, isNotNull;
@@ -189,10 +190,27 @@ void main() {
     write.stop();
     final afterWrite = counter.take('list-table-after-write', write);
 
-    // One page of 20 rows, out of 2,000.
+    // One page of 20 rows, out of 2,000; every badge from one statement.
     expect(table.rowsBuilt, 20);
     expect(find.text('1–20 of 2,000'), findsOneWidget);
-    expect(afterWrite.selects, lessThanOrEqualTo(table.rowsBuilt));
+    expect(table.selects, lessThanOrEqualTo(4));
+    expect(table.rowsRead, lessThanOrEqualTo(assignments + 20));
+    expect(afterWrite.selects, 1);
+
+    // The cards: those shown are built; their badges share the statement.
+    counter.reset();
+    final toCards = Stopwatch()..start();
+    await tester.tap(find.byTooltip(S.current.toggleBetweenListAndCardView));
+    await pumpUntil(tester, find.byType(AssignmentOverviewItem));
+    await settle(tester, frames: 3);
+    toCards.stop();
+    final cards = counter.take('list-cards', toCards,
+        rowsBuilt: find.byType(AssignmentOverviewItem).evaluate().length);
+    expect(cards.rowsBuilt, lessThan(10));
+    expect(cards.selects, lessThanOrEqualTo(1));
+    expect(tester.takeException(), isNull);
+    await tester.tap(find.byTooltip(S.current.toggleBetweenListAndCardView));
+    await settle(tester, frames: 3);
 
     // The next page; a search starts again from the first.
     await tester.tap(find.byTooltip('Next page'));

@@ -27,6 +27,7 @@ class AssignmentsCardView extends ConsumerWidget {
           itemBuilder: (context, index) {
             final assignment = assignments[index];
             return AssignmentOverviewItem(
+              activityId: activityId,
               assignment: assignment,
               onViewDetails: onViewDetails,
             );

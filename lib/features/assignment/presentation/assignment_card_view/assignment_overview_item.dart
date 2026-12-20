@@ -12,10 +12,12 @@ import 'package:hooks_riverpod/hooks_riverpod.dart';
 class AssignmentOverviewItem extends ConsumerWidget {
   const AssignmentOverviewItem({
     super.key,
+    required this.activityId,
     required this.assignment,
     required this.onViewDetails,
   });
 
+  final String activityId;
   final AssignmentModel assignment;
   final void Function(AssignmentModel assignment) onViewDetails;
 
@@ -41,10 +43,11 @@ class AssignmentOverviewItem extends ConsumerWidget {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                // Many states wrap onto a second line rather than push the
-                // details button off a narrow card.
+                // Many states wrap onto a second line rather than push
+                // the details button off a narrow card.
                 Flexible(
-                  child: SyncStatusBadgesView(
+                  child: AssignmentSyncStatusBadges(
+                    activityId: activityId,
                     assignmentId: assignment.id,
                   ),
                 ),

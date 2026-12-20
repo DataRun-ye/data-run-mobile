@@ -22,7 +22,10 @@ class HighlightedByValueLabel extends ConsumerWidget {
       );
     }
 
-    final matches = RegExp(searchQuery, caseSensitive: false).allMatches(text);
+    // The search is plain text, as the list filters by it: a bracket or a
+    // dot typed there is a character, not a pattern.
+    final matches = RegExp(RegExp.escape(searchQuery), caseSensitive: false)
+        .allMatches(text);
     if (matches.isEmpty) {
       return Text(
         text,

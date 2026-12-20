@@ -1,8 +1,10 @@
+import 'package:datarunmobile/commons/custom_widgets/day_band_label.dart';
 import 'package:datarunmobile/commons/custom_widgets/filter_button.dart';
 import 'package:datarunmobile/database/app_database.dart';
 import 'package:datarunmobile/database/shared/assignment_model.dart';
 import 'package:datarunmobile/database/shared/d_identifiable_model.dart';
 import 'package:datarunmobile/database/shared/submission_status.dart';
+import 'package:datarunmobile/database/shared/submissions_filter.dart';
 import 'package:datarunmobile/di/injection.dart';
 import 'package:datarunmobile/features/assignment/application/assignment_filter.provider.dart';
 import 'package:datarunmobile/features/assignment/presentation/assignment_screen.dart';
@@ -122,6 +124,58 @@ void main() {
     await tester.pump(const Duration(milliseconds: 500));
     expect(find.byType(Drawer), findsNothing);
     expect(badgeOf(tester, button), 0);
+    expect(tester.takeException(), isNull);
+    await unmountRecordsScreen(tester);
+  });
+
+  testWidgets(
+      'the records table names the day band as the summary does: «يوم '
+      'الإدخال», «أي يوم» and the same bands', (tester) async {
+    final form = (await tester.runAsync(() async {
+      final form = await storeHouseholdForm(db);
+      await storeRecords();
+      return form;
+    }))!;
+    await pumpRecordsScreen(
+      tester,
+      TableScreen(formId: form.id, assignmentId: 'a-north'),
+      locale: const Locale('ar'),
+      screen: const Size(360, 640),
+      overrides: [
+        formTemplateProvider(formId: form.id).overrideWith((ref) async => form),
+      ],
+      settle: false,
+    );
+    await settle(tester);
+    await tester.tap(find.byType(FilterButton));
+    await settle(tester);
+    final drawer = find.byType(Drawer);
+    final dropdown = find.descendant(
+        of: drawer, matching: find.byType(DropdownButtonFormField<DateFilterBand?>));
+    await tester.dragUntilVisible(dropdown,
+        find.descendant(of: drawer, matching: find.byType(Scrollable)),
+        const Offset(0, -200));
+    await tester.pump();
+    expect(find.descendant(of: drawer, matching: find.text('يوم الإدخال')),
+        findsOneWidget);
+    expect(find.descendant(of: drawer, matching: find.text('أي يوم')),
+        findsOneWidget);
+    expect(find.text('الوقت'), findsNothing);
+    expect(find.text('كل الأوقات'), findsNothing);
+
+    await tester.tap(dropdown);
+    await tester.pumpAndSettle();
+    for (final band in DateFilterBand.values) {
+      expect(find.text(dayBandLabel(band)).last, findsOneWidget,
+          reason: band.name);
+    }
+    expect(dayBandLabel(DateFilterBand.thisWeek), 'هذا الأسبوع');
+    await tester.tap(find.text(dayBandLabel(DateFilterBand.today)).last);
+    await tester.pumpAndSettle();
+    // The chip under the table says the same.
+    Navigator.of(tester.element(drawer)).pop();
+    await settle(tester);
+    expect(find.widgetWithText(Chip, 'اليوم'), findsOneWidget);
     expect(tester.takeException(), isNull);
     await unmountRecordsScreen(tester);
   });

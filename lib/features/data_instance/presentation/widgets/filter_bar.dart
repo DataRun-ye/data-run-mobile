@@ -1,3 +1,4 @@
+import 'package:datarunmobile/commons/custom_widgets/day_band_label.dart';
 import 'package:datarunmobile/features/data_instance/application/table.providers.dart';
 import 'package:datarunmobile/commons/custom_widgets/filter_button.dart';
 import 'package:datarunmobile/features/form/presentation/sync_status_icon.dart';
@@ -5,7 +6,6 @@ import 'package:datarunmobile/generated/l10n.dart';
 import 'package:fast_immutable_collections/fast_immutable_collections.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
 
 class FilterBar extends ConsumerWidget {
   FilterBar({
@@ -47,7 +47,7 @@ class FilterBar extends ConsumerWidget {
     // Date Range Chip
     if (filter.dateFilterBand != null) {
       filterChips.add(Chip(
-        label: Text('${Intl.message(filter.dateFilterBand!.name)}'),
+        label: Text(dayBandLabel(filter.dateFilterBand)),
         deleteIcon: const Icon(Icons.close),
         onDeleted: () {
           ref

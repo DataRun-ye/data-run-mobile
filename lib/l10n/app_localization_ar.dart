@@ -1405,7 +1405,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get lastThreeDays => 'آخر 3 أيام';
 
   @override
-  String get thisWeek => 'هذا الإسبوع';
+  String get thisWeek => 'هذا الأسبوع';
 
   @override
   String get thisMonth => 'هذا الشهر';

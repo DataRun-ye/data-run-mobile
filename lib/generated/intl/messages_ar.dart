@@ -901,7 +901,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "هذا الحقل مطلوب.",
     ),
     "thisMonth": MessageLookupByLibrary.simpleMessage("هذا الشهر"),
-    "thisWeek": MessageLookupByLibrary.simpleMessage("هذا الإسبوع"),
+    "thisWeek": MessageLookupByLibrary.simpleMessage("هذا الأسبوع"),
     "thisYear": MessageLookupByLibrary.simpleMessage("هذه السنة"),
     "timeFieldHint": MessageLookupByLibrary.simpleMessage("اختر وقتًا"),
     "to_post": MessageLookupByLibrary.simpleMessage("نهائية"),

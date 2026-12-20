@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:datarunmobile/commons/custom_widgets/day_band_label.dart';
 import 'package:datarunmobile/database/shared/submission_status.dart';
 import 'package:datarunmobile/database/shared/submissions_filter.dart';
 import 'package:datarunmobile/features/data_instance/application/table.providers.dart';
@@ -271,7 +272,7 @@ class FilterDrawer extends ConsumerWidget {
     final colorScheme = theme.colorScheme;
     return DropdownButtonFormField<DateFilterBand?>(
       decoration: InputDecoration(
-        labelText: S.of(context).dateRange,
+        labelText: S.of(context).entryDay,
         isDense: true,
         filled: false,
         border: OutlineInputBorder(
@@ -281,9 +282,9 @@ class FilterDrawer extends ConsumerWidget {
       ),
       initialValue: filter.dateFilterBand,
       items: [
-        DropdownMenuItem(value: null, child: Text(S.of(context).allDates)),
-        ...DateFilterBand.values.map((band) => DropdownMenuItem(
-            value: band, child: Text(Intl.message(band.name)))),
+        DropdownMenuItem(value: null, child: Text(dayBandLabel(null))),
+        ...DateFilterBand.values.map((band) =>
+            DropdownMenuItem(value: band, child: Text(dayBandLabel(band)))),
       ],
       onChanged: (value) {
         ref

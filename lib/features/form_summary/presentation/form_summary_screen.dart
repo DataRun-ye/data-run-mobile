@@ -6,6 +6,7 @@ import 'package:data_table_2/data_table_2.dart';
 import 'package:datarunmobile/app/di/injection.dart';
 import 'package:datarunmobile/commons/custom_widgets/assignment_picker.dart';
 import 'package:datarunmobile/commons/custom_widgets/choice_sheet.dart';
+import 'package:datarunmobile/commons/custom_widgets/day_band_label.dart';
 import 'package:datarunmobile/commons/custom_widgets/filter_button.dart';
 import 'package:datarunmobile/commons/custom_widgets/reload_when_shown.dart';
 import 'package:datarunmobile/core/data_instance/form_data_aggregator.dart';
@@ -545,8 +546,7 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
         : names(kept);
   }
 
-  String _bandLabel(DateFilterBand? band) =>
-      band == null ? S.of(context).anyDay : Intl.message(band.name);
+  String _bandLabel(DateFilterBand? band) => dayBandLabel(band);
 
   /// The value [valueId] of [key] among the records; itself when none holds
   /// it any longer.

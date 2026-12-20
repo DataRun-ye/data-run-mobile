@@ -276,10 +276,15 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
       child: Row(
         mainAxisAlignment: MainAxisAlignment.end,
         children: [
-          Text(
-            localizations.pageRowsInfoTitle(
-                first + 1, first + shown, total, false),
-            style: Theme.of(context).textTheme.bodySmall,
+          // Cut before the buttons on a narrow phone at a large text size.
+          Flexible(
+            child: Text(
+              localizations.pageRowsInfoTitle(
+                  first + 1, first + shown, total, false),
+              style: Theme.of(context).textTheme.bodySmall,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
           ),
           const SizedBox(width: 8),
           IconButton(

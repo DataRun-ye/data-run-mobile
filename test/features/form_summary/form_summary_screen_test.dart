@@ -169,6 +169,25 @@ void main() {
   });
 
   testWidgets(
+      'past one page, the pager fits a 360 dp phone in Arabic at text size '
+      '1.3, beside its buttons', (tester) async {
+    tester.platformDispatcher.textScaleFactorTestValue = 1.3;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    final form =
+        (await tester.runAsync(() => storeWideForm(villages: 60)))!;
+    await openSummary(tester, form, locale: const Locale('ar'));
+
+    expect(tester.takeException(), isNull);
+    final next = find.byIcon(Icons.chevron_right);
+    expect(next, findsOneWidget);
+    expect(isOnScreen(tester, next, const Size(360, 640)), isTrue);
+    await tester.tap(next);
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    await unmountRecordsScreen(tester);
+  });
+
+  testWidgets(
       'the state filter keeps any combination of states: the rows and the '
       'totals follow each tick, and the chip names the choice',
       (tester) async {

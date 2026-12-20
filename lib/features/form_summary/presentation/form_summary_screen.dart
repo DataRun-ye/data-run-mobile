@@ -498,11 +498,14 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
                   KeyValueCount(GroupValue(id: valueId, label: valueId), 0))
           .value;
 
-  /// The choices off their defaults, one removable chip each, then
-  /// «إعادة الضبط», in a line that scrolls sideways; none when every choice
-  /// is at its default. A chip opens the sheet; its ✕ puts that choice back
-  /// to its default. The search shows in the bar instead, and the column's
-  /// width on the table.
+  /// The choices off their defaults, one removable chip each, in a line
+  /// that scrolls sideways; none when every choice is at its default. The
+  /// chips that leave records out come first (the states, the values, the
+  /// day), so a phone shows them before the grouping and the sort, which
+  /// come back on every opening. «إعادة الضبط» stays at the line's end,
+  /// outside the scroll, always whole. A chip opens the sheet; its ✕ puts
+  /// that choice back to its default. The search shows in the bar instead,
+  /// and the column's width on the table.
   Widget? _activeLine(
       BuildContext context, SummarySource source, SummaryKey groupBy) {
     final s = S.of(context);
@@ -522,21 +525,7 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
         .firstWhereOrNull((column) => column.id == choices.sortColumn)
         ?.label;
     final chips = [
-      if (groupBy.id != defaults.groupBy)
-        chip('summary-chip-group', '${s.groupBy}: ${_keyLabel(groupBy)}',
-            () => _setLayout(defaults)),
-      if (sortLabel != null &&
-          (choices.sortColumn != defaults.sortColumn ||
-              choices.ascending != defaults.ascending))
-        chip(
-          'summary-chip-sort',
-          '${s.summarySort}: $sortLabel',
-          () => _setLayout(choices.copyWith(
-              sortColumn: defaults.sortColumn, ascending: defaults.ascending)),
-          avatar: Icon(
-              choices.ascending ? Icons.arrow_upward : Icons.arrow_downward,
-              size: 18),
-        ),
+      // What leaves records out.
       if (choices.states.isNotEmpty)
         chip(
             'summary-chip-states',
@@ -553,19 +542,43 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
       if (choices.band != null)
         chip('summary-chip-day', '${s.entryDay}: ${_bandLabel(choices.band)}',
             () => _setFilters(choices.copyWith(band: () => null))),
+      // How the rows are laid out: no record left out.
+      if (groupBy.id != defaults.groupBy)
+        chip('summary-chip-group', '${s.groupBy}: ${_keyLabel(groupBy)}',
+            () => _setLayout(defaults)),
+      if (sortLabel != null &&
+          (choices.sortColumn != defaults.sortColumn ||
+              choices.ascending != defaults.ascending))
+        chip(
+          'summary-chip-sort',
+          '${s.summarySort}: $sortLabel',
+          () => _setLayout(choices.copyWith(
+              sortColumn: defaults.sortColumn, ascending: defaults.ascending)),
+          avatar: Icon(
+              choices.ascending ? Icons.arrow_upward : Icons.arrow_downward,
+              size: 18),
+        ),
     ];
     if (chips.isEmpty) return null;
-    return SingleChildScrollView(
+    return Padding(
       key: const ValueKey('summary-active-line'),
-      scrollDirection: Axis.horizontal,
-      padding: const EdgeInsets.fromLTRB(8, 4, 8, 0),
+      padding: const EdgeInsetsDirectional.fromSTEB(0, 4, 4, 0),
       child: Row(
         children: [
-          for (final (index, chip) in chips.indexed) ...[
-            if (index > 0) const SizedBox(width: 6),
-            chip,
-          ],
-          const SizedBox(width: 6),
+          Expanded(
+            child: SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsetsDirectional.fromSTEB(8, 0, 6, 0),
+              child: Row(
+                children: [
+                  for (final (index, chip) in chips.indexed) ...[
+                    if (index > 0) const SizedBox(width: 6),
+                    chip,
+                  ],
+                ],
+              ),
+            ),
+          ),
           TextButton(
             key: const ValueKey('summary-reset'),
             onPressed: _resetToDefaults,

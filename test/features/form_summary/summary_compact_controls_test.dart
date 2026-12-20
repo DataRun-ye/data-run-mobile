@@ -102,14 +102,17 @@ void main() {
   }
 
   Future<void> open(WidgetTester tester, FormTemplateModel form,
-      {Widget Function(Widget summary)? around}) async {
+      {Widget Function(Widget summary)? around,
+      Locale locale = const Locale('ar'),
+      Size screen = phone,
+      Brightness brightness = Brightness.light}) async {
     final summary = FormSummaryScreen(activityId: testActivity, formId: form.id);
     await pumpRecordsScreen(
       tester,
       around == null ? summary : around(summary),
-      locale: const Locale('ar'),
-      screen: phone,
-      theme: withRealFonts(appTheme()),
+      locale: locale,
+      screen: screen,
+      theme: withRealFonts(appTheme(brightness: brightness)),
       overrides: [
         formTemplateProvider(formId: form.id).overrideWith((ref) async => form),
       ],
@@ -347,7 +350,8 @@ void main() {
     }
     expect(summaryChipText(tester, 'summary-chip-group'),
         '${s.groupBy}: حالة العمل');
-    final line = tester.widget<SingleChildScrollView>(summaryActiveLine);
+    final line = tester.widget<SingleChildScrollView>(find.descendant(
+        of: summaryActiveLine, matching: find.byType(SingleChildScrollView)));
     expect(line.scrollDirection, Axis.horizontal);
     final scrollable = tester.state<ScrollableState>(find.descendant(
         of: summaryActiveLine, matching: find.byType(Scrollable)));
@@ -355,6 +359,8 @@ void main() {
         reason: 'five chips are wider than 360 dp');
 
     // Removing the grouping groups by village again, sorted by it.
+    await tester.ensureVisible(find.byKey(const ValueKey('summary-chip-group')));
+    await tester.pump();
     await tester.tap(find.descendant(
         of: find.byKey(const ValueKey('summary-chip-group')),
         matching: find.byIcon(Icons.close)));
@@ -532,6 +538,99 @@ void main() {
       expect(tester.takeException(), isNull, reason: 'text $scale');
       await tester.tapAt(const Offset(180, 10));
       await summaryFrames(tester);
+      await unmountRecordsScreen(tester);
+    }
+  });
+
+  testWidgets(
+      'on a 360 dp phone at text 1.0, 1.3 and 2.0, right to left and left to '
+      'right, the line shows first the chips that leave records out, then '
+      'the grouping and the sort; «إعادة الضبط» stays whole at its end, '
+      'outside the scroll (F1)', (tester) async {
+    final form = (await tester.runAsync(store))!;
+    for (final (locale, scale) in const [
+      (Locale('ar'), 1.0),
+      (Locale('ar'), 1.3),
+      (Locale('ar'), 2.0),
+      (Locale('en'), 1.0),
+    ]) {
+      final reason = '${locale.languageCode}, text $scale';
+      textSize(tester, scale);
+      await open(tester, form, locale: locale);
+      // Every kind of chip: the grouping and the sort kept, then a state,
+      // a value and a day set later.
+      await openSummaryControls(tester);
+      await tapInSummaryControls(
+          tester, find.widgetWithText(ChoiceChip, 'يوم العمل'));
+      await tapInSummaryControls(
+          tester, find.byKey(const ValueKey('summary-sort-descending')));
+      await toggleSummaryState(tester, InstanceSyncStatus.draft);
+      await tapInSummaryControls(
+          tester, find.byKey(const ValueKey('summary-day-thisYear')));
+      await tapInSummaryControls(
+          tester, find.byKey(const ValueKey('summary-add-filter')));
+      await tester.tap(inChoiceSheet('يوم العمل'));
+      await summaryFrames(tester);
+      await tester.tap(inChoiceSheet('اليوم الأول (24)'));
+      await summaryFrames(tester);
+      await applySummaryControls(tester);
+      expect(tester.takeException(), isNull, reason: reason);
+
+      final chips = [
+        for (final element in find
+            .descendant(of: summaryActiveLine, matching: find.byType(InputChip))
+            .evaluate())
+          '${(element.widget.key! as ValueKey).value}',
+      ];
+      expect(chips, [
+        'summary-chip-states',
+        'summary-chip-value-main.day01',
+        'summary-chip-day',
+        'summary-chip-group',
+        'summary-chip-sort',
+      ], reason: '$reason: what leaves records out first');
+
+      // The first chip that leaves records out, and the reset, are whole
+      // on the phone before any scroll.
+      final first = find.byKey(const ValueKey('summary-chip-states'));
+      final reset = find.byKey(const ValueKey('summary-reset'));
+      expect(isOnScreen(tester, first, phone), isTrue,
+          reason: '$reason: ${tester.getRect(first)}');
+      expect(isOnScreen(tester, reset, phone), isTrue,
+          reason: '$reason: ${tester.getRect(reset)}');
+      expect(tester.getSize(reset).height, greaterThanOrEqualTo(48),
+          reason: '$reason: a finger tall');
+      // At the line's end edge: left in Arabic, right in English.
+      final rtl = locale.languageCode == 'ar';
+      final line = tester.getRect(summaryActiveLine);
+      final resetRect = tester.getRect(reset);
+      if (rtl) {
+        expect(resetRect.left, lessThanOrEqualTo(line.left + 8.5),
+            reason: reason);
+      } else {
+        expect(resetRect.right, greaterThanOrEqualTo(line.right - 8.5),
+            reason: reason);
+      }
+      // Outside the scroll: scrolled to its end, the line keeps the reset
+      // where it was, and no chip lies under it.
+      expect(
+          find.ancestor(of: reset, matching: find.byType(Scrollable)),
+          findsNothing,
+          reason: reason);
+      final scrolling = find.descendant(
+          of: summaryActiveLine, matching: find.byType(Scrollable));
+      await tester.drag(scrolling, Offset(rtl ? 600 : -600, 0));
+      await summaryFrames(tester);
+      expect(tester.getRect(reset), resetRect, reason: reason);
+      final view = tester.getRect(scrolling);
+      expect(
+          rtl ? view.left >= resetRect.right - 0.5
+              : view.right <= resetRect.left + 0.5,
+          isTrue,
+          reason: '$reason: the chips scroll beside the reset, never under '
+              'it ($view, $resetRect)');
+      // ignore: avoid_print
+      print('$reason: first chip ${tester.getRect(first)}, reset $resetRect');
       await unmountRecordsScreen(tester);
     }
   });

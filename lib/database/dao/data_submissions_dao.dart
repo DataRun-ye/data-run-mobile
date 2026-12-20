@@ -7,6 +7,7 @@ import 'package:datarunmobile/core/exception/failure_snapshot.dart';
 import 'package:datarunmobile/core/exception/final_refusal.dart';
 import 'package:datarunmobile/core/sync/sync_summary_model.dart';
 import 'package:datarunmobile/core/util/string_extension.dart';
+import 'package:datarunmobile/data/record_placement.dart';
 import 'package:datarunmobile/database/app_database.dart';
 import 'package:datarunmobile/database/dao/data_submissions_dao_expression_extension.dart';
 import 'package:datarunmobile/database/shared/d_identifiable_model.dart';
@@ -480,10 +481,9 @@ class DataInstancesDao extends DatabaseAccessor<AppDatabase>
 
     final JoinedSelectStatement<HasResultSet, dynamic> query =
         select(dataInstances).join([
-      innerJoin(a, a.id.equalsExp(dataInstances.assignment)),
       // The org unit only serves the search; a submission whose org unit has
       // not arrived yet must still be listed and sendable.
-      leftOuterJoin(ou, a.orgUnit.equalsExp(ou.id)),
+      ...RecordPlacement.recordJoins(dataInstances, a, ou),
       innerJoin(fv, fv.id.equalsExp(dataInstances.templateVersion)),
       innerJoin(f, f.id.equalsExp(fv.template)),
     ]);
@@ -584,10 +584,9 @@ class DataInstancesDao extends DatabaseAccessor<AppDatabase>
 
     JoinedSelectStatement<HasResultSet, dynamic> countQuery =
         select(dataInstances).join([
-      innerJoin(a, a.id.equalsExp(dataInstances.assignment)),
       // The org unit only serves the search; a submission whose org unit has
       // not arrived yet must still be listed and sendable.
-      leftOuterJoin(ou, a.orgUnit.equalsExp(ou.id)),
+      ...RecordPlacement.recordJoins(dataInstances, a, ou),
       innerJoin(fv, fv.id.equalsExp(dataInstances.templateVersion)),
       innerJoin(f, f.id.equalsExp(fv.template)),
     ]);

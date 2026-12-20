@@ -13,7 +13,15 @@ import 'package:datarunmobile/database/shared/submission_status.dart';
 import 'package:datarunmobile/database/shared/value_type.dart';
 import 'package:datarunmobile/features/data_instance/application/reference_value_extractor.dart';
 import 'package:drift/drift.dart'
-    show BooleanExpressionOperators, OrderingTerm, Value;
+    show
+        BooleanExpressionOperators,
+        Expression,
+        HasResultSet,
+        Join,
+        OrderingTerm,
+        Value,
+        innerJoin,
+        leftOuterJoin;
 import 'package:intl/intl.dart';
 
 /// Which place a record and the list entries it uses belong to: the one
@@ -31,6 +39,43 @@ class RecordPlacement {
   static const int _maxLookupIds = 500;
 
   final AppDatabase _database;
+
+  /// In a query, the row of [orgUnits] (a table or an alias) of each row
+  /// of [assignments]: the assignment's place, and that of every record on
+  /// it. Left outer: an assignment whose org unit has not arrived stays.
+  /// Every query that names a record's or an assignment's place joins it
+  /// this way.
+  static Join<HasResultSet, dynamic> orgUnitJoin(
+    $AssignmentsTable assignments,
+    $OrgUnitsTable orgUnits, {
+    bool useColumns = true,
+  }) =>
+      leftOuterJoin(orgUnits, orgUnits.id.equalsExp(assignments.orgUnit),
+          useColumns: useColumns);
+
+  /// In a query from [records], the joins that give each record its
+  /// assignment and its place ([orgUnitJoin]): a record whose assignment is
+  /// not on the phone is left out; one whose org unit has not arrived
+  /// stays.
+  static List<Join<HasResultSet, dynamic>> recordJoins(
+    $DataInstancesTable records,
+    $AssignmentsTable assignments,
+    $OrgUnitsTable orgUnits,
+  ) =>
+      [
+        innerJoin(assignments, assignments.id.equalsExp(records.assignment)),
+        orgUnitJoin(assignments, orgUnits),
+      ];
+
+  /// Whether a row of [records] is in the place [orgUnit]: its
+  /// assignment's org unit is that place.
+  static Expression<bool> recordInPlace(
+      AppDatabase db, $DataInstancesTable records, String orgUnit) {
+    final assignments = db.assignments;
+    return records.assignment.isInQuery(db.selectOnly(assignments)
+      ..addColumns([assignments.id])
+      ..where(assignments.orgUnit.equals(orgUnit)));
+  }
 
   /// The place of a record made on [assignmentUid]: the org unit of that
   /// assignment. Throws [RecordPlaceUnavailable] when the record has no

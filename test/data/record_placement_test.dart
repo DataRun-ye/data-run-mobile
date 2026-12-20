@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:datarunmobile/data/record_placement.dart';
 import 'package:datarunmobile/database/app_database.dart';
 import 'package:drift/native.dart';
@@ -7,6 +9,30 @@ import '../support/placement_forms.dart';
 import '../support/records_harness.dart';
 
 void main() {
+  test(
+      'one owner: no code but RecordPlacement derives a place from an '
+      'assignment in SQL (the join or the condition on its org unit)', () {
+    final derives = RegExp(
+        r'equalsExp\([A-Za-z_.]*\.orgUnit\)'
+        r'|\.orgUnit\.(equalsExp|equals|isIn|isInQuery)\('
+        r'|\b[a-z_]+\.org_unit\b(?!_)');
+    final found = <String>[];
+    for (final file in Directory('lib')
+        .listSync(recursive: true)
+        .whereType<File>()
+        .where((f) =>
+            f.path.endsWith('.dart') &&
+            !f.path.endsWith('.g.dart') &&
+            !f.path.endsWith('record_placement.dart'))) {
+      for (final (i, line) in file.readAsLinesSync().indexed) {
+        if (derives.hasMatch(line)) found.add('${file.path}:${i + 1}');
+      }
+    }
+    expect(found, isEmpty,
+        reason: 'read the place through RecordPlacement (orgUnitJoin, '
+            'recordJoins, recordInPlace)');
+  });
+
   late AppDatabase db;
   late RecordPlacement placement;
 

@@ -1,3 +1,4 @@
+import 'package:datarunmobile/data/record_placement.dart';
 import 'package:datarunmobile/database/app_database.dart';
 import 'package:datarunmobile/database/extensions/form_template_version.extension.dart';
 import 'package:datarunmobile/database/shared/form_template_model.dart';
@@ -66,19 +67,14 @@ class RecordedValuesLookup {
     required String excludeSubmissionId,
   }) async {
     final submissions = _database.dataInstances;
-    final assignments = _database.assignments;
-    final query = _database.select(submissions).join([
-      innerJoin(
-        assignments,
-        assignments.id.equalsExp(submissions.assignment),
-        useColumns: false,
-      ),
-    ])
-      ..where(submissions.formTemplate.equals(formId) &
-          assignments.orgUnit.equals(orgUnitUid) &
-          submissions.id.equals(excludeSubmissionId).not() &
-          submissions.deleted.isNotValue(true));
-    final rows = await query.map((row) => row.readTable(submissions)).get();
+    final rows = await (_database.select(submissions)
+          ..where((submission) =>
+              submission.formTemplate.equals(formId) &
+              RecordPlacement.recordInPlace(
+                  _database, submission, orgUnitUid) &
+              submission.id.equals(excludeSubmissionId).not() &
+              submission.deleted.isNotValue(true)))
+        .get();
     if (rows.isEmpty) return const [];
 
     final versionIds = rows.map((row) => row.templateVersion).toSet();

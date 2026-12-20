@@ -1,4 +1,5 @@
 import 'package:datarunmobile/data/assignment_form_grants.dart';
+import 'package:datarunmobile/data/record_placement.dart';
 import 'package:datarunmobile/database/app_database.dart';
 import 'package:datarunmobile/database/shared/assignment_model.dart';
 import 'package:datarunmobile/database/shared/d_identifiable_model.dart';
@@ -34,8 +35,7 @@ class AssignmentsDao extends DatabaseAccessor<AppDatabase>
     final addable = forms.id.count(filter: grantAllowsAddingWhere(grants));
 
     final query = selectOnly(assignments).join([
-      leftOuterJoin(orgUnits, orgUnits.id.equalsExp(assignments.orgUnit),
-          useColumns: false),
+      RecordPlacement.orgUnitJoin(assignments, orgUnits, useColumns: false),
       leftOuterJoin(activities, activities.id.equalsExp(assignments.activity),
           useColumns: false),
       leftOuterJoin(teams, teams.id.equalsExp(assignments.team),

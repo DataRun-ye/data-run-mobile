@@ -105,8 +105,7 @@ Future<SummaryLabels> readSummaryLabels(
   final places = <String, SummaryPlace>{};
   if (assignmentIds.isNotEmpty) {
     final rows = await (db.selectOnly(assignments).join([
-      leftOuterJoin(orgUnits, orgUnits.id.equalsExp(assignments.orgUnit),
-          useColumns: false),
+      RecordPlacement.orgUnitJoin(assignments, orgUnits, useColumns: false),
     ])
           ..addColumns([
             assignments.id,
@@ -208,8 +207,7 @@ Future<Map<String, SummaryOrgUnit>> readOwnOrgUnits(
     ..addColumns([teams.id])
     ..where(teams.activity.equals(activityId));
   final rows = await (db.selectOnly(assignments, distinct: true).join([
-    leftOuterJoin(orgUnits, orgUnits.id.equalsExp(assignments.orgUnit),
-        useColumns: false),
+    RecordPlacement.orgUnitJoin(assignments, orgUnits, useColumns: false),
   ])
         ..addColumns([
           assignments.orgUnit,

@@ -198,13 +198,15 @@ class KeyValueCount {
 
 /// A column of the summary a row can be sorted by.
 class SummaryColumn with EquatableMixin {
-  const SummaryColumn._(this.kind, [this.path]);
+  const SummaryColumn._(this.kind, [this.path, this.choice]);
 
   /// A repeat's rows.
   factory SummaryColumn.rows(String path) => SummaryColumn._('rows', path);
 
-  /// A marked field's total.
-  factory SummaryColumn.value(String path) => SummaryColumn._('value', path);
+  /// A marked field's total; for a number split by a choice, the total of
+  /// one [choice].
+  factory SummaryColumn.value(String path, {String? choice}) =>
+      SummaryColumn._('value', path, choice);
 
   static const group = SummaryColumn._('group');
   static const records = SummaryColumn._('records');
@@ -213,9 +215,10 @@ class SummaryColumn with EquatableMixin {
 
   final String kind;
   final String? path;
+  final String? choice;
 
   @override
-  List<Object?> get props => [kind, path];
+  List<Object?> get props => [kind, path, choice];
 }
 
 /// A form's records in one activity, read once, from which every grouping
@@ -241,6 +244,30 @@ class SummarySource {
     SummaryKey.entryDay,
     for (final field in layout.keys) SummaryKey.of(field),
   ];
+
+  /// The choices a split column's records hold, in their option set's
+  /// order; rows without a choice last.
+  List<GroupValue> splitChoices(String path) {
+    final column = layout.values.firstWhereOrNull((v) => v.path == path);
+    if (column?.splitBy == null) return const [];
+    final choices = <String>{
+      for (final record in facts)
+        if (record.values[path] case final SplitSums split) ...split.sums.keys
+        else if (record.values[path] is num) '',
+    };
+    return [
+      for (final choice in choices)
+        choice.isEmpty
+            ? GroupValue.none
+            : GroupValue(
+                id: choice,
+                label: labels.options[column!.splitOptionSet]?[choice]?.label ??
+                    choice,
+                order: labels.options[column.splitOptionSet]?[choice]?.order ??
+                    _unknownOrder,
+              ),
+    ]..sort(GroupValue.compare);
+  }
 
   SummaryKey? keyOf(String id) =>
       keys.firstWhereOrNull((key) => key.id == id) ??
@@ -416,6 +443,29 @@ class SummarySource {
 Object? combineValues(SummaryValueKind kind, Iterable<Object?> values) {
   switch (kind) {
     case SummaryValueKind.sum:
+      final splits = values.whereType<SplitSums>().toList();
+      if (splits.isNotEmpty) {
+        // Each choice apart. A record on a version without the split adds
+        // its plain sum to no choice.
+        final byChoice = <String, List<num>>{};
+        for (final value in values) {
+          if (value is SplitSums) {
+            for (final MapEntry(key: choice, value: sum)
+                in value.sums.entries) {
+              byChoice.putIfAbsent(choice, () => []).add(sum);
+            }
+          } else if (value is num) {
+            byChoice.putIfAbsent('', () => []).add(value);
+          }
+        }
+        return SplitSums(
+          sums: {
+            for (final MapEntry(key: choice, value: sums) in byChoice.entries)
+              choice: FormDataAggregator.exactSum(sums),
+          },
+          optionSet: splits.first.optionSet,
+        );
+      }
       final nums = values.whereType<num>();
       return nums.isEmpty ? null : FormDataAggregator.exactSum(nums);
     case SummaryValueKind.ageRange:
@@ -475,7 +525,10 @@ List<SummaryRow> sortSummaryRows(
       default:
         final value = row.values[column.path];
         return switch (value) {
-          num() => value,
+          SplitSums() => value.sums[column.choice ?? ''],
+          num() => column.choice == null || column.choice!.isEmpty
+              ? value
+              : null,
           ValueRange(min: final num min) => min,
           ValueRange(min: final DateTime min) => min.millisecondsSinceEpoch,
           TrueOfRows() => value.trueRows,

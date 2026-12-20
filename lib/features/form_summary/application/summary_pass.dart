@@ -143,7 +143,8 @@ RecordFacts _factsOf(
         lacksColumns = true;
         continue;
       }
-      final value = _valueOf(column.kind, data, field, record.createdDate);
+      final value = _valueOf(column.kind, data, field, record.createdDate,
+          splitBy: version.splits[column.path]);
       if (value != null) values[column.path] = value;
     }
 
@@ -182,13 +183,15 @@ Object? _valueOf(
   SummaryValueKind kind,
   Map<String, dynamic> data,
   Template field,
-  DateTime? createdDate,
-) {
+  DateTime? createdDate, {
+  Template? splitBy,
+}) {
   switch (kind) {
     case SummaryValueKind.sum:
-      // The records table's own value: the sum of the record's rows.
-      final value = FormDataUtil.valueOf(data, field);
-      return value is num ? value : null;
+      // The records table's own value: the sum of the record's rows, or
+      // of each choice's rows apart when the field is split by a choice.
+      final value = FormDataUtil.valueOf(data, field, splitBy: splitBy);
+      return value is num || value is SplitSums ? value : null;
     case SummaryValueKind.yesShare:
       final raw = _raw(data, field);
       bool isYes(Object? v) => v?.toString().toBoolean() == true;
@@ -233,10 +236,14 @@ List<DateTime> _dates(Object? raw) {
 /// A version's fields at the summary's paths, and its sections at the
 /// counted repeats' paths, decoded once for all the version's records.
 class _VersionFields {
-  const _VersionFields(this.fields, this.sections);
+  const _VersionFields(this.fields, this.sections, this.splits);
 
   final Map<String, Template> fields;
   final Map<String, Template> sections;
+
+  /// The choice each split column's field names in this version, by the
+  /// field's path.
+  final Map<String, Template> splits;
 
   static _VersionFields? read(StoredVersion? stored, SummaryLayout layout) {
     if (stored == null) return null;
@@ -244,15 +251,26 @@ class _VersionFields {
       const converter = TemplateListConverter();
       final paths = layout.fieldPaths;
       final repeats = {for (final repeat in layout.repeats) repeat.path};
+      final all = converter.fromSql(stored.fields);
+      final fields = {
+        for (final field in all)
+          if (paths.contains(field.path)) field.path!: field,
+      };
+      final splits = <String, Template>{};
+      for (final column in layout.values) {
+        if (column.splitBy == null) continue;
+        final field = fields[column.path];
+        final splitBy =
+            field == null ? null : FormDataUtil.splitByOf(field, all);
+        if (splitBy != null) splits[column.path] = splitBy;
+      }
       return _VersionFields(
-        {
-          for (final field in converter.fromSql(stored.fields))
-            if (paths.contains(field.path)) field.path!: field,
-        },
+        fields,
         {
           for (final section in converter.fromSql(stored.sections))
             if (repeats.contains(section.path)) section.path!: section,
         },
+        splits,
       );
     } catch (_) {
       return null;

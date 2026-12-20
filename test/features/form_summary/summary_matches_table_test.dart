@@ -59,10 +59,27 @@ void main() {
           pageSize: 1000);
       expect(table.totalCount, row.records, reason: row.group.label);
       for (final path in sums) {
-        final column = [
-          for (final record in table.items)
-            if (record.formData[path]?.value case final num value) value,
+        final values = [
+          for (final record in table.items) record.formData[path]?.value,
         ];
+        final split = values.whereType<SplitSums>().toList();
+        if (split.isNotEmpty) {
+          // Each choice apart: the table's cells hold each choice's sum.
+          final choices = {for (final cell in split) ...cell.sums.keys};
+          final summed = row.values[path] as SplitSums;
+          expect(summed.sums.keys.toSet(), choices);
+          for (final choice in choices) {
+            expect(
+                summed.sums[choice],
+                FormDataAggregator.exactSum([
+                  for (final cell in split)
+                    if (cell.sums[choice] case final num value) value,
+                ]),
+                reason: '${row.group.label} $path $choice');
+          }
+          continue;
+        }
+        final column = values.whereType<num>().toList();
         expect(row.values[path],
             column.isEmpty ? null : FormDataAggregator.exactSum(column),
             reason: '${row.group.label} $path');
@@ -130,6 +147,27 @@ void main() {
     final (summary, layout) =
         await summaryOf(form, groupBy: 'invoice.vdt01');
     await expectTableSums(summary, layout, warehouseForm);
+  });
+
+  test('a warehouse-like form whose quantity is split by item', () async {
+    final form = await storeWarehouseForm(db,
+        quantityProperties: {'summaryBy': 'category'});
+    for (var r = 0; r < 12; r++) {
+      await storeTestRecord(db,
+          id: 'w$r',
+          formId: warehouseForm,
+          assignment: 'a-${r % 3 + 1}',
+          data: warehouseRecord(voucherDate: '2026-05-0${r % 4 + 1}', lines: [
+            for (var l = 0; l < r % 3 + 1; l++)
+              {'category': l.isEven ? 'nets' : 'tags', 'quantity': 10 * r + l},
+          ]));
+    }
+
+    for (final groupBy in [null, 'invoice.vdt01']) {
+      final (summary, layout) = await summaryOf(form, groupBy: groupBy);
+      expect(summary.totals.values['$warehouseLines.qty01'], isA<SplitSums>());
+      await expectTableSums(summary, layout, warehouseForm);
+    }
   });
 
   test('a form without repeats', () async {

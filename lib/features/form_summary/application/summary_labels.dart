@@ -117,6 +117,8 @@ Future<SummaryLabels> readSummaryLabels(
   final optionSets = {
     for (final key in layout.keys)
       if (key.optionSet != null) key.optionSet!,
+    for (final value in layout.values)
+      if (value.splitOptionSet != null) value.splitOptionSet!,
   };
   final options = <String, Map<String, SummaryOption>>{};
   if (optionSets.isNotEmpty) {

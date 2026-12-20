@@ -289,7 +289,17 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen> {
       for (final repeat in layout.repeats)
         _Column(SummaryColumn.rows(repeat.path), repeat.label),
       for (final value in layout.values)
-        _Column(SummaryColumn.value(value.path), value.label, kind: value.kind),
+        // A number split by a choice: one column per choice, never added
+        // across choices.
+        if (source.splitChoices(value.path) case final choices
+            when choices.isNotEmpty)
+          for (final choice in choices)
+            _Column(SummaryColumn.value(value.path, choice: choice.id),
+                '${value.label}: ${_valueLabel(choice)}',
+                kind: value.kind)
+        else
+          _Column(SummaryColumn.value(value.path), value.label,
+              kind: value.kind),
       _Column(SummaryColumn.notSent, s.notSent),
       if (summary.totals.refused > 0) _Column(SummaryColumn.refused, s.refused),
     ];
@@ -385,7 +395,9 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen> {
       case 'rows':
         return number('${row.rows[column.id.path] ?? ''}');
       default:
-        final text = summaryValueText(column.kind!, row.values[column.id.path]);
+        final text = summaryValueText(
+            column.kind!, row.values[column.id.path],
+            choice: column.id.choice);
         return Tooltip(message: text, child: number(text));
     }
   }
@@ -489,10 +501,19 @@ class _Column {
 /// A summary cell's text for a column's total: a sum, the youngest and the
 /// oldest age, the earliest and the latest date, or the yes rows out of
 /// the rows.
-String summaryValueText(SummaryValueKind kind, Object? value) {
+///
+/// A sum split by a choice shows the [choice]'s part; a record without the
+/// split adds to no choice ('').
+String summaryValueText(SummaryValueKind kind, Object? value,
+    {String? choice}) {
   if (value == null) return '';
   switch (kind) {
     case SummaryValueKind.sum:
+      if (value is SplitSums) {
+        final sum = value.sums[choice ?? ''];
+        return sum == null ? '' : displayNumber(sum);
+      }
+      if (choice != null && choice.isNotEmpty) return '';
       return value is num ? displayNumber(value) : '';
     case SummaryValueKind.ageRange:
       if (value is! ValueRange) return '';

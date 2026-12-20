@@ -128,6 +128,9 @@ class SubmissionTableCell extends StatelessWidget {
       case ValueType.IntegerNegative:
       case ValueType.IntegerZeroOrPositive:
         final value = fieldValue.value;
+        if (value is SplitSums) {
+          return SplitSumsCell(key: ValueKey(fieldValue.id), sums: value);
+        }
         return NumericCell(
           key: ValueKey(fieldValue.id),
           value: value is num ? displayNumber(value) : value?.toString(),
@@ -203,4 +206,53 @@ String ageRangeText(ValueRange range, DateTime? referenceDate) {
   final oldest =
       AgeValue(dateOfBirth: range.min as DateTime).years(referenceDate);
   return youngest == oldest ? '$youngest' : '$youngest–$oldest';
+}
+
+/// A number split by a choice: each choice's sum after its label, as
+/// "Nets: 150 · Tags: 20". A row without a choice shows as "—".
+class SplitSumsCell extends StatefulWidget {
+  const SplitSumsCell({super.key, required this.sums});
+
+  final SplitSums sums;
+
+  @override
+  State<SplitSumsCell> createState() => _SplitSumsCellState();
+}
+
+class _SplitSumsCellState extends State<SplitSumsCell> {
+  late Future<String> _text = _read();
+
+  @override
+  void didUpdateWidget(SplitSumsCell oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.sums != widget.sums) _text = _read();
+  }
+
+  Future<String> _read() async {
+    final lookup = appLocator<MapValueToDisplay>().lookup;
+    final parts = <String>[];
+    for (final MapEntry(key: choice, value: sum)
+        in widget.sums.sums.entries) {
+      final label = choice.isEmpty
+          ? '—'
+          : await lookup.getOptionLabels([choice],
+              optionSet: widget.sums.optionSet);
+      parts.add('$label: ${displayNumber(sum)}');
+    }
+    return parts.join(' · ');
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return FutureBuilder<String>(
+      future: _text,
+      builder: (context, snapshot) {
+        final text = snapshot.data ?? '';
+        return Tooltip(
+          message: text,
+          child: Text(text, overflow: TextOverflow.ellipsis),
+        );
+      },
+    );
+  }
 }

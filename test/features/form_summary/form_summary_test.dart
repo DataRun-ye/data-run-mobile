@@ -288,6 +288,53 @@ void main() {
     expect(summary.totals.values['invoice.lines.qty01'], 170);
   });
 
+  test('a warehouse-like form whose quantity is split by item: one column '
+      'per item, never added across items', () async {
+    await storeTestOptionSet(db, 'items', {'nets': 'Nets', 'tags': 'Tags'});
+    final form = await storeWarehouseForm(db,
+        quantityProperties: {'summaryBy': 'category'});
+    await storeTestRecord(db,
+        id: 'w1',
+        formId: warehouseForm,
+        assignment: 'a-north',
+        data: warehouseRecord(voucherDate: '2026-05-03', lines: [
+          {'category': 'tags', 'quantity': 20},
+          {'category': 'nets', 'quantity': 100},
+        ]));
+    await storeTestRecord(db,
+        id: 'w2',
+        formId: warehouseForm,
+        assignment: 'a-north',
+        data: warehouseRecord(voucherDate: '2026-05-04', lines: [
+          {'category': 'nets', 'quantity': 50},
+        ]));
+
+    final source = await sourceOf(form);
+    const quantity = '$warehouseLines.qty01';
+    expect(
+        source.layout.values.singleWhere((v) => v.path == quantity).splitBy,
+        'category');
+    expect(source.splitChoices(quantity).map((c) => (c.id, c.label)),
+        [('nets', 'Nets'), ('tags', 'Tags')],
+        reason: 'in the option set\'s order');
+
+    final summary = source.build(
+        groupBy: source.keys.singleWhere((k) => k.id == 'invoice.vdt01'));
+    expect(rowOf(summary, '2026-05-03').values[quantity],
+        const SplitSums(sums: {'nets': 100, 'tags': 20}, optionSet: 'items'));
+    expect(rowOf(summary, '2026-05-04').values[quantity],
+        const SplitSums(sums: {'nets': 50}, optionSet: 'items'));
+    expect(summary.totals.values[quantity],
+        const SplitSums(sums: {'nets': 150, 'tags': 20}, optionSet: 'items'));
+
+    expect(
+        sortSummaryRows(
+                summary.rows, SummaryColumn.value(quantity, choice: 'tags'),
+                ascending: false)
+            .map((row) => row.group.label),
+        ['2026-05-03', '2026-05-04']);
+  });
+
   test('a form without repeats: by outcome, yes records out of records',
       () async {
     await storeTestOptionSet(

@@ -49,6 +49,23 @@ class TrueOfRows with EquatableMixin {
   List<Object?> get props => [trueRows, rows];
 }
 
+/// A number inside a repeat whose field names a choice of the same repeat
+/// in its properties (`summaryBy`): the sum of each choice's rows, apart,
+/// in the order the rows first hold them. A row without a choice adds to
+/// the empty choice ''. Quantities of different choices are never added
+/// together.
+class SplitSums with EquatableMixin {
+  const SplitSums({required this.sums, this.optionSet});
+
+  final Map<String, num> sums;
+
+  /// The choice's option set, where its labels come from.
+  final String? optionSet;
+
+  @override
+  List<Object?> get props => [sums, optionSet];
+}
+
 class FormDataAggregator {
   /// The sum of [values] as decimals add up: whole when every value is
   /// whole; otherwise rounded to the most decimals any value has, so that

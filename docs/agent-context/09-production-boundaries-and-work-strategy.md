@@ -166,6 +166,16 @@ Use the strict comment-out labels in `05-classification-reconciliation.md`. Reva
     without one of the columns adds nothing there, and the screen counts
     such records. A form without marked fields shows its counts and asks
     for a configuration sync (6.1.2 stored every field unmarked).
+  - A number field inside a repeat may carry `summaryBy` in its free
+    `properties` map: the name of a select-one field of the same repeated
+    section. Its sum is then never added across that choice: the records
+    table shows "<choice>: <sum> · <choice>: <sum>" (a row without a
+    choice as "—"), and the summary shows one column per choice, in the
+    option set's order. A record on a version without the property adds
+    its plain sum to no choice. Without it, or naming no select-one of the
+    section, the sum is plain, as before. No production form carries it
+    yet; configuration sets it. The server keeps a field's `properties` as
+    an open map and sends it to phones unchanged.
   - Records of a disabled assignment or a removed form grant are counted
     and open with the table's existing edit rule; they are not marked.
   - The pass decodes each record's JSON once, off the screen's isolate

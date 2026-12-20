@@ -348,4 +348,38 @@ void main() {
     expect(tester.takeException(), isNull);
     await unmountRecordsScreen(tester);
   });
+
+  testWidgets('a quantity split by item shows one column per item',
+      (tester) async {
+    final form = (await tester.runAsync(() async {
+      await storeTestAssignment(db,
+          assignment: 'a-north',
+          orgUnit: 'ou-north',
+          orgUnitName: 'North',
+          orgUnitCode: '0412');
+      await storeTestOptionSet(db, 'items', {'nets': 'Nets', 'tags': 'Tags'});
+      final form = await storeWarehouseForm(db,
+          quantityProperties: {'summaryBy': 'category'});
+      await storeTestRecord(db,
+          id: 'w1',
+          formId: warehouseForm,
+          assignment: 'a-north',
+          data: warehouseRecord(lines: [
+            {'category': 'nets', 'quantity': 140},
+            {'category': 'tags', 'quantity': 30},
+            {'category': 'nets', 'quantity': 10},
+          ]));
+      return form;
+    }))!;
+    await openSummary(tester, form, screen: const Size(1280, 640));
+
+    expect(find.text('Quantity: Nets'), findsOneWidget);
+    expect(find.text('Quantity: Tags'), findsOneWidget);
+    expect(find.text('Quantity'), findsNothing);
+    expect(find.text('150'), findsWidgets);
+    expect(find.text('30'), findsWidgets);
+    expect(find.text('180'), findsNothing, reason: 'never added across items');
+    expect(tester.takeException(), isNull);
+    await unmountRecordsScreen(tester);
+  });
 }

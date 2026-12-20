@@ -332,6 +332,27 @@ void main() {
     });
   });
 
+  group('a number split by a choice', () {
+    testWidgets('shows each choice\'s sum after its label', (tester) async {
+      await _storeOptionSet(db, 'items', {'nets': 'Nets', 'tags': 'Tags'});
+      await tester.runAsync(() => pumpCell(
+            tester,
+            field(
+              ValueType.IntegerZeroOrPositive,
+              const SplitSums(
+                  sums: {'nets': 150, 'tags': 20, '': 5}, optionSet: 'items'),
+            ),
+            width: 400,
+          ));
+      await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Nets: 150 · Tags: 20 · —: 5'), findsOneWidget);
+      final tooltip = tester.widget<Tooltip>(find.byType(Tooltip));
+      expect(tooltip.message, 'Nets: 150 · Tags: 20 · —: 5');
+    });
+  });
+
   group('a number cell', () {
     testWidgets('shows a decimal sum without a float artifact',
         (tester) async {

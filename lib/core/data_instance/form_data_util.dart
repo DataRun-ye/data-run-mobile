@@ -3,6 +3,7 @@ import 'package:datarunmobile/core/data_instance/form_data_aggregator.dart';
 import 'package:datarunmobile/core/form/element_template/field_template.entity.dart';
 import 'package:datarunmobile/core/form/element_template/template.dart';
 import 'package:datarunmobile/core/form/template_util/element_tree_service.dart';
+import 'package:datarunmobile/database/shared/value_type.dart';
 
 class FormDataUtil {
   static Map<String, FieldValue> extractTemplateValue(
@@ -11,7 +12,8 @@ class FormDataUtil {
     Map<String, FieldValue> formValues = {};
 
     for (final template in fields) {
-      final aggregationValue = valueOf(data, template);
+      final aggregationValue =
+          valueOf(data, template, splitBy: splitByOf(template, fields));
       formValues[template.path!] = FieldValue(
           id: template.id,
           name: template.name!,
@@ -29,12 +31,73 @@ class FormDataUtil {
   /// A record's value for [template], as the records table shows it: read
   /// at the field's name path in the record's [data], and aggregated over
   /// repeated rows by the field's aggregation (by default, by its type).
-  static Object? valueOf(Map<String, dynamic> data, Template template) {
+  ///
+  /// A number whose field names a choice of its own repeat (see
+  /// [splitByOf]) gives the sum of each choice apart, a [SplitSums].
+  static Object? valueOf(
+    Map<String, dynamic> data,
+    Template template, {
+    Template? splitBy,
+  }) {
+    if (splitBy != null) {
+      final split = _splitSums(data, template, splitBy);
+      if (split != null) return split;
+    }
     final raw = getRawByPath(data, ElementTreeService.getNamePath(template)!);
     final aggregation = template.aggregation ??
         Template.getDefaultAggregation(template.type) ??
         Aggregation.concat;
     return FormDataAggregator.aggregate(raw, aggregation);
+  }
+
+  /// The field property that names, for a number inside a repeat, a
+  /// select-one field of the same repeated section whose choices its sum is
+  /// split by.
+  static const summaryByProperty = 'summaryBy';
+
+  /// The select-one field among [fields] that [template]'s `summaryBy`
+  /// names: in the same section, by name. Null for a field that is not a
+  /// number, has no such property, or names no select-one there; such a
+  /// number sums its rows as before.
+  static Template? splitByOf(Template template, Iterable<Template> fields) {
+    final name = template.properties[summaryByProperty];
+    if (name is! String || template.type?.isNumeric != true) return null;
+    for (final field in fields) {
+      if (field.parent == template.parent &&
+          field.name == name &&
+          field.type == ValueType.SelectOne) {
+        return field;
+      }
+    }
+    return null;
+  }
+
+  static SplitSums? _splitSums(
+    Map<String, dynamic> data,
+    Template template,
+    Template splitBy,
+  ) {
+    final segments = ElementTreeService.getNamePath(template)!.split('.');
+    if (segments.length < 2) return null;
+    final rows =
+        getRawByPath(data, segments.sublist(0, segments.length - 1).join('.'));
+    if (rows is! List) return null;
+    final byChoice = <String, List<num>>{};
+    for (final row in _rows(rows)) {
+      if (row is! Map) continue;
+      final value = row[template.name];
+      if (value is! num) continue;
+      final choice = row[splitBy.name]?.toString() ?? '';
+      byChoice.putIfAbsent(choice, () => []).add(value);
+    }
+    if (byChoice.isEmpty) return null;
+    return SplitSums(
+      sums: {
+        for (final MapEntry(key: choice, value: values) in byChoice.entries)
+          choice: FormDataAggregator.exactSum(values),
+      },
+      optionSet: splitBy.optionSet,
+    );
   }
 
   /// Returns either:

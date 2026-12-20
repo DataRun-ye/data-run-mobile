@@ -184,4 +184,81 @@ void main() {
       expect(values['main.born']!.value, '1990-03-15T00:00:00.000Z');
     });
   });
+
+  group('a number inside a repeat marked summaryBy a choice', () {
+    FieldTemplate quantity({Map<String, dynamic>? properties}) =>
+        FieldTemplate.fromJson({
+          'id': 'qty01',
+          'name': 'quantity',
+          'type': 'IntegerZeroOrPositive',
+          'parent': 'lines',
+          'path': 'invoice.lines.qty01',
+          if (properties != null) 'properties': properties,
+        });
+    final category = FieldTemplate.fromJson({
+      'id': 'cat01',
+      'name': 'category',
+      'type': 'SelectOne',
+      'parent': 'lines',
+      'path': 'invoice.lines.cat01',
+      'optionSet': 'items',
+    });
+    final note = FieldTemplate.fromJson({
+      'id': 'not01',
+      'name': 'note',
+      'type': 'Text',
+      'parent': 'lines',
+      'path': 'invoice.lines.not01',
+    });
+    final data = {
+      'invoice': {
+        'lines': [
+          {'category': 'nets', 'quantity': 100, 'note': 'a'},
+          {'category': 'tags', 'quantity': 20, 'note': 'b'},
+          {'category': 'nets', 'quantity': 50, 'note': 'a'},
+          {'quantity': 5},
+        ],
+      },
+    };
+
+    test('sums each choice apart, never across choices', () {
+      final values = FormDataUtil.extractTemplateValue(data, [
+        quantity(properties: {'summaryBy': 'category'}),
+        category,
+      ]);
+
+      expect(
+        values['invoice.lines.qty01']!.value,
+        const SplitSums(
+          sums: {'nets': 150, 'tags': 20, '': 5},
+          optionSet: 'items',
+        ),
+      );
+    });
+
+    test('without summaryBy is the plain sum, as before', () {
+      final values = FormDataUtil.extractTemplateValue(
+          data, [quantity(), category]);
+
+      expect(values['invoice.lines.qty01']!.value, 175);
+    });
+
+    test('naming no choice of its repeat is the plain sum', () {
+      for (final by in ['missing', 'note']) {
+        final values = FormDataUtil.extractTemplateValue(data, [
+          quantity(properties: {'summaryBy': by}),
+          category,
+          note,
+        ]);
+        expect(values['invoice.lines.qty01']!.value, 175, reason: by);
+      }
+    });
+
+    test('the property survives the phone\'s own storage', () {
+      final stored = FieldTemplate.fromJson(
+          quantity(properties: {'summaryBy': 'category'}).toJson());
+
+      expect(stored.properties['summaryBy'], 'category');
+    });
+  });
 }

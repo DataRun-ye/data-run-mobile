@@ -1,3 +1,4 @@
+import 'package:datarunmobile/core/data_instance/form_data_util.dart';
 import 'package:datarunmobile/core/form/element_template/get_item_local_string.dart';
 import 'package:datarunmobile/core/form/element_template/template.dart';
 import 'package:datarunmobile/database/shared/form_template_model.dart';
@@ -26,6 +27,8 @@ class SummaryValueField {
     required this.path,
     required this.kind,
     required this.label,
+    this.splitBy,
+    this.splitOptionSet,
   });
 
   /// The field's path in the form's latest version; a record's own version
@@ -33,6 +36,15 @@ class SummaryValueField {
   final String path;
   final SummaryValueKind kind;
   final String label;
+
+  /// For a number inside a repeat: the name of the choice of its repeat
+  /// that its `summaryBy` property names. Its sum is then split by that
+  /// choice, one column per choice, never added across choices.
+  final String? splitBy;
+
+  /// The choice's option set, where the split columns' labels and order
+  /// come from.
+  final String? splitOptionSet;
 }
 
 /// A repeat outside any other repeat that holds a marked field: a summary
@@ -107,10 +119,16 @@ class SummaryLayout {
       }
       final kind = _kindOf(field.type);
       if (kind == null) continue;
+      final splitBy = kind == SummaryValueKind.sum &&
+              outermostRepeat(field.path!, sections) != null
+          ? FormDataUtil.splitByOf(field, form.fields)
+          : null;
       values.add(SummaryValueField(
         path: field.path!,
         kind: kind,
         label: labelOf(field),
+        splitBy: splitBy?.name,
+        splitOptionSet: splitBy?.optionSet,
       ));
       final repeat = outermostRepeat(field.path!, sections);
       if (repeat != null && !repeats.any((r) => r.path == repeat.path)) {

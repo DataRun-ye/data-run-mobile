@@ -151,12 +151,36 @@ Use the strict comment-out labels in `05-classification-reconciliation.md`. Reva
   2,000 assignments and 15,000 grants in `activity_at_scale_test`. The list
   keeps the database's order (date, then village code, then id); a search
   or a filter only leaves assignments out, so no row moves.
+- Since 6.1.3 a form is offered to add a record only where its grant lets
+  the person make one: the add or the edit permission
+  (`grantAllowsAdding`, `lib/data/assignment_form_grants.dart`), the rule
+  the server applies to an uploaded record (`canSubmitData`; any other is
+  refused with E4122). The server also sends view-only grants. The list's
+  form button (`addableFormCount`), its form sheet, the detail page's add,
+  the records table opened on an assignment and the summary's add all
+  follow it; the detail page still lists every stored form for its
+  records, and the list's "available / granted" label is unchanged.
 - Since 6.1.3 a form's summary (`lib/features/form_summary/`) opens from
   the summary icon of an activity's assignment list: the only form with
   records on the phone there, or the one picked from the activity's forms.
   It is read-only, reads no network and writes nothing.
-  - It shows this phone's records only, and says so: the phone holds no
-    other team's records (push-only sync).
+  - It shows this phone's records only, and says so in an ⓘ in its bar:
+    the phone holds no other team's records (push-only sync).
+  - Its bar holds a search icon, one «تصفية وترتيب» button and the ⓘ;
+    the button's badge counts the filters that leave records out (the
+    states, each value filter, the day band). The button opens one sheet
+    of the grouping, the sort (a column and a direction), the states, the
+    value filters and the day band, chosen on a draft that «تطبيق»
+    applies; closed otherwise, it changes nothing. Under the bar a line of
+    removable chips shows each choice off its default, and «إعادة الضبط»;
+    there is no line when all are default, nor while the search field has
+    the focus (the keyboard takes half a small phone). The search icon
+    opens a field over the bar, which closes when emptied, when left empty
+    and unfocused, or on back. The table takes the rest of the screen.
+  - «إعادة الضبط», on the line or in the sheet, restores every default
+    (by village, sorted by it, every state, no value filter, any day, no
+    search, the column fitted) and forgets the form's kept grouping, sort
+    and width.
   - Rows group the form's records in the activity by the village, the team
     (offered when they span teams), the entry day, or any field marked
     `showInSummary` outside repeats whose value can group (a choice, a
@@ -181,16 +205,19 @@ Use the strict comment-out labels in `05-classification-reconciliation.md`. Reva
     its text and its state icons, each in its own hue, keep 4.5:1 or more
     on it. Drafts count by default; the state
     filter keeps any combination of the six states (every state is "all"),
-    and its chip names what it keeps. "Sent" is the phone's state: a held
+    and its chip in the line names what it keeps. "Sent" is the phone's state: a held
     upload shows as sent.
   - The group column fits the page's labels on one line up to about 45 %
     of the screen, wrapping a longer one on two lines; every number column
     is as wide as its widest number, so none is cut. A handle on the group
     column's header edge resizes it by finger or mouse, right to left
-    included (96 dp to 75 % of the screen); a double tap fits it again.
-  - A search above the chips keeps the rows whose label or code holds
-    every word typed (`SearchFolding`); the totals are then those rows'
-    only, and the screen says so. The value sheet of a filter searches its
+    included (96 dp to 75 % of the screen, never so wide that the states
+    no longer fit beside it or that the header and the totals row take
+    more than half the table, never narrower than it fits); a double tap
+    fits it again.
+  - The search keeps the rows whose label or code holds every word typed
+    (`SearchFolding`); the totals are then those rows' only, on every
+    page, and the screen says so («الصفوف المطابقة»). The value sheet of a filter searches its
     values the same way, building only the lines shown.
   - Per form, in the app's preferences (`SummaryPreferences`), the summary
     keeps its grouping, its sort and its group column's width, and opens on
@@ -210,8 +237,10 @@ Use the strict comment-out labels in `05-classification-reconciliation.md`. Reva
     offers the assignments the assignment list offers the form on
     (`readAddTargets`, read when add is tapped): grouped by village or
     team, the one its records belong to when exactly one, else the
-    village's or team's; grouped otherwise, every one. One opens the form
-    at once, several are listed by village and team with a search, none is
+    village's or team's; grouped otherwise, and on the totals row, every
+    one. It opens the form at once only on a village row whose records all
+    sit on its one candidate (`addOpensAtOnce`); otherwise the candidates
+    are listed by village and team with a search, even one; none is
     said. A record added there shows on that table with the row's
     (`SubmissionsFilter.addedSince`). The summary keeps its filters and
     scroll while in the stack, and recomputes after any write to the

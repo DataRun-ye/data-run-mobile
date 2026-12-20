@@ -370,8 +370,8 @@ void _expectOnlyMovingEntriesMoved(
 }
 
 /// No row or value lost: the original keeps the rows not taken, as they
-/// were; the new record holds the taken ones, in order, their values as
-/// they were.
+/// were but numbered again from 1; the new record holds the taken ones,
+/// in order, their values as they were.
 void _expectRowsKept({
   required Map<String, dynamic> was,
   required Map<String, dynamic> original,
@@ -391,8 +391,18 @@ void _expectRowsKept({
   bool taken(int i) => keys.contains(
       RepeatMetadataNormalizer.readRepeatRowId(rows[i] as Map<dynamic, dynamic>) ??
       '#$i');
-  expect(jsonEncode(rowsAt(original)),
-      jsonEncode([for (var i = 0; i < rows.length; i++) if (!taken(i)) rows[i]]));
+  // The kept rows as they were, numbered again from 1.
+  final kept = [
+    for (var i = 0; i < rows.length; i++)
+      if (!taken(i)) rows[i] as Map<dynamic, dynamic>,
+  ];
+  expect(jsonEncode(rowsAt(original)), jsonEncode([
+    for (final (position, row) in kept.indexed)
+      {
+        for (final MapEntry(:key, :value) in row.entries) '$key': value,
+        if (row.containsKey('_index')) '_index': position + 1,
+      },
+  ]));
   expect(jsonEncode(_withoutMetadata(rowsAt(made))),
       jsonEncode(_withoutMetadata(
           [for (var i = 0; i < rows.length; i++) if (taken(i)) rows[i]])));

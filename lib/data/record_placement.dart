@@ -304,8 +304,9 @@ class RecordPlacement {
   ///   `_submissionUid`), and a copy of the original's values outside any
   ///   repeat, for the person to edit; a list entry there is not copied:
   ///   it is the original place's. Other repeats start empty.
-  /// - The original keeps every other row, as they were, and becomes a
-  ///   draft, as any change to a record's data makes it.
+  /// - The original keeps every other row, as they were but numbered again
+  ///   from 1 (`_index`), and becomes a draft, as any change to a record's
+  ///   data makes it.
   /// - The entries added on this phone that only the rows use go to the
   ///   new place.
   ///
@@ -400,7 +401,18 @@ class RecordPlacement {
       ));
     }
 
-    final remaining = _withRows(data, repeatPath, kept);
+    // The kept rows close the gap the taken ones leave: numbered from 1
+    // in their order, as the form engine numbers them on its next save.
+    final remaining = _withRows(data, repeatPath, [
+      for (final (position, row) in kept.indexed)
+        row is Map && row.containsKey(RepeatMetadataNormalizer.indexKey)
+            ? {
+                for (final MapEntry(:key, :value) in row.entries)
+                  '$key': value,
+                RepeatMetadataNormalizer.indexKey: position + 1,
+              }
+            : row,
+    ]);
     final newData = _copyForNew(
       data,
       source.template.elementTree,

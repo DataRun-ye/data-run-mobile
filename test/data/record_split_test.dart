@@ -167,7 +167,8 @@ void main() {
     expect(original.formData!['main'],
         {'workDay': '2026-05-01', 'owner': 'sEast000009'});
     expect(((original.formData!['visits'] as Map)['rows'] as List),
-        [row('rowB', 2, 'sEast000001', 2)]);
+        [row('rowB', 1, 'sEast000001', 2)],
+        reason: 'as it was, numbered again from 1');
 
     for (final uid in ['pEast000001', 'pEast000002', 'pEast000003']) {
       expect(await placeOf(uid), 'ou-north', reason: uid);
@@ -252,6 +253,36 @@ void main() {
     for (final MapEntry(:key, :value) in legacyPlaceKeys.entries) {
       expect(kept[key], value, reason: key);
     }
+  });
+
+  test(
+      'the rows the original keeps are numbered again from 1, in their '
+      'order; their ids, values and nested rows stay', () async {
+    await store(rows: [
+      row('rowA', 1, 'pEast000001', 1, members: [
+        member('memA1', 1, 'rowA', 'pEast000002', 30),
+        member('memA2', 2, 'rowA', null, 5),
+      ]),
+      row('rowB', 2, 'pEast000003', 2),
+      row('rowC', 3, 'sEast000001', 3),
+    ]);
+    await placement.split(
+      recordId: 'rec00000001',
+      repeatPath: listRows,
+      rowKeys: {'rowB'},
+      toAssignment: 'a-north',
+    );
+    final rows = ((await stored('rec00000001')).formData!['visits']
+        as Map)['rows'] as List;
+    expect([for (final r in rows) (r as Map)['_id']], ['rowA', 'rowC']);
+    expect([for (final r in rows) (r as Map)['_index']], [1, 2]);
+    expect(rows.first, {
+      ...row('rowA', 1, 'pEast000001', 1, members: [
+        member('memA1', 1, 'rowA', 'pEast000002', 30),
+        member('memA2', 2, 'rowA', null, 5),
+      ]),
+    });
+    expect(rows.last, row('rowC', 2, 'sEast000001', 3));
   });
 
   test('a row with a pick from the place\'s list blocks, named', () async {

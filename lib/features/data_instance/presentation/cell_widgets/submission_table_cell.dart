@@ -11,6 +11,7 @@ import 'package:datarunmobile/features/data_instance/presentation/cell_widgets/o
 import 'package:datarunmobile/features/data_instance/presentation/cell_widgets/team_cell.dart';
 import 'package:datarunmobile/features/form/application/map_value_to_display.dart';
 import 'package:datarunmobile/features/form/presentation/widgets/value_type_value_display.dart';
+import 'package:datarunmobile/features/form_submission/presentation/field/custom_reactive_widget/age/age_value.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart' hide TextDirection;
 
@@ -102,6 +103,17 @@ class SubmissionTableCell extends StatelessWidget {
               overflow: TextOverflow.ellipsis),
         );
       case ValueType.Age:
+        final value = fieldValue.value;
+        if (value is ValueRange) {
+          // Inside a repeat: the youngest and the oldest age, in years when
+          // the record was made, read left to right as numbers are.
+          return Text(
+            ageRangeText(value, fieldValue.createdAt),
+            key: ValueKey(fieldValue.id),
+            textDirection: TextDirection.ltr,
+            overflow: TextOverflow.ellipsis,
+          );
+        }
         return NumericCell(
           key: ValueKey(fieldValue.id),
           value: appLocator<MapValueToDisplay>().getAgeValue(
@@ -175,4 +187,20 @@ class SubmissionTableCell extends StatelessWidget {
             overflow: TextOverflow.ellipsis);
     }
   }
+}
+
+/// The youngest and the oldest age of [range], a repeat's earliest and
+/// latest dates of birth, in years at [referenceDate]: "15–36", or one
+/// number when they are equal.
+String ageRangeText(ValueRange range, DateTime? referenceDate) {
+  if (referenceDate == null ||
+      range.min is! DateTime ||
+      range.max is! DateTime) {
+    return '--';
+  }
+  final youngest =
+      AgeValue(dateOfBirth: range.max as DateTime).years(referenceDate);
+  final oldest =
+      AgeValue(dateOfBirth: range.min as DateTime).years(referenceDate);
+  return youngest == oldest ? '$youngest' : '$youngest–$oldest';
 }

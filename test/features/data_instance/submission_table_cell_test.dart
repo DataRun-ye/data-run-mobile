@@ -292,6 +292,46 @@ void main() {
     });
   });
 
+  group('an age cell', () {
+    testWidgets(
+        'inside a repeat shows the youngest and the oldest age, in years '
+        'when the record was made', (tester) async {
+      await pumpCell(
+        tester,
+        FieldValue(
+          id: 'field1',
+          name: 'born',
+          valueType: ValueType.Age,
+          value: ValueRange<DateTime>(
+            min: DateTime.utc(1990, 3, 15),
+            max: DateTime.utc(2010, 6, 1),
+          ),
+          createdAt: DateTime.utc(2026, 5, 1),
+        ),
+        locale: const Locale('ar'),
+      );
+
+      expect(find.text('15–36'), findsOneWidget);
+      expect(tester.widget<Text>(find.text('15–36')).textDirection,
+          TextDirection.ltr);
+    });
+
+    testWidgets('outside repeats shows the age in years', (tester) async {
+      await pumpCell(
+        tester,
+        FieldValue(
+          id: 'field1',
+          name: 'born',
+          valueType: ValueType.Age,
+          value: '1990-03-15T00:00:00.000Z',
+          createdAt: DateTime.utc(2026, 5, 1),
+        ),
+      );
+
+      expect(find.text('36'), findsOneWidget);
+    });
+  });
+
   group('a number cell', () {
     testWidgets('shows a decimal sum without a float artifact',
         (tester) async {

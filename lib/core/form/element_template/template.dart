@@ -107,6 +107,10 @@ abstract class Template with EquatableMixin, TreeElement {
   }
 
   static Aggregation? getDefaultAggregation(ValueType? type) {
+    // An age is kept as a date of birth. Over repeated rows: the earliest
+    // and the latest, shown as the youngest and the oldest age.
+    if (type == ValueType.Age) return Aggregation.range;
+
     if (type?.isDate == true) {
       return Aggregation.first;
     }

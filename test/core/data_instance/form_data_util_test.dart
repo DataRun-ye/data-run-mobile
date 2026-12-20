@@ -150,4 +150,38 @@ void main() {
       expect(displayNumber(0.125), '0.125');
     });
   });
+
+  group('an age field', () {
+    test('inside a repeat gives the earliest and latest date of birth', () {
+      final values = FormDataUtil.extractTemplateValue(
+        {
+          'members': [
+            {'born': '2010-06-01T00:00:00.000Z'},
+            {'born': '1990-03-15T00:00:00.000Z'},
+            {'born': '2001-11-30T00:00:00.000Z'},
+          ],
+        },
+        [field('born', 'Age', 'members.born')],
+      );
+
+      expect(
+        values['members.born']!.value,
+        ValueRange<DateTime>(
+          min: DateTime.parse('1990-03-15T00:00:00.000Z'),
+          max: DateTime.parse('2010-06-01T00:00:00.000Z'),
+        ),
+      );
+    });
+
+    test('outside repeats stays the date of birth', () {
+      final values = FormDataUtil.extractTemplateValue(
+        {
+          'main': {'born': '1990-03-15T00:00:00.000Z'},
+        },
+        [field('born', 'Age', 'main.born')],
+      );
+
+      expect(values['main.born']!.value, '1990-03-15T00:00:00.000Z');
+    });
+  });
 }

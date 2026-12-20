@@ -19,6 +19,22 @@ enum Aggregation {
   /// Over a repeat's rows it gives a [TrueOfRows]: the rows that hold yes,
   /// out of the rows. A value outside repeats stays as it is, yes or no.
   sumTrue,
+
+  /// The smallest and the largest value. Over a repeat's rows it gives a
+  /// [ValueRange]; a value outside repeats stays as it is.
+  range,
+}
+
+/// The smallest ([min]) and the largest ([max]) of a record's repeated
+/// values: dates when every value is a date, else numbers.
+class ValueRange<T extends Comparable<Object>> with EquatableMixin {
+  const ValueRange({required this.min, required this.max});
+
+  final T min;
+  final T max;
+
+  @override
+  List<Object?> get props => [min, max];
 }
 
 /// How many of a record's repeated rows hold yes ([trueRows]), out of how
@@ -104,6 +120,28 @@ class FormDataAggregator {
           trueRows:
               items.where((v) => v?.toString().toBoolean() == true).length,
           rows: items.length,
+        );
+
+      case Aggregation.range:
+        if (raw is! List) return raw;
+        final List<DateTime> dates = [
+          for (var v in nonNullItems)
+            if (v is String && isValidDate(v)) DateTime.parse(v)
+        ];
+        if (dates.isNotEmpty && dates.length == nonNullItems.length) {
+          return ValueRange<DateTime>(
+            min: dates.reduce((a, b) => a.isBefore(b) ? a : b),
+            max: dates.reduce((a, b) => a.isAfter(b) ? a : b),
+          );
+        }
+        final List<num> rangeNums = [
+          for (var v in nonNullItems)
+            if (v is num) v
+        ];
+        if (rangeNums.isEmpty) return null;
+        return ValueRange<num>(
+          min: rangeNums.reduce((a, b) => a < b ? a : b),
+          max: rangeNums.reduce((a, b) => a > b ? a : b),
         );
 
       case Aggregation.concat:

@@ -1,8 +1,10 @@
 import 'dart:convert';
 import 'dart:math';
 
-import 'package:datarunmobile/core/data_instance/repeat_metadata_normalizer.dart';
 import 'package:datarunmobile/core/auth/session_operation_tracker.dart';
+import 'package:datarunmobile/core/data_instance/repeat_metadata_normalizer.dart';
+import 'package:datarunmobile/core/exception/failure_snapshot.dart';
+import 'package:datarunmobile/core/sync/sync_summary_model.dart';
 import 'package:datarunmobile/data/record_placement.dart';
 import 'package:datarunmobile/data/reference_entry_repository.dart';
 import 'package:datarunmobile/database/app_database.dart';
@@ -12,46 +14,45 @@ import 'package:datarunmobile/features/data_instance/application/reference_uploa
 import 'package:datarunmobile/features/data_instance/application/reference_value_extractor.dart';
 import 'package:datarunmobile/features/data_instance/application/submission_table_service.dart';
 import 'package:datarunmobile/features/data_instance/application/submission_upload_service.dart';
-import 'package:drift/drift.dart' show BooleanExpressionOperators, Value;
+import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/placement_forms.dart';
 import '../support/records_harness.dart';
 
-/// What a move or a split of a record never breaks, over random records of
-/// every form shape: a list form with a repeat and a nested repeat, a form
-/// without a list field, a form without a repeat. Every place, name and
-/// value is invented.
+/// What a move or a split never breaks, over random records of every form
+/// shape (a list form with a repeat and a nested repeat, a form without a
+/// list field, a form without a repeat) and random histories against a
+/// simulated server: sends it received with their answer, received with the
+/// answer lost, never received, cut off by a stop of the app, refused on a
+/// first send, and records 6.1.2 left; list syncs that list the entries the
+/// server created from those sends; then two to five steps of moves,
+/// splits, sends and list syncs. Every place, name and value is invented.
+///
+/// Not generated: a sent record edited away from an entry, or deleted after
+/// a lost answer. That route still strands a moved record until it moves
+/// back (record_move_test, "B1 leaves one route").
 void main() {
-  const scenarios = 160;
+  const scenarios = 240;
 
   for (var seed = 0; seed < scenarios; seed++) {
-    // Every fourth run is a practice session's database: the same code on
-    // another file.
-    final user = seed % 4 == 3 ? 'field-user__practice' : 'field-user';
-    test('scenario $seed ($user)', () => _scenario(seed, user));
+    test('scenario $seed', () => _scenario(seed));
   }
 
-  test('the scenarios reach every outcome, on every form shape', () {
+  test('the scenarios reach every risky path, each a least number of times',
+      () {
+    final sorted = _paths.entries.toList()
+      ..sort((a, b) => a.key.compareTo(b.key));
     // ignore: avoid_print
-    print('placement outcomes: $_outcomes');
-    for (final outcome in [
-      'move to another place',
-      'move in the same place',
-      'move blocked',
-      'split to another place',
-      'split blocked',
-      'form $listForm',
-      'form $stockForm',
-      'form $singleForm',
-    ]) {
-      expect(_outcomes[outcome] ?? 0, greaterThanOrEqualTo(5), reason: outcome);
+    print('placement paths: ${Map.fromEntries(sorted)}');
+    for (final MapEntry(key: path, value: least) in _least.entries) {
+      expect(_paths[path] ?? 0, greaterThanOrEqualTo(least), reason: path);
     }
     // A record whose form version is gone is record_move_test's.
     for (final kind in PlacementBlockKind.values
         .where((kind) => kind != PlacementBlockKind.unreadable)) {
-      expect(_outcomes['blocked: ${kind.name}'] ?? 0, greaterThan(0),
+      expect(_paths['blocked: ${kind.name}'] ?? 0, greaterThanOrEqualTo(3),
           reason: kind.name);
     }
   });
@@ -82,7 +83,7 @@ void main() {
     addTearDown(listening.cancel);
     final placement = RecordPlacement(db);
 
-    await placement.move(recordId: 'rec00000001', toAssignment: 'a-a2');
+    await placement.move(recordId: 'rec00000001', toAssignment: 'a-b');
     await pumpEventQueue();
     expect(heard, 1);
     final row = (await placement.splitRepeatsOf('rec00000001'))
@@ -93,20 +94,50 @@ void main() {
       recordId: 'rec00000001',
       repeatPath: listRows,
       rowKeys: {row.key},
-      toAssignment: 'a-b',
+      toAssignment: 'a-a',
     );
     await pumpEventQueue();
     expect(heard, 2, reason: 'one transaction, one refresh');
   });
 }
 
-const _forms = [listForm, stockForm, singleForm];
+/// The least number of times each path must be reached: the test cannot
+/// pass without them. The seeds are fixed, so the counts are too.
+const _least = {
+  // The server's side.
+  'send: received': 10,
+  'send: answer lost, received': 5,
+  'send: answer lost, not received': 5,
+  'send: cut off, received': 5,
+  'send: cut off, not received': 5,
+  'send: refused on its first send': 5,
+  'send: a record 6.1.2 left, refused E4127': 5,
+  'list sync: lists an entry added on this phone': 10,
+  'blocked: a record that left the phone': 20,
+  // The phone's side, by form shape.
+  'form $listForm: move to another place': 10,
+  'form $listForm: move blocked': 10,
+  'form $listForm: split to another place': 5,
+  'form $listForm: split blocked': 5,
+  'form $stockForm: move to another place': 5,
+  'form $stockForm: split to another place': 5,
+  'form $singleForm: move to another place': 5,
+  'form $singleForm: move blocked': 5,
+  // The risky shapes and sequences.
+  'list form: a move carries entries of rows and nested rows': 5,
+  'list form: a split carries nested rows and their entries': 3,
+  'move, then a split of the same record': 3,
+  'split, then the new record moves back': 3,
+  'a list sync between two changes': 10,
+};
 
-/// How often each outcome came up over the scenarios.
-final _outcomes = <String, int>{};
+const _forms = [listForm, listForm, stockForm, singleForm];
 
-void _count(String outcome) =>
-    _outcomes.update(outcome, (n) => n + 1, ifAbsent: () => 1);
+/// How often each path came up over the scenarios.
+final _paths = <String, int>{};
+
+void _count(String path) =>
+    _paths.update(path, (n) => n + 1, ifAbsent: () => 1);
 
 void _countBlocks(PlacementPlan plan) {
   for (final block in plan.blocks) {
@@ -115,69 +146,73 @@ void _countBlocks(PlacementPlan plan) {
 }
 
 /// Places A (two assignments: teams 1 and 2) and B, both granted every
-/// form; V granted view only. A's list from the server, and entries added
-/// on this phone in A.
+/// form to add; V granted view only; E granted edit only. A's and B's lists
+/// from the server, and entries added on this phone in A.
 Future<void> _storePlaces(AppDatabase db) async {
   await storeListForm(db);
   await storeStockForm(db);
   await storeSingleForm(db);
-  for (final (assignment, place, team, add) in [
-    ('a-a', 'ou-a', 'team-1', true),
-    ('a-a2', 'ou-a', 'team-2', true),
-    ('a-b', 'ou-b', 'team-1', true),
-    ('a-v', 'ou-v', 'team-1', false),
+  for (final (assignment, place, team, add, edit) in [
+    ('a-a', 'ou-a', 'team-1', true, false),
+    ('a-a2', 'ou-a', 'team-2', true, false),
+    ('a-b', 'ou-b', 'team-1', true, false),
+    ('a-v', 'ou-v', 'team-1', false, false),
+    ('a-e', 'ou-e', 'team-1', false, true),
   ]) {
     await storeTestAssignment(db,
         assignment: assignment, orgUnit: place, team: team);
-    for (final form in _forms) {
-      await grantForm(db, assignment, form, add: add);
+    for (final form in {..._forms}) {
+      await grantForm(db, assignment, form, add: add, edit: edit);
     }
   }
   for (var i = 1; i <= 4; i++) {
     await storeEntry(db, 'sA00000000$i', 'ou-a');
     await storeEntry(db, 'pA00000000$i', 'ou-a', addedOnPhone: true);
   }
+  for (var i = 1; i <= 2; i++) {
+    await storeEntry(db, 'sB00000000$i', 'ou-b');
+  }
 }
+
+const _places = {'a-a': 'ou-a', 'a-a2': 'ou-a', 'a-b': 'ou-b'};
 
 Future<void> _insert(AppDatabase db, String id, String assignment,
     String form, Map<String, dynamic> data,
     {InstanceSyncStatus state = InstanceSyncStatus.draft}) {
-  final sent = state == InstanceSyncStatus.synced;
-  // Only a send writes these states, and it dates the record first.
-  final leftThePhone = state != InstanceSyncStatus.draft &&
-      state != InstanceSyncStatus.finalized;
   return db.into(db.dataInstances).insert(DataInstancesCompanion.insert(
         id: id,
         formTemplate: form,
         templateVersion: testVersionId(form, 1),
         assignment: Value(assignment),
         syncState: state,
-        isToUpdate: sent,
-        lastSyncDate: Value(leftThePhone ? DateTime.utc(2026, 5, 2) : null),
+        isToUpdate: false,
         formData: Value(
             RepeatMetadataNormalizer.normalizeFormData(data, submissionUid: id)),
       ));
 }
 
 /// A record of [form] using entries drawn from [pool], none twice in one
-/// field: zero to four rows, each with zero to three nested rows.
-Map<String, dynamic> _randomData(Random random, String form, List<String> pool) {
+/// field: one to four rows, each with zero to two nested rows.
+Map<String, dynamic> _randomData(
+    Random random, String form, List<String> pool) {
   final left = [...pool]..shuffle(random);
-  String? pick() => left.isEmpty || random.nextInt(4) == 0
-      ? null
-      : left.removeLast();
+  String? pick() =>
+      left.isEmpty || random.nextInt(5) == 0 ? null : left.removeLast();
   switch (form) {
     case listForm:
       return {
-        'main': {'workDay': '2026-05-0${1 + random.nextInt(9)}', 'owner': pick()},
+        'main': {
+          'workDay': '2026-05-0${1 + random.nextInt(9)}',
+          'owner': random.nextInt(3) == 0 ? pick() : null,
+        },
         'visits': {
           'rows': [
-            for (var r = random.nextInt(5); r > 0; r--)
+            for (var r = 1 + random.nextInt(4); r > 0; r--)
               {
                 'entry': pick(),
                 'count': random.nextInt(9),
                 'members': [
-                  for (var m = random.nextInt(4); m > 0; m--)
+                  for (var m = random.nextInt(3); m > 0; m--)
                     {'member': pick(), 'age': random.nextInt(90)},
                 ],
               },
@@ -201,6 +236,32 @@ Map<String, dynamic> _randomData(Random random, String form, List<String> pool) 
   }
 }
 
+/// What the server holds: its entries' places, and each record it
+/// received with its assignment then.
+class _Server {
+  final entries = <String, String>{
+    for (var i = 1; i <= 4; i++) 'sA00000000$i': 'ou-a',
+    for (var i = 1; i <= 2; i++) 'sB00000000$i': 'ou-b',
+  };
+  final records = <String, String>{};
+}
+
+/// How a send ends.
+enum _Send {
+  received('send: received'),
+  lostReceived('send: answer lost, received'),
+  lostNotReceived('send: answer lost, not received'),
+  cutReceived('send: cut off, received'),
+  cutNotReceived('send: cut off, not received'),
+  refusedFirst('send: refused on its first send');
+
+  const _Send(this.path);
+  final String path;
+
+  bool get reaches =>
+      this == received || this == lostReceived || this == cutReceived;
+}
+
 typedef _Snapshot = ({
   Map<String, DataInstance> records,
   Map<String, ReferenceEntry> entries,
@@ -215,129 +276,449 @@ Future<_Snapshot> _snapshot(AppDatabase db) async => (
       },
     );
 
-Future<void> _scenario(int seed, String user) async {
+/// One scenario: what the phone and the server hold after a random
+/// history, then two to five random steps, the invariants checked after
+/// each.
+Future<void> _scenario(int seed) async {
   final random = Random(seed);
-  final db = AppDatabase(executor: NativeDatabase.memory(), userId: user);
+  final db = AppDatabase(executor: NativeDatabase.memory(), userId: 'u$seed');
   addTearDown(db.close);
   final placement = RecordPlacement(db);
+  final server = _Server();
   await _storePlaces(db);
 
-  final pool = [
-    for (var i = 1; i <= 4; i++) ...['sA00000000$i', 'pA00000000$i'],
-    if (random.nextInt(5) == 0) 'gone0000001',
-  ];
-  const states = [
-    InstanceSyncStatus.draft,
-    InstanceSyncStatus.finalized,
-    InstanceSyncStatus.syncFailed,
-    InstanceSyncStatus.synced,
-    InstanceSyncStatus.uploading,
-    InstanceSyncStatus.refused,
+  // Entries added on this phone: A's shared four, and each record's own.
+  final added = {for (var i = 1; i <= 4; i++) 'pA00000000$i'};
+  final shared = [
+    ...added,
+    for (var i = 1; i <= 4; i++) 'sA00000000$i',
+    if (random.nextInt(6) == 0) 'gone0000001',
   ];
   final count = 1 + random.nextInt(4);
   for (var i = 0; i < count; i++) {
     final form = _forms[random.nextInt(_forms.length)];
-    await _insert(db, 'rec0000000$i', random.nextBool() ? 'a-a' : 'a-a2', form,
-        _randomData(random, form, pool),
-        state: i == 0
-            ? states[random.nextInt(2)]
-            : states[random.nextInt(states.length)]);
+    // Half the records use only entries added for them on this phone.
+    final List<String> pool;
+    if (random.nextBool()) {
+      pool = [
+        for (var n = 0; n < 6; n++)
+          'pR${i}x${'${seed * 10 + n}'.padLeft(7, '0')}',
+      ];
+      for (final uid in pool) {
+        await storeEntry(db, uid, 'ou-a', addedOnPhone: true);
+      }
+      added.addAll(pool);
+    } else {
+      pool = shared;
+    }
+    await _insert(db, 'rec0000000$i', random.nextBool() ? 'a-a' : 'a-a2',
+        form, _randomData(random, form, pool),
+        state: random.nextBool()
+            ? InstanceSyncStatus.finalized
+            : InstanceSyncStatus.draft);
   }
 
-  await _listSyncKeeps(db);
-  await _expectEntriesInTheirRecordsPlace(db, placement);
+  // The history: some records were sent, each with its own end, and some
+  // are rows 6.1.2 left (refused E4127 then, isToUpdate cleared).
+  for (var i = 0; i < count; i++) {
+    final id = 'rec0000000$i';
+    final roll = random.nextInt(10);
+    if (roll < 3) {
+      await _send(db, server, id,
+          _Send.values[random.nextInt(_Send.values.length)]);
+    } else if (roll == 3) {
+      await _leftBy612(db, server, id);
+    }
+  }
+  if (random.nextBool()) await _listSync(db, server);
+  await _expectInvariants(db, placement, server, added);
+
+  var lastStep = '';
+  String? moved, splitFrom, splitInto;
+  final steps = 2 + random.nextInt(4);
+  for (var step = 0; step < steps; step++) {
+    // Half the time a change is followed by a list sync.
+    final roll = lastStep == 'changed' && random.nextBool()
+        ? 0
+        : random.nextInt(10);
+    if (roll < 3) {
+      await _listSync(db, server);
+      if (lastStep == 'changed') lastStep = 'synced after a change';
+    } else if (roll < 4) {
+      final records = await db.select(db.dataInstances).get();
+      final id = records[random.nextInt(records.length)].id;
+      await _send(
+          db, server, id, _Send.values[random.nextInt(_Send.values.length)]);
+    } else {
+      final records = await db.select(db.dataInstances).get();
+      var record = records[random.nextInt(records.length)];
+      var target =
+          ['a-b', 'a-b', 'a-a', 'a-a2', 'a-v', 'a-e'][random.nextInt(6)];
+      var splitting = random.nextBool();
+      // Sequences: a moved record split next, a split's new record moved
+      // back to where it came from.
+      if (moved != null && random.nextInt(4) != 0) {
+        record = records.firstWhere((r) => r.id == moved);
+        splitting = true;
+        target = record.assignment == 'a-b' ? 'a-a' : 'a-b';
+      } else if (splitInto != null && random.nextInt(4) != 0) {
+        record = records.firstWhere((r) => r.id == splitInto);
+        splitting = false;
+        target = splitFrom!;
+      }
+      final changed = await _change(db, placement, random, record, target,
+          splitting: splitting);
+      if (changed.allowed) {
+        if (lastStep == 'synced after a change') {
+          _count('a list sync between two changes');
+        }
+        if (!splitting && record.id == splitInto && target == splitFrom) {
+          _count('split, then the new record moves back');
+        }
+        if (changed.newId != null && record.id == moved) {
+          _count('move, then a split of the same record');
+        }
+        lastStep = 'changed';
+        if (changed.newId != null) {
+          splitFrom = record.assignment;
+          splitInto = changed.newId;
+          moved = null;
+        } else {
+          moved = record.id;
+          splitInto = null;
+        }
+      }
+    }
+    await _expectInvariants(db, placement, server, added);
+  }
+  if (random.nextBool()) {
+    await _listSync(db, server);
+    await _expectInvariants(db, placement, server, added);
+  }
+}
+
+String _outcome(PlacementPlan plan) => !plan.allowed
+    ? 'blocked'
+    : plan.placeChanges
+        ? 'to another place'
+        : 'in the same place';
+
+/// A move or a split of [record] to [target], its plan checked against
+/// what it writes, or that it writes nothing when blocked. A split when
+/// [splitting] and the record has rows to split.
+Future<({bool allowed, String? newId})> _change(
+    AppDatabase db,
+    RecordPlacement placement,
+    Random random,
+    DataInstance record,
+    String target,
+    {required bool splitting}) async {
   final before = await _snapshot(db);
-
-  final recordId = 'rec0000000${random.nextInt(count)}';
-  final record = before.records[recordId]!;
-  _count('form ${record.formTemplate}');
-  final target = ['a-b', 'a-b', 'a-a2', 'a-a', 'a-v'][random.nextInt(5)];
-  final repeats = await placement.splitRepeatsOf(recordId);
-  final splitting = repeats.isNotEmpty && random.nextBool();
-
-  if (!splitting) {
-    final plan =
-        await placement.planMove(recordId: recordId, toAssignment: target);
-    _count(!plan.allowed
-        ? 'move blocked'
-        : plan.placeChanges
-            ? 'move to another place'
-            : 'move in the same place');
-    _countBlocks(plan);
-    if (!plan.allowed) {
-      await expectLater(
-          placement.move(recordId: recordId, toAssignment: target),
-          throwsA(isA<PlacementBlocked>()));
-      _expectUnchanged(before, await _snapshot(db));
-    } else {
-      await placement.move(recordId: recordId, toAssignment: target);
-      final after = await _snapshot(db);
-      expect(after.records.keys, before.records.keys);
-      for (final id in before.records.keys) {
-        final was = before.records[id]!, now = after.records[id]!;
-        expect(jsonEncode(now.formData), jsonEncode(was.formData),
-            reason: 'no row or value lost or changed');
-        expect(now.syncState, was.syncState);
-        expect(now.assignment, id == recordId ? target : was.assignment);
-      }
-      _expectOnlyMovingEntriesMoved(before, after, plan);
-    }
-  } else {
-    final repeat = repeats[random.nextInt(repeats.length)];
-    final keys = {
-      for (final row in repeat.rows)
-        if (random.nextInt(3) == 0) row.key,
-    };
-    final plan = await placement.planSplit(
-        recordId: recordId,
-        repeatPath: repeat.path,
-        rowKeys: keys,
-        toAssignment: target);
-    _count(!plan.allowed
-        ? 'split blocked'
-        : plan.placeChanges
-            ? 'split to another place'
-            : 'split in the same place');
-    _countBlocks(plan);
-    if (!plan.allowed) {
-      await expectLater(
-          placement.split(
-              recordId: recordId,
-              repeatPath: repeat.path,
-              rowKeys: keys,
-              toAssignment: target),
-          throwsA(isA<PlacementBlocked>()));
-      _expectUnchanged(before, await _snapshot(db));
-    } else {
-      final newId = await placement.split(
-          recordId: recordId,
-          repeatPath: repeat.path,
-          rowKeys: keys,
-          toAssignment: target);
-      final after = await _snapshot(db);
-      expect(after.records.keys.toSet(), {...before.records.keys, newId});
-      for (final id in before.records.keys.where((id) => id != recordId)) {
-        expect(jsonEncode(after.records[id]!.formData),
-            jsonEncode(before.records[id]!.formData));
-      }
-      _expectRowsKept(
-        was: record.formData!,
-        original: after.records[recordId]!.formData!,
-        made: after.records[newId]!.formData!,
-        path: repeat.path,
-        keys: keys,
-      );
-      _expectMetadataConsistent(after.records[newId]!);
-      expect(after.records[newId]!.assignment, target);
-      expect(after.records[newId]!.syncState, InstanceSyncStatus.draft);
-      _expectOnlyMovingEntriesMoved(before, after, plan);
-    }
+  final form = record.formTemplate;
+  final repeats = splitting
+      ? await placement.splitRepeatsOf(record.id)
+      : const <SplitRepeat>[];
+  if (record.lastSyncDate != null) {
+    _count('blocked: a record that left the phone');
   }
 
-  await _expectEntriesInTheirRecordsPlace(db, placement);
-  await _expectUploadDefinesItsPlace(db, placement);
-  await _listSyncKeeps(db);
-  await _expectEntriesInTheirRecordsPlace(db, placement);
+  if (repeats.isEmpty) {
+    final plan =
+        await placement.planMove(recordId: record.id, toAssignment: target);
+    _count('form $form: move ${_outcome(plan)}');
+    _countBlocks(plan);
+    if (!plan.allowed) {
+      await expectLater(
+          placement.move(recordId: record.id, toAssignment: target),
+          throwsA(isA<PlacementBlocked>()));
+      _expectUnchanged(before, await _snapshot(db));
+      return (allowed: false, newId: null);
+    }
+    await placement.move(recordId: record.id, toAssignment: target);
+    final after = await _snapshot(db);
+    expect(after.records.keys, before.records.keys);
+    for (final id in before.records.keys) {
+      final was = before.records[id]!, now = after.records[id]!;
+      expect(jsonEncode(now.formData), jsonEncode(was.formData),
+          reason: 'no row or value lost or changed');
+      expect(now.syncState, was.syncState);
+      expect(now.assignment, id == record.id ? target : was.assignment);
+    }
+    _expectOnlyMovingEntriesMoved(before, after, plan);
+    if (form == listForm && plan.placeChanges) {
+      final moving = plan.movingEntries;
+      final rows = (record.formData!['visits'] as Map)['rows'] as List;
+      final inRows = rows.any((r) => moving.contains((r as Map)['entry']));
+      final inNested = rows.any((r) => ((r as Map)['members'] as List)
+          .any((m) => moving.contains((m as Map)['member'])));
+      if (inRows && inNested) {
+        _count('list form: a move carries entries of rows and nested rows');
+      }
+    }
+    return (allowed: true, newId: null);
+  }
+
+  final repeat = repeats[random.nextInt(repeats.length)];
+  final keys = {
+    for (final row in repeat.rows)
+      if (random.nextInt(3) == 0) row.key,
+  };
+  final plan = await placement.planSplit(
+      recordId: record.id,
+      repeatPath: repeat.path,
+      rowKeys: keys,
+      toAssignment: target);
+  _count('form $form: split ${_outcome(plan)}');
+  _countBlocks(plan);
+  if (!plan.allowed) {
+    await expectLater(
+        placement.split(
+            recordId: record.id,
+            repeatPath: repeat.path,
+            rowKeys: keys,
+            toAssignment: target),
+        throwsA(isA<PlacementBlocked>()));
+    _expectUnchanged(before, await _snapshot(db));
+    return (allowed: false, newId: null);
+  }
+  final newId = await placement.split(
+      recordId: record.id,
+      repeatPath: repeat.path,
+      rowKeys: keys,
+      toAssignment: target);
+  final after = await _snapshot(db);
+  expect(after.records.keys.toSet(), {...before.records.keys, newId});
+  for (final id in before.records.keys.where((id) => id != record.id)) {
+    expect(jsonEncode(after.records[id]!.formData),
+        jsonEncode(before.records[id]!.formData));
+  }
+  _expectRowsKept(
+    was: record.formData!,
+    original: after.records[record.id]!.formData!,
+    made: after.records[newId]!.formData!,
+    path: repeat.path,
+    keys: keys,
+  );
+  _expectMetadataConsistent(after.records[newId]!);
+  expect(after.records[newId]!.assignment, target);
+  expect(after.records[newId]!.syncState, InstanceSyncStatus.draft);
+  expect(after.records[newId]!.lastSyncDate, isNull);
+  _expectOnlyMovingEntriesMoved(before, after, plan);
+  if (form == listForm &&
+      plan.placeChanges &&
+      plan.movingEntries.isNotEmpty &&
+      repeat.rows.any((r) => keys.contains(r.key) && r.innerRows > 0)) {
+    _count('list form: a split carries nested rows and their entries');
+  }
+  return (allowed: true, newId: newId);
+}
+
+/// Sends [id], made final first if it is a draft, through the phone's own
+/// marks, ending as [end]; the server receives it when the end says so,
+/// unless it refuses it. Nothing when it is not ready to send.
+Future<void> _send(
+    AppDatabase db, _Server server, String id, _Send end) async {
+  final dao = db.dataInstancesDao;
+  if ((await dao.getById(id))?.syncState == InstanceSyncStatus.draft) {
+    await dao.markFinal(id);
+  }
+  final prepared = await dao.prepareUpload([id]);
+  if (prepared.isEmpty) return;
+  _count(end.path);
+  final built = await ReferenceUploadPayloadBuilder(db).build(prepared);
+  final payload = built.payloads[id];
+  final refusal = payload == null
+      ? 'not built'
+      : end.reaches
+          ? await _receive(db, server, prepared.single, payload)
+          : null;
+  switch (end) {
+    case _Send.received:
+      await dao.applyUploadResult(
+          prepared,
+          ImportSummaryModel(
+              created: [if (refusal == null) id],
+              updated: const [],
+              failed: {if (refusal != null) id: refusal}));
+    case _Send.lostReceived || _Send.lostNotReceived:
+      await dao.markUploadFailed(
+          prepared, FailureSnapshot.fromError(Exception('connection reset')));
+    case _Send.cutReceived || _Send.cutNotReceived:
+      await dao.requeueInterruptedUploads();
+    case _Send.refusedFirst:
+      await dao.applyUploadResult(
+          prepared,
+          ImportSummaryModel(created: const [], updated: const [], failed: {
+            id: 'E4122: You may not submit this form for this assignment',
+          }));
+  }
+}
+
+/// A record as 6.1.2 left it after the server refused its change E4127:
+/// syncFailed, isToUpdate cleared, its send dated; the server holds it.
+Future<void> _leftBy612(AppDatabase db, _Server server, String id) async {
+  final dao = db.dataInstancesDao;
+  if ((await dao.getById(id))?.syncState == InstanceSyncStatus.draft) {
+    await dao.markFinal(id);
+  }
+  final prepared = await dao.prepareUpload([id]);
+  if (prepared.isEmpty) return;
+  final built = await ReferenceUploadPayloadBuilder(db).build(prepared);
+  final payload = built.payloads[id];
+  if (payload == null ||
+      await _receive(db, server, prepared.single, payload) != null) {
+    await dao.requeueInterruptedUploads();
+    return;
+  }
+  _count('send: a record 6.1.2 left, refused E4127');
+  await (db.update(db.dataInstances)..where((r) => r.id.equals(id)))
+      .write(DataInstancesCompanion(
+    syncState: const Value(InstanceSyncStatus.syncFailed),
+    lastSyncMessage: Value(FailureSnapshot.fromServerResponse(
+            'E4127: This record was already received.')
+        .encode()),
+  ));
+}
+
+/// The server's reading of [record]'s upload: null when it saves it (and
+/// the entries it defines, in the record's place), else its refusal. It
+/// never meets an entry it holds in another place than the record's
+/// (E4119), nor a record it holds on another assignment: that is what the
+/// phone's rules prevent.
+Future<String?> _receive(AppDatabase db, _Server server, DataInstance record,
+    Map<String, dynamic> payload) async {
+  final assignment = payload['assignment'] as String;
+  final place = _places[assignment];
+  expect(place, isNotNull, reason: 'sent from a place granted to add');
+  final defined = {
+    for (final d in (payload['referenceDefinitions'] as List?) ?? const [])
+      (d as Map)['uid'] as String,
+  };
+  for (final uid in await _usedEntries(db, record)) {
+    final held = server.entries[uid];
+    expect(held == null || held == place, isTrue,
+        reason: 'E4119: ${record.id} sends $uid of $held from $place');
+    if (held == null && !defined.contains(uid)) return 'E4120: $uid unknown';
+  }
+  final stored = server.records[record.id];
+  expect(stored == null || stored == assignment, isTrue,
+      reason: 'a record the server holds changed place: ${record.id}');
+  for (final uid in defined) {
+    server.entries.putIfAbsent(uid, () => place!);
+  }
+  server.records[record.id] = assignment;
+  return null;
+}
+
+Future<Set<String>> _usedEntries(AppDatabase db, DataInstance record) async {
+  final version = await (db.select(db.formTemplateVersions)
+        ..where((v) => v.id.equals(record.templateVersion)))
+      .getSingle();
+  return {
+    for (final o in const ReferenceValueExtractor().extract(
+        template: version.toTemplateModel(), formData: record.formData))
+      o.uid,
+  };
+}
+
+/// A list sync of A and B, the server listing its own entries and those
+/// its received sends created, each in its place: it keeps every entry a
+/// record not yet sent uses, and leaves every entry the server holds where
+/// the server holds it.
+Future<void> _listSync(AppDatabase db, _Server server) async {
+  final repository = ReferenceEntryRepository(db);
+  final usedBefore = await repository.findUidsUsedByUnsentRecords();
+  final onPhoneBefore = {
+    for (final e in await db.select(db.referenceEntries).get()) e.uid: e,
+  };
+  const places = {'ou-a', 'ou-b'};
+  final droppable = await repository.findUidsByScope(places);
+  for (final uids in droppable.values) {
+    uids.removeAll(usedBefore);
+  }
+  for (final place in places) {
+    final listed = [
+      for (final MapEntry(key: uid, value: at) in server.entries.entries)
+        if (at == place)
+          ReferenceEntry(
+              uid: uid, orgUnitUid: place, displayName: 'Name of $uid'),
+    ];
+    if (listed.any((e) => onPhoneBefore[e.uid]?.addedOnPhone == true)) {
+      _count('list sync: lists an entry added on this phone');
+    }
+    await repository.replaceScope(
+        orgUnitUid: place, entries: listed, droppable: droppable[place]!);
+  }
+  final onPhone = {
+    for (final e in await db.select(db.referenceEntries).get()) e.uid: e,
+  };
+  expect(onPhone.keys,
+      containsAll(usedBefore.intersection(onPhoneBefore.keys.toSet())),
+      reason: 'the keep rule');
+  for (final MapEntry(key: uid, value: place) in server.entries.entries) {
+    final copy = onPhone[uid];
+    if (copy == null) continue;
+    expect(copy.orgUnitUid, place,
+        reason: 'after a list sync, $uid is where the server holds it');
+    expect(copy.addedOnPhone, isNull,
+        reason: 'listed by the server, $uid is no longer marked');
+  }
+}
+
+/// After every step:
+/// - each record the server holds is, on the phone, on the assignment the
+///   server received it on, and cannot change place;
+/// - every entry added on this phone that a record not yet sent uses is on
+///   the phone, in that record's place;
+/// - each upload defines every added entry its record uses, all in its own
+///   place, none of another.
+Future<void> _expectInvariants(AppDatabase db, RecordPlacement placement,
+    _Server server, Set<String> added) async {
+  final records = {
+    for (final r in await db.select(db.dataInstances).get()) r.id: r,
+  };
+  for (final MapEntry(key: id, value: assignment) in server.records.entries) {
+    final record = records[id]!;
+    expect(record.assignment, assignment,
+        reason: 'the server holds $id on $assignment');
+    expect(record.lastSyncDate, isNotNull);
+    expect(RecordPlacement.canChangePlace(record), isFalse, reason: id);
+  }
+  final entries = {
+    for (final e in await db.select(db.referenceEntries).get()) e.uid: e,
+  };
+  for (final record in records.values) {
+    if (record.syncState == InstanceSyncStatus.synced) continue;
+    final place = await placement.orgUnitOf(record.assignment);
+    for (final uid in await _usedEntries(db, record)) {
+      if (!added.contains(uid)) continue;
+      expect(entries[uid], isNotNull, reason: '$uid orphaned');
+      expect(entries[uid]!.orgUnitUid, place,
+          reason: '$uid of ${record.id} out of its place');
+    }
+  }
+  final built = await ReferenceUploadPayloadBuilder(db)
+      .build(records.values.toList());
+  for (final record in records.values) {
+    final payload = built.payloads[record.id];
+    if (payload == null) continue;
+    final place = await placement.orgUnitOf(record.assignment);
+    final defined = {
+      for (final d in (payload['referenceDefinitions'] as List?) ?? const [])
+        (d as Map)['uid'] as String,
+    };
+    for (final uid in defined) {
+      expect(entries[uid]!.orgUnitUid, place,
+          reason: 'a definition of another place');
+    }
+    if (record.syncState == InstanceSyncStatus.synced) continue;
+    for (final uid in await _usedEntries(db, record)) {
+      if (entries[uid]?.addedOnPhone == true) {
+        expect(defined, contains(uid),
+            reason: 'an added entry of ${record.id} without its definition');
+      }
+    }
+  }
 }
 
 void _expectUnchanged(_Snapshot before, _Snapshot after) {
@@ -389,21 +770,25 @@ void _expectRowsKept({
 
   final rows = rowsAt(was);
   bool taken(int i) => keys.contains(
-      RepeatMetadataNormalizer.readRepeatRowId(rows[i] as Map<dynamic, dynamic>) ??
-      '#$i');
+      RepeatMetadataNormalizer.readRepeatRowId(
+              rows[i] as Map<dynamic, dynamic>) ??
+          '#$i');
   // The kept rows as they were, numbered again from 1.
   final kept = [
     for (var i = 0; i < rows.length; i++)
       if (!taken(i)) rows[i] as Map<dynamic, dynamic>,
   ];
-  expect(jsonEncode(rowsAt(original)), jsonEncode([
-    for (final (position, row) in kept.indexed)
-      {
-        for (final MapEntry(:key, :value) in row.entries) '$key': value,
-        if (row.containsKey('_index')) '_index': position + 1,
-      },
-  ]));
-  expect(jsonEncode(_withoutMetadata(rowsAt(made))),
+  expect(
+      jsonEncode(rowsAt(original)),
+      jsonEncode([
+        for (final (position, row) in kept.indexed)
+          {
+            for (final MapEntry(:key, :value) in row.entries) '$key': value,
+            if (row.containsKey('_index')) '_index': position + 1,
+          },
+      ]));
+  expect(
+      jsonEncode(_withoutMetadata(rowsAt(made))),
       jsonEncode(_withoutMetadata(
           [for (var i = 0; i < rows.length; i++) if (taken(i)) rows[i]])));
 }
@@ -444,96 +829,4 @@ void _expectMetadataConsistent(DataInstance record) {
   }
 
   walk(record.formData, record.id);
-}
-
-/// No entry orphaned or misplaced: every list value of a record not yet
-/// sent that is an entry added on this phone is on the phone, in the
-/// record's own place.
-Future<void> _expectEntriesInTheirRecordsPlace(
-    AppDatabase db, RecordPlacement placement) async {
-  final entries = {
-    for (final e in await db.select(db.referenceEntries).get()) e.uid: e,
-  };
-  for (final record in await db.select(db.dataInstances).get()) {
-    if (record.syncState == InstanceSyncStatus.synced) continue;
-    final version = await (db.select(db.formTemplateVersions)
-          ..where((v) => v.id.equals(record.templateVersion)))
-        .getSingle();
-    final place = await placement.orgUnitOf(record.assignment);
-    for (final o in const ReferenceValueExtractor()
-        .extract(template: version.toTemplateModel(), formData: record.formData)) {
-      final entry = entries[o.uid];
-      if (o.uid.startsWith('pA')) {
-        expect(entry, isNotNull, reason: '${o.uid} orphaned');
-        expect(entry!.orgUnitUid, place,
-            reason: '${o.uid} of ${record.id} out of its place');
-      }
-    }
-  }
-}
-
-/// The upload of each record ready to send defines every entry added on
-/// this phone that it uses, all in its own place.
-Future<void> _expectUploadDefinesItsPlace(
-    AppDatabase db, RecordPlacement placement) async {
-  final records = await db.select(db.dataInstances).get();
-  final built = await ReferenceUploadPayloadBuilder(db).build(records);
-  final entries = {
-    for (final e in await db.select(db.referenceEntries).get()) e.uid: e,
-  };
-  for (final record in records) {
-    final payload = built.payloads[record.id];
-    if (payload == null) continue;
-    final place = await placement.orgUnitOf(record.assignment);
-    final defined = {
-      for (final d in (payload['referenceDefinitions'] as List?) ?? const [])
-        (d as Map)['uid'] as String,
-    };
-    for (final uid in defined) {
-      expect(entries[uid]!.orgUnitUid, place,
-          reason: 'a definition of another place');
-    }
-    final version = await (db.select(db.formTemplateVersions)
-          ..where((v) => v.id.equals(record.templateVersion)))
-        .getSingle();
-    for (final o in const ReferenceValueExtractor()
-        .extract(template: version.toTemplateModel(), formData: record.formData)) {
-      if (entries[o.uid]?.addedOnPhone == true &&
-          record.syncState != InstanceSyncStatus.synced) {
-        expect(defined, contains(o.uid),
-            reason: 'an added entry of ${record.id} without its definition');
-      }
-    }
-  }
-}
-
-/// A list sync of every place, the server listing only its own entries:
-/// it keeps every entry a record not yet sent uses, and drops nothing the
-/// records use.
-Future<void> _listSyncKeeps(AppDatabase db) async {
-  final repository = ReferenceEntryRepository(db);
-  final usedBefore = await repository.findUidsUsedByUnsentRecords();
-  final onPhoneBefore = {
-    for (final e in await db.select(db.referenceEntries).get()) e.uid,
-  };
-  const places = {'ou-a', 'ou-b', 'ou-v'};
-  final droppable = await repository.findUidsByScope(places);
-  for (final uids in droppable.values) {
-    uids.removeAll(usedBefore);
-  }
-  for (final place in places) {
-    final server = [
-      for (final e in await (db.select(db.referenceEntries)
-            ..where((e) => e.orgUnitUid.equals(place) & e.addedOnPhone.isNull()))
-          .get())
-        e,
-    ];
-    await repository.replaceScope(
-        orgUnitUid: place, entries: server, droppable: droppable[place]!);
-  }
-  final onPhone = {
-    for (final e in await db.select(db.referenceEntries).get()) e.uid,
-  };
-  expect(onPhone, containsAll(usedBefore.intersection(onPhoneBefore)),
-      reason: 'the keep rule');
 }

@@ -91,6 +91,34 @@ class AppLocalizationsEn extends AppLocalizations {
       'This submission no longer exists on the server.';
 
   @override
+  String get submissionHouseholdNotInVillage =>
+      'The server did not accept this record: a household in it is not on this village\'s list. Sync the settings, then edit the record, choose the household from the list and send it again.';
+
+  @override
+  String get submissionHouseholdUnknown =>
+      'The server did not accept this record: a household in it is unknown to the server. Edit the record, choose the household from the list or add it again, then make it final and send it.';
+
+  @override
+  String get submissionHouseholdDataFault =>
+      'The server did not accept this record because of a fault in the household data sent with it. Send it again; if it keeps happening, tell your supervisor.';
+
+  @override
+  String get submissionFormNotAllowed =>
+      'You may not send this form for this assignment. Sync the settings; if it keeps happening, tell your supervisor.';
+
+  @override
+  String get submissionOutOfScope =>
+      'You may not change this record: it is no longer in an assignment and form you may send. Tell your supervisor.';
+
+  @override
+  String get submissionDeleteNotAllowed =>
+      'You may not delete this record on the server. Tell your supervisor.';
+
+  @override
+  String get submissionMadeByOtherUser =>
+      'You may not change this record: another user entered it. Tell your supervisor.';
+
+  @override
   String apiError(Object error) {
     return 'An error occurred while interacting with the API $error.';
   }

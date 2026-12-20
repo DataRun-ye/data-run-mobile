@@ -92,6 +92,34 @@ class AppLocalizationsAr extends AppLocalizations {
   String get submissionNotFound => 'لم تعد هذه الاستمارة موجودة على الخادم.';
 
   @override
+  String get submissionHouseholdNotInVillage =>
+      'لم يقبل السيرفر هذا السجل: فيه منزل ليس من قائمة هذه القرية. زامن الإعدادات، ثم عدّل السجل واختر المنزل من القائمة وأرسله من جديد.';
+
+  @override
+  String get submissionHouseholdUnknown =>
+      'لم يقبل السيرفر هذا السجل: فيه منزل لا يعرفه السيرفر. عدّل السجل واختر المنزل من القائمة أو أضفه من جديد، ثم اجعله نهائياً وأرسله.';
+
+  @override
+  String get submissionHouseholdDataFault =>
+      'لم يقبل السيرفر هذا السجل بسبب خلل في بيانات المنازل المرسلة معه. أرسله من جديد، وإن تكرر فأبلغ مشرفك.';
+
+  @override
+  String get submissionFormNotAllowed =>
+      'لا تملك صلاحية إرسال هذه الاستمارة في هذه المهمة. زامن الإعدادات، وإن تكرر فأبلغ مشرفك.';
+
+  @override
+  String get submissionOutOfScope =>
+      'لا يمكنك تعديل هذا السجل: لم يعد ضمن مهمة واستمارة مسموح لك بها. أبلغ مشرفك.';
+
+  @override
+  String get submissionDeleteNotAllowed =>
+      'لا يمكنك حذف هذا السجل من السيرفر. أبلغ مشرفك.';
+
+  @override
+  String get submissionMadeByOtherUser =>
+      'لا يمكنك تعديل هذا السجل: أدخله مستخدم آخر. أبلغ مشرفك.';
+
+  @override
   String apiError(Object error) {
     return 'حدث خطأ أثناء التواصل API النظام: $error.';
   }

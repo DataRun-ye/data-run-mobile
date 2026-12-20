@@ -4,14 +4,12 @@ import 'package:datarunmobile/database/shared/form_template_model.dart';
 import 'package:data_table_2/data_table_2.dart';
 import 'package:datarunmobile/app/di/injection.dart';
 import 'package:datarunmobile/app/stacked/app.router.dart';
-import 'package:datarunmobile/core/common/confirmation_service.dart';
 import 'package:datarunmobile/features/data_instance/application/submission_table_service.dart';
 import 'package:datarunmobile/features/data_instance/application/table.providers.dart';
 import 'package:datarunmobile/features/data_instance/application/table_controller.provider.dart';
 import 'package:datarunmobile/features/data_instance/presentation/paginated_table_source.dart';
-import 'package:datarunmobile/features/data_instance/presentation/submission_sync_failure_message.dart';
+import 'package:datarunmobile/features/data_instance/presentation/submission_failure_dialog.dart';
 import 'package:datarunmobile/features/data_instance/presentation/table_columns_build_extension.dart';
-import 'package:datarunmobile/generated/l10n.dart';
 import 'package:fast_immutable_collections/fast_immutable_collections.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
@@ -74,18 +72,11 @@ class _PaginatedItemsTableState extends ConsumerState<PaginatedItemsTable>
         assignmentId: item.assignment,
         submissionId: item.id,
       ),
-      onFailedSyncClicked: (item) {
-        appLocator<ConfirmationService>().confirmAndExecute(
-            context: context,
-            title: item.syncStatus.isRefused
-                ? S.current.refused
-                : S.current.syncFailed,
-            body: item.syncStatus.isRefused
-                ? submissionRefusalMessage(item.lastSyncMessage)
-                : '${S.current.syncErrors}: ${submissionSyncFailureMessage(item.lastSyncMessage)}',
-            confirmLabel: S.current.ok,
-            action: () {});
-      },
+      onFailedSyncClicked: (item) => showSubmissionFailure(
+        context,
+        refused: item.syncStatus.isRefused,
+        storedFailure: item.lastSyncMessage,
+      ),
       onSelectedItem: ref
           .read(tableControllerProvider(
             formId: widget.templateModel.id,

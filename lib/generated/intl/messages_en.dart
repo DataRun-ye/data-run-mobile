@@ -689,16 +689,37 @@ class MessageLookup extends MessageLookupByLibrary {
     "startingSync": MessageLookupByLibrary.simpleMessage("Starting sync..."),
     "status": MessageLookupByLibrary.simpleMessage("Status"),
     "submissionDataEntry": MessageLookupByLibrary.simpleMessage("Data"),
+    "submissionDeleteNotAllowed": MessageLookupByLibrary.simpleMessage(
+      "You may not delete this record on the server. Tell your supervisor.",
+    ),
     "submissionError": m30,
     "submissionFormMissing": MessageLookupByLibrary.simpleMessage(
       "This submission is missing its form or form version. Reopen the form and save it again.",
     ),
+    "submissionFormNotAllowed": MessageLookupByLibrary.simpleMessage(
+      "You may not send this form for this assignment. Sync the settings; if it keeps happening, tell your supervisor.",
+    ),
     "submissionFormVersionConflict": MessageLookupByLibrary.simpleMessage(
       "This submission was created with a different form version and cannot be updated.",
     ),
+    "submissionHouseholdDataFault": MessageLookupByLibrary.simpleMessage(
+      "The server did not accept this record because of a fault in the household data sent with it. Send it again; if it keeps happening, tell your supervisor.",
+    ),
+    "submissionHouseholdNotInVillage": MessageLookupByLibrary.simpleMessage(
+      "The server did not accept this record: a household in it is not on this village\'s list. Sync the settings, then edit the record, choose the household from the list and send it again.",
+    ),
+    "submissionHouseholdUnknown": MessageLookupByLibrary.simpleMessage(
+      "The server did not accept this record: a household in it is unknown to the server. Edit the record, choose the household from the list or add it again, then make it final and send it.",
+    ),
     "submissionInitialData": MessageLookupByLibrary.simpleMessage("Main"),
+    "submissionMadeByOtherUser": MessageLookupByLibrary.simpleMessage(
+      "You may not change this record: another user entered it. Tell your supervisor.",
+    ),
     "submissionNotFound": MessageLookupByLibrary.simpleMessage(
       "This submission no longer exists on the server.",
+    ),
+    "submissionOutOfScope": MessageLookupByLibrary.simpleMessage(
+      "You may not change this record: it is no longer in an assignment and form you may send. Tell your supervisor.",
     ),
     "submissionRejected": MessageLookupByLibrary.simpleMessage(
       "The server rejected this submission. Review its data and try again.",

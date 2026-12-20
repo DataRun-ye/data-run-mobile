@@ -1,0 +1,188 @@
+import 'package:datarunmobile/core/exception/d_error_code.dart';
+import 'package:datarunmobile/core/exception/failure_snapshot.dart';
+import 'package:datarunmobile/features/data_instance/presentation/submission_failure_dialog.dart';
+import 'package:datarunmobile/features/data_instance/presentation/submission_sync_failure_message.dart';
+import 'package:datarunmobile/generated/l10n.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+/// Every code the server can answer for one item of an upload: the
+/// ErrorCodes that data-run-api raises while it saves one submission
+/// (`ErrorCode.java` and its raisers at 6.5.12, `3b6655d8`): E4110
+/// (DomainValidationException: no or unknown assignment), E4114 and E4122
+/// (SubmissionUploads), E4117 to E4121 (Reference values), E4123 to E4126
+/// (StoredSubmissionGuard) and E4127. E4111 to E4113, E4115 and E4116 are
+/// reserved and no longer raised; their texts stay for older answers.
+const _serverItemCodes = [
+  'E4110',
+  'E4114',
+  'E4117',
+  'E4118',
+  'E4119',
+  'E4120',
+  'E4121',
+  'E4122',
+  'E4123',
+  'E4124',
+  'E4125',
+  'E4126',
+  'E4127',
+];
+
+/// The server answers each refused item with its code first, then its
+/// English text (`SubmissionUploads.failureMessage`).
+String _stored(String code) => FailureSnapshot.fromServerResponse(
+        '$code: English text from the server, `uid-1`')
+    .encode();
+
+final _arabic = RegExp(r'[؀-ۿ]');
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  group('a refused upload item', () {
+    setUp(() => S.load(const Locale('ar')));
+
+    test('shows a plain Arabic message for every code the server can send', () {
+      final messages = <String, String>{};
+      for (final code in _serverItemCodes) {
+        final message = submissionSyncFailureMessage(_stored(code));
+        expect(message, isNot(contains('English text')), reason: code);
+        expect(message, isNot(contains('uid-1')), reason: code);
+        expect(_arabic.hasMatch(message), isTrue, reason: '$code: $message');
+        messages[code] = message;
+      }
+      expect(messages.values.toSet(), hasLength(_serverItemCodes.length),
+          reason: 'each code says what is wrong in its own words');
+    });
+
+    test('a code already translated keeps its text', () {
+      final kept = {
+        'E4110': S.current.submissionRejected,
+        'E4114': S.current.submissionTeamAccessDenied,
+        'E4117': S.current.refusedInvalidHousehold,
+        'E4118': S.current.refusedHouseholdRepeated,
+        'E4123': S.current.refusedOtherForm,
+        'E4127': S.current.refusedChangeNotSaved,
+      };
+      for (final MapEntry(key: code, value: text) in kept.entries) {
+        expect(submissionSyncFailureMessage(_stored(code)), text, reason: code);
+      }
+    });
+
+    test('an English phone shows English, never the server text', () async {
+      await S.load(const Locale('en'));
+      for (final code in _serverItemCodes) {
+        final message = submissionSyncFailureMessage(_stored(code));
+        expect(message, isNot(contains('English text')), reason: code);
+        expect(_arabic.hasMatch(message), isFalse, reason: code);
+      }
+    });
+
+    test('its code is kept for support', () {
+      expect(submissionFailureCode(_stored('E4122')), 'E4122');
+      expect(
+        submissionFailureCode(FailureSnapshot.fromServerResponse(
+          const {'error_code': 'e4114', 'message': 'structured'},
+        ).encode()),
+        'E4114',
+      );
+      expect(
+        submissionFailureCode(const FailureSnapshot(
+          errorCode: DRunErrorCode.networkConnectionFailed,
+        ).encode()),
+        isNull,
+        reason: 'a failed request names no code',
+      );
+      expect(submissionFailureCode(null), isNull);
+    });
+  });
+
+  group('the dialog that explains a record that was not sent', () {
+    Future<void> open(
+      WidgetTester tester, {
+      required String? storedFailure,
+      bool refused = false,
+    }) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(320, 640);
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(MaterialApp(
+        localizationsDelegates: const [
+          S.delegate,
+          GlobalMaterialLocalizations.delegate,
+          GlobalWidgetsLocalizations.delegate,
+          GlobalCupertinoLocalizations.delegate,
+        ],
+        supportedLocales: S.delegate.supportedLocales,
+        locale: const Locale('ar'),
+        home: Builder(
+          builder: (context) => Scaffold(
+            body: Center(
+              child: TextButton(
+                onPressed: () => showSubmissionFailure(
+                  context,
+                  refused: refused,
+                  storedFailure: storedFailure,
+                ),
+                child: const Text('open'),
+              ),
+            ),
+          ),
+        ),
+      ));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('open'));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets(
+        'shows the whole message on a 320 dp phone, and the code in small '
+        'text', (tester) async {
+      final stored = _stored('E4119');
+      await open(tester, storedFailure: stored);
+
+      final message = submissionSyncFailureMessage(stored);
+      expect(find.text(S.current.syncFailed), findsOneWidget);
+      final paragraph = tester.renderObject<RenderParagraph>(find.descendant(
+          of: find.byType(AlertDialog), matching: find.text(message)));
+      expect(paragraph.didExceedMaxLines, isFalse,
+          reason: 'nothing of the message is cut');
+
+      final code = find.descendant(
+          of: find.byType(AlertDialog), matching: find.text('E4119'));
+      expect(code, findsOneWidget);
+      final codeSize =
+          tester.renderObject<RenderParagraph>(code).text.style!.fontSize!;
+      final messageSize = paragraph.text.style!.fontSize!;
+      expect(codeSize, lessThan(messageSize), reason: 'small, for support');
+      expect(tester.takeException(), isNull);
+
+      await tester.tap(find.text(S.current.ok));
+      await tester.pumpAndSettle();
+      expect(find.byType(AlertDialog), findsNothing);
+    });
+
+    testWidgets('names a refused record as refused', (tester) async {
+      await open(tester, storedFailure: _stored('E4117'), refused: true);
+
+      expect(find.text(S.current.refused), findsOneWidget);
+      expect(find.text(S.current.refusedInvalidHousehold), findsOneWidget);
+      expect(find.text('E4117'), findsOneWidget);
+    });
+
+    testWidgets('a failed request shows no code', (tester) async {
+      await open(
+        tester,
+        storedFailure: const FailureSnapshot(
+          errorCode: DRunErrorCode.networkConnectionFailed,
+        ).encode(),
+      );
+
+      expect(find.text(S.current.networkConnectionFailed), findsOneWidget);
+      expect(find.textContaining(RegExp(r'^E\d{4}$')), findsNothing);
+    });
+  });
+}

@@ -151,7 +151,7 @@ void main() {
   group('the reason shown for a refused record', () {
     setUp(() => S.load(const Locale('ar')));
 
-    String shown(String serverText) => submissionRefusalMessage(
+    String shown(String serverText) => submissionSyncFailureMessage(
           FailureSnapshot.fromServerResponse(serverText).encode(),
         );
 
@@ -180,16 +180,14 @@ void main() {
       }
     });
 
-    test('other failures show what they showed before', () {
-      expect(shown(_formNotPermitted), _formNotPermitted);
-      expect(
-        submissionSyncFailureMessage(
-          FailureSnapshot.fromServerResponse(_changeRefused).encode(),
-        ),
-        _changeRefused,
-        reason: 'a record app 6.1.2 marked failed is sent again, so it must '
-            'not say it will not be',
-      );
+    test('other refusals show their own Arabic message', () {
+      expect(shown(_formNotPermitted), S.current.submissionFormNotAllowed);
+      expect(shown(_formNotPermitted), isNot(contains('form-1')));
+    });
+
+    test('a record app 6.1.2 marked failed shows its code\'s message', () {
+      // It is sent again; the message never says it will not be.
+      expect(shown(_changeRefused), S.current.refusedChangeNotSaved);
     });
   });
 }

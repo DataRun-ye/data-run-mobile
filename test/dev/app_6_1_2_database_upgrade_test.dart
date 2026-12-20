@@ -42,8 +42,7 @@ void main() {
           row.id: row.syncState,
       };
 
-  test('opens the 6.1.2 database at schema 8, every record readable',
-      () async {
+  test('opens the 6.1.2 database at schema 8, every record readable', () async {
     final version = await db
         .customSelect('PRAGMA user_version;')
         .map((row) => row.read<int>('user_version'))
@@ -78,8 +77,9 @@ void main() {
       _changeRefused,
     );
     expect(submissionSyncFailureMessage(refusedBy612.lastSyncMessage),
-        _changeRefused,
-        reason: 'failed under 6.1.2, it is sent again, so it keeps its text');
+        S.current.refusedChangeNotSaved,
+        reason: 'failed under 6.1.2, it shows its code\'s message, which '
+            'never says it will not be sent again');
   });
 
   test('records 6.1.2 left unsent are sent; a final refusal stops for good',
@@ -133,7 +133,7 @@ void main() {
     });
     await S.load(const Locale('ar'));
     expect(
-      submissionRefusalMessage(
+      submissionSyncFailureMessage(
           (await db.dataInstancesDao.getById('refusedby01'))!.lastSyncMessage),
       S.current.refusedChangeNotSaved,
     );

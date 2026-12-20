@@ -72,8 +72,15 @@ class ErrorMessage {
     };
   }
 
+  /// A short message for each code the server answers, in the person's
+  /// language. A refused upload item carries its code at the start of its
+  /// text ([ServerFailure.serverCode]); every code the server can answer for
+  /// one item has its own message here, so the server's English text, which
+  /// names uids, is never shown for it. E4111 to E4113, E4115 and E4116 are
+  /// no longer raised (reserved in data-run-api's `ErrorCode.java`) and keep
+  /// their texts for older answers.
   static String? _serverFailureMessage(ServerFailure? failure) {
-    return switch (failure?.code?.toUpperCase()) {
+    return switch (failure?.serverCode) {
       'E3000' => S.current.authSessionExpired,
       'E3001' ||
       'E3002' ||
@@ -88,6 +95,17 @@ class ErrorMessage {
       'E4114' => S.current.submissionTeamAccessDenied,
       'E4115' => S.current.submissionFormVersionConflict,
       'E4116' => S.current.submissionNotFound,
+      'E4117' => S.current.refusedInvalidHousehold,
+      'E4118' => S.current.refusedHouseholdRepeated,
+      'E4119' => S.current.submissionHouseholdNotInVillage,
+      'E4120' => S.current.submissionHouseholdUnknown,
+      'E4121' => S.current.submissionHouseholdDataFault,
+      'E4122' => S.current.submissionFormNotAllowed,
+      'E4123' => S.current.refusedOtherForm,
+      'E4124' => S.current.submissionOutOfScope,
+      'E4125' => S.current.submissionDeleteNotAllowed,
+      'E4126' => S.current.submissionMadeByOtherUser,
+      'E4127' => S.current.refusedChangeNotSaved,
       _ => null,
     };
   }

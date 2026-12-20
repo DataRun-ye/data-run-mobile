@@ -674,16 +674,37 @@ class MessageLookup extends MessageLookupByLibrary {
     "startingSync": MessageLookupByLibrary.simpleMessage("بدء التحديث"),
     "status": MessageLookupByLibrary.simpleMessage("الحالة"),
     "submissionDataEntry": MessageLookupByLibrary.simpleMessage("بيانات"),
+    "submissionDeleteNotAllowed": MessageLookupByLibrary.simpleMessage(
+      "لا يمكنك حذف هذا السجل من السيرفر. أبلغ مشرفك.",
+    ),
     "submissionError": m30,
     "submissionFormMissing": MessageLookupByLibrary.simpleMessage(
       "لا تحتوي هذه الاستمارة على النموذج أو إصدار النموذج. أعد فتح الاستمارة واحفظها مرة أخرى.",
     ),
+    "submissionFormNotAllowed": MessageLookupByLibrary.simpleMessage(
+      "لا تملك صلاحية إرسال هذه الاستمارة في هذه المهمة. زامن الإعدادات، وإن تكرر فأبلغ مشرفك.",
+    ),
     "submissionFormVersionConflict": MessageLookupByLibrary.simpleMessage(
       "أُنشئت هذه الاستمارة باستخدام إصدار مختلف من النموذج ولا يمكن تحديثها.",
     ),
+    "submissionHouseholdDataFault": MessageLookupByLibrary.simpleMessage(
+      "لم يقبل السيرفر هذا السجل بسبب خلل في بيانات المنازل المرسلة معه. أرسله من جديد، وإن تكرر فأبلغ مشرفك.",
+    ),
+    "submissionHouseholdNotInVillage": MessageLookupByLibrary.simpleMessage(
+      "لم يقبل السيرفر هذا السجل: فيه منزل ليس من قائمة هذه القرية. زامن الإعدادات، ثم عدّل السجل واختر المنزل من القائمة وأرسله من جديد.",
+    ),
+    "submissionHouseholdUnknown": MessageLookupByLibrary.simpleMessage(
+      "لم يقبل السيرفر هذا السجل: فيه منزل لا يعرفه السيرفر. عدّل السجل واختر المنزل من القائمة أو أضفه من جديد، ثم اجعله نهائياً وأرسله.",
+    ),
     "submissionInitialData": MessageLookupByLibrary.simpleMessage("الرئيسة"),
+    "submissionMadeByOtherUser": MessageLookupByLibrary.simpleMessage(
+      "لا يمكنك تعديل هذا السجل: أدخله مستخدم آخر. أبلغ مشرفك.",
+    ),
     "submissionNotFound": MessageLookupByLibrary.simpleMessage(
       "لم تعد هذه الاستمارة موجودة على الخادم.",
+    ),
+    "submissionOutOfScope": MessageLookupByLibrary.simpleMessage(
+      "لا يمكنك تعديل هذا السجل: لم يعد ضمن مهمة واستمارة مسموح لك بها. أبلغ مشرفك.",
     ),
     "submissionRejected": MessageLookupByLibrary.simpleMessage(
       "رفض الخادم هذه الاستمارة. راجع بياناتها ثم حاول مرة أخرى.",

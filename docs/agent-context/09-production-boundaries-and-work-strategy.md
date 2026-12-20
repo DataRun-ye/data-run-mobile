@@ -215,7 +215,14 @@ Use the strict comment-out labels in `05-classification-reconciliation.md`. Reva
 
 - User-facing network/auth/submission failures cross typed categories and localized Arabic/English presentation.
 - Cancellations are silent; internal exception/plugin details are not shown.
-- Mobile decodes current nested/RFC/plain-text server responses and known `E3000`-`E3006`/`E4110`-`E4116` codes.
+- Mobile decodes current nested/RFC/plain-text server responses and known
+  `E3000`-`E3006` codes. Since 6.1.3 every code the server can answer for one
+  upload item (`E4110`, `E4114`, `E4117`-`E4127`) has its own short message,
+  read from a structured `code` or from the start of the item's text
+  (`ServerFailure.serverCode`), so the server's English text is not shown;
+  `E4111`-`E4113`, `E4115` and `E4116` are reserved on the server and keep
+  their texts. A record's failure dialog shows the whole message and, in
+  small text, the code for support.
 - Submission bulk upload distinguishes complete, partial, rejected, malformed, and transport outcomes; prepared rows cannot remain stuck in `uploading`.
 - GlitchTip/Sentry release identity is `org.datarun.app@6.0.3+54`. Production
   telemetry excludes screenshots and projects only approved user identity.

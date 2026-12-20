@@ -265,6 +265,76 @@ class S {
     );
   }
 
+  /// `The server did not accept this record: a household in it is not on this village's list. Sync the settings, then edit the record, choose the household from the list and send it again.`
+  String get submissionHouseholdNotInVillage {
+    return Intl.message(
+      'The server did not accept this record: a household in it is not on this village\'s list. Sync the settings, then edit the record, choose the household from the list and send it again.',
+      name: 'submissionHouseholdNotInVillage',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `The server did not accept this record: a household in it is unknown to the server. Edit the record, choose the household from the list or add it again, then make it final and send it.`
+  String get submissionHouseholdUnknown {
+    return Intl.message(
+      'The server did not accept this record: a household in it is unknown to the server. Edit the record, choose the household from the list or add it again, then make it final and send it.',
+      name: 'submissionHouseholdUnknown',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `The server did not accept this record because of a fault in the household data sent with it. Send it again; if it keeps happening, tell your supervisor.`
+  String get submissionHouseholdDataFault {
+    return Intl.message(
+      'The server did not accept this record because of a fault in the household data sent with it. Send it again; if it keeps happening, tell your supervisor.',
+      name: 'submissionHouseholdDataFault',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `You may not send this form for this assignment. Sync the settings; if it keeps happening, tell your supervisor.`
+  String get submissionFormNotAllowed {
+    return Intl.message(
+      'You may not send this form for this assignment. Sync the settings; if it keeps happening, tell your supervisor.',
+      name: 'submissionFormNotAllowed',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `You may not change this record: it is no longer in an assignment and form you may send. Tell your supervisor.`
+  String get submissionOutOfScope {
+    return Intl.message(
+      'You may not change this record: it is no longer in an assignment and form you may send. Tell your supervisor.',
+      name: 'submissionOutOfScope',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `You may not delete this record on the server. Tell your supervisor.`
+  String get submissionDeleteNotAllowed {
+    return Intl.message(
+      'You may not delete this record on the server. Tell your supervisor.',
+      name: 'submissionDeleteNotAllowed',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `You may not change this record: another user entered it. Tell your supervisor.`
+  String get submissionMadeByOtherUser {
+    return Intl.message(
+      'You may not change this record: another user entered it. Tell your supervisor.',
+      name: 'submissionMadeByOtherUser',
+      desc: '',
+      args: [],
+    );
+  }
+
   /// `An error occurred while interacting with the API {error}.`
   String apiError(Object error) {
     return Intl.message(

@@ -224,6 +224,48 @@ abstract class AppLocalizations {
   /// **'This submission no longer exists on the server.'**
   String get submissionNotFound;
 
+  /// No description provided for @submissionHouseholdNotInVillage.
+  ///
+  /// In en, this message translates to:
+  /// **'The server did not accept this record: a household in it is not on this village\'s list. Sync the settings, then edit the record, choose the household from the list and send it again.'**
+  String get submissionHouseholdNotInVillage;
+
+  /// No description provided for @submissionHouseholdUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'The server did not accept this record: a household in it is unknown to the server. Edit the record, choose the household from the list or add it again, then make it final and send it.'**
+  String get submissionHouseholdUnknown;
+
+  /// No description provided for @submissionHouseholdDataFault.
+  ///
+  /// In en, this message translates to:
+  /// **'The server did not accept this record because of a fault in the household data sent with it. Send it again; if it keeps happening, tell your supervisor.'**
+  String get submissionHouseholdDataFault;
+
+  /// No description provided for @submissionFormNotAllowed.
+  ///
+  /// In en, this message translates to:
+  /// **'You may not send this form for this assignment. Sync the settings; if it keeps happening, tell your supervisor.'**
+  String get submissionFormNotAllowed;
+
+  /// No description provided for @submissionOutOfScope.
+  ///
+  /// In en, this message translates to:
+  /// **'You may not change this record: it is no longer in an assignment and form you may send. Tell your supervisor.'**
+  String get submissionOutOfScope;
+
+  /// No description provided for @submissionDeleteNotAllowed.
+  ///
+  /// In en, this message translates to:
+  /// **'You may not delete this record on the server. Tell your supervisor.'**
+  String get submissionDeleteNotAllowed;
+
+  /// No description provided for @submissionMadeByOtherUser.
+  ///
+  /// In en, this message translates to:
+  /// **'You may not change this record: another user entered it. Tell your supervisor.'**
+  String get submissionMadeByOtherUser;
+
   /// No description provided for @apiError.
   ///
   /// In en, this message translates to:

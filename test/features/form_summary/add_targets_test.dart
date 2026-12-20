@@ -200,5 +200,21 @@ void main() {
         ['a-east-7', 'a-east-9', 'a-north-7']);
     // A village no target holds: none.
     expect(candidates(SummaryKey.village, 'ou-closed', {'a-closed'}), isEmpty);
+
+    // The totals row names no assignment, grouped by village or team: every
+    // target, as a day (N1).
+    for (final key in [SummaryKey.village, SummaryKey.team]) {
+      expect(
+          addCandidates(
+                  targets,
+                  const SummaryRow(
+                      group: GroupValue(id: '*', label: ''),
+                      assignments: {'a-east-7', 'a-north-7'}),
+                  key,
+                  totals: true)
+              .map((t) => t.assignment),
+          ['a-east-7', 'a-east-9', 'a-north-7'],
+          reason: key.id);
+    }
   });
 }

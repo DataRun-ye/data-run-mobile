@@ -243,6 +243,28 @@ void main() {
   });
 
   testWidgets(
+      'the totals row\'s records, grouped by village: add offers every '
+      'assignment the list offers the form on (N1)', (tester) async {
+    final form = (await tester.runAsync(store))!;
+    await openSummary(tester, form);
+    // North, South, East and Closed hold records.
+    await openRow(tester, S.current.summaryTotal(4));
+
+    await tester.tap(addFinder());
+    await settle(tester, rounds: 3);
+    await tester.pumpAndSettle();
+    expect(find.text(S.current.summaryCannotAddHere), findsNothing);
+    final sheet = find.byType(ChoiceSheet<String>);
+    final lines = find.descendant(of: sheet, matching: find.byType(ListTile));
+    expect(lines, findsNWidgets(4), reason: 'North, South, East twice');
+    expect(navigation.opened, isEmpty);
+    await tester.tap(find.descendant(of: sheet, matching: find.text('0413 الجنوب')));
+    await tester.pumpAndSettle();
+    expect(navigation.opened, [(householdForm, 'a-south')]);
+    await unmountRecordsScreen(tester);
+  });
+
+  testWidgets(
       'a village whose only assignment is disabled: add opens nothing and '
       'says so, as the list offers nothing there', (tester) async {
     final form = (await tester.runAsync(store))!;

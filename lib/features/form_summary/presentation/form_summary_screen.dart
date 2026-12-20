@@ -708,7 +708,9 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
       return DataRow2(
         key: totals ? const ValueKey('summary-totals') : null,
         decoration: totals ? totalsDecoration : null,
-        onTap: row.isEmpty ? null : () => _open(source, row, title, groupBy),
+        onTap: row.isEmpty
+            ? null
+            : () => _open(source, row, title, groupBy, totals: totals),
         cells: [
           for (final column in columns)
             DataCell(column.id == SummaryColumn.group
@@ -920,7 +922,7 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
   }
 
   void _open(SummarySource source, SummaryRow row, String title,
-      SummaryKey groupBy) {
+      SummaryKey groupBy, {required bool totals}) {
     final villages = {
       for (final assignment in row.assignments)
         source.labels.places[assignment]?.orgUnit ?? assignment,
@@ -931,7 +933,7 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
         recordIds: ISet(row.recordIds),
         title: title,
         showVillage: villages.length > 1,
-        onAdd: (context) => _add(context, row, groupBy),
+        onAdd: (context) => _add(context, row, groupBy, totals: totals),
       ),
     ));
   }
@@ -940,11 +942,11 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
   /// or on the one the person picks: village and team, searched by name or
   /// code. The assignments are read when asked for, by the assignment
   /// list's rule: opening the summary reads none.
-  Future<void> _add(
-      BuildContext context, SummaryRow row, SummaryKey groupBy) async {
+  Future<void> _add(BuildContext context, SummaryRow row, SummaryKey groupBy,
+      {required bool totals}) async {
     final targets = await readAddTargets(appLocator<AppDatabase>(),
         activityId: widget.activityId, formId: widget.formId);
-    final candidates = addCandidates(targets, row, groupBy);
+    final candidates = addCandidates(targets, row, groupBy, totals: totals);
     if (!context.mounted) return;
     if (candidates.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(

@@ -74,12 +74,15 @@ Future<List<AddTarget>> readAddTargets(
 ///   to, when they belong to exactly one; else the targets of the row's
 ///   village or team;
 /// - grouped by anything else (a day, a field), which names no assignment,
-///   every target.
+///   every target;
+/// - the [totals] row, which names no village or team, every target.
 ///
 /// One candidate is opened at once; several are offered to pick from; none
 /// is said.
 List<AddTarget> addCandidates(
-    List<AddTarget> targets, SummaryRow row, SummaryKey groupBy) {
+    List<AddTarget> targets, SummaryRow row, SummaryKey groupBy,
+    {bool totals = false}) {
+  if (totals) return targets;
   bool inGroup(AddTarget target) => switch (groupBy.kind) {
         SummaryKeyKind.village => target.orgUnit == row.group.id,
         SummaryKeyKind.team => target.team == row.group.id,

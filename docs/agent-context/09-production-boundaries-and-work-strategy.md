@@ -136,10 +136,19 @@ Use the strict comment-out labels in `05-classification-reconciliation.md`. Reva
   local records remain, keeps the stored markers and shows no field columns.
 - Since 6.1.3 the open records table reloads its page after every write to
   the stored records, so a corrected record shows its new values (it
-  reloaded only when the number of records changed). A number's sum adds
+  reloaded only when the number of records changed). Under another screen
+  (the form it opened) it reloads once when it shows again
+  (`ReloadWhenShown`), and a row's state comes from its page, with no
+  statement of its own. A number's sum adds
   up as decimals do (0.1 + 0.2 shows 0.3; a whole decimal shows no point);
   a text cell's tooltip shows the whole text; an age inside a repeat shows
   the youngest and the oldest age, in years when the record was made.
+- Since 6.1.3 the assignment list reads one row per assignment, its form
+  counts added up by the database (`AssignmentsDao.allAssignments`; an
+  assignment's own forms are read where shown), the table shows 20 rows a
+  page (10, 20 or 50), and every badge comes from one statement per
+  activity (`selectStatusByAssignment`), in the display order. Measured at
+  2,000 assignments and 15,000 grants in `activity_at_scale_test`.
 - Since 6.1.3 a form's summary (`lib/features/form_summary/`) opens from
   the summary icon of an activity's assignment list: the only form with
   records on the phone there, or the one picked from the activity's forms.
@@ -152,24 +161,31 @@ Use the strict comment-out labels in `05-classification-reconciliation.md`. Reva
     status, a yes/no, a date, a team or a place). Nothing names a form or
     field; no two-level grouping. A filter by a day field with grouping by
     village gives the paper daily sheet.
-  - A row counts its records, those not yet sent (draft, final, failed,
-    being sent) and those refused (apart), and adds up each counted
+  - A row counts its records, and in a state column each state's records
+    beside the state's icon (the display order: draft, final, sending,
+    failed, refused, sent; a state without records left out; its name on
+    long-press); it sorts by those not yet sent (draft, final, failed,
+    being sent; refused apart). It adds up each counted
     repeat's rows (a repeat outside any other that holds a marked field)
     and each marked field: a number's sum (the records table's own value
     per record), an age's youngest to oldest, a date's earliest to latest,
-    a yes/no's yes rows out of rows. A totals row applies the same rules to
-    every record the filters keep. Drafts count by default; the state
+    a yes/no's yes rows out of rows (inside a repeat, by the layout: a
+    record without the repeat's rows adds 0 of 0). A totals row, in its
+    own shade, applies the same rules to every record the filters keep. Drafts count by default; the state
     filter offers all, not sent, sent and refused. "Sent" is the phone's
     state: a held upload shows as sent.
   - Grouped by village, a village of the user's own team (the `teams` row
     of the activity) with no kept record shows as an empty row; no other
-    team's village does.
+    team's village does. The own team's villages are read once while the
+    summary is open. The rows show 50 a page under the pinned totals row;
+    only the page's rows are built, and they are built again only when a
+    choice or the records change.
   - A tap on a row opens the records table on exactly the records the row
     counted (`SubmissionsFilter.recordIds`), named by the row's group, with
     a village column when they span villages; there it has no add button
     and no state badges. The summary keeps its grouping, filters, sort and
     scroll while in the stack, and recomputes after any write to the
-    stored records.
+    stored records (under another screen, once when it shows again).
   - A record that cannot be read counts as a record, adds nothing, and is
     counted on screen as unreadable; nothing throws. A record on a version
     without one of the columns adds nothing there, and the screen counts
@@ -249,6 +265,13 @@ Use the strict comment-out labels in `05-classification-reconciliation.md`. Reva
   without its assignment) fails alone, `syncFailed` with its own reason,
   before the request; the request carries the others, and none is made when
   nothing remains. Before, one such record failed every record of its send.
+  Its reason is typed (`UploadNotBuilt`: `uploadFormVersionMissing`,
+  `uploadInvalidHousehold`, `uploadAssignmentMissing`) and says what to do
+  in Arabic and English. A failure to write those reasons fails the send
+  and marks every prepared record failed, so none stays `uploading`. The
+  two code-less item answers of server 6.5.12 (a form version not on the
+  server, the unexpected-failure text) are known by their text and shown in
+  the person's language.
 - GlitchTip/Sentry release identity is `org.datarun.app@6.0.3+54`. Production
   telemetry excludes screenshots and projects only approved user identity.
 - Server response shape remains inconsistent; a structured additive server contract is still required.

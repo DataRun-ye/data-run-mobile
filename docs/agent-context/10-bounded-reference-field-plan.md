@@ -64,6 +64,14 @@ which entries it may take along, and a new record's place check which
 places have a list from the server. It is no sync state: nothing is sent or
 retried by it.
 
+Accepted (data review L6, 2026-12-21): an entry a phone added before
+schema 9 (6.1.2 or earlier) carries no marker either, so it counts as the
+server's although the server may not list it. The direction is safe: it
+blocks and never corrupts. A record that uses one cannot move or split it
+to another place (the block names the entry), and its place counts as one
+with a list, so the new-record place question is not asked there. No
+migration can tell such an entry from the server's: 6.1.2 stored no origin.
+
 The mobile must not add:
 
 - `source`;

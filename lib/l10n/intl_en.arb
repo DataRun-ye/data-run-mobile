@@ -594,5 +594,6 @@
   "summaryAllBut": "All but {states}",
   "summaryResizeColumn": "Drag to resize the column; double-tap to fit it",
   "nothingMatches": "Nothing matches",
-  "summaryCannotAddHere": "No assignment here can take a new record of this form"
+  "summaryCannotAddHere": "No assignment here can take a new record of this form",
+  "summarySearchTotals": "Searched: the totals add up the rows shown only"
 }

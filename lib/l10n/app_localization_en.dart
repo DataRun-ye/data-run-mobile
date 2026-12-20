@@ -1582,4 +1582,8 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get summaryCannotAddHere =>
       'No assignment here can take a new record of this form';
+
+  @override
+  String get summarySearchTotals =>
+      'Searched: the totals add up the rows shown only';
 }

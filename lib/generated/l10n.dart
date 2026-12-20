@@ -3809,6 +3809,16 @@ class S {
       args: [],
     );
   }
+
+  /// `Searched: the totals add up the rows shown only`
+  String get summarySearchTotals {
+    return Intl.message(
+      'Searched: the totals add up the rows shown only',
+      name: 'summarySearchTotals',
+      desc: '',
+      args: [],
+    );
+  }
 }
 
 class AppLocalizationDelegate extends LocalizationsDelegate<S> {

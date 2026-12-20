@@ -10,6 +10,7 @@ import 'package:datarunmobile/core/data_instance/form_data_aggregator.dart';
 import 'package:datarunmobile/core/form/element_template/get_item_local_string.dart';
 import 'package:datarunmobile/core/util/date_helper.dart';
 import 'package:datarunmobile/core/util/number_display.dart';
+import 'package:datarunmobile/core/util/search_folding.dart';
 import 'package:datarunmobile/database/app_database.dart';
 import 'package:datarunmobile/database/shared/form_template_model.dart';
 import 'package:datarunmobile/database/shared/submission_status.dart';
@@ -113,6 +114,10 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
   DateFilterBand? _band;
   Map<String, String> _keyValues = const {};
   late final _keptSort = _preferences.sort(widget.formId);
+
+  /// The search over the rows' labels and codes; never kept.
+  final _searchText = TextEditingController();
+  String _search = '';
   late SummaryColumn _sortColumn = _keptSort?.column ?? SummaryColumn.group;
   late bool _ascending = _keptSort?.ascending ?? true;
 
@@ -140,6 +145,7 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
     _changes?.cancel();
     _vertical.dispose();
     _horizontal.dispose();
+    _searchText.dispose();
     super.dispose();
   }
 
@@ -255,13 +261,15 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
       _states,
       _band,
       _keyValues,
+      _search,
       _sortColumn,
       _ascending,
     );
     final shown = _shown;
     if (shown != null && shown.choices == choices) return shown;
     summaryBuildsForTesting++;
-    final summary = source.build(groupBy: groupBy, filter: _filter);
+    final summary =
+        source.build(groupBy: groupBy, filter: _filter, search: _search);
     return _shown = _Shown(
       choices,
       summary,
@@ -348,48 +356,83 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
   Widget _controls(
       BuildContext context, SummarySource source, SummaryKey groupBy) {
     final s = S.of(context);
+    void search(String text) => setState(() {
+          _search = text;
+          _page = 0;
+        });
     return Padding(
       padding: const EdgeInsets.fromLTRB(8, 6, 8, 0),
-      child: Align(
-        alignment: AlignmentDirectional.centerStart,
-        child: Wrap(
-          spacing: 6,
-          runSpacing: 4,
-          children: [
-            ActionChip(
-              key: const ValueKey('summary-group-by'),
-              avatar: const Icon(Icons.workspaces_outline, size: 18),
-              label: Text('${s.groupBy}: ${_keyLabel(groupBy)}'),
-              onPressed: () => _chooseGroup(source, groupBy),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          // The rows whose label or code holds what is typed.
+          TextField(
+            key: const ValueKey('summary-search'),
+            controller: _searchText,
+            decoration: InputDecoration(
+              isDense: true,
+              prefixIcon: const Icon(Icons.search),
+              hintText: s.search,
+              border: const OutlineInputBorder(),
+              suffixIcon: _search.isEmpty
+                  ? null
+                  : IconButton(
+                      key: const ValueKey('summary-search-clear'),
+                      tooltip: MaterialLocalizations.of(context)
+                          .deleteButtonTooltip,
+                      icon: const Icon(Icons.clear),
+                      onPressed: () {
+                        _searchText.clear();
+                        search('');
+                      },
+                    ),
             ),
-            ActionChip(
-              key: const ValueKey('summary-state'),
-              label: Text('${s.status}: ${_statesLabel(_states)}'),
-              onPressed: _chooseStates,
-            ),
-            ActionChip(
-              key: const ValueKey('summary-entry-days'),
-              label: Text('${s.entryDay}: ${_band == null ? s.anyDay : Intl.message(_band!.name)}'),
-              onPressed: _chooseBand,
-            ),
-            for (final MapEntry(key: keyId, value: valueId)
-                in _keyValues.entries)
-              if (source.keyOf(keyId) case final key?)
-                InputChip(
-                  label: Text('${_keyLabel(key)}: ${_valueLabel(source.valuesOf(key).firstWhere((v) => v.id == valueId, orElse: () => KeyValueCount(GroupValue(id: valueId, label: valueId), 0)).value)}'),
-                  onDeleted: () => setState(() {
-                    _keyValues = {..._keyValues}..remove(keyId);
-                    _page = 0;
-                  }),
+            textInputAction: TextInputAction.search,
+            onChanged: search,
+          ),
+          const SizedBox(height: 4),
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: Wrap(
+              spacing: 6,
+              runSpacing: 4,
+              children: [
+                ActionChip(
+                  key: const ValueKey('summary-group-by'),
+                  avatar: const Icon(Icons.workspaces_outline, size: 18),
+                  label: Text('${s.groupBy}: ${_keyLabel(groupBy)}'),
+                  onPressed: () => _chooseGroup(source, groupBy),
                 ),
-            ActionChip(
-              key: const ValueKey('summary-add-filter'),
-              avatar: const Icon(Icons.filter_alt_outlined, size: 18),
-              label: Text(s.filterBy),
-              onPressed: () => _addFilter(source),
+                ActionChip(
+                  key: const ValueKey('summary-state'),
+                  label: Text('${s.status}: ${_statesLabel(_states)}'),
+                  onPressed: _chooseStates,
+                ),
+                ActionChip(
+                  key: const ValueKey('summary-entry-days'),
+                  label: Text('${s.entryDay}: ${_band == null ? s.anyDay : Intl.message(_band!.name)}'),
+                  onPressed: _chooseBand,
+                ),
+                for (final MapEntry(key: keyId, value: valueId)
+                    in _keyValues.entries)
+                  if (source.keyOf(keyId) case final key?)
+                    InputChip(
+                      label: Text('${_keyLabel(key)}: ${_valueLabel(source.valuesOf(key).firstWhere((v) => v.id == valueId, orElse: () => KeyValueCount(GroupValue(id: valueId, label: valueId), 0)).value)}'),
+                      onDeleted: () => setState(() {
+                        _keyValues = {..._keyValues}..remove(keyId);
+                        _page = 0;
+                      }),
+                    ),
+                ActionChip(
+                  key: const ValueKey('summary-add-filter'),
+                  avatar: const Icon(Icons.filter_alt_outlined, size: 18),
+                  label: Text(s.filterBy),
+                  onPressed: () => _addFilter(source),
+                ),
+              ],
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
@@ -422,6 +465,9 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
           notice(Icons.error_outline,
               s.summaryUnreadable(summary.totals.unreadable),
               color: warning),
+        // The totals are the rows shown, not every record kept.
+        if (SearchFolding.queryTerms(_search).isNotEmpty)
+          notice(Icons.search, s.summarySearchTotals),
         if (summary.totals.lacksColumns > 0)
           notice(Icons.history, s.summaryOlderVersions(summary.totals.lacksColumns),
               color: warning),

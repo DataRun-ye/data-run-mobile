@@ -89,7 +89,8 @@ void main() {
 
   Future<(FormSummary, SummaryLayout)> summaryOf(FormTemplateModel form,
       {SummaryFilter filter = const SummaryFilter(),
-      String? groupBy}) async {
+      String? groupBy,
+      String search = ''}) async {
     final layout = SummaryLayout.of(form);
     final facts = summaryPass(await readSummaryInput(db,
         activityId: testActivity, formId: form.id, layout: layout));
@@ -100,7 +101,10 @@ void main() {
           activityId: testActivity, layout: layout, facts: facts),
     );
     final key = groupBy == null ? source.keys.first : source.keyOf(groupBy)!;
-    return (source.build(groupBy: key, filter: filter), layout);
+    return (
+      source.build(groupBy: key, filter: filter, search: search),
+      layout
+    );
   }
 
   test(
@@ -137,6 +141,11 @@ void main() {
       final (byDay, _) =
           await summaryOf(form, filter: filter, groupBy: 'main.day01');
       await expectTableSums(byDay, layout, householdForm);
+      // A search keeps some rows: the totals are theirs, and the table's.
+      final (searched, _) =
+          await summaryOf(form, filter: filter, search: 'village 3');
+      expect(searched.rows.map((row) => row.group.label), ['Village 3']);
+      await expectTableSums(searched, layout, householdForm);
     }
   });
 

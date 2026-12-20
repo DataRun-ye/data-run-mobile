@@ -2809,6 +2809,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'No assignment here can take a new record of this form'**
   String get summaryCannotAddHere;
+
+  /// No description provided for @summarySearchTotals.
+  ///
+  /// In en, this message translates to:
+  /// **'Searched: the totals add up the rows shown only'**
+  String get summarySearchTotals;
 }
 
 class _AppLocalizationsDelegate

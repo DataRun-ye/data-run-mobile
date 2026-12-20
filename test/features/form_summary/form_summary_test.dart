@@ -213,6 +213,42 @@ void main() {
     });
 
     test(
+        'a search keeps the rows whose label or code holds it, and the '
+        'totals add up those rows only', () async {
+      final source = await sourceOf(form);
+      FormSummary search(String text, {SummaryKey? by}) =>
+          source.build(groupBy: by ?? source.keys.first, search: text);
+
+      final north = search('nor');
+      expect(north.rows.map((row) => row.group.label), ['0412 North']);
+      expect(north.totals.records, 2);
+      expect(north.totals.recordIds, unorderedEquals(['r1', 'r2']));
+      expect(north.totals.values['households.rows.pop01'], 17);
+      expect(north.groupCount, 1);
+
+      // By code; every word, in any order, spelling folded.
+      expect(search('0413').rows.map((row) => row.group.label),
+          ['0413 South']);
+      expect(search('south 0413').rows.map((row) => row.group.label),
+          ['0413 South']);
+      // An own team's empty village is kept or left out the same way.
+      final east = search('east');
+      expect(east.rows.map((row) => row.group.label), ['0415 East']);
+      expect(east.totals.records, 0);
+      // Grouped by the work day: its options' labels and codes.
+      final byDay = source.keyOf('main.day01')!;
+      expect(search('day one', by: byDay).rows.map((r) => r.group.label),
+          ['Day one']);
+      expect(search('day-2', by: byDay).rows.map((r) => r.group.label),
+          ['Day two']);
+      // Nothing matches: no rows, totals of nothing.
+      expect(search('zzz').rows, isEmpty);
+      expect(search('zzz').totals.records, 0);
+      // No search: every row and record.
+      expect(search('  ').totals.records, 4);
+    });
+
+    test(
         'a day\'s filter with grouping by village gives the paper daily '
         'sheet', () async {
       final source = await sourceOf(form);

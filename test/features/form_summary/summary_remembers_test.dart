@@ -126,7 +126,8 @@ void main() {
 
   testWidgets(
       'after a restart the summary opens on its last grouping and sort, '
-      'with every state, no filter and no day band', (tester) async {
+      'with every state, no filter, no day band and no search',
+      (tester) async {
     final (form, other) = (await tester.runAsync(store))!;
     await open(tester, form);
     final s = S.current;
@@ -165,6 +166,9 @@ void main() {
     await settle(tester, rounds: 3);
     expect(find.byType(InputChip), findsOneWidget);
     expect(totalsRecords(tester), '0', reason: 'none was made today');
+    await tester.enterText(
+        find.byKey(const ValueKey('summary-search')), 'Day two');
+    await tester.pumpAndSettle();
 
     await restart(tester);
     await open(tester, form);
@@ -175,6 +179,12 @@ void main() {
     expect(chip(tester, 'summary-state'), '${s.status}: ${s.all}');
     expect(chip(tester, 'summary-entry-days'), '${s.entryDay}: ${s.anyDay}');
     expect(find.byType(InputChip), findsNothing);
+    expect(
+        tester
+            .widget<TextField>(find.byKey(const ValueKey('summary-search')))
+            .controller!
+            .text,
+        isEmpty);
     expect(totalsRecords(tester), '6', reason: 'every record');
     // The largest population first: day two's records hold 600, day
     // one's 60.

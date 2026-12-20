@@ -188,6 +188,49 @@ void main() {
   });
 
   testWidgets(
+      'a search keeps the rows whose label or code holds it; the totals are '
+      'those rows\', and the screen says so', (tester) async {
+    final form = (await tester.runAsync(storeWideForm))!;
+    await openSummary(tester, form, locale: const Locale('ar'));
+    final s = S.current;
+    String totalsRecords() {
+      final table = tester.widget<DataTable2>(find.byType(DataTable2));
+      final cell = table.rows.first.cells[1].child as Center;
+      return (cell.child! as Text).data!;
+    }
+
+    int rows() => tester.widget<DataTable2>(find.byType(DataTable2)).rows.length;
+    expect(totalsRecords(), '24');
+    expect(find.text(s.summarySearchTotals), findsNothing);
+
+    // A village's code: its row alone, its one record in the totals.
+    await tester.enterText(
+        find.byKey(const ValueKey('summary-search')), '0403');
+    await tester.pumpAndSettle();
+    expect(rows(), 2, reason: 'the totals row and village 3');
+    expect(find.text('0403 قرية 3'), findsOneWidget);
+    expect(totalsRecords(), '1');
+    expect(find.text(s.summaryTotal(1)), findsOneWidget);
+    expect(find.text(s.summarySearchTotals), findsOneWidget);
+
+    // Two words, in the name or the code, spelling folded: «قريه» and a
+    // 1, in villages 1, 10 to 19 and 21.
+    await tester.enterText(
+        find.byKey(const ValueKey('summary-search')), 'قريه 1');
+    await tester.pumpAndSettle();
+    expect(rows(), 1 + 12);
+    expect(totalsRecords(), '12');
+
+    // Cleared: every row and record again, and no notice.
+    await tester.tap(find.byKey(const ValueKey('summary-search-clear')));
+    await tester.pumpAndSettle();
+    expect(totalsRecords(), '24');
+    expect(find.text(s.summarySearchTotals), findsNothing);
+    expect(tester.takeException(), isNull);
+    await unmountRecordsScreen(tester);
+  });
+
+  testWidgets(
       'the state filter keeps any combination of states: the rows and the '
       'totals follow each tick, and the chip names the choice',
       (tester) async {

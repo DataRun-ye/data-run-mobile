@@ -778,6 +778,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "summaryResizeColumn": MessageLookupByLibrary.simpleMessage(
       "Drag to resize the column; double-tap to fit it",
     ),
+    "summarySearchTotals": MessageLookupByLibrary.simpleMessage(
+      "Searched: the totals add up the rows shown only",
+    ),
     "summaryThisPhoneOnly": MessageLookupByLibrary.simpleMessage(
       "This phone\'s entries only",
     ),

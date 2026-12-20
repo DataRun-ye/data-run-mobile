@@ -1,6 +1,7 @@
 import 'package:collection/collection.dart';
 import 'package:datarunmobile/core/data_instance/form_data_aggregator.dart';
 import 'package:datarunmobile/core/util/date_helper.dart';
+import 'package:datarunmobile/core/util/search_folding.dart';
 import 'package:datarunmobile/core/util/string_extension.dart';
 import 'package:datarunmobile/database/shared/assignment_status.dart';
 import 'package:datarunmobile/database/shared/submission_status.dart';
@@ -314,9 +315,14 @@ class SummarySource {
     ];
   }
 
+  /// The rows of [groupBy] over the records [filter] keeps, and their
+  /// totals. A [search] keeps the rows whose label or code holds every
+  /// word of it, folded as the app's searches fold names; the totals are
+  /// then those rows' only.
   FormSummary build({
     required SummaryKey groupBy,
     SummaryFilter filter = const SummaryFilter(),
+    String search = '',
   }) {
     final kept = facts.where((record) => _keeps(filter, record)).toList();
     final groups = <String, (GroupValue, List<RecordFacts>)>{};
@@ -339,10 +345,24 @@ class SummarySource {
         rows.add(SummaryRow(group: _villageValue(own)));
       }
     }
+    final terms = SearchFolding.queryTerms(search);
+    if (terms.isNotEmpty) {
+      rows.removeWhere((row) => !SearchFolding.matches(
+          SearchFolding.fold('${row.group.label} ${row.group.code ?? ''}'),
+          terms));
+    }
     rows.sort((a, b) => GroupValue.compare(a.group, b.group));
     return FormSummary(
       rows: rows,
-      totals: _rowOf(const GroupValue(id: '*', label: ''), kept),
+      totals: _rowOf(
+        const GroupValue(id: '*', label: ''),
+        terms.isEmpty
+            ? kept
+            : [
+                for (final row in rows)
+                  if (groups[row.group.id] case (_, final records)) ...records,
+              ],
+      ),
     );
   }
 

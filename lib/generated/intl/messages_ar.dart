@@ -763,6 +763,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "summaryResizeColumn": MessageLookupByLibrary.simpleMessage(
       "اسحب لتغيير عرض العمود؛ انقر مرتين لملاءمته",
     ),
+    "summarySearchTotals": MessageLookupByLibrary.simpleMessage(
+      "بحث: الإجمالي يجمع الصفوف الظاهرة فقط",
+    ),
     "summaryThisPhoneOnly": MessageLookupByLibrary.simpleMessage(
       "مدخلات هذا الجهاز فقط",
     ),

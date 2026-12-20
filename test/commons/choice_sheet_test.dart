@@ -98,6 +98,43 @@ void main() {
       }
     });
 
+    testWidgets(
+        'at text $scale, lines whose texts wrap (a long place name, a second '
+        'line naming its parent) show whole', (tester) async {
+      tester.platformDispatcher.textScaleFactorTestValue = scale;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      for (final count in [1, 3]) {
+        await openSheet(tester, [
+          for (var i = 0; i < count; i++)
+            SheetChoice(
+              label: '04${i + 10} مكان اسمه طويل جدًا على هذا الهاتف ${i + 1}',
+              value: i,
+              selected: i == 0,
+              subtitle: 'المديرية الشمالية الغربية الثانية · فريق ${i + 7}',
+            ),
+        ], searchable: count == 1);
+        // Whole, or the list at its most and scrolling: never a short list
+        // that hides part of a line.
+        final list = find.descendant(
+            of: find.byWidgetPredicate((w) => w is ChoiceSheet),
+            matching: find.byType(ListView));
+        final atMost = (phone.height * 0.7) -
+            (count == 1
+                ? tester
+                        .getSize(
+                            find.byKey(const ValueKey('choice-sheet-search')))
+                        .height +
+                    16
+                : 0);
+        if (tester.getSize(list).height < atMost - 1) {
+          expectWhole(tester, count, 'text $scale, $count wrapping lines');
+        }
+        expect(tester.takeException(), isNull);
+        await tester.tapAt(const Offset(180, 20));
+        await tester.pumpAndSettle();
+      }
+    });
+
     testWidgets('at text $scale, a sheet of 30 lines is 70 % of the screen '
         'and scrolls', (tester) async {
       tester.platformDispatcher.textScaleFactorTestValue = scale;

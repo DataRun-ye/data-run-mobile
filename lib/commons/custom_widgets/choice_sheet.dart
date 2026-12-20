@@ -90,18 +90,29 @@ class _ChoiceSheetState<T> extends State<ChoiceSheet<T>> {
   /// One line of [style]'s text at the person's text size, Arabic and
   /// Latin alike: it is set before the lines are built, which a long sheet
   /// builds only as they show.
-  double _textLine(BuildContext context, TextStyle? style) {
+  double _textLine(BuildContext context, TextStyle? style) =>
+      _textHeight(context, 'Agعـ', style, maxLines: 1);
+
+  /// How tall [text] is in [style] at the person's text size, wrapped at
+  /// [width].
+  double _textHeight(BuildContext context, String text, TextStyle? style,
+      {double width = double.infinity, int? maxLines}) {
     final painter = TextPainter(
-      text: TextSpan(text: 'Agعـ', style: style),
+      text: TextSpan(text: text, style: style),
       textDirection: Directionality.of(context),
       textScaler: MediaQuery.textScalerOf(context),
       locale: Localizations.maybeLocaleOf(context),
-      maxLines: 1,
-    )..layout();
+      maxLines: maxLines,
+    )..layout(maxWidth: width);
     final height = painter.height;
     painter.dispose();
     return height.ceilToDouble();
   }
+
+  /// A sheet of up to this many lines is sized by each line's own height,
+  /// its texts wrapped as the line wraps them; a longer one fills its
+  /// share of the screen anyway.
+  static const _measuredLines = 40;
 
   @override
   Widget build(BuildContext context) {
@@ -113,23 +124,36 @@ class _ChoiceSheetState<T> extends State<ChoiceSheet<T>> {
     // A line is as tall as a list tile draws it at the person's text size:
     // its text with 8 dp above and below, and at least 56 dp, or 72 with a
     // second line (Material 3).
-    final title = _textLine(
-        context, tiles.titleTextStyle ?? theme.textTheme.bodyLarge);
+    final titleStyle = tiles.titleTextStyle ?? theme.textTheme.bodyLarge;
+    final subtitleStyle =
+        tiles.subtitleTextStyle ?? theme.textTheme.bodyMedium;
+    final title = _textLine(context, titleStyle);
     final lineHeight = choices.any((choice) => choice.subtitle != null)
-        ? math.max(
-            72.0,
-            16 +
-                title +
-                _textLine(context,
-                    tiles.subtitleTextStyle ?? theme.textTheme.bodyMedium))
+        ? math.max(72.0, 16 + title + _textLine(context, subtitleStyle))
         : math.max(56.0, 16 + title);
+    // A short sheet's lines one by one, as a list tile lays them out: its
+    // text between 16 dp before and 24 after, a check 40 dp more.
+    double heightOf(SheetChoice<T> choice) {
+      final width = media.size.width - 40 - (choice.selected ? 40 : 0);
+      final text = _textHeight(context, choice.label, titleStyle,
+              width: width) +
+          (choice.subtitle == null
+              ? 0
+              : _textHeight(context, choice.subtitle!, subtitleStyle,
+                  width: width));
+      return math.max(choice.subtitle == null ? 56.0 : 72.0, 16 + text);
+    }
+
+    final allLines = choices.length <= _measuredLines
+        ? choices.fold(0.0, (total, choice) => total + heightOf(choice))
+        : choices.length * lineHeight;
     // The search field: its text, padding and border, within its margins.
     final searchHeight = widget.searchable
         ? 16 + math.max(48.0, 24 + _textLine(context, theme.textTheme.bodyLarge))
         : 0.0;
     // As tall as every line, so a search does not move the field.
     final height = math.min(
-        choices.length * lineHeight,
+        allLines,
         (media.size.height - media.viewInsets.bottom) * _maxShare -
             searchHeight);
     final count = shown?.length ?? choices.length;

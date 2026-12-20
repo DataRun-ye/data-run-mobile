@@ -308,9 +308,6 @@ class AppLocalizationsAr extends AppLocalizations {
   String get version => 'الإصدار';
 
   @override
-  String get clear => 'إلغاء تطبيق عوامل التصفية';
-
-  @override
   String get accept => 'قبول';
 
   @override

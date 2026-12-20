@@ -306,9 +306,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get version => 'Version';
 
   @override
-  String get clear => 'Clear';
-
-  @override
   String get accept => 'Accept';
 
   @override

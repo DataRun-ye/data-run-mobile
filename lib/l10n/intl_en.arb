@@ -139,7 +139,6 @@
     }
   },
   "version": "Version",
-  "clear": "Clear",
   "accept": "Accept",
   "level": "Level",
   "orgUnitHelpText": "Select Org Unit",

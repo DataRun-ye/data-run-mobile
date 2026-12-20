@@ -222,7 +222,6 @@ class MessageLookup extends MessageLookupByLibrary {
       "ضبط جلسة المستخدم...",
     ),
     "chooseForm": MessageLookupByLibrary.simpleMessage("اختر الاستمارة"),
-    "clear": MessageLookupByLibrary.simpleMessage("إلغاء تطبيق عوامل التصفية"),
     "clearFilters": MessageLookupByLibrary.simpleMessage("إلغا التصفية"),
     "clearSearch": MessageLookupByLibrary.simpleMessage("إفراغ البحث"),
     "close": MessageLookupByLibrary.simpleMessage("إغلاق"),

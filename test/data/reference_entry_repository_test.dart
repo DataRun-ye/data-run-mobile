@@ -329,6 +329,80 @@ void main() {
         reason: 'a sent record no longer needs its entry on the phone');
   });
 
+  test('an entry added on the phone is marked until a server list includes '
+      'it', () async {
+    await repository.replaceScope(
+      orgUnitUid: 'org-1',
+      entries: const [
+        ReferenceEntry(
+          uid: 'a1234567890',
+          orgUnitUid: 'org-1',
+          displayName: 'Listed Name Here',
+        ),
+      ],
+      droppable: const {},
+    );
+    await repository.insertLocal(const ReferenceEntry(
+      uid: 'b1234567890',
+      orgUnitUid: 'org-1',
+      displayName: 'Added On The Phone',
+    ));
+    await repository.insertLocal(const ReferenceEntry(
+      uid: 'c1234567890',
+      orgUnitUid: 'org-1',
+      displayName: 'Added On The Phone Too',
+    ));
+    // A record not yet sent keeps the one the server does not list yet.
+    await _record(
+        database, 'draft000001', InstanceSyncStatus.draft, 'c1234567890');
+    expect(await _markers(database), {
+      'a1234567890': null,
+      'b1234567890': true,
+      'c1234567890': true,
+    });
+
+    await repository.replaceScope(
+      orgUnitUid: 'org-1',
+      entries: const [
+        ReferenceEntry(
+          uid: 'a1234567890',
+          orgUnitUid: 'org-1',
+          displayName: 'Listed Name Here',
+        ),
+        ReferenceEntry(
+          uid: 'b1234567890',
+          orgUnitUid: 'org-1',
+          displayName: 'Added On The Phone',
+        ),
+      ],
+      droppable: await _onPhone(repository, 'org-1'),
+    );
+
+    expect(await _markers(database), {
+      'a1234567890': null,
+      'b1234567890': null,
+      'c1234567890': true,
+    }, reason: 'listed: confirmed; not listed and used: kept, still marked');
+  });
+
+  test('an entry added on the phone that nothing uses goes with the list',
+      () async {
+    await repository.insertLocal(const ReferenceEntry(
+      uid: 'b1234567890',
+      orgUnitUid: 'org-1',
+      displayName: 'Added On The Phone',
+    ));
+
+    final dropped = await repository.replaceScope(
+      orgUnitUid: 'org-1',
+      entries: const [],
+      droppable: await _onPhone(repository, 'org-1'),
+    );
+
+    expect(dropped, 1, reason: 'no record keeps it: no orphan stays');
+    expect(await _markers(database), isEmpty);
+  });
+
   test('cross-org UID conflict preserves the existing row', () async {
     await repository.replaceScope(
       droppable: const {},
@@ -578,6 +652,11 @@ String _referenceUid(int index) => 'r${index.toString().padLeft(10, '0')}';
 Future<Map<String, String>> _names(AppDatabase database) async {
   final entries = await database.select(database.referenceEntries).get();
   return {for (final entry in entries) entry.uid: entry.displayName};
+}
+
+Future<Map<String, bool?>> _markers(AppDatabase database) async {
+  final entries = await database.select(database.referenceEntries).get();
+  return {for (final entry in entries) entry.uid: entry.addedOnPhone};
 }
 
 /// The village's entries now, as a list sync takes them when it begins.

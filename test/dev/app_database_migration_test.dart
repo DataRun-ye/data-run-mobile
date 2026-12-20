@@ -1,13 +1,13 @@
 import 'dart:io';
 
 import 'package:datarunmobile/database/app_database.dart';
-import 'package:drift/drift.dart' show Variable;
+import 'package:drift/drift.dart' show Value, Variable;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   for (final sourceVersion in [3, 4, 5, 6]) {
-    test('schema $sourceVersion migrates to 8 without losing cached work',
+    test('schema $sourceVersion migrates to 9 without losing cached work',
         () async {
       final database = _openProductionDatabase(sourceVersion: sourceVersion);
       addTearDown(database.close);
@@ -17,7 +17,7 @@ void main() {
           .map((row) => row.read<int>('user_version'))
           .getSingle();
 
-      expect(version, 8);
+      expect(version, 9);
 
       final actualTables = await _tableNames(database);
       for (final table in database.allTables) {
@@ -54,7 +54,7 @@ void main() {
       expect(actualTables, contains('reference_entries'));
       expect(
         await _columnNames(database, 'reference_entries'),
-        {'uid', 'org_unit_uid', 'display_name'},
+        {'uid', 'org_unit_uid', 'display_name', 'added_on_phone'},
       );
       expect(
         await _indexColumns(
@@ -77,7 +77,7 @@ void main() {
     });
   }
 
-  test('schema 7, as this branch creates it, migrates to 8', () async {
+  test('schema 7, as this branch creates it, migrates to 9', () async {
     final schema =
         File('test/fixtures/database/schema_v7.sql').readAsStringSync();
     final database = AppDatabase(
@@ -90,7 +90,7 @@ void main() {
     );
     addTearDown(database.close);
 
-    await _expectSchema8AsNewInstall(database);
+    await _expectCurrentSchemaAsNewInstall(database);
     await _expectManagedTeamKeptWithoutUid(database);
   });
 
@@ -98,7 +98,7 @@ void main() {
   // A start killed between the two leaves the uid column at version 7; so
   // does a downgrade to 6.1.2, which sets user_version back to 7 and keeps
   // the column. The next start runs the step again.
-  test('schema 7 with the uid column already added migrates to 8', () async {
+  test('schema 7 with the uid column already added migrates to 9', () async {
     final schema =
         File('test/fixtures/database/schema_v7.sql').readAsStringSync();
     final database = AppDatabase(
@@ -113,7 +113,7 @@ void main() {
     );
     addTearDown(database.close);
 
-    await _expectSchema8AsNewInstall(database);
+    await _expectCurrentSchemaAsNewInstall(database);
     final managed = await database.select(database.managedTeams).getSingle();
     expect(managed.id, '01JFZ573000000000000000000');
     expect(managed.uid, 'Tm573000001', reason: 'a stored uid is kept');
@@ -134,7 +134,7 @@ void main() {
       }),
       userId: 'migration-test-user',
     );
-    await _expectSchema8AsNewInstall(first);
+    await _expectCurrentSchemaAsNewInstall(first);
     // As the team sync stores it.
     await first
         .customStatement("UPDATE managed_teams SET uid = 'Tm573000001';");
@@ -150,7 +150,7 @@ void main() {
     );
     addTearDown(second.close);
 
-    await _expectSchema8AsNewInstall(second);
+    await _expectCurrentSchemaAsNewInstall(second);
     final managed = await second.select(second.managedTeams).getSingle();
     expect(managed.code, '573');
     expect(managed.uid, 'Tm573000001', reason: 'a stored uid is kept');
@@ -160,7 +160,7 @@ void main() {
   // statement. A start killed before it, or a downgrade that sets
   // user_version back, leaves every step's change at the old version; the
   // next start runs every step from that version again.
-  for (final sourceVersion in [3, 4, 5, 6, 7]) {
+  for (final sourceVersion in [3, 4, 5, 6, 7, 8]) {
     test(
         'the upgrade from schema $sourceVersion runs twice on one database '
         'file',
@@ -171,6 +171,83 @@ void main() {
   // to 1 runs the schema-2 and schema-3 steps again too.
   test('every upgrade step runs twice on one database file',
       () => _expectUpgradeRunsTwice(3, setBackTo: 1));
+
+  test("schema 8 migrates to 9: a stored entry counts as the server's",
+      () async {
+    final database = AppDatabase(
+      executor: NativeDatabase.memory(setup: _schema8Setup()),
+      userId: 'migration-test-user',
+    );
+    addTearDown(database.close);
+
+    await _expectCurrentSchemaAsNewInstall(database);
+    final entry = await database.select(database.referenceEntries).getSingle();
+    expect(entry.uid, 'stored00001');
+    expect(entry.displayName, 'Stored Entry');
+    expect(entry.addedOnPhone, isNull,
+        reason: 'stored before 6.1.3: unknown, treated as the server list');
+  });
+
+  // drift writes user_version = 9 after the step, in a separate statement.
+  // A start killed between the two, or a downgrade that sets user_version
+  // back to 8, leaves the column at version 8 with its markers.
+  test('schema 8 with the marker column already added migrates to 9',
+      () async {
+    final database = AppDatabase(
+      executor: NativeDatabase.memory(setup: (rawDatabase) {
+        _schema8Setup()(rawDatabase);
+        rawDatabase.execute('ALTER TABLE reference_entries '
+            'ADD COLUMN added_on_phone INTEGER NULL '
+            'CHECK ("added_on_phone" IN (0, 1));');
+        rawDatabase.execute("UPDATE reference_entries SET added_on_phone = 1 "
+            "WHERE uid = 'stored00001';");
+        rawDatabase.execute('PRAGMA user_version = 8;');
+      }),
+      userId: 'migration-test-user',
+    );
+    addTearDown(database.close);
+
+    await _expectCurrentSchemaAsNewInstall(database);
+    final entry = await database.select(database.referenceEntries).getSingle();
+    expect(entry.addedOnPhone, isTrue, reason: 'a stored marker is kept');
+  });
+
+  test('the schema-9 step runs twice on one database file', () async {
+    final directory = Directory.systemTemp.createTempSync('schema9_rerun_');
+    addTearDown(() => directory.deleteSync(recursive: true));
+    final file = File('${directory.path}/app.sqlite');
+
+    final first = AppDatabase(
+      executor: NativeDatabase(file, setup: _schema8Setup()),
+      userId: 'migration-test-user',
+    );
+    await _expectCurrentSchemaAsNewInstall(first);
+    // As the list field stores an entry added on the phone.
+    await first.into(first.referenceEntries).insert(
+          ReferenceEntriesCompanion.insert(
+            uid: 'added000001',
+            orgUnitUid: 'village0001',
+            displayName: 'Added Entry',
+            addedOnPhone: const Value(true),
+          ),
+        );
+    await first.close();
+
+    final second = AppDatabase(
+      executor: NativeDatabase(file, setup: (rawDatabase) {
+        rawDatabase.execute('PRAGMA user_version = 8;');
+      }),
+      userId: 'migration-test-user',
+    );
+    addTearDown(second.close);
+
+    await _expectCurrentSchemaAsNewInstall(second);
+    final markers = {
+      for (final entry in await second.select(second.referenceEntries).get())
+        entry.uid: entry.addedOnPhone,
+    };
+    expect(markers, {'stored00001': null, 'added000001': true});
+  });
 
   test('schema 3 upgrade preserves populated unowned party tables', () async {
     final database = _openProductionDatabase(
@@ -195,14 +272,14 @@ void main() {
       variables: [const Variable('legacy-party-set')],
     ).getSingle();
 
-    expect(version, 8);
+    expect(version, 9);
     expect(partySet.read<String>('name'), 'Preserved');
   });
 }
 
-/// Upgrades a database at [sourceVersion] to 8 and stores what the syncs
+/// Upgrades a database at [sourceVersion] to 9 and stores what the syncs
 /// store, sets user_version back to [setBackTo] with every change kept, and
-/// opens it again: it opens at 8, every table as a new install creates it,
+/// opens it again: it opens at 9, every table as a new install creates it,
 /// every row kept.
 Future<void> _expectUpgradeRunsTwice(
   int sourceVersion, {
@@ -215,13 +292,15 @@ Future<void> _expectUpgradeRunsTwice(
   final first = AppDatabase(
     executor: NativeDatabase(
       file,
-      setup: sourceVersion == 7
-          ? _schema7Setup()
-          : _productionSetup(sourceVersion),
+      setup: switch (sourceVersion) {
+        7 => _schema7Setup(),
+        8 => _schema8Setup(),
+        _ => _productionSetup(sourceVersion),
+      },
     ),
     userId: 'migration-test-user',
   );
-  await _expectSchema8AsNewInstall(first);
+  await _expectCurrentSchemaAsNewInstall(first);
   // As the team sync and the household list sync store them.
   await first.customStatement("UPDATE managed_teams SET uid = 'Tm573000001';");
   await first.into(first.referenceEntries).insert(
@@ -243,7 +322,7 @@ Future<void> _expectUpgradeRunsTwice(
   );
   addTearDown(second.close);
 
-  await _expectSchema8AsNewInstall(second);
+  await _expectCurrentSchemaAsNewInstall(second);
   expect(
     await _indexColumns(second, 'reference_entry_scope_name_idx'),
     ['org_unit_uid', 'display_name'],
@@ -252,9 +331,10 @@ Future<void> _expectUpgradeRunsTwice(
   expect(managed.id, '01JFZ573000000000000000000');
   expect(managed.code, '573');
   expect(managed.uid, 'Tm573000001', reason: 'a stored uid is kept');
-  final entry = await second.select(second.referenceEntries).getSingle();
-  expect(entry.uid, 'house000001', reason: 'a stored entry is kept');
-  expect(entry.displayName, 'Household 1');
+  final entry = await (second.select(second.referenceEntries)
+        ..where((row) => row.uid.equals('house000001')))
+      .getSingle();
+  expect(entry.displayName, 'Household 1', reason: 'a stored entry is kept');
   if (sourceVersion < 7) {
     final submission = await (second.select(second.dataInstances)
           ..where((row) => row.id.equals('submission-1')))
@@ -322,6 +402,21 @@ DatabaseSetup _schema7Setup() {
   };
 }
 
+/// Writes schema 8 as this branch creates it, with synthetic rows and one
+/// stored list entry.
+DatabaseSetup _schema8Setup() {
+  final schema =
+      File('test/fixtures/database/schema_v8.sql').readAsStringSync();
+  return (rawDatabase) {
+    rawDatabase.execute(schema);
+    rawDatabase.execute(_schema7Rows);
+    rawDatabase.execute('INSERT INTO reference_entries '
+        '(uid, org_unit_uid, display_name) '
+        "VALUES ('stored00001', 'village0001', 'Stored Entry');");
+    rawDatabase.execute('PRAGMA user_version = 8;');
+  };
+}
+
 Future<Set<String>> _tableNames(AppDatabase database) async {
   final rows = await database.customSelect('''
     SELECT name
@@ -360,8 +455,8 @@ Future<Set<String>> _columnShapes(
   };
 }
 
-/// The database opens at version 8, every table as a new install creates it.
-Future<void> _expectSchema8AsNewInstall(AppDatabase database) async {
+/// The database opens at version 9, every table as a new install creates it.
+Future<void> _expectCurrentSchemaAsNewInstall(AppDatabase database) async {
   final created =
       AppDatabase(executor: NativeDatabase.memory(), userId: 'created');
   addTearDown(created.close);
@@ -370,7 +465,7 @@ Future<void> _expectSchema8AsNewInstall(AppDatabase database) async {
       .customSelect('PRAGMA user_version;')
       .map((row) => row.read<int>('user_version'))
       .getSingle();
-  expect(version, 8);
+  expect(version, 9);
   for (final table in database.allTables) {
     expect(
       await _columnShapes(database, table.actualTableName),

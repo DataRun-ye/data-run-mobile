@@ -80,9 +80,10 @@ class ReferenceEntryRepository {
   }
 
   /// Makes the phone's list for [orgUnitUid] the server's whole list for it,
-  /// [entries], in one transaction: names are updated and new entries added.
-  /// An empty [entries] means the village has none. All or nothing; returns
-  /// how many entries were dropped.
+  /// [entries], in one transaction: names are updated, new entries added,
+  /// and an entry added on the phone that the list includes loses its
+  /// [ReferenceEntry.addedOnPhone] marker. An empty [entries] means the
+  /// place has none. All or nothing; returns how many entries were dropped.
   ///
   /// An entry the server no longer lists is dropped only when all of these
   /// hold, decided inside the transaction:
@@ -142,10 +143,20 @@ class ReferenceEntryRepository {
         }
       }
 
+      // The server's list includes these entries: an entry added on the
+      // phone among them is confirmed, and its marker cleared.
       await _database.batch(
         (batch) => batch.insertAllOnConflictUpdate(
           _database.referenceEntries,
-          entries,
+          [
+            for (final entry in entries)
+              ReferenceEntriesCompanion.insert(
+                uid: entry.uid,
+                orgUnitUid: entry.orgUnitUid,
+                displayName: entry.displayName,
+                addedOnPhone: const Value(null),
+              ),
+          ],
         ),
       );
 
@@ -285,6 +296,8 @@ class ReferenceEntryRepository {
         .getSingleOrNull();
   }
 
+  /// Stores [entry], added on this phone, marked [ReferenceEntry.addedOnPhone]
+  /// until a list from the server includes it ([replaceScope]).
   Future<void> insertLocal(ReferenceEntry entry) async {
     if (!ReferenceUid.isValid(entry.uid)) {
       throw FormatException('Invalid Reference UID: ${entry.uid}');
@@ -300,7 +313,9 @@ class ReferenceEntryRepository {
       if (existing != null) {
         throw ReferenceEntryUidCollision(entry.uid);
       }
-      await _database.into(_database.referenceEntries).insert(entry);
+      await _database
+          .into(_database.referenceEntries)
+          .insert(entry.copyWith(addedOnPhone: const Value(true)));
     });
   }
 

@@ -60,6 +60,7 @@ class ReferenceFieldService {
         uid: _uidGenerator(),
         orgUnitUid: orgUnitUid,
         displayName: normalizedName,
+        addedOnPhone: true,
       );
       try {
         await _repository.insertLocal(entry);

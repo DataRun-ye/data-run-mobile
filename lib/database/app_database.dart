@@ -44,7 +44,7 @@ class AppDatabase extends _$AppDatabase {
   final String userId;
 
   @override
-  int get schemaVersion => 8;
+  int get schemaVersion => 9;
 
   // Every step can run again. drift writes the new user_version after the
   // whole upgrade, in a separate statement; a start killed before it, or a
@@ -83,6 +83,12 @@ class AppDatabase extends _$AppDatabase {
           }
           if (from < 8) {
             await _addColumnIfMissing(m, managedTeams, managedTeams.uid);
+          }
+          if (from < 9) {
+            // Entries stored before keep null: the server's, as far as the
+            // phone can tell.
+            await _addColumnIfMissing(m, referenceEntries,
+                referenceEntries.addedOnPhone as GeneratedColumn);
           }
         },
       );

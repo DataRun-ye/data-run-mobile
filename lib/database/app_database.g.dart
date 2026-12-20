@@ -8481,8 +8481,18 @@ class $ReferenceEntriesTable extends ReferenceEntries
   late final GeneratedColumn<String> displayName = GeneratedColumn<String>(
       'display_name', aliasedName, false,
       type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _addedOnPhoneMeta =
+      const VerificationMeta('addedOnPhone');
   @override
-  List<GeneratedColumn> get $columns => [uid, orgUnitUid, displayName];
+  late final GeneratedColumn<bool> addedOnPhone = GeneratedColumn<bool>(
+      'added_on_phone', aliasedName, true,
+      type: DriftSqlType.bool,
+      requiredDuringInsert: false,
+      defaultConstraints: GeneratedColumn.constraintIsAlways(
+          'CHECK ("added_on_phone" IN (0, 1))'));
+  @override
+  List<GeneratedColumn> get $columns =>
+      [uid, orgUnitUid, displayName, addedOnPhone];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
@@ -8515,6 +8525,12 @@ class $ReferenceEntriesTable extends ReferenceEntries
     } else if (isInserting) {
       context.missing(_displayNameMeta);
     }
+    if (data.containsKey('added_on_phone')) {
+      context.handle(
+          _addedOnPhoneMeta,
+          addedOnPhone.isAcceptableOrUnknown(
+              data['added_on_phone']!, _addedOnPhoneMeta));
+    }
     return context;
   }
 
@@ -8530,6 +8546,8 @@ class $ReferenceEntriesTable extends ReferenceEntries
           .read(DriftSqlType.string, data['${effectivePrefix}org_unit_uid'])!,
       displayName: attachedDatabase.typeMapping
           .read(DriftSqlType.string, data['${effectivePrefix}display_name'])!,
+      addedOnPhone: attachedDatabase.typeMapping
+          .read(DriftSqlType.bool, data['${effectivePrefix}added_on_phone']),
     );
   }
 
@@ -8543,14 +8561,26 @@ class ReferenceEntry extends DataClass implements Insertable<ReferenceEntry> {
   final String uid;
   final String orgUnitUid;
   final String displayName;
+
+  /// True for an entry added on this phone (the list field's add) that no
+  /// list from the server has included yet; null once a server list for its
+  /// place includes it, and for every entry stored before schema 9, which
+  /// counts as the server's.
+  final bool? addedOnPhone;
   const ReferenceEntry(
-      {required this.uid, required this.orgUnitUid, required this.displayName});
+      {required this.uid,
+      required this.orgUnitUid,
+      required this.displayName,
+      this.addedOnPhone});
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
     map['uid'] = Variable<String>(uid);
     map['org_unit_uid'] = Variable<String>(orgUnitUid);
     map['display_name'] = Variable<String>(displayName);
+    if (!nullToAbsent || addedOnPhone != null) {
+      map['added_on_phone'] = Variable<bool>(addedOnPhone);
+    }
     return map;
   }
 
@@ -8559,6 +8589,9 @@ class ReferenceEntry extends DataClass implements Insertable<ReferenceEntry> {
       uid: Value(uid),
       orgUnitUid: Value(orgUnitUid),
       displayName: Value(displayName),
+      addedOnPhone: addedOnPhone == null && nullToAbsent
+          ? const Value.absent()
+          : Value(addedOnPhone),
     );
   }
 
@@ -8569,6 +8602,7 @@ class ReferenceEntry extends DataClass implements Insertable<ReferenceEntry> {
       uid: serializer.fromJson<String>(json['uid']),
       orgUnitUid: serializer.fromJson<String>(json['orgUnitUid']),
       displayName: serializer.fromJson<String>(json['displayName']),
+      addedOnPhone: serializer.fromJson<bool?>(json['addedOnPhone']),
     );
   }
   @override
@@ -8578,15 +8612,21 @@ class ReferenceEntry extends DataClass implements Insertable<ReferenceEntry> {
       'uid': serializer.toJson<String>(uid),
       'orgUnitUid': serializer.toJson<String>(orgUnitUid),
       'displayName': serializer.toJson<String>(displayName),
+      'addedOnPhone': serializer.toJson<bool?>(addedOnPhone),
     };
   }
 
   ReferenceEntry copyWith(
-          {String? uid, String? orgUnitUid, String? displayName}) =>
+          {String? uid,
+          String? orgUnitUid,
+          String? displayName,
+          Value<bool?> addedOnPhone = const Value.absent()}) =>
       ReferenceEntry(
         uid: uid ?? this.uid,
         orgUnitUid: orgUnitUid ?? this.orgUnitUid,
         displayName: displayName ?? this.displayName,
+        addedOnPhone:
+            addedOnPhone.present ? addedOnPhone.value : this.addedOnPhone,
       );
   ReferenceEntry copyWithCompanion(ReferenceEntriesCompanion data) {
     return ReferenceEntry(
@@ -8595,6 +8635,9 @@ class ReferenceEntry extends DataClass implements Insertable<ReferenceEntry> {
           data.orgUnitUid.present ? data.orgUnitUid.value : this.orgUnitUid,
       displayName:
           data.displayName.present ? data.displayName.value : this.displayName,
+      addedOnPhone: data.addedOnPhone.present
+          ? data.addedOnPhone.value
+          : this.addedOnPhone,
     );
   }
 
@@ -8603,37 +8646,42 @@ class ReferenceEntry extends DataClass implements Insertable<ReferenceEntry> {
     return (StringBuffer('ReferenceEntry(')
           ..write('uid: $uid, ')
           ..write('orgUnitUid: $orgUnitUid, ')
-          ..write('displayName: $displayName')
+          ..write('displayName: $displayName, ')
+          ..write('addedOnPhone: $addedOnPhone')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(uid, orgUnitUid, displayName);
+  int get hashCode => Object.hash(uid, orgUnitUid, displayName, addedOnPhone);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       (other is ReferenceEntry &&
           other.uid == this.uid &&
           other.orgUnitUid == this.orgUnitUid &&
-          other.displayName == this.displayName);
+          other.displayName == this.displayName &&
+          other.addedOnPhone == this.addedOnPhone);
 }
 
 class ReferenceEntriesCompanion extends UpdateCompanion<ReferenceEntry> {
   final Value<String> uid;
   final Value<String> orgUnitUid;
   final Value<String> displayName;
+  final Value<bool?> addedOnPhone;
   final Value<int> rowid;
   const ReferenceEntriesCompanion({
     this.uid = const Value.absent(),
     this.orgUnitUid = const Value.absent(),
     this.displayName = const Value.absent(),
+    this.addedOnPhone = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   ReferenceEntriesCompanion.insert({
     required String uid,
     required String orgUnitUid,
     required String displayName,
+    this.addedOnPhone = const Value.absent(),
     this.rowid = const Value.absent(),
   })  : uid = Value(uid),
         orgUnitUid = Value(orgUnitUid),
@@ -8642,12 +8690,14 @@ class ReferenceEntriesCompanion extends UpdateCompanion<ReferenceEntry> {
     Expression<String>? uid,
     Expression<String>? orgUnitUid,
     Expression<String>? displayName,
+    Expression<bool>? addedOnPhone,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
       if (uid != null) 'uid': uid,
       if (orgUnitUid != null) 'org_unit_uid': orgUnitUid,
       if (displayName != null) 'display_name': displayName,
+      if (addedOnPhone != null) 'added_on_phone': addedOnPhone,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -8656,11 +8706,13 @@ class ReferenceEntriesCompanion extends UpdateCompanion<ReferenceEntry> {
       {Value<String>? uid,
       Value<String>? orgUnitUid,
       Value<String>? displayName,
+      Value<bool?>? addedOnPhone,
       Value<int>? rowid}) {
     return ReferenceEntriesCompanion(
       uid: uid ?? this.uid,
       orgUnitUid: orgUnitUid ?? this.orgUnitUid,
       displayName: displayName ?? this.displayName,
+      addedOnPhone: addedOnPhone ?? this.addedOnPhone,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -8677,6 +8729,9 @@ class ReferenceEntriesCompanion extends UpdateCompanion<ReferenceEntry> {
     if (displayName.present) {
       map['display_name'] = Variable<String>(displayName.value);
     }
+    if (addedOnPhone.present) {
+      map['added_on_phone'] = Variable<bool>(addedOnPhone.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -8689,6 +8744,7 @@ class ReferenceEntriesCompanion extends UpdateCompanion<ReferenceEntry> {
           ..write('uid: $uid, ')
           ..write('orgUnitUid: $orgUnitUid, ')
           ..write('displayName: $displayName, ')
+          ..write('addedOnPhone: $addedOnPhone, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -15655,6 +15711,7 @@ typedef $$ReferenceEntriesTableCreateCompanionBuilder
   required String uid,
   required String orgUnitUid,
   required String displayName,
+  Value<bool?> addedOnPhone,
   Value<int> rowid,
 });
 typedef $$ReferenceEntriesTableUpdateCompanionBuilder
@@ -15662,6 +15719,7 @@ typedef $$ReferenceEntriesTableUpdateCompanionBuilder
   Value<String> uid,
   Value<String> orgUnitUid,
   Value<String> displayName,
+  Value<bool?> addedOnPhone,
   Value<int> rowid,
 });
 
@@ -15682,6 +15740,9 @@ class $$ReferenceEntriesTableFilterComposer
 
   ColumnFilters<String> get displayName => $composableBuilder(
       column: $table.displayName, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<bool> get addedOnPhone => $composableBuilder(
+      column: $table.addedOnPhone, builder: (column) => ColumnFilters(column));
 }
 
 class $$ReferenceEntriesTableOrderingComposer
@@ -15701,6 +15762,10 @@ class $$ReferenceEntriesTableOrderingComposer
 
   ColumnOrderings<String> get displayName => $composableBuilder(
       column: $table.displayName, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<bool> get addedOnPhone => $composableBuilder(
+      column: $table.addedOnPhone,
+      builder: (column) => ColumnOrderings(column));
 }
 
 class $$ReferenceEntriesTableAnnotationComposer
@@ -15720,6 +15785,9 @@ class $$ReferenceEntriesTableAnnotationComposer
 
   GeneratedColumn<String> get displayName => $composableBuilder(
       column: $table.displayName, builder: (column) => column);
+
+  GeneratedColumn<bool> get addedOnPhone => $composableBuilder(
+      column: $table.addedOnPhone, builder: (column) => column);
 }
 
 class $$ReferenceEntriesTableTableManager extends RootTableManager<
@@ -15752,24 +15820,28 @@ class $$ReferenceEntriesTableTableManager extends RootTableManager<
             Value<String> uid = const Value.absent(),
             Value<String> orgUnitUid = const Value.absent(),
             Value<String> displayName = const Value.absent(),
+            Value<bool?> addedOnPhone = const Value.absent(),
             Value<int> rowid = const Value.absent(),
           }) =>
               ReferenceEntriesCompanion(
             uid: uid,
             orgUnitUid: orgUnitUid,
             displayName: displayName,
+            addedOnPhone: addedOnPhone,
             rowid: rowid,
           ),
           createCompanionCallback: ({
             required String uid,
             required String orgUnitUid,
             required String displayName,
+            Value<bool?> addedOnPhone = const Value.absent(),
             Value<int> rowid = const Value.absent(),
           }) =>
               ReferenceEntriesCompanion.insert(
             uid: uid,
             orgUnitUid: orgUnitUid,
             displayName: displayName,
+            addedOnPhone: addedOnPhone,
             rowid: rowid,
           ),
           withReferenceMapper: (p0) => p0

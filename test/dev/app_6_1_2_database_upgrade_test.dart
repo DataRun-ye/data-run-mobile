@@ -26,7 +26,9 @@ const _changeRefused = 'E4127: This record was already received. Your '
 /// App 6.1.3 opens a database as app 6.1.2 left it
 /// (`test/fixtures/database/app_6.1.2_schema_v7.sql`, written by 6.1.2's own
 /// DAO). The refused state is a new value of the stored sync state text; the
-/// one migration, to schema 8, adds the managed teams' uid.
+/// migrations add the managed teams' uid (schema 8) and the marker of a list
+/// entry added on the phone (schema 9), which entries 6.1.2 stored do not
+/// carry: they count as the server's.
 void main() {
   late AppDatabase db;
 
@@ -42,13 +44,16 @@ void main() {
           row.id: row.syncState,
       };
 
-  test('opens the 6.1.2 database at schema 8, every record readable', () async {
+  test('opens the 6.1.2 database at schema 9, every record readable', () async {
     final version = await db
         .customSelect('PRAGMA user_version;')
         .map((row) => row.read<int>('user_version'))
         .getSingle();
-    expect(version, 8);
-    expect(db.schemaVersion, 8);
+    expect(version, 9);
+    expect(db.schemaVersion, 9);
+    for (final entry in await db.select(db.referenceEntries).get()) {
+      expect(entry.addedOnPhone, isNull, reason: entry.uid);
+    }
 
     for (final table in db.allTables) {
       final columns = await db

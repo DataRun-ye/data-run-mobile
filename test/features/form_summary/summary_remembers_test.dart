@@ -1,0 +1,194 @@
+import 'package:data_table_2/data_table_2.dart';
+import 'package:datarunmobile/database/app_database.dart';
+import 'package:datarunmobile/database/shared/form_template_model.dart';
+import 'package:datarunmobile/database/shared/submission_status.dart';
+import 'package:datarunmobile/di/injection.dart';
+import 'package:datarunmobile/features/form/application/form_provider.dart';
+import 'package:datarunmobile/features/form_summary/presentation/form_summary_screen.dart';
+import 'package:datarunmobile/generated/l10n.dart';
+import 'package:drift/native.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:intl/intl.dart' hide TextDirection;
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../../support/records_harness.dart';
+import '../../support/summary_forms.dart';
+
+/// What a form's summary keeps from one opening to the next, after the
+/// app is closed: its grouping, its sort and its group column's width,
+/// per form. Never what leaves records out: the states, a value filter,
+/// the entry-day band. Each opening shows every record.
+///
+/// Every village, label and value here is invented.
+void main() {
+  late AppDatabase db;
+
+  setUp(() async {
+    await appLocator.reset();
+    SharedPreferences.setMockInitialValues({});
+    db = AppDatabase(executor: NativeDatabase.memory(), userId: 'test-user');
+    await registerRecordsServices(db);
+  });
+
+  tearDown(() async {
+    await db.close();
+    await appLocator.reset();
+  });
+
+  Future<void> settle(WidgetTester tester, {int rounds = 8}) async {
+    for (var i = 0; i < rounds; i++) {
+      await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 50)));
+      await tester.pump(const Duration(milliseconds: 20));
+    }
+  }
+
+  /// Three villages of the own team, a draft and a sent record each, on
+  /// two work days; and a second form with one record.
+  Future<(FormTemplateModel, FormTemplateModel)> store() async {
+    await storeTestTeam(db, 'team-own', code: '7');
+    await storeTestOptionSet(db, 'workDays', {'d1': 'Day one', 'd2': 'Day two'});
+    final form = await storeHouseholdForm(db);
+    for (var v = 1; v <= 3; v++) {
+      await storeTestAssignment(db,
+          assignment: 'a-$v',
+          orgUnit: 'ou-$v',
+          orgUnitName: 'Village $v',
+          orgUnitCode: '04$v',
+          team: 'team-own');
+      for (final (suffix, state, day, people) in [
+        ('d', InstanceSyncStatus.draft, 'd1', v * 10),
+        ('s', InstanceSyncStatus.synced, 'd2', v * 100),
+      ]) {
+        await storeTestRecord(db,
+            id: 'r$v$suffix',
+            formId: householdForm,
+            assignment: 'a-$v',
+            state: state,
+            createdDate: DateTime.utc(2026, 5, v, 9),
+            data: householdRecord(workDay: day, households: [
+              household(population: people, nets: v),
+            ]));
+      }
+    }
+    final other = await storeTestForm(db, 'form-other',
+        label: 'Other',
+        sections: [testSection('main')],
+        fields: [
+          testField('day01', 'workDay', 'SelectOne', 'main', 'Work day',
+              optionSet: 'workDays'),
+        ]);
+    await storeTestRecord(db,
+        id: 'r-other',
+        formId: 'form-other',
+        assignment: 'a-1',
+        data: {
+          'main': {'workDay': 'd1'}
+        });
+    return (form, other);
+  }
+
+  Future<void> open(WidgetTester tester, FormTemplateModel form) async {
+    await pumpRecordsScreen(
+      tester,
+      FormSummaryScreen(activityId: testActivity, formId: form.id),
+      screen: const Size(1280, 800),
+      overrides: [
+        formTemplateProvider(formId: form.id).overrideWith((ref) async => form),
+      ],
+      settle: false,
+    );
+    await settle(tester);
+  }
+
+  /// The app closed and opened again: the preferences read from storage.
+  Future<void> restart(WidgetTester tester) async {
+    await unmountRecordsScreen(tester);
+    SharedPreferences.resetStatic();
+    appLocator.unregister<SharedPreferences>();
+    appLocator.registerSingleton<SharedPreferences>(
+        await SharedPreferences.getInstance());
+  }
+
+  DataTable2 table(WidgetTester tester) =>
+      tester.widget<DataTable2>(find.byType(DataTable2));
+
+  String chip(WidgetTester tester, String key) => tester
+      .widget<Text>(find.descendant(
+          of: find.byKey(ValueKey(key)), matching: find.byType(Text)))
+      .data!;
+
+  String totalsRecords(WidgetTester tester) {
+    final cell = table(tester).rows.first.cells[1].child as Center;
+    return (cell.child! as Text).data!;
+  }
+
+  testWidgets(
+      'after a restart the summary opens on its last grouping and sort, '
+      'with every state, no filter and no day band', (tester) async {
+    final (form, other) = (await tester.runAsync(store))!;
+    await open(tester, form);
+    final s = S.current;
+    expect(chip(tester, 'summary-group-by'), '${s.groupBy}: ${s.village}');
+    expect(totalsRecords(tester), '6');
+
+    // Grouped by the work day, sorted by population, largest first.
+    await tester.tap(find.byKey(const ValueKey('summary-group-by')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Work day').last);
+    await settle(tester, rounds: 3);
+    await tester.tap(find.text('Population'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Population'));
+    await tester.pumpAndSettle();
+    final sortedBy = table(tester).sortColumnIndex;
+    expect(sortedBy, isNotNull);
+    expect(table(tester).sortAscending, isFalse);
+
+    // Everything but drafts, one work day, and a day band.
+    await tester.tap(find.byKey(const ValueKey('summary-state')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('summary-state-choice-draft')));
+    await tester.pumpAndSettle();
+    await tester.tapAt(const Offset(640, 20));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('summary-add-filter')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Work day').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.textContaining('Day two').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('summary-entry-days')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(Intl.message('today')).last);
+    await settle(tester, rounds: 3);
+    expect(find.byType(InputChip), findsOneWidget);
+    expect(totalsRecords(tester), '0', reason: 'none was made today');
+
+    await restart(tester);
+    await open(tester, form);
+
+    expect(chip(tester, 'summary-group-by'), '${s.groupBy}: Work day');
+    expect(table(tester).sortColumnIndex, sortedBy);
+    expect(table(tester).sortAscending, isFalse);
+    expect(chip(tester, 'summary-state'), '${s.status}: ${s.all}');
+    expect(chip(tester, 'summary-entry-days'), '${s.entryDay}: ${s.anyDay}');
+    expect(find.byType(InputChip), findsNothing);
+    expect(totalsRecords(tester), '6', reason: 'every record');
+    // The largest population first: day two's records hold 600, day
+    // one's 60.
+    expect(
+        table(tester).rows[1].cells.first.child, isA<Tooltip>().having(
+            (tip) => tip.message, 'the row', 'Day two'));
+
+    // Another form keeps its own: it opens on the village, unsorted.
+    await unmountRecordsScreen(tester);
+    await open(tester, other);
+    expect(chip(tester, 'summary-group-by'), '${s.groupBy}: ${s.village}');
+    expect(table(tester).sortColumnIndex, 0, reason: 'by the group');
+    expect(table(tester).sortAscending, isTrue);
+    expect(tester.takeException(), isNull);
+    await unmountRecordsScreen(tester);
+  });
+}

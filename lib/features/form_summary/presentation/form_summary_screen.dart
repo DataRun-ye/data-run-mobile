@@ -102,14 +102,19 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
 
   static const _headingRowHeight = 48.0;
 
-  // What the person chose; it holds while the screen is in the stack.
-  String _groupBy = SummaryKey.village.id;
+  // What the person chose. The grouping and the sort are kept per form
+  // (SummaryPreferences) and the summary opens on them; the filters hold
+  // only while the screen is in the stack, so every opening shows every
+  // record.
+  late String _groupBy =
+      _preferences.groupBy(widget.formId) ?? SummaryKey.village.id;
   /// The states kept; none chosen keeps every state.
   ISet<InstanceSyncStatus> _states = const ISetConst({});
   DateFilterBand? _band;
   Map<String, String> _keyValues = const {};
-  SummaryColumn _sortColumn = SummaryColumn.group;
-  bool _ascending = true;
+  late final _keptSort = _preferences.sort(widget.formId);
+  late SummaryColumn _sortColumn = _keptSort?.column ?? SummaryColumn.group;
+  late bool _ascending = _keptSort?.ascending ?? true;
 
   @override
   void initState() {
@@ -597,11 +602,14 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
               label: TableHeaderLabel(label: column.label),
               tooltip: column.label,
               fixedWidth: columnWidths[index],
-              onSort: (_, ascending) => setState(() {
-                _ascending = column.id == _sortColumn ? ascending : true;
-                _sortColumn = column.id;
-                _page = 0;
-              }),
+              onSort: (_, ascending) {
+                setState(() {
+                  _ascending = column.id == _sortColumn ? ascending : true;
+                  _sortColumn = column.id;
+                  _page = 0;
+                });
+                _preferences.setSort(widget.formId, _sortColumn, _ascending);
+              },
             ),
         ],
         rows: [
@@ -763,6 +771,9 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
       _ascending = true;
       _page = 0;
     });
+    _preferences
+      ..setGroupBy(widget.formId, chosen)
+      ..setSort(widget.formId, _sortColumn, _ascending);
   }
 
   /// A sheet of the states, each ticked or not, in the display order: a

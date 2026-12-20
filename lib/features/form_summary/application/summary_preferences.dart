@@ -1,7 +1,15 @@
+import 'dart:convert';
+
+import 'package:datarunmobile/features/form_summary/application/form_summary.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// What a person set on a form's summary, kept on this phone per form in
 /// the app's preference storage: it holds after the app is closed.
+///
+/// Only how the summary is laid out: the grouping, the sort and the group
+/// column's width. Never what leaves records out (the states, a value
+/// filter, the entry-day band, a search): someone who did not set it would
+/// not see that records are missing. Each opening shows every record.
 class SummaryPreferences {
   const SummaryPreferences(this._prefs);
 
@@ -18,4 +26,31 @@ class SummaryPreferences {
   Future<void> setGroupWidth(String formId, double? width) => width == null
       ? _prefs.remove(_key(formId, 'groupWidth'))
       : _prefs.setDouble(_key(formId, 'groupWidth'), width);
+
+  /// The id of the key the rows were last grouped by.
+  String? groupBy(String formId) => _prefs.getString(_key(formId, 'groupBy'));
+
+  Future<void> setGroupBy(String formId, String keyId) =>
+      _prefs.setString(_key(formId, 'groupBy'), keyId);
+
+  /// The column the rows were last sorted by, and which way; null when
+  /// none is kept or it cannot be read.
+  ({SummaryColumn column, bool ascending})? sort(String formId) {
+    final stored = _prefs.getString(_key(formId, 'sort'));
+    if (stored == null) return null;
+    try {
+      final json = jsonDecode(stored);
+      if (json is! Map) return null;
+      final column = SummaryColumn.fromJson(json['column']);
+      final ascending = json['ascending'];
+      if (column == null || ascending is! bool) return null;
+      return (column: column, ascending: ascending);
+    } on FormatException {
+      return null;
+    }
+  }
+
+  Future<void> setSort(String formId, SummaryColumn column, bool ascending) =>
+      _prefs.setString(_key(formId, 'sort'),
+          jsonEncode({'column': column.toJson(), 'ascending': ascending}));
 }

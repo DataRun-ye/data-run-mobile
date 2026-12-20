@@ -217,6 +217,31 @@ class SummaryColumn with EquatableMixin {
   final String? path;
   final String? choice;
 
+  static const _kinds = {
+    'group',
+    'records',
+    'notSent',
+    'refused',
+    'rows',
+    'value',
+  };
+
+  /// The column as kept in the preferences.
+  Map<String, String?> toJson() =>
+      {'kind': kind, 'path': path, 'choice': choice};
+
+  /// A column kept by [toJson]; null for anything else.
+  static SummaryColumn? fromJson(Object? json) {
+    if (json is! Map) return null;
+    final kind = json['kind'];
+    final path = json['path'];
+    final choice = json['choice'];
+    if (kind is! String || !_kinds.contains(kind)) return null;
+    if (path is! String?) return null;
+    if (choice is! String?) return null;
+    return SummaryColumn._(kind, path, choice);
+  }
+
   @override
   List<Object?> get props => [kind, path, choice];
 }

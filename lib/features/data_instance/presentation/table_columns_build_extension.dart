@@ -22,7 +22,7 @@ mixin TableColumnsBuildExtension {
   List<DataColumn> _getDynamicFormFields(FormTemplateModel templateModel,
       WidgetRef ref, TableAppearance appAppearance) {
     return templateModel.fields
-        .where((f) => f.mainField)
+        .where((f) => f.showInSummary)
         .map(
           (f) => DataColumn2(
               tooltip:

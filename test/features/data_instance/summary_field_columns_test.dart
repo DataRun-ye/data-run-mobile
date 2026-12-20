@@ -1,0 +1,350 @@
+import 'package:built_collection/built_collection.dart';
+import 'package:datarunmobile/core/auth/session_operation_tracker.dart';
+import 'package:datarunmobile/core/element_instance/display_value_lookup.dart';
+import 'package:datarunmobile/core/form/element_template/field_template.entity.dart';
+import 'package:datarunmobile/core/form/element_template/template.dart';
+import 'package:datarunmobile/core/http/http_client.dart';
+import 'package:datarunmobile/database/app_database.dart';
+import 'package:datarunmobile/database/shared/form_option.dart';
+import 'package:datarunmobile/database/shared/form_template_model.dart';
+import 'package:datarunmobile/database/shared/submission_status.dart';
+import 'package:datarunmobile/database/shared/submissions_filter.dart';
+import 'package:datarunmobile/di/injection.dart';
+import 'package:datarunmobile/features/data_instance/application/submission_table_service.dart';
+import 'package:datarunmobile/features/data_instance/application/submission_upload_service.dart';
+import 'package:datarunmobile/features/data_instance/presentation/table_screen.dart';
+import 'package:datarunmobile/features/form/application/form_provider.dart';
+import 'package:datarunmobile/features/form/application/map_value_to_display.dart';
+import 'package:datarunmobile/generated/l10n.dart';
+import 'package:dio/dio.dart';
+import 'package:drift/drift.dart' show Value;
+import 'package:drift/native.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:intl/intl.dart' show DateFormat;
+import 'package:shared_preferences/shared_preferences.dart';
+
+/// The records table shows a column for each field the server marks with
+/// `showInSummary`. The server emits only that name; `mainField` is its
+/// deprecated input-only predecessor, kept as a fallback for stored versions
+/// that lack `showInSummary`.
+///
+/// Every form, label and value here is invented.
+void main() {
+  group('the summary marker of a field', () {
+    Map<String, dynamic> field(Map<String, dynamic> marker) => {
+          'id': 'fieldA1',
+          'name': 'count',
+          'type': 'IntegerZeroOrPositive',
+          'parent': 'rows',
+          'path': 'main.rows.fieldA1',
+          ...marker,
+        };
+
+    test('is read from showInSummary, the name the server emits', () {
+      final template = FieldTemplate.fromJson(field({'showInSummary': true}));
+
+      expect(template.showInSummary, isTrue);
+    });
+
+    test('falls back to mainField when showInSummary is absent', () {
+      expect(
+        FieldTemplate.fromJson(field({'mainField': true})).showInSummary,
+        isTrue,
+      );
+      expect(FieldTemplate.fromJson(field({})).showInSummary, isFalse);
+    });
+
+    test('takes showInSummary over mainField when both are present', () {
+      expect(
+        FieldTemplate.fromJson(
+          field({'showInSummary': false, 'mainField': true}),
+        ).showInSummary,
+        isFalse,
+      );
+      expect(
+        FieldTemplate.fromJson(
+          field({'showInSummary': true, 'mainField': false}),
+        ).showInSummary,
+        isTrue,
+      );
+    });
+
+    test('is written back under showInSummary only, like the server', () {
+      final json =
+          FieldTemplate.fromJson(field({'showInSummary': true})).toJson();
+
+      expect(json['showInSummary'], isTrue);
+      expect(json.containsKey('mainField'), isFalse);
+      expect(FieldTemplate.fromJson(json).showInSummary, isTrue);
+    });
+  });
+
+  group('the records table', () {
+    late AppDatabase db;
+
+    setUp(() async {
+      await appLocator.reset();
+      SharedPreferences.setMockInitialValues({});
+      db = AppDatabase(executor: NativeDatabase.memory(), userId: 'test-user');
+      appLocator
+        ..registerSingleton<AppDatabase>(db)
+        ..registerSingleton<SharedPreferences>(
+            await SharedPreferences.getInstance())
+        ..registerSingleton<MapValueToDisplay>(
+            MapValueToDisplay(lookup: DisplayValueLookup()))
+        ..registerSingleton<SubmissionTableService>(SubmissionTableService(
+          database: db,
+          uploadService: SubmissionUploadService(
+            database: db,
+            apiClient: _UnusedHttpClient(),
+            operationTracker: SessionOperationTracker(),
+          ),
+        ));
+    });
+
+    tearDown(() async {
+      await db.close();
+      await appLocator.reset();
+    });
+
+    Future<void> openTable(
+      WidgetTester tester,
+      FormTemplateModel form, {
+      Locale locale = const Locale('en'),
+      Size screen = const Size(1280, 800),
+    }) async {
+      tester.view.devicePixelRatio = 3;
+      tester.view.physicalSize = screen * 3;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            formTemplateProvider(formId: form.id)
+                .overrideWith((ref) async => form),
+          ],
+          child: MaterialApp(
+            locale: locale,
+            localizationsDelegates: const [
+              S.delegate,
+              GlobalMaterialLocalizations.delegate,
+              GlobalCupertinoLocalizations.delegate,
+              GlobalWidgetsLocalizations.delegate,
+            ],
+            supportedLocales: S.delegate.supportedLocales,
+            home: TableScreen(formId: form.id, assignmentId: _assignment),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    /// Unmounts the screen so its database streams close within the test.
+    Future<void> closeTable(WidgetTester tester) async {
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pump(const Duration(milliseconds: 1));
+      await tester.pump();
+    }
+
+    testWidgets(
+        'shows a repeated field marked only with showInSummary, '
+        'aggregated per record by its type', (tester) async {
+      final form = await _storeForm(db, 'form-rows', [
+        _field('cnt01', 'count', 'IntegerZeroOrPositive', _rows, 'Count'),
+        _field('txt01', 'note', 'Text', _rows, 'Note'),
+        _field('dat01', 'visitDate', 'Date', _rows, 'Visit date'),
+      ]);
+      await _storeRecords(db, 'form-rows', {
+        'record-a': [
+          {'count': 6, 'note': 'north', 'visitDate': '2026-03-04'},
+          {'count': 7, 'note': 'south', 'visitDate': '2026-03-01'},
+        ],
+        'record-b': [
+          {'count': 9, 'note': 'east', 'visitDate': '2026-04-10'},
+          {'count': 11, 'note': 'west', 'visitDate': '2026-04-12'},
+          {'count': 12, 'note': 'mid', 'visitDate': '2026-04-11'},
+        ],
+      });
+
+      // What the table reads: one value per record and field.
+      final page = await tester.runAsync(() =>
+          appLocator<SubmissionTableService>().fetchByFilter(
+              const SubmissionsFilter(formId: 'form-rows'),
+              page: 0,
+              pageSize: 10));
+      final byId = {for (final s in page!.items) s.id: s.formData};
+      expect(byId['record-a']!['$_rowsPath.cnt01']!.value, 13);
+      expect(byId['record-b']!['$_rowsPath.cnt01']!.value, 32);
+      expect(byId['record-a']!['$_rowsPath.txt01']!.value, 'north,south');
+      expect(byId['record-b']!['$_rowsPath.txt01']!.value, 'east,west,mid');
+      expect(byId['record-a']!['$_rowsPath.dat01']!.value,
+          DateTime.parse('2026-03-01'));
+      expect(byId['record-b']!['$_rowsPath.dat01']!.value,
+          DateTime.parse('2026-04-10'));
+
+      // What the person sees.
+      await openTable(tester, form);
+
+      for (final header in ['Count', 'Note', 'Visit date']) {
+        expect(find.text(header), findsOneWidget, reason: header);
+      }
+      expect(find.text('13'), findsOneWidget);
+      expect(find.text('32'), findsOneWidget);
+      expect(find.text('north,south'), findsOneWidget);
+      expect(find.text('east,west,mid'), findsOneWidget);
+      String shown(String date) => DateFormat.yMMMMEEEEd()
+          .add_jm()
+          .format(DateTime.parse(date).toLocal());
+      expect(find.text(shown('2026-03-01')), findsOneWidget);
+      expect(find.text(shown('2026-04-10')), findsOneWidget);
+      expect(tester.takeException(), isNull);
+      await closeTable(tester);
+    });
+  });
+}
+
+const _assignment = 'assignment-1';
+const _main = 'main';
+const _rowsSection = 'households';
+const _rows = 'rows';
+const _rowsPath = '$_rowsSection.$_rows';
+
+String _sectionPath(String section) => switch (section) {
+      _main => _main,
+      _rows => _rowsPath,
+      _ => section,
+    };
+
+/// A field as the server emits it: the summary marker is `showInSummary`
+/// alone.
+Map<String, dynamic> _field(
+  String id,
+  String name,
+  String type,
+  String section,
+  String label,
+) =>
+    {
+      'id': id,
+      'name': name,
+      'type': type,
+      'parent': section,
+      'path': '${_sectionPath(section)}.$id',
+      'label': {'en': label, 'ar': label},
+      'showInSummary': true,
+      'mandatory': false,
+    };
+
+final _sections = [
+  {'id': _main, 'name': _main, 'path': _main, 'order': 1},
+  {'id': _rowsSection, 'name': _rowsSection, 'path': _rowsSection, 'order': 2},
+  {
+    'id': _rows,
+    'name': _rows,
+    'path': _rowsPath,
+    'parent': _rowsSection,
+    'repeatable': true,
+    'order': 1,
+  },
+];
+
+/// Stores a form version through the app's own converter and returns the
+/// model the records screen builds from what was stored.
+Future<FormTemplateModel> _storeForm(
+  AppDatabase db,
+  String formId,
+  List<Map<String, dynamic>> fields,
+) async {
+  final versionId = '$formId-v1';
+  await db.batch((batch) {
+    batch.insert(
+      db.orgUnits,
+      OrgUnitsCompanion.insert(
+          id: 'org-unit-1', name: 'Org unit', path: 'org-unit-1', level: 1),
+    );
+    batch.insert(
+      db.assignments,
+      AssignmentsCompanion.insert(
+        id: _assignment,
+        activity: 'activity-1',
+        team: 'team-1',
+        orgUnit: 'org-unit-1',
+        syncState: InstanceSyncStatus.synced,
+      ),
+    );
+    batch.insert(
+      db.formTemplates,
+      FormTemplatesCompanion.insert(
+        id: formId,
+        versionUid: versionId,
+        versionNumber: 1,
+        name: formId,
+      ),
+    );
+    batch.insert(
+      db.formTemplateVersions,
+      FormTemplateVersionsCompanion.insert(
+        id: versionId,
+        template: formId,
+        versionNumber: 1,
+        fields: fields.map(Template.fromJsonFactory).toList(),
+        sections: _sections.map(Template.fromJsonFactory).toList(),
+      ),
+    );
+  });
+
+  final stored = await (db.select(db.formTemplateVersions)
+        ..where((v) => v.id.equals(versionId)))
+      .getSingle();
+  return FormTemplateModel(
+    id: formId,
+    name: formId,
+    versionUid: stored.id,
+    versionNumber: stored.versionNumber,
+    fields: BuiltList<Template>(stored.fields),
+    sections: BuiltList<Template>(stored.sections),
+    options: BuiltList<FormOption>(),
+  );
+}
+
+Future<void> _storeRecords(
+  AppDatabase db,
+  String formId,
+  Map<String, List<Map<String, dynamic>>> rowsByRecord, {
+  Map<String, dynamic> main = const {},
+}) async {
+  var day = 0;
+  await db.batch((batch) {
+    batch.insertAll(db.dataInstances, [
+      for (final MapEntry(key: id, value: rows) in rowsByRecord.entries)
+        DataInstancesCompanion.insert(
+          id: id,
+          formTemplate: formId,
+          templateVersion: '$formId-v1',
+          assignment: const Value(_assignment),
+          createdDate: Value(DateTime.utc(2026, 5, 1 + day++)),
+          formData: Value({
+            _main: main,
+            _rowsSection: {_rows: rows},
+          }),
+          syncState: InstanceSyncStatus.draft,
+          isToUpdate: false,
+        ),
+    ]);
+  });
+}
+
+class _UnusedHttpClient extends HttpClient<dynamic> {
+  @override
+  Future<Response<dynamic>> request({
+    required String resourceName,
+    String? path,
+    required String method,
+    Object? data,
+    Map<String, dynamic>? headers,
+  }) {
+    throw UnimplementedError('The records table does not upload');
+  }
+}

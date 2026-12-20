@@ -111,6 +111,15 @@ Use the strict comment-out labels in `05-classification-reconciliation.md`. Reva
 - `validationRule` is authoritative when present. Legacy `Error` actions remain compatibility behavior only for cached forms without `validationRule`.
 - `reactive_forms` controls own values and validity. Element state owns presentation/rule projection only.
 - Calculated fields are unsupported/incomplete.
+- Since 6.1.3 a form's records table has a column for each field marked
+  `showInSummary`, the only name the server emits; a repeated field's value is
+  aggregated per record by type (numbers sum, text joins, a date takes the
+  earliest). A stored field without `showInSummary` falls back to the
+  deprecated `mainField`, and the phone writes only `showInSummary`. 6.0.0
+  to 6.1.2 read only `mainField` and stored every field with
+  `showInSummary: false`, so no field columns showed. The columns appear
+  after the next configuration sync, which stores again every version the
+  server sends; a version kept only for local submissions keeps none.
 
 ### Repeat Editing And Performance
 

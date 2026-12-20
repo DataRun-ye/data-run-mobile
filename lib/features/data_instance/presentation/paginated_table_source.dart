@@ -96,7 +96,7 @@ class PaginatedTableSource extends DataTableSource {
 
   List<DataCell> _getFieldsCells(SubmissionSummary d) {
     return templateModel.fields
-        .where((f) => f.mainField)
+        .where((f) => f.showInSummary)
         .map((f) => DataCell(Center(
               child: SubmissionTableCell(
                 fieldValue: d.formData.get(f.path!),

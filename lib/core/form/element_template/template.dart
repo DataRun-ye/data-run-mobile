@@ -46,9 +46,6 @@ abstract class Template with EquatableMixin, TreeElement {
 
   bool get showInSummary => false;
 
-  @Deprecated('Use showInSummary instead')
-  bool get mainField => false;
-
   ValueType? get type => null;
   //</editor-fold>
 

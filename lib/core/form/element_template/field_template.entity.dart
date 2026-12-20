@@ -32,9 +32,7 @@ class FieldTemplate extends Template {
   final bool mandatory;
   final bool readOnly;
 
-  @Deprecated('Use showInSummary instead')
-  final bool mainField;
-
+  /// Shown as a column of the form's records table.
   final bool showInSummary;
   final String? choiceFilter;
   final dynamic defaultValue;
@@ -72,7 +70,6 @@ class FieldTemplate extends Template {
     this.path,
     this.parent,
     this.mandatory = false,
-    this.mainField = false,
     this.showInSummary = false,
     this.readOnly = false,
     this.order = 0,
@@ -193,8 +190,10 @@ class FieldTemplate extends Template {
       path: json['path'],
       order: json['order'] ?? 0,
       mandatory: json['mandatory'] ?? false,
-      mainField: json['mainField'] ?? false,
-      // showInSummary: json['showInSummary'] ?? false,
+      // The server emits only `showInSummary` and accepts `mainField` as
+      // deprecated input; a version stored without `showInSummary` falls back
+      // to its `mainField`.
+      showInSummary: (json['showInSummary'] ?? json['mainField']) == true,
       readOnly: json['readOnly'] ?? false,
       gs1Enabled: json['gs1Enabled'] ?? false,
       listName: json['listName'],
@@ -233,7 +232,6 @@ class FieldTemplate extends Template {
       'options': options.unlockView.map((option) => option.toJson()).toList(),
       'mandatory': mandatory,
       'readOnly': readOnly,
-      'mainField': mainField,
       'showInSummary': showInSummary,
       'listName': listName,
       'optionSet': optionSet,

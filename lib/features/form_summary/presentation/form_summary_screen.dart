@@ -1224,12 +1224,15 @@ class _ControlsSheetState extends State<_ControlsSheet> {
                       label: Text(screen._keyLabel(key)),
                       selected: key == groupBy,
                       // A new grouping sorts by itself, as the table does.
-                      onSelected: key == groupBy
-                          ? null
-                          : (_) => _set(draft.copyWith(
-                              groupBy: key.id,
-                              sortColumn: SummaryColumn.group,
-                              ascending: true)),
+                      // The current one stays drawn enabled, so that it
+                      // reads; a tap on it changes nothing.
+                      onSelected: (_) {
+                        if (key == groupBy) return;
+                        _set(draft.copyWith(
+                            groupBy: key.id,
+                            sortColumn: SummaryColumn.group,
+                            ascending: true));
+                      },
                     ),
                 ]),
                 section(s.summarySort, [
@@ -1300,12 +1303,16 @@ class _ControlsSheetState extends State<_ControlsSheet> {
                         ],
                       ),
                       selected: ticked.contains(state),
-                      // The last ticked state stays: a summary keeps records.
-                      onSelected: ticked.length == 1 && ticked.contains(state)
-                          ? null
-                          : (_) => setStates(ticked.contains(state)
-                              ? ticked.remove(state)
-                              : ticked.add(state)),
+                      // The last ticked state stays, drawn enabled so that
+                      // it reads: a summary keeps records.
+                      onSelected: (_) {
+                        if (ticked.length == 1 && ticked.contains(state)) {
+                          return;
+                        }
+                        setStates(ticked.contains(state)
+                            ? ticked.remove(state)
+                            : ticked.add(state));
+                      },
                     ),
                 ]),
                 section(s.filterBy, [

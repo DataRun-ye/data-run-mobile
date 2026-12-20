@@ -277,12 +277,13 @@ void main() {
       await toggleSummaryState(tester, state);
     }
     // The last ticked state cannot be taken off: a summary keeps records.
+    await toggleSummaryState(tester, InstanceSyncStatus.syncFailed);
     expect(
         tester
             .widget<FilterChip>(
                 find.byKey(const ValueKey('summary-state-choice-syncFailed')))
-            .onSelected,
-        isNull);
+            .selected,
+        isTrue);
     await applySummaryControls(tester);
     expect(summaryChipText(tester, 'summary-chip-states'),
         '${s.status}: ${s.syncFailed}');

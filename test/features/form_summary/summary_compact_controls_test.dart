@@ -1,5 +1,6 @@
 import 'package:data_table_2/data_table_2.dart';
 import 'package:datarunmobile/commons/custom_widgets/choice_sheet.dart';
+import 'package:datarunmobile/core/util/contrast.dart';
 import 'package:datarunmobile/database/app_database.dart';
 import 'package:datarunmobile/database/shared/form_template_model.dart';
 import 'package:datarunmobile/database/shared/submission_status.dart';
@@ -11,6 +12,7 @@ import 'package:datarunmobile/features/form_summary/presentation/form_summary_sc
 import 'package:datarunmobile/generated/l10n.dart';
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -631,6 +633,69 @@ void main() {
               'it ($view, $resetRect)');
       // ignore: avoid_print
       print('$reason: first chip ${tester.getRect(first)}, reset $resetRect');
+      await unmountRecordsScreen(tester);
+    }
+  });
+
+  testWidgets(
+      'in the app\'s light and dark themes, every chip the sheet shows as '
+      'chosen reads at 4.5:1 or more, the current grouping and the last '
+      'state ticked included (F2)', (tester) async {
+    final form = (await tester.runAsync(store))!;
+
+    /// The chip [chip] as painted: its fill over the chip's and the sheet's
+    /// surfaces, and its label's colour over the fill.
+    double contrastOf(Finder chip) {
+      final raw = tester.widget<RawChip>(
+          find.descendant(of: chip, matching: find.byType(RawChip)).first);
+      // A disabled chip paints its label through a translucent layer.
+      expect(raw.isEnabled, isTrue, reason: '$chip is drawn enabled');
+      final sheet = tester
+          .widget<Material>(find
+              .ancestor(of: summaryControlsSheet, matching: find.byType(Material))
+              .first)
+          .color!;
+      final theme = Theme.of(tester.element(chip));
+      final ink = tester.widget<Ink>(
+          find.descendant(of: chip, matching: find.byType(Ink)).first);
+      final fill = Color.alphaBlend(
+          (ink.decoration! as ShapeDecoration).color ?? Colors.transparent,
+          Color.alphaBlend(theme.canvasColor, sheet));
+      final label = tester
+          .renderObject<RenderParagraph>(
+              find.descendant(of: chip, matching: find.byType(RichText)).last)
+          .text
+          .style!
+          .color!;
+      return contrastRatio(Color.alphaBlend(label, fill), fill);
+    }
+
+    for (final brightness in Brightness.values) {
+      await open(tester, form, brightness: brightness);
+      await openSummaryControls(tester);
+      final chosen = {
+        'grouping': find.byKey(const ValueKey('summary-group-village')),
+        'ascending': find.byKey(const ValueKey('summary-sort-ascending')),
+        'every state': find.byKey(const ValueKey('summary-state-all')),
+        'any day': find.byKey(const ValueKey('summary-day-any')),
+      };
+      // Every state but one ticked off: the last stays ticked.
+      for (final state in InstanceSyncStatus.displayOrder.skip(1)) {
+        await toggleSummaryState(tester, state);
+      }
+      await toggleSummaryState(tester, InstanceSyncStatus.displayOrder.first);
+      await toggleSummaryState(tester, InstanceSyncStatus.displayOrder.first);
+      chosen['the last state'] = find.byKey(ValueKey(
+          'summary-state-choice-${InstanceSyncStatus.displayOrder.first.name}'));
+      for (final MapEntry(key: name, value: chip) in chosen.entries) {
+        await tester.ensureVisible(chip);
+        await tester.pump();
+        final ratio = contrastOf(chip);
+        // ignore: avoid_print
+        print('${brightness.name}: $name ${ratio.toStringAsFixed(1)}:1');
+        expect(ratio, greaterThanOrEqualTo(4.5),
+            reason: '${brightness.name} theme, $name');
+      }
       await unmountRecordsScreen(tester);
     }
   });

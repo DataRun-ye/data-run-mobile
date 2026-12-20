@@ -1,6 +1,8 @@
+import 'package:datarunmobile/data/assignment_form_grants.dart';
 import 'package:datarunmobile/database/app_database.dart';
 import 'package:datarunmobile/features/form_summary/application/form_summary.dart';
 import 'package:datarunmobile/features/form_summary/application/summary_labels.dart';
+import 'package:drift/drift.dart' show BooleanExpressionOperators;
 
 /// An assignment a new record of a form can be made on: its village and
 /// its team, named as the assignment list names them.
@@ -27,8 +29,10 @@ class AddTarget {
 /// The assignments of [activityId] on which a new record of [formId] can
 /// be made, by the assignment list's own rule: an assignment the list
 /// shows (its own statement, [AssignmentsDao.allAssignments]: enabled, in
-/// the activity), granted the form, whose form is stored on the phone (the
-/// list's form sheet offers only those). In the list's order.
+/// the activity), granted the form with a grant that can add a record
+/// ([grantAllowsAdding], as the server decides), whose form is stored on
+/// the phone (the list's form sheet offers only those). In the list's
+/// order.
 ///
 /// No other rule: this is the list's access, not a path around it.
 Future<List<AddTarget>> readAddTargets(
@@ -45,7 +49,7 @@ Future<List<AddTarget>> readAddTargets(
   final granted = {
     ...await (db.selectOnly(grants)
           ..addColumns([grants.assignment])
-          ..where(grants.form.equals(formId)))
+          ..where(grants.form.equals(formId) & grantAllowsAddingWhere(grants)))
         .map((row) => row.read(grants.assignment)!)
         .get(),
   };

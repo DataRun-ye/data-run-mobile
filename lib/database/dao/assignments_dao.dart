@@ -1,3 +1,4 @@
+import 'package:datarunmobile/data/assignment_form_grants.dart';
 import 'package:datarunmobile/database/app_database.dart';
 import 'package:datarunmobile/database/shared/assignment_model.dart';
 import 'package:datarunmobile/database/shared/d_identifiable_model.dart';
@@ -13,8 +14,9 @@ class AssignmentsDao extends DatabaseAccessor<AppDatabase>
 
   /// The enabled assignments, of [activityId] when given, oldest instance
   /// date first, then by village code and id: one row each, with its
-  /// village, team and activity, and how many forms it is granted and how
-  /// many of those are stored on the phone.
+  /// village, team and activity, how many forms it is granted, how many of
+  /// those are stored on the phone, and how many of those its grant lets
+  /// the person add a record of ([grantAllowsAdding]).
   ///
   /// One statement returns one row per assignment; the counts are added up
   /// by the database. The list reads no grant row itself: an activity of
@@ -29,6 +31,7 @@ class AssignmentsDao extends DatabaseAccessor<AppDatabase>
     final forms = db.formTemplates;
     final granted = grants.form.count();
     final stored = forms.id.count();
+    final addable = forms.id.count(filter: grantAllowsAddingWhere(grants));
 
     final query = selectOnly(assignments).join([
       leftOuterJoin(orgUnits, orgUnits.id.equalsExp(assignments.orgUnit),
@@ -54,6 +57,7 @@ class AssignmentsDao extends DatabaseAccessor<AppDatabase>
         teams.code,
         granted,
         stored,
+        addable,
       ])
       ..where(assignments.disabled.equals(true).not())
       ..groupBy([assignments.id])
@@ -106,6 +110,7 @@ class AssignmentsDao extends DatabaseAccessor<AppDatabase>
         startDate: row.read(assignments.instanceDate),
         formCount: row.read(granted) ?? 0,
         availableFormCount: row.read(stored) ?? 0,
+        addableFormCount: row.read(addable) ?? 0,
       );
     }).get();
   }

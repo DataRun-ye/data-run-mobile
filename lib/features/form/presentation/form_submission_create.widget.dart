@@ -1,4 +1,5 @@
 import 'package:datarunmobile/core/form/element_template/get_item_local_string.dart';
+import 'package:datarunmobile/data/assignment_form_grants.dart';
 import 'package:datarunmobile/database/app_database.dart';
 import 'package:datarunmobile/commons/custom_widgets/async_value.widget.dart';
 import 'package:datarunmobile/commons/custom_widgets/expandable_text.dart';
@@ -24,8 +25,13 @@ class FormSubmissionCreate extends ConsumerWidget {
     return AsyncValueWidget(
       value: availableFormsAsync,
       valueBuilder: (List<AssignmentFormAvailability> userForms) {
-        final availableLocally =
-            userForms.where((form) => form.isAvailableLocally).toList();
+        // The stored forms the grant lets the person add a record of; a
+        // view-only grant's form shows its records elsewhere, never here.
+        final availableLocally = userForms
+            .where((form) =>
+                form.isAvailableLocally &&
+                grantAllowsAdding(form.assignmentForm))
+            .toList();
         final cs = Theme.of(context).colorScheme;
 
         return FractionallySizedBox(

@@ -155,7 +155,7 @@ class _OpenFormButton extends StatelessWidget {
     final cs = Theme.of(context).colorScheme;
     return IconButton(
       visualDensity: VisualDensity.comfortable,
-      onPressed: assignment.availableFormCount > 0
+      onPressed: assignment.addableFormCount > 0
           ? () => showFormSelectionBottomSheet(context, assignment.id)
           : null,
       icon: const Icon(Icons.document_scanner),

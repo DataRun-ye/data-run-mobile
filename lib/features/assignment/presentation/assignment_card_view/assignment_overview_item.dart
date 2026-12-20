@@ -64,7 +64,7 @@ class AssignmentOverviewItem extends ConsumerWidget {
                   message: S.of(context).openNewForm,
                   child: IconButton(
                     visualDensity: VisualDensity.standard,
-                    onPressed: assignment.availableFormCount > 0
+                    onPressed: assignment.addableFormCount > 0
                         ? () async {
                             await showFormSelectionBottomSheet(
                                 context, assignment.id);

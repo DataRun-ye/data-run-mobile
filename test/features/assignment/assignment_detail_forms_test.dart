@@ -6,6 +6,7 @@ import 'package:datarunmobile/database/shared/d_identifiable_model.dart';
 import 'package:datarunmobile/di/injection.dart';
 import 'package:datarunmobile/features/assignment/presentation/assignments_table/form_display.dart';
 import 'package:datarunmobile/features/assignment_detail/presentation/assignment_detail_page.dart';
+import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -49,9 +50,11 @@ void main() {
             fields: [testField('txt01', 'note', 'Text', 'main', 'Note')]);
       }
       await db.batch((batch) => batch.insertAll(db.assignmentForms, [
-            // Granted, stored on the phone.
+            // Granted to add, stored on the phone.
             AssignmentFormsCompanion.insert(
-                assignment: 'a-1', form: 'form-stored'),
+                assignment: 'a-1',
+                form: 'form-stored',
+                canAddSubmissions: const Value(true)),
             // Granted, not stored yet.
             AssignmentFormsCompanion.insert(
                 assignment: 'a-1', form: 'form-missing'),

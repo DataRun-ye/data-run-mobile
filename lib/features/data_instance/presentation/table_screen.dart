@@ -3,6 +3,8 @@ import 'package:datarunmobile/app/di/injection.dart';
 import 'package:datarunmobile/app/stacked/app.router.dart';
 import 'package:datarunmobile/commons/custom_widgets/async_value.widget.dart';
 import 'package:datarunmobile/core/common/confirmation_service.dart';
+import 'package:datarunmobile/data/assignment_form_grants.dart';
+import 'package:datarunmobile/database/app_database.dart';
 import 'package:datarunmobile/features/common_ui_element/common/app_colors.dart';
 import 'package:datarunmobile/features/data_instance/application/submission_table_service.dart';
 import 'package:datarunmobile/features/data_instance/application/table.providers.dart';
@@ -16,6 +18,7 @@ import 'package:datarunmobile/features/sync_badges/sync_status_badges_view.dart'
 import 'package:datarunmobile/generated/l10n.dart';
 import 'package:fast_immutable_collections/fast_immutable_collections.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:stacked_services/stacked_services.dart';
 
@@ -51,6 +54,17 @@ class TableScreen extends HookConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final cs = Theme.of(context).colorScheme;
+    // On an assignment, add only where its grant of the form lets the
+    // person make a record, as the assignment list offers it; off until
+    // read.
+    final assignment = assignmentId;
+    final canAdd = useFuture(useMemoized(
+      () => assignment == null
+          ? Future.value(false)
+          : canAddRecord(appLocator<AppDatabase>(),
+              assignmentId: assignment, formId: formId),
+      [assignment, formId],
+    )).data;
     return Scaffold(
       appBar: AppBar(
         title: Text(S.of(context).userSavedInstances),
@@ -124,10 +138,13 @@ class TableScreen extends HookConsumerWidget {
                         .showAddedSince(DateTime.now().toUtc());
                     onAdd!(context);
                   })
-            : () {
-                appLocator<NavigationService>().navigateToFormFlowBootstrapper(
-                    formId: formId, assignmentId: assignmentId);
-              },
+            : canAdd == true
+                ? () {
+                    appLocator<NavigationService>()
+                        .navigateToFormFlowBootstrapper(
+                            formId: formId, assignmentId: assignmentId);
+                  }
+                : null,
         onDelete: () async {
           final controller = ref.read(tableControllerProvider(
             formId: formId,

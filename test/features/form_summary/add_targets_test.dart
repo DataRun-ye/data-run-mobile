@@ -1,3 +1,4 @@
+import 'package:datarunmobile/data/assignment_form_grants.dart';
 import 'package:datarunmobile/data/teams.provider.dart';
 import 'package:datarunmobile/database/app_database.dart';
 import 'package:datarunmobile/database/shared/submission_status.dart';
@@ -33,10 +34,13 @@ void main() {
     await appLocator.reset();
   });
 
-  Future<void> grant(String assignment, String form) =>
+  Future<void> grant(String assignment, String form,
+          {bool add = true, bool edit = false}) =>
       db.into(db.assignmentForms).insert(AssignmentFormsCompanion.insert(
             assignment: assignment,
             form: form,
+            canAddSubmissions: Value(add),
+            canEditSubmissions: Value(edit),
           ));
 
   test(
@@ -58,6 +62,8 @@ void main() {
       ('a-closed', 'team-own', true, testActivity),
       ('a-other-form', 'team-own', false, testActivity),
       ('a-elsewhere', 'team-own', false, 'activity-2'),
+      ('a-edits', 'team-own', false, testActivity),
+      ('a-view-grants', 'team-own', false, testActivity),
     ]) {
       await storeTestAssignment(db,
           assignment: assignment,
@@ -74,11 +80,15 @@ void main() {
     await grant('a-elsewhere', householdForm);
     // Granted a form the phone does not hold.
     await grant('a-other-form', 'form-not-stored');
+    // Granted the edit permission alone, which the server takes for a new
+    // record; and the view alone, which it refuses (N6).
+    await grant('a-edits', householdForm, add: false, edit: true);
+    await grant('a-view-grants', householdForm, add: false);
 
     final targets = await readAddTargets(db,
         activityId: testActivity, formId: householdForm);
     expect(targets.map((t) => t.assignment),
-        unorderedEquals(['a-open', 'a-managed']));
+        unorderedEquals(['a-open', 'a-managed', 'a-edits']));
     final managed = targets.singleWhere((t) => t.assignment == 'a-managed');
     expect(managed.teamLabel, endsWith('12'));
     expect(managed.villageLabel, '9 Village a-managed');
@@ -92,9 +102,10 @@ void main() {
     for (final assignment in listed) {
       final forms = await container
           .read(userAvailableFormsProvider(assignment: assignment.id).future);
-      final offered = assignment.availableFormCount > 0 &&
+      final offered = assignment.addableFormCount > 0 &&
           forms.any((form) =>
               form.isAvailableLocally &&
+              grantAllowsAdding(form.assignmentForm) &&
               form.assignmentForm.form == householdForm);
       expect(targets.any((t) => t.assignment == assignment.id), offered,
           reason: assignment.id);
@@ -139,6 +150,7 @@ void main() {
               assignment: 'a-$a',
               // Every other assignment holds the household form.
               form: f == 0 && a.isEven ? householdForm : 'form-$f',
+              canAddSubmissions: const Value(true),
             ),
       ]);
     });

@@ -15,6 +15,7 @@ class AssignmentModel with EquatableMixin {
     this.rescheduledDate,
     this.formCount = 0,
     this.availableFormCount = 0,
+    this.addableFormCount = 0,
   });
 
   /// assignment
@@ -31,8 +32,12 @@ class AssignmentModel with EquatableMixin {
   /// The forms the assignment is granted.
   final int formCount;
 
-  /// The granted forms stored on the phone: those a record can be made of.
+  /// The granted forms stored on the phone.
   final int availableFormCount;
+
+  /// The stored forms whose grant lets the person add a record: those the
+  /// form button offers (`grantAllowsAdding`).
+  final int addableFormCount;
 
   @override
   List<Object?> get props => [
@@ -48,6 +53,7 @@ class AssignmentModel with EquatableMixin {
         rescheduledDate,
         formCount,
         availableFormCount,
+        addableFormCount,
         // allocatedResources,
         // reportedResources
       ];
@@ -64,6 +70,7 @@ class AssignmentModel with EquatableMixin {
     DateTime? rescheduledDate,
     int? formCount,
     int? availableFormCount,
+    int? addableFormCount,
   }) {
     return AssignmentModel(
       id: id ?? this.id,
@@ -77,6 +84,7 @@ class AssignmentModel with EquatableMixin {
       rescheduledDate: rescheduledDate ?? this.rescheduledDate,
       formCount: formCount ?? this.formCount,
       availableFormCount: availableFormCount ?? this.availableFormCount,
+      addableFormCount: addableFormCount ?? this.addableFormCount,
     );
   }
 }

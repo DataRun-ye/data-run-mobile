@@ -4,6 +4,7 @@ import 'package:datarunmobile/app/stacked/app.router.dart';
 import 'package:datarunmobile/commons/custom_widgets/highlighted_by_value_label.dart';
 import 'package:datarunmobile/commons/custom_widgets/highlighted_label_with_icon.dart';
 import 'package:datarunmobile/commons/errors_management/d_error_localization.dart';
+import 'package:datarunmobile/data/assignment_form_grants.dart';
 import 'package:datarunmobile/data/teams.provider.dart';
 import 'package:datarunmobile/features/assignment/presentation/assignments_table/form_display.dart';
 import 'package:datarunmobile/features/assignment/presentation/assignments_table/form_prefix_version_badge.dart';
@@ -100,8 +101,11 @@ class AssignmentDetailPage extends ConsumerWidget {
           ),
         ),
       ),
+      // Every stored form is listed for its records; add only where the
+      // grant lets the person make one.
       floatingActionButton: FloatingActionButton(
-        onPressed: availableForms.isNotEmpty
+        onPressed: availableForms
+                .any((form) => grantAllowsAdding(form.assignmentForm))
             ? () async {
                 await showFormSelectionBottomSheet(context, assignment.id);
               }

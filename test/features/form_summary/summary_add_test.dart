@@ -54,9 +54,11 @@ void main() {
     }
   }
 
-  Future<void> grant(String assignment) =>
+  Future<void> grant(String assignment, {bool add = true}) =>
       db.into(db.assignmentForms).insert(AssignmentFormsCompanion.insert(
-          assignment: assignment, form: householdForm));
+          assignment: assignment,
+          form: householdForm,
+          canAddSubmissions: Value(add)));
 
   Future<void> record(String id, String assignment, {int day = 1}) =>
       storeTestRecord(db,
@@ -353,6 +355,33 @@ void main() {
   });
 
   testWidgets(
+      'a village whose grant only views the form: add opens nothing and says '
+      'so, as the server would refuse its record (N6)', (tester) async {
+    final form = (await tester.runAsync(() async {
+      final form = await store();
+      await storeTestAssignment(db,
+          assignment: 'a-view',
+          orgUnit: 'ou-view',
+          orgUnitName: 'المشاهدة',
+          orgUnitCode: '0418',
+          team: 'team-own');
+      await grant('a-view', add: false);
+      await record('r-view', 'a-view');
+      return form;
+    }))!;
+    await openSummary(tester, form);
+    await openRow(tester, '0418 المشاهدة');
+
+    await tester.tap(addFinder());
+    await settle(tester, rounds: 3);
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.text(S.current.summaryCannotAddHere), findsOneWidget);
+    expect(find.byType(ChoiceSheet<String>), findsNothing);
+    expect(navigation.opened, isEmpty);
+    await unmountRecordsScreen(tester);
+  });
+
+  testWidgets(
       'a village whose only assignment is disabled: add opens nothing and '
       'says so, as the list offers nothing there', (tester) async {
     final form = (await tester.runAsync(store))!;
@@ -399,7 +428,9 @@ void main() {
         batch.insertAll(db.assignmentForms, [
           for (var a = 0; a < assignments; a++)
             AssignmentFormsCompanion.insert(
-                assignment: 'a-$a', form: householdForm),
+                assignment: 'a-$a',
+                form: householdForm,
+                canAddSubmissions: const Value(true)),
         ]);
       });
       for (var r = 0; r < 5; r++) {

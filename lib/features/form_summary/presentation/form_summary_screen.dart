@@ -25,6 +25,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart' hide TextDirection;
 
+/// How many times a summary screen built its rows from its records: a frame
+/// that changes no choice and no record builds none.
+@visibleForTesting
+int summaryBuildsForTesting = 0;
+
 /// A form's records in one activity, one row per group, with a pinned
 /// totals row: what a team checks against its paper report. A tap on a row
 /// opens the records behind it. It shows this phone's records only.
@@ -56,6 +61,14 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen> {
   /// The own team's villages, read once: they do not change with the
   /// records, and an activity can hold thousands.
   Map<String, SummaryVillage>? _ownVillages;
+
+  /// The rows last shown and the choices they were built for: a frame that
+  /// changes none of them builds nothing again.
+  _Shown? _shown;
+
+  /// The page of rows shown; only its rows are built.
+  int _page = 0;
+  static const _pageSize = 50;
 
   // What the person chose; it holds while the screen is in the stack.
   String _groupBy = SummaryKey.village.id;
@@ -167,18 +180,95 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen> {
       );
     }
     final groupBy = source.keyOf(_groupBy) ?? source.keys.first;
-    final summary = source.build(groupBy: groupBy, filter: _filter);
-    final rows =
-        sortSummaryRows(summary.rows, _sortColumn, ascending: _ascending);
+    final shown = _shownFor(source, groupBy);
+    final summary = shown.summary;
+    final rows = shown.rows;
+    final pages = rows.isEmpty ? 1 : (rows.length + _pageSize - 1) ~/ _pageSize;
+    final page = _page.clamp(0, pages - 1);
+    final first = page * _pageSize;
+    final pageRows =
+        rows.sublist(first, (first + _pageSize).clamp(0, rows.length));
     return Column(
       children: [
         _controls(context, source, groupBy),
         _notices(context, source, summary),
         Expanded(
-          child: _table(context, source, groupBy, summary, rows, formLabel),
+          child: _table(context, source, groupBy, summary, pageRows, formLabel),
         ),
+        if (pages > 1)
+          _pager(context,
+              first: first,
+              shown: pageRows.length,
+              total: rows.length,
+              page: page,
+              pages: pages),
       ],
     );
+  }
+
+  /// The summary and its sorted rows for the current choices, built again
+  /// only when the records or a choice changed.
+  _Shown _shownFor(SummarySource source, SummaryKey groupBy) {
+    final choices = (
+      source,
+      groupBy.id,
+      _state,
+      _band,
+      _keyValues,
+      _sortColumn,
+      _ascending,
+    );
+    final shown = _shown;
+    if (shown != null && shown.choices == choices) return shown;
+    summaryBuildsForTesting++;
+    final summary = source.build(groupBy: groupBy, filter: _filter);
+    return _shown = _Shown(
+      choices,
+      summary,
+      sortSummaryRows(summary.rows, _sortColumn, ascending: _ascending),
+    );
+  }
+
+  /// Rows [first] + 1 to [first] + [shown] of [total], with the previous
+  /// and next pages.
+  Widget _pager(
+    BuildContext context, {
+    required int first,
+    required int shown,
+    required int total,
+    required int page,
+    required int pages,
+  }) {
+    final localizations = MaterialLocalizations.of(context);
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 8),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.end,
+        children: [
+          Text(
+            localizations.pageRowsInfoTitle(
+                first + 1, first + shown, total, false),
+            style: Theme.of(context).textTheme.bodySmall,
+          ),
+          const SizedBox(width: 8),
+          IconButton(
+            tooltip: localizations.previousPageTooltip,
+            icon: const Icon(Icons.chevron_left),
+            onPressed: page > 0 ? () => _goToPage(page - 1) : null,
+          ),
+          IconButton(
+            tooltip: localizations.nextPageTooltip,
+            icon: const Icon(Icons.chevron_right),
+            onPressed: page < pages - 1 ? () => _goToPage(page + 1) : null,
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _goToPage(int page) {
+    setState(() => _page = page);
+    if (_vertical.hasClients) _vertical.jumpTo(0);
   }
 
   String _keyLabel(SummaryKey key) => switch (key.kind) {
@@ -230,8 +320,10 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen> {
               if (source.keyOf(keyId) case final key?)
                 InputChip(
                   label: Text('${_keyLabel(key)}: ${_valueLabel(source.valuesOf(key).firstWhere((v) => v.id == valueId, orElse: () => KeyValueCount(GroupValue(id: valueId, label: valueId), 0)).value)}'),
-                  onDeleted: () => setState(() =>
-                      _keyValues = {..._keyValues}..remove(keyId)),
+                  onDeleted: () => setState(() {
+                    _keyValues = {..._keyValues}..remove(keyId);
+                    _page = 0;
+                  }),
                 ),
             ActionChip(
               key: const ValueKey('summary-add-filter'),
@@ -366,6 +458,7 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen> {
             onSort: (_, ascending) => setState(() {
               _ascending = column.id == _sortColumn ? ascending : true;
               _sortColumn = column.id;
+              _page = 0;
             }),
           ),
       ],
@@ -458,6 +551,7 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen> {
       _groupBy = chosen;
       _sortColumn = SummaryColumn.group;
       _ascending = true;
+      _page = 0;
     });
   }
 
@@ -467,7 +561,10 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen> {
         (_stateLabel(state), state, state == _state),
     ]);
     if (chosen == null || !mounted) return;
-    setState(() => _state = chosen);
+    setState(() {
+      _state = chosen;
+      _page = 0;
+    });
   }
 
   Future<void> _chooseBand() async {
@@ -477,7 +574,10 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen> {
         (Intl.message(band.name), band, band == _band),
     ]);
     if (!mounted) return;
-    setState(() => _band = chosen);
+    setState(() {
+      _band = chosen;
+      _page = 0;
+    });
   }
 
   Future<void> _addFilter(SummarySource source) async {
@@ -495,8 +595,19 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen> {
         ),
     ]);
     if (value == null || !mounted) return;
-    setState(() => _keyValues = {..._keyValues, key.id: value});
+    setState(() {
+      _keyValues = {..._keyValues, key.id: value};
+      _page = 0;
+    });
   }
+}
+
+class _Shown {
+  const _Shown(this.choices, this.summary, this.rows);
+
+  final Record choices;
+  final FormSummary summary;
+  final List<SummaryRow> rows;
 }
 
 class _Column {

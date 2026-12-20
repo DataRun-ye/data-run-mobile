@@ -5,10 +5,12 @@ import 'package:datarunmobile/di/injection.dart';
 import 'package:datarunmobile/features/assignment/application/assignment_filter.provider.dart';
 import 'package:datarunmobile/features/assignment/presentation/assignment_card_view/assignment_overview_item.dart';
 import 'package:datarunmobile/features/assignment/presentation/assignment_screen.dart';
+import 'package:datarunmobile/features/form/application/form_provider.dart';
 import 'package:datarunmobile/features/form_summary/application/summary_labels.dart';
 import 'package:datarunmobile/features/form_summary/application/summary_layout.dart';
 import 'package:datarunmobile/features/form_summary/application/summary_pass.dart';
 import 'package:datarunmobile/features/form_summary/application/summary_reader.dart';
+import 'package:datarunmobile/features/form_summary/presentation/form_summary_screen.dart';
 import 'package:datarunmobile/generated/l10n.dart';
 import 'package:drift/drift.dart' hide isNull, isNotNull;
 import 'package:drift/native.dart';
@@ -275,6 +277,80 @@ void main() {
     await settle(tester, frames: 5);
     expect(find.text('1–1 of 1'), findsOneWidget);
     expect(find.text('V1999-Village 1999', findRichText: true), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    await unmountRecordsScreen(tester);
+  });
+
+  testWidgets(
+      'the summary builds one page of rows, and nothing again on a frame '
+      'that changes nothing',
+      (tester) async {
+    final form = (await tester.runAsync(storeActivity))!;
+    counter.reset();
+    final open = Stopwatch()..start();
+    await pumpRecordsScreen(
+      tester,
+      const FormSummaryScreen(activityId: testActivity, formId: householdForm),
+      screen: const Size(360, 640),
+      overrides: [
+        formTemplateProvider(formId: householdForm)
+            .overrideWith((ref) async => form),
+      ],
+      settle: false,
+    );
+    // Five villages hold the nine records.
+    final totals = find.textContaining(S.current.summaryTotal(5));
+    await pumpUntil(tester, totals);
+    open.stop();
+    final opened = counter.take('summary-open', open,
+        rowsBuilt: villageCells.evaluate().length);
+
+    // A frame that changes nothing builds no summary again.
+    counter.reset();
+    final builds = summaryBuildsForTesting;
+    final rebuild = Stopwatch()..start();
+    tester.element(find.byType(FormSummaryScreen)).markNeedsBuild();
+    await tester.pump();
+    rebuild.stop();
+    counter.take('summary-rebuild', rebuild,
+        rowsBuilt: villageCells.evaluate().length);
+    expect(summaryBuildsForTesting, builds);
+
+    // One record changes while the summary shows.
+    await settle(tester);
+    counter.reset();
+    final write = Stopwatch()..start();
+    await tester.runAsync(() => db.dataInstancesDao.markFinal('rec-0'));
+    await settle(tester, frames: 30);
+    write.stop();
+    final afterWrite = counter.take('summary-after-write', write,
+        rowsBuilt: villageCells.evaluate().length);
+
+    // One page of 50 villages under the totals; the villages are read once,
+    // when the summary opens, not again after a save.
+    expect(opened.rowsBuilt, 50);
+    expect(find.text('1–50 of 2,000'), findsOneWidget);
+    expect(opened.rowsRead, lessThanOrEqualTo(assignments + 60));
+    expect(afterWrite.rowsRead, lessThan(60));
+    expect(afterWrite.rowsBuilt, 50);
+
+    // The next page, then a choice that starts again from the first.
+    counter.reset();
+    final nextPage = Stopwatch()..start();
+    await tester.tap(find.byTooltip('Next page'));
+    await tester.pump();
+    nextPage.stop();
+    counter.take('summary-next-page', nextPage,
+        rowsBuilt: villageCells.evaluate().length);
+    expect(find.text('51–100 of 2,000'), findsOneWidget);
+    expect(villageCells.evaluate().length, 50);
+    expect(totals, findsOneWidget);
+    expect(summaryBuildsForTesting, builds + 1, reason: 'after the save only');
+    await tester.tap(find.byKey(const ValueKey('summary-state')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(S.current.sent).last);
+    await settle(tester, frames: 3);
+    expect(find.text('1–50 of 2,000'), findsOneWidget);
     expect(tester.takeException(), isNull);
     await unmountRecordsScreen(tester);
   });

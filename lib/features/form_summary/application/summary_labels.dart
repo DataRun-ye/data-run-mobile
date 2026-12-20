@@ -1,10 +1,10 @@
 import 'package:datarunmobile/core/form/element_template/get_item_local_string.dart';
+import 'package:datarunmobile/data/record_placement.dart';
 import 'package:datarunmobile/database/app_database.dart';
 import 'package:datarunmobile/database/shared/value_type.dart';
 import 'package:datarunmobile/features/form_summary/application/summary_layout.dart';
 import 'package:datarunmobile/features/form_summary/application/summary_pass.dart';
 import 'package:drift/drift.dart';
-import 'package:intl/intl.dart';
 
 /// An org unit (a place: a village, a warehouse, a district...) as the
 /// summary names and orders it.
@@ -77,9 +77,6 @@ class SummaryLabels {
   /// A place's code, by its id, for an org unit field.
   final Map<String, String> orgUnitCodes;
 }
-
-String teamLabelOf(String? code) =>
-    '${Intl.message('team')} ${code ?? ''}'.trim();
 
 /// Reads the names of the places and teams of the [facts]' assignments,
 /// and of the values the [facts] hold for the [layout]'s group fields. The

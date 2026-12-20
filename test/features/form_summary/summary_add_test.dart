@@ -1,5 +1,6 @@
 import 'package:datarunmobile/app/stacked/app.router.dart';
 import 'package:datarunmobile/commons/custom_widgets/choice_sheet.dart';
+import 'package:datarunmobile/data/record_placement.dart';
 import 'package:datarunmobile/database/app_database.dart';
 import 'package:datarunmobile/database/shared/form_template_model.dart';
 import 'package:datarunmobile/database/shared/submission_status.dart';
@@ -8,7 +9,6 @@ import 'package:datarunmobile/features/data_instance/application/submission_tabl
 import 'package:datarunmobile/features/data_instance/application/table.providers.dart';
 import 'package:datarunmobile/features/data_instance/presentation/table_screen.dart';
 import 'package:datarunmobile/features/form/application/form_provider.dart';
-import 'package:datarunmobile/features/form_summary/application/summary_labels.dart';
 import 'package:datarunmobile/features/form_summary/presentation/form_summary_screen.dart';
 import 'package:datarunmobile/generated/l10n.dart';
 import 'package:drift/drift.dart' show Value;

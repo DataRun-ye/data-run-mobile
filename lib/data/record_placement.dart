@@ -1,4 +1,7 @@
+import 'package:datarunmobile/data/assignment_form_grants.dart';
 import 'package:datarunmobile/database/app_database.dart';
+import 'package:drift/drift.dart' show BooleanExpressionOperators;
+import 'package:intl/intl.dart';
 
 /// Which place a record and the list entries it uses belong to: the one
 /// owner of that question on the phone.
@@ -63,3 +66,75 @@ class RecordPlaceUnavailable implements Exception {
   @override
   String toString() => message;
 }
+
+/// An assignment a new record of a form can be made on: its place and
+/// its team, named as the assignment list names them.
+class AddTarget {
+  const AddTarget({
+    required this.assignment,
+    required this.orgUnit,
+    required this.orgUnitLabel,
+    required this.team,
+    required this.teamLabel,
+    this.orgUnitCode,
+  });
+
+  final String assignment;
+  final String orgUnit;
+  final String? orgUnitCode;
+
+  /// The place's code and name.
+  final String orgUnitLabel;
+  final String team;
+  final String teamLabel;
+}
+
+/// The assignments of [activityId] on which a new record of [formId] can
+/// be made, by the assignment list's own rule: an assignment the list
+/// shows (its own statement, [AssignmentsDao.allAssignments]: enabled, in
+/// the activity), granted the form with a grant that can add a record
+/// ([grantAllowsAdding], as the server decides), whose form is stored on
+/// the phone (the list's form sheet offers only those). In the list's
+/// order.
+///
+/// No other rule: this is the list's access, not a path around it.
+Future<List<AddTarget>> readAddTargets(
+  AppDatabase db, {
+  required String activityId,
+  required String formId,
+}) async {
+  final stored = await (db.selectOnly(db.formTemplates)
+        ..addColumns([db.formTemplates.id])
+        ..where(db.formTemplates.id.equals(formId)))
+      .getSingleOrNull();
+  if (stored == null) return const [];
+  final grants = db.assignmentForms;
+  final granted = {
+    ...await (db.selectOnly(grants)
+          ..addColumns([grants.assignment])
+          ..where(grants.form.equals(formId) & grantAllowsAddingWhere(grants)))
+        .map((row) => row.read(grants.assignment)!)
+        .get(),
+  };
+  if (granted.isEmpty) return const [];
+  final listed =
+      await db.assignmentsDao.allAssignments(activityId: activityId);
+  return [
+    for (final assignment in listed)
+      if (granted.contains(assignment.id))
+        AddTarget(
+          assignment: assignment.id,
+          orgUnit: assignment.orgUnit.id,
+          orgUnitCode: assignment.orgUnit.code,
+          orgUnitLabel: [assignment.orgUnit.code, assignment.orgUnit.name]
+              .where((part) => part != null && part.isNotEmpty)
+              .join(' '),
+          team: assignment.team.id,
+          teamLabel: teamLabelOf(assignment.team.code),
+        ),
+  ];
+}
+
+/// A team as the app names it: «الفريق» and its code.
+String teamLabelOf(String? code) =>
+    '${Intl.message('team')} ${code ?? ''}'.trim();

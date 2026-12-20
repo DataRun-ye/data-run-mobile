@@ -161,3 +161,208 @@ Future<bool> moveRecordToAnotherPlace(
   }
   return true;
 }
+
+/// Splits rows of the record [recordId] into a new record on another
+/// assignment, tap by tap: the rows to take (a screen listing the record's
+/// rows, by repeat), the place, what blocks it said plainly, else one
+/// confirmation. True when the record was split.
+Future<bool> splitRecordToAnotherPlace(
+  BuildContext context, {
+  required AppDatabase database,
+  required String recordId,
+}) async {
+  final record = await database.dataInstancesDao.getById(recordId);
+  if (!context.mounted) return false;
+  if (record == null || !RecordPlacement.canChangePlace(record)) {
+    await showPlacementBlocks(
+        context, const [PlacementBlock(PlacementBlockKind.notAllowed)]);
+    return false;
+  }
+  final repeats = await RecordPlacement(database).splitRepeatsOf(recordId);
+  if (!context.mounted) return false;
+  if (repeats.isEmpty) {
+    ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+        SnackBar(content: Text(S.of(context).splitNoRows)));
+    return false;
+  }
+  final place = await Navigator.of(context).push<String>(MaterialPageRoute(
+    builder: (_) => SplitRecordScreen(
+      database: database,
+      record: record,
+      repeats: repeats,
+    ),
+  ));
+  if (place == null || !context.mounted) return false;
+  ScaffoldMessenger.maybeOf(context)
+      ?.showSnackBar(SnackBar(content: Text(S.of(context).splitDone(place))));
+  return true;
+}
+
+/// The rows of a record to split off, by repeat; then the place, a check
+/// and a confirmation. Pops with the new place's name once split.
+class SplitRecordScreen extends StatefulWidget {
+  const SplitRecordScreen({
+    super.key,
+    required this.database,
+    required this.record,
+    required this.repeats,
+  });
+
+  final AppDatabase database;
+  final DataInstance record;
+  final List<SplitRepeat> repeats;
+
+  @override
+  State<SplitRecordScreen> createState() => _SplitRecordScreenState();
+}
+
+class _SplitRecordScreenState extends State<SplitRecordScreen> {
+  late SplitRepeat _repeat = widget.repeats.first;
+  final Set<String> _chosen = {};
+  bool _busy = false;
+
+  bool get _valid =>
+      _chosen.isNotEmpty && _chosen.length < _repeat.rows.length;
+
+  Future<void> _choosePlace() async {
+    setState(() => _busy = true);
+    try {
+      await _split();
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _split() async {
+    final placement = RecordPlacement(widget.database);
+    final targets = await placement.otherTargets(
+        assignmentId: widget.record.assignment!,
+        formId: widget.record.formTemplate);
+    if (!mounted) return;
+    if (targets.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(S.of(context).placeCheckNoOther)));
+      return;
+    }
+    final target = await pickAssignment(context, targets);
+    if (target == null || !mounted) return;
+    final plan = await placement.planSplit(
+      recordId: widget.record.id,
+      repeatPath: _repeat.path,
+      rowKeys: _chosen,
+      toAssignment: target,
+    );
+    final line = await placement.placeLineOf(assignmentId: target);
+    if (!mounted) return;
+    if (!plan.allowed || line == null) {
+      await showPlacementBlocks(context, plan.blocks);
+      return;
+    }
+    final s = S.of(context);
+    final confirmed = await confirmPlacement(
+      context,
+      title: s.recordSplit,
+      lines: [
+        s.splitTo(_chosen.length, placeLineText(line)),
+        s.splitBothDrafts,
+        if (plan.movingEntries.isNotEmpty)
+          s.recordEntriesGo(plan.movingEntries.length),
+      ],
+      action: s.splitAction,
+      actionKey: const ValueKey('record-split-confirm'),
+    );
+    if (!confirmed || !mounted) return;
+    try {
+      await placement.split(
+        recordId: widget.record.id,
+        repeatPath: _repeat.path,
+        rowKeys: _chosen,
+        toAssignment: target,
+      );
+    } on PlacementBlocked catch (blocked) {
+      if (mounted) await showPlacementBlocks(context, blocked.blocks);
+      return;
+    }
+    if (mounted) Navigator.of(context).pop(line.nameAndCode);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = S.of(context);
+    final theme = Theme.of(context);
+    return Scaffold(
+      appBar: AppBar(title: Text(s.recordSplit)),
+      // The text and the repeat's choice scroll with the rows: at a large
+      // text size on a small phone they would leave the rows no room.
+      body: ListView.builder(
+        itemCount: _repeat.rows.length + 1,
+        itemBuilder: (context, i) {
+          if (i == 0) {
+            return Padding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(s.splitChooseRows, style: theme.textTheme.bodyLarge),
+                  if (widget.repeats.length > 1)
+                    DropdownButton<SplitRepeat>(
+                      key: const ValueKey('split-repeat'),
+                      isExpanded: true,
+                      value: _repeat,
+                      items: [
+                        for (final repeat in widget.repeats)
+                          DropdownMenuItem(
+                              value: repeat, child: Text(repeat.label)),
+                      ],
+                      onChanged: (repeat) => setState(() {
+                        if (repeat == null || repeat == _repeat) return;
+                        _repeat = repeat;
+                        _chosen.clear();
+                      }),
+                    ),
+                ],
+              ),
+            );
+          }
+          final row = _repeat.rows[i - 1];
+          return CheckboxListTile(
+            key: ValueKey('split-row-${row.key}'),
+            value: _chosen.contains(row.key),
+            onChanged: (on) => setState(() =>
+                on == true ? _chosen.add(row.key) : _chosen.remove(row.key)),
+            title: Text(row.text.isEmpty ? s.splitRow(row.index) : row.text),
+            subtitle: Text([
+              s.splitRow(row.index),
+              if (row.innerRows > 0) s.splitInnerRows(row.innerRows),
+            ].join(' ')),
+          );
+        },
+      ),
+      bottomNavigationBar: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+          child: Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 12,
+            runSpacing: 8,
+            children: [
+              Text(s.splitChosen(_chosen.length, _repeat.rows.length),
+                  style: theme.textTheme.titleMedium),
+              if (_chosen.length == _repeat.rows.length)
+                Text(s.placementRowsChoice,
+                    style: theme.textTheme.bodyMedium
+                        ?.copyWith(color: theme.colorScheme.error)),
+              FilledButton.icon(
+                key: const ValueKey('split-choose-place'),
+                onPressed: _valid && !_busy ? _choosePlace : null,
+                icon: const Icon(Icons.edit_location_alt_outlined),
+                label: Text(s.splitChoosePlace),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}

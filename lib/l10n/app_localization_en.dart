@@ -1677,4 +1677,61 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get placementOneRecord => 'Select one record to move or split it.';
+
+  @override
+  String get recordSplit => 'Split the record';
+
+  @override
+  String get splitChooseRows =>
+      'Choose the rows that go to a new record in another place. The rest stays in this record.';
+
+  @override
+  String splitChosen(int chosen, int total) {
+    return '$chosen of $total';
+  }
+
+  @override
+  String splitRow(int index) {
+    return 'Row $index';
+  }
+
+  @override
+  String splitInnerRows(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'with $count inner rows',
+      one: 'with 1 inner row',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get splitChoosePlace => 'Choose the place';
+
+  @override
+  String splitTo(int count, String place) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count rows go to a new record in: $place.',
+      one: '1 row goes to a new record in: $place.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get splitBothDrafts =>
+      'The rest stays in this record. Both records become drafts: review them and make them final. The new record gets a copy of this record\'s values outside the rows, list entries excepted, for you to edit.';
+
+  @override
+  String get splitAction => 'Split';
+
+  @override
+  String splitDone(String place) {
+    return 'A new record was made in $place. Both records are drafts.';
+  }
+
+  @override
+  String get splitNoRows => 'This record has no rows to split.';
 }

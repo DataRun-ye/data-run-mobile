@@ -2959,6 +2959,72 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Select one record to move or split it.'**
   String get placementOneRecord;
+
+  /// No description provided for @recordSplit.
+  ///
+  /// In en, this message translates to:
+  /// **'Split the record'**
+  String get recordSplit;
+
+  /// No description provided for @splitChooseRows.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose the rows that go to a new record in another place. The rest stays in this record.'**
+  String get splitChooseRows;
+
+  /// No description provided for @splitChosen.
+  ///
+  /// In en, this message translates to:
+  /// **'{chosen} of {total}'**
+  String splitChosen(int chosen, int total);
+
+  /// No description provided for @splitRow.
+  ///
+  /// In en, this message translates to:
+  /// **'Row {index}'**
+  String splitRow(int index);
+
+  /// No description provided for @splitInnerRows.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{with 1 inner row} other{with {count} inner rows}}'**
+  String splitInnerRows(int count);
+
+  /// No description provided for @splitChoosePlace.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose the place'**
+  String get splitChoosePlace;
+
+  /// No description provided for @splitTo.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 row goes to a new record in: {place}.} other{{count} rows go to a new record in: {place}.}}'**
+  String splitTo(int count, String place);
+
+  /// No description provided for @splitBothDrafts.
+  ///
+  /// In en, this message translates to:
+  /// **'The rest stays in this record. Both records become drafts: review them and make them final. The new record gets a copy of this record\'s values outside the rows, list entries excepted, for you to edit.'**
+  String get splitBothDrafts;
+
+  /// No description provided for @splitAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Split'**
+  String get splitAction;
+
+  /// No description provided for @splitDone.
+  ///
+  /// In en, this message translates to:
+  /// **'A new record was made in {place}. Both records are drafts.'**
+  String splitDone(String place);
+
+  /// No description provided for @splitNoRows.
+  ///
+  /// In en, this message translates to:
+  /// **'This record has no rows to split.'**
+  String get splitNoRows;
 }
 
 class _AppLocalizationsDelegate

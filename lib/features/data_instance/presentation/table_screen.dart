@@ -70,6 +70,10 @@ class TableScreen extends HookConsumerWidget {
       formId: formId,
       assignmentId: assignmentId,
     ));
+    // The open dial lies in the app's overlay, above any screen pushed over
+    // the table, where it would catch the taps meant for that screen: a
+    // record action closes it first.
+    final dial = useValueNotifier(true);
     return Scaffold(
       appBar: AppBar(
         title: Text(S.of(context).userSavedInstances),
@@ -79,7 +83,10 @@ class TableScreen extends HookConsumerWidget {
             PopupMenuButton<void Function()>(
               key: const ValueKey('record-actions'),
               tooltip: S.of(context).recordActions,
-              onSelected: (action) => action(),
+              onSelected: (action) {
+                dial.value = false;
+                action();
+              },
               itemBuilder: (context) => [
                 PopupMenuItem(
                   key: const ValueKey('record-move'),
@@ -101,6 +108,28 @@ class TableScreen extends HookConsumerWidget {
                   child: ListTile(
                     leading: const Icon(Icons.edit_location_alt_outlined),
                     title: Text(S.of(context).recordMove),
+                  ),
+                ),
+                PopupMenuItem(
+                  key: const ValueKey('record-split'),
+                  value: () async {
+                    final split = await splitRecordToAnotherPlace(
+                      context,
+                      database: appLocator<AppDatabase>(),
+                      recordId: selected.single,
+                    );
+                    if (split) {
+                      ref
+                          .read(tableControllerProvider(
+                            formId: formId,
+                            assignmentId: assignmentId,
+                          ).notifier)
+                          .clearSelection();
+                    }
+                  },
+                  child: ListTile(
+                    leading: const Icon(Icons.call_split),
+                    title: Text(S.of(context).recordSplit),
                   ),
                 ),
               ],
@@ -162,6 +191,7 @@ class TableScreen extends HookConsumerWidget {
       floatingActionButton: ActionFAB(
         formId: formId,
         assignmentId: assignmentId,
+        openCloseDial: dial,
         onAddNew: recordIds != null
             ? (onAdd == null
                 ? null

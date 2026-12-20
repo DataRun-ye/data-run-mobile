@@ -4059,6 +4059,115 @@ class S {
       args: [],
     );
   }
+
+  /// `Split the record`
+  String get recordSplit {
+    return Intl.message(
+      'Split the record',
+      name: 'recordSplit',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Choose the rows that go to a new record in another place. The rest stays in this record.`
+  String get splitChooseRows {
+    return Intl.message(
+      'Choose the rows that go to a new record in another place. The rest stays in this record.',
+      name: 'splitChooseRows',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `{chosen} of {total}`
+  String splitChosen(int chosen, int total) {
+    return Intl.message(
+      '$chosen of $total',
+      name: 'splitChosen',
+      desc: '',
+      args: [chosen, total],
+    );
+  }
+
+  /// `Row {index}`
+  String splitRow(int index) {
+    return Intl.message(
+      'Row $index',
+      name: 'splitRow',
+      desc: '',
+      args: [index],
+    );
+  }
+
+  /// `{count, plural, =1{with 1 inner row} other{with {count} inner rows}}`
+  String splitInnerRows(int count) {
+    return Intl.plural(
+      count,
+      one: 'with 1 inner row',
+      other: 'with $count inner rows',
+      name: 'splitInnerRows',
+      desc: '',
+      args: [count],
+    );
+  }
+
+  /// `Choose the place`
+  String get splitChoosePlace {
+    return Intl.message(
+      'Choose the place',
+      name: 'splitChoosePlace',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `{count, plural, =1{1 row goes to a new record in: {place}.} other{{count} rows go to a new record in: {place}.}}`
+  String splitTo(int count, String place) {
+    return Intl.plural(
+      count,
+      one: '1 row goes to a new record in: $place.',
+      other: '$count rows go to a new record in: $place.',
+      name: 'splitTo',
+      desc: '',
+      args: [count, place],
+    );
+  }
+
+  /// `The rest stays in this record. Both records become drafts: review them and make them final. The new record gets a copy of this record's values outside the rows, list entries excepted, for you to edit.`
+  String get splitBothDrafts {
+    return Intl.message(
+      'The rest stays in this record. Both records become drafts: review them and make them final. The new record gets a copy of this record\'s values outside the rows, list entries excepted, for you to edit.',
+      name: 'splitBothDrafts',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Split`
+  String get splitAction {
+    return Intl.message('Split', name: 'splitAction', desc: '', args: []);
+  }
+
+  /// `A new record was made in {place}. Both records are drafts.`
+  String splitDone(String place) {
+    return Intl.message(
+      'A new record was made in $place. Both records are drafts.',
+      name: 'splitDone',
+      desc: '',
+      args: [place],
+    );
+  }
+
+  /// `This record has no rows to split.`
+  String get splitNoRows {
+    return Intl.message(
+      'This record has no rows to split.',
+      name: 'splitNoRows',
+      desc: '',
+      args: [],
+    );
+  }
 }
 
 class AppLocalizationDelegate extends LocalizationsDelegate<S> {

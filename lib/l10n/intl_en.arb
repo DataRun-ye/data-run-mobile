@@ -662,5 +662,57 @@
     }
   },
   "placementRowsChoice": "Choose at least one row, and leave at least one.",
-  "placementOneRecord": "Select one record to move or split it."
+  "placementOneRecord": "Select one record to move or split it.",
+  "recordSplit": "Split the record",
+  "splitChooseRows": "Choose the rows that go to a new record in another place. The rest stays in this record.",
+  "splitChosen": "{chosen} of {total}",
+  "@splitChosen": {
+    "placeholders": {
+      "chosen": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "splitRow": "Row {index}",
+  "@splitRow": {
+    "placeholders": {
+      "index": {
+        "type": "int"
+      }
+    }
+  },
+  "splitInnerRows": "{count, plural, =1{with 1 inner row} other{with {count} inner rows}}",
+  "@splitInnerRows": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "splitChoosePlace": "Choose the place",
+  "splitTo": "{count, plural, =1{1 row goes to a new record in: {place}.} other{{count} rows go to a new record in: {place}.}}",
+  "@splitTo": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "place": {
+        "type": "String"
+      }
+    }
+  },
+  "splitBothDrafts": "The rest stays in this record. Both records become drafts: review them and make them final. The new record gets a copy of this record's values outside the rows, list entries excepted, for you to edit.",
+  "splitAction": "Split",
+  "splitDone": "A new record was made in {place}. Both records are drafts.",
+  "@splitDone": {
+    "placeholders": {
+      "place": {
+        "type": "String"
+      }
+    }
+  },
+  "splitNoRows": "This record has no rows to split."
 }

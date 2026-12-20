@@ -1,0 +1,267 @@
+import 'package:datarunmobile/data/record_placement.dart';
+import 'package:datarunmobile/database/app_database.dart';
+import 'package:datarunmobile/database/shared/submission_status.dart';
+import 'package:datarunmobile/features/data_instance/application/reference_upload_payload_builder.dart';
+import 'package:drift/drift.dart' show Value;
+import 'package:drift/native.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import '../support/placement_forms.dart';
+import '../support/records_harness.dart';
+
+/// Splitting rows of a record the server does not hold yet into a new
+/// record on another assignment. Every place, name and value is invented.
+void main() {
+  late AppDatabase db;
+  late RecordPlacement placement;
+
+  setUp(() async {
+    db = AppDatabase(executor: NativeDatabase.memory(), userId: 'split-test');
+    placement = RecordPlacement(db);
+    await storeListForm(db);
+    for (final (assignment, place) in [
+      ('a-east', 'ou-east'),
+      ('a-north', 'ou-north'),
+    ]) {
+      await storeTestAssignment(db, assignment: assignment, orgUnit: place);
+      await grantForm(db, assignment, listForm);
+    }
+    await storeEntry(db, 'sEast000001', 'ou-east', name: 'Listed One');
+    await storeEntry(db, 'sEast000009', 'ou-east', name: 'Listed Owner');
+    for (final uid in ['pEast000001', 'pEast000002', 'pEast000003']) {
+      await storeEntry(db, uid, 'ou-east', addedOnPhone: true);
+    }
+  });
+
+  tearDown(() => db.close());
+
+  Map<String, dynamic> row(String id, int index, String entry, int count,
+          {List<Map<String, dynamic>> members = const []}) =>
+      {
+        '_id': id,
+        '_index': index,
+        '_parentId': 'rec00000001',
+        '_submissionUid': 'rec00000001',
+        'entry': entry,
+        'count': count,
+        'members': members,
+      };
+
+  Map<String, dynamic> member(String id, int index, String parent,
+          String? entry, int age) =>
+      {
+        '_id': id,
+        '_index': index,
+        '_parentId': parent,
+        '_submissionUid': 'rec00000001',
+        'member': entry,
+        'age': age,
+      };
+
+  /// Rows A (an added entry, two members, one with an added entry), B (a
+  /// pick from the list) and C (an added entry); a list pick outside the
+  /// repeat.
+  Future<void> store({InstanceSyncStatus state = InstanceSyncStatus.finalized,
+          List<Map<String, dynamic>>? rows}) =>
+      db.into(db.dataInstances).insert(DataInstancesCompanion.insert(
+            id: 'rec00000001',
+            formTemplate: listForm,
+            templateVersion: testVersionId(listForm, 1),
+            assignment: const Value('a-east'),
+            syncState: state,
+            isToUpdate: state == InstanceSyncStatus.synced,
+            formData: Value({
+              '_username': 'invented-user',
+              'main': {'workDay': '2026-05-01', 'owner': 'sEast000009'},
+              'visits': {
+                'rows': rows ??
+                    [
+                      row('rowA', 1, 'pEast000001', 1, members: [
+                        member('memA1', 1, 'rowA', 'pEast000002', 30),
+                        member('memA2', 2, 'rowA', null, 5),
+                      ]),
+                      row('rowB', 2, 'sEast000001', 2),
+                      row('rowC', 3, 'pEast000003', 3),
+                    ],
+              },
+            }),
+          ));
+
+  Future<DataInstance> stored(String id) =>
+      (db.select(db.dataInstances)..where((r) => r.id.equals(id))).getSingle();
+
+  Future<String> placeOf(String uid) async =>
+      (await (db.select(db.referenceEntries)..where((r) => r.uid.equals(uid)))
+              .getSingle())
+          .orgUnitUid;
+
+  test('the record\'s repeats and rows, each by its values', () async {
+    await store();
+    final repeats = await placement.splitRepeatsOf('rec00000001');
+    expect(repeats, hasLength(1));
+    expect(repeats.single.path, listRows);
+    expect(repeats.single.label, 'Rows');
+    expect([for (final r in repeats.single.rows) r.key],
+        ['rowA', 'rowB', 'rowC']);
+    expect([for (final r in repeats.single.rows) r.text],
+        ['Name of pEast000001 · 1', 'Listed One · 2', 'Name of pEast000003 · 3']);
+    expect([for (final r in repeats.single.rows) r.innerRows], [2, 0, 0]);
+  });
+
+  test(
+      'rows A and C go to a new record in the other place, nested rows and '
+      'added entries with them; metadata is made anew; the rest stays',
+      () async {
+    await store();
+    final newId = await placement.split(
+      recordId: 'rec00000001',
+      repeatPath: listRows,
+      rowKeys: {'rowA', 'rowC'},
+      toAssignment: 'a-north',
+    );
+
+    final made = await stored(newId);
+    expect(newId, hasLength(11));
+    expect(made.assignment, 'a-north');
+    expect(made.templateVersion, testVersionId(listForm, 1));
+    expect(made.syncState, InstanceSyncStatus.draft);
+    expect(made.isToUpdate, isFalse);
+    final data = made.formData!;
+    expect(data['_username'], 'invented-user');
+    expect(data['main'], {'workDay': '2026-05-01'},
+        reason: 'values outside the repeat copied, but the list pick');
+    final rows = (data['visits'] as Map)['rows'] as List;
+    expect(rows, hasLength(2));
+    final a = rows[0] as Map, c = rows[1] as Map;
+    expect([a['entry'], a['count'], c['entry'], c['count']],
+        ['pEast000001', 1, 'pEast000003', 3]);
+    for (final (i, r) in [a, c].indexed) {
+      expect(r['_id'], isA<String>());
+      expect((r['_id'] as String).length, 26);
+      expect(r['_id'], isNot(anyOf('rowA', 'rowC')));
+      expect(r['_index'], i + 1);
+      expect(r['_parentId'], newId);
+      expect(r['_submissionUid'], newId);
+    }
+    final members = a['members'] as List;
+    expect([for (final m in members) (m as Map)['member']],
+        ['pEast000002', null]);
+    expect([for (final m in members) (m as Map)['age']], [30, 5]);
+    for (final (i, m) in members.indexed) {
+      m as Map;
+      expect((m['_id'] as String).length, 26);
+      expect(m['_id'], isNot(anyOf('memA1', 'memA2')));
+      expect(m['_parentId'], a['_id']);
+      expect(m['_submissionUid'], newId);
+      expect(m['_index'], i + 1);
+    }
+
+    final original = await stored('rec00000001');
+    expect(original.assignment, 'a-east');
+    expect(original.syncState, InstanceSyncStatus.draft,
+        reason: 'its data changed, as any edit makes it a draft');
+    expect(original.formData!['main'],
+        {'workDay': '2026-05-01', 'owner': 'sEast000009'});
+    expect(((original.formData!['visits'] as Map)['rows'] as List),
+        [row('rowB', 2, 'sEast000001', 2)]);
+
+    for (final uid in ['pEast000001', 'pEast000002', 'pEast000003']) {
+      expect(await placeOf(uid), 'ou-north', reason: uid);
+    }
+    expect(await placeOf('sEast000001'), 'ou-east');
+    expect(await placeOf('sEast000009'), 'ou-east');
+  });
+
+  test(
+      'after the split, each upload carries the definitions of its own '
+      'place, none of the other', () async {
+    await store();
+    final newId = await placement.split(
+      recordId: 'rec00000001',
+      repeatPath: listRows,
+      rowKeys: {'rowA', 'rowC'},
+      toAssignment: 'a-north',
+    );
+    final built = await ReferenceUploadPayloadBuilder(db)
+        .build([await stored(newId), await stored('rec00000001')]);
+    expect(built.failures, isEmpty);
+    expect(
+        {
+          for (final d in built.payloads[newId]!['referenceDefinitions'] as List)
+            (d as Map)['uid'],
+        },
+        {'pEast000001', 'pEast000002', 'pEast000003'});
+    expect(
+        {
+          for (final d in built.payloads['rec00000001']!['referenceDefinitions']
+              as List)
+            (d as Map)['uid'],
+        },
+        {'sEast000001', 'sEast000009'},
+        reason: 'its own place\'s entries only, none that moved');
+  });
+
+  test('a row with a pick from the place\'s list blocks, named', () async {
+    await store();
+    final plan = await placement.planSplit(
+      recordId: 'rec00000001',
+      repeatPath: listRows,
+      rowKeys: {'rowB'},
+      toAssignment: 'a-north',
+    );
+    expect(plan.blocks.single.kind, PlacementBlockKind.placeListEntries);
+    expect(plan.blocks.single.names, ['Listed One']);
+    await expectLater(
+        placement.split(
+            recordId: 'rec00000001',
+            repeatPath: listRows,
+            rowKeys: {'rowB'},
+            toAssignment: 'a-north'),
+        throwsA(isA<PlacementBlocked>()));
+    expect(await db.select(db.dataInstances).get(), hasLength(1),
+        reason: 'no record made');
+  });
+
+  test('an added entry that a row staying behind uses too blocks', () async {
+    await store(rows: [
+      row('rowA', 1, 'pEast000001', 1),
+      row('rowB', 2, 'sEast000001', 2, members: [
+        member('memB1', 1, 'rowB', 'pEast000001', 40),
+      ]),
+    ]);
+    final plan = await placement.planSplit(
+      recordId: 'rec00000001',
+      repeatPath: listRows,
+      rowKeys: {'rowA'},
+      toAssignment: 'a-north',
+    );
+    expect(plan.blocks.single.kind, PlacementBlockKind.sharedEntries);
+    expect(plan.blocks.single.names, ['Name of pEast000001']);
+  });
+
+  test('some rows, never none nor all', () async {
+    await store();
+    for (final keys in [<String>{}, {'rowA', 'rowB', 'rowC'}, {'nothing'}]) {
+      final plan = await placement.planSplit(
+        recordId: 'rec00000001',
+        repeatPath: listRows,
+        rowKeys: keys,
+        toAssignment: 'a-north',
+      );
+      expect(plan.blocks.single.kind, PlacementBlockKind.rowsChoice,
+          reason: '$keys');
+    }
+  });
+
+  test('a record the server holds cannot be split', () async {
+    await store(state: InstanceSyncStatus.synced);
+    final plan = await placement.planSplit(
+      recordId: 'rec00000001',
+      repeatPath: listRows,
+      rowKeys: {'rowA'},
+      toAssignment: 'a-north',
+    );
+    expect(plan.blocks.single.kind, PlacementBlockKind.notAllowed);
+    expect(await placement.splitRepeatsOf('rec00000001'), isEmpty);
+  });
+}

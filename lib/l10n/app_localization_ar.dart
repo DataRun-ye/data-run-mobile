@@ -1673,4 +1673,65 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get placementOneRecord => 'حدد سجلًا واحدًا لنقله أو تقسيمه.';
+
+  @override
+  String get recordSplit => 'تقسيم السجل';
+
+  @override
+  String get splitChooseRows =>
+      'اختر الصفوف التي تنتقل إلى سجل جديد في مكان آخر. يبقى الباقي في هذا السجل.';
+
+  @override
+  String splitChosen(int chosen, int total) {
+    return '$chosen من $total';
+  }
+
+  @override
+  String splitRow(int index) {
+    return 'الصف $index';
+  }
+
+  @override
+  String splitInnerRows(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'ومعه $count صفًا داخليًا',
+      few: 'ومعه $count صفوف داخلية',
+      two: 'ومعه صفّان داخليان',
+      one: 'ومعه صف داخلي واحد',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get splitChoosePlace => 'اختر المكان';
+
+  @override
+  String splitTo(int count, String place) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'ينتقل $count صفًا إلى سجل جديد في: $place.',
+      few: 'تنتقل $count صفوف إلى سجل جديد في: $place.',
+      two: 'ينتقل صفّان إلى سجل جديد في: $place.',
+      one: 'ينتقل صف واحد إلى سجل جديد في: $place.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get splitBothDrafts =>
+      'يبقى الباقي في هذا السجل. يصبح السجلان مسودتين: راجعهما واجعلهما نهائيين. يأخذ السجل الجديد نسخة من قيم هذا السجل خارج الصفوف، عدا إدخالات القائمة، لتعدلها.';
+
+  @override
+  String get splitAction => 'تقسيم';
+
+  @override
+  String splitDone(String place) {
+    return 'أُنشئ سجل جديد في $place. السجلان مسودتان.';
+  }
+
+  @override
+  String get splitNoRows => 'لا توجد في هذا السجل صفوف يمكن تقسيمها.';
 }

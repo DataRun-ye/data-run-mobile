@@ -574,5 +574,57 @@
     }
   },
   "placementRowsChoice": "اختر صفًا واحدًا على الأقل، واترك صفًا واحدًا على الأقل.",
-  "placementOneRecord": "حدد سجلًا واحدًا لنقله أو تقسيمه."
+  "placementOneRecord": "حدد سجلًا واحدًا لنقله أو تقسيمه.",
+  "recordSplit": "تقسيم السجل",
+  "splitChooseRows": "اختر الصفوف التي تنتقل إلى سجل جديد في مكان آخر. يبقى الباقي في هذا السجل.",
+  "splitChosen": "{chosen} من {total}",
+  "@splitChosen": {
+    "placeholders": {
+      "chosen": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "splitRow": "الصف {index}",
+  "@splitRow": {
+    "placeholders": {
+      "index": {
+        "type": "int"
+      }
+    }
+  },
+  "splitInnerRows": "{count, plural, =1{ومعه صف داخلي واحد} =2{ومعه صفّان داخليان} few{ومعه {count} صفوف داخلية} other{ومعه {count} صفًا داخليًا}}",
+  "@splitInnerRows": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "splitChoosePlace": "اختر المكان",
+  "splitTo": "{count, plural, =1{ينتقل صف واحد إلى سجل جديد في: {place}.} =2{ينتقل صفّان إلى سجل جديد في: {place}.} few{تنتقل {count} صفوف إلى سجل جديد في: {place}.} other{ينتقل {count} صفًا إلى سجل جديد في: {place}.}}",
+  "@splitTo": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "place": {
+        "type": "String"
+      }
+    }
+  },
+  "splitBothDrafts": "يبقى الباقي في هذا السجل. يصبح السجلان مسودتين: راجعهما واجعلهما نهائيين. يأخذ السجل الجديد نسخة من قيم هذا السجل خارج الصفوف، عدا إدخالات القائمة، لتعدلها.",
+  "splitAction": "تقسيم",
+  "splitDone": "أُنشئ سجل جديد في {place}. السجلان مسودتان.",
+  "@splitDone": {
+    "placeholders": {
+      "place": {
+        "type": "String"
+      }
+    }
+  },
+  "splitNoRows": "لا توجد في هذا السجل صفوف يمكن تقسيمها."
 }

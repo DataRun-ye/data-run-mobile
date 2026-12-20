@@ -1,3 +1,9 @@
+import 'package:datarunmobile/core/code_generator.dart';
+import 'package:datarunmobile/core/data_instance/repeat_metadata_normalizer.dart';
+import 'package:datarunmobile/core/form/element_template/field_template.entity.dart';
+import 'package:datarunmobile/core/form/element_template/get_item_local_string.dart';
+import 'package:datarunmobile/core/form/element_template/section_template.entity.dart';
+import 'package:datarunmobile/core/form/element_template/template.dart';
 import 'package:datarunmobile/data/assignment_form_grants.dart';
 import 'package:datarunmobile/data/reference_entry_repository.dart';
 import 'package:datarunmobile/database/app_database.dart';
@@ -223,6 +229,358 @@ class RecordPlacement {
     }
   }
 
+  /// The repeats the record [recordId] can be split by: each repeat not
+  /// inside another, in the form's order, with its rows (nested rows go with
+  /// their row). Empty when the record cannot change place or holds no
+  /// rows.
+  Future<List<SplitRepeat>> splitRepeatsOf(String recordId) async {
+    final source = await _readSource(recordId);
+    if (source is! _Source) return const [];
+    final data = source.record.formData ?? const {};
+    final names = <String, String>{
+      for (final entry in await ReferenceEntryRepository(_database).findByUids(
+          {for (final o in source.occurrences.take(_maxLookupIds)) o.uid}))
+        entry.uid: entry.displayName,
+    };
+    final repeats = <SplitRepeat>[];
+    for (final (path, section) in _topRepeats(source.template.elementTree)) {
+      final rows = _rowsAt(data, path);
+      if (rows == null || rows.isEmpty) continue;
+      repeats.add(SplitRepeat(
+        path: path,
+        label: getItemLocalString(section.label.unlock,
+            defaultString: section.name ?? path),
+        rows: [
+          for (final (position, row) in rows.indexed)
+            SplitRow(
+              key: _rowKey(row, position),
+              index: position + 1,
+              text: _rowText(row, section, source.template, names),
+              innerRows: _countRows(row),
+            ),
+        ],
+      ));
+    }
+    return repeats;
+  }
+
+  /// What splitting the rows [rowKeys] of the repeat [repeatPath] off the
+  /// record [recordId], into a new record on [toAssignment], does, or what
+  /// blocks it; writes nothing.
+  Future<PlacementPlan> planSplit({
+    required String recordId,
+    required String repeatPath,
+    required Set<String> rowKeys,
+    required String toAssignment,
+  }) async =>
+      (await _splitParts(
+        recordId: recordId,
+        repeatPath: repeatPath,
+        rowKeys: rowKeys,
+        toAssignment: toAssignment,
+      ))
+          .plan;
+
+  /// Splits the rows [rowKeys] of the repeat [repeatPath] off the record
+  /// [recordId] into a new record on [toAssignment], in one transaction that
+  /// checks again what [planSplit] checks. Returns the new record's id.
+  ///
+  /// - The new record (a new uid, the original's form version, a draft)
+  ///   holds the rows, nested rows included, with their metadata made anew
+  ///   by [RepeatMetadataNormalizer] (`_id`, `_index`, `_parentId`,
+  ///   `_submissionUid`), and a copy of the original's values outside any
+  ///   repeat, for the person to edit; a list entry there is not copied:
+  ///   it is the original place's. Other repeats start empty.
+  /// - The original keeps every other row, as they were, and becomes a
+  ///   draft, as any change to a record's data makes it.
+  /// - The entries added on this phone that only the rows use go to the
+  ///   new place.
+  ///
+  /// Throws [PlacementBlocked] when something blocks it; nothing is written
+  /// then.
+  Future<String> split({
+    required String recordId,
+    required String repeatPath,
+    required Set<String> rowKeys,
+    required String toAssignment,
+  }) =>
+      _database.transaction(() async {
+        final parts = await _splitParts(
+          recordId: recordId,
+          repeatPath: repeatPath,
+          rowKeys: rowKeys,
+          toAssignment: toAssignment,
+        );
+        if (!parts.plan.allowed) throw PlacementBlocked(parts.plan.blocks);
+        var newId = CodeGenerator.generateUid();
+        while (await _database.dataInstancesDao.getById(newId) != null) {
+          newId = CodeGenerator.generateUid();
+        }
+        final record = parts.source!.record;
+        final now = DateTime.now().toUtc();
+        await _database.into(_database.dataInstances).insert(
+              DataInstancesCompanion.insert(
+                id: newId,
+                formTemplate: record.formTemplate,
+                templateVersion: record.templateVersion,
+                assignment: Value(toAssignment),
+                syncState: InstanceSyncStatus.draft,
+                isToUpdate: false,
+                startEntryTime: Value(now),
+                createdDate: Value(now),
+                lastModifiedDate: Value(now),
+                updatedAtClient: Value(now),
+                formData: Value(RepeatMetadataNormalizer.normalizeFormData(
+                  parts.newData!,
+                  submissionUid: newId,
+                )),
+              ),
+            );
+        await (_database.update(_database.dataInstances)
+              ..where((row) => row.id.equals(recordId)))
+            .write(DataInstancesCompanion(
+          formData: Value(parts.remaining),
+          syncState: const Value(InstanceSyncStatus.draft),
+          lastModifiedDate: Value(now),
+          updatedAtClient: Value(now),
+        ));
+        await _moveEntries(parts.plan);
+        return newId;
+      });
+
+  Future<_SplitParts> _splitParts({
+    required String recordId,
+    required String repeatPath,
+    required Set<String> rowKeys,
+    required String toAssignment,
+  }) async {
+    final source = await _readSource(recordId);
+    if (source is _Blocked) return _SplitParts(source.plan);
+    source as _Source;
+    final record = source.record;
+    final target =
+        await _checkTarget(record, toAssignment, fromOrgUnit: source.orgUnit);
+    if (target != null) return _SplitParts(target);
+
+    final repeat = _topRepeats(source.template.elementTree)
+        .where((repeat) => repeat.$1 == repeatPath)
+        .firstOrNull;
+    final data = record.formData ?? const <String, dynamic>{};
+    final rows = repeat == null ? null : _rowsAt(data, repeatPath);
+    final chosen = <Map<dynamic, dynamic>>[];
+    final kept = <dynamic>[];
+    for (final (position, row) in (rows ?? const []).indexed) {
+      if (row is Map && rowKeys.contains(_rowKey(row, position))) {
+        chosen.add(row);
+      } else {
+        kept.add(row);
+      }
+    }
+    if (repeat == null || chosen.isEmpty || kept.isEmpty) {
+      return _SplitParts(PlacementPlan(
+        fromOrgUnit: source.orgUnit,
+        toOrgUnit: source.orgUnit,
+        blocks: const [PlacementBlock(PlacementBlockKind.rowsChoice)],
+      ));
+    }
+
+    final remaining = _withRows(data, repeatPath, kept);
+    final newData = _copyForNew(
+      data,
+      source.template.elementTree,
+      path: '',
+      splitPath: repeatPath,
+      rows: [for (final row in chosen) _withoutRowMetadata(row)],
+    );
+    final List<ReferenceValueOccurrence> moving;
+    try {
+      moving = const ReferenceValueExtractor().extract(
+          template: source.template, formData: _withRows({}, repeatPath, chosen));
+    } on FormatException {
+      return _SplitParts(PlacementPlan(
+        fromOrgUnit: source.orgUnit,
+        toOrgUnit: source.orgUnit,
+        blocks: const [PlacementBlock(PlacementBlockKind.unreadable)],
+      ));
+    }
+    final toOrgUnit = (await orgUnitsOf({toAssignment}))[toAssignment]!;
+    final plan = await _planEntries(
+      recordId: recordId,
+      uids: {for (final o in moving) o.uid},
+      fromOrgUnit: source.orgUnit,
+      toOrgUnit: toOrgUnit,
+      usedByRest: _textValues(remaining),
+    );
+    return _SplitParts(plan,
+        source: source, remaining: remaining, newData: newData);
+  }
+
+  /// Each repeat not inside another, with its path of names from the root,
+  /// as the record's data nests it.
+  static List<(String, SectionTemplate)> _topRepeats(
+      Iterable<Template> elements,
+      [String parent = '']) {
+    final repeats = <(String, SectionTemplate)>[];
+    for (final element in elements) {
+      final name = element.name;
+      if (element is! SectionTemplate || name == null || name.isEmpty) {
+        continue;
+      }
+      final path = parent.isEmpty ? name : '$parent.$name';
+      if (element.repeatable) {
+        repeats.add((path, element));
+      } else {
+        repeats.addAll(_topRepeats(element.children, path));
+      }
+    }
+    return repeats;
+  }
+
+  static List<dynamic>? _rowsAt(Map<dynamic, dynamic> data, String path) {
+    Object? value = data;
+    for (final name in path.split('.')) {
+      if (value is! Map) return null;
+      value = value[name];
+    }
+    return value is List ? value : null;
+  }
+
+  /// A copy of [data] whose list at [path] is [rows], every map on the way
+  /// copied, others shared.
+  static Map<String, dynamic> _withRows(
+      Map<dynamic, dynamic> data, String path, List<dynamic> rows) {
+    final names = path.split('.');
+    Map<String, dynamic> copyAt(Map<dynamic, dynamic> map, int depth) {
+      final copy = {
+        for (final MapEntry(:key, :value) in map.entries) '$key': value,
+      };
+      final name = names[depth];
+      copy[name] = depth == names.length - 1
+          ? rows
+          : copyAt(copy[name] is Map ? copy[name] as Map : const {}, depth + 1);
+      return copy;
+    }
+
+    return copyAt(data, 0);
+  }
+
+  /// The new record's data: [data]'s values outside any repeat, but a list
+  /// entry's; the repeat at [splitPath] holding [rows]; others empty.
+  static Map<String, dynamic> _copyForNew(
+    Map<dynamic, dynamic> data,
+    Iterable<Template> elements, {
+    required String path,
+    required String splitPath,
+    required List<Map<String, dynamic>> rows,
+  }) {
+    final byName = {
+      for (final element in elements)
+        if (element.name != null) element.name!: element,
+    };
+    final copy = <String, dynamic>{};
+    for (final MapEntry(:key, :value) in data.entries) {
+      final name = '$key';
+      if (path.isEmpty && _placeKeys.contains(name)) continue;
+      final element = byName[name];
+      final elementPath = path.isEmpty ? name : '$path.$name';
+      if (element is FieldTemplate && element.type == ValueType.Reference) {
+        continue;
+      }
+      if (element is SectionTemplate && element.repeatable) {
+        copy[name] = elementPath == splitPath ? rows : <dynamic>[];
+      } else if (element is SectionTemplate && value is Map) {
+        copy[name] = _copyForNew(value, element.children,
+            path: elementPath, splitPath: splitPath, rows: rows);
+      } else {
+        copy[name] = value;
+      }
+    }
+    if (path.isEmpty && _rowsAt(copy, splitPath) == null) {
+      return _withRows(copy, splitPath, rows);
+    }
+    return copy;
+  }
+
+  /// Keys of a record's data that name its own identity or place; a new
+  /// record does not take them from the one it is split from.
+  static const _placeKeys = {
+    RepeatMetadataNormalizer.submissionUidKey,
+    '_orgUnit',
+    '_orgUnitName',
+    '_orgUnitCode',
+    '_assignment',
+  };
+
+  static const _rowMetadataKeys = {
+    RepeatMetadataNormalizer.idKey,
+    RepeatMetadataNormalizer.legacyUidKey,
+    RepeatMetadataNormalizer.legacyRepeatUidKey,
+    RepeatMetadataNormalizer.indexKey,
+    RepeatMetadataNormalizer.parentIdKey,
+    RepeatMetadataNormalizer.submissionUidKey,
+  };
+
+  /// [row] and its nested rows without their identity, which the new record
+  /// makes anew.
+  static Map<String, dynamic> _withoutRowMetadata(Map<dynamic, dynamic> row) =>
+      {
+        for (final MapEntry(:key, :value) in row.entries)
+          if (!_rowMetadataKeys.contains(key))
+            '$key': value is List
+                ? [
+                    for (final item in value)
+                      item is Map ? _withoutRowMetadata(item) : item,
+                  ]
+                : value is Map
+                    ? _withoutRowMetadata(value)
+                    : value,
+      };
+
+  static String _rowKey(Object? row, int position) =>
+      (row is Map ? RepeatMetadataNormalizer.readRepeatRowId(row) : null) ??
+      '#$position';
+
+  static int _countRows(Object? value) => switch (value) {
+        List() => value.fold(
+            0, (total, item) => total + (item is Map ? 1 : 0) + _countRows(item)),
+        Map() => value.values.fold(0, (total, item) => total + _countRows(item)),
+        _ => 0,
+      };
+
+  /// Every text value in [value], at any depth: what a record's data may
+  /// use, read as the list sync's keep rule reads it.
+  static Set<String> _textValues(Object? value) => switch (value) {
+        String() => {value},
+        List() => {for (final item in value) ..._textValues(item)},
+        Map() => {for (final item in value.values) ..._textValues(item)},
+        _ => const {},
+      };
+
+  /// A row as a short line: up to three of its own field values, in the
+  /// form's order, a list entry by its name and a choice by its label.
+  static String _rowText(Map<dynamic, dynamic> row, SectionTemplate section,
+      FormTemplateModel template, Map<String, String> entryNames) {
+    final parts = <String>[];
+    for (final field in section.children.whereType<FieldTemplate>()) {
+      final value = row[field.name];
+      if (value == null || '$value'.trim().isEmpty) continue;
+      if (field.type == ValueType.Reference) {
+        parts.add(entryNames['$value'] ?? '$value');
+      } else if (field.optionSet != null) {
+        final option = template.options
+            .where((o) => o.optionSet == field.optionSet && o.code == '$value')
+            .firstOrNull;
+        parts.add(option == null
+            ? '$value'
+            : getItemLocalString(option.label, defaultString: option.name));
+      } else {
+        parts.add('$value');
+      }
+      if (parts.length == 3) break;
+    }
+    return parts.join(' · ');
+  }
+
   /// Null when [toAssignment] is one the add rules offer the record's form
   /// on, besides its own; else the plan that says it is not.
   Future<PlacementPlan?> _checkTarget(DataInstance record, String toAssignment,
@@ -395,6 +753,50 @@ class _Source {
   final FormTemplateModel template;
   final String orgUnit;
   final List<ReferenceValueOccurrence> occurrences;
+}
+
+/// A repeat a record can be split by, and its rows.
+class SplitRepeat {
+  const SplitRepeat({
+    required this.path,
+    required this.label,
+    required this.rows,
+  });
+
+  /// The repeat's names from the root, as the record's data nests it.
+  final String path;
+  final String label;
+  final List<SplitRow> rows;
+}
+
+class SplitRow {
+  const SplitRow({
+    required this.key,
+    required this.index,
+    required this.text,
+    required this.innerRows,
+  });
+
+  /// The row's id (`_id`), or its position when it has none.
+  final String key;
+
+  /// Its place in the repeat, from 1.
+  final int index;
+
+  /// Up to three of its values.
+  final String text;
+
+  /// The nested rows that go with it.
+  final int innerRows;
+}
+
+class _SplitParts {
+  const _SplitParts(this.plan, {this.source, this.remaining, this.newData});
+
+  final PlacementPlan plan;
+  final _Source? source;
+  final Map<String, dynamic>? remaining;
+  final Map<String, dynamic>? newData;
 }
 
 class _Blocked {

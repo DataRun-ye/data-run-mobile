@@ -1,0 +1,228 @@
+import 'package:datarunmobile/commons/custom_widgets/choice_sheet.dart';
+import 'package:datarunmobile/database/app_database.dart';
+import 'package:datarunmobile/database/shared/form_template_model.dart';
+import 'package:datarunmobile/database/shared/submission_status.dart';
+import 'package:datarunmobile/di/injection.dart';
+import 'package:datarunmobile/features/data_instance/presentation/record_place_actions.dart';
+import 'package:datarunmobile/features/data_instance/presentation/table_screen.dart';
+import 'package:datarunmobile/features/form/application/form_provider.dart';
+import 'package:datarunmobile/generated/l10n.dart';
+import 'package:drift/drift.dart' show Value;
+import 'package:drift/native.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../../support/placement_forms.dart';
+import '../../support/records_harness.dart';
+
+/// Splitting rows of a record into a new record in another place, from the
+/// records table, tap by tap.
+/// Every place, name and value here is invented.
+void main() {
+  late AppDatabase db;
+
+  setUp(() async {
+    await appLocator.reset();
+    SharedPreferences.setMockInitialValues({});
+    db = AppDatabase(executor: NativeDatabase.memory(), userId: 'test-user');
+    await registerRecordsServices(db);
+  });
+
+  tearDown(() async {
+    await db.close();
+    await appLocator.reset();
+  });
+
+  /// One record in East: row 1 an entry added on this phone, row 2 a pick
+  /// from East's list, row 3 another added entry.
+  Future<FormTemplateModel> store() async {
+    final form = await storeListForm(db);
+    await storeTestTeam(db, 'team-7', code: '7');
+    for (final (assignment, place, code) in [
+      ('a-east', 'ou-east', '0415'),
+      ('a-north', 'ou-north', '0412'),
+    ]) {
+      await storeTestAssignment(db,
+          assignment: assignment,
+          orgUnit: place,
+          orgUnitName: 'Place $code',
+          orgUnitCode: code,
+          team: 'team-7');
+      await grantForm(db, assignment, listForm);
+    }
+    await storeEntry(db, 'sEast000001', 'ou-east', name: 'Listed Entry');
+    await storeEntry(db, 'pEast000001', 'ou-east',
+        name: 'Added One', addedOnPhone: true);
+    await storeEntry(db, 'pEast000003', 'ou-east',
+        name: 'Added Three', addedOnPhone: true);
+    await db.into(db.dataInstances).insert(DataInstancesCompanion.insert(
+          id: 'rec00000001',
+          formTemplate: listForm,
+          templateVersion: testVersionId(listForm, 1),
+          assignment: const Value('a-east'),
+          syncState: InstanceSyncStatus.finalized,
+          isToUpdate: false,
+          formData: Value({
+            'main': {'workDay': '2026-05-01'},
+            'visits': {
+              'rows': [
+                for (final (i, entry)
+                    in ['pEast000001', 'sEast000001', 'pEast000003'].indexed)
+                  {'_id': 'row$i', '_index': i + 1, 'entry': entry, 'count': i},
+              ],
+            },
+          }),
+        ));
+    return form;
+  }
+
+  Future<void> wait(WidgetTester tester, {int rounds = 8}) async {
+    for (var i = 0; i < rounds; i++) {
+      await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 30)));
+      await tester.pump(const Duration(milliseconds: 30));
+    }
+  }
+
+  Future<void> openSplit(WidgetTester tester, FormTemplateModel form,
+      {Size screen = const Size(360, 640),
+      Locale locale = const Locale('ar'),
+      double textScale = 1}) async {
+    tester.platformDispatcher.textScaleFactorTestValue = textScale;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await pumpRecordsScreen(
+      tester,
+      TableScreen(formId: listForm, assignmentId: 'a-east'),
+      overrides: [
+        formTemplateProvider(formId: listForm).overrideWith((ref) async => form),
+      ],
+      locale: locale,
+      screen: screen,
+      settle: false,
+    );
+    await wait(tester);
+    await tester.tap(find.byType(Checkbox).last);
+    await wait(tester, rounds: 3);
+    await tester.tap(find.byKey(const ValueKey('record-actions')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('record-split')));
+    await wait(tester);
+    await tester.pumpAndSettle();
+    expect(find.byType(SplitRecordScreen), findsOneWidget);
+    // The table's dial, open for the selected record, is closed: it lies
+    // in the app's overlay, above any screen pushed over the table.
+    expect(find.byIcon(Icons.delete), findsNothing);
+  }
+
+  Future<void> choose(WidgetTester tester, String rowKey) async {
+    final row = find.byKey(ValueKey('split-row-$rowKey'));
+    await tester.scrollUntilVisible(row, 80,
+        scrollable: find.descendant(
+            of: find.byType(SplitRecordScreen),
+            matching: find.byType(Scrollable)));
+    await tester.ensureVisible(row);
+    await tester.pumpAndSettle();
+    await tester.tap(row);
+    await tester.pumpAndSettle();
+  }
+
+  final choosePlace = find.byKey(const ValueKey('split-choose-place'));
+
+  for (final (screen, scale, locale) in [
+    (const Size(360, 640), 1.0, const Locale('ar')),
+    (const Size(360, 640), 2.0, const Locale('ar')),
+    (const Size(1280, 800), 1.3, const Locale('en')),
+    (const Size(1920, 1080), 1.0, const Locale('ar')),
+  ]) {
+    testWidgets(
+        'select, «تقسيم السجل», tick rows, choose the place, confirm: a new '
+        'record holds them (${screen.width.toInt()}, text $scale, '
+        '${locale.languageCode})', (tester) async {
+      final form = (await tester.runAsync(store))!;
+      await openSplit(tester, form,
+          screen: screen, locale: locale, textScale: scale);
+      expect(find.text('Added One · 0', skipOffstage: false), findsOneWidget);
+      expect(tester.widget<FilledButton>(choosePlace).onPressed, isNull,
+          reason: 'no row chosen yet');
+
+      await choose(tester, 'row0');
+      await choose(tester, 'row2');
+      expect(find.text(S.current.splitChosen(2, 3)), findsOneWidget);
+      expect(isOnScreen(tester, choosePlace, screen), isTrue);
+      expect(tester.takeException(), isNull);
+      await tester.tap(choosePlace);
+      await wait(tester);
+      await tester.pumpAndSettle();
+      await tester.tap(find
+          .descendant(
+              of: find.byType(ChoiceSheet<String>),
+              matching: find.byType(ListTile))
+          .first);
+      await wait(tester);
+      await tester.pumpAndSettle();
+
+      final confirm = find.byKey(const ValueKey('record-split-confirm'));
+      expect(find.text(S.current.splitTo(2, 'Place 0412 (0412)')),
+          findsOneWidget);
+      expect(find.text(S.current.splitBothDrafts), findsOneWidget);
+      await tester.ensureVisible(confirm);
+      expect(isOnScreen(tester, confirm, screen), isTrue);
+      expect(tester.takeException(), isNull);
+      await tester.tap(confirm);
+      await wait(tester);
+      await tester.pumpAndSettle();
+
+      expect(find.byType(SplitRecordScreen), findsNothing);
+      expect(find.text(S.current.splitDone('Place 0412 (0412)')),
+          findsOneWidget);
+      final records = (await tester.runAsync(
+          () => db.select(db.dataInstances).get()))!;
+      expect(records, hasLength(2));
+      final made = records.firstWhere((r) => r.id != 'rec00000001');
+      expect(made.assignment, 'a-north');
+      expect([
+        for (final row in (made.formData!['visits'] as Map)['rows'] as List)
+          (row as Map)['entry'],
+      ], ['pEast000001', 'pEast000003']);
+      await unmountRecordsScreen(tester);
+    });
+  }
+
+  testWidgets(
+      'every row chosen: the place cannot be chosen, and the screen says '
+      'why', (tester) async {
+    final form = (await tester.runAsync(store))!;
+    await openSplit(tester, form, textScale: 1.3);
+    for (final key in ['row0', 'row1', 'row2']) {
+      await choose(tester, key);
+    }
+    expect(tester.widget<FilledButton>(choosePlace).onPressed, isNull);
+    expect(find.text(S.current.placementRowsChoice), findsOneWidget);
+    await unmountRecordsScreen(tester);
+  });
+
+  testWidgets('a row with a pick from the list blocks: its name is said',
+      (tester) async {
+    final form = (await tester.runAsync(store))!;
+    await openSplit(tester, form);
+    await choose(tester, 'row1');
+    await tester.tap(choosePlace);
+    await wait(tester);
+    await tester.pumpAndSettle();
+    await tester.tap(find
+        .descendant(
+            of: find.byType(ChoiceSheet<String>),
+            matching: find.byType(ListTile))
+        .first);
+    await wait(tester);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('placement-blocked')), findsOneWidget);
+    expect(find.text(S.current.placementListEntries('Listed Entry')),
+        findsOneWidget);
+    final records =
+        (await tester.runAsync(() => db.select(db.dataInstances).get()))!;
+    expect(records, hasLength(1));
+    await unmountRecordsScreen(tester);
+  });
+}

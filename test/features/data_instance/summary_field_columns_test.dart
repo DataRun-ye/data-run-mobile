@@ -1,5 +1,6 @@
 import 'package:built_collection/built_collection.dart';
 import 'package:datarunmobile/core/auth/session_operation_tracker.dart';
+import 'package:datarunmobile/core/data_instance/form_data_aggregator.dart';
 import 'package:datarunmobile/core/element_instance/display_value_lookup.dart';
 import 'package:datarunmobile/core/form/element_template/field_template.entity.dart';
 import 'package:datarunmobile/core/form/element_template/template.dart';
@@ -154,16 +155,42 @@ void main() {
         _field('cnt01', 'count', 'IntegerZeroOrPositive', _rows, 'Count'),
         _field('txt01', 'note', 'Text', _rows, 'Note'),
         _field('dat01', 'visitDate', 'Date', _rows, 'Visit date'),
+        _field('yes01', 'hasNet', 'YesNo', _rows, 'Has a net'),
       ]);
       await _storeRecords(db, 'form-rows', {
         'record-a': [
-          {'count': 6, 'note': 'north', 'visitDate': '2026-03-04'},
-          {'count': 7, 'note': 'south', 'visitDate': '2026-03-01'},
+          {
+            'count': 6,
+            'note': 'north',
+            'visitDate': '2026-03-04',
+            'hasNet': true
+          },
+          {
+            'count': 7,
+            'note': 'south',
+            'visitDate': '2026-03-01',
+            'hasNet': true
+          },
         ],
         'record-b': [
-          {'count': 9, 'note': 'east', 'visitDate': '2026-04-10'},
-          {'count': 11, 'note': 'west', 'visitDate': '2026-04-12'},
-          {'count': 12, 'note': 'mid', 'visitDate': '2026-04-11'},
+          {
+            'count': 9,
+            'note': 'east',
+            'visitDate': '2026-04-10',
+            'hasNet': true
+          },
+          {
+            'count': 11,
+            'note': 'west',
+            'visitDate': '2026-04-12',
+            'hasNet': false
+          },
+          {
+            'count': 12,
+            'note': 'mid',
+            'visitDate': '2026-04-11',
+            'hasNet': true
+          },
         ],
       });
 
@@ -182,11 +209,15 @@ void main() {
           DateTime.parse('2026-03-01'));
       expect(byId['record-b']!['$_rowsPath.dat01']!.value,
           DateTime.parse('2026-04-10'));
+      expect(byId['record-a']!['$_rowsPath.yes01']!.value,
+          const TrueOfRows(trueRows: 2, rows: 2));
+      expect(byId['record-b']!['$_rowsPath.yes01']!.value,
+          const TrueOfRows(trueRows: 2, rows: 3));
 
       // What the person sees.
       await openTable(tester, form);
 
-      for (final header in ['Count', 'Note', 'Visit date']) {
+      for (final header in ['Count', 'Note', 'Visit date', 'Has a net']) {
         expect(find.text(header), findsOneWidget, reason: header);
       }
       expect(find.text('13'), findsOneWidget);
@@ -196,6 +227,9 @@ void main() {
       // A date-only field: the earliest date alone, as the form shows it.
       expect(find.text('2026-03-01'), findsOneWidget);
       expect(find.text('2026-04-10'), findsOneWidget);
+      // A yes/no field: the rows that hold yes, out of the record's rows.
+      expect(find.text('2 / 2'), findsOneWidget);
+      expect(find.text('2 / 3'), findsOneWidget);
       expect(tester.takeException(), isNull);
       await closeTable(tester);
     });

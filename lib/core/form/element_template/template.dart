@@ -117,6 +117,11 @@ abstract class Template with EquatableMixin, TreeElement {
 
     if(type?.isText == true) return Aggregation.concat;
 
+    // Over repeated rows: the rows that hold yes, out of the rows.
+    if (type?.isBoolean == true || type == ValueType.YesNo) {
+      return Aggregation.sumTrue;
+    }
+
     return null;
   }
 }

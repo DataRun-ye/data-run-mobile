@@ -1,4 +1,5 @@
 import 'package:datarunmobile/core/data_instance/field_value.dart';
+import 'package:datarunmobile/core/data_instance/form_data_aggregator.dart';
 import 'package:datarunmobile/core/element_instance/display_value_lookup.dart';
 import 'package:datarunmobile/database/app_database.dart';
 import 'package:datarunmobile/database/shared/value_type.dart';
@@ -177,6 +178,28 @@ void main() {
 
       expect(find.textContaining('2026'), findsOneWidget);
       expect(find.textContaining('10:30'), findsOneWidget);
+    });
+  });
+
+  group('a yes/no cell', () {
+    testWidgets('inside a repeat shows the yes rows out of the rows',
+        (tester) async {
+      await pumpCell(tester,
+          field(ValueType.YesNo, const TrueOfRows(trueRows: 3, rows: 5)),
+          locale: const Locale('ar'));
+
+      expect(find.text('3 / 5'), findsOneWidget);
+      // Read as a number, left to right, in Arabic too.
+      expect(tester.widget<Text>(find.text('3 / 5')).textDirection,
+          TextDirection.ltr);
+    });
+
+    testWidgets('outside repeats shows yes or no', (tester) async {
+      await pumpCell(tester, field(ValueType.YesNo, true));
+      expect(find.text('Yes'), findsOneWidget);
+
+      await pumpCell(tester, field(ValueType.TrueOnly, false));
+      expect(find.text('No'), findsOneWidget);
     });
   });
 }

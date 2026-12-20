@@ -1,4 +1,6 @@
+import 'package:datarunmobile/core/util/string_extension.dart';
 import 'package:datarunmobile/core/util/strings_utils.dart';
+import 'package:equatable/equatable.dart';
 
 import 'form_data_util.dart';
 
@@ -11,7 +13,24 @@ enum Aggregation {
   max,
   first,
   last,
-  concat
+  concat,
+
+  /// The number of true (yes) values, named after the server's `SUM_TRUE`.
+  /// Over a repeat's rows it gives a [TrueOfRows]: the rows that hold yes,
+  /// out of the rows. A value outside repeats stays as it is, yes or no.
+  sumTrue,
+}
+
+/// How many of a record's repeated rows hold yes ([trueRows]), out of how
+/// many rows ([rows]); a row with no answer counts as a row, not as yes.
+class TrueOfRows with EquatableMixin {
+  const TrueOfRows({required this.trueRows, required this.rows});
+
+  final int trueRows;
+  final int rows;
+
+  @override
+  List<Object?> get props => [trueRows, rows];
 }
 
 class FormDataAggregator {
@@ -47,6 +66,15 @@ class FormDataAggregator {
 
       case Aggregation.last:
         return nonNullItems.isNotEmpty ? nonNullItems.last : null;
+
+      case Aggregation.sumTrue:
+        if (raw is! List) return raw;
+        if (items.isEmpty) return null;
+        return TrueOfRows(
+          trueRows:
+              items.where((v) => v?.toString().toBoolean() == true).length,
+          rows: items.length,
+        );
 
       case Aggregation.concat:
         // Prepare a flat list of string items:

@@ -1,3 +1,4 @@
+import 'package:datarunmobile/core/data_instance/form_data_aggregator.dart';
 import 'package:datarunmobile/core/data_instance/form_data_util.dart';
 import 'package:datarunmobile/core/form/element_template/field_template.entity.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -54,5 +55,65 @@ void main() {
           .value,
       6,
     );
+  });
+
+  group('a yes/no, true-only or boolean field', () {
+    Object? valueOf(String type, Map<String, dynamic> data, String path) =>
+        FormDataUtil.extractTemplateValue(
+                data, [field('answer', type, path)])[path]!
+            .value;
+
+    for (final type in ['YesNo', 'TrueOnly', 'Boolean']) {
+      test('inside a repeat counts the yes rows out of the rows ($type)', () {
+        final data = {
+          'rows': [
+            {'answer': true},
+            {'answer': false},
+            {'answer': true},
+            {'answer': null},
+            {'answer': true},
+          ],
+        };
+
+        expect(valueOf(type, data, 'rows.answer'),
+            const TrueOfRows(trueRows: 3, rows: 5));
+      });
+
+      test('inside a repeat counts every row yes when all are yes ($type)', () {
+        final data = {
+          'rows': [
+            {'answer': true},
+            {'answer': true},
+          ],
+        };
+
+        expect(valueOf(type, data, 'rows.answer'),
+            const TrueOfRows(trueRows: 2, rows: 2));
+      });
+
+      test('outside repeats stays yes or no ($type)', () {
+        expect(
+            valueOf(
+                type,
+                {
+                  'main': {'answer': true}
+                },
+                'main.answer'),
+            isTrue);
+        expect(
+            valueOf(
+                type,
+                {
+                  'main': {'answer': false}
+                },
+                'main.answer'),
+            isFalse);
+        expect(valueOf(type, {'main': {}}, 'main.answer'), isNull);
+      });
+    }
+
+    test('inside a repeat with no rows has no value', () {
+      expect(valueOf('YesNo', {'rows': []}, 'rows.answer'), isNull);
+    });
   });
 }

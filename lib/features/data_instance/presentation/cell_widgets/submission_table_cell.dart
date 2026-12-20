@@ -1,4 +1,5 @@
 import 'package:datarunmobile/core/data_instance/field_value.dart';
+import 'package:datarunmobile/core/data_instance/form_data_aggregator.dart';
 import 'package:datarunmobile/database/shared/assignment_status.dart';
 import 'package:datarunmobile/database/shared/value_type.dart';
 import 'package:datarunmobile/app/di/injection.dart';
@@ -10,7 +11,7 @@ import 'package:datarunmobile/features/data_instance/presentation/cell_widgets/t
 import 'package:datarunmobile/features/form/application/map_value_to_display.dart';
 import 'package:datarunmobile/features/form/presentation/widgets/value_type_value_display.dart';
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
+import 'package:intl/intl.dart' hide TextDirection;
 
 class SubmissionTableCell extends StatelessWidget {
   const SubmissionTableCell({
@@ -71,6 +72,17 @@ class SubmissionTableCell extends StatelessWidget {
       case ValueType.Boolean:
       case ValueType.TrueOnly:
       case ValueType.YesNo:
+        final value = fieldValue.value;
+        if (value is TrueOfRows) {
+          // Inside a repeat: the rows that hold yes, out of the rows, read
+          // left to right as a number is.
+          return Text(
+            '${value.trueRows} / ${value.rows}',
+            key: ValueKey(fieldValue.id),
+            textDirection: TextDirection.ltr,
+            overflow: TextOverflow.ellipsis,
+          );
+        }
         return ValueTypeValueDisplay(
           key: ValueKey(fieldValue.id),
           valueType: fieldValue.valueType,

@@ -253,9 +253,13 @@ void main() {
             _field('cnt0$i', 'count$i', 'IntegerZeroOrPositive', _rows,
                 'عدد الأفراد في الفئة رقم $i'),
         ];
+        // The work day's code is also a code of another option set.
+        await _storeOptionSet(db, 'workDays', {'day-1': 'اليوم الأول'});
+        await _storeOptionSet(db, 'otherList', {'day-1': 'قائمة أخرى'});
         final form = await _storeForm(db, 'form-wide', [
           _field('sts01', 'status', 'Progress', _main, 'حالة العمل'),
-          _field('day01', 'workDay', 'SelectOne', _main, 'يوم العمل'),
+          _field('day01', 'workDay', 'SelectOne', _main, 'يوم العمل',
+              optionSet: 'workDays'),
           ...counts,
         ]);
         await _storeRecords(
@@ -285,6 +289,15 @@ void main() {
         }
         expect(find.text('حالة العمل'), findsOneWidget);
         expect(find.text('يوم العمل'), findsOneWidget);
+        // Each of the 3 records: its status badge at its normal size with the
+        // status name, and its work day's label from its own option set.
+        expect(find.text('قيد التنفيذ'), findsNWidgets(3));
+        for (final badge in tester.widgetList(find.byIcon(Icons.timelapse))) {
+          expect(tester.getSize(find.byWidget(badge)), const Size(24, 24));
+        }
+        expect(find.byIcon(Icons.timelapse), findsNWidgets(3));
+        expect(find.text('اليوم الأول'), findsNWidgets(3));
+        expect(find.textContaining('قائمة أخرى'), findsNothing);
         // Record 1, count 8: 4 households, 100 + 8h each.
         expect(find.text('${4 * 100 + 8 * (1 + 2 + 3 + 4)}'), findsOneWidget);
 
@@ -324,8 +337,9 @@ Map<String, dynamic> _field(
   String name,
   String type,
   String section,
-  String label,
-) =>
+  String label, {
+  String? optionSet,
+}) =>
     {
       'id': id,
       'name': name,
@@ -335,6 +349,7 @@ Map<String, dynamic> _field(
       'label': {'en': label, 'ar': label},
       'showInSummary': true,
       'mandatory': false,
+      if (optionSet != null) 'optionSet': optionSet,
     };
 
 final _sections = [
@@ -434,6 +449,25 @@ Future<void> _storeRecords(
         ),
     ]);
   });
+}
+
+Future<void> _storeOptionSet(
+  AppDatabase db,
+  String optionSet,
+  Map<String, String> arabicLabelsByCode,
+) async {
+  await db
+      .into(db.dataOptionSets)
+      .insert(DataOptionSetsCompanion.insert(id: optionSet, name: optionSet));
+  for (final MapEntry(key: code, value: label) in arabicLabelsByCode.entries) {
+    await db.into(db.dataOptions).insert(DataOptionsCompanion.insert(
+          id: '$optionSet-$code',
+          name: code,
+          code: code,
+          optionSet: optionSet,
+          label: Value({'ar': label}),
+        ));
+  }
 }
 
 bool _onScreen(WidgetTester tester, Finder finder, Size screen) {

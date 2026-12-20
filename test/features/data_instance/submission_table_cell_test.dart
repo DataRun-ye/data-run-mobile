@@ -272,6 +272,14 @@ void main() {
   });
 
   group('a text cell', () {
+    testWidgets('a long text\'s tooltip shows the whole text', (tester) async {
+      const text = 'Received by the second team at the north store';
+      await pumpCell(tester, field(ValueType.Text, text));
+
+      final tooltip = tester.widget<Tooltip>(find.byType(Tooltip));
+      expect(tooltip.message, text);
+    });
+
     testWidgets('shows the text as entered, even a word the app translates',
         (tester) async {
       await pumpCell(tester, field(ValueType.Text, 'no'),

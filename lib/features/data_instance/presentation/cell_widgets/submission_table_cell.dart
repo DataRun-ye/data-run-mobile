@@ -1,5 +1,6 @@
 import 'package:datarunmobile/core/data_instance/field_value.dart';
 import 'package:datarunmobile/core/data_instance/form_data_aggregator.dart';
+import 'package:datarunmobile/core/util/number_display.dart';
 import 'package:datarunmobile/database/shared/assignment_status.dart';
 import 'package:datarunmobile/database/shared/value_type.dart';
 import 'package:datarunmobile/app/di/injection.dart';
@@ -54,11 +55,11 @@ class SubmissionTableCell extends StatelessWidget {
       case ValueType.LongText:
       case ValueType.Username:
       case ValueType.Coordinate:
-        final value = (fieldValue.value?.toString().length ?? 0) > 20
-            ? fieldValue.value.toString().substring(0, 20)
-            : fieldValue.value?.toString() ?? '';
+        final text = fieldValue.value?.toString() ?? '';
+        final value = text.length > 20 ? text.substring(0, 20) : text;
+        // The cell shows the start of a long text; its tooltip, all of it.
         return Tooltip(
-          message: value,
+          message: text,
           child: Text(
               key: ValueKey(fieldValue.id),
               value,
@@ -114,9 +115,10 @@ class SubmissionTableCell extends StatelessWidget {
       case ValueType.IntegerPositive:
       case ValueType.IntegerNegative:
       case ValueType.IntegerZeroOrPositive:
+        final value = fieldValue.value;
         return NumericCell(
           key: ValueKey(fieldValue.id),
-          value: fieldValue.value?.toString(),
+          value: value is num ? displayNumber(value) : value?.toString(),
         );
       case ValueType.OrganisationUnit:
         final orgUnitId = fieldValue.value?.toString();

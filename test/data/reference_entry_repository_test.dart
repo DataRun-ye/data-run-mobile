@@ -406,7 +406,8 @@ void main() {
   // Only a moved record's entry can be in another place than the server's:
   // when the server had it already (a send's answer lost), the server's
   // place wins, and the list sync does not fail on it for ever.
-  test("an entry added on the phone and listed by the server in another "
+  test(
+      'an entry added on the phone and listed by the server in another '
       "place takes the server's place", () async {
     await repository.insertLocal(const ReferenceEntry(
       uid: 'b1234567890',

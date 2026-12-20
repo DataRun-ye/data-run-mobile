@@ -281,10 +281,14 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
         IconButton(
           key: const ValueKey('summary-filters'),
           tooltip: s.summaryFilterAndSort,
-          icon: Badge(
-            isLabelVisible: hiding > 0,
-            label: Text('$hiding'),
-            child: const Icon(Icons.tune),
+          // The icon keeps its size at any text size; so does the badge,
+          // or at a large text size its number covers the icon.
+          icon: MediaQuery.withNoTextScaling(
+            child: Badge(
+              isLabelVisible: hiding > 0,
+              label: Text('$hiding'),
+              child: const Icon(Icons.tune),
+            ),
           ),
           onPressed: source == null ? null : () => _openControls(source),
         ),

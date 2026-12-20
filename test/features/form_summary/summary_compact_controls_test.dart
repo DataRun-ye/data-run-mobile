@@ -699,4 +699,44 @@ void main() {
       await unmountRecordsScreen(tester);
     }
   });
+
+  testWidgets(
+      'at text 1.0, 1.3 and 2.0 the badge on the filter button keeps its '
+      'size, so it covers no more of the icon than at 1.0 (F3)',
+      (tester) async {
+    final form = (await tester.runAsync(store))!;
+    final covered = <double, double>{};
+    for (final scale in [1.0, 1.3, 2.0]) {
+      textSize(tester, scale);
+      await open(tester, form);
+      await openSummaryControls(tester);
+      await toggleSummaryState(tester, InstanceSyncStatus.draft);
+      await tapInSummaryControls(
+          tester, find.byKey(const ValueKey('summary-day-thisYear')));
+      await applySummaryControls(tester);
+      expect(summaryBadgeCount(tester), 2);
+      final label = find.descendant(
+          of: find.descendant(
+              of: summaryControlsButton, matching: find.byType(Badge)),
+          matching: find.text('2'));
+      // The disc around the number.
+      final disc = tester.getRect(find
+          .ancestor(of: label, matching: find.byType(Container))
+          .first);
+      final icon = tester.getRect(find.descendant(
+          of: summaryControlsButton, matching: find.byType(Icon)));
+      final overlap = disc.intersect(icon);
+      covered[scale] = overlap.isEmpty
+          ? 0
+          : overlap.width * overlap.height / (icon.width * icon.height);
+      // ignore: avoid_print
+      print('text $scale: badge ${disc.size}, icon ${icon.size}, covers '
+          '${(covered[scale]! * 100).toStringAsFixed(0)} % of the icon');
+      await unmountRecordsScreen(tester);
+    }
+    for (final scale in [1.3, 2.0]) {
+      expect(covered[scale], lessThanOrEqualTo(covered[1.0]! + 0.001),
+          reason: 'text $scale');
+    }
+  });
 }

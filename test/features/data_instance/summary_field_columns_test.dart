@@ -202,6 +202,75 @@ void main() {
       expect(tester.takeException(), isNull);
       await closeTable(tester);
     });
+
+    for (final appearance in const [
+      {'compactTableView': false, 'fixedActionColumns': false},
+      {'compactTableView': true, 'fixedActionColumns': true},
+    ]) {
+      testWidgets(
+          'on a 360 dp phone in Arabic, ten summary columns scroll without '
+          'overflow ($appearance)', (tester) async {
+        SharedPreferences.setMockInitialValues(appearance);
+        await appLocator.unregister<SharedPreferences>();
+        appLocator.registerSingleton<SharedPreferences>(
+            await SharedPreferences.getInstance());
+
+        // Shaped like a household distribution form: a status and a work day
+        // on the record, eight counts inside each repeated household.
+        final counts = [
+          for (var i = 1; i <= 8; i++)
+            _field('cnt0$i', 'count$i', 'IntegerZeroOrPositive', _rows,
+                'عدد الأفراد في الفئة رقم $i'),
+        ];
+        final form = await _storeForm(db, 'form-wide', [
+          _field('sts01', 'status', 'Progress', _main, 'حالة العمل'),
+          _field('day01', 'workDay', 'SelectOne', _main, 'يوم العمل'),
+          ...counts,
+        ]);
+        await _storeRecords(
+          db,
+          'form-wide',
+          {
+            for (var r = 1; r <= 3; r++)
+              'record-$r': [
+                for (var h = 1; h <= 4; h++)
+                  {for (var i = 1; i <= 8; i++) 'count$i': r * 100 + h * i},
+              ],
+          },
+          main: {'status': 'IN_PROGRESS', 'workDay': 'day-1'},
+        );
+
+        const phone = Size(360, 640);
+        await openTable(tester, form,
+            locale: const Locale('ar'), screen: phone);
+
+        expect(tester.takeException(), isNull);
+        expect(
+          Directionality.of(tester.element(find.byType(TableScreen))),
+          TextDirection.rtl,
+        );
+        for (var i = 1; i <= 8; i++) {
+          expect(find.text('عدد الأفراد في الفئة رقم $i'), findsOneWidget);
+        }
+        expect(find.text('حالة العمل'), findsOneWidget);
+        expect(find.text('يوم العمل'), findsOneWidget);
+        // Record 1, count 8: 4 households, 100 + 8h each.
+        expect(find.text('${4 * 100 + 8 * (1 + 2 + 3 + 4)}'), findsOneWidget);
+
+        // The last column starts off screen and scrolls into view.
+        final last = find.text(S.current.modified);
+        expect(_onScreen(tester, last, phone), isFalse);
+        await tester.dragUntilVisible(
+          last,
+          find.byType(TableScreen),
+          const Offset(300, 0),
+        );
+        await tester.pumpAndSettle();
+        expect(_onScreen(tester, last, phone), isTrue);
+        expect(tester.takeException(), isNull);
+        await closeTable(tester);
+      });
+    }
   });
 }
 
@@ -334,6 +403,13 @@ Future<void> _storeRecords(
         ),
     ]);
   });
+}
+
+bool _onScreen(WidgetTester tester, Finder finder, Size screen) {
+  final box = tester.getRect(finder.first);
+  final visible = Offset.zero & screen;
+  return visible.contains(box.topLeft) &&
+      visible.contains(box.bottomRight - const Offset(0.01, 0.01));
 }
 
 class _UnusedHttpClient extends HttpClient<dynamic> {

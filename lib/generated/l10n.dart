@@ -3182,6 +3182,11 @@ class S {
     return Intl.message('Refused', name: 'refused', desc: '', args: []);
   }
 
+  /// `Sending`
+  String get uploading {
+    return Intl.message('Sending', name: 'uploading', desc: '', args: []);
+  }
+
   /// `The server refused this record: a household in it is not valid. Edit the record, choose the household from the list, then make it final and send it again.`
   String get refusedInvalidHousehold {
     return Intl.message(

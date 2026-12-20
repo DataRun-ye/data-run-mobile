@@ -141,7 +141,7 @@ void main() {
     final totalsAt = tester.getRect(totals);
 
     // Sideways: the last column comes into view; the group column stays.
-    final last = find.text(S.current.notSent);
+    final last = find.text(S.current.status);
     expect(isOnScreen(tester, last, phone), isFalse);
     for (var i = 0; i < 4 && !isOnScreen(tester, last, phone); i++) {
       await tester.drag(find.byType(DataTable2), const Offset(300, 0));
@@ -183,7 +183,9 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text(S.current.notSent).last);
     await settle(tester, rounds: 3);
-    // Sort by the first count, largest first.
+    // Sort by the first count, largest first: its header comes into view.
+    await tester.ensureVisible(find.text('عدد الفئة رقم 1'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('عدد الفئة رقم 1'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('عدد الفئة رقم 1'));

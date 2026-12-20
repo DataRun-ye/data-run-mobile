@@ -2348,6 +2348,12 @@ abstract class AppLocalizations {
   /// **'Refused'**
   String get refused;
 
+  /// No description provided for @uploading.
+  ///
+  /// In en, this message translates to:
+  /// **'Sending'**
+  String get uploading;
+
   /// No description provided for @refusedInvalidHousehold.
   ///
   /// In en, this message translates to:

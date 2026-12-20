@@ -1314,6 +1314,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get refused => 'Refused';
 
   @override
+  String get uploading => 'Sending';
+
+  @override
   String get refusedInvalidHousehold =>
       'The server refused this record: a household in it is not valid. Edit the record, choose the household from the list, then make it final and send it again.';
 

@@ -1310,6 +1310,9 @@ class AppLocalizationsAr extends AppLocalizations {
   String get refused => 'مرفوض';
 
   @override
+  String get uploading => 'جارٍ الإرسال';
+
+  @override
   String get refusedInvalidHousehold =>
       'لم يقبل السيرفر هذا السجل: فيه منزل غير صالح. عدّل السجل واختر المنزل من القائمة، ثم اجعله نهائياً وأرسله من جديد.';
 

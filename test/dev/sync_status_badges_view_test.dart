@@ -2,6 +2,7 @@ import 'package:datarunmobile/app/di/injection.dart';
 import 'package:datarunmobile/database/app_database.dart';
 import 'package:datarunmobile/database/shared/submission_status.dart';
 import 'package:datarunmobile/features/sync_badges/sync_status_badges_view.dart';
+import 'package:datarunmobile/generated/l10n.dart';
 import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
@@ -13,6 +14,8 @@ void main() {
 
   setUp(() async {
     await appLocator.reset();
+    // A state icon names its state in the person's language.
+    await S.load(const Locale('en'));
     db = AppDatabase(
       executor: NativeDatabase.memory(),
       userId: 'test-user',

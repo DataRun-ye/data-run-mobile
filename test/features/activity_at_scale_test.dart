@@ -346,8 +346,10 @@ void main() {
     expect(villageCells.evaluate().length, 50);
     expect(totals, findsOneWidget);
     expect(summaryBuildsForTesting, builds + 1, reason: 'after the save only');
+    // A record being sent spins its icon: frames, not pumpAndSettle.
     await tester.tap(find.byKey(const ValueKey('summary-state')));
-    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.pump(const Duration(milliseconds: 500));
     await tester.tap(find.text(S.current.sent).last);
     await settle(tester, frames: 3);
     expect(find.text('1–50 of 2,000'), findsOneWidget);

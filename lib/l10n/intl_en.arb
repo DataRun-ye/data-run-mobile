@@ -510,6 +510,7 @@
   "finalized": "Finalized",
   "syncFailed": "Sync Failed",
   "refused": "Refused",
+  "uploading": "Sending",
   "refusedInvalidHousehold": "The server refused this record: a household in it is not valid. Edit the record, choose the household from the list, then make it final and send it again.",
   "refusedHouseholdRepeated": "The server refused this record: the same household appears twice in it. Edit the record, remove the repeat, then make it final and send it again.",
   "refusedOtherForm": "The server refused this record: it holds another record with the same number in a different form. Tell your supervisor.",

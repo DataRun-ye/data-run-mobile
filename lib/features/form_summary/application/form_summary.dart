@@ -141,6 +141,7 @@ class SummaryRow {
     this.records = 0,
     this.notSent = 0,
     this.refused = 0,
+    this.states = const {},
     this.unreadable = 0,
     this.lacksColumns = 0,
     this.rows = const {},
@@ -157,6 +158,9 @@ class SummaryRow {
   final int records;
   final int notSent;
   final int refused;
+
+  /// The records in each state; a state without records is not there.
+  final Map<InstanceSyncStatus, int> states;
   final int unreadable;
 
   /// Records on a version without one of the columns.
@@ -423,6 +427,7 @@ class SummarySource {
           records.where((r) => SummaryStateFilter.isNotSent(r.state)).length,
       refused:
           records.where((r) => r.state == InstanceSyncStatus.refused).length,
+      states: _statesOf(records),
       unreadable: records.where((r) => r.unreadable).length,
       lacksColumns: records.where((r) => r.lacksColumns).length,
       rows: rows,
@@ -435,6 +440,15 @@ class SummarySource {
       },
     );
   }
+}
+
+/// How many of [records] are in each state.
+Map<InstanceSyncStatus, int> _statesOf(List<RecordFacts> records) {
+  final states = <InstanceSyncStatus, int>{};
+  for (final record in records) {
+    states[record.state] = (states[record.state] ?? 0) + 1;
+  }
+  return states;
 }
 
 /// Adds up the records' [values] of one column by its [kind]: a sum, the

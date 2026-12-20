@@ -9,12 +9,14 @@ import 'package:datarunmobile/core/util/date_helper.dart';
 import 'package:datarunmobile/core/util/number_display.dart';
 import 'package:datarunmobile/database/app_database.dart';
 import 'package:datarunmobile/database/shared/form_template_model.dart';
+import 'package:datarunmobile/database/shared/submission_status.dart';
 import 'package:datarunmobile/database/shared/submissions_filter.dart';
 import 'package:datarunmobile/features/data_instance/application/submission_table_service.dart';
 import 'package:datarunmobile/features/data_instance/application/table.providers.dart';
 import 'package:datarunmobile/features/data_instance/presentation/cell_widgets/table_header_label.dart';
 import 'package:datarunmobile/features/data_instance/presentation/table_screen.dart';
 import 'package:datarunmobile/features/form/application/form_provider.dart';
+import 'package:datarunmobile/features/form_submission/presentation/widgets/status_icon.dart';
 import 'package:datarunmobile/features/form_summary/application/form_summary.dart';
 import 'package:datarunmobile/features/form_summary/application/summary_labels.dart';
 import 'package:datarunmobile/features/form_summary/application/summary_layout.dart';
@@ -404,20 +406,25 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
         else
           _Column(SummaryColumn.value(value.path), value.label,
               kind: value.kind),
-      _Column(SummaryColumn.notSent, s.notSent),
-      if (summary.totals.refused > 0) _Column(SummaryColumn.refused, s.refused),
+      // Each state's count beside its icon; sorted by the records not yet
+      // sent.
+      _Column(SummaryColumn.notSent, s.status),
     ];
     const groupWidth = 130.0;
     final cellWidth = compact ? 72.0 : 84.0;
+    final columnSpacing = compact ? 12.0 : 16.0;
+    final horizontalMargin = compact ? 8.0 : 12.0;
+    final states = _StateCounts.layoutFor(summary.totals);
+    final stateWidth = states.width > cellWidth ? states.width : cellWidth;
     final sortIndex = columns.indexWhere((c) => c.id == _sortColumn);
+    final totalsColor = summaryTotalsColor(cs);
 
     DataRow2 dataRow(SummaryRow row, {required bool totals}) {
       final title =
           totals ? s.summaryTotal(summary.groupCount) : _valueLabel(row.group);
       return DataRow2(
-        color: totals
-            ? WidgetStatePropertyAll(cs.secondaryContainer.withValues(alpha: 0.6))
-            : null,
+        key: totals ? const ValueKey('summary-totals') : null,
+        color: totals ? WidgetStatePropertyAll(totalsColor) : null,
         onTap: row.isEmpty ? null : () => _open(source, row, title),
         cells: [
           for (final column in columns)
@@ -444,10 +451,15 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
       fixedTopRows: 2,
       fixedColumnsColor: cs.surfaceContainer,
       fixedCornerColor: cs.primaryContainer.withValues(alpha: 0.7),
-      minWidth: groupWidth + (columns.length - 1) * cellWidth,
-      columnSpacing: compact ? 6 : 8,
-      horizontalMargin: compact ? 6 : 8,
-      dataRowHeight: compact ? 40 : 48,
+      minWidth: groupWidth +
+          stateWidth +
+          (columns.length - 2) * cellWidth +
+          (columns.length - 1) * columnSpacing +
+          2 * horizontalMargin,
+      columnSpacing: columnSpacing,
+      horizontalMargin: horizontalMargin,
+      // Room for the states on two lines when there are more than three.
+      dataRowHeight: states.lines > 1 ? 50 : (compact ? 40 : 48),
       headingRowHeight: 48,
       sortColumnIndex: sortIndex < 0 ? null : sortIndex,
       sortAscending: _ascending,
@@ -456,7 +468,11 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
           DataColumn2(
             label: TableHeaderLabel(label: column.label),
             tooltip: column.label,
-            fixedWidth: column.id == SummaryColumn.group ? groupWidth : null,
+            fixedWidth: switch (column.id) {
+              SummaryColumn.group => groupWidth,
+              SummaryColumn.notSent => stateWidth,
+              _ => null,
+            },
             size: ColumnSize.S,
             onSort: (_, ascending) => setState(() {
               _ascending = column.id == _sortColumn ? ascending : true;
@@ -485,18 +501,7 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
       case 'records':
         return number('${row.records}');
       case 'notSent':
-        return number(row.notSent == 0 ? '' : '${row.notSent}');
-      case 'refused':
-        if (row.refused == 0) return number('');
-        return Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(Icons.block,
-                size: 16, color: Theme.of(context).colorScheme.error),
-            const SizedBox(width: 2),
-            Text('${row.refused}', style: style),
-          ],
-        );
+        return _StateCounts(states: row.states, bold: totals);
       case 'rows':
         return number('${row.rows[column.id.path] ?? ''}');
       default:
@@ -602,6 +607,74 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
       _keyValues = {..._keyValues, key.id: value};
       _page = 0;
     });
+  }
+}
+
+/// The totals row's shade: the secondary container lightened over the
+/// surface, opaque, so the row reads as one band across the fixed group
+/// column and the scrolling cells, apart from the header, in the light and
+/// the dark theme alike.
+Color summaryTotalsColor(ColorScheme cs) =>
+    Color.alphaBlend(cs.secondaryContainer.withValues(alpha: 0.4), cs.surface);
+
+/// A row's records by state: each state's icon and color, as the records
+/// list shows them, with its count beside it, in the display order. States
+/// without records are left out; a long-press or hover on one names it.
+class _StateCounts extends StatelessWidget {
+  const _StateCounts({required this.states, this.bold = false});
+
+  final Map<InstanceSyncStatus, int> states;
+  final bool bold;
+
+  static const _iconSize = 16.0;
+  static const _gap = 8.0;
+  static const _digitWidth = 9.0;
+
+  /// Up to three states a line, on two lines beyond: the column's width
+  /// and lines for the counts of [totals], which holds every row's states
+  /// and the largest counts.
+  static ({double width, int lines}) layoutFor(SummaryRow totals) {
+    final kinds = totals.states.length;
+    final perLine = kinds.clamp(1, 3);
+    final digits = '${totals.records}'.length;
+    final item = _iconSize + 2 + digits * _digitWidth;
+    return (
+      width: perLine * item + (perLine - 1) * _gap + 4,
+      lines: kinds > 3 ? 2 : 1,
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final style = bold ? const TextStyle(fontWeight: FontWeight.bold) : null;
+    return Center(
+      child: Wrap(
+        spacing: _gap,
+        runSpacing: 2,
+        alignment: WrapAlignment.center,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        children: [
+          for (final state in InstanceSyncStatus.displayOrder)
+            if (states[state] case final count? when count > 0)
+              Tooltip(
+                key: ValueKey('summary-state-${state.name}'),
+                message: '${syncStateLabel(state)}: $count',
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    StatusIcon(
+                        syncState: state,
+                        size: _iconSize,
+                        showTooltip: false),
+                    const SizedBox(width: 2),
+                    Text('$count',
+                        style: style, textDirection: TextDirection.ltr),
+                  ],
+                ),
+              ),
+        ],
+      ),
+    );
   }
 }
 

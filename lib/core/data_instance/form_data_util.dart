@@ -11,12 +11,7 @@ class FormDataUtil {
     Map<String, FieldValue> formValues = {};
 
     for (final template in fields) {
-      final path = ElementTreeService.getNamePath(template);
-      final raw = getRawByPath(data, path!);
-      Aggregation aggregation = template.aggregation ??
-          Template.getDefaultAggregation(template.type) ??
-          Aggregation.concat;
-      final aggregationValue = FormDataAggregator.aggregate(raw, aggregation);
+      final aggregationValue = valueOf(data, template);
       formValues[template.path!] = FieldValue(
           id: template.id,
           name: template.name!,
@@ -29,6 +24,17 @@ class FormDataUtil {
     }
 
     return formValues;
+  }
+
+  /// A record's value for [template], as the records table shows it: read
+  /// at the field's name path in the record's [data], and aggregated over
+  /// repeated rows by the field's aggregation (by default, by its type).
+  static Object? valueOf(Map<String, dynamic> data, Template template) {
+    final raw = getRawByPath(data, ElementTreeService.getNamePath(template)!);
+    final aggregation = template.aggregation ??
+        Template.getDefaultAggregation(template.type) ??
+        Aggregation.concat;
+    return FormDataAggregator.aggregate(raw, aggregation);
   }
 
   /// Returns either:

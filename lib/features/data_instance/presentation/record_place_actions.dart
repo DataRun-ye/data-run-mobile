@@ -1,4 +1,5 @@
 import 'package:datarunmobile/commons/custom_widgets/assignment_picker.dart';
+import 'package:datarunmobile/core/logging/new_app_logging.dart';
 import 'package:datarunmobile/data/record_placement.dart';
 import 'package:datarunmobile/database/app_database.dart';
 import 'package:datarunmobile/features/form_submission/presentation/record_place.dart';
@@ -51,6 +52,46 @@ Future<void> showPlacementBlocks(
       ],
     ),
   );
+}
+
+/// Says that a change of place failed for a reason other than a block (the
+/// phone's database refused a read or a write): nothing was changed, as
+/// each change is one transaction.
+Future<void> showPlacementFailed(BuildContext context) {
+  return showDialog<void>(
+    context: context,
+    builder: (context) => AlertDialog(
+      key: const ValueKey('placement-failed'),
+      scrollable: true,
+      icon: const Icon(Icons.error_outline),
+      title: Text(S.of(context).placementBlockedTitle),
+      content: Text(S.of(context).placementFailed),
+      actions: [
+        FilledButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: Text(MaterialLocalizations.of(context).okButtonLabel),
+        ),
+      ],
+    ),
+  );
+}
+
+/// Runs [change], a move or a split tap by tap, and says why it stopped
+/// when it throws: what blocks it ([PlacementBlocked]), or that nothing was
+/// changed. False then.
+Future<bool> _sayingWhyNot(
+    BuildContext context, Future<bool> Function() change) async {
+  try {
+    return await change();
+  } on PlacementBlocked catch (blocked) {
+    if (context.mounted) await showPlacementBlocks(context, blocked.blocks);
+    return false;
+  } catch (error, stackTrace) {
+    logError('A change of a record\'s place failed',
+        data: {'error': '$error'}, stackTrace: stackTrace);
+    if (context.mounted) await showPlacementFailed(context);
+    return false;
+  }
 }
 
 /// Asks to confirm a change of place: [title], what it does ([lines]),
@@ -106,6 +147,15 @@ Future<bool> moveRecordToAnotherPlace(
   BuildContext context, {
   required AppDatabase database,
   required String recordId,
+}) =>
+    _sayingWhyNot(
+        context,
+        () => _moveRecord(context, database: database, recordId: recordId));
+
+Future<bool> _moveRecord(
+  BuildContext context, {
+  required AppDatabase database,
+  required String recordId,
 }) async {
   final placement = RecordPlacement(database);
   final record = await database.dataInstancesDao.getById(recordId);
@@ -149,12 +199,7 @@ Future<bool> moveRecordToAnotherPlace(
     actionKey: const ValueKey('record-move-confirm'),
   );
   if (!confirmed || !context.mounted) return false;
-  try {
-    await placement.move(recordId: recordId, toAssignment: target);
-  } on PlacementBlocked catch (blocked) {
-    if (context.mounted) await showPlacementBlocks(context, blocked.blocks);
-    return false;
-  }
+  await placement.move(recordId: recordId, toAssignment: target);
   if (context.mounted) {
     ScaffoldMessenger.maybeOf(context)?.showSnackBar(
         SnackBar(content: Text(s.recordMoved(line.nameAndCode))));
@@ -167,6 +212,15 @@ Future<bool> moveRecordToAnotherPlace(
 /// rows, by repeat), the place, what blocks it said plainly, else one
 /// confirmation. True when the record was split.
 Future<bool> splitRecordToAnotherPlace(
+  BuildContext context, {
+  required AppDatabase database,
+  required String recordId,
+}) =>
+    _sayingWhyNot(
+        context,
+        () => _splitRecord(context, database: database, recordId: recordId));
+
+Future<bool> _splitRecord(
   BuildContext context, {
   required AppDatabase database,
   required String recordId,
@@ -227,25 +281,26 @@ class _SplitRecordScreenState extends State<SplitRecordScreen> {
   Future<void> _choosePlace() async {
     setState(() => _busy = true);
     try {
-      await _split();
+      await _sayingWhyNot(context, _split);
     } finally {
       if (mounted) setState(() => _busy = false);
     }
   }
 
-  Future<void> _split() async {
+  /// True once split, when the screen has popped.
+  Future<bool> _split() async {
     final placement = RecordPlacement(widget.database);
     final targets = await placement.otherTargets(
         assignmentId: widget.record.assignment!,
         formId: widget.record.formTemplate);
-    if (!mounted) return;
+    if (!mounted) return false;
     if (targets.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text(S.of(context).placeCheckNoOther)));
-      return;
+      return false;
     }
     final target = await pickAssignment(context, targets);
-    if (target == null || !mounted) return;
+    if (target == null || !mounted) return false;
     final plan = await placement.planSplit(
       recordId: widget.record.id,
       repeatPath: _repeat.path,
@@ -253,10 +308,10 @@ class _SplitRecordScreenState extends State<SplitRecordScreen> {
       toAssignment: target,
     );
     final line = await placement.placeLineOf(assignmentId: target);
-    if (!mounted) return;
+    if (!mounted) return false;
     if (!plan.allowed || line == null) {
       await showPlacementBlocks(context, plan.blocks);
-      return;
+      return false;
     }
     final s = S.of(context);
     final confirmed = await confirmPlacement(
@@ -271,19 +326,15 @@ class _SplitRecordScreenState extends State<SplitRecordScreen> {
       action: s.splitAction,
       actionKey: const ValueKey('record-split-confirm'),
     );
-    if (!confirmed || !mounted) return;
-    try {
-      await placement.split(
-        recordId: widget.record.id,
-        repeatPath: _repeat.path,
-        rowKeys: _chosen,
-        toAssignment: target,
-      );
-    } on PlacementBlocked catch (blocked) {
-      if (mounted) await showPlacementBlocks(context, blocked.blocks);
-      return;
-    }
+    if (!confirmed || !mounted) return false;
+    await placement.split(
+      recordId: widget.record.id,
+      repeatPath: _repeat.path,
+      rowKeys: _chosen,
+      toAssignment: target,
+    );
     if (mounted) Navigator.of(context).pop(line.nameAndCode);
+    return true;
   }
 
   @override

@@ -1645,6 +1645,9 @@ class AppLocalizationsEn extends AppLocalizations {
       'A record can be moved or split only before it is first sent. This one has been sent, or is being sent, and the server may have it: ask your supervisor to correct its place.';
 
   @override
+  String get placementFailed => 'Nothing was changed. Try again.';
+
+  @override
   String get placementUnreadable =>
       'This record, its form version or its place cannot be read on this phone. Sync, then try again.';
 

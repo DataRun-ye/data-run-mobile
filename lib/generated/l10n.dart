@@ -3985,6 +3985,16 @@ class S {
     );
   }
 
+  /// `Nothing was changed. Try again.`
+  String get placementFailed {
+    return Intl.message(
+      'Nothing was changed. Try again.',
+      name: 'placementFailed',
+      desc: '',
+      args: [],
+    );
+  }
+
   /// `This record, its form version or its place cannot be read on this phone. Sync, then try again.`
   String get placementUnreadable {
     return Intl.message(

@@ -590,6 +590,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "placementBlockedTitle": MessageLookupByLibrary.simpleMessage(
       "غير ممكن الآن",
     ),
+    "placementFailed": MessageLookupByLibrary.simpleMessage(
+      "لم يتغير شيء. حاول مرة أخرى.",
+    ),
     "placementListEntries": m24,
     "placementNotAllowed": MessageLookupByLibrary.simpleMessage(
       "يمكن نقل السجل أو تقسيمه قبل أول إرسال له فقط. هذا السجل أُرسل أو يُرسل الآن، وقد يكون عند السيرفر: اطلب من مشرفك تصحيح مكانه.",

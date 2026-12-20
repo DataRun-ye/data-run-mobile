@@ -598,6 +598,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "placementBlockedTitle": MessageLookupByLibrary.simpleMessage(
       "Not possible now",
     ),
+    "placementFailed": MessageLookupByLibrary.simpleMessage(
+      "Nothing was changed. Try again.",
+    ),
     "placementListEntries": m24,
     "placementNotAllowed": MessageLookupByLibrary.simpleMessage(
       "A record can be moved or split only before it is first sent. This one has been sent, or is being sent, and the server may have it: ask your supervisor to correct its place.",

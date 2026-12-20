@@ -202,6 +202,42 @@ void main() {
     await unmountRecordsScreen(tester);
   });
 
+  testWidgets(
+      'a failure other than a block (the phone\'s database refuses the '
+      'write) says nothing was changed, and nothing was', (tester) async {
+    final form = (await tester.runAsync(store))!;
+    await openSplit(tester, form);
+    await tester.runAsync(() => db.customStatement(
+        'CREATE TRIGGER refuse_write BEFORE UPDATE ON data_instances '
+        "BEGIN SELECT RAISE(ABORT, 'disk full'); END;"));
+    await choose(tester, 'row0');
+    await tester.tap(choosePlace);
+    await wait(tester);
+    await tester.pumpAndSettle();
+    await tester.tap(find
+        .descendant(
+            of: find.byType(ChoiceSheet<String>),
+            matching: find.byType(ListTile))
+        .first);
+    await wait(tester);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('record-split-confirm')));
+    await wait(tester);
+    await tester.pumpAndSettle();
+
+    expect(tester.takeException(), isNull);
+    expect(find.byKey(const ValueKey('placement-failed')), findsOneWidget);
+    expect(find.byType(SplitRecordScreen), findsOneWidget,
+        reason: 'the rows stay chosen, to try again');
+    final records =
+        (await tester.runAsync(() => db.select(db.dataInstances).get()))!;
+    expect(records, hasLength(1), reason: 'no new record');
+    expect(
+        ((records.single.formData!['visits'] as Map)['rows'] as List),
+        hasLength(3));
+    await unmountRecordsScreen(tester);
+  });
+
   testWidgets('a row with a pick from the list blocks: its name is said',
       (tester) async {
     final form = (await tester.runAsync(store))!;

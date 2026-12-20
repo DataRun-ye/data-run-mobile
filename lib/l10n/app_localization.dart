@@ -2906,6 +2906,12 @@ abstract class AppLocalizations {
   /// **'A record can be moved or split only before it is first sent. This one has been sent, or is being sent, and the server may have it: ask your supervisor to correct its place.'**
   String get placementNotAllowed;
 
+  /// No description provided for @placementFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing was changed. Try again.'**
+  String get placementFailed;
+
   /// No description provided for @placementUnreadable.
   ///
   /// In en, this message translates to:

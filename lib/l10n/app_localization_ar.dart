@@ -1641,6 +1641,9 @@ class AppLocalizationsAr extends AppLocalizations {
       'يمكن نقل السجل أو تقسيمه قبل أول إرسال له فقط. هذا السجل أُرسل أو يُرسل الآن، وقد يكون عند السيرفر: اطلب من مشرفك تصحيح مكانه.';
 
   @override
+  String get placementFailed => 'لم يتغير شيء. حاول مرة أخرى.';
+
+  @override
   String get placementUnreadable =>
       'تعذرت قراءة هذا السجل أو نسخة استمارته أو مكانه على هذا الهاتف. زامن ثم حاول مرة أخرى.';
 

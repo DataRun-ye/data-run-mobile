@@ -3,6 +3,7 @@ import 'package:datarunmobile/database/app_database.dart';
 import 'package:datarunmobile/database/shared/form_template_model.dart';
 import 'package:datarunmobile/database/shared/submission_status.dart';
 import 'package:datarunmobile/di/injection.dart';
+import 'package:datarunmobile/features/data_instance/presentation/record_place_actions.dart';
 import 'package:datarunmobile/features/data_instance/presentation/table_screen.dart';
 import 'package:datarunmobile/features/form/application/form_provider.dart';
 import 'package:datarunmobile/generated/l10n.dart';
@@ -158,6 +159,58 @@ void main() {
       await unmountRecordsScreen(tester);
     });
   }
+
+  testWidgets(
+      'a failure other than a block (the phone\'s database refuses the '
+      'write) says nothing was changed, and nothing was', (tester) async {
+    await tester.runAsync(() async {
+      await store(entries: ['pEast000001']);
+      await db.customStatement(
+          'CREATE TRIGGER refuse_write BEFORE UPDATE ON data_instances '
+          "BEGIN SELECT RAISE(ABORT, 'disk full'); END;");
+    });
+    await pumpRecordsScreen(
+      tester,
+      Scaffold(
+        body: Builder(
+          builder: (context) => Center(
+            child: FilledButton(
+              onPressed: () => moveRecordToAnotherPlace(context,
+                  database: db, recordId: 'rec00000001'),
+              child: const Text('move'),
+            ),
+          ),
+        ),
+      ),
+      locale: const Locale('ar'),
+      screen: const Size(360, 640),
+      settle: false,
+    );
+    await tester.tap(find.text('move'));
+    await wait(tester);
+    await tester.pumpAndSettle();
+    await tester.tap(find
+        .descendant(
+            of: find.byType(ChoiceSheet<String>),
+            matching: find.byType(ListTile))
+        .first);
+    await wait(tester);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('record-move-confirm')));
+    await wait(tester);
+    await tester.pumpAndSettle();
+
+    expect(tester.takeException(), isNull);
+    expect(find.byKey(const ValueKey('placement-failed')), findsOneWidget);
+    final record = (await tester.runAsync(() => (db.select(db.dataInstances)
+              ..where((r) => r.id.equals('rec00000001')))
+            .getSingle()))!;
+    expect(record.assignment, 'a-east');
+    final entry = (await tester.runAsync(() => (db.select(db.referenceEntries)
+              ..where((r) => r.uid.equals('pEast000001')))
+            .getSingle()))!;
+    expect(entry.orgUnitUid, 'ou-east');
+  });
 
   testWidgets(
       'a pick from the place\'s list blocks the move: the reason names it, '

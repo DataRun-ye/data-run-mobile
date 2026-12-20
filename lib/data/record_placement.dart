@@ -1,9 +1,13 @@
 import 'package:datarunmobile/data/assignment_form_grants.dart';
 import 'package:datarunmobile/data/reference_entry_repository.dart';
 import 'package:datarunmobile/database/app_database.dart';
+import 'package:datarunmobile/database/extensions/form_template_version.extension.dart';
+import 'package:datarunmobile/database/shared/form_template_model.dart';
+import 'package:datarunmobile/database/shared/submission_status.dart';
 import 'package:datarunmobile/database/shared/value_type.dart';
+import 'package:datarunmobile/features/data_instance/application/reference_value_extractor.dart';
 import 'package:drift/drift.dart'
-    show BooleanExpressionOperators, OrderingTerm;
+    show BooleanExpressionOperators, OrderingTerm, Value;
 import 'package:intl/intl.dart';
 
 /// Which place a record and the list entries it uses belong to: the one
@@ -119,6 +123,180 @@ class RecordPlacement {
     ];
   }
 
+  /// Whether [record] may change place (move or split) on the phone: the
+  /// server does not hold it yet. A draft, a final record, or one whose send
+  /// failed and was never received; never one being sent, sent, refused
+  /// (E4127 among them says the server has it), deleted, or one the server
+  /// answered it holds (`isToUpdate`).
+  static bool canChangePlace(DataInstance record) =>
+      !record.isToUpdate &&
+      !record.deleted &&
+      const {
+        InstanceSyncStatus.draft,
+        InstanceSyncStatus.finalized,
+        InstanceSyncStatus.syncFailed,
+      }.contains(record.syncState);
+
+  /// What moving the record [recordId] to [toAssignment] does, or what
+  /// blocks it ([PlacementPlan.blocks]); writes nothing.
+  Future<PlacementPlan> planMove({
+    required String recordId,
+    required String toAssignment,
+  }) async {
+    final source = await _readSource(recordId);
+    if (source is _Blocked) return source.plan;
+    final record = (source as _Source).record;
+    final target =
+        await _checkTarget(record, toAssignment, fromOrgUnit: source.orgUnit);
+    if (target != null) return target;
+    final toOrgUnit = (await orgUnitsOf({toAssignment}))[toAssignment]!;
+    return _planEntries(
+      recordId: recordId,
+      uids: {for (final o in source.occurrences) o.uid},
+      fromOrgUnit: source.orgUnit,
+      toOrgUnit: toOrgUnit,
+    );
+  }
+
+  /// Moves the record [recordId] to [toAssignment], in one transaction that
+  /// checks again what [planMove] checks: its assignment changes, and the
+  /// entries added on this phone that only it uses go with it to the new
+  /// place. Its data and its state stay as they were. Throws
+  /// [PlacementBlocked] when something blocks it; nothing is written then.
+  Future<PlacementPlan> move({
+    required String recordId,
+    required String toAssignment,
+  }) =>
+      _database.transaction(() async {
+        final plan =
+            await planMove(recordId: recordId, toAssignment: toAssignment);
+        if (!plan.allowed) throw PlacementBlocked(plan.blocks);
+        final now = Value(DateTime.now().toUtc());
+        await (_database.update(_database.dataInstances)
+              ..where((row) => row.id.equals(recordId)))
+            .write(DataInstancesCompanion(
+          assignment: Value(toAssignment),
+          lastModifiedDate: now,
+          updatedAtClient: now,
+        ));
+        await _moveEntries(plan);
+        return plan;
+      });
+
+  Future<void> _moveEntries(PlacementPlan plan) async {
+    if (!plan.placeChanges || plan.movingEntries.isEmpty) return;
+    await (_database.update(_database.referenceEntries)
+          ..where((row) =>
+              row.uid.isIn(plan.movingEntries) &
+              row.addedOnPhone.equals(true) &
+              row.orgUnitUid.equals(plan.fromOrgUnit)))
+        .write(ReferenceEntriesCompanion(orgUnitUid: Value(plan.toOrgUnit)));
+  }
+
+  /// The record, its form version and place, and the list entries it uses;
+  /// or why it cannot change place.
+  Future<Object> _readSource(String recordId) async {
+    final record = await _database.dataInstancesDao.getById(recordId);
+    if (record == null || !canChangePlace(record)) {
+      return _Blocked(const [PlacementBlock(PlacementBlockKind.notAllowed)]);
+    }
+    final version = await (_database.select(_database.formTemplateVersions)
+          ..where((row) => row.id.equals(record.templateVersion)))
+        .getSingleOrNull();
+    final orgUnit = (await orgUnitsOf({
+      if (record.assignment != null) record.assignment!,
+    }))[record.assignment];
+    if (version == null || orgUnit == null) {
+      return _Blocked(const [PlacementBlock(PlacementBlockKind.unreadable)]);
+    }
+    final template = version.toTemplateModel();
+    try {
+      return _Source(
+        record: record,
+        template: template,
+        orgUnit: orgUnit,
+        occurrences: const ReferenceValueExtractor()
+            .extract(template: template, formData: record.formData),
+      );
+    } on FormatException {
+      return _Blocked(const [PlacementBlock(PlacementBlockKind.unreadable)]);
+    }
+  }
+
+  /// Null when [toAssignment] is one the add rules offer the record's form
+  /// on, besides its own; else the plan that says it is not.
+  Future<PlacementPlan?> _checkTarget(DataInstance record, String toAssignment,
+      {required String fromOrgUnit}) async {
+    final offered = await otherTargets(
+        assignmentId: record.assignment!, formId: record.formTemplate);
+    if (offered.any((target) => target.assignment == toAssignment)) {
+      return null;
+    }
+    return PlacementPlan(
+      blocks: const [PlacementBlock(PlacementBlockKind.notOffered)],
+      fromOrgUnit: fromOrgUnit,
+      toOrgUnit: fromOrgUnit,
+    );
+  }
+
+  /// What happens to the list entries [uids] of the record [recordId] when
+  /// it, or part of it, goes from [fromOrgUnit] to [toOrgUnit]. In the same
+  /// place nothing moves and nothing blocks. Otherwise an entry added on this
+  /// phone in the old place goes with it, unless another record on the phone
+  /// uses it, or [usedByRest] (what stays behind of a split record) holds
+  /// it: an entry is in one place. Any other entry (from the old place's
+  /// list, or not on the phone) cannot go to another place.
+  Future<PlacementPlan> _planEntries({
+    required String recordId,
+    required Set<String> uids,
+    required String fromOrgUnit,
+    required String toOrgUnit,
+    Set<String> usedByRest = const {},
+  }) async {
+    if (fromOrgUnit == toOrgUnit || uids.isEmpty) {
+      return PlacementPlan(fromOrgUnit: fromOrgUnit, toOrgUnit: toOrgUnit);
+    }
+    final repository = ReferenceEntryRepository(_database);
+    final entries = <String, ReferenceEntry>{};
+    final list = uids.toList(growable: false);
+    for (var start = 0; start < list.length; start += _maxLookupIds) {
+      final end = start + _maxLookupIds;
+      for (final entry in await repository.findByUids(
+          list.sublist(start, end > list.length ? list.length : end).toSet())) {
+        entries[entry.uid] = entry;
+      }
+    }
+    final usedBy = await repository.findRecordsUsing(uids);
+    final moving = <String>{};
+    final fromList = <String>[];
+    final shared = <String>[];
+    for (final uid in list) {
+      final entry = entries[uid];
+      final name = entry?.displayName ?? uid;
+      if (entry == null ||
+          entry.addedOnPhone != true ||
+          entry.orgUnitUid != fromOrgUnit) {
+        fromList.add(name);
+      } else if (usedByRest.contains(uid) ||
+          (usedBy[uid] ?? const {}).any((record) => record != recordId)) {
+        shared.add(name);
+      } else {
+        moving.add(uid);
+      }
+    }
+    return PlacementPlan(
+      fromOrgUnit: fromOrgUnit,
+      toOrgUnit: toOrgUnit,
+      movingEntries: moving,
+      blocks: [
+        if (fromList.isNotEmpty)
+          PlacementBlock(PlacementBlockKind.placeListEntries, names: fromList),
+        if (shared.isNotEmpty)
+          PlacementBlock(PlacementBlockKind.sharedEntries, names: shared),
+      ],
+    );
+  }
+
   /// The names of [orgUnit]'s parents on the phone, root first: those its
   /// path names (ids from the root, separated by commas or slashes) and its
   /// parent. A parent not on the phone is left out.
@@ -138,6 +316,92 @@ class RecordPlacement {
         : ids.indexOf(a.id).compareTo(ids.indexOf(b.id)));
     return [for (final row in rows) row.name];
   }
+}
+
+/// Why a record, or part of it, cannot change place.
+enum PlacementBlockKind {
+  /// The server holds it, or it is being sent, refused or deleted
+  /// ([RecordPlacement.canChangePlace]).
+  notAllowed,
+
+  /// Its form version, its place or its data cannot be read on the phone.
+  unreadable,
+
+  /// The add rules do not offer its form on that assignment.
+  notOffered,
+
+  /// It holds entries of its place's list (or not on the phone), which are
+  /// that place's and cannot go to another.
+  placeListEntries,
+
+  /// It holds entries added on this phone that another record, or what
+  /// stays of a split record, uses too: an entry is in one place.
+  sharedEntries,
+
+  /// A split takes some rows, never none nor all.
+  rowsChoice,
+}
+
+class PlacementBlock {
+  const PlacementBlock(this.kind, {this.names = const []});
+
+  final PlacementBlockKind kind;
+
+  /// The entries that block it, by name, for [PlacementBlockKind
+  /// .placeListEntries] and [PlacementBlockKind.sharedEntries].
+  final List<String> names;
+}
+
+/// What a move or a split does, or what blocks it.
+class PlacementPlan {
+  const PlacementPlan({
+    required this.fromOrgUnit,
+    required this.toOrgUnit,
+    this.blocks = const [],
+    this.movingEntries = const {},
+  });
+
+  final String fromOrgUnit;
+  final String toOrgUnit;
+  final List<PlacementBlock> blocks;
+
+  /// The entries added on this phone that go to the new place.
+  final Set<String> movingEntries;
+
+  bool get allowed => blocks.isEmpty;
+
+  bool get placeChanges => fromOrgUnit != toOrgUnit;
+}
+
+class PlacementBlocked implements Exception {
+  const PlacementBlocked(this.blocks);
+
+  final List<PlacementBlock> blocks;
+
+  @override
+  String toString() =>
+      'Placement blocked: ${blocks.map((b) => b.kind.name).join(', ')}';
+}
+
+class _Source {
+  const _Source({
+    required this.record,
+    required this.template,
+    required this.orgUnit,
+    required this.occurrences,
+  });
+
+  final DataInstance record;
+  final FormTemplateModel template;
+  final String orgUnit;
+  final List<ReferenceValueOccurrence> occurrences;
+}
+
+class _Blocked {
+  _Blocked(List<PlacementBlock> blocks)
+      : plan = PlacementPlan(fromOrgUnit: '', toOrgUnit: '', blocks: blocks);
+
+  final PlacementPlan plan;
 }
 
 /// A record's place as the person reads it ([RecordPlacement.placeLineOf]).

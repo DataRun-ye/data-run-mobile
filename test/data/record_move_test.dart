@@ -1,0 +1,247 @@
+import 'package:datarunmobile/data/record_placement.dart';
+import 'package:datarunmobile/database/app_database.dart';
+import 'package:datarunmobile/database/shared/submission_status.dart';
+import 'package:datarunmobile/features/data_instance/application/reference_upload_payload_builder.dart';
+import 'package:drift/drift.dart' show Value;
+import 'package:drift/native.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import '../support/placement_forms.dart';
+import '../support/records_harness.dart';
+
+/// Moving a record the server does not hold yet to another place: its
+/// assignment changes, and the entries added on this phone that only it
+/// uses go with it. Every place, team, name and value is invented.
+void main() {
+  late AppDatabase db;
+  late RecordPlacement placement;
+
+  setUp(() async {
+    db = AppDatabase(executor: NativeDatabase.memory(), userId: 'move-test');
+    placement = RecordPlacement(db);
+    await storeListForm(db);
+    for (final (assignment, place, team, add, disabled) in [
+      ('a-east', 'ou-east', 'team-7', true, false),
+      ('a-north', 'ou-north', 'team-7', true, false),
+      ('a-west', 'ou-west', 'team-7', false, false),
+      ('a-south', 'ou-south', 'team-7', true, true),
+    ]) {
+      await storeTestAssignment(db,
+          assignment: assignment,
+          orgUnit: place,
+          team: team,
+          disabled: disabled);
+      await grantForm(db, assignment, listForm, add: add);
+    }
+    await storeEntry(db, 'sEast000001', 'ou-east');
+    await storeEntry(db, 'pEast000001', 'ou-east', addedOnPhone: true);
+    await storeEntry(db, 'pEast000002', 'ou-east', addedOnPhone: true);
+  });
+
+  tearDown(() => db.close());
+
+  Future<void> record(String id, List<String> entries,
+      {String assignment = 'a-east',
+      InstanceSyncStatus state = InstanceSyncStatus.draft,
+      bool isToUpdate = false,
+      bool deleted = false}) async {
+    await db.into(db.dataInstances).insert(DataInstancesCompanion.insert(
+          id: id,
+          formTemplate: listForm,
+          templateVersion: testVersionId(listForm, 1),
+          assignment: Value(assignment),
+          syncState: state,
+          isToUpdate: isToUpdate,
+          deleted: Value(deleted),
+          formData: Value({
+            'main': {'workDay': '2026-05-01'},
+            'visits': {
+              'rows': [
+                for (final (i, entry) in entries.indexed)
+                  {'_id': 'row$i', '_index': i + 1, 'entry': entry, 'count': i},
+              ],
+            },
+          }),
+        ));
+  }
+
+  Future<DataInstance> stored(String id) =>
+      (db.select(db.dataInstances)..where((r) => r.id.equals(id))).getSingle();
+
+  Future<ReferenceEntry> entry(String uid) =>
+      (db.select(db.referenceEntries)..where((r) => r.uid.equals(uid)))
+          .getSingle();
+
+  test(
+      'a record moves to another place with the entries added on this phone '
+      'that only it uses; its data and state stay', () async {
+    await record('rec00000001', ['pEast000001'],
+        state: InstanceSyncStatus.finalized);
+    final before = await stored('rec00000001');
+
+    final plan =
+        await placement.move(recordId: 'rec00000001', toAssignment: 'a-north');
+
+    expect(plan.movingEntries, {'pEast000001'});
+    final after = await stored('rec00000001');
+    expect(after.assignment, 'a-north');
+    expect(after.formData, before.formData);
+    expect(after.syncState, InstanceSyncStatus.finalized);
+    expect(after.isToUpdate, isFalse);
+    expect((await entry('pEast000001')).orgUnitUid, 'ou-north');
+    expect((await entry('pEast000001')).addedOnPhone, isTrue,
+        reason: 'still not confirmed by the server');
+    expect((await entry('pEast000002')).orgUnitUid, 'ou-east',
+        reason: 'an entry the record does not use stays');
+  });
+
+  test('a pick from the old place\'s list blocks the move, named', () async {
+    await record('rec00000001', ['pEast000001', 'sEast000001']);
+
+    final plan = await placement.planMove(
+        recordId: 'rec00000001', toAssignment: 'a-north');
+    expect(plan.allowed, isFalse);
+    expect(plan.blocks.single.kind, PlacementBlockKind.placeListEntries);
+    expect(plan.blocks.single.names, ['Name of sEast000001']);
+
+    await expectLater(
+        placement.move(recordId: 'rec00000001', toAssignment: 'a-north'),
+        throwsA(isA<PlacementBlocked>()));
+    expect((await stored('rec00000001')).assignment, 'a-east');
+    expect((await entry('pEast000001')).orgUnitUid, 'ou-east',
+        reason: 'nothing written when blocked');
+  });
+
+  test('an entry not on the phone blocks the move as a list entry', () async {
+    await record('rec00000001', ['gone0000001']);
+    final plan = await placement.planMove(
+        recordId: 'rec00000001', toAssignment: 'a-north');
+    expect(plan.blocks.single.kind, PlacementBlockKind.placeListEntries);
+    expect(plan.blocks.single.names, ['gone0000001']);
+  });
+
+  test(
+      'an entry added on this phone that another record uses, sent or not, '
+      'blocks the move', () async {
+    await record('rec00000001', ['pEast000001']);
+    await record('rec00000002', ['pEast000001']);
+    var plan = await placement.planMove(
+        recordId: 'rec00000001', toAssignment: 'a-north');
+    expect(plan.blocks.single.kind, PlacementBlockKind.sharedEntries);
+    expect(plan.blocks.single.names, ['Name of pEast000001']);
+
+    await record('rec00000003', ['pEast000002']);
+    await record('sent0000001', ['pEast000002'],
+        state: InstanceSyncStatus.synced, isToUpdate: true);
+    plan = await placement.planMove(
+        recordId: 'rec00000003', toAssignment: 'a-north');
+    expect(plan.blocks.single.kind, PlacementBlockKind.sharedEntries);
+  });
+
+  test('only a record the server does not hold may move', () async {
+    final cases = {
+      'draft000001': (InstanceSyncStatus.draft, false, false, true),
+      'final000001': (InstanceSyncStatus.finalized, false, false, true),
+      'failed00001': (InstanceSyncStatus.syncFailed, false, false, true),
+      'failedHeld1': (InstanceSyncStatus.syncFailed, true, false, false),
+      'sending0001': (InstanceSyncStatus.uploading, false, false, false),
+      'sent0000001': (InstanceSyncStatus.synced, true, false, false),
+      'refused0001': (InstanceSyncStatus.refused, false, false, false),
+      'deleted0001': (InstanceSyncStatus.draft, false, true, false),
+    };
+    for (final MapEntry(key: id, value: (state, held, deleted, _))
+        in cases.entries) {
+      await record(id, const [],
+          state: state, isToUpdate: held, deleted: deleted);
+    }
+    for (final MapEntry(key: id, value: (_, _, _, allowed)) in cases.entries) {
+      final plan =
+          await placement.planMove(recordId: id, toAssignment: 'a-north');
+      expect(plan.allowed, allowed, reason: id);
+      if (!allowed) {
+        expect(plan.blocks.single.kind, PlacementBlockKind.notAllowed,
+            reason: id);
+      }
+    }
+  });
+
+  test(
+      'only to an assignment the add rules offer the form on, never its own',
+      () async {
+    await record('rec00000001', const []);
+    for (final target in ['a-west', 'a-south', 'a-east', 'a-gone']) {
+      final plan = await placement.planMove(
+          recordId: 'rec00000001', toAssignment: target);
+      expect(plan.blocks.single.kind, PlacementBlockKind.notOffered,
+          reason: target);
+    }
+  });
+
+  test('a record whose form version is not on the phone cannot move',
+      () async {
+    await db.into(db.dataInstances).insert(DataInstancesCompanion.insert(
+          id: 'rec00000001',
+          formTemplate: listForm,
+          templateVersion: 'missing-version',
+          assignment: const Value('a-east'),
+          syncState: InstanceSyncStatus.draft,
+          isToUpdate: false,
+        ));
+    final plan = await placement.planMove(
+        recordId: 'rec00000001', toAssignment: 'a-north');
+    expect(plan.blocks.single.kind, PlacementBlockKind.unreadable);
+  });
+
+  test(
+      'two teams, one place: a record moves to the other team\'s assignment '
+      'there with no block, its entries in their place', () async {
+    await storeTestAssignment(db,
+        assignment: 'a-east-9', orgUnit: 'ou-east', team: 'team-9');
+    await grantForm(db, 'a-east-9', listForm);
+    await record('rec00000001', ['sEast000001', 'pEast000001']);
+    await record('rec00000002', ['pEast000001']);
+
+    final plan = await placement.move(
+        recordId: 'rec00000001', toAssignment: 'a-east-9');
+
+    expect(plan.placeChanges, isFalse);
+    expect(plan.movingEntries, isEmpty);
+    expect((await stored('rec00000001')).assignment, 'a-east-9');
+    expect((await entry('sEast000001')).orgUnitUid, 'ou-east');
+    expect((await entry('pEast000001')).orgUnitUid, 'ou-east');
+  });
+
+  test('a send prepared between the check and the move wins: nothing moves',
+      () async {
+    await record('rec00000001', ['pEast000001'],
+        state: InstanceSyncStatus.finalized);
+    expect(
+        (await placement.planMove(
+                recordId: 'rec00000001', toAssignment: 'a-north'))
+            .allowed,
+        isTrue);
+    await db.dataInstancesDao.prepareUpload(['rec00000001']);
+
+    await expectLater(
+        placement.move(recordId: 'rec00000001', toAssignment: 'a-north'),
+        throwsA(isA<PlacementBlocked>()));
+    expect((await stored('rec00000001')).assignment, 'a-east');
+    expect((await entry('pEast000001')).orgUnitUid, 'ou-east');
+  });
+
+  test(
+      'after the move the upload carries the moved entries\' definitions, '
+      'in the new place', () async {
+    await record('rec00000001', ['pEast000001'],
+        state: InstanceSyncStatus.finalized);
+    await placement.move(recordId: 'rec00000001', toAssignment: 'a-north');
+
+    final built = await ReferenceUploadPayloadBuilder(db)
+        .build([await stored('rec00000001')]);
+    final payload = built.payloads['rec00000001']!;
+    expect(payload['assignment'], 'a-north');
+    expect(payload['referenceDefinitions'], [
+      {'uid': 'pEast000001', 'name': 'Name of pEast000001'},
+    ]);
+  });
+}

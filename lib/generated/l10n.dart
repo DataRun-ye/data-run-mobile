@@ -3914,6 +3914,151 @@ class S {
       args: [],
     );
   }
+
+  /// `Record actions`
+  String get recordActions {
+    return Intl.message(
+      'Record actions',
+      name: 'recordActions',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Move to another place`
+  String get recordMove {
+    return Intl.message(
+      'Move to another place',
+      name: 'recordMove',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Move the record`
+  String get recordMoveTitle {
+    return Intl.message(
+      'Move the record',
+      name: 'recordMoveTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Move this record to: {place}?`
+  String recordMoveTo(String place) {
+    return Intl.message(
+      'Move this record to: $place?',
+      name: 'recordMoveTo',
+      desc: '',
+      args: [place],
+    );
+  }
+
+  /// `Entries added on this phone that only it uses go with it: {count}.`
+  String recordEntriesGo(int count) {
+    return Intl.message(
+      'Entries added on this phone that only it uses go with it: $count.',
+      name: 'recordEntriesGo',
+      desc: '',
+      args: [count],
+    );
+  }
+
+  /// `Move`
+  String get recordMoveAction {
+    return Intl.message('Move', name: 'recordMoveAction', desc: '', args: []);
+  }
+
+  /// `The record was moved to {place}.`
+  String recordMoved(String place) {
+    return Intl.message(
+      'The record was moved to $place.',
+      name: 'recordMoved',
+      desc: '',
+      args: [place],
+    );
+  }
+
+  /// `Not possible now`
+  String get placementBlockedTitle {
+    return Intl.message(
+      'Not possible now',
+      name: 'placementBlockedTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `A record can be moved or split only before the server has it: a draft, a final record, or one whose sending failed.`
+  String get placementNotAllowed {
+    return Intl.message(
+      'A record can be moved or split only before the server has it: a draft, a final record, or one whose sending failed.',
+      name: 'placementNotAllowed',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `This record, its form version or its place cannot be read on this phone. Sync, then try again.`
+  String get placementUnreadable {
+    return Intl.message(
+      'This record, its form version or its place cannot be read on this phone. Sync, then try again.',
+      name: 'placementUnreadable',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `A record of this form cannot be added in that place.`
+  String get placementNotOffered {
+    return Intl.message(
+      'A record of this form cannot be added in that place.',
+      name: 'placementNotOffered',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `It holds entries from its place's list, which cannot go to another place: {names}. Remove them from the record first, then choose them again from the new place's list.`
+  String placementListEntries(String names) {
+    return Intl.message(
+      'It holds entries from its place\'s list, which cannot go to another place: $names. Remove them from the record first, then choose them again from the new place\'s list.',
+      name: 'placementListEntries',
+      desc: '',
+      args: [names],
+    );
+  }
+
+  /// `It holds entries added on this phone that another record, or what stays in this one, uses too: {names}. An entry can be in one place only.`
+  String placementSharedEntries(String names) {
+    return Intl.message(
+      'It holds entries added on this phone that another record, or what stays in this one, uses too: $names. An entry can be in one place only.',
+      name: 'placementSharedEntries',
+      desc: '',
+      args: [names],
+    );
+  }
+
+  /// `Choose at least one row, and leave at least one.`
+  String get placementRowsChoice {
+    return Intl.message(
+      'Choose at least one row, and leave at least one.',
+      name: 'placementRowsChoice',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Select one record to move or split it.`
+  String get placementOneRecord {
+    return Intl.message(
+      'Select one record to move or split it.',
+      name: 'placementOneRecord',
+      desc: '',
+      args: [],
+    );
+  }
 }
 
 class AppLocalizationDelegate extends LocalizationsDelegate<S> {

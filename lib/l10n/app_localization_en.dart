@@ -1618,4 +1618,63 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get placeCheckNoOther =>
       'There is no other place where a record of this form can be added.';
+
+  @override
+  String get recordActions => 'Record actions';
+
+  @override
+  String get recordMove => 'Move to another place';
+
+  @override
+  String get recordMoveTitle => 'Move the record';
+
+  @override
+  String recordMoveTo(String place) {
+    return 'Move this record to: $place?';
+  }
+
+  @override
+  String recordEntriesGo(int count) {
+    return 'Entries added on this phone that only it uses go with it: $count.';
+  }
+
+  @override
+  String get recordMoveAction => 'Move';
+
+  @override
+  String recordMoved(String place) {
+    return 'The record was moved to $place.';
+  }
+
+  @override
+  String get placementBlockedTitle => 'Not possible now';
+
+  @override
+  String get placementNotAllowed =>
+      'A record can be moved or split only before the server has it: a draft, a final record, or one whose sending failed.';
+
+  @override
+  String get placementUnreadable =>
+      'This record, its form version or its place cannot be read on this phone. Sync, then try again.';
+
+  @override
+  String get placementNotOffered =>
+      'A record of this form cannot be added in that place.';
+
+  @override
+  String placementListEntries(String names) {
+    return 'It holds entries from its place\'s list, which cannot go to another place: $names. Remove them from the record first, then choose them again from the new place\'s list.';
+  }
+
+  @override
+  String placementSharedEntries(String names) {
+    return 'It holds entries added on this phone that another record, or what stays in this one, uses too: $names. An entry can be in one place only.';
+  }
+
+  @override
+  String get placementRowsChoice =>
+      'Choose at least one row, and leave at least one.';
+
+  @override
+  String get placementOneRecord => 'Select one record to move or split it.';
 }

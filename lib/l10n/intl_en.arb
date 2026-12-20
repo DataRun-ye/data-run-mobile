@@ -612,5 +612,55 @@
   "placeCheckNoList": "This phone has no list from the server for this place.",
   "placeCheckStart": "Start",
   "placeCheckChooseAnother": "Choose another place",
-  "placeCheckNoOther": "There is no other place where a record of this form can be added."
+  "placeCheckNoOther": "There is no other place where a record of this form can be added.",
+  "recordActions": "Record actions",
+  "recordMove": "Move to another place",
+  "recordMoveTitle": "Move the record",
+  "recordMoveTo": "Move this record to: {place}?",
+  "@recordMoveTo": {
+    "placeholders": {
+      "place": {
+        "type": "String"
+      }
+    }
+  },
+  "recordEntriesGo": "Entries added on this phone that only it uses go with it: {count}.",
+  "@recordEntriesGo": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "recordMoveAction": "Move",
+  "recordMoved": "The record was moved to {place}.",
+  "@recordMoved": {
+    "placeholders": {
+      "place": {
+        "type": "String"
+      }
+    }
+  },
+  "placementBlockedTitle": "Not possible now",
+  "placementNotAllowed": "A record can be moved or split only before the server has it: a draft, a final record, or one whose sending failed.",
+  "placementUnreadable": "This record, its form version or its place cannot be read on this phone. Sync, then try again.",
+  "placementNotOffered": "A record of this form cannot be added in that place.",
+  "placementListEntries": "It holds entries from its place's list, which cannot go to another place: {names}. Remove them from the record first, then choose them again from the new place's list.",
+  "@placementListEntries": {
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "placementSharedEntries": "It holds entries added on this phone that another record, or what stays in this one, uses too: {names}. An entry can be in one place only.",
+  "@placementSharedEntries": {
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "placementRowsChoice": "Choose at least one row, and leave at least one.",
+  "placementOneRecord": "Select one record to move or split it."
 }

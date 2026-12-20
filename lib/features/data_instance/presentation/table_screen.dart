@@ -9,6 +9,7 @@ import 'package:datarunmobile/features/common_ui_element/common/app_colors.dart'
 import 'package:datarunmobile/features/data_instance/application/submission_table_service.dart';
 import 'package:datarunmobile/features/data_instance/application/table.providers.dart';
 import 'package:datarunmobile/features/data_instance/application/table_controller.provider.dart';
+import 'package:datarunmobile/features/data_instance/presentation/record_place_actions.dart';
 import 'package:datarunmobile/features/data_instance/presentation/table_widget.dart';
 import 'package:datarunmobile/features/data_instance/presentation/widgets/action_fab.dart';
 import 'package:datarunmobile/features/data_instance/presentation/widgets/filter_bar.dart';
@@ -65,9 +66,46 @@ class TableScreen extends HookConsumerWidget {
               assignmentId: assignment, formId: formId),
       [assignment, formId],
     )).data;
+    final selected = ref.watch(tableControllerProvider(
+      formId: formId,
+      assignmentId: assignmentId,
+    ));
     return Scaffold(
       appBar: AppBar(
         title: Text(S.of(context).userSavedInstances),
+        actions: [
+          // A record not yet received by the server can change place.
+          if (selected.length == 1)
+            PopupMenuButton<void Function()>(
+              key: const ValueKey('record-actions'),
+              tooltip: S.of(context).recordActions,
+              onSelected: (action) => action(),
+              itemBuilder: (context) => [
+                PopupMenuItem(
+                  key: const ValueKey('record-move'),
+                  value: () async {
+                    final moved = await moveRecordToAnotherPlace(
+                      context,
+                      database: appLocator<AppDatabase>(),
+                      recordId: selected.single,
+                    );
+                    if (moved) {
+                      ref
+                          .read(tableControllerProvider(
+                            formId: formId,
+                            assignmentId: assignmentId,
+                          ).notifier)
+                          .clearSelection();
+                    }
+                  },
+                  child: ListTile(
+                    leading: const Icon(Icons.edit_location_alt_outlined),
+                    title: Text(S.of(context).recordMove),
+                  ),
+                ),
+              ],
+            ),
+        ],
       ),
       endDrawer: FilterDrawer(
         formId: formId,

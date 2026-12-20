@@ -2869,6 +2869,96 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'There is no other place where a record of this form can be added.'**
   String get placeCheckNoOther;
+
+  /// No description provided for @recordActions.
+  ///
+  /// In en, this message translates to:
+  /// **'Record actions'**
+  String get recordActions;
+
+  /// No description provided for @recordMove.
+  ///
+  /// In en, this message translates to:
+  /// **'Move to another place'**
+  String get recordMove;
+
+  /// No description provided for @recordMoveTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Move the record'**
+  String get recordMoveTitle;
+
+  /// No description provided for @recordMoveTo.
+  ///
+  /// In en, this message translates to:
+  /// **'Move this record to: {place}?'**
+  String recordMoveTo(String place);
+
+  /// No description provided for @recordEntriesGo.
+  ///
+  /// In en, this message translates to:
+  /// **'Entries added on this phone that only it uses go with it: {count}.'**
+  String recordEntriesGo(int count);
+
+  /// No description provided for @recordMoveAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Move'**
+  String get recordMoveAction;
+
+  /// No description provided for @recordMoved.
+  ///
+  /// In en, this message translates to:
+  /// **'The record was moved to {place}.'**
+  String recordMoved(String place);
+
+  /// No description provided for @placementBlockedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Not possible now'**
+  String get placementBlockedTitle;
+
+  /// No description provided for @placementNotAllowed.
+  ///
+  /// In en, this message translates to:
+  /// **'A record can be moved or split only before the server has it: a draft, a final record, or one whose sending failed.'**
+  String get placementNotAllowed;
+
+  /// No description provided for @placementUnreadable.
+  ///
+  /// In en, this message translates to:
+  /// **'This record, its form version or its place cannot be read on this phone. Sync, then try again.'**
+  String get placementUnreadable;
+
+  /// No description provided for @placementNotOffered.
+  ///
+  /// In en, this message translates to:
+  /// **'A record of this form cannot be added in that place.'**
+  String get placementNotOffered;
+
+  /// No description provided for @placementListEntries.
+  ///
+  /// In en, this message translates to:
+  /// **'It holds entries from its place\'s list, which cannot go to another place: {names}. Remove them from the record first, then choose them again from the new place\'s list.'**
+  String placementListEntries(String names);
+
+  /// No description provided for @placementSharedEntries.
+  ///
+  /// In en, this message translates to:
+  /// **'It holds entries added on this phone that another record, or what stays in this one, uses too: {names}. An entry can be in one place only.'**
+  String placementSharedEntries(String names);
+
+  /// No description provided for @placementRowsChoice.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose at least one row, and leave at least one.'**
+  String get placementRowsChoice;
+
+  /// No description provided for @placementOneRecord.
+  ///
+  /// In en, this message translates to:
+  /// **'Select one record to move or split it.'**
+  String get placementOneRecord;
 }
 
 class _AppLocalizationsDelegate

@@ -228,6 +228,31 @@ class ReferenceEntryRepository {
     return {for (final row in rows) row.read<String>('uid')};
   }
 
+  /// The records on the phone, in any state, whose data holds any of
+  /// [uids] as a text value at any depth, by uid: the same reading of what a
+  /// record uses as [findUidsUsedByUnsentRecords], so a record's move or
+  /// split and the list sync's keep rule agree on it.
+  Future<Map<String, Set<String>>> findRecordsUsing(Set<String> uids) async {
+    final recordsByUid = <String, Set<String>>{};
+    for (final chunk in _chunks(uids)) {
+      final rows = await _database.customSelect(
+        'SELECT DISTINCT record.id AS record, value.value AS uid '
+        'FROM data_instances AS record, json_tree(record.form_data) AS value '
+        'WHERE json_valid(record.form_data) '
+        "AND value.type = 'text' "
+        'AND value.value IN (${List.filled(chunk.length, '?').join(', ')})',
+        variables: [for (final uid in chunk) Variable.withString(uid)],
+        readsFrom: {_database.dataInstances},
+      ).get();
+      for (final row in rows) {
+        recordsByUid
+            .putIfAbsent(row.read<String>('uid'), () => {})
+            .add(row.read<String>('record'));
+      }
+    }
+    return recordsByUid;
+  }
+
   Iterable<Set<String>> _chunks(Set<String> values) sync* {
     final list = values.toList(growable: false);
     for (var start = 0; start < list.length; start += maxLookupUids) {

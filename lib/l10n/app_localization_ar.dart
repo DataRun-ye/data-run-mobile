@@ -1614,4 +1614,63 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get placeCheckNoOther =>
       'لا يوجد مكان آخر يمكن إضافة سجل من هذه الاستمارة فيه.';
+
+  @override
+  String get recordActions => 'إجراءات السجل';
+
+  @override
+  String get recordMove => 'نقل إلى مكان آخر';
+
+  @override
+  String get recordMoveTitle => 'نقل السجل';
+
+  @override
+  String recordMoveTo(String place) {
+    return 'نقل هذا السجل إلى: $place؟';
+  }
+
+  @override
+  String recordEntriesGo(int count) {
+    return 'الإدخالات التي أُضيفت على هذا الهاتف ولا يستعملها غيره تنتقل معه: $count.';
+  }
+
+  @override
+  String get recordMoveAction => 'نقل';
+
+  @override
+  String recordMoved(String place) {
+    return 'نُقل السجل إلى $place.';
+  }
+
+  @override
+  String get placementBlockedTitle => 'غير ممكن الآن';
+
+  @override
+  String get placementNotAllowed =>
+      'يمكن نقل السجل أو تقسيمه قبل وصوله إلى السيرفر فقط: مسودة أو نهائي أو فشل إرساله.';
+
+  @override
+  String get placementUnreadable =>
+      'تعذرت قراءة هذا السجل أو نسخة استمارته أو مكانه على هذا الهاتف. زامن ثم حاول مرة أخرى.';
+
+  @override
+  String get placementNotOffered =>
+      'لا يمكن إضافة سجل من هذه الاستمارة في ذلك المكان.';
+
+  @override
+  String placementListEntries(String names) {
+    return 'فيه إدخالات من قائمة مكانه لا تنتقل إلى مكان آخر: $names. أزلها من السجل أولًا، ثم اخترها من قائمة المكان الجديد.';
+  }
+
+  @override
+  String placementSharedEntries(String names) {
+    return 'فيه إدخالات أُضيفت على هذا الهاتف يستعملها سجل آخر أو ما يبقى في هذا السجل: $names. الإدخال يكون في مكان واحد فقط.';
+  }
+
+  @override
+  String get placementRowsChoice =>
+      'اختر صفًا واحدًا على الأقل، واترك صفًا واحدًا على الأقل.';
+
+  @override
+  String get placementOneRecord => 'حدد سجلًا واحدًا لنقله أو تقسيمه.';
 }

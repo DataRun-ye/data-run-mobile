@@ -1,0 +1,191 @@
+import 'package:datarunmobile/commons/custom_widgets/choice_sheet.dart';
+import 'package:datarunmobile/database/app_database.dart';
+import 'package:datarunmobile/database/shared/form_template_model.dart';
+import 'package:datarunmobile/database/shared/submission_status.dart';
+import 'package:datarunmobile/di/injection.dart';
+import 'package:datarunmobile/features/data_instance/presentation/table_screen.dart';
+import 'package:datarunmobile/features/form/application/form_provider.dart';
+import 'package:datarunmobile/generated/l10n.dart';
+import 'package:drift/drift.dart' show Value;
+import 'package:drift/native.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../../support/placement_forms.dart';
+import '../../support/records_harness.dart';
+
+/// Moving a record to another place from the records table, tap by tap.
+/// Every place, name and value here is invented.
+void main() {
+  late AppDatabase db;
+
+  setUp(() async {
+    await appLocator.reset();
+    SharedPreferences.setMockInitialValues({});
+    db = AppDatabase(executor: NativeDatabase.memory(), userId: 'test-user');
+    await registerRecordsServices(db);
+  });
+
+  tearDown(() async {
+    await db.close();
+    await appLocator.reset();
+  });
+
+  Future<FormTemplateModel> store({required List<String> entries}) async {
+    final form = await storeListForm(db);
+    await storeTestTeam(db, 'team-7', code: '7');
+    for (final (assignment, place, code) in [
+      ('a-east', 'ou-east', '0415'),
+      ('a-north', 'ou-north', '0412'),
+    ]) {
+      await storeTestAssignment(db,
+          assignment: assignment,
+          orgUnit: place,
+          orgUnitName: 'Place $code',
+          orgUnitCode: code,
+          team: 'team-7');
+      await grantForm(db, assignment, listForm);
+    }
+    await storeEntry(db, 'sEast000001', 'ou-east', name: 'Listed Entry');
+    await storeEntry(db, 'pEast000001', 'ou-east',
+        name: 'Added Entry', addedOnPhone: true);
+    await db.into(db.dataInstances).insert(DataInstancesCompanion.insert(
+          id: 'rec00000001',
+          formTemplate: listForm,
+          templateVersion: testVersionId(listForm, 1),
+          assignment: const Value('a-east'),
+          syncState: InstanceSyncStatus.finalized,
+          isToUpdate: false,
+          formData: Value({
+            'main': {'workDay': '2026-05-01'},
+            'visits': {
+              'rows': [
+                for (final (i, entry) in entries.indexed)
+                  {'_id': 'row$i', '_index': i + 1, 'entry': entry, 'count': 7},
+              ],
+            },
+          }),
+        ));
+    return form;
+  }
+
+  Future<void> wait(WidgetTester tester, {int rounds = 8}) async {
+    for (var i = 0; i < rounds; i++) {
+      await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 30)));
+      await tester.pump(const Duration(milliseconds: 30));
+    }
+  }
+
+  Future<void> openTable(WidgetTester tester, FormTemplateModel form,
+      {Size screen = const Size(360, 640),
+      Locale locale = const Locale('ar'),
+      double textScale = 1}) async {
+    tester.platformDispatcher.textScaleFactorTestValue = textScale;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await pumpRecordsScreen(
+      tester,
+      TableScreen(formId: listForm, assignmentId: 'a-east'),
+      overrides: [
+        formTemplateProvider(formId: listForm).overrideWith((ref) async => form),
+      ],
+      locale: locale,
+      screen: screen,
+      settle: false,
+    );
+    await wait(tester);
+  }
+
+  Future<void> selectTheRecordAndMove(WidgetTester tester) async {
+    expect(find.byKey(const ValueKey('record-actions')), findsNothing,
+        reason: 'offered for one selected record only');
+    await tester.tap(find.byType(Checkbox).last);
+    await wait(tester, rounds: 3);
+    await tester.tap(find.byKey(const ValueKey('record-actions')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('record-move')));
+    await wait(tester);
+    await tester.pumpAndSettle();
+  }
+
+  for (final (screen, scale, locale) in [
+    (const Size(360, 640), 1.0, const Locale('ar')),
+    (const Size(360, 640), 2.0, const Locale('ar')),
+    (const Size(1280, 800), 1.3, const Locale('en')),
+    (const Size(1920, 1080), 1.0, const Locale('ar')),
+  ]) {
+    testWidgets(
+        'select, «نقل إلى مكان آخر», pick the place, confirm: the record and '
+        'its added entry move (${screen.width.toInt()}, text $scale, '
+        '${locale.languageCode})', (tester) async {
+      final form =
+          (await tester.runAsync(() => store(entries: ['pEast000001'])))!;
+      await openTable(tester, form,
+          screen: screen, locale: locale, textScale: scale);
+      await selectTheRecordAndMove(tester);
+
+      final sheet = find.byType(ChoiceSheet<String>);
+      final lines = find.descendant(of: sheet, matching: find.byType(ListTile));
+      expect(lines, findsOneWidget, reason: 'North only, not East itself');
+      await tester.tap(lines.first);
+      await wait(tester);
+      await tester.pumpAndSettle();
+
+      final confirm = find.byKey(const ValueKey('record-move-confirm'));
+      expect(confirm, findsOneWidget);
+      expect(find.text(S.current.recordMoveTo('Place 0412 (0412)')),
+          findsOneWidget);
+      expect(find.text(S.current.recordEntriesGo(1)), findsOneWidget);
+      await tester.ensureVisible(confirm);
+      expect(isOnScreen(tester, confirm, screen), isTrue);
+      expect(tester.takeException(), isNull);
+      await tester.tap(confirm);
+      await wait(tester);
+
+      final record = (await tester.runAsync(() => (db.select(db.dataInstances)
+                ..where((r) => r.id.equals('rec00000001')))
+              .getSingle()))!;
+      expect(record.assignment, 'a-north');
+      final entry = (await tester.runAsync(() => (db.select(db.referenceEntries)
+                ..where((r) => r.uid.equals('pEast000001')))
+              .getSingle()))!;
+      expect(entry.orgUnitUid, 'ou-north');
+      expect(find.text(S.current.recordMoved('Place 0412 (0412)')),
+          findsOneWidget);
+      // East's table no longer holds it.
+      expect(find.text('7'), findsNothing);
+      await unmountRecordsScreen(tester);
+    });
+  }
+
+  testWidgets(
+      'a pick from the place\'s list blocks the move: the reason names it, '
+      'and nothing moves', (tester) async {
+    final form = (await tester.runAsync(
+        () => store(entries: ['pEast000001', 'sEast000001'])))!;
+    await openTable(tester, form, textScale: 1.3);
+    await selectTheRecordAndMove(tester);
+    await tester.tap(find
+        .descendant(
+            of: find.byType(ChoiceSheet<String>),
+            matching: find.byType(ListTile))
+        .first);
+    await wait(tester);
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const ValueKey('placement-blocked')), findsOneWidget);
+    expect(find.text(S.current.placementListEntries('Listed Entry')),
+        findsOneWidget);
+    expect(find.byKey(const ValueKey('record-move-confirm')), findsNothing);
+    final record = (await tester.runAsync(() => (db.select(db.dataInstances)
+              ..where((r) => r.id.equals('rec00000001')))
+            .getSingle()))!;
+    expect(record.assignment, 'a-east');
+    await tester.tap(find.text(
+        MaterialLocalizations.of(tester.element(find.byType(AlertDialog)))
+            .okButtonLabel));
+    await tester.pumpAndSettle();
+    await unmountRecordsScreen(tester);
+  });
+}

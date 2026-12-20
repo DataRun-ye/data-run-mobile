@@ -524,5 +524,55 @@
   "placeCheckNoList": "لا توجد على هذا الهاتف قائمة من السيرفر لهذا المكان.",
   "placeCheckStart": "ابدأ",
   "placeCheckChooseAnother": "اختر مكانًا آخر",
-  "placeCheckNoOther": "لا يوجد مكان آخر يمكن إضافة سجل من هذه الاستمارة فيه."
+  "placeCheckNoOther": "لا يوجد مكان آخر يمكن إضافة سجل من هذه الاستمارة فيه.",
+  "recordActions": "إجراءات السجل",
+  "recordMove": "نقل إلى مكان آخر",
+  "recordMoveTitle": "نقل السجل",
+  "recordMoveTo": "نقل هذا السجل إلى: {place}؟",
+  "@recordMoveTo": {
+    "placeholders": {
+      "place": {
+        "type": "String"
+      }
+    }
+  },
+  "recordEntriesGo": "الإدخالات التي أُضيفت على هذا الهاتف ولا يستعملها غيره تنتقل معه: {count}.",
+  "@recordEntriesGo": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "recordMoveAction": "نقل",
+  "recordMoved": "نُقل السجل إلى {place}.",
+  "@recordMoved": {
+    "placeholders": {
+      "place": {
+        "type": "String"
+      }
+    }
+  },
+  "placementBlockedTitle": "غير ممكن الآن",
+  "placementNotAllowed": "يمكن نقل السجل أو تقسيمه قبل وصوله إلى السيرفر فقط: مسودة أو نهائي أو فشل إرساله.",
+  "placementUnreadable": "تعذرت قراءة هذا السجل أو نسخة استمارته أو مكانه على هذا الهاتف. زامن ثم حاول مرة أخرى.",
+  "placementNotOffered": "لا يمكن إضافة سجل من هذه الاستمارة في ذلك المكان.",
+  "placementListEntries": "فيه إدخالات من قائمة مكانه لا تنتقل إلى مكان آخر: {names}. أزلها من السجل أولًا، ثم اخترها من قائمة المكان الجديد.",
+  "@placementListEntries": {
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "placementSharedEntries": "فيه إدخالات أُضيفت على هذا الهاتف يستعملها سجل آخر أو ما يبقى في هذا السجل: {names}. الإدخال يكون في مكان واحد فقط.",
+  "@placementSharedEntries": {
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "placementRowsChoice": "اختر صفًا واحدًا على الأقل، واترك صفًا واحدًا على الأقل.",
+  "placementOneRecord": "حدد سجلًا واحدًا لنقله أو تقسيمه."
 }

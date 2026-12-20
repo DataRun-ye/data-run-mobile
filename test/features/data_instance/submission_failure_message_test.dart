@@ -58,6 +58,20 @@ void main() {
           reason: 'each code says what is wrong in its own words');
     });
 
+    test(
+        'every code whose remedy is an edit says to make the record final '
+        '(N7)', () async {
+      // An edited record is a draft, and a draft is never sent.
+      for (final code in ['E4117', 'E4118', 'E4119', 'E4120']) {
+        expect(submissionSyncFailureMessage(_stored(code)), contains('نهائياً'),
+            reason: code);
+      }
+      await S.load(const Locale('en'));
+      expect(submissionSyncFailureMessage(_stored('E4119')),
+          contains('make it final'));
+      await S.load(const Locale('ar'));
+    });
+
     test('a code already translated keeps its text', () {
       final kept = {
         'E4110': S.current.submissionRejected,

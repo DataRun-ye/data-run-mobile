@@ -285,10 +285,10 @@ class S {
     );
   }
 
-  /// `The server did not accept this record: a household in it is not on this village's list. Sync the settings, then edit the record, choose the household from the list and send it again.`
+  /// `The server did not accept this record: a household in it is not on this village's list. Sync the settings, then edit the record, choose the household from the list, then make it final and send it again.`
   String get submissionHouseholdNotInVillage {
     return Intl.message(
-      'The server did not accept this record: a household in it is not on this village\'s list. Sync the settings, then edit the record, choose the household from the list and send it again.',
+      'The server did not accept this record: a household in it is not on this village\'s list. Sync the settings, then edit the record, choose the household from the list, then make it final and send it again.',
       name: 'submissionHouseholdNotInVillage',
       desc: '',
       args: [],

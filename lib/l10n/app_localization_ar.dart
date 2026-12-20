@@ -101,7 +101,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get submissionHouseholdNotInVillage =>
-      'لم يقبل السيرفر هذا السجل: فيه منزل ليس من قائمة هذه القرية. زامن الإعدادات، ثم عدّل السجل واختر المنزل من القائمة وأرسله من جديد.';
+      'لم يقبل السيرفر هذا السجل: فيه منزل ليس من قائمة هذه القرية. زامن الإعدادات، ثم عدّل السجل واختر المنزل من القائمة، ثم اجعله نهائياً وأرسله من جديد.';
 
   @override
   String get submissionHouseholdUnknown =>

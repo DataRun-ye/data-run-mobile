@@ -239,7 +239,7 @@ abstract class AppLocalizations {
   /// No description provided for @submissionHouseholdNotInVillage.
   ///
   /// In en, this message translates to:
-  /// **'The server did not accept this record: a household in it is not on this village\'s list. Sync the settings, then edit the record, choose the household from the list and send it again.'**
+  /// **'The server did not accept this record: a household in it is not on this village\'s list. Sync the settings, then edit the record, choose the household from the list, then make it final and send it again.'**
   String get submissionHouseholdNotInVillage;
 
   /// No description provided for @submissionHouseholdUnknown.

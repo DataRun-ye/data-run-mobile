@@ -722,7 +722,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "The server did not accept this record because of a fault in the household data sent with it. Send it again; if it keeps happening, tell your supervisor.",
     ),
     "submissionHouseholdNotInVillage": MessageLookupByLibrary.simpleMessage(
-      "The server did not accept this record: a household in it is not on this village\'s list. Sync the settings, then edit the record, choose the household from the list and send it again.",
+      "The server did not accept this record: a household in it is not on this village\'s list. Sync the settings, then edit the record, choose the household from the list, then make it final and send it again.",
     ),
     "submissionHouseholdUnknown": MessageLookupByLibrary.simpleMessage(
       "The server did not accept this record: a household in it is unknown to the server. Edit the record, choose the household from the list or add it again, then make it final and send it.",

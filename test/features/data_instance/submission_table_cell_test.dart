@@ -34,12 +34,14 @@ void main() {
     await appLocator.reset();
   });
 
-  /// Pumps [cell] in a cell as narrow as a compact records-table column.
+  /// Pumps [value]'s cell in a box as narrow as a compact records-table
+  /// column and as tall as a compact row.
   Future<void> pumpCell(
     WidgetTester tester,
     FieldValue value, {
     Locale locale = const Locale('en'),
     double width = 100,
+    double height = 40,
   }) async {
     await tester.pumpWidget(
       ProviderScope(
@@ -56,7 +58,7 @@ void main() {
             body: Center(
               child: SizedBox(
                 width: width,
-                height: 40,
+                height: height,
                 child: Center(child: SubmissionTableCell(fieldValue: value)),
               ),
             ),
@@ -217,6 +219,32 @@ void main() {
           width: 200);
 
       expect(find.text('0123456789'), findsOneWidget);
+    });
+  });
+
+  group('a team or org unit cell', () {
+    Future<void> pumpLookup(WidgetTester tester, FieldValue value) async {
+      // The names are read from the database outside the fake clock.
+      await tester
+          .runAsync(() => pumpCell(tester, value, width: 200, height: 80));
+      await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('shows nothing, and does not throw, for a team it lacks',
+        (tester) async {
+      await pumpLookup(tester, field(ValueType.Team, 'team-unknown'));
+
+      expect(tester.takeException(), isNull);
+      expect(find.byIcon(Icons.group), findsOneWidget);
+    });
+
+    testWidgets('shows nothing, and does not throw, for an org unit it lacks',
+        (tester) async {
+      await pumpLookup(
+          tester, field(ValueType.OrganisationUnit, 'org-unit-unknown'));
+
+      expect(tester.takeException(), isNull);
     });
   });
 }

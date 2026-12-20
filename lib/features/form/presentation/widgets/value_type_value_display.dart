@@ -23,9 +23,12 @@ class ValueTypeValueDisplay extends ConsumerWidget {
     return AsyncValueWidget(
       value: valueAsync,
       valueBuilder: (String? value) {
+        // A team or org unit the phone does not hold has no name: nothing to
+        // show, and a Tooltip without a message throws.
+        if (value == null) return const Text('');
         return Tooltip(
           message: value,
-          child: Text(value ?? '', overflow: TextOverflow.ellipsis),
+          child: Text(value, overflow: TextOverflow.ellipsis),
         );
       },
       errorBuilder: (Object? error, StackTrace? st) => Tooltip(

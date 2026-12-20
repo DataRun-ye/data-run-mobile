@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'dart:ui' as ui;
 
 import 'package:data_table_2/data_table_2.dart';
 import 'package:datarunmobile/core/main_constants.dart';
@@ -24,8 +25,9 @@ import '../../support/summary_forms.dart';
 
 /// The summary's state column and totals row: each state's count beside
 /// the app's state icon, in the display order, states without records left
-/// out, named on long-press; the totals row the same, in its own shade.
-/// Every count lies inside its own row, at the phone's text size.
+/// out, named on long-press; the totals row the same, painted in its own
+/// shade, its text and icons legible on it. Every count lies inside its own
+/// row, at the phone's text size.
 ///
 /// Every form, village and value here is invented.
 void main() {
@@ -116,6 +118,17 @@ void main() {
               .data!,
         ),
     ];
+  }
+
+  /// The table cell [item] lies in, on the screen.
+  Rect cellOf(WidgetTester tester, Finder item) {
+    var node = tester.renderObject(item);
+    while (node.parent is! RenderTable) {
+      node = node.parent!;
+    }
+    final box = node as RenderBox;
+    return MatrixUtils.transformRect(
+        box.getTransformTo(null), Offset.zero & box.size);
   }
 
   testWidgets(
@@ -235,17 +248,6 @@ void main() {
       return form;
     }
 
-    /// The table cell [item] lies in, on the screen.
-    Rect cellOf(WidgetTester tester, Finder item) {
-      var node = tester.renderObject(item);
-      while (node.parent is! RenderTable) {
-        node = node.parent!;
-      }
-      final box = node as RenderBox;
-      return MatrixUtils.transformRect(
-          box.getTransformTo(null), Offset.zero & box.size);
-    }
-
     Map<InstanceSyncStatus, int> every(int first) => {
           for (final (index, state) in InstanceSyncStatus.displayOrder.indexed)
             state: first + index,
@@ -291,10 +293,8 @@ void main() {
               state: count,
         };
         const phone = Size(360, 640);
-        final theme = withRealFonts(const App().buildTheme(
-            colorSeed: ColorSeed.values[5],
-            base: ThemeData.light(useMaterial3: true),
-            platform: TargetPlatform.android));
+        final theme =
+            withRealFonts(_appTheme(ColorSeed.values[5], Brightness.light));
         addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
 
         for (final scale in [1.0, 1.3]) {
@@ -406,51 +406,168 @@ void main() {
     }
   });
 
-  testWidgets('the totals row has its own shade, and the columns more room',
-      (tester) async {
-    final form = (await tester.runAsync(storeEveryState))!;
-    await pumpRecordsScreen(
-      tester,
-      FormSummaryScreen(activityId: testActivity, formId: form.id),
-      screen: const Size(800, 640),
-      overrides: [
-        formTemplateProvider(formId: form.id).overrideWith((ref) async => form),
-      ],
-      settle: false,
-    );
-    await settle(tester);
+  group(
+      'the totals row is painted in its own shade, apart from the rows, '
+      'its text and every state icon legible on it (B2)', () {
+    setUpAll(loadRealFonts);
 
-    final table = tester.widget<DataTable2>(find.byType(DataTable2));
-    expect(table.columnSpacing, 16);
-    expect(table.horizontalMargin, 12);
-    final totals = table.rows.first as DataRow2;
-    expect(totals.key, const ValueKey('summary-totals'));
-    final cs =
-        Theme.of(tester.element(find.byType(FormSummaryScreen))).colorScheme;
-    expect(totals.color!.resolve({}), summaryTotalsColor(cs));
-    expect(tester.takeException(), isNull);
-    await unmountRecordsScreen(tester);
+    for (final brightness in Brightness.values) {
+      testWidgets(
+          'in the ${brightness.name} theme, on a 360 dp phone in '
+          'Arabic', (tester) async {
+        final form = (await tester.runAsync(storeEveryState))!;
+        // The app's own default: the yellow seed.
+        final theme = withRealFonts(_appTheme(ColorSeed.values[5], brightness));
+        final shade = summaryTotalsColor(theme.colorScheme);
+        const phone = Size(360, 640);
+        final screen = GlobalKey();
+        await pumpRecordsScreen(
+          tester,
+          RepaintBoundary(
+            key: screen,
+            child: FormSummaryScreen(activityId: testActivity, formId: form.id),
+          ),
+          locale: const Locale('ar'),
+          screen: phone,
+          theme: theme,
+          overrides: [
+            formTemplateProvider(formId: form.id)
+                .overrideWith((ref) async => form),
+          ],
+          settle: false,
+        );
+        await settle(tester);
+        final table = tester.widget<DataTable2>(find.byType(DataTable2));
+        expect(table.columnSpacing, 16);
+        expect(table.horizontalMargin, 12);
+        expect(table.rows.first.key, const ValueKey('summary-totals'));
+
+        // The pinned village cell of the totals; then its state cell, the
+        // last, scrolled into view.
+        final title = find.text(S.current.summaryTotal(2));
+        final village = cellOf(tester, title);
+        for (var i = 0; i < 6; i++) {
+          await tester.dragFrom(
+              village.centerLeft - const Offset(60, 0), const Offset(300, 0));
+          await tester.pump(const Duration(milliseconds: 300));
+        }
+        for (var i = 0; i < 4; i++) {
+          await tester.pump(const Duration(milliseconds: 500));
+        }
+        Finder itemsOf(InstanceSyncStatus state) =>
+            find.byKey(ValueKey('summary-state-${state.name}'));
+        final items = [
+          for (final state in InstanceSyncStatus.displayOrder)
+            for (var i = 0; i < itemsOf(state).evaluate().length; i++)
+              if (cellOf(tester, itemsOf(state).at(i)).top == village.top)
+                (state, itemsOf(state).at(i)),
+        ];
+        expect([for (final (state, _) in items) state],
+            InstanceSyncStatus.displayOrder,
+            reason: 'the totals row shows every state');
+        final states = cellOf(tester, items.first.$2);
+        // North's state cell: the only other row with a refused record.
+        final refused = itemsOf(InstanceSyncStatus.refused);
+        final north = [
+          for (var i = 0; i < refused.evaluate().length; i++)
+            cellOf(tester, refused.at(i)),
+        ].singleWhere((cell) => cell.top >= states.bottom - 1);
+
+        // What is painted, pixel by pixel.
+        final boundary =
+            tester.renderObject<RenderRepaintBoundary>(find.byKey(screen));
+        final image = (await tester.runAsync(() => boundary.toImage()))!;
+        addTearDown(image.dispose);
+        final pixels = (await tester.runAsync(
+            () => image.toByteData(format: ui.ImageByteFormat.rawRgba)))!;
+        Color painted(Offset at) {
+          final i = (at.dy.floor() * image.width + at.dx.floor()) * 4;
+          return Color.fromARGB(pixels.getUint8(i + 3), pixels.getUint8(i),
+              pixels.getUint8(i + 1), pixels.getUint8(i + 2));
+        }
+
+        // The margins of the row's end cells, where nothing else is drawn:
+        // the pinned village cell at the right, the state cell at the left.
+        final inVillage = painted(village.centerRight - const Offset(4, 0));
+        final inStates = painted(states.centerLeft + const Offset(4, 0));
+        final inRow = painted(north.centerLeft + const Offset(4, 0));
+        for (final (where, color) in [
+          ('village cell', inVillage),
+          ('state cell', inStates),
+        ]) {
+          expect(_channels(color, shade), lessThanOrEqualTo(1.5 / 255),
+              reason: '$where: $color painted, $shade expected');
+        }
+        expect(_distance(inRow, shade), greaterThan(0.01),
+            reason: 'an ordinary row: $inRow');
+
+        // Its text, and each state's icon and count, on what is painted.
+        Color textColor(Finder text) => tester
+            .renderObject<RenderParagraph>(
+                find.descendant(of: text, matching: find.byType(RichText)))
+            .text
+            .style!
+            .color!;
+        expect(
+            _contrast(textColor(title), inVillage), greaterThanOrEqualTo(4.5),
+            reason: 'the title');
+        for (final (state, item) in items) {
+          final icon = tester
+              .widget<Icon>(
+                  find.descendant(of: item, matching: find.byType(Icon)))
+              .color!;
+          final count = find.descendant(of: item, matching: find.byType(Text));
+          expect(_contrast(icon, inStates), greaterThanOrEqualTo(4.5),
+              reason: '$state icon $icon');
+          expect(
+              _contrast(textColor(count), inStates), greaterThanOrEqualTo(4.5),
+              reason: '$state count');
+        }
+        // ignore: avoid_print
+        print('B2 ${brightness.name}: totals $inStates, a row $inRow, text '
+            '${_contrast(textColor(title), inVillage).toStringAsFixed(1)}:1, '
+            'icons ${[
+          for (final (state, item) in items)
+            '${state.name} ${_contrast(tester.widget<Icon>(find.descendant(of: item, matching: find.byType(Icon))).color!, inStates).toStringAsFixed(1)}:1',
+        ].join(', ')}');
+        expect(tester.takeException(), isNull);
+        await unmountRecordsScreen(tester);
+      });
+    }
   });
 
   test(
-      'the totals shade is opaque, readable, lighter than before and apart '
-      'from the header and the group column, in every theme the app offers',
-      () {
+      'the totals shade is opaque, lighter than before, apart from the '
+      'header, the village column and the rows, its text and every state '
+      'icon legible on it, in every theme the app offers', () {
     for (final seed in ColorSeed.values) {
       for (final brightness in Brightness.values) {
-        final cs = ColorScheme.fromSeed(
-            seedColor: seed.color, brightness: brightness, contrastLevel: 0.5);
+        final theme = _appTheme(seed, brightness);
+        final cs = theme.colorScheme;
         final shade = summaryTotalsColor(cs);
         final reason = '${seed.name} ${brightness.name}';
 
         expect(shade.a, 1.0, reason: reason);
-        expect(_contrast(cs.onSurface, shade), greaterThanOrEqualTo(7),
+        expect(_contrast(theme.dataTableTheme.dataTextStyle!.color!, shade),
+            greaterThanOrEqualTo(7),
             reason: reason);
-        final header =
-            Color.alphaBlend(cs.primaryContainer.withValues(alpha: 0.7), shade);
+        for (final state in InstanceSyncStatus.values) {
+          final icon = statusIconColor(state, cs, background: shade);
+          expect(_contrast(icon, shade), greaterThanOrEqualTo(4.5),
+              reason: '$reason $state');
+        }
+        // What the table paints around it: the rows show the screen's
+        // background, the header its tint over it.
+        final rows = theme.scaffoldBackgroundColor;
+        final header = Color.alphaBlend(
+            theme.dataTableTheme.headingRowColor!.resolve({})!, rows);
+        final corner =
+            Color.alphaBlend(cs.primaryContainer.withValues(alpha: 0.7), rows);
         expect(_distance(shade, header), greaterThan(0.03), reason: reason);
-        expect(_distance(shade, cs.surfaceContainer), greaterThan(0.01),
+        expect(_distance(shade, corner), greaterThan(0.03), reason: reason);
+        expect(_distance(shade, cs.surfaceContainer), greaterThan(0.03),
             reason: reason);
+        expect(_distance(shade, rows), greaterThan(0.03), reason: reason);
         if (brightness == Brightness.light) {
           final before = Color.alphaBlend(
               cs.secondaryContainer.withValues(alpha: 0.6), cs.surface);
@@ -462,6 +579,25 @@ void main() {
     }
   });
 }
+
+/// The app's theme, as `main.dart` builds it for [seed] and [brightness].
+ThemeData _appTheme(ColorSeed seed, Brightness brightness) =>
+    const App().buildTheme(
+      colorSeed: seed,
+      base: brightness == Brightness.light
+          ? ThemeData.light(useMaterial3: true)
+          : ThemeData.dark(useMaterial3: true),
+      platform: TargetPlatform.android,
+      brightness: brightness,
+    );
+
+/// The largest difference of two colors in one channel, from 0 to 1.
+double _channels(Color a, Color b) => [
+      (a.a - b.a).abs(),
+      (a.r - b.r).abs(),
+      (a.g - b.g).abs(),
+      (a.b - b.b).abs(),
+    ].reduce(math.max);
 
 /// The WCAG contrast ratio of two opaque colors.
 double _contrast(Color a, Color b) {

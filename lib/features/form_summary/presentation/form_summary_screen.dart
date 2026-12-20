@@ -421,13 +421,22 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
         Theme.of(context).textTheme.bodyMedium!;
     final sortIndex = columns.indexWhere((c) => c.id == _sortColumn);
     final totalsColor = summaryTotalsColor(cs);
+    // The table paints a pinned row in the header's colors and ignores its
+    // color; it paints a row's decoration, in place of its own divider.
+    final totalsDecoration = BoxDecoration(
+      color: totalsColor,
+      border: Border(
+        top: Divider.createBorderSide(context,
+            width: Theme.of(context).dataTableTheme.dividerThickness ?? 1.0),
+      ),
+    );
 
     DataRow2 dataRow(SummaryRow row, {required bool totals}) {
       final title =
           totals ? s.summaryTotal(summary.groupCount) : _valueLabel(row.group);
       return DataRow2(
         key: totals ? const ValueKey('summary-totals') : null,
-        color: totals ? WidgetStatePropertyAll(totalsColor) : null,
+        decoration: totals ? totalsDecoration : null,
         onTap: row.isEmpty ? null : () => _open(source, row, title),
         cells: [
           for (final column in columns)
@@ -442,7 +451,8 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
                           : null,
                     ),
                   )
-                : _cell(column, row, totals: totals)),
+                : _cell(column, row,
+                    totals: totals, background: totals ? totalsColor : null)),
         ],
       );
     }
@@ -508,7 +518,9 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
     });
   }
 
-  Widget _cell(_Column column, SummaryRow row, {required bool totals}) {
+  /// A cell of [row]; [background] is the totals row's shade.
+  Widget _cell(_Column column, SummaryRow row,
+      {required bool totals, Color? background}) {
     final style = totals ? const TextStyle(fontWeight: FontWeight.bold) : null;
     Widget number(String text) => Center(
           child: Text(text,
@@ -521,7 +533,8 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
       case 'records':
         return number('${row.records}');
       case 'notSent':
-        return _StateCounts(states: row.states, bold: totals);
+        return _StateCounts(
+            states: row.states, bold: totals, background: background);
       case 'rows':
         return number('${row.rows[column.id.path] ?? ''}');
       default:
@@ -633,8 +646,9 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
 
 /// The totals row's shade: the secondary container lightened over the
 /// surface, opaque, so the row reads as one band across the fixed group
-/// column and the scrolling cells, apart from the header, in the light and
-/// the dark theme alike.
+/// column and the scrolling cells, apart from the header and the rows, in
+/// the light and the dark theme alike. Its text keeps 7:1 on it; its state
+/// icons, in their own hues, 4.5:1 ([statusIconColor]).
 Color summaryTotalsColor(ColorScheme cs) =>
     Color.alphaBlend(cs.secondaryContainer.withValues(alpha: 0.4), cs.surface);
 
@@ -642,10 +656,14 @@ Color summaryTotalsColor(ColorScheme cs) =>
 /// list shows them, with its count beside it, in the display order. States
 /// without records are left out; a long-press or hover on one names it.
 class _StateCounts extends StatelessWidget {
-  const _StateCounts({required this.states, this.bold = false});
+  const _StateCounts(
+      {required this.states, this.bold = false, this.background});
 
   final Map<InstanceSyncStatus, int> states;
   final bool bold;
+
+  /// The row's own shade, when it has one: the icons stay legible on it.
+  final Color? background;
 
   static const _iconSize = 16.0;
   static const _iconGap = 2.0;
@@ -740,7 +758,8 @@ class _StateCounts extends StatelessWidget {
                     StatusIcon(
                         syncState: state,
                         size: _iconSize,
-                        showTooltip: false),
+                        showTooltip: false,
+                        background: background),
                     const SizedBox(width: _iconGap),
                     Text('$count',
                         style: style, textDirection: TextDirection.ltr),

@@ -23,6 +23,7 @@ import 'package:datarunmobile/features/form/application/form_provider.dart';
 import 'package:datarunmobile/features/form_submission/presentation/widgets/status_icon.dart';
 import 'package:datarunmobile/app/stacked/app.router.dart';
 import 'package:datarunmobile/features/form_summary/application/add_targets.dart';
+import 'package:datarunmobile/features/form_summary/application/summary_choices.dart';
 import 'package:datarunmobile/features/form_summary/application/form_summary.dart';
 import 'package:datarunmobile/features/form_summary/application/summary_labels.dart';
 import 'package:datarunmobile/features/form_summary/application/summary_layout.dart';
@@ -104,22 +105,22 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
   static const _headingRowHeight = 48.0;
 
   // What the person chose. The grouping and the sort are kept per form
-  // (SummaryPreferences) and the summary opens on them; the filters hold
-  // only while the screen is in the stack, so every opening shows every
-  // record.
-  late String _groupBy =
-      _preferences.groupBy(widget.formId) ?? SummaryKey.village.id;
-  /// The states kept; none chosen keeps every state.
-  ISet<InstanceSyncStatus> _states = const ISetConst({});
-  DateFilterBand? _band;
-  Map<String, String> _keyValues = const {};
-  late final _keptSort = _preferences.sort(widget.formId);
+  // (SummaryPreferences) and the summary opens on them; the filters and the
+  // search hold only while the screen is in the stack, so every opening
+  // shows every record.
+  late SummaryChoices _choices = _opening();
 
-  /// The search over the rows' labels and codes; never kept.
+  SummaryChoices _opening() {
+    final sort = _preferences.sort(widget.formId);
+    return SummaryChoices.defaults.copyWith(
+      groupBy: _preferences.groupBy(widget.formId),
+      sortColumn: sort?.column,
+      ascending: sort?.ascending,
+    );
+  }
+
+  /// The search field's text: the search, never kept.
   final _searchText = TextEditingController();
-  String _search = '';
-  late SummaryColumn _sortColumn = _keptSort?.column ?? SummaryColumn.group;
-  late bool _ascending = _keptSort?.ascending ?? true;
 
   @override
   void initState() {
@@ -191,15 +192,16 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
     return SummarySource(layout: layout, facts: facts, labels: labels);
   }
 
-  SummaryFilter get _filter => SummaryFilter(
-        states: _states,
-        entered: _band == null
-            ? null
-            : appLocator<AppDatabase>()
-                .dataInstancesDao
-                .getDateRangeFromBand(_band!),
-        keyValues: _keyValues,
-      );
+  SummaryFilter get _filter {
+    final band = _choices.band;
+    return SummaryFilter(
+      states: _choices.states,
+      entered: band == null
+          ? null
+          : appLocator<AppDatabase>().dataInstancesDao.getDateRangeFromBand(band),
+      keyValues: _choices.keyValues.unlock,
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -225,7 +227,7 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
             : const CircularProgressIndicator(),
       );
     }
-    final groupBy = source.keyOf(_groupBy) ?? source.keys.first;
+    final groupBy = source.keyOf(_choices.groupBy) ?? source.keys.first;
     final shown = _shownFor(source, groupBy);
     final summary = shown.summary;
     final rows = shown.rows;
@@ -255,25 +257,17 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
   /// The summary and its sorted rows for the current choices, built again
   /// only when the records or a choice changed.
   _Shown _shownFor(SummarySource source, SummaryKey groupBy) {
-    final choices = (
-      source,
-      groupBy.id,
-      _states,
-      _band,
-      _keyValues,
-      _search,
-      _sortColumn,
-      _ascending,
-    );
+    final choices = (source, groupBy.id, _choices);
     final shown = _shown;
     if (shown != null && shown.choices == choices) return shown;
     summaryBuildsForTesting++;
-    final summary =
-        source.build(groupBy: groupBy, filter: _filter, search: _search);
+    final summary = source.build(
+        groupBy: groupBy, filter: _filter, search: _choices.search);
     return _shown = _Shown(
       choices,
       summary,
-      sortSummaryRows(summary.rows, _sortColumn, ascending: _ascending),
+      sortSummaryRows(summary.rows, _choices.sortColumn,
+          ascending: _choices.ascending),
     );
   }
 
@@ -353,11 +347,24 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
         : names(kept);
   }
 
+  String _bandLabel(DateFilterBand? band) =>
+      band == null ? S.of(context).anyDay : Intl.message(band.name);
+
+  /// The value [valueId] of [key] among the records; itself when none holds
+  /// it any longer.
+  GroupValue _valueOf(SummarySource source, SummaryKey key, String valueId) =>
+      source
+          .valuesOf(key)
+          .firstWhere((v) => v.id == valueId,
+              orElse: () => KeyValueCount(
+                  GroupValue(id: valueId, label: valueId), 0))
+          .value;
+
   Widget _controls(
       BuildContext context, SummarySource source, SummaryKey groupBy) {
     final s = S.of(context);
     void search(String text) => setState(() {
-          _search = text;
+          _choices = _choices.copyWith(search: text);
           _page = 0;
         });
     return Padding(
@@ -374,7 +381,7 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
               prefixIcon: const Icon(Icons.search),
               hintText: s.search,
               border: const OutlineInputBorder(),
-              suffixIcon: _search.isEmpty
+              suffixIcon: _choices.search.isEmpty
                   ? null
                   : IconButton(
                       key: const ValueKey('summary-search-clear'),
@@ -405,21 +412,23 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
                 ),
                 ActionChip(
                   key: const ValueKey('summary-state'),
-                  label: Text('${s.status}: ${_statesLabel(_states)}'),
+                  label: Text('${s.status}: ${_statesLabel(_choices.states)}'),
                   onPressed: _chooseStates,
                 ),
                 ActionChip(
                   key: const ValueKey('summary-entry-days'),
-                  label: Text('${s.entryDay}: ${_band == null ? s.anyDay : Intl.message(_band!.name)}'),
+                  label: Text('${s.entryDay}: ${_bandLabel(_choices.band)}'),
                   onPressed: _chooseBand,
                 ),
                 for (final MapEntry(key: keyId, value: valueId)
-                    in _keyValues.entries)
+                    in _choices.keyValues.entries)
                   if (source.keyOf(keyId) case final key?)
                     InputChip(
-                      label: Text('${_keyLabel(key)}: ${_valueLabel(source.valuesOf(key).firstWhere((v) => v.id == valueId, orElse: () => KeyValueCount(GroupValue(id: valueId, label: valueId), 0)).value)}'),
+                      label: Text(
+                          '${_keyLabel(key)}: ${_valueLabel(_valueOf(source, key, valueId))}'),
                       onDeleted: () => setState(() {
-                        _keyValues = {..._keyValues}..remove(keyId);
+                        _choices = _choices.copyWith(
+                            keyValues: _choices.keyValues.remove(keyId));
                         _page = 0;
                       }),
                     ),
@@ -466,7 +475,7 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
               s.summaryUnreadable(summary.totals.unreadable),
               color: warning),
         // The totals are the rows shown, not every record kept.
-        if (SearchFolding.queryTerms(_search).isNotEmpty)
+        if (SearchFolding.queryTerms(_choices.search).isNotEmpty)
           notice(Icons.search, s.summarySearchTotals),
         if (summary.totals.lacksColumns > 0)
           notice(Icons.history, s.summaryOlderVersions(summary.totals.lacksColumns),
@@ -475,19 +484,12 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
     );
   }
 
-  Widget _table(
-    BuildContext context,
-    SummarySource source,
-    SummaryKey groupBy,
-    FormSummary summary,
-    List<SummaryRow> rows,
-    String formLabel,
-  ) {
+  /// The table's columns grouped by [groupBy], in order: what it shows and
+  /// what it can be sorted by.
+  List<_Column> _columnsFor(SummarySource source, SummaryKey groupBy) {
     final s = S.of(context);
-    final cs = Theme.of(context).colorScheme;
-    final compact = ref.watch(tableAppearanceControllerProvider).compact;
     final layout = source.layout;
-    final columns = <_Column>[
+    return [
       _Column(SummaryColumn.group, _keyLabel(groupBy)),
       _Column(SummaryColumn.records, s.records),
       for (final repeat in layout.repeats)
@@ -508,6 +510,20 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
       // sent.
       _Column(SummaryColumn.notSent, s.status),
     ];
+  }
+
+  Widget _table(
+    BuildContext context,
+    SummarySource source,
+    SummaryKey groupBy,
+    FormSummary summary,
+    List<SummaryRow> rows,
+    String formLabel,
+  ) {
+    final s = S.of(context);
+    final cs = Theme.of(context).colorScheme;
+    final compact = ref.watch(tableAppearanceControllerProvider).compact;
+    final columns = _columnsFor(source, groupBy);
     final cellWidth = compact ? 72.0 : 84.0;
     final columnSpacing = compact ? 12.0 : 16.0;
     final horizontalMargin = compact ? 8.0 : 12.0;
@@ -518,7 +534,7 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
     final widths = _textWidths(context, cellStyle);
     String titleOf(SummaryRow row, {required bool totals}) =>
         totals ? s.summaryTotal(summary.groupCount) : _valueLabel(row.group);
-    final sortIndex = columns.indexWhere((c) => c.id == _sortColumn);
+    final sortIndex = columns.indexWhere((c) => c.id == _choices.sortColumn);
     final totalsColor = summaryTotalsColor(cs);
     // The table paints a pinned row in the header's colors and ignores its
     // color; it paints a row's decoration, in place of its own divider.
@@ -641,7 +657,7 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
         ].reduce(math.max),
         headingRowHeight: _headingRowHeight,
         sortColumnIndex: sortIndex < 0 ? null : sortIndex,
-        sortAscending: _ascending,
+        sortAscending: _choices.ascending,
         columns: [
           for (final (index, column) in columns.indexed)
             DataColumn2(
@@ -650,11 +666,15 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
               fixedWidth: columnWidths[index],
               onSort: (_, ascending) {
                 setState(() {
-                  _ascending = column.id == _sortColumn ? ascending : true;
-                  _sortColumn = column.id;
+                  _choices = _choices.copyWith(
+                    ascending:
+                        column.id == _choices.sortColumn ? ascending : true,
+                    sortColumn: column.id,
+                  );
                   _page = 0;
                 });
-                _preferences.setSort(widget.formId, _sortColumn, _ascending);
+                _preferences.setSort(
+                    widget.formId, _choices.sortColumn, _choices.ascending);
               },
             ),
         ],
@@ -812,14 +832,13 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
     ]);
     if (chosen == null || !mounted) return;
     setState(() {
-      _groupBy = chosen;
-      _sortColumn = SummaryColumn.group;
-      _ascending = true;
+      _choices = _choices.copyWith(
+          groupBy: chosen, sortColumn: SummaryColumn.group, ascending: true);
       _page = 0;
     });
     _preferences
       ..setGroupBy(widget.formId, chosen)
-      ..setSort(widget.formId, _sortColumn, _ascending);
+      ..setSort(widget.formId, _choices.sortColumn, _choices.ascending);
   }
 
   /// A sheet of the states, each ticked or not, in the display order: a
@@ -830,9 +849,10 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
       if (!mounted) return;
       setState(() {
         // Every state ticked is "all".
-        _states = states.length == InstanceSyncStatus.values.length
-            ? const ISetConst({})
-            : states;
+        _choices = _choices.copyWith(
+            states: states.length == InstanceSyncStatus.values.length
+                ? const ISetConst({})
+                : states);
         _page = 0;
       });
     }
@@ -843,16 +863,16 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
       builder: (context) => SafeArea(
         child: StatefulBuilder(
           builder: (context, setSheetState) {
-            final ticked = _states.isEmpty
-                ? InstanceSyncStatus.values.toISet()
-                : _states;
+            final states = _choices.states;
+            final ticked =
+                states.isEmpty ? InstanceSyncStatus.values.toISet() : states;
             return ListView(
               shrinkWrap: true,
               children: [
                 CheckboxListTile(
                   key: const ValueKey('summary-state-all'),
                   title: Text(S.of(context).all),
-                  value: _states.isEmpty,
+                  value: states.isEmpty,
                   onChanged: (_) {
                     choose(const ISetConst({}));
                     setSheetState(() {});
@@ -887,13 +907,13 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
     // Each choice in a record of its own: "any day" is (null,), and a sheet
     // closed without a choice returns null, which changes nothing.
     final chosen = await _sheet<(DateFilterBand?,)>([
-      (S.of(context).anyDay, (null,), _band == null),
+      (S.of(context).anyDay, (null,), _choices.band == null),
       for (final band in DateFilterBand.values)
-        (Intl.message(band.name), (band,), band == _band),
+        (Intl.message(band.name), (band,), band == _choices.band),
     ]);
     if (chosen == null || !mounted) return;
     setState(() {
-      _band = chosen.$1;
+      _choices = _choices.copyWith(band: () => chosen.$1);
       _page = 0;
     });
   }
@@ -901,7 +921,7 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
   Future<void> _addFilter(SummarySource source) async {
     final key = await _sheet<SummaryKey>([
       for (final key in source.keys)
-        (_keyLabel(key), key, _keyValues.containsKey(key.id)),
+        (_keyLabel(key), key, _choices.keyValues.containsKey(key.id)),
     ]);
     if (key == null || !mounted) return;
     // Searched by name or code: a key can take thousands of values.
@@ -912,7 +932,7 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
           SheetChoice(
             label: '${_valueLabel(value.value)} (${value.records})',
             value: value.id,
-            selected: _keyValues[key.id] == value.id,
+            selected: _choices.keyValues[key.id] == value.id,
             searchText: '${_valueLabel(value.value)} ${value.value.code ?? ''}',
           ),
       ],
@@ -920,7 +940,8 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
     );
     if (value == null || !mounted) return;
     setState(() {
-      _keyValues = {..._keyValues, key.id: value};
+      _choices = _choices.copyWith(
+          keyValues: _choices.keyValues.add(key.id, value));
       _page = 0;
     });
   }

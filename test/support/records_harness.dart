@@ -233,7 +233,8 @@ Future<void> registerRecordsServices(AppDatabase db) async {
     ));
 }
 
-/// Pumps [home] in the app's localizations, on a [screen] sized phone.
+/// Pumps [home] in the app's localizations, on a [screen] sized phone, in
+/// [theme] when given.
 Future<void> pumpRecordsScreen(
   WidgetTester tester,
   Widget home, {
@@ -241,6 +242,7 @@ Future<void> pumpRecordsScreen(
   Size screen = const Size(1280, 800),
   List<Override> overrides = const [],
   bool settle = true,
+  ThemeData? theme,
 }) async {
   tester.view.devicePixelRatio = 3;
   tester.view.physicalSize = screen * 3;
@@ -250,6 +252,7 @@ Future<void> pumpRecordsScreen(
       overrides: overrides,
       child: MaterialApp(
         locale: locale,
+        theme: theme,
         localizationsDelegates: const [
           S.delegate,
           GlobalMaterialLocalizations.delegate,

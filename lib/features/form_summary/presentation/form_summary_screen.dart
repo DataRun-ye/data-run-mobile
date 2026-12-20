@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:data_table_2/data_table_2.dart';
 import 'package:datarunmobile/app/di/injection.dart';
@@ -414,8 +415,10 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
     final cellWidth = compact ? 72.0 : 84.0;
     final columnSpacing = compact ? 12.0 : 16.0;
     final horizontalMargin = compact ? 8.0 : 12.0;
-    final states = _StateCounts.layoutFor(summary.totals);
-    final stateWidth = states.width > cellWidth ? states.width : cellWidth;
+    // The style the table draws its cells in, set on it below, so the state
+    // column is measured in the text it shows.
+    final cellStyle = DataTableTheme.of(context).dataTextStyle ??
+        Theme.of(context).textTheme.bodyMedium!;
     final sortIndex = columns.indexWhere((c) => c.id == _sortColumn);
     final totalsColor = summaryTotalsColor(cs);
 
@@ -444,48 +447,65 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
       );
     }
 
-    return DataTable2(
-      scrollController: _vertical,
-      horizontalScrollController: _horizontal,
-      fixedLeftColumns: 1,
-      fixedTopRows: 2,
-      fixedColumnsColor: cs.surfaceContainer,
-      fixedCornerColor: cs.primaryContainer.withValues(alpha: 0.7),
-      minWidth: groupWidth +
-          stateWidth +
-          (columns.length - 2) * cellWidth +
-          (columns.length - 1) * columnSpacing +
-          2 * horizontalMargin,
-      columnSpacing: columnSpacing,
-      horizontalMargin: horizontalMargin,
-      // Room for the states on two lines when there are more than three.
-      dataRowHeight: states.lines > 1 ? 50 : (compact ? 40 : 48),
-      headingRowHeight: 48,
-      sortColumnIndex: sortIndex < 0 ? null : sortIndex,
-      sortAscending: _ascending,
-      columns: [
-        for (final column in columns)
-          DataColumn2(
-            label: TableHeaderLabel(label: column.label),
-            tooltip: column.label,
-            fixedWidth: switch (column.id) {
-              SummaryColumn.group => groupWidth,
-              SummaryColumn.notSent => stateWidth,
-              _ => null,
-            },
-            size: ColumnSize.S,
-            onSort: (_, ascending) => setState(() {
-              _ascending = column.id == _sortColumn ? ascending : true;
-              _sortColumn = column.id;
-              _page = 0;
-            }),
-          ),
-      ],
-      rows: [
-        dataRow(summary.totals, totals: true),
-        for (final row in rows) dataRow(row, totals: false),
-      ],
-    );
+    return LayoutBuilder(builder: (context, constraints) {
+      // The state column, the last, is padded by half the column spacing at
+      // its start and by the margin at its end; it fits beside the pinned
+      // group column, so all of it shows once scrolled to.
+      final states = _StateCounts.layoutFor(
+        context,
+        summary.totals,
+        style: cellStyle,
+        maxWidth: constraints.maxWidth -
+            (groupWidth + horizontalMargin) -
+            columnSpacing / 2 -
+            horizontalMargin,
+      );
+      final stateWidth = math.max(states.width + columnSpacing / 2, cellWidth);
+      return DataTable2(
+        scrollController: _vertical,
+        horizontalScrollController: _horizontal,
+        fixedLeftColumns: 1,
+        fixedTopRows: 2,
+        fixedColumnsColor: cs.surfaceContainer,
+        fixedCornerColor: cs.primaryContainer.withValues(alpha: 0.7),
+        minWidth: groupWidth +
+            stateWidth +
+            (columns.length - 2) * cellWidth +
+            (columns.length - 1) * columnSpacing +
+            2 * horizontalMargin,
+        columnSpacing: columnSpacing,
+        horizontalMargin: horizontalMargin,
+        dataTextStyle: cellStyle,
+        // Every row as tall as the totals' states need, which are the most.
+        dataRowHeight: math.max(
+            compact ? 40.0 : 48.0, states.height + 2 * _StateCounts.rowPadding),
+        headingRowHeight: 48,
+        sortColumnIndex: sortIndex < 0 ? null : sortIndex,
+        sortAscending: _ascending,
+        columns: [
+          for (final column in columns)
+            DataColumn2(
+              label: TableHeaderLabel(label: column.label),
+              tooltip: column.label,
+              fixedWidth: switch (column.id) {
+                SummaryColumn.group => groupWidth,
+                SummaryColumn.notSent => stateWidth,
+                _ => null,
+              },
+              size: ColumnSize.S,
+              onSort: (_, ascending) => setState(() {
+                _ascending = column.id == _sortColumn ? ascending : true;
+                _sortColumn = column.id;
+                _page = 0;
+              }),
+            ),
+        ],
+        rows: [
+          dataRow(summary.totals, totals: true),
+          for (final row in rows) dataRow(row, totals: false),
+        ],
+      );
+    });
   }
 
   Widget _cell(_Column column, SummaryRow row, {required bool totals}) {
@@ -505,8 +525,7 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
       case 'rows':
         return number('${row.rows[column.id.path] ?? ''}');
       default:
-        final text = summaryValueText(
-            column.kind!, row.values[column.id.path],
+        final text = summaryValueText(column.kind!, row.values[column.id.path],
             choice: column.id.choice);
         return Tooltip(message: text, child: number(text));
     }
@@ -629,20 +648,74 @@ class _StateCounts extends StatelessWidget {
   final bool bold;
 
   static const _iconSize = 16.0;
+  static const _iconGap = 2.0;
   static const _gap = 8.0;
-  static const _digitWidth = 9.0;
+  static const _runSpacing = 2.0;
+  static const _maxPerLine = 3;
 
-  /// Up to three states a line, on two lines beyond: the column's width
-  /// and lines for the counts of [totals], which holds every row's states
-  /// and the largest counts.
-  static ({double width, int lines}) layoutFor(SummaryRow totals) {
-    final kinds = totals.states.length;
-    final perLine = kinds.clamp(1, 3);
-    final digits = '${totals.records}'.length;
-    final item = _iconSize + 2 + digits * _digitWidth;
+  /// Space kept above and below the states in a row.
+  static const rowPadding = 4.0;
+
+  /// The width and height the states take in a cell: up to three states a
+  /// line, fewer when three do not fit in [maxWidth], and as many lines as
+  /// that needs.
+  ///
+  /// Sized for [totals], which holds every row's states and the largest
+  /// counts: each count as wide as the largest total's digits, each the
+  /// widest digit, measured in [style] at the person's text size, in the
+  /// regular and the bold weight. Every row's states then fit in as many
+  /// lines or fewer.
+  static ({double width, double height}) layoutFor(
+    BuildContext context,
+    SummaryRow totals, {
+    required TextStyle style,
+    required double maxWidth,
+  }) {
+    final counts = [
+      for (final count in totals.states.values)
+        if (count > 0) count,
+    ];
+    final kinds = counts.length;
+    final digits = counts.isEmpty ? 1 : '${counts.reduce(math.max)}'.length;
+    final scaler = MediaQuery.textScalerOf(context);
+    final locale = Localizations.maybeLocaleOf(context);
+    Size measure(String text, FontWeight weight) {
+      final painter = TextPainter(
+        text: TextSpan(text: text, style: style.copyWith(fontWeight: weight)),
+        textDirection: TextDirection.ltr,
+        textScaler: scaler,
+        locale: locale,
+        maxLines: 1,
+      )..layout();
+      final size = painter.size;
+      painter.dispose();
+      return size;
+    }
+
+    var countWidth = 0.0;
+    var lineHeight = _iconSize;
+    for (final weight in {
+      style.fontWeight ?? FontWeight.normal,
+      FontWeight.bold,
+    }) {
+      var widest = (digit: '0', width: 0.0);
+      for (var digit = 0; digit <= 9; digit++) {
+        final width = measure('$digit', weight).width;
+        if (width > widest.width) widest = (digit: '$digit', width: width);
+      }
+      final count = measure(widest.digit * digits, weight);
+      countWidth = math.max(countWidth, count.width.ceilToDouble());
+      lineHeight = math.max(lineHeight, count.height.ceilToDouble());
+    }
+    final item = _iconSize + _iconGap + countWidth;
+    final fits = maxWidth.isFinite
+        ? ((maxWidth + _gap) / (item + _gap)).floor()
+        : _maxPerLine;
+    final perLine = math.max(1, math.min(fits, math.min(_maxPerLine, kinds)));
+    final lines = kinds == 0 ? 1 : (kinds / perLine).ceil();
     return (
-      width: perLine * item + (perLine - 1) * _gap + 4,
-      lines: kinds > 3 ? 2 : 1,
+      width: perLine * item + (perLine - 1) * _gap,
+      height: lines * lineHeight + (lines - 1) * _runSpacing,
     );
   }
 
@@ -652,7 +725,7 @@ class _StateCounts extends StatelessWidget {
     return Center(
       child: Wrap(
         spacing: _gap,
-        runSpacing: 2,
+        runSpacing: _runSpacing,
         alignment: WrapAlignment.center,
         crossAxisAlignment: WrapCrossAlignment.center,
         children: [
@@ -668,7 +741,7 @@ class _StateCounts extends StatelessWidget {
                         syncState: state,
                         size: _iconSize,
                         showTooltip: false),
-                    const SizedBox(width: 2),
+                    const SizedBox(width: _iconGap),
                     Text('$count',
                         style: style, textDirection: TextDirection.ltr),
                   ],

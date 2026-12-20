@@ -507,5 +507,11 @@
   "summaryResizeColumn": "اسحب لتغيير عرض العمود؛ انقر مرتين لملاءمته",
   "nothingMatches": "لا شيء يطابق البحث",
   "summaryCannotAddHere": "لا توجد هنا مهمة يمكن إضافة سجل جديد من هذه الاستمارة إليها",
-  "summarySearchTotals": "بحث: الإجمالي يجمع الصفوف الظاهرة فقط"
+  "summarySearchTotals": "بحث: الإجمالي يجمع الصفوف الظاهرة فقط",
+  "summaryFilterAndSort": "تصفية وترتيب",
+  "summarySort": "الترتيب",
+  "summaryAscending": "تصاعدي",
+  "summaryDescending": "تنازلي",
+  "summaryAddFilter": "إضافة تصفية",
+  "summaryThisPhoneOnlyDetail": "يجمع الملخص السجلات المحفوظة على هذا الجهاز فقط. سجلات الأجهزة الأخرى لا تظهر هنا، حتى بعد إرسالها."
 }

@@ -20,6 +20,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../support/records_harness.dart';
+import '../support/summary_controls.dart';
 import '../support/summary_forms.dart';
 
 /// The assignment list, the summary's form chooser and the form summary at
@@ -347,10 +348,9 @@ void main() {
     expect(totals, findsOneWidget);
     expect(summaryBuildsForTesting, builds + 1, reason: 'after the save only');
     // A record being sent spins its icon: frames, not pumpAndSettle.
-    await tester.tap(find.byKey(const ValueKey('summary-state')));
-    await tester.pump(const Duration(milliseconds: 500));
-    await tester.pump(const Duration(milliseconds: 500));
-    await tester.tap(find.byKey(const ValueKey('summary-state-choice-synced')));
+    await openSummaryControls(tester);
+    await toggleSummaryState(tester, InstanceSyncStatus.synced);
+    await applySummaryControls(tester);
     await settle(tester, frames: 3);
     expect(find.text('1–50 of 2,000'), findsOneWidget);
     expect(tester.takeException(), isNull);

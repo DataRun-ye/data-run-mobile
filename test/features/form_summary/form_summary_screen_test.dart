@@ -14,6 +14,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../support/records_harness.dart';
+import '../../support/summary_controls.dart';
 import '../../support/summary_forms.dart';
 
 /// The form summary screen: one row per group, a pinned totals row, a fixed
@@ -163,7 +164,7 @@ void main() {
     // The own team's villages without records show empty rows.
     expect(find.text('0425 قرية 25'), findsOneWidget);
     expect(find.text('—'), findsWidgets);
-    expect(find.text(S.current.summaryThisPhoneOnly), findsOneWidget);
+    expect(find.byTooltip(S.current.summaryThisPhoneOnly), findsOneWidget);
     expect(tester.takeException(), isNull);
     await unmountRecordsScreen(tester);
   });
@@ -204,9 +205,7 @@ void main() {
     expect(find.text(s.summarySearchTotals), findsNothing);
 
     // A village's code: its row alone, its one record in the totals.
-    await tester.enterText(
-        find.byKey(const ValueKey('summary-search')), '0403');
-    await tester.pumpAndSettle();
+    await searchSummary(tester, '0403');
     expect(rows(), 2, reason: 'the totals row and village 3');
     expect(find.text('0403 قرية 3'), findsOneWidget);
     expect(totalsRecords(), '1');
@@ -215,15 +214,13 @@ void main() {
 
     // Two words, in the name or the code, spelling folded: «قريه» and a
     // 1, in villages 1, 10 to 19 and 21.
-    await tester.enterText(
-        find.byKey(const ValueKey('summary-search')), 'قريه 1');
-    await tester.pumpAndSettle();
+    await searchSummary(tester, 'قريه 1');
     expect(rows(), 1 + 12);
     expect(totalsRecords(), '12');
 
     // Cleared: every row and record again, and no notice.
     await tester.tap(find.byKey(const ValueKey('summary-search-clear')));
-    await tester.pumpAndSettle();
+    await summaryFrames(tester);
     expect(totalsRecords(), '24');
     expect(find.text(s.summarySearchTotals), findsNothing);
     expect(tester.takeException(), isNull);
@@ -232,15 +229,12 @@ void main() {
 
   testWidgets(
       'the state filter keeps any combination of states: the rows and the '
-      'totals follow each tick, and the chip names the choice',
+      'totals follow each choice applied, and the chip names the choice',
       (tester) async {
     // 24 records: the even villages' sent, the odd villages' drafts.
     final form = (await tester.runAsync(storeWideForm))!;
     await openSummary(tester, form, locale: const Locale('ar'));
     final s = S.current;
-    Finder chip(String text) => find.descendant(
-        of: find.byKey(const ValueKey('summary-state')),
-        matching: find.text('${s.status}: $text'));
     // The totals row's records cell, as the table is given it.
     String totalsRecords() {
       final table = tester.widget<DataTable2>(find.byType(DataTable2));
@@ -248,69 +242,54 @@ void main() {
       final cell = table.rows.first.cells[1].child as Center;
       return (cell.child! as Text).data!;
     }
-    expect(chip(s.all), findsOneWidget);
+
+    bool ticked(String key) =>
+        tester.widget<FilterChip>(find.byKey(ValueKey(key))).selected;
+    expect(find.byKey(const ValueKey('summary-chip-states')), findsNothing);
     expect(totalsRecords(), '24');
 
     // Everything but drafts: every state is ticked for "all"; one tick
     // off leaves the others.
-    await tester.tap(find.byKey(const ValueKey('summary-state')));
-    await tester.pumpAndSettle();
+    await openSummaryControls(tester);
     for (final state in InstanceSyncStatus.values) {
-      expect(
-          tester
-              .widget<CheckboxListTile>(
-                  find.byKey(ValueKey('summary-state-choice-${state.name}')))
-              .value,
-          isTrue);
+      expect(ticked('summary-state-choice-${state.name}'), isTrue);
     }
-    await tester.tap(find.byKey(const ValueKey('summary-state-choice-draft')));
-    await settle(tester, rounds: 3);
-    expect(
-        tester
-            .widget<CheckboxListTile>(
-                find.byKey(const ValueKey('summary-state-all')))
-            .value,
-        isFalse);
-    // Closed by a tap outside it: the choice holds.
-    await tester.tapAt(const Offset(180, 20));
-    await tester.pumpAndSettle();
-    expect(chip(s.summaryAllBut(s.draft)), findsOneWidget);
+    expect(ticked('summary-state-all'), isTrue);
+    await toggleSummaryState(tester, InstanceSyncStatus.draft);
+    expect(ticked('summary-state-all'), isFalse);
+    await applySummaryControls(tester);
+    expect(summaryChipText(tester, 'summary-chip-states'),
+        '${s.status}: ${s.summaryAllBut(s.draft)}');
     expect(totalsRecords(), '12');
 
     // Failed only: the state kept is named.
-    await tester.tap(find.byKey(const ValueKey('summary-state')));
-    await tester.pumpAndSettle();
+    await openSummaryControls(tester);
     for (final state in [
       InstanceSyncStatus.finalized,
       InstanceSyncStatus.uploading,
       InstanceSyncStatus.refused,
+      InstanceSyncStatus.synced,
     ]) {
-      await tester
-          .tap(find.byKey(ValueKey('summary-state-choice-${state.name}')));
-      await tester.pumpAndSettle();
+      await toggleSummaryState(tester, state);
     }
     // The last ticked state cannot be taken off: a summary keeps records.
-    await tester.tap(find.byKey(const ValueKey('summary-state-choice-synced')));
-    await tester.pumpAndSettle();
     expect(
         tester
-            .widget<CheckboxListTile>(
+            .widget<FilterChip>(
                 find.byKey(const ValueKey('summary-state-choice-syncFailed')))
-            .onChanged,
+            .onSelected,
         isNull);
-    await tester.tapAt(const Offset(180, 20));
-    await tester.pumpAndSettle();
-    expect(chip(s.syncFailed), findsOneWidget);
+    await applySummaryControls(tester);
+    expect(summaryChipText(tester, 'summary-chip-states'),
+        '${s.status}: ${s.syncFailed}');
     expect(totalsRecords(), '0');
 
     // "All" again.
-    await tester.tap(find.byKey(const ValueKey('summary-state')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('summary-state-all')));
-    await tester.pumpAndSettle();
-    await tester.tapAt(const Offset(180, 20));
-    await tester.pumpAndSettle();
-    expect(chip(s.all), findsOneWidget);
+    await openSummaryControls(tester);
+    await tapInSummaryControls(
+        tester, find.byKey(const ValueKey('summary-state-all')));
+    await applySummaryControls(tester);
+    expect(find.byKey(const ValueKey('summary-chip-states')), findsNothing);
     expect(totalsRecords(), '24');
     expect(tester.takeException(), isNull);
     await unmountRecordsScreen(tester);
@@ -322,18 +301,13 @@ void main() {
     final form = (await tester.runAsync(storeWideForm))!;
     await openSummary(tester, form);
 
-    // Group by the entry day.
-    await tester.tap(find.byKey(const ValueKey('summary-group-by')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text(S.current.entryDay).last);
+    // Group by the entry day, and keep every state but sent: the drafts.
+    await openSummaryControls(tester);
+    await tapInSummaryControls(
+        tester, find.byKey(const ValueKey('summary-group-entryDay')));
+    await toggleSummaryState(tester, InstanceSyncStatus.synced);
+    await applySummaryControls(tester);
     await settle(tester, rounds: 3);
-    // Keep every state but sent: the drafts.
-    await tester.tap(find.byKey(const ValueKey('summary-state')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('summary-state-choice-synced')));
-    await settle(tester, rounds: 3);
-    await tester.tapAt(const Offset(180, 20));
-    await tester.pumpAndSettle();
     // Sort by the first count, largest first: its header comes into view.
     await tester.ensureVisible(find.text('عدد الفئة رقم 1'));
     await tester.pumpAndSettle();
@@ -373,16 +347,10 @@ void main() {
     await tester.pump(const Duration(milliseconds: 400));
 
     expect(find.byType(TableScreen), findsNothing);
-    expect(
-        find.descendant(
-            of: find.byKey(const ValueKey('summary-group-by')),
-            matching: find.textContaining(S.current.entryDay)),
-        findsOneWidget);
-    expect(
-        find.descendant(
-            of: find.byKey(const ValueKey('summary-state')),
-            matching: find.textContaining(S.current.summaryAllBut(S.current.sent))),
-        findsOneWidget);
+    expect(summaryChipText(tester, 'summary-chip-group'),
+        '${S.current.groupBy}: ${S.current.entryDay}');
+    expect(summaryChipText(tester, 'summary-chip-states'),
+        '${S.current.status}: ${S.current.summaryAllBut(S.current.sent)}');
     expect(table().sortColumnIndex, sortedBy);
     expect(table().sortAscending, ascending);
     expect(table().scrollController!.offset, offset);
@@ -391,34 +359,36 @@ void main() {
   });
 
   testWidgets(
-      'closing the entry-day sheet without a choice keeps the day filter '
-      '(N2); choosing any day clears it', (tester) async {
+      'closing the sheet without applying keeps the day filter (N2); any '
+      'day applied clears it', (tester) async {
     final form = (await tester.runAsync(storeWideForm))!;
     await openSummary(tester, form);
-    Finder dayChip(String band) => find.descendant(
-        of: find.byKey(const ValueKey('summary-entry-days')),
-        matching: find.text('${S.current.entryDay}: $band'));
+    final dayChip = find.byKey(const ValueKey('summary-chip-day'));
 
     // Choose this year.
-    await tester.tap(find.byKey(const ValueKey('summary-entry-days')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text(Intl.message('thisYear')).last);
-    await settle(tester, rounds: 3);
-    expect(dayChip(Intl.message('thisYear')), findsOneWidget);
+    await openSummaryControls(tester);
+    await tapInSummaryControls(
+        tester, find.byKey(const ValueKey('summary-day-thisYear')));
+    await applySummaryControls(tester);
+    expect(summaryChipText(tester, 'summary-chip-day'),
+        '${S.current.entryDay}: ${Intl.message('thisYear')}');
 
-    // Open the sheet again and close it with a tap outside it.
-    await tester.tap(find.byKey(const ValueKey('summary-entry-days')));
-    await tester.pumpAndSettle();
+    // Open the sheet again, choose any day, and close it with a tap
+    // outside it.
+    await openSummaryControls(tester);
+    await tapInSummaryControls(
+        tester, find.byKey(const ValueKey('summary-day-any')));
     await tester.tapAt(const Offset(20, 20));
     await settle(tester, rounds: 3);
-    expect(dayChip(Intl.message('thisYear')), findsOneWidget);
+    expect(summaryChipText(tester, 'summary-chip-day'),
+        '${S.current.entryDay}: ${Intl.message('thisYear')}');
 
-    // Any day is a choice of its own.
-    await tester.tap(find.byKey(const ValueKey('summary-entry-days')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text(S.current.anyDay).last);
-    await settle(tester, rounds: 3);
-    expect(dayChip(S.current.anyDay), findsOneWidget);
+    // Any day applied is a choice of its own: no day filter.
+    await openSummaryControls(tester);
+    await tapInSummaryControls(
+        tester, find.byKey(const ValueKey('summary-day-any')));
+    await applySummaryControls(tester);
+    expect(dayChip, findsNothing);
     expect(tester.takeException(), isNull);
     await unmountRecordsScreen(tester);
   });
@@ -492,7 +462,7 @@ void main() {
     }))!;
     await openSummary(tester, form);
 
-    expect(find.text(S.current.summaryThisPhoneOnly), findsOneWidget);
+    expect(find.byTooltip(S.current.summaryThisPhoneOnly), findsOneWidget);
     expect(find.text(S.current.summaryUnreadable(1)), findsOneWidget);
     expect(find.text(S.current.summaryOlderVersions(1)), findsOneWidget);
     expect(find.text(S.current.summaryNoMarkedFields), findsNothing);

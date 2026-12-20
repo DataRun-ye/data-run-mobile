@@ -3,16 +3,17 @@ import 'package:datarunmobile/database/app_database.dart';
 import 'package:datarunmobile/database/shared/form_template_model.dart';
 import 'package:datarunmobile/database/shared/submission_status.dart';
 import 'package:datarunmobile/di/injection.dart';
+import 'package:datarunmobile/features/data_instance/presentation/cell_widgets/table_header_label.dart';
 import 'package:datarunmobile/features/form/application/form_provider.dart';
 import 'package:datarunmobile/features/form_summary/presentation/form_summary_screen.dart';
 import 'package:datarunmobile/generated/l10n.dart';
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:intl/intl.dart' hide TextDirection;
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../support/records_harness.dart';
+import '../../support/summary_controls.dart';
 import '../../support/summary_forms.dart';
 
 /// What a form's summary keeps from one opening to the next, after the
@@ -114,10 +115,9 @@ void main() {
   DataTable2 table(WidgetTester tester) =>
       tester.widget<DataTable2>(find.byType(DataTable2));
 
-  String chip(WidgetTester tester, String key) => tester
-      .widget<Text>(find.descendant(
-          of: find.byKey(ValueKey(key)), matching: find.byType(Text)))
-      .data!;
+  /// The group column's header: what the rows are grouped by.
+  String groupedBy(WidgetTester tester) =>
+      (table(tester).columns.first.label as TableHeaderLabel).label;
 
   String totalsRecords(WidgetTester tester) {
     final cell = table(tester).rows.first.cells[1].child as Center;
@@ -131,13 +131,12 @@ void main() {
     final (form, other) = (await tester.runAsync(store))!;
     await open(tester, form);
     final s = S.current;
-    expect(chip(tester, 'summary-group-by'), '${s.groupBy}: ${s.village}');
+    expect(groupedBy(tester), s.village);
+    expect(summaryActiveLine, findsNothing);
     expect(totalsRecords(tester), '6');
 
     // Grouped by the work day, sorted by population, largest first.
-    await tester.tap(find.byKey(const ValueKey('summary-group-by')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Work day').last);
+    await groupSummaryBy(tester, 'Work day');
     await settle(tester, rounds: 3);
     await tester.tap(find.text('Population'));
     await tester.pumpAndSettle();
@@ -148,43 +147,40 @@ void main() {
     expect(table(tester).sortAscending, isFalse);
 
     // Everything but drafts, one work day, and a day band.
-    await tester.tap(find.byKey(const ValueKey('summary-state')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('summary-state-choice-draft')));
-    await tester.pumpAndSettle();
-    await tester.tapAt(const Offset(640, 20));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('summary-add-filter')));
-    await tester.pumpAndSettle();
+    await openSummaryControls(tester);
+    await toggleSummaryState(tester, InstanceSyncStatus.draft);
+    await tapInSummaryControls(
+        tester, find.byKey(const ValueKey('summary-add-filter')));
     await tester.tap(find.text('Work day').last);
     await tester.pumpAndSettle();
     await tester.tap(find.textContaining('Day two').last);
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('summary-entry-days')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text(Intl.message('today')).last);
+    await tapInSummaryControls(
+        tester, find.byKey(const ValueKey('summary-day-today')));
+    await applySummaryControls(tester);
     await settle(tester, rounds: 3);
-    expect(find.byType(InputChip), findsOneWidget);
+    expect(summaryBadgeCount(tester), 3);
     expect(totalsRecords(tester), '0', reason: 'none was made today');
-    await tester.enterText(
-        find.byKey(const ValueKey('summary-search')), 'Day two');
-    await tester.pumpAndSettle();
+    await searchSummary(tester, 'Day two');
 
     await restart(tester);
     await open(tester, form);
 
-    expect(chip(tester, 'summary-group-by'), '${s.groupBy}: Work day');
+    expect(groupedBy(tester), 'Work day');
+    expect(summaryChipText(tester, 'summary-chip-group'),
+        '${s.groupBy}: Work day');
     expect(table(tester).sortColumnIndex, sortedBy);
     expect(table(tester).sortAscending, isFalse);
-    expect(chip(tester, 'summary-state'), '${s.status}: ${s.all}');
-    expect(chip(tester, 'summary-entry-days'), '${s.entryDay}: ${s.anyDay}');
-    expect(find.byType(InputChip), findsNothing);
+    expect(find.byKey(const ValueKey('summary-chip-sort')), findsOneWidget);
+    // Nothing that leaves records out: no chip, no badge, no search.
+    for (final key in ['summary-chip-states', 'summary-chip-day']) {
+      expect(find.byKey(ValueKey(key)), findsNothing, reason: key);
+    }
     expect(
-        tester
-            .widget<TextField>(find.byKey(const ValueKey('summary-search')))
-            .controller!
-            .text,
-        isEmpty);
+        find.descendant(of: summaryActiveLine, matching: find.byType(InputChip)),
+        findsNWidgets(2), reason: 'the grouping and the sort only');
+    expect(summaryBadgeCount(tester), 0);
+    expect(find.byKey(const ValueKey('summary-search')), findsNothing);
     expect(totalsRecords(tester), '6', reason: 'every record');
     // The largest population first: day two's records hold 600, day
     // one's 60.
@@ -195,7 +191,8 @@ void main() {
     // Another form keeps its own: it opens on the village, unsorted.
     await unmountRecordsScreen(tester);
     await open(tester, other);
-    expect(chip(tester, 'summary-group-by'), '${s.groupBy}: ${s.village}');
+    expect(groupedBy(tester), s.village);
+    expect(summaryActiveLine, findsNothing);
     expect(table(tester).sortColumnIndex, 0, reason: 'by the group');
     expect(table(tester).sortAscending, isTrue);
     expect(tester.takeException(), isNull);

@@ -14,6 +14,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../support/records_harness.dart';
+import '../../support/summary_controls.dart';
 import '../../support/summary_forms.dart';
 
 /// The summary's value sheet searches a key's values by name or code, and
@@ -120,8 +121,9 @@ void main() {
     await settle(tester);
     expect(find.byType(DataTable2), findsOneWidget);
 
-    await tester.tap(find.byKey(const ValueKey('summary-add-filter')));
-    await tester.pumpAndSettle();
+    await openSummaryControls(tester);
+    await tapInSummaryControls(
+        tester, find.byKey(const ValueKey('summary-add-filter')));
     await tester.tap(find.text(S.current.village).last);
     await tester.pumpAndSettle();
 
@@ -171,11 +173,12 @@ void main() {
     await tester.pump();
     await tester.tap(lines.first);
     await tester.pumpAndSettle();
-    await settle(tester, rounds: 4);
     expect(sheet, findsNothing);
+    await applySummaryControls(tester);
+    await settle(tester, rounds: 4);
     expect(
         find.descendant(
-            of: find.byType(InputChip),
+            of: summaryActiveLine,
             matching: find.textContaining('${code(1234)} قرية')),
         findsOneWidget);
     final table = tester.widget<DataTable2>(find.byType(DataTable2));

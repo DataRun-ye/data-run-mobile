@@ -3819,6 +3819,61 @@ class S {
       args: [],
     );
   }
+
+  /// `Filter and sort`
+  String get summaryFilterAndSort {
+    return Intl.message(
+      'Filter and sort',
+      name: 'summaryFilterAndSort',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Sort`
+  String get summarySort {
+    return Intl.message('Sort', name: 'summarySort', desc: '', args: []);
+  }
+
+  /// `Ascending`
+  String get summaryAscending {
+    return Intl.message(
+      'Ascending',
+      name: 'summaryAscending',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Descending`
+  String get summaryDescending {
+    return Intl.message(
+      'Descending',
+      name: 'summaryDescending',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Add a filter`
+  String get summaryAddFilter {
+    return Intl.message(
+      'Add a filter',
+      name: 'summaryAddFilter',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `The summary adds up the records stored on this phone only. Records made on other phones do not show here, even after they are sent.`
+  String get summaryThisPhoneOnlyDetail {
+    return Intl.message(
+      'The summary adds up the records stored on this phone only. Records made on other phones do not show here, even after they are sent.',
+      name: 'summaryThisPhoneOnlyDetail',
+      desc: '',
+      args: [],
+    );
+  }
 }
 
 class AppLocalizationDelegate extends LocalizationsDelegate<S> {

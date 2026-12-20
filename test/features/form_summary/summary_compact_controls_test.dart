@@ -1,0 +1,527 @@
+import 'package:data_table_2/data_table_2.dart';
+import 'package:datarunmobile/commons/custom_widgets/choice_sheet.dart';
+import 'package:datarunmobile/database/app_database.dart';
+import 'package:datarunmobile/database/shared/form_template_model.dart';
+import 'package:datarunmobile/database/shared/submission_status.dart';
+import 'package:datarunmobile/database/shared/submissions_filter.dart';
+import 'package:datarunmobile/features/data_instance/presentation/cell_widgets/table_header_label.dart';
+import 'package:datarunmobile/di/injection.dart';
+import 'package:datarunmobile/features/form/application/form_provider.dart';
+import 'package:datarunmobile/features/form_summary/presentation/form_summary_screen.dart';
+import 'package:datarunmobile/generated/l10n.dart';
+import 'package:drift/native.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../../support/real_fonts.dart';
+import '../../support/records_harness.dart';
+import '../../support/summary_controls.dart';
+
+/// The summary's controls on a small phone: one «تصفية وترتيب» button in
+/// the bar with a badge, its sheet, a line of the active choices shown only
+/// when one is off its default, the search as an icon in the bar, and the
+/// "this phone only" note as an ⓘ. The table takes the rest of the screen.
+///
+/// In real fonts, right to left. Every village, label and value here is
+/// invented.
+void main() {
+  late AppDatabase db;
+  const phone = Size(360, 640);
+
+  setUpAll(loadRealFonts);
+
+  setUp(() async {
+    await appLocator.reset();
+    SharedPreferences.setMockInitialValues({});
+    db = AppDatabase(executor: NativeDatabase.memory(), userId: 'test-user');
+    await registerRecordsServices(db);
+  });
+
+  tearDown(() async {
+    await db.close();
+    await appLocator.reset();
+  });
+
+  Future<void> settle(WidgetTester tester, {int rounds = 8}) async {
+    for (var i = 0; i < rounds; i++) {
+      await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 50)));
+      await tester.pump(const Duration(milliseconds: 20));
+    }
+  }
+
+  /// 26 villages of the own team, 24 with one record: the even ones sent,
+  /// the odd ones drafts, made on 24 days. A work day, a status and eight
+  /// counts in three households each.
+  Future<FormTemplateModel> store() async {
+    await storeTestTeam(db, 'team-own', code: '7');
+    await storeTestOptionSet(db, 'workDays', {'day-1': 'اليوم الأول'});
+    for (var v = 1; v <= 26; v++) {
+      await storeTestAssignment(db,
+          assignment: 'a-$v',
+          orgUnit: 'ou-$v',
+          orgUnitName: 'قرية $v',
+          orgUnitCode: (400 + v).toString().padLeft(4, '0'),
+          team: 'team-own');
+    }
+    final form = await storeTestForm(db, 'form-wide',
+        label: 'استمارة التوزيع',
+        sections: [
+          testSection('main'),
+          testSection('households', order: 2),
+          testSection('households.rows', repeatable: true, label: 'المنازل'),
+        ],
+        fields: [
+          testField('day01', 'workDay', 'SelectOne', 'main', 'يوم العمل',
+              optionSet: 'workDays'),
+          testField('sts01', 'status', 'Progress', 'main', 'حالة العمل'),
+          for (var i = 1; i <= 8; i++)
+            testField('cnt0$i', 'count$i', 'IntegerZeroOrPositive',
+                'households.rows', 'عدد الفئة رقم $i'),
+        ]);
+    for (var v = 1; v <= 24; v++) {
+      await storeTestRecord(db,
+          id: 'r$v',
+          formId: 'form-wide',
+          assignment: 'a-$v',
+          state: v.isEven ? InstanceSyncStatus.synced : InstanceSyncStatus.draft,
+          createdDate: DateTime.utc(2026, 5, 1 + v % 28, 9),
+          data: {
+            'main': {'workDay': 'day-1', 'status': 'DONE'},
+            'households': {
+              'rows': [
+                for (var h = 1; h <= 3; h++)
+                  {for (var i = 1; i <= 8; i++) 'count$i': v * 10 + h + i},
+              ],
+            },
+          });
+    }
+    return form;
+  }
+
+  Future<void> open(WidgetTester tester, FormTemplateModel form,
+      {Widget Function(Widget summary)? around}) async {
+    final summary = FormSummaryScreen(activityId: testActivity, formId: form.id);
+    await pumpRecordsScreen(
+      tester,
+      around == null ? summary : around(summary),
+      locale: const Locale('ar'),
+      screen: phone,
+      theme: withRealFonts(ThemeData()),
+      overrides: [
+        formTemplateProvider(formId: form.id).overrideWith((ref) async => form),
+      ],
+      settle: false,
+    );
+    await settle(tester);
+  }
+
+  void textSize(WidgetTester tester, double scale) {
+    tester.platformDispatcher.textScaleFactorTestValue = scale;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+  }
+
+  DataTable2 table(WidgetTester tester) =>
+      tester.widget<DataTable2>(find.byType(DataTable2));
+
+  String totalsRecords(WidgetTester tester) {
+    final cell = table(tester).rows.first.cells[1].child as Center;
+    return (cell.child! as Text).data!;
+  }
+
+  Rect tableRect(WidgetTester tester) =>
+      tester.getRect(find.byType(DataTable2));
+
+  final appBar = find.byType(AppBar);
+
+  /// The line [text] of the choice sheet open over the summary's sheet.
+  Finder inChoiceSheet(String text) => find
+      .descendant(
+          of: find.byWidgetPredicate((widget) => widget is ChoiceSheet),
+          matching: find.textContaining(text))
+      .first;
+
+  testWidgets(
+      'on a 360 x 640 phone in Arabic at text 1.0, 1.3 and 2.0, the bar holds '
+      'the search, the «تصفية وترتيب» button and the ⓘ, and the table takes '
+      'the rest of the screen', (tester) async {
+    final form = (await tester.runAsync(store))!;
+    for (final scale in [1.0, 1.3, 2.0]) {
+      textSize(tester, scale);
+      await open(tester, form);
+      expect(tester.takeException(), isNull, reason: 'text $scale');
+      for (final key in [
+        'summary-search-open',
+        'summary-filters',
+        'summary-this-phone',
+      ]) {
+        final button = find.byKey(ValueKey(key));
+        expect(button, findsOneWidget, reason: key);
+        expect(find.descendant(of: appBar, matching: button), findsOneWidget,
+            reason: '$key in the bar');
+        expect(isOnScreen(tester, button, phone), isTrue, reason: key);
+        expect(tester.getSize(button).width, greaterThanOrEqualTo(48),
+            reason: '$key is a finger wide');
+      }
+      // Nothing is off its default: no line, no note, no field.
+      expect(summaryActiveLine, findsNothing);
+      expect(find.text(S.current.summaryThisPhoneOnly), findsNothing);
+      expect(find.byKey(const ValueKey('summary-search')), findsNothing);
+      final rect = tableRect(tester);
+      expect(rect.top, closeTo(tester.getRect(appBar).bottom, 0.5),
+          reason: 'the table starts under the bar at text $scale');
+      expect(rect.bottom, closeTo(phone.height, 0.5),
+          reason: 'and ends at the screen\'s foot');
+      // ignore: avoid_print
+      print('text $scale: table ${rect.height.toStringAsFixed(0)} dp of '
+          '${phone.height.toStringAsFixed(0)}, bar '
+          '${tester.getRect(appBar).height.toStringAsFixed(0)} dp');
+      await unmountRecordsScreen(tester);
+    }
+  });
+
+  testWidgets(
+      'with the keyboard up over a search and a state filter on, at text '
+      '1.0, 1.3 and 2.0, nothing overflows and the table shows its header, '
+      'its totals and a row (N4)', (tester) async {
+    final form = (await tester.runAsync(store))!;
+    for (final scale in [1.0, 1.3, 2.0]) {
+      textSize(tester, scale);
+      await open(tester, form);
+      await openSummaryControls(tester);
+      await toggleSummaryState(tester, InstanceSyncStatus.draft);
+      await applySummaryControls(tester);
+      // A 260 dp keyboard.
+      tester.view.viewInsets = const FakeViewPadding(bottom: 260 * 3);
+      addTearDown(tester.view.resetViewInsets);
+      await searchSummary(tester, 'قرية 1');
+      await summaryFrames(tester);
+      expect(tester.takeException(), isNull, reason: 'text $scale');
+      // Typing, the line steps aside; the badge still counts the filter.
+      expect(summaryActiveLine, findsNothing);
+      expect(summaryBadgeCount(tester), 1);
+      expect(find.text(S.current.summarySearchTotals), findsOneWidget);
+
+      final t = table(tester);
+      final rect = tableRect(tester);
+      final needed = t.headingRowHeight! + 2 * t.dataRowHeight!;
+      // ignore: avoid_print
+      print('text $scale, keyboard up: table ${rect.height.toStringAsFixed(0)}'
+          ' dp; header, totals and a ${t.dataRowHeight!.toStringAsFixed(0)}'
+          ' dp row need ${needed.toStringAsFixed(0)} dp; notice '
+          '${tester.getSize(find.text(S.current.summarySearchTotals)).height.toStringAsFixed(0)} dp');
+      expect(rect.height, greaterThanOrEqualTo(needed),
+          reason: 'text $scale');
+      expect(rect.bottom, closeTo(phone.height - 260, 0.5));
+
+      // The keyboard closed: the line is back over the search's rows.
+      FocusManager.instance.primaryFocus?.unfocus();
+      tester.view.resetViewInsets();
+      await summaryFrames(tester);
+      expect(summaryActiveLine, findsOneWidget);
+      expect(find.byKey(const ValueKey('summary-search')), findsOneWidget);
+      expect(tester.takeException(), isNull, reason: 'text $scale');
+      await unmountRecordsScreen(tester);
+    }
+  });
+
+  testWidgets(
+      'the badge counts the filters that leave records out: the states, '
+      'each value and the day band; the grouping and the sort count none',
+      (tester) async {
+    final form = (await tester.runAsync(store))!;
+    await open(tester, form);
+    final s = S.current;
+    expect(summaryBadgeCount(tester), 0);
+
+    // Grouped by the work day, largest first: no record left out.
+    await openSummaryControls(tester);
+    await tapInSummaryControls(
+        tester, find.widgetWithText(ChoiceChip, 'يوم العمل'));
+    await tapInSummaryControls(
+        tester, find.byKey(const ValueKey('summary-sort-descending')));
+    await applySummaryControls(tester);
+    expect(summaryBadgeCount(tester), 0);
+    expect(totalsRecords(tester), '24');
+
+    // Every state but drafts, this year's days, and the work day's value.
+    await openSummaryControls(tester);
+    await toggleSummaryState(tester, InstanceSyncStatus.draft);
+    await tapInSummaryControls(
+        tester, find.byKey(const ValueKey('summary-day-thisYear')));
+    await tapInSummaryControls(
+        tester, find.byKey(const ValueKey('summary-add-filter')));
+    await tester.tap(inChoiceSheet('يوم العمل'));
+    await summaryFrames(tester);
+    await tester.tap(inChoiceSheet('اليوم الأول (24)'));
+    await summaryFrames(tester);
+    // Not applied yet: the badge still reads none.
+    expect(summaryBadgeCount(tester), 0);
+    await applySummaryControls(tester);
+    expect(summaryBadgeCount(tester), 3);
+
+    // Each chip's ✕ takes one away.
+    Future<void> remove(Finder chip) async {
+      await tester.ensureVisible(chip);
+      await tester.pump();
+      await tester.tap(
+          find.descendant(of: chip, matching: find.byIcon(Icons.close)));
+      await summaryFrames(tester);
+    }
+
+    await remove(find.byKey(const ValueKey('summary-chip-day')));
+    expect(summaryBadgeCount(tester), 2);
+    await remove(find.byKey(const ValueKey('summary-chip-states')));
+    expect(summaryBadgeCount(tester), 1);
+    await remove(find.byWidgetPredicate((w) =>
+        w is InputChip &&
+        '${(w.key as ValueKey?)?.value}'.startsWith('summary-chip-value-')));
+    expect(summaryBadgeCount(tester), 0);
+    expect(totalsRecords(tester), '24');
+    expect(find.text('${s.groupBy}: يوم العمل'), findsOneWidget,
+        reason: 'the grouping stays');
+    expect(tester.takeException(), isNull);
+    await unmountRecordsScreen(tester);
+  });
+
+  testWidgets(
+      'the active-filters line appears with the first choice off its '
+      'default, one removable chip each, scrolls sideways, and goes with '
+      'the last', (tester) async {
+    final form = (await tester.runAsync(store))!;
+    await open(tester, form);
+    final s = S.current;
+    expect(summaryActiveLine, findsNothing);
+    final tableTop = tableRect(tester).top;
+
+    // One state left out: the line, with its chip.
+    await openSummaryControls(tester);
+    await toggleSummaryState(tester, InstanceSyncStatus.draft);
+    await applySummaryControls(tester);
+    expect(summaryActiveLine, findsOneWidget);
+    expect(summaryChipText(tester, 'summary-chip-states'),
+        '${s.status}: ${s.summaryAllBut(s.draft)}');
+    expect(totalsRecords(tester), '12');
+    expect(tableRect(tester).top, greaterThan(tableTop));
+
+    // Its ✕: every record, and no line.
+    await tester.tap(find.descendant(
+        of: find.byKey(const ValueKey('summary-chip-states')),
+        matching: find.byIcon(Icons.close)));
+    await summaryFrames(tester);
+    expect(summaryActiveLine, findsNothing);
+    expect(totalsRecords(tester), '24');
+    expect(tableRect(tester).top, tableTop);
+
+    // Five choices off their defaults: five chips, wider than the phone.
+    await openSummaryControls(tester);
+    await tapInSummaryControls(
+        tester, find.widgetWithText(ChoiceChip, 'حالة العمل'));
+    await tapInSummaryControls(
+        tester, find.byKey(const ValueKey('summary-sort-descending')));
+    await toggleSummaryState(tester, InstanceSyncStatus.synced);
+    await tapInSummaryControls(
+        tester, find.byKey(const ValueKey('summary-day-thisYear')));
+    await tapInSummaryControls(
+        tester, find.byKey(const ValueKey('summary-add-filter')));
+    await tester.tap(inChoiceSheet('يوم العمل'));
+    await summaryFrames(tester);
+    await tester.tap(inChoiceSheet('اليوم الأول (24)'));
+    await summaryFrames(tester);
+    await applySummaryControls(tester);
+    for (final key in [
+      'summary-chip-group',
+      'summary-chip-sort',
+      'summary-chip-states',
+      'summary-chip-day',
+    ]) {
+      expect(find.byKey(ValueKey(key)), findsOneWidget, reason: key);
+    }
+    expect(summaryChipText(tester, 'summary-chip-group'),
+        '${s.groupBy}: حالة العمل');
+    final line = tester.widget<SingleChildScrollView>(summaryActiveLine);
+    expect(line.scrollDirection, Axis.horizontal);
+    final scrollable = tester.state<ScrollableState>(find.descendant(
+        of: summaryActiveLine, matching: find.byType(Scrollable)));
+    expect(scrollable.position.maxScrollExtent, greaterThan(0),
+        reason: 'five chips are wider than 360 dp');
+
+    // Removing the grouping groups by village again, sorted by it.
+    await tester.tap(find.descendant(
+        of: find.byKey(const ValueKey('summary-chip-group')),
+        matching: find.byIcon(Icons.close)));
+    await summaryFrames(tester);
+    expect(find.byKey(const ValueKey('summary-chip-group')), findsNothing);
+    expect(find.byKey(const ValueKey('summary-chip-sort')), findsNothing,
+        reason: 'a new grouping sorts by itself');
+    expect(table(tester).sortColumnIndex, 0);
+    for (final key in ['summary-chip-states', 'summary-chip-day']) {
+      await tester.ensureVisible(find.byKey(ValueKey(key)));
+      await tester.pump();
+      await tester.tap(find.descendant(
+          of: find.byKey(ValueKey(key)), matching: find.byIcon(Icons.close)));
+      await summaryFrames(tester);
+    }
+    expect(summaryActiveLine, findsOneWidget, reason: 'a value is left');
+    await tester.tap(find.descendant(
+        of: summaryActiveLine, matching: find.byIcon(Icons.close)));
+    await summaryFrames(tester);
+    expect(summaryActiveLine, findsNothing);
+    expect(totalsRecords(tester), '24');
+    expect(tester.takeException(), isNull);
+    await unmountRecordsScreen(tester);
+  });
+
+  testWidgets(
+      'the sheet changes nothing until Apply: closed without it, the summary '
+      'is as it was; applied, the sort is the table\'s and is kept',
+      (tester) async {
+    final form = (await tester.runAsync(store))!;
+    await open(tester, form);
+
+    await openSummaryControls(tester);
+    await tapInSummaryControls(
+        tester, find.widgetWithText(ChoiceChip, 'يوم العمل'));
+    await toggleSummaryState(tester, InstanceSyncStatus.draft);
+    // Closed by a tap above it.
+    await tester.tapAt(const Offset(180, 20));
+    await summaryFrames(tester);
+    expect(summaryControlsSheet, findsNothing);
+    expect(summaryActiveLine, findsNothing);
+    expect(totalsRecords(tester), '24');
+    expect(find.text(S.current.village), findsOneWidget,
+        reason: 'still grouped by village');
+
+    // The sort's column from its chooser, largest first.
+    await openSummaryControls(tester);
+    await tapInSummaryControls(
+        tester, find.byKey(const ValueKey('summary-sort-column')));
+    await tester.tap(inChoiceSheet('عدد الفئة رقم 1'));
+    await summaryFrames(tester);
+    await tapInSummaryControls(
+        tester, find.byKey(const ValueKey('summary-sort-descending')));
+    await applySummaryControls(tester);
+    final columns = table(tester).columns;
+    final sorted = table(tester).sortColumnIndex!;
+    expect((columns[sorted].label as TableHeaderLabel).label,
+        'عدد الفئة رقم 1');
+    expect(table(tester).sortAscending, isFalse);
+    expect(
+        appLocator<SharedPreferences>()
+            .getString('form_summary.form-wide.sort'),
+        contains('"ascending":false'));
+    expect(tester.takeException(), isNull);
+    await unmountRecordsScreen(tester);
+  });
+
+  testWidgets(
+      'the bar\'s search opens a field over the bar; emptied, it closes; '
+      'back closes the search before the screen', (tester) async {
+    final form = (await tester.runAsync(store))!;
+    await open(tester, form, around: (summary) => Builder(
+          builder: (context) => Center(
+            child: TextButton(
+              onPressed: () => Navigator.of(context)
+                  .push(MaterialPageRoute<void>(builder: (_) => summary)),
+              child: const Text('open'),
+            ),
+          ),
+        ));
+    await tester.tap(find.text('open'));
+    await settle(tester);
+    final field = find.byKey(const ValueKey('summary-search'));
+    final title = find.textContaining('استمارة التوزيع');
+    expect(title, findsOneWidget);
+
+    await searchSummary(tester, '0403');
+    expect(find.descendant(of: appBar, matching: field), findsOneWidget);
+    expect(title, findsNothing, reason: 'the field is over the bar');
+    expect(table(tester).rows, hasLength(2), reason: 'the totals and 0403');
+    expect(find.text(S.current.summarySearchTotals), findsOneWidget);
+
+    // Its clear button empties it and closes it.
+    await tester.tap(find.byKey(const ValueKey('summary-search-clear')));
+    await summaryFrames(tester);
+    expect(field, findsNothing);
+    expect(title, findsOneWidget);
+    expect(totalsRecords(tester), '24');
+    expect(find.text(S.current.summarySearchTotals), findsNothing);
+
+    // Opened, left empty: it closes when it loses the focus.
+    await tester.tap(find.byKey(const ValueKey('summary-search-open')));
+    await summaryFrames(tester);
+    expect(field, findsOneWidget);
+    FocusManager.instance.primaryFocus?.unfocus();
+    await summaryFrames(tester);
+    expect(field, findsNothing);
+
+    // A search kept when the focus leaves; back closes it, then the screen.
+    await searchSummary(tester, '0403');
+    FocusManager.instance.primaryFocus?.unfocus();
+    await summaryFrames(tester);
+    expect(field, findsOneWidget);
+    await tester.binding.handlePopRoute();
+    await summaryFrames(tester);
+    expect(field, findsNothing);
+    expect(find.byType(FormSummaryScreen), findsOneWidget);
+    expect(totalsRecords(tester), '24');
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.byType(FormSummaryScreen), findsNothing);
+    expect(tester.takeException(), isNull);
+    await unmountRecordsScreen(tester);
+  });
+
+  testWidgets('the ⓘ explains on tap that only this phone\'s records count',
+      (tester) async {
+    final form = (await tester.runAsync(store))!;
+    textSize(tester, 2.0);
+    await open(tester, form);
+    await tester.tap(find.byKey(const ValueKey('summary-this-phone')));
+    await summaryFrames(tester);
+    expect(find.byType(AlertDialog), findsOneWidget);
+    expect(find.text(S.current.summaryThisPhoneOnly), findsOneWidget);
+    expect(find.text(S.current.summaryThisPhoneOnlyDetail), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    await tester.tap(find.text(MaterialLocalizations.of(
+            tester.element(find.byType(AlertDialog)))
+        .closeButtonLabel));
+    await summaryFrames(tester);
+    expect(find.byType(AlertDialog), findsNothing);
+    await unmountRecordsScreen(tester);
+  });
+
+  testWidgets(
+      'the sheet on a 360 dp phone at text 1.0, 1.3 and 2.0: every section '
+      'scrolls into view and Apply always shows', (tester) async {
+    final form = (await tester.runAsync(store))!;
+    for (final scale in [1.0, 1.3, 2.0]) {
+      textSize(tester, scale);
+      await open(tester, form);
+      await openSummaryControls(tester);
+      final apply = find.byKey(const ValueKey('summary-apply'));
+      expect(isOnScreen(tester, apply, phone), isTrue, reason: 'text $scale');
+      for (final key in [
+        'summary-group-village',
+        'summary-sort-column',
+        'summary-sort-descending',
+        'summary-state-choice-synced',
+        'summary-add-filter',
+        'summary-day-${DateFilterBand.values.last.name}',
+      ]) {
+        final item = find.byKey(ValueKey(key));
+        await tester.ensureVisible(item);
+        await tester.pump();
+        expect(isOnScreen(tester, item, phone), isTrue,
+            reason: '$key at text $scale');
+        expect(isOnScreen(tester, apply, phone), isTrue,
+            reason: 'Apply with $key at text $scale');
+      }
+      expect(tester.takeException(), isNull, reason: 'text $scale');
+      await tester.tapAt(const Offset(180, 10));
+      await summaryFrames(tester);
+      await unmountRecordsScreen(tester);
+    }
+  });
+}

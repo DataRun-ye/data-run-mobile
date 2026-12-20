@@ -2815,6 +2815,42 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Searched: the totals add up the rows shown only'**
   String get summarySearchTotals;
+
+  /// No description provided for @summaryFilterAndSort.
+  ///
+  /// In en, this message translates to:
+  /// **'Filter and sort'**
+  String get summaryFilterAndSort;
+
+  /// No description provided for @summarySort.
+  ///
+  /// In en, this message translates to:
+  /// **'Sort'**
+  String get summarySort;
+
+  /// No description provided for @summaryAscending.
+  ///
+  /// In en, this message translates to:
+  /// **'Ascending'**
+  String get summaryAscending;
+
+  /// No description provided for @summaryDescending.
+  ///
+  /// In en, this message translates to:
+  /// **'Descending'**
+  String get summaryDescending;
+
+  /// No description provided for @summaryAddFilter.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a filter'**
+  String get summaryAddFilter;
+
+  /// No description provided for @summaryThisPhoneOnlyDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'The summary adds up the records stored on this phone only. Records made on other phones do not show here, even after they are sent.'**
+  String get summaryThisPhoneOnlyDetail;
 }
 
 class _AppLocalizationsDelegate

@@ -121,10 +121,25 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
 
   /// The search field's text: the search, never kept.
   final _searchText = TextEditingController();
+  final _searchFocus = FocusNode();
+
+  /// The search field is open over the bar: from its icon, until it is
+  /// emptied.
+  bool _searching = false;
 
   @override
   void initState() {
     super.initState();
+    // Left empty, the field closes when the focus leaves it. While it has
+    // the focus the active-filters line steps aside (_body).
+    _searchFocus.addListener(() {
+      if (!mounted) return;
+      if (!_searchFocus.hasFocus && _searching && _searchText.text.isEmpty) {
+        _closeSearch();
+      } else {
+        setState(() {});
+      }
+    });
     ref.listenManual<AsyncValue<FormTemplateModel>>(
       formTemplateProvider(formId: widget.formId),
       (_, next) => next.whenData((form) {
@@ -147,6 +162,7 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
     _vertical.dispose();
     _horizontal.dispose();
     _searchText.dispose();
+    _searchFocus.dispose();
     super.dispose();
   }
 
@@ -198,7 +214,9 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
       states: _choices.states,
       entered: band == null
           ? null
-          : appLocator<AppDatabase>().dataInstancesDao.getDateRangeFromBand(band),
+          : appLocator<AppDatabase>()
+              .dataInstancesDao
+              .getDateRangeFromBand(band),
       keyValues: _choices.keyValues.unlock,
     );
   }
@@ -209,14 +227,116 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
     final formLabel = form == null
         ? ''
         : getItemLocalString(form.label, defaultString: form.name);
-    return Scaffold(
-      appBar: AppBar(
-        title: Text('${S.of(context).summary} · $formLabel',
-            overflow: TextOverflow.ellipsis),
+    // Back closes an open search before the screen.
+    return PopScope(
+      canPop: !_searching,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _closeSearch();
+      },
+      child: Scaffold(
+        appBar: _bar(context, formLabel),
+        body: SafeArea(child: _body(context, formLabel)),
       ),
-      body: SafeArea(child: _body(context, formLabel)),
     );
   }
+
+  /// The form's name; or, searching, the search field over it. Then the
+  /// search's icon, the «تصفية وترتيب» button with the number of filters
+  /// that leave records out, and an ⓘ that says only this phone's records
+  /// count.
+  PreferredSizeWidget _bar(BuildContext context, String formLabel) {
+    final s = S.of(context);
+    final localizations = MaterialLocalizations.of(context);
+    final source = _source;
+    final hiding = _hidingFilters;
+    return AppBar(
+      title: _searching
+          ? TextField(
+              key: const ValueKey('summary-search'),
+              controller: _searchText,
+              focusNode: _searchFocus,
+              autofocus: true,
+              decoration: InputDecoration(
+                hintText: s.search,
+                border: InputBorder.none,
+                suffixIcon: IconButton(
+                  key: const ValueKey('summary-search-clear'),
+                  tooltip: localizations.clearButtonTooltip,
+                  icon: const Icon(Icons.close),
+                  onPressed: _closeSearch,
+                ),
+              ),
+              textInputAction: TextInputAction.search,
+              onChanged: _setSearch,
+            )
+          : Text('${s.summary} · $formLabel', overflow: TextOverflow.ellipsis),
+      actions: [
+        if (!_searching)
+          IconButton(
+            key: const ValueKey('summary-search-open'),
+            tooltip: localizations.searchFieldLabel,
+            icon: const Icon(Icons.search),
+            onPressed: () => setState(() => _searching = true),
+          ),
+        IconButton(
+          key: const ValueKey('summary-filters'),
+          tooltip: s.summaryFilterAndSort,
+          icon: Badge(
+            isLabelVisible: hiding > 0,
+            label: Text('$hiding'),
+            child: const Icon(Icons.tune),
+          ),
+          onPressed: source == null ? null : () => _openControls(source),
+        ),
+        if (!_searching)
+          IconButton(
+            key: const ValueKey('summary-this-phone'),
+            tooltip: s.summaryThisPhoneOnly,
+            icon: const Icon(Icons.info_outline),
+            onPressed: _explainThisPhone,
+          ),
+      ],
+    );
+  }
+
+  /// The filters that leave records out: the states, each value and the
+  /// day band. The grouping and the sort leave none out; the search shows
+  /// in the bar.
+  int get _hidingFilters =>
+      (_choices.states.isEmpty ? 0 : 1) +
+      _choices.keyValues.length +
+      (_choices.band == null ? 0 : 1);
+
+  void _setSearch(String text) => setState(() {
+        _choices = _choices.copyWith(search: text);
+        _page = 0;
+      });
+
+  /// Empties the search and closes its field.
+  void _closeSearch() {
+    _searchText.clear();
+    setState(() {
+      _searching = false;
+      _choices = _choices.copyWith(search: '');
+      _page = 0;
+    });
+  }
+
+  Future<void> _explainThisPhone() => showDialog<void>(
+        context: context,
+        builder: (context) => AlertDialog(
+          icon: const Icon(Icons.info_outline),
+          title: Text(S.of(context).summaryThisPhoneOnly),
+          content: Text(S.of(context).summaryThisPhoneOnlyDetail),
+          scrollable: true,
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(),
+              child: Text(MaterialLocalizations.of(context).closeButtonLabel),
+            ),
+          ],
+        ),
+      );
 
   Widget _body(BuildContext context, String formLabel) {
     final source = _source;
@@ -238,7 +358,11 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
         rows.sublist(first, (first + _pageSize).clamp(0, rows.length));
     return Column(
       children: [
-        _controls(context, source, groupBy),
+        // Typing a search, the keyboard takes half a small phone: the line
+        // steps aside for the rows, and the badge still counts what is
+        // left out.
+        if (!_searchFocus.hasFocus)
+          if (_activeLine(context, source, groupBy) case final line?) line,
         _notices(context, source, summary),
         Expanded(
           child: _table(context, source, groupBy, summary, pageRows, formLabel),
@@ -356,94 +480,107 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
       source
           .valuesOf(key)
           .firstWhere((v) => v.id == valueId,
-              orElse: () => KeyValueCount(
-                  GroupValue(id: valueId, label: valueId), 0))
+              orElse: () =>
+                  KeyValueCount(GroupValue(id: valueId, label: valueId), 0))
           .value;
 
-  Widget _controls(
+  /// The choices off their defaults, one removable chip each, in a line
+  /// that scrolls sideways; none when every choice is at its default. A
+  /// chip opens the sheet; its ✕ puts that choice back to its default. The
+  /// search shows in the bar instead, and the column's width on the table.
+  Widget? _activeLine(
       BuildContext context, SummarySource source, SummaryKey groupBy) {
     final s = S.of(context);
-    void search(String text) => setState(() {
-          _choices = _choices.copyWith(search: text);
-          _page = 0;
-        });
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(8, 6, 8, 0),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
+    final choices = _choices;
+    final defaults = SummaryChoices.defaults;
+    InputChip chip(String key, String label, VoidCallback onDeleted,
+            {Widget? avatar}) =>
+        InputChip(
+          key: ValueKey(key),
+          avatar: avatar,
+          label: Text(label),
+          deleteIcon: const Icon(Icons.close, size: 18),
+          onPressed: () => _openControls(source),
+          onDeleted: onDeleted,
+        );
+    final sortLabel = _columnsFor(source, groupBy)
+        .firstWhereOrNull((column) => column.id == choices.sortColumn)
+        ?.label;
+    final chips = [
+      if (groupBy.id != defaults.groupBy)
+        chip('summary-chip-group', '${s.groupBy}: ${_keyLabel(groupBy)}',
+            () => _setLayout(defaults)),
+      if (sortLabel != null &&
+          (choices.sortColumn != defaults.sortColumn ||
+              choices.ascending != defaults.ascending))
+        chip(
+          'summary-chip-sort',
+          '${s.summarySort}: $sortLabel',
+          () => _setLayout(choices.copyWith(
+              sortColumn: defaults.sortColumn, ascending: defaults.ascending)),
+          avatar: Icon(
+              choices.ascending ? Icons.arrow_upward : Icons.arrow_downward,
+              size: 18),
+        ),
+      if (choices.states.isNotEmpty)
+        chip(
+            'summary-chip-states',
+            '${s.status}: ${_statesLabel(choices.states)}',
+            () => _setFilters(choices.copyWith(states: const ISetConst({})))),
+      for (final MapEntry(key: keyId, value: valueId)
+          in choices.keyValues.entries)
+        if (source.keyOf(keyId) case final key?)
+          chip(
+              'summary-chip-value-$keyId',
+              '${_keyLabel(key)}: ${_valueLabel(_valueOf(source, key, valueId))}',
+              () => _setFilters(choices.copyWith(
+                  keyValues: choices.keyValues.remove(keyId)))),
+      if (choices.band != null)
+        chip('summary-chip-day', '${s.entryDay}: ${_bandLabel(choices.band)}',
+            () => _setFilters(choices.copyWith(band: () => null))),
+    ];
+    if (chips.isEmpty) return null;
+    return SingleChildScrollView(
+      key: const ValueKey('summary-active-line'),
+      scrollDirection: Axis.horizontal,
+      padding: const EdgeInsets.fromLTRB(8, 4, 8, 0),
+      child: Row(
         children: [
-          // The rows whose label or code holds what is typed.
-          TextField(
-            key: const ValueKey('summary-search'),
-            controller: _searchText,
-            decoration: InputDecoration(
-              isDense: true,
-              prefixIcon: const Icon(Icons.search),
-              hintText: s.search,
-              border: const OutlineInputBorder(),
-              suffixIcon: _choices.search.isEmpty
-                  ? null
-                  : IconButton(
-                      key: const ValueKey('summary-search-clear'),
-                      tooltip: MaterialLocalizations.of(context)
-                          .deleteButtonTooltip,
-                      icon: const Icon(Icons.clear),
-                      onPressed: () {
-                        _searchText.clear();
-                        search('');
-                      },
-                    ),
-            ),
-            textInputAction: TextInputAction.search,
-            onChanged: search,
-          ),
-          const SizedBox(height: 4),
-          Align(
-            alignment: AlignmentDirectional.centerStart,
-            child: Wrap(
-              spacing: 6,
-              runSpacing: 4,
-              children: [
-                ActionChip(
-                  key: const ValueKey('summary-group-by'),
-                  avatar: const Icon(Icons.workspaces_outline, size: 18),
-                  label: Text('${s.groupBy}: ${_keyLabel(groupBy)}'),
-                  onPressed: () => _chooseGroup(source, groupBy),
-                ),
-                ActionChip(
-                  key: const ValueKey('summary-state'),
-                  label: Text('${s.status}: ${_statesLabel(_choices.states)}'),
-                  onPressed: _chooseStates,
-                ),
-                ActionChip(
-                  key: const ValueKey('summary-entry-days'),
-                  label: Text('${s.entryDay}: ${_bandLabel(_choices.band)}'),
-                  onPressed: _chooseBand,
-                ),
-                for (final MapEntry(key: keyId, value: valueId)
-                    in _choices.keyValues.entries)
-                  if (source.keyOf(keyId) case final key?)
-                    InputChip(
-                      label: Text(
-                          '${_keyLabel(key)}: ${_valueLabel(_valueOf(source, key, valueId))}'),
-                      onDeleted: () => setState(() {
-                        _choices = _choices.copyWith(
-                            keyValues: _choices.keyValues.remove(keyId));
-                        _page = 0;
-                      }),
-                    ),
-                ActionChip(
-                  key: const ValueKey('summary-add-filter'),
-                  avatar: const Icon(Icons.filter_alt_outlined, size: 18),
-                  label: Text(s.filterBy),
-                  onPressed: () => _addFilter(source),
-                ),
-              ],
-            ),
-          ),
+          for (final (index, chip) in chips.indexed) ...[
+            if (index > 0) const SizedBox(width: 6),
+            chip,
+          ],
         ],
       ),
     );
+  }
+
+  /// Sets what leaves records out: the states, the values and the day band.
+  void _setFilters(SummaryChoices chosen) => setState(() {
+        _choices = _choices.copyWith(
+            states: chosen.states,
+            keyValues: chosen.keyValues,
+            band: () => chosen.band);
+        _page = 0;
+      });
+
+  /// Sets the grouping and the sort, kept per form when they change.
+  void _setLayout(SummaryChoices chosen) {
+    final before = _choices;
+    setState(() {
+      _choices = _choices.copyWith(
+          groupBy: chosen.groupBy,
+          sortColumn: chosen.sortColumn,
+          ascending: chosen.ascending);
+      _page = 0;
+    });
+    if (chosen.groupBy != before.groupBy) {
+      _preferences.setGroupBy(widget.formId, chosen.groupBy);
+    }
+    if (chosen.sortColumn != before.sortColumn ||
+        chosen.ascending != before.ascending) {
+      _preferences.setSort(widget.formId, chosen.sortColumn, chosen.ascending);
+    }
   }
 
   Widget _notices(
@@ -467,7 +604,6 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        notice(Icons.info_outline, s.summaryThisPhoneOnly),
         if (source.layout.values.isEmpty && source.layout.keys.isEmpty)
           notice(Icons.sync_problem, s.summaryNoMarkedFields, color: warning),
         if (summary.totals.unreadable > 0)
@@ -826,105 +962,33 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
         ],
       );
 
-  Future<void> _chooseGroup(SummarySource source, SummaryKey groupBy) async {
-    final chosen = await _sheet<String>([
-      for (final key in source.keys) (_keyLabel(key), key.id, key == groupBy),
-    ]);
-    if (chosen == null || !mounted) return;
-    setState(() {
-      _choices = _choices.copyWith(
-          groupBy: chosen, sortColumn: SummaryColumn.group, ascending: true);
-      _page = 0;
-    });
-    _preferences
-      ..setGroupBy(widget.formId, chosen)
-      ..setSort(widget.formId, _choices.sortColumn, _choices.ascending);
-  }
-
-  /// A sheet of the states, each ticked or not, in the display order: a
-  /// tick shows at once in the rows behind it. Every state is ticked for
-  /// "all"; the last ticked state stays ticked.
-  Future<void> _chooseStates() async {
-    void choose(ISet<InstanceSyncStatus> states) {
-      if (!mounted) return;
-      setState(() {
-        // Every state ticked is "all".
-        _choices = _choices.copyWith(
-            states: states.length == InstanceSyncStatus.values.length
-                ? const ISetConst({})
-                : states);
-        _page = 0;
-      });
-    }
-
-    await showModalBottomSheet<void>(
+  /// The «تصفية وترتيب» sheet on the current choices; what it applies.
+  Future<void> _openControls(SummarySource source) async {
+    final chosen = await showModalBottomSheet<SummaryChoices>(
       context: context,
       isScrollControlled: true,
-      builder: (context) => SafeArea(
-        child: StatefulBuilder(
-          builder: (context, setSheetState) {
-            final states = _choices.states;
-            final ticked =
-                states.isEmpty ? InstanceSyncStatus.values.toISet() : states;
-            return ListView(
-              shrinkWrap: true,
-              children: [
-                CheckboxListTile(
-                  key: const ValueKey('summary-state-all'),
-                  title: Text(S.of(context).all),
-                  value: states.isEmpty,
-                  onChanged: (_) {
-                    choose(const ISetConst({}));
-                    setSheetState(() {});
-                  },
-                ),
-                for (final state in InstanceSyncStatus.displayOrder)
-                  CheckboxListTile(
-                    key: ValueKey('summary-state-choice-${state.name}'),
-                    secondary: StatusIcon(
-                        syncState: state, showTooltip: false, spins: false),
-                    title: Text(syncStateLabel(state)),
-                    value: ticked.contains(state),
-                    // The last ticked state stays: a summary keeps records.
-                    onChanged: ticked.length == 1 && ticked.contains(state)
-                        ? null
-                        : (_) {
-                            choose(ticked.contains(state)
-                                ? ticked.remove(state)
-                                : ticked.add(state));
-                            setSheetState(() {});
-                          },
-                  ),
-              ],
-            );
-          },
-        ),
-      ),
+      useSafeArea: true,
+      showDragHandle: true,
+      // A strip of the summary stays above it, to close it by a tap.
+      constraints:
+          BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * 0.9),
+      builder: (context) =>
+          _ControlsSheet(screen: this, source: source, initial: _choices),
     );
-  }
-
-  Future<void> _chooseBand() async {
-    // Each choice in a record of its own: "any day" is (null,), and a sheet
-    // closed without a choice returns null, which changes nothing.
-    final chosen = await _sheet<(DateFilterBand?,)>([
-      (S.of(context).anyDay, (null,), _choices.band == null),
-      for (final band in DateFilterBand.values)
-        (Intl.message(band.name), (band,), band == _choices.band),
-    ]);
     if (chosen == null || !mounted) return;
-    setState(() {
-      _choices = _choices.copyWith(band: () => chosen.$1);
-      _page = 0;
-    });
+    _setLayout(chosen);
+    _setFilters(chosen);
   }
 
-  Future<void> _addFilter(SummarySource source) async {
+  /// A key and one of its values, picked from two sheets: the keys, then
+  /// the key's values searched by name or code (a key can take thousands).
+  Future<(String, String)?> _pickValueFilter(
+      SummarySource source, IMap<String, String> current) async {
     final key = await _sheet<SummaryKey>([
       for (final key in source.keys)
-        (_keyLabel(key), key, _choices.keyValues.containsKey(key.id)),
+        (_keyLabel(key), key, current.containsKey(key.id)),
     ]);
-    if (key == null || !mounted) return;
-    // Searched by name or code: a key can take thousands of values.
+    if (key == null || !mounted) return null;
     final value = await showChoiceSheet<String>(
       context,
       [
@@ -932,18 +996,240 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
           SheetChoice(
             label: '${_valueLabel(value.value)} (${value.records})',
             value: value.id,
-            selected: _choices.keyValues[key.id] == value.id,
+            selected: current[key.id] == value.id,
             searchText: '${_valueLabel(value.value)} ${value.value.code ?? ''}',
           ),
       ],
       searchable: true,
     );
-    if (value == null || !mounted) return;
-    setState(() {
-      _choices = _choices.copyWith(
-          keyValues: _choices.keyValues.add(key.id, value));
-      _page = 0;
-    });
+    if (value == null) return null;
+    return (key.id, value);
+  }
+}
+
+/// The «تصفية وترتيب» sheet: the grouping, the sort, the states, the value
+/// filters and the entry days, chosen on a draft of the summary's choices
+/// that "apply" hands back. Closed any other way, it changes nothing.
+class _ControlsSheet extends StatefulWidget {
+  const _ControlsSheet({
+    required this.screen,
+    required this.source,
+    required this.initial,
+  });
+
+  /// The summary the sheet is over: its names for keys, values and states.
+  final _FormSummaryScreenState screen;
+  final SummarySource source;
+  final SummaryChoices initial;
+
+  @override
+  State<_ControlsSheet> createState() => _ControlsSheetState();
+}
+
+class _ControlsSheetState extends State<_ControlsSheet> {
+  late SummaryChoices _draft = widget.initial;
+
+  void _set(SummaryChoices draft) => setState(() => _draft = draft);
+
+  @override
+  Widget build(BuildContext context) {
+    final s = S.of(context);
+    final theme = Theme.of(context);
+    final screen = widget.screen;
+    final source = widget.source;
+    final draft = _draft;
+    final groupBy = source.keyOf(draft.groupBy) ?? source.keys.first;
+    final columns = screen._columnsFor(source, groupBy);
+    final sortColumn =
+        columns.firstWhereOrNull((column) => column.id == draft.sortColumn) ??
+            columns.first;
+    // Every state is ticked for "all"; the last ticked state stays ticked.
+    final ticked = draft.states.isEmpty
+        ? InstanceSyncStatus.values.toISet()
+        : draft.states;
+    void setStates(ISet<InstanceSyncStatus> states) => _set(draft.copyWith(
+        states: states.length == InstanceSyncStatus.values.length
+            ? const ISetConst({})
+            : states));
+
+    Widget section(String title, List<Widget> chips) => Padding(
+          padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(title, style: theme.textTheme.titleSmall),
+              const SizedBox(height: 6),
+              Wrap(spacing: 6, runSpacing: 4, children: chips),
+            ],
+          ),
+        );
+
+    return Column(
+      key: const ValueKey('summary-controls'),
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+          child:
+              Text(s.summaryFilterAndSort, style: theme.textTheme.titleMedium),
+        ),
+        // Five short sections, all built: it scrolls when the text is large.
+        Flexible(
+          child: SingleChildScrollView(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                section(s.groupBy, [
+                  for (final key in source.keys)
+                    ChoiceChip(
+                      key: ValueKey('summary-group-${key.id}'),
+                      label: Text(screen._keyLabel(key)),
+                      selected: key == groupBy,
+                      // A new grouping sorts by itself, as the table does.
+                      onSelected: key == groupBy
+                          ? null
+                          : (_) => _set(draft.copyWith(
+                              groupBy: key.id,
+                              sortColumn: SummaryColumn.group,
+                              ascending: true)),
+                    ),
+                ]),
+                section(s.summarySort, [
+                  ActionChip(
+                    key: const ValueKey('summary-sort-column'),
+                    avatar: const Icon(Icons.sort, size: 18),
+                    label: Text(sortColumn.label),
+                    onPressed: () async {
+                      final column = await showChoiceSheet<SummaryColumn>(
+                        context,
+                        [
+                          for (final column in columns)
+                            SheetChoice(
+                              label: column.label,
+                              value: column.id,
+                              selected: column.id == sortColumn.id,
+                            ),
+                        ],
+                      );
+                      if (column == null || !mounted) return;
+                      _set(_draft.copyWith(sortColumn: column));
+                    },
+                  ),
+                  for (final (ascending, key, icon, label) in [
+                    (
+                      true,
+                      'summary-sort-ascending',
+                      Icons.arrow_upward,
+                      s.summaryAscending
+                    ),
+                    (
+                      false,
+                      'summary-sort-descending',
+                      Icons.arrow_downward,
+                      s.summaryDescending
+                    ),
+                  ])
+                    ChoiceChip(
+                      key: ValueKey(key),
+                      avatar: Icon(icon, size: 18),
+                      showCheckmark: false,
+                      label: Text(label),
+                      selected: draft.ascending == ascending,
+                      onSelected: (_) =>
+                          _set(draft.copyWith(ascending: ascending)),
+                    ),
+                ]),
+                section(s.status, [
+                  FilterChip(
+                    key: const ValueKey('summary-state-all'),
+                    label: Text(s.all),
+                    selected: draft.states.isEmpty,
+                    onSelected: (_) => setStates(const ISetConst({})),
+                  ),
+                  for (final state in InstanceSyncStatus.displayOrder)
+                    FilterChip(
+                      key: ValueKey('summary-state-choice-${state.name}'),
+                      label: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          StatusIcon(
+                              syncState: state,
+                              size: 16,
+                              showTooltip: false,
+                              spins: false),
+                          const SizedBox(width: 4),
+                          Text(syncStateLabel(state)),
+                        ],
+                      ),
+                      selected: ticked.contains(state),
+                      // The last ticked state stays: a summary keeps records.
+                      onSelected: ticked.length == 1 && ticked.contains(state)
+                          ? null
+                          : (_) => setStates(ticked.contains(state)
+                              ? ticked.remove(state)
+                              : ticked.add(state)),
+                    ),
+                ]),
+                section(s.filterBy, [
+                  for (final MapEntry(key: keyId, value: valueId)
+                      in draft.keyValues.entries)
+                    if (source.keyOf(keyId) case final key?)
+                      InputChip(
+                        key: ValueKey('summary-sheet-value-$keyId'),
+                        label: Text('${screen._keyLabel(key)}: '
+                            '${screen._valueLabel(screen._valueOf(source, key, valueId))}'),
+                        deleteIcon: const Icon(Icons.close, size: 18),
+                        onDeleted: () => _set(draft.copyWith(
+                            keyValues: draft.keyValues.remove(keyId))),
+                      ),
+                  ActionChip(
+                    key: const ValueKey('summary-add-filter'),
+                    avatar: const Icon(Icons.add, size: 18),
+                    label: Text(s.summaryAddFilter),
+                    onPressed: () async {
+                      final picked = await screen._pickValueFilter(
+                          source, _draft.keyValues);
+                      if (picked == null || !mounted) return;
+                      _set(_draft.copyWith(
+                          keyValues:
+                              _draft.keyValues.add(picked.$1, picked.$2)));
+                    },
+                  ),
+                ]),
+                section(s.entryDay, [
+                  ChoiceChip(
+                    key: const ValueKey('summary-day-any'),
+                    label: Text(s.anyDay),
+                    selected: draft.band == null,
+                    onSelected: (_) => _set(draft.copyWith(band: () => null)),
+                  ),
+                  for (final band in DateFilterBand.values)
+                    ChoiceChip(
+                      key: ValueKey('summary-day-${band.name}'),
+                      label: Text(screen._bandLabel(band)),
+                      selected: draft.band == band,
+                      onSelected: (_) => _set(draft.copyWith(band: () => band)),
+                    ),
+                ]),
+              ],
+            ),
+          ),
+        ),
+        const Divider(height: 1),
+        SafeArea(
+          top: false,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+            child: FilledButton(
+              key: const ValueKey('summary-apply'),
+              onPressed: () => Navigator.of(context).pop(_draft),
+              child: Text(s.apply),
+            ),
+          ),
+        ),
+      ],
+    );
   }
 }
 

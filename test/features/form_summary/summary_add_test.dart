@@ -19,6 +19,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:stacked_services/stacked_services.dart';
 
 import '../../support/records_harness.dart';
+import '../../support/summary_controls.dart';
 import '../../support/summary_forms.dart';
 
 /// "Add" on the records table a summary row opens: on the one assignment
@@ -120,9 +121,7 @@ void main() {
   }
 
   Future<void> groupByEntryDay(WidgetTester tester) async {
-    await tester.tap(find.byKey(const ValueKey('summary-group-by')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text(S.current.entryDay).last);
+    await groupSummaryBy(tester, S.current.entryDay);
     await settle(tester, rounds: 3);
   }
 

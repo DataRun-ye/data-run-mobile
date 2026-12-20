@@ -595,5 +595,11 @@
   "summaryResizeColumn": "Drag to resize the column; double-tap to fit it",
   "nothingMatches": "Nothing matches",
   "summaryCannotAddHere": "No assignment here can take a new record of this form",
-  "summarySearchTotals": "Searched: the totals add up the rows shown only"
+  "summarySearchTotals": "Searched: the totals add up the rows shown only",
+  "summaryFilterAndSort": "Filter and sort",
+  "summarySort": "Sort",
+  "summaryAscending": "Ascending",
+  "summaryDescending": "Descending",
+  "summaryAddFilter": "Add a filter",
+  "summaryThisPhoneOnlyDetail": "The summary adds up the records stored on this phone only. Records made on other phones do not show here, even after they are sent."
 }

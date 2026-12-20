@@ -747,12 +747,18 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "successCount": MessageLookupByLibrary.simpleMessage("عدد النجاحات"),
     "summary": MessageLookupByLibrary.simpleMessage("ملخص"),
+    "summaryAddFilter": MessageLookupByLibrary.simpleMessage("إضافة تصفية"),
     "summaryAllBut": m32,
+    "summaryAscending": MessageLookupByLibrary.simpleMessage("تصاعدي"),
     "summaryCannotAddHere": MessageLookupByLibrary.simpleMessage(
       "لا توجد هنا مهمة يمكن إضافة سجل جديد من هذه الاستمارة إليها",
     ),
     "summaryCouldNotLoad": MessageLookupByLibrary.simpleMessage(
       "تعذر عرض الملخص",
+    ),
+    "summaryDescending": MessageLookupByLibrary.simpleMessage("تنازلي"),
+    "summaryFilterAndSort": MessageLookupByLibrary.simpleMessage(
+      "تصفية وترتيب",
     ),
     "summaryNoMarkedFields": MessageLookupByLibrary.simpleMessage(
       "لا يوجد حقل في هذه الاستمارة محدد للملخص. إذا حُدّث التطبيق للتو، زامن الإعدادات لتظهر أعمدة الاستمارة.",
@@ -766,8 +772,12 @@ class MessageLookup extends MessageLookupByLibrary {
     "summarySearchTotals": MessageLookupByLibrary.simpleMessage(
       "بحث: الإجمالي يجمع الصفوف الظاهرة فقط",
     ),
+    "summarySort": MessageLookupByLibrary.simpleMessage("الترتيب"),
     "summaryThisPhoneOnly": MessageLookupByLibrary.simpleMessage(
       "مدخلات هذا الجهاز فقط",
+    ),
+    "summaryThisPhoneOnlyDetail": MessageLookupByLibrary.simpleMessage(
+      "يجمع الملخص السجلات المحفوظة على هذا الجهاز فقط. سجلات الأجهزة الأخرى لا تظهر هنا، حتى بعد إرسالها.",
     ),
     "summaryTotal": m34,
     "summaryUnreadable": m35,

@@ -1,0 +1,84 @@
+import 'package:datarunmobile/database/shared/submission_status.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+/// Drives a form summary's controls as a person does: the «تصفية وترتيب»
+/// sheet from the bar, its chips, and its apply button; the search from the
+/// bar's icon.
+///
+/// Frames of fixed length, never a settle: a record being sent spins its
+/// icon for ever.
+
+/// Lets a sheet or a field open or close.
+Future<void> summaryFrames(WidgetTester tester) async {
+  await tester.pump();
+  await tester.pump(const Duration(milliseconds: 400));
+  await tester.pump(const Duration(milliseconds: 100));
+}
+
+final summaryControlsButton = find.byKey(const ValueKey('summary-filters'));
+final summaryControlsSheet = find.byKey(const ValueKey('summary-controls'));
+final summaryActiveLine = find.byKey(const ValueKey('summary-active-line'));
+
+/// Opens the «تصفية وترتيب» sheet.
+Future<void> openSummaryControls(WidgetTester tester) async {
+  await tester.tap(summaryControlsButton);
+  await summaryFrames(tester);
+  expect(summaryControlsSheet, findsOneWidget);
+}
+
+/// Taps [finder] inside the open sheet, scrolled into view first.
+Future<void> tapInSummaryControls(WidgetTester tester, Finder finder) async {
+  final inSheet = find.descendant(of: summaryControlsSheet, matching: finder);
+  await tester.ensureVisible(inSheet.first);
+  await tester.pump();
+  await tester.tap(inSheet.first);
+  await summaryFrames(tester);
+}
+
+/// Applies the sheet's choices and closes it.
+Future<void> applySummaryControls(WidgetTester tester) async {
+  await tester.tap(find.byKey(const ValueKey('summary-apply')));
+  await summaryFrames(tester);
+  await summaryFrames(tester);
+  expect(summaryControlsSheet, findsNothing);
+}
+
+/// Groups the summary by the key named [label], through the sheet.
+Future<void> groupSummaryBy(WidgetTester tester, String label) async {
+  await openSummaryControls(tester);
+  await tapInSummaryControls(
+      tester, find.widgetWithText(ChoiceChip, label));
+  await applySummaryControls(tester);
+}
+
+/// Ticks [state] off, or on, in the open sheet.
+Future<void> toggleSummaryState(
+        WidgetTester tester, InstanceSyncStatus state) =>
+    tapInSummaryControls(
+        tester, find.byKey(ValueKey('summary-state-choice-${state.name}')));
+
+/// Opens the bar's search and types [text] in it.
+Future<void> searchSummary(WidgetTester tester, String text) async {
+  final field = find.byKey(const ValueKey('summary-search'));
+  if (field.evaluate().isEmpty) {
+    await tester.tap(find.byKey(const ValueKey('summary-search-open')));
+    await summaryFrames(tester);
+  }
+  await tester.enterText(field, text);
+  await summaryFrames(tester);
+}
+
+/// The text of the active-filters line's chip [key].
+String summaryChipText(WidgetTester tester, String key) => tester
+    .widget<Text>(find.descendant(
+        of: find.byKey(ValueKey(key)), matching: find.byType(Text)).first)
+    .data!;
+
+/// The number on the «تصفية وترتيب» button's badge; 0 when it shows none.
+int summaryBadgeCount(WidgetTester tester) {
+  final badge = tester.widget<Badge>(find.descendant(
+      of: summaryControlsButton, matching: find.byType(Badge)));
+  if (!badge.isLabelVisible) return 0;
+  return int.parse((badge.label! as Text).data!);
+}

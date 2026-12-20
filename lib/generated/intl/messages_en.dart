@@ -760,12 +760,18 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "successCount": MessageLookupByLibrary.simpleMessage("Success Count"),
     "summary": MessageLookupByLibrary.simpleMessage("Summary"),
+    "summaryAddFilter": MessageLookupByLibrary.simpleMessage("Add a filter"),
     "summaryAllBut": m32,
+    "summaryAscending": MessageLookupByLibrary.simpleMessage("Ascending"),
     "summaryCannotAddHere": MessageLookupByLibrary.simpleMessage(
       "No assignment here can take a new record of this form",
     ),
     "summaryCouldNotLoad": MessageLookupByLibrary.simpleMessage(
       "The summary could not be shown",
+    ),
+    "summaryDescending": MessageLookupByLibrary.simpleMessage("Descending"),
+    "summaryFilterAndSort": MessageLookupByLibrary.simpleMessage(
+      "Filter and sort",
     ),
     "summaryNoMarkedFields": MessageLookupByLibrary.simpleMessage(
       "No field of this form is marked for the summary. If the app was just updated, sync the configuration to show the form\'s columns.",
@@ -781,8 +787,12 @@ class MessageLookup extends MessageLookupByLibrary {
     "summarySearchTotals": MessageLookupByLibrary.simpleMessage(
       "Searched: the totals add up the rows shown only",
     ),
+    "summarySort": MessageLookupByLibrary.simpleMessage("Sort"),
     "summaryThisPhoneOnly": MessageLookupByLibrary.simpleMessage(
       "This phone\'s entries only",
+    ),
+    "summaryThisPhoneOnlyDetail": MessageLookupByLibrary.simpleMessage(
+      "The summary adds up the records stored on this phone only. Records made on other phones do not show here, even after they are sent.",
     ),
     "summaryTotal": m34,
     "summaryUnreadable": m35,

@@ -153,7 +153,11 @@ void main() {
 
     // The state column is the last; bring it into view.
     for (var i = 0; i < 6; i++) {
-      await tester.drag(find.byType(DataTable2), const Offset(300, 0));
+      // On the totals row: two villages leave the table's middle empty.
+      await tester.dragFrom(
+          tester.getRect(find.byType(DataTable2)).topCenter +
+              const Offset(0, 70),
+          const Offset(300, 0));
       await tester.pump(const Duration(milliseconds: 300));
     }
     final header = find.text(S.current.status);

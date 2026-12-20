@@ -1586,4 +1586,23 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get summarySearchTotals =>
       'Searched: the totals add up the rows shown only';
+
+  @override
+  String get summaryFilterAndSort => 'Filter and sort';
+
+  @override
+  String get summarySort => 'Sort';
+
+  @override
+  String get summaryAscending => 'Ascending';
+
+  @override
+  String get summaryDescending => 'Descending';
+
+  @override
+  String get summaryAddFilter => 'Add a filter';
+
+  @override
+  String get summaryThisPhoneOnlyDetail =>
+      'The summary adds up the records stored on this phone only. Records made on other phones do not show here, even after they are sent.';
 }

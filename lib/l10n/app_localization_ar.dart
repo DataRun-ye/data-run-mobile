@@ -1582,4 +1582,23 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get summarySearchTotals => 'بحث: الإجمالي يجمع الصفوف الظاهرة فقط';
+
+  @override
+  String get summaryFilterAndSort => 'تصفية وترتيب';
+
+  @override
+  String get summarySort => 'الترتيب';
+
+  @override
+  String get summaryAscending => 'تصاعدي';
+
+  @override
+  String get summaryDescending => 'تنازلي';
+
+  @override
+  String get summaryAddFilter => 'إضافة تصفية';
+
+  @override
+  String get summaryThisPhoneOnlyDetail =>
+      'يجمع الملخص السجلات المحفوظة على هذا الجهاز فقط. سجلات الأجهزة الأخرى لا تظهر هنا، حتى بعد إرسالها.';
 }

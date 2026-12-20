@@ -463,15 +463,14 @@ class SummarySource {
   }
 
   SummaryRow _rowOf(GroupValue group, List<RecordFacts> records) {
-    // A repeat's rows, counted over the records whose version has it; none
-    // when no record's does (shown as no value, not 0).
-    final rows = <String, int>{};
-    for (final repeat in layout.repeats) {
-      final counted = records.where((r) => r.rows.containsKey(repeat.path));
-      if (counted.isEmpty) continue;
-      rows[repeat.path] =
-          counted.fold<int>(0, (total, r) => total + r.rows[repeat.path]!);
-    }
+    // A repeat's rows, counted over the records whose version has it: a
+    // count, so 0 when there are none, as the records are.
+    final rows = <String, int>{
+      for (final repeat in layout.repeats)
+        repeat.path: records
+            .where((r) => r.rows.containsKey(repeat.path))
+            .fold<int>(0, (total, r) => total + r.rows[repeat.path]!),
+    };
     return SummaryRow(
       group: group,
       recordIds: [for (final record in records) record.id],
@@ -579,8 +578,9 @@ List<SummaryRow> sortSummaryRows(
     });
   }
 
+  // A count is 0 where there is nothing to count, as it shows; a value
+  // with nothing to add up sorts last either way.
   num? valueOf(SummaryRow row) {
-    if (row.isEmpty) return null;
     switch (column.kind) {
       case 'records':
         return row.records;
@@ -589,8 +589,9 @@ List<SummaryRow> sortSummaryRows(
       case 'refused':
         return row.refused;
       case 'rows':
-        return row.rows[column.path];
+        return row.rows[column.path] ?? 0;
       default:
+        if (row.isEmpty) return null;
         final value = row.values[column.path];
         return switch (value) {
           SplitSums() => value.sums[column.choice ?? ''],

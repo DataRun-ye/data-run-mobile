@@ -12,11 +12,14 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../support/records_harness.dart';
+import '../../support/summary_controls.dart';
 import '../../support/summary_forms.dart';
 
-/// Blank or zero, in the group rows and the totals row alike: 0 when the
-/// records hold values that add up to nothing, "—" when no record of the
-/// row holds a value for the column; never an empty cell.
+/// Blank or zero, in the group rows and the totals row alike: a count (the
+/// records, a repeat's rows, the records by state) shows 0 when there are
+/// none; a value shows 0 when the records hold values that add up to
+/// nothing, and "—" when no record of the row holds one to add up; never an
+/// empty cell.
 ///
 /// Every village and value here is invented.
 void main() {
@@ -142,10 +145,11 @@ void main() {
     expect(south['Households'], '0');
     expect(totals['Households'], '1');
     expect(north['Has a net'], '0 / 1');
-    // The own team's village without a record: "—" everywhere, its states
-    // too.
+    // The own team's village without a record: its counts 0, its states
+    // too; "—" for every value, nothing to add up.
     for (final MapEntry(key: column, value: text) in east.entries) {
-      expect(text, '—', reason: 'East, $column');
+      final count = [s.records, 'Households', s.status].contains(column);
+      expect(text, count ? '0' : '—', reason: 'East, $column');
     }
     // No cell is empty.
     for (final MapEntry(key: name, value: row) in cells.entries) {
@@ -153,6 +157,86 @@ void main() {
         if (text != null) {
           expect(text, isNotEmpty, reason: '$name, $column');
         }
+      }
+    }
+    expect(tester.takeException(), isNull);
+    await unmountRecordsScreen(tester);
+  });
+
+  testWidgets(
+      'every record filtered out: the group rows and the totals row alike '
+      'count 0 records, 0 rows and 0 by state, and "—" for every value; '
+      'sorted by records, the empty rows come first ascending', (tester) async {
+    final form = (await tester.runAsync(() async {
+      await storeTestTeam(db, 'team-own', code: '7');
+      final form = await storeHouseholdForm(db);
+      for (final (assignment, orgUnit, name, code) in [
+        ('a-north', 'ou-north', 'الشمال', '0412'),
+        ('a-south', 'ou-south', 'الجنوب', '0413'),
+      ]) {
+        await storeTestAssignment(db,
+            assignment: assignment,
+            orgUnit: orgUnit,
+            orgUnitName: name,
+            orgUnitCode: code,
+            team: 'team-own');
+      }
+      await storeTestRecord(db,
+          id: 'r-north',
+          formId: householdForm,
+          assignment: 'a-north',
+          state: InstanceSyncStatus.synced,
+          data: householdRecord(households: [household(), household()]));
+      return form;
+    }))!;
+    await pumpRecordsScreen(
+      tester,
+      FormSummaryScreen(activityId: testActivity, formId: form.id),
+      locale: const Locale('ar'),
+      screen: const Size(1920, 1080),
+      overrides: [
+        formTemplateProvider(formId: form.id).overrideWith((ref) async => form),
+      ],
+      settle: false,
+    );
+    await settle(tester);
+    final s = S.current;
+
+    Map<String, Map<String, String?>> cells() {
+      final table = tester.widget<DataTable2>(find.byType(DataTable2));
+      final headers = [
+        for (final column in table.columns)
+          (column.label as TableHeaderLabel).label,
+      ];
+      return {
+        for (final row in table.rows)
+          (row.cells.first.child as Tooltip).message!: {
+            for (final (i, cell) in row.cells.indexed.skip(1))
+              headers[i]: textOf(cell.child),
+          },
+      };
+    }
+
+    // Sorted by records, ascending: South's 0 before North's 1.
+    await tester.tap(find.text(s.records));
+    await settle(tester, rounds: 2);
+    expect(cells().keys.skip(1), ['0413 الجنوب', '0412 الشمال']);
+
+    // Only refused records kept: there are none.
+    await openSummaryControls(tester);
+    for (final state in InstanceSyncStatus.displayOrder) {
+      if (state != InstanceSyncStatus.refused) {
+        await toggleSummaryState(tester, state);
+      }
+    }
+    await applySummaryControls(tester);
+    final rows = cells();
+    // The totals name the groups that hold records: none.
+    expect(rows.keys, [s.summaryTotal(0), '0412 الشمال', '0413 الجنوب']);
+    for (final MapEntry(key: name, value: row) in rows.entries) {
+      for (final MapEntry(key: column, value: text) in row.entries) {
+        final count = [s.records, 'Households', s.status].contains(column);
+        expect(text, count ? '0' : '—', reason: '$name, $column');
       }
     }
     expect(tester.takeException(), isNull);

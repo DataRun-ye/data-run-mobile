@@ -1040,15 +1040,18 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
   }
 
   /// The text of a number cell of [row]; null for the state column. Never
-  /// empty: [summaryNoValue] where no record of the row holds a value.
+  /// empty: a count (the records, a repeat's rows) shows 0 when there are
+  /// none, in the group rows and the totals alike; a value shows
+  /// [summaryNoValue] where no record of the row holds one to add up.
   String? _cellText(_Column column, SummaryRow row, {required bool totals}) {
-    if (column.id.kind == 'notSent') return null;
-    if (row.isEmpty && !totals) return summaryNoValue;
     return switch (column.id.kind) {
+      'notSent' => null,
       'records' => '${row.records}',
-      'rows' => '${row.rows[column.id.path] ?? summaryNoValue}',
-      _ => summaryValueText(column.kind!, row.values[column.id.path],
-          choice: column.id.choice),
+      'rows' => '${row.rows[column.id.path] ?? 0}',
+      _ => row.isEmpty
+          ? summaryNoValue
+          : summaryValueText(column.kind!, row.values[column.id.path],
+              choice: column.id.choice),
     };
   }
 
@@ -1057,8 +1060,14 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
       {required bool totals, Color? background}) {
     final text = _cellText(column, row, totals: totals);
     if (text == null) {
-      // A row without records has no state to show.
-      if (row.records == 0) return const Center(child: Text(summaryNoValue));
+      // A row without records counts 0, as its records cell does.
+      if (row.records == 0) {
+        return Center(
+          child: Text('0',
+              style:
+                  totals ? const TextStyle(fontWeight: FontWeight.bold) : null),
+        );
+      }
       return _StateCounts(
           states: row.states, bold: totals, background: background);
     }

@@ -938,10 +938,11 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
     ));
   }
 
-  /// Opens a new record of the form on the one assignment the row offers,
-  /// or on the one the person picks: village and team, searched by name or
-  /// code. The assignments are read when asked for, by the assignment
-  /// list's rule: opening the summary reads none.
+  /// Opens a new record of the form on the row's village's one assignment
+  /// its records sit on, or on the one the person picks: village and team,
+  /// searched by name or code ([addOpensAtOnce]). The assignments are read
+  /// when asked for, by the assignment list's rule: opening the summary
+  /// reads none.
   Future<void> _add(BuildContext context, SummaryRow row, SummaryKey groupBy,
       {required bool totals}) async {
     final targets = await readAddTargets(appLocator<AppDatabase>(),
@@ -953,7 +954,7 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
           SnackBar(content: Text(S.of(context).summaryCannotAddHere)));
       return;
     }
-    final assignment = candidates.length == 1
+    final assignment = addOpensAtOnce(candidates, row, groupBy, totals: totals)
         ? candidates.single.assignment
         : await showChoiceSheet<String>(
             context,

@@ -77,8 +77,7 @@ Future<List<AddTarget>> readAddTargets(
 ///   every target;
 /// - the [totals] row, which names no village or team, every target.
 ///
-/// One candidate is opened at once; several are offered to pick from; none
-/// is said.
+/// None is said; [addOpensAtOnce] tells when one opens without the picker.
 List<AddTarget> addCandidates(
     List<AddTarget> targets, SummaryRow row, SummaryKey groupBy,
     {bool totals = false}) {
@@ -102,3 +101,19 @@ List<AddTarget> addCandidates(
       if (inGroup(target)) target,
   ];
 }
+
+/// Whether "add" opens the one of [candidates] at once, without the
+/// picker: only on a village row whose records all sit on that very
+/// assignment. The person then saw its village (the row) and its team (the
+/// records'). Any other one candidate (for a team, a day, a field or the
+/// [totals], or a village whose records sit on another assignment) is
+/// shown in the picker, by village and team, before the form opens: the
+/// form's screen names neither.
+bool addOpensAtOnce(
+        List<AddTarget> candidates, SummaryRow row, SummaryKey groupBy,
+        {bool totals = false}) =>
+    !totals &&
+    groupBy.kind == SummaryKeyKind.village &&
+    candidates.length == 1 &&
+    row.assignments.length == 1 &&
+    row.assignments.single == candidates.single.assignment;

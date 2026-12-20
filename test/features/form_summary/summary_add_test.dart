@@ -8,6 +8,7 @@ import 'package:datarunmobile/features/data_instance/application/submission_tabl
 import 'package:datarunmobile/features/data_instance/application/table.providers.dart';
 import 'package:datarunmobile/features/data_instance/presentation/table_screen.dart';
 import 'package:datarunmobile/features/form/application/form_provider.dart';
+import 'package:datarunmobile/features/form_summary/application/summary_labels.dart';
 import 'package:datarunmobile/features/form_summary/presentation/form_summary_screen.dart';
 import 'package:datarunmobile/generated/l10n.dart';
 import 'package:drift/drift.dart' show Value;
@@ -261,6 +262,93 @@ void main() {
     await tester.tap(find.descendant(of: sheet, matching: find.text('0413 الجنوب')));
     await tester.pumpAndSettle();
     expect(navigation.opened, [(householdForm, 'a-south')]);
+    await unmountRecordsScreen(tester);
+  });
+
+  /// The picker's one line, naming the village and the team, and nothing
+  /// opened until it is tapped (N2).
+  Future<void> expectOneLinePicker(WidgetTester tester,
+      {required String village,
+      required String team,
+      required String opens}) async {
+    await tester.tap(addFinder());
+    await settle(tester, rounds: 3);
+    await tester.pumpAndSettle();
+    final sheet = find.byType(ChoiceSheet<String>);
+    final lines = find.descendant(of: sheet, matching: find.byType(ListTile));
+    expect(lines, findsOneWidget);
+    expect(find.descendant(of: lines, matching: find.text(village)),
+        findsOneWidget);
+    expect(find.descendant(of: lines, matching: find.text(team)),
+        findsOneWidget);
+    expect(navigation.opened, isEmpty, reason: 'not opened unseen');
+    await tester.tap(lines);
+    await tester.pumpAndSettle();
+    expect(navigation.opened, [(householdForm, opens)]);
+  }
+
+  testWidgets(
+      'a village whose records sit on a disabled assignment, another team\'s '
+      'enabled there: add shows that one in the picker, by village and team, '
+      'never opens it unseen (N2)', (tester) async {
+    final form = (await tester.runAsync(() async {
+      final form = await store();
+      await storeTestAssignment(db,
+          assignment: 'a-closed-9',
+          orgUnit: 'ou-closed',
+          orgUnitName: 'المغلقة',
+          orgUnitCode: '0416',
+          team: 'team-9');
+      await grant('a-closed-9');
+      return form;
+    }))!;
+    await openSummary(tester, form);
+    await openRow(tester, '0416 المغلقة');
+    await expectOneLinePicker(tester,
+        village: '0416 المغلقة', team: teamLabelOf(null), opens: 'a-closed-9');
+    await unmountRecordsScreen(tester);
+  });
+
+  testWidgets(
+      'grouped by team, a team whose records sit in one village: add shows '
+      'that village\'s assignment in the picker, never opens it unseen (N2)',
+      (tester) async {
+    final form = (await tester.runAsync(() async {
+      final form = await store();
+      await storeTestTeam(db, 'team-9', code: '9');
+      return form;
+    }))!;
+    await openSummary(tester, form);
+    await groupSummaryBy(tester, S.current.team);
+    await settle(tester, rounds: 3);
+    // Team 9's one record is East's.
+    await openRow(tester, teamLabelOf('9'));
+    await expectOneLinePicker(tester,
+        village: '0415 الشرق', team: teamLabelOf('9'), opens: 'a-east-9');
+    await unmountRecordsScreen(tester);
+  });
+
+  testWidgets(
+      'grouped by entry day with one assignment to add on: the picker shows '
+      'it, never opens it unseen (N2)', (tester) async {
+    final form = (await tester.runAsync(() async {
+      await storeTestTeam(db, 'team-own', code: '7');
+      final form = await storeHouseholdForm(db);
+      await storeTestAssignment(db,
+          assignment: 'a-north',
+          orgUnit: 'ou-north',
+          orgUnitName: 'الشمال',
+          orgUnitCode: '0412',
+          team: 'team-own');
+      await grant('a-north');
+      await record('r-north', 'a-north');
+      return form;
+    }))!;
+    await openSummary(tester, form);
+    await groupByEntryDay(tester);
+    await openRow(tester, '2026-05-01');
+    await expectOneLinePicker(tester,
+        village: '0412 الشمال', team: teamLabelOf('7'), opens: 'a-north');
     await unmountRecordsScreen(tester);
   });
 

@@ -201,6 +201,61 @@ void main() {
     // A village no target holds: none.
     expect(candidates(SummaryKey.village, 'ou-closed', {'a-closed'}), isEmpty);
 
+    // Opened at once only on a village row whose records all sit on its
+    // one candidate: the village and the records' assignment are the ones
+    // the person saw. Any other single candidate is shown (N2).
+    bool atOnce(SummaryKey key, String group, Set<String> assignments,
+        {bool totals = false}) {
+      final row = SummaryRow(
+          group: GroupValue(id: group, label: group),
+          assignments: assignments);
+      return addOpensAtOnce(
+          addCandidates(targets, row, key, totals: totals), row, key,
+          totals: totals);
+    }
+
+    expect(atOnce(SummaryKey.village, 'ou-north', {'a-north-7'}), isTrue);
+    // Its records on a disabled assignment of its own team: the other
+    // team's single target there is shown.
+    expect(
+        addCandidates(
+                [targets.first],
+                const SummaryRow(
+                    group: GroupValue(id: 'ou-east', label: ''),
+                    assignments: {'a-closed'}),
+                SummaryKey.village)
+            .map((t) => t.assignment),
+        ['a-east-7']);
+    expect(
+        addOpensAtOnce(
+            [targets.first],
+            const SummaryRow(
+                group: GroupValue(id: 'ou-east', label: ''),
+                assignments: {'a-closed'}),
+            SummaryKey.village),
+        isFalse);
+    // Records on its one target and on a disabled one: shown.
+    expect(atOnce(SummaryKey.village, 'ou-north', {'a-north-7', 'a-closed'}),
+        isFalse);
+    // A team row whose records sit in one village: that village is not
+    // the row's name.
+    expect(atOnce(SummaryKey.team, 'team-9', {'a-east-9'}), isFalse);
+    // A day, or the totals, names no assignment, even with one target.
+    expect(
+        addOpensAtOnce([targets.first],
+            const SummaryRow(group: GroupValue(id: 'd', label: 'd')),
+            SummaryKey.entryDay),
+        isFalse);
+    expect(
+        addOpensAtOnce(
+            [targets.first],
+            const SummaryRow(
+                group: GroupValue(id: '*', label: ''),
+                assignments: {'a-east-7'}),
+            SummaryKey.village,
+            totals: true),
+        isFalse);
+
     // The totals row names no assignment, grouped by village or team: every
     // target, as a day (N1).
     for (final key in [SummaryKey.village, SummaryKey.team]) {

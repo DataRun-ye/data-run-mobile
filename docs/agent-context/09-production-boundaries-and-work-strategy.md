@@ -269,13 +269,15 @@ Use the strict comment-out labels in `05-classification-reconciliation.md`. Reva
     counted (`SubmissionsFilter.recordIds`), named by the row's group, with
     a place column («المكان») when they span places, and no state badges.
     Its add offers the assignments the assignment list offers the form on
-    (`readAddTargets`, read when add is tapped): grouped by place or
-    team, the one its records belong to when exactly one, else the
-    place's or team's; grouped otherwise, and on the totals row, every
-    one. It opens the form at once only on a place row whose records all
-    sit on its one candidate (`addOpensAtOnce`); otherwise the candidates
-    are listed by place and team with a search, even one; none is
-    said. A record added there shows on that table with the row's
+    (`readAddTargets`, read when add is tapped): grouped by place, every
+    one of the place (a place can carry several of the user's
+    assignments: two teams, or a managed team's); grouped by team, the
+    one its records belong to when exactly one, else the team's; grouped
+    otherwise, and on the totals row, every one; in each, those the
+    row's records sit on first. It opens the form at once only on a place
+    row whose place has one candidate and whose records all sit on it
+    (`addOpensAtOnce`); otherwise the candidates are listed by place and
+    team with a search, even one; none is said. A record added there shows on that table with the row's
     (`SubmissionsFilter.addedSince`). The summary keeps its filters and
     scroll while in the stack, and recomputes after any write to the
     stored records (under another screen, once when it shows again).

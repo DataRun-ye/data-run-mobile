@@ -23,9 +23,9 @@ import '../../support/records_harness.dart';
 import '../../support/summary_controls.dart';
 import '../../support/summary_forms.dart';
 
-/// "Add" on the records table a summary row opens: on the one assignment
-/// the row's records belong to, or on one picked from the assignments the
-/// list would offer the form on.
+/// "Add" on the records table a summary row opens: on the place's one
+/// assignment its records belong to, or on one picked from the assignments
+/// the list would offer the form on.
 ///
 /// Every village, team and value here is invented.
 void main() {
@@ -208,6 +208,33 @@ void main() {
     await tester.pumpAndSettle();
     expect(navigation.opened, hasLength(1));
     expect(navigation.opened.single.$2, anyOf('a-east-7', 'a-east-9'));
+    await unmountRecordsScreen(tester);
+  });
+
+  testWidgets(
+      'a place two teams hold, its records on one: add offers both, the '
+      'records\' team first, and opens nothing unseen', (tester) async {
+    final form = (await tester.runAsync(() async {
+      final form = await store();
+      await (db.delete(db.dataInstances)..where((r) => r.id.equals('r-east-9')))
+          .go();
+      return form;
+    }))!;
+    await openSummary(tester, form);
+    await openRow(tester, '0415 الشرق');
+
+    await tester.tap(addFinder());
+    await settle(tester, rounds: 3);
+    await tester.pumpAndSettle();
+    final sheet = find.byType(ChoiceSheet<String>);
+    final lines = find.descendant(of: sheet, matching: find.byType(ListTile));
+    expect(lines, findsNWidgets(2));
+    expect(navigation.opened, isEmpty, reason: 'not opened unseen');
+    expect(find.descendant(of: lines.first, matching: find.text(teamLabelOf('7'))),
+        findsOneWidget);
+    await tester.tap(lines.last);
+    await tester.pumpAndSettle();
+    expect(navigation.opened, [(householdForm, 'a-east-9')]);
     await unmountRecordsScreen(tester);
   });
 

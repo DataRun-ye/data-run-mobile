@@ -1122,9 +1122,10 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
     ));
   }
 
-  /// Opens a new record of the form on the row's place's one assignment
-  /// its records sit on, or on the one the person picks: place and team,
-  /// searched by name or code ([addOpensAtOnce]). The assignments are read
+  /// Opens a new record of the form on the row's place's one assignment,
+  /// when its records sit on it, or on the one the person picks: place and
+  /// team, searched by name or code, the records' first ([addCandidates],
+  /// [addOpensAtOnce]). The assignments are read
   /// when asked for, by the assignment list's rule: opening the summary
   /// reads none.
   Future<void> _add(BuildContext context, SummaryRow row, SummaryKey groupBy,

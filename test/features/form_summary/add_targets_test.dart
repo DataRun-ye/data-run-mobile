@@ -167,8 +167,9 @@ void main() {
   });
 
   test(
-      'a row\'s candidates: the one assignment its records belong to, else '
-      'its village\'s or team\'s, else every one', () {
+      'a row\'s candidates: a place row\'s every target there, its records\' '
+      'first; a team row\'s one assignment its records belong to, else the '
+      'team\'s; else every one', () {
     AddTarget target(String assignment, String orgUnit, String team) =>
         AddTarget(
             assignment: assignment,
@@ -192,9 +193,13 @@ void main() {
             .map((t) => t.assignment)
             .toList();
 
-    // East's records all on team 7's assignment: that one.
+    // Two teams, one place. East's records all on team 7's assignment:
+    // East's two, team 7's first; the place names no team.
     expect(candidates(SummaryKey.orgUnit, 'ou-east', {'a-east-7'}),
-        ['a-east-7']);
+        ['a-east-7', 'a-east-9']);
+    // All on team 9's: team 9's first.
+    expect(candidates(SummaryKey.orgUnit, 'ou-east', {'a-east-9'}),
+        ['a-east-9', 'a-east-7']);
     // On both: East's two.
     expect(
         candidates(SummaryKey.orgUnit, 'ou-east', {'a-east-7', 'a-east-9'}),
@@ -207,15 +212,18 @@ void main() {
         candidates(SummaryKey.team, 'team-7', {'a-east-7', 'a-north-7'}),
         ['a-east-7', 'a-north-7']);
     // A day names no assignment: every target, even when its records
-    // belong to one.
+    // belong to one, theirs first.
     expect(candidates(SummaryKey.entryDay, '2026-05-01', {'a-east-7'}),
         ['a-east-7', 'a-east-9', 'a-north-7']);
+    expect(candidates(SummaryKey.entryDay, '2026-05-01', {'a-north-7'}),
+        ['a-north-7', 'a-east-7', 'a-east-9']);
     // A village no target holds: none.
     expect(candidates(SummaryKey.orgUnit, 'ou-closed', {'a-closed'}), isEmpty);
 
-    // Opened at once only on a village row whose records all sit on its
-    // one candidate: the village and the records' assignment are the ones
-    // the person saw. Any other single candidate is shown (N2).
+    // Opened at once only on a place row whose place has one candidate and
+    // whose records all sit on it: the place and the records' assignment
+    // are the ones the person saw. Any other single candidate is shown
+    // (N2), and a place two teams hold always is.
     bool atOnce(SummaryKey key, String group, Set<String> assignments,
         {bool totals = false}) {
       final row = SummaryRow(
@@ -227,6 +235,9 @@ void main() {
     }
 
     expect(atOnce(SummaryKey.orgUnit, 'ou-north', {'a-north-7'}), isTrue);
+    // Two teams, one place: never at once, wherever the records sit.
+    expect(atOnce(SummaryKey.orgUnit, 'ou-east', {'a-east-7'}), isFalse);
+    expect(atOnce(SummaryKey.orgUnit, 'ou-east', {'a-east-9'}), isFalse);
     // Its records on a disabled assignment of its own team: the other
     // team's single target there is shown.
     expect(
@@ -269,7 +280,7 @@ void main() {
         isFalse);
 
     // The totals row names no assignment, grouped by village or team: every
-    // target, as a day (N1).
+    // target, as a day (N1), its records' first.
     for (final key in [SummaryKey.orgUnit, SummaryKey.team]) {
       expect(
           addCandidates(
@@ -280,7 +291,7 @@ void main() {
                   key,
                   totals: true)
               .map((t) => t.assignment),
-          ['a-east-7', 'a-east-9', 'a-north-7'],
+          ['a-east-7', 'a-north-7', 'a-east-9'],
           reason: key.id);
     }
   });

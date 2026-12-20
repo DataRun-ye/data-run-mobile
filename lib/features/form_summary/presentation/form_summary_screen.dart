@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'package:collection/collection.dart';
 import 'package:data_table_2/data_table_2.dart';
 import 'package:datarunmobile/app/di/injection.dart';
+import 'package:datarunmobile/commons/custom_widgets/assignment_picker.dart';
 import 'package:datarunmobile/commons/custom_widgets/choice_sheet.dart';
 import 'package:datarunmobile/commons/custom_widgets/filter_button.dart';
 import 'package:datarunmobile/commons/custom_widgets/reload_when_shown.dart';
@@ -1142,19 +1143,7 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
     }
     final assignment = addOpensAtOnce(candidates, row, groupBy, totals: totals)
         ? candidates.single.assignment
-        : await showChoiceSheet<String>(
-            context,
-            [
-              for (final target in candidates)
-                SheetChoice(
-                  label: target.orgUnitLabel,
-                  subtitle: target.teamLabel,
-                  value: target.assignment,
-                  searchText: '${target.orgUnitLabel} ${target.teamLabel}',
-                ),
-            ],
-            searchable: true,
-          );
+        : await pickAssignment(context, candidates);
     if (assignment == null) return;
     // As the assignment list's form sheet opens it.
     appLocator<NavigationService>().navigateToFormFlowBootstrapper(

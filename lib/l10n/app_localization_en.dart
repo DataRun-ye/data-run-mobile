@@ -1394,9 +1394,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get addAnItem => 'Add an Item';
 
   @override
-  String get dateRange => 'Date Range';
-
-  @override
   String get includeDeleted => 'Include deleted';
 
   @override
@@ -1419,9 +1416,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get thisYear => 'This Year';
-
-  @override
-  String get allDates => 'All Times';
 
   @override
   String get editView => 'Edit/View';

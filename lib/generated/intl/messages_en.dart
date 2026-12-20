@@ -175,7 +175,6 @@ class MessageLookup extends MessageLookupByLibrary {
     "addNewItem": MessageLookupByLibrary.simpleMessage("Add new item"),
     "ageFieldHint": MessageLookupByLibrary.simpleMessage("Enter an Age"),
     "all": MessageLookupByLibrary.simpleMessage("All"),
-    "allDates": MessageLookupByLibrary.simpleMessage("All Times"),
     "allSubmissions": MessageLookupByLibrary.simpleMessage("All Submissions"),
     "allocatedResources": MessageLookupByLibrary.simpleMessage(
       "Allocated Resources",
@@ -281,7 +280,6 @@ class MessageLookup extends MessageLookupByLibrary {
       "The date cannot be after today",
     ),
     "dateOfBirth": MessageLookupByLibrary.simpleMessage("DOB"),
-    "dateRange": MessageLookupByLibrary.simpleMessage("Date Range"),
     "day": MessageLookupByLibrary.simpleMessage("Day"),
     "days": MessageLookupByLibrary.simpleMessage("Days"),
     "delete": MessageLookupByLibrary.simpleMessage("Delete"),

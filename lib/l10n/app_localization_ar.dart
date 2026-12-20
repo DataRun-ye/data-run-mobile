@@ -1390,9 +1390,6 @@ class AppLocalizationsAr extends AppLocalizations {
   String get addAnItem => 'إضافة عنصر';
 
   @override
-  String get dateRange => 'الوقت';
-
-  @override
   String get includeDeleted => 'تضمين المحذوف';
 
   @override
@@ -1415,9 +1412,6 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get thisYear => 'هذه السنة';
-
-  @override
-  String get allDates => 'كل الأوقات';
 
   @override
   String get editView => 'تعديل/عرض';

@@ -3372,11 +3372,6 @@ class S {
     return Intl.message('Add an Item', name: 'addAnItem', desc: '', args: []);
   }
 
-  /// `Date Range`
-  String get dateRange {
-    return Intl.message('Date Range', name: 'dateRange', desc: '', args: []);
-  }
-
   /// `Include deleted`
   String get includeDeleted {
     return Intl.message(
@@ -3435,11 +3430,6 @@ class S {
   /// `This Year`
   String get thisYear {
     return Intl.message('This Year', name: 'thisYear', desc: '', args: []);
-  }
-
-  /// `All Times`
-  String get allDates {
-    return Intl.message('All Times', name: 'allDates', desc: '', args: []);
   }
 
   /// `Edit/View`

@@ -2480,12 +2480,6 @@ abstract class AppLocalizations {
   /// **'Add an Item'**
   String get addAnItem;
 
-  /// No description provided for @dateRange.
-  ///
-  /// In en, this message translates to:
-  /// **'Date Range'**
-  String get dateRange;
-
   /// No description provided for @includeDeleted.
   ///
   /// In en, this message translates to:
@@ -2533,12 +2527,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'This Year'**
   String get thisYear;
-
-  /// No description provided for @allDates.
-  ///
-  /// In en, this message translates to:
-  /// **'All Times'**
-  String get allDates;
 
   /// No description provided for @editView.
   ///

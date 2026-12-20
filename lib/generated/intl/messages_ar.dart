@@ -177,7 +177,6 @@ class MessageLookup extends MessageLookupByLibrary {
     "addNewItem": MessageLookupByLibrary.simpleMessage("إضافة عنصر جديد"),
     "ageFieldHint": MessageLookupByLibrary.simpleMessage("أدخل العمر"),
     "all": MessageLookupByLibrary.simpleMessage("الكل"),
-    "allDates": MessageLookupByLibrary.simpleMessage("كل الأوقات"),
     "allSubmissions": MessageLookupByLibrary.simpleMessage("كل المرسلات"),
     "allocatedResources": MessageLookupByLibrary.simpleMessage(
       "الموارد المخصصة",
@@ -281,7 +280,6 @@ class MessageLookup extends MessageLookupByLibrary {
       "لا يمكن أن يكون التاريخ بعد اليوم",
     ),
     "dateOfBirth": MessageLookupByLibrary.simpleMessage("تاريخ الميلاد"),
-    "dateRange": MessageLookupByLibrary.simpleMessage("الوقت"),
     "day": MessageLookupByLibrary.simpleMessage("اليوم"),
     "days": MessageLookupByLibrary.simpleMessage("أيام"),
     "delete": MessageLookupByLibrary.simpleMessage("حذف"),

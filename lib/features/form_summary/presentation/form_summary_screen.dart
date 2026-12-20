@@ -23,12 +23,15 @@ import 'package:datarunmobile/features/form_summary/application/form_summary.dar
 import 'package:datarunmobile/features/form_summary/application/summary_labels.dart';
 import 'package:datarunmobile/features/form_summary/application/summary_layout.dart';
 import 'package:datarunmobile/features/form_summary/application/summary_pass.dart';
+import 'package:datarunmobile/features/form_summary/application/summary_preferences.dart';
 import 'package:datarunmobile/features/form_summary/application/summary_reader.dart';
 import 'package:datarunmobile/generated/l10n.dart';
 import 'package:fast_immutable_collections/fast_immutable_collections.dart';
+import 'package:flutter/gestures.dart' show DragStartBehavior;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart' hide TextDirection;
+import 'package:shared_preferences/shared_preferences.dart';
 
 /// How many times a summary screen built its rows from its records: a frame
 /// that changes no choice and no record builds none.
@@ -81,7 +84,19 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
   static const _groupMinWidth = 96.0;
   static const _groupMaxShare = 0.45;
 
+  /// The share of the screen the person may drag the group column to.
+  static const _groupDragMaxShare = 0.75;
+
+  late final _preferences =
+      SummaryPreferences(appLocator<SharedPreferences>());
+
+  /// The group column's width as the person dragged it, kept per form;
+  /// null fits the column to its labels.
+  late double? _groupWidthSet = _preferences.groupWidth(widget.formId);
+
   _TextWidths? _widths;
+
+  static const _headingRowHeight = 48.0;
 
   // What the person chose; it holds while the screen is in the stack.
   String _groupBy = SummaryKey.village.id;
@@ -495,9 +510,12 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
       final widest = labels.map((size) => size.width).reduce(math.max);
       final labelLine =
           labels.map((size) => size.height).reduce(math.max).ceilToDouble();
-      final groupWidth = (widest + columnSpacing / 2 + 1)
-          .clamp(_groupMinWidth, groupMax)
-          .ceilToDouble();
+      final groupDragMax = math.max(_groupMinWidth,
+          constraints.maxWidth * _groupDragMaxShare - horizontalMargin);
+      final groupWidth = _groupWidthSet?.clamp(_groupMinWidth, groupDragMax) ??
+          (widest + columnSpacing / 2 + 1)
+              .clamp(_groupMinWidth, groupMax)
+              .ceilToDouble();
       final labelWidth = groupWidth - columnSpacing / 2;
       final twoLines = widest > labelWidth;
 
@@ -540,7 +558,7 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
             _ => widthOf(column),
           },
       ];
-      return DataTable2(
+      final table = DataTable2(
         scrollController: _vertical,
         horizontalScrollController: _horizontal,
         fixedLeftColumns: 1,
@@ -560,7 +578,7 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
           states.height + 2 * _StateCounts.rowPadding,
           if (twoLines) 2 * labelLine + 2 * _StateCounts.rowPadding,
         ].reduce(math.max),
-        headingRowHeight: 48,
+        headingRowHeight: _headingRowHeight,
         sortColumnIndex: sortIndex < 0 ? null : sortIndex,
         sortAscending: _ascending,
         columns: [
@@ -579,6 +597,36 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
         rows: [
           dataRow(summary.totals, totals: true),
           for (final row in rows) dataRow(row, totals: false),
+        ],
+      );
+      // The handle straddles the group column's end edge in the header:
+      // the header of the pinned column does not scroll.
+      return Stack(
+        children: [
+          table,
+          PositionedDirectional(
+            start: horizontalMargin + groupWidth - _ResizeHandle.width / 2,
+            top: 0,
+            width: _ResizeHandle.width,
+            height: _headingRowHeight,
+            child: _ResizeHandle(
+              onStart: () => _groupWidthSet ??= groupWidth,
+              onDrag: (dx) => setState(() {
+                // Toward the end edge widens: left in Arabic, right in
+                // English.
+                final towardEnd =
+                    Directionality.of(context) == TextDirection.rtl ? -dx : dx;
+                _groupWidthSet = ((_groupWidthSet ?? groupWidth) + towardEnd)
+                    .clamp(_groupMinWidth, groupDragMax);
+              }),
+              onEnd: () =>
+                  _preferences.setGroupWidth(widget.formId, _groupWidthSet),
+              onReset: () {
+                setState(() => _groupWidthSet = null);
+                _preferences.setGroupWidth(widget.formId, null);
+              },
+            ),
+          ),
         ],
       );
     });
@@ -902,6 +950,59 @@ class _StateCounts extends StatelessWidget {
                 ),
               ),
         ],
+      ),
+    );
+  }
+}
+
+/// The handle on the group column's header edge: dragged by a finger or a
+/// mouse, it resizes the column; a double tap fits the column to its labels
+/// again. A tap on it does nothing, so it never sorts.
+class _ResizeHandle extends StatelessWidget {
+  const _ResizeHandle({
+    required this.onStart,
+    required this.onDrag,
+    required this.onEnd,
+    required this.onReset,
+  });
+
+  /// Wide enough for a finger, centred on the edge.
+  static const width = 32.0;
+
+  final VoidCallback onStart;
+  final void Function(double dx) onDrag;
+  final VoidCallback onEnd;
+  final VoidCallback onReset;
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    return Semantics(
+      label: S.of(context).summaryResizeColumn,
+      child: MouseRegion(
+        cursor: SystemMouseCursors.resizeColumn,
+        child: GestureDetector(
+          key: const ValueKey('summary-group-resize'),
+          behavior: HitTestBehavior.opaque,
+          // The edge follows the finger from where it touched, slop and
+          // all.
+          dragStartBehavior: DragStartBehavior.down,
+          onTap: () {},
+          onDoubleTap: onReset,
+          onHorizontalDragStart: (_) => onStart(),
+          onHorizontalDragUpdate: (details) => onDrag(details.delta.dx),
+          onHorizontalDragEnd: (_) => onEnd(),
+          child: Center(
+            child: Container(
+              width: 4,
+              height: 28,
+              decoration: BoxDecoration(
+                color: cs.outline,
+                borderRadius: BorderRadius.circular(2),
+              ),
+            ),
+          ),
+        ),
       ),
     );
   }

@@ -2791,6 +2791,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'All but {states}'**
   String summaryAllBut(Object states);
+
+  /// No description provided for @summaryResizeColumn.
+  ///
+  /// In en, this message translates to:
+  /// **'Drag to resize the column; double-tap to fit it'**
+  String get summaryResizeColumn;
 }
 
 class _AppLocalizationsDelegate

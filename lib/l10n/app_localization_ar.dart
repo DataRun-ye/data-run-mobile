@@ -1568,4 +1568,8 @@ class AppLocalizationsAr extends AppLocalizations {
   String summaryAllBut(Object states) {
     return 'الكل عدا $states';
   }
+
+  @override
+  String get summaryResizeColumn =>
+      'اسحب لتغيير عرض العمود؛ انقر مرتين لملاءمته';
 }

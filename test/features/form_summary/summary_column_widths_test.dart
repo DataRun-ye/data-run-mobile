@@ -8,6 +8,7 @@ import 'package:datarunmobile/features/form_summary/presentation/form_summary_sc
 import 'package:datarunmobile/generated/l10n.dart';
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -72,12 +73,13 @@ void main() {
     return form;
   }
 
-  Future<void> open(WidgetTester tester, FormTemplateModel form) async {
+  Future<void> open(WidgetTester tester, FormTemplateModel form,
+      {Locale locale = const Locale('ar'), Size screen = phone}) async {
     await pumpRecordsScreen(
       tester,
       FormSummaryScreen(activityId: testActivity, formId: form.id),
-      locale: const Locale('ar'),
-      screen: phone,
+      locale: locale,
+      screen: screen,
       theme: withRealFonts(ThemeData()),
       overrides: [
         formTemplateProvider(formId: form.id).overrideWith((ref) async => form),
@@ -188,6 +190,117 @@ void main() {
       checked++;
     }
     expect(checked, greaterThan(10));
+    expect(tester.takeException(), isNull);
+    await unmountRecordsScreen(tester);
+  });
+
+  double groupWidth(WidgetTester tester) =>
+      (table(tester).columns.first as DataColumn2).fixedWidth!;
+
+  final handle = find.byKey(const ValueKey('summary-group-resize'));
+  const widthKey = 'form_summary.$householdForm.groupWidth';
+
+  /// The app closed and opened again: the preferences read from storage.
+  Future<void> restart(WidgetTester tester) async {
+    await unmountRecordsScreen(tester);
+    SharedPreferences.resetStatic();
+    appLocator.unregister<SharedPreferences>();
+    appLocator.registerSingleton<SharedPreferences>(
+        await SharedPreferences.getInstance());
+  }
+
+  testWidgets(
+      'by finger on a 360 dp phone in Arabic, the handle on the group '
+      'header\'s edge resizes the column, which keeps its width per form '
+      'after a restart', (tester) async {
+    final form = (await tester.runAsync(
+        () => store(['الشعب', 'السهل', 'الجرف'])))!;
+    await open(tester, form);
+    final fitted = groupWidth(tester);
+
+    // The handle straddles the column's end edge, on the left in Arabic.
+    final edge = phone.width - (fitted + table(tester).horizontalMargin!);
+    expect(tester.getCenter(handle).dx, closeTo(edge, 1));
+    expect(tester.getSize(handle).width, greaterThanOrEqualTo(32));
+    expect(tester.getSize(handle).height, greaterThanOrEqualTo(48));
+
+    // Dragged toward the screen's middle (left) it widens.
+    await tester.drag(handle, const Offset(-40, 0));
+    await tester.pumpAndSettle();
+    expect(groupWidth(tester), closeTo(fitted + 40, 1));
+    final prefs = appLocator<SharedPreferences>();
+    expect(prefs.getDouble(widthKey), closeTo(fitted + 40, 1));
+
+    // Dragged far back, it stops at its narrowest.
+    await tester.drag(handle, const Offset(300, 0));
+    await tester.pumpAndSettle();
+    expect(groupWidth(tester), 96);
+    // Dragged far out, it stops at three quarters of the screen.
+    await tester.drag(handle, const Offset(-400, 0));
+    await tester.pumpAndSettle();
+    final widest = groupWidth(tester);
+    expect(widest + table(tester).horizontalMargin!,
+        closeTo(phone.width * 0.75, 1));
+    expect(tester.takeException(), isNull);
+
+    // A tap on the handle does not sort the column.
+    final ascending = table(tester).sortAscending;
+    await tester.tap(handle);
+    await tester.pumpAndSettle(const Duration(milliseconds: 400));
+    expect(table(tester).sortAscending, ascending);
+
+    await restart(tester);
+    await open(tester, form);
+    expect(groupWidth(tester), widest);
+    expect(tester.takeException(), isNull);
+    await unmountRecordsScreen(tester);
+  });
+
+  testWidgets(
+      'by mouse on a desktop in English: the resize cursor on the handle, a '
+      'drag to the right widens; a double tap fits the labels again',
+      (tester) async {
+    const desktop = Size(1280, 800);
+    final form = (await tester.runAsync(
+        () => store(['الشعب', 'السهل', 'الجرف'])))!;
+    await open(tester, form, locale: const Locale('en'), screen: desktop);
+    final fitted = groupWidth(tester);
+    expect(tester.getCenter(handle).dx,
+        closeTo(fitted + table(tester).horizontalMargin!, 1));
+
+    // A test mouse is device 1.
+    final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+    await mouse.addPointer(location: const Offset(600, 700));
+    addTearDown(mouse.removePointer);
+    await tester.pump();
+    await mouse.moveTo(tester.getCenter(handle));
+    await tester.pump();
+    expect(
+        RendererBinding.instance.mouseTracker.debugDeviceActiveCursor(1),
+        SystemMouseCursors.resizeColumn);
+
+    await mouse.down(tester.getCenter(handle));
+    for (var i = 0; i < 5; i++) {
+      await mouse.moveBy(const Offset(10, 0));
+      await tester.pump();
+    }
+    await mouse.up();
+    await tester.pumpAndSettle();
+    expect(groupWidth(tester), closeTo(fitted + 50, 2));
+    expect(appLocator<SharedPreferences>().getDouble(widthKey), isNotNull);
+
+    // Another form's summary keeps its own width.
+    expect(
+        appLocator<SharedPreferences>()
+            .getDouble('form_summary.another-form.groupWidth'),
+        isNull);
+
+    await tester.tap(handle);
+    await tester.pump(const Duration(milliseconds: 50));
+    await tester.tap(handle);
+    await tester.pumpAndSettle();
+    expect(groupWidth(tester), fitted);
+    expect(appLocator<SharedPreferences>().getDouble(widthKey), isNull);
     expect(tester.takeException(), isNull);
     await unmountRecordsScreen(tester);
   });

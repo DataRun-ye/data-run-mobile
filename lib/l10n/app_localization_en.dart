@@ -1571,4 +1571,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String summaryAllBut(Object states) {
     return 'All but $states';
   }
+
+  @override
+  String get summaryResizeColumn =>
+      'Drag to resize the column; double-tap to fit it';
 }

@@ -591,5 +591,6 @@
   "summaryCouldNotLoad": "The summary could not be shown",
   "summaryOfRecords": "Summary of records",
   "chooseForm": "Choose a form",
-  "summaryAllBut": "All but {states}"
+  "summaryAllBut": "All but {states}",
+  "summaryResizeColumn": "Drag to resize the column; double-tap to fit it"
 }

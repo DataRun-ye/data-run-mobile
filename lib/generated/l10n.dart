@@ -3779,6 +3779,16 @@ class S {
       args: [states],
     );
   }
+
+  /// `Drag to resize the column; double-tap to fit it`
+  String get summaryResizeColumn {
+    return Intl.message(
+      'Drag to resize the column; double-tap to fit it',
+      name: 'summaryResizeColumn',
+      desc: '',
+      args: [],
+    );
+  }
 }
 
 class AppLocalizationDelegate extends LocalizationsDelegate<S> {

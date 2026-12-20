@@ -52,10 +52,12 @@ class SubmissionUploadService {
     final attemptedIds = submissions.map((submission) => submission.id);
 
     try {
-      final payload = await _payloadBuilder.build(submissions);
+      final built = await _payloadBuilder.build(submissions);
+      // One record that cannot be sent fails the whole request.
+      if (built.failures.isNotEmpty) throw built.failures.values.first;
       final response = await _apiClient.request(
         resourceName: practice ? _practiceResource : _resource,
-        data: payload,
+        data: built.payloads.values.toList(growable: false),
         method: 'post',
       );
       final responseData = response.data;

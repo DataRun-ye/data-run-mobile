@@ -63,7 +63,7 @@ void main() {
       },
     );
 
-    final payload = (await builder.build([submission])).single;
+    final payload = (await builder.build([submission])).payloads.values.single;
 
     expect(
       payload['referenceDefinitions'],
@@ -81,7 +81,7 @@ void main() {
       formData: {'topReference': 'a1234567890'},
     );
 
-    final payload = (await builder.build([submission])).single;
+    final payload = (await builder.build([submission])).payloads.values.single;
 
     expect(payload, isNot(contains('referenceDefinitions')));
     expect(payload['formData'], {'topReference': 'a1234567890'});
@@ -103,18 +103,24 @@ void main() {
     final payload = (await builder.build([
       _submission(formData: {'topReference': 'a1234567890'}),
     ]))
+        .payloads
+        .values
         .single;
 
     expect(payload, isNot(contains('referenceDefinitions')));
     expect(payload['formData'], {'topReference': 'a1234567890'});
   });
 
-  test('rejects malformed Reference UIDs before the network request', () {
+  test('reports a malformed Reference UID before the network request',
+      () async {
     final submission = _submission(
       formData: {'topReference': 'not-a-uid'},
     );
 
-    expect(() => builder.build([submission]), throwsFormatException);
+    final built = await builder.build([submission]);
+
+    expect(built.payloads, isEmpty);
+    expect(built.failures[submission.id], isA<FormatException>());
   });
 
   test('resolves 250 repeat References in one bounded catalog lookup',
@@ -140,7 +146,7 @@ void main() {
       },
     );
 
-    final payload = (await builder.build([submission])).single;
+    final payload = (await builder.build([submission])).payloads.values.single;
 
     expect(payload['referenceDefinitions'], hasLength(250));
     expect(repository.lookupCalls, 1);

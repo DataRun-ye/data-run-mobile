@@ -247,6 +247,29 @@ void main() {
       expect(tester.takeException(), isNull);
     });
   });
+
+  group('a team cell', () {
+    setUp(() async {
+      await db.into(db.teams).insert(TeamsCompanion.insert(
+          id: 'team-1', activity: 'activity-1', code: const Value('11')));
+    });
+
+    for (final height in [40.0, 55.0]) {
+      testWidgets(
+          'fits a $height dp row while its name loads and once it shows',
+          (tester) async {
+        await pumpCell(tester, field(ValueType.Team, 'team-1'),
+            height: height, locale: const Locale('ar'));
+        expect(tester.takeException(), isNull, reason: 'loading');
+
+        await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+        await tester.pumpAndSettle();
+        expect(find.byIcon(Icons.group), findsOneWidget);
+        expect(find.textContaining('11'), findsOneWidget);
+        expect(tester.takeException(), isNull, reason: 'shown');
+      });
+    }
+  });
 }
 
 Future<void> _storeOptionSet(

@@ -819,6 +819,9 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
             _ => widthOf(column),
           },
       ];
+      // Every column fixed: the table adds the margins at both ends, and
+      // needs a little more than the columns to lay them out.
+      final tableWidth = columnWidths.sum + 2 * horizontalMargin + 1;
       final table = DataTable2(
         scrollController: _vertical,
         horizontalScrollController: _horizontal,
@@ -826,9 +829,7 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
         fixedTopRows: 2,
         fixedColumnsColor: cs.surfaceContainer,
         fixedCornerColor: cs.primaryContainer.withValues(alpha: 0.7),
-        // Every column fixed: the table adds the margins at both ends, and
-        // needs a little more than the columns to lay them out.
-        minWidth: columnWidths.sum + 2 * horizontalMargin + 1,
+        minWidth: tableWidth,
         columnSpacing: columnSpacing,
         horizontalMargin: horizontalMargin,
         dataTextStyle: cellStyle,
@@ -869,9 +870,19 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
       );
       // The handle straddles the group column's end edge in the header:
       // the header of the pinned column does not scroll.
+      // The table no wider than its columns, from the start edge: wider,
+      // it centred the data columns away from the pinned one. Any width
+      // the columns do not take stays after the last.
       return Stack(
         children: [
-          table,
+          Align(
+            alignment: AlignmentDirectional.topStart,
+            child: SizedBox(
+              width: math.min(constraints.maxWidth, tableWidth),
+              height: constraints.maxHeight,
+              child: table,
+            ),
+          ),
           PositionedDirectional(
             start: horizontalMargin + groupWidth - _ResizeHandle.width / 2,
             top: 0,

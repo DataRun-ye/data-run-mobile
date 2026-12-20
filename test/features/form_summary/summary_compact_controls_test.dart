@@ -561,7 +561,7 @@ void main() {
       final done = find.byKey(const ValueKey('summary-done'));
       expect(isOnScreen(tester, done, phone), isTrue, reason: 'text $scale');
       for (final key in [
-        'summary-group-village',
+        'summary-group-orgUnit',
         'summary-sort-column',
         'summary-sort-descending',
         'summary-state-choice-synced',
@@ -713,7 +713,7 @@ void main() {
       await open(tester, form, brightness: brightness);
       await openSummaryControls(tester);
       final chosen = {
-        'grouping': find.byKey(const ValueKey('summary-group-village')),
+        'grouping': find.byKey(const ValueKey('summary-group-orgUnit')),
         'ascending': find.byKey(const ValueKey('summary-sort-ascending')),
         'every state': find.byKey(const ValueKey('summary-state-all')),
         'any day': find.byKey(const ValueKey('summary-day-any')),

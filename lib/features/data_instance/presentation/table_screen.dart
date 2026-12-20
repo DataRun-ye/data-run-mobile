@@ -29,7 +29,7 @@ class TableScreen extends HookConsumerWidget {
     this.assignmentId,
     this.recordIds,
     this.title,
-    this.showVillage = false,
+    this.showOrgUnit = false,
     this.onAdd,
   });
 
@@ -43,8 +43,8 @@ class TableScreen extends HookConsumerWidget {
   /// the summary row's group.
   final String? title;
 
-  /// A column names each record's village: the records span villages.
-  final bool showVillage;
+  /// A column names each record's place: the records span places.
+  final bool showOrgUnit;
 
   /// What "add" does on a table of given records, which has no assignment
   /// of its own: what the summary row they come from offers. None leaves
@@ -91,7 +91,7 @@ class TableScreen extends HookConsumerWidget {
                       templateModel: templateModel,
                       assignmentId: assignmentId,
                       recordIds: recordIds,
-                      showVillage: showVillage,
+                      showOrgUnit: showOrgUnit,
                       header: Row(
                         children: [
                           Expanded(
@@ -103,7 +103,7 @@ class TableScreen extends HookConsumerWidget {
                             ),
                           ),
                           // The badges count the form's records in the
-                          // village; given records are counted where they
+                          // place; given records are counted where they
                           // were chosen.
                           if (recordIds == null)
                             SyncStatusBadgesView(

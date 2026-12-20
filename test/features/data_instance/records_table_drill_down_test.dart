@@ -96,7 +96,7 @@ void main() {
         formId: form.id,
         recordIds: ISet(const ['r1', 'r3']),
         title: 'Day one',
-        showVillage: true,
+        showOrgUnit: true,
       ),
       overrides: [
         formTemplateProvider(formId: form.id).overrideWith((ref) async => form),

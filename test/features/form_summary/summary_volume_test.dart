@@ -144,10 +144,10 @@ void main() {
       final source =
           SummarySource(layout: layout, facts: facts, labels: labels);
       final build = Stopwatch()..start();
-      final byVillage = source.build(groupBy: SummaryKey.village);
+      final byVillage = source.build(groupBy: SummaryKey.orgUnit);
       final day = source.keys.singleWhere((k) => k.id == 'main.day01');
       final sheet = source.build(
-          groupBy: SummaryKey.village,
+          groupBy: SummaryKey.orgUnit,
           filter: SummaryFilter(keyValues: {day.id: 'day-3'}));
       final sorted = sortSummaryRows(
           byVillage.rows, SummaryColumn.value('$rows.net01'),

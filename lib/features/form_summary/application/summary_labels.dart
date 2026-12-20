@@ -6,9 +6,10 @@ import 'package:datarunmobile/features/form_summary/application/summary_pass.dar
 import 'package:drift/drift.dart';
 import 'package:intl/intl.dart';
 
-/// A village (an org unit) as the summary names and orders it.
-class SummaryVillage {
-  const SummaryVillage({
+/// An org unit (a place: a village, a warehouse, a district...) as the
+/// summary names and orders it.
+class SummaryOrgUnit {
+  const SummaryOrgUnit({
     required this.orgUnit,
     required this.orgUnitLabel,
     this.orgUnitCode,
@@ -17,12 +18,12 @@ class SummaryVillage {
   final String orgUnit;
   final String? orgUnitCode;
 
-  /// The village's code and name, as the assignment list shows them.
+  /// The place's code and name, as the assignment list shows them.
   final String orgUnitLabel;
 }
 
-/// Where an assignment puts its records: a village and a team.
-class SummaryPlace extends SummaryVillage {
+/// Where an assignment puts its records: a place and a team.
+class SummaryPlace extends SummaryOrgUnit {
   const SummaryPlace({
     required super.orgUnit,
     required super.orgUnitLabel,
@@ -48,7 +49,7 @@ class SummaryOption {
 class SummaryLabels {
   const SummaryLabels({
     this.places = const {},
-    this.ownVillages = const {},
+    this.ownOrgUnits = const {},
     this.options = const {},
     this.teams = const {},
     this.orgUnits = const {},
@@ -58,10 +59,10 @@ class SummaryLabels {
   /// Each assignment that holds one of the summary's records, by its id.
   final Map<String, SummaryPlace> places;
 
-  /// The villages the user's own team holds in the activity, by org unit:
-  /// the only villages shown when they hold no record. This phone holds no
-  /// other team's records, so another team's village would read as empty.
-  final Map<String, SummaryVillage> ownVillages;
+  /// The places the user's own team holds in the activity, by org unit:
+  /// the only places shown when they hold no record. This phone holds no
+  /// other team's records, so another team's place would read as empty.
+  final Map<String, SummaryOrgUnit> ownOrgUnits;
 
   /// The options of each choice's option set, by the value a record keeps
   /// (an option's code, name or id).
@@ -80,16 +81,16 @@ class SummaryLabels {
 String teamLabelOf(String? code) =>
     '${Intl.message('team')} ${code ?? ''}'.trim();
 
-/// Reads the names of the villages and teams of the [facts]' assignments,
+/// Reads the names of the places and teams of the [facts]' assignments,
 /// and of the values the [facts] hold for the [layout]'s group fields. The
-/// own team's villages are read with [readOwnVillages] unless given: they
+/// own team's places are read with [readOwnOrgUnits] unless given: they
 /// do not change with the records, and an activity can hold thousands.
 Future<SummaryLabels> readSummaryLabels(
   AppDatabase db, {
   required String activityId,
   required SummaryLayout layout,
   required List<RecordFacts> facts,
-  Map<String, SummaryVillage>? ownVillages,
+  Map<String, SummaryOrgUnit>? ownOrgUnits,
 }) async {
   final allTeams = await db.select(db.teams).get();
   final managedTeams = await db.select(db.managedTeams).get();
@@ -99,8 +100,8 @@ Future<SummaryLabels> readSummaryLabels(
     for (final team in allTeams) team.id: team.code,
   };
 
-  // Only the assignments that hold a record: the villages of the others
-  // are read once, in [readOwnVillages].
+  // Only the assignments that hold a record: the places of the others
+  // are read once, in [readOwnOrgUnits].
   final assignmentIds = {for (final record in facts) record.assignment};
   final assignments = db.assignments;
   final orgUnits = db.orgUnits;
@@ -122,12 +123,12 @@ Future<SummaryLabels> readSummaryLabels(
           ..where(assignments.id.isIn(assignmentIds)))
         .get();
     for (final row in rows) {
-      final village = _villageOf(row, assignments, orgUnits);
+      final unit = _orgUnitOf(row, assignments, orgUnits);
       final team = row.read(assignments.team)!;
       places[row.read(assignments.id)!] = SummaryPlace(
-        orgUnit: village.orgUnit,
-        orgUnitCode: village.orgUnitCode,
-        orgUnitLabel: village.orgUnitLabel,
+        orgUnit: unit.orgUnit,
+        orgUnitCode: unit.orgUnitCode,
+        orgUnitLabel: unit.orgUnitLabel,
         team: team,
         teamLabel: teamLabelOf(teamCodes[team]),
       );
@@ -187,8 +188,8 @@ Future<SummaryLabels> readSummaryLabels(
 
   return SummaryLabels(
     places: places,
-    ownVillages:
-        ownVillages ?? await readOwnVillages(db, activityId: activityId),
+    ownOrgUnits:
+        ownOrgUnits ?? await readOwnOrgUnits(db, activityId: activityId),
     options: options,
     teams: teamNames,
     orgUnits: placeNames,
@@ -196,10 +197,10 @@ Future<SummaryLabels> readSummaryLabels(
   );
 }
 
-/// The villages the user's own team holds in the activity (the activity's
+/// The places the user's own team holds in the activity (the activity's
 /// `teams` rows), assignment not disabled, by org unit: one statement, one
-/// row per village.
-Future<Map<String, SummaryVillage>> readOwnVillages(
+/// row per place.
+Future<Map<String, SummaryOrgUnit>> readOwnOrgUnits(
   AppDatabase db, {
   required String activityId,
 }) async {
@@ -227,13 +228,13 @@ Future<Map<String, SummaryVillage>> readOwnVillages(
       .get();
   return {
     for (final row in rows)
-      row.read(assignments.orgUnit)!: _villageOf(row, assignments, orgUnits),
+      row.read(assignments.orgUnit)!: _orgUnitOf(row, assignments, orgUnits),
   };
 }
 
-/// The village of an assignment row read with its org unit's columns. An
+/// The place of an assignment row read with its org unit's columns. An
 /// org unit not on the phone is named by its id.
-SummaryVillage _villageOf(
+SummaryOrgUnit _orgUnitOf(
     TypedResult row, $AssignmentsTable assignments, $OrgUnitsTable orgUnits) {
   final orgUnit = row.read(assignments.orgUnit)!;
   final stored = row.read(orgUnits.id) != null;
@@ -243,7 +244,7 @@ SummaryVillage _villageOf(
           defaultString: row.read(orgUnits.name))
       : orgUnit;
   final code = row.read(orgUnits.code);
-  return SummaryVillage(
+  return SummaryOrgUnit(
     orgUnit: orgUnit,
     orgUnitCode: code,
     orgUnitLabel: code == null || code.isEmpty ? name : '$code $name',

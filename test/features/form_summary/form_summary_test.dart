@@ -91,7 +91,7 @@ void main() {
           syncState: InstanceSyncStatus.synced,
         ));
 
-    final villages = await readOwnVillages(db, activityId: testActivity);
+    final villages = await readOwnOrgUnits(db, activityId: testActivity);
 
     expect(villages.keys,
         unorderedEquals(['ou-north', 'ou-south', 'ou-east', 'ou-unknown']));
@@ -137,7 +137,7 @@ void main() {
       final source = await sourceOf(form);
 
       expect(source.keys.map((key) => key.id),
-          ['village', 'entryDay', 'main.day01', 'main.sts01']);
+          ['orgUnit', 'entryDay', 'main.day01', 'main.sts01']);
       expect(source.keys[2].label, 'Work day');
       expect(source.keys[3].label, 'Status');
 
@@ -147,7 +147,7 @@ void main() {
           assignment: 'a-west',
           data: householdRecord(households: [household()]));
       expect((await sourceOf(form)).keys.map((key) => key.id),
-          ['village', 'team', 'entryDay', 'main.day01', 'main.sts01']);
+          ['orgUnit', 'team', 'entryDay', 'main.day01', 'main.sts01']);
     });
 
     test(
@@ -206,9 +206,9 @@ void main() {
           .map((row) => row.group.label)
           .toList();
 
-      expect(labels({'village': 'ou-north'}), ['0412 North']);
+      expect(labels({'orgUnit': 'ou-north'}), ['0412 North']);
       // East holds no record: its own empty row, alone.
-      expect(labels({'village': 'ou-east'}), ['0415 East']);
+      expect(labels({'orgUnit': 'ou-east'}), ['0415 East']);
       expect(labels({'team': 'team-own'}), ['0412 North', '0413 South']);
     });
 
@@ -382,7 +382,7 @@ void main() {
 
     final source = await sourceOf(form);
     expect(source.keys.map((key) => key.id),
-        ['village', 'entryDay', 'invoice.vdt01']);
+        ['orgUnit', 'entryDay', 'invoice.vdt01']);
     final summary = source.build(groupBy: source.keys.last);
 
     expect(summary.rows.map((row) => row.group.label),
@@ -477,7 +477,7 @@ void main() {
 
       expect(source.layout.values.map((value) => value.path),
           isNot(contains(voucherNumber)));
-      final summary = source.build(groupBy: SummaryKey.village);
+      final summary = source.build(groupBy: SummaryKey.orgUnit);
       expect(
           rowOf(summary, '0412 North').values, isNot(contains(voucherNumber)));
       expect(summary.totals.values, isNot(contains(voucherNumber)));
@@ -488,7 +488,7 @@ void main() {
     test('without it, is added up as any number, as before', () async {
       final source = await withRecords(null);
 
-      final summary = source.build(groupBy: SummaryKey.village);
+      final summary = source.build(groupBy: SummaryKey.orgUnit);
       expect(summary.totals.values[voucherNumber], 240091);
     });
   });
@@ -514,7 +514,7 @@ void main() {
 
     final source = await sourceOf(form);
     expect(source.keys.map((key) => key.id),
-        ['village', 'entryDay', 'main.vday1', 'main.out01', 'main.rch01']);
+        ['orgUnit', 'entryDay', 'main.vday1', 'main.out01', 'main.rch01']);
     final summary = source.build(
         groupBy: source.keys.singleWhere((key) => key.id == 'main.out01'));
 

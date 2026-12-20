@@ -74,9 +74,9 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
   bool _loading = false;
   bool _stale = false;
 
-  /// The own team's villages, read once: they do not change with the
+  /// The own team's places, read once: they do not change with the
   /// records, and an activity can hold thousands.
-  Map<String, SummaryVillage>? _ownVillages;
+  Map<String, SummaryOrgUnit>? _ownOrgUnits;
 
   /// The rows last shown and the choices they were built for: a frame that
   /// changes none of them builds nothing again.
@@ -198,14 +198,14 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
     final input = await readSummaryInput(db,
         activityId: widget.activityId, formId: form.id, layout: layout);
     final facts = await runSummaryPass(input);
-    final ownVillages = _ownVillages ??=
-        await readOwnVillages(db, activityId: widget.activityId);
+    final ownOrgUnits = _ownOrgUnits ??=
+        await readOwnOrgUnits(db, activityId: widget.activityId);
 
     final labels = await readSummaryLabels(db,
         activityId: widget.activityId,
         layout: layout,
         facts: facts,
-        ownVillages: ownVillages);
+        ownOrgUnits: ownOrgUnits);
     return SummarySource(layout: layout, facts: facts, labels: labels);
   }
 
@@ -380,7 +380,7 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
     });
   }
 
-  /// Back to the defaults: grouped by village and sorted by it, every
+  /// Back to the defaults: grouped by place and sorted by it, every
   /// state, no value filter, any day, no search, the group column fitted
   /// to its labels; and the form's kept grouping, sort and width forgotten.
   void _resetToDefaults() {
@@ -515,7 +515,7 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
   }
 
   String _keyLabel(SummaryKey key) => switch (key.kind) {
-        SummaryKeyKind.village => S.of(context).village,
+        SummaryKeyKind.orgUnit => S.of(context).village,
         SummaryKeyKind.team => S.of(context).team,
         SummaryKeyKind.entryDay => S.of(context).entryDay,
         SummaryKeyKind.field => key.label,
@@ -1107,7 +1107,7 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
 
   void _open(SummarySource source, SummaryRow row, String title,
       SummaryKey groupBy, {required bool totals}) {
-    final villages = {
+    final places = {
       for (final assignment in row.assignments)
         source.labels.places[assignment]?.orgUnit ?? assignment,
     };
@@ -1116,14 +1116,14 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
         formId: widget.formId,
         recordIds: ISet(row.recordIds),
         title: title,
-        showVillage: villages.length > 1,
+        showOrgUnit: places.length > 1,
         onAdd: (context) => _add(context, row, groupBy, totals: totals),
       ),
     ));
   }
 
-  /// Opens a new record of the form on the row's village's one assignment
-  /// its records sit on, or on the one the person picks: village and team,
+  /// Opens a new record of the form on the row's place's one assignment
+  /// its records sit on, or on the one the person picks: place and team,
   /// searched by name or code ([addOpensAtOnce]). The assignments are read
   /// when asked for, by the assignment list's rule: opening the summary
   /// reads none.
@@ -1145,10 +1145,10 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
             [
               for (final target in candidates)
                 SheetChoice(
-                  label: target.villageLabel,
+                  label: target.orgUnitLabel,
                   subtitle: target.teamLabel,
                   value: target.assignment,
-                  searchText: '${target.villageLabel} ${target.teamLabel}',
+                  searchText: '${target.orgUnitLabel} ${target.teamLabel}',
                 ),
             ],
             searchable: true,

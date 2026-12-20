@@ -11,11 +11,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 mixin TableColumnsBuildExtension {
   List<DataColumn> buildColumns(FormTemplateModel templateModel, WidgetRef ref,
       TableAppearance appAppearance,
-      {bool showVillage = false}) {
+      {bool showOrgUnit = false}) {
     return [
       _getStatusColumn(ref, appAppearance),
       _getEditColumn(ref, appAppearance),
-      if (showVillage)
+      if (showOrgUnit)
         DataColumn2(
           tooltip: S.current.village,
           label: TableHeaderLabel(label: S.current.village),

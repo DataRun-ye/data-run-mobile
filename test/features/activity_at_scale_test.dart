@@ -200,7 +200,7 @@ void main() {
 
     counter.reset();
     final villagesWatch = Stopwatch()..start();
-    final villages = await readOwnVillages(db, activityId: testActivity);
+    final villages = await readOwnOrgUnits(db, activityId: testActivity);
     villagesWatch.stop();
     final once = counter.take('summary-own-villages', villagesWatch);
 
@@ -210,7 +210,7 @@ void main() {
         activityId: testActivity,
         layout: layout,
         facts: facts,
-        ownVillages: villages);
+        ownOrgUnits: villages);
     labelsWatch.stop();
     final reload = counter.take('summary-labels', labelsWatch);
 

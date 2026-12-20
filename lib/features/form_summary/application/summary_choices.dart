@@ -18,8 +18,8 @@ class SummaryChoices with EquatableMixin {
     this.search = '',
   });
 
-  /// Grouped by village, sorted by the group, every record, no search.
-  static final defaults = SummaryChoices(groupBy: SummaryKey.village.id);
+  /// Grouped by place, sorted by the group, every record, no search.
+  static final defaults = SummaryChoices(groupBy: SummaryKey.orgUnit.id);
 
   /// The id of the key the rows are grouped by.
   final String groupBy;

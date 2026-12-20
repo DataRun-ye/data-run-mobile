@@ -91,7 +91,7 @@ void main() {
         unorderedEquals(['a-open', 'a-managed', 'a-edits']));
     final managed = targets.singleWhere((t) => t.assignment == 'a-managed');
     expect(managed.teamLabel, endsWith('12'));
-    expect(managed.villageLabel, '9 Village a-managed');
+    expect(managed.orgUnitLabel, '9 Village a-managed');
 
     // The same as the list: each assignment the list shows offers the form
     // in its sheet exactly when it is a target.
@@ -173,7 +173,7 @@ void main() {
         AddTarget(
             assignment: assignment,
             orgUnit: orgUnit,
-            villageLabel: orgUnit,
+            orgUnitLabel: orgUnit,
             team: team,
             teamLabel: team);
     final targets = [
@@ -193,14 +193,14 @@ void main() {
             .toList();
 
     // East's records all on team 7's assignment: that one.
-    expect(candidates(SummaryKey.village, 'ou-east', {'a-east-7'}),
+    expect(candidates(SummaryKey.orgUnit, 'ou-east', {'a-east-7'}),
         ['a-east-7']);
     // On both: East's two.
     expect(
-        candidates(SummaryKey.village, 'ou-east', {'a-east-7', 'a-east-9'}),
+        candidates(SummaryKey.orgUnit, 'ou-east', {'a-east-7', 'a-east-9'}),
         ['a-east-7', 'a-east-9']);
     // On an assignment that is no target (disabled): East's targets.
-    expect(candidates(SummaryKey.village, 'ou-east', {'a-closed'}),
+    expect(candidates(SummaryKey.orgUnit, 'ou-east', {'a-closed'}),
         ['a-east-7', 'a-east-9']);
     // A team's records in two villages: the team's assignments.
     expect(
@@ -211,7 +211,7 @@ void main() {
     expect(candidates(SummaryKey.entryDay, '2026-05-01', {'a-east-7'}),
         ['a-east-7', 'a-east-9', 'a-north-7']);
     // A village no target holds: none.
-    expect(candidates(SummaryKey.village, 'ou-closed', {'a-closed'}), isEmpty);
+    expect(candidates(SummaryKey.orgUnit, 'ou-closed', {'a-closed'}), isEmpty);
 
     // Opened at once only on a village row whose records all sit on its
     // one candidate: the village and the records' assignment are the ones
@@ -226,7 +226,7 @@ void main() {
           totals: totals);
     }
 
-    expect(atOnce(SummaryKey.village, 'ou-north', {'a-north-7'}), isTrue);
+    expect(atOnce(SummaryKey.orgUnit, 'ou-north', {'a-north-7'}), isTrue);
     // Its records on a disabled assignment of its own team: the other
     // team's single target there is shown.
     expect(
@@ -235,7 +235,7 @@ void main() {
                 const SummaryRow(
                     group: GroupValue(id: 'ou-east', label: ''),
                     assignments: {'a-closed'}),
-                SummaryKey.village)
+                SummaryKey.orgUnit)
             .map((t) => t.assignment),
         ['a-east-7']);
     expect(
@@ -244,10 +244,10 @@ void main() {
             const SummaryRow(
                 group: GroupValue(id: 'ou-east', label: ''),
                 assignments: {'a-closed'}),
-            SummaryKey.village),
+            SummaryKey.orgUnit),
         isFalse);
     // Records on its one target and on a disabled one: shown.
-    expect(atOnce(SummaryKey.village, 'ou-north', {'a-north-7', 'a-closed'}),
+    expect(atOnce(SummaryKey.orgUnit, 'ou-north', {'a-north-7', 'a-closed'}),
         isFalse);
     // A team row whose records sit in one village: that village is not
     // the row's name.
@@ -264,13 +264,13 @@ void main() {
             const SummaryRow(
                 group: GroupValue(id: '*', label: ''),
                 assignments: {'a-east-7'}),
-            SummaryKey.village,
+            SummaryKey.orgUnit,
             totals: true),
         isFalse);
 
     // The totals row names no assignment, grouped by village or team: every
     // target, as a day (N1).
-    for (final key in [SummaryKey.village, SummaryKey.team]) {
+    for (final key in [SummaryKey.orgUnit, SummaryKey.team]) {
       expect(
           addCandidates(
                   targets,

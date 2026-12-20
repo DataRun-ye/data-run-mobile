@@ -24,7 +24,7 @@ class PaginatedItemsTable extends ConsumerStatefulWidget {
     required this.templateModel,
     this.assignmentId,
     this.recordIds,
-    this.showVillage = false,
+    this.showOrgUnit = false,
     this.header,
     this.disabledCellColor,
   });
@@ -35,8 +35,8 @@ class PaginatedItemsTable extends ConsumerStatefulWidget {
   /// Only these records, when given: the records behind a summary row.
   final ISet<String>? recordIds;
 
-  /// A column names each record's village: the records span villages.
-  final bool showVillage;
+  /// A column names each record's place: the records span places.
+  final bool showOrgUnit;
   final Widget? header;
   final WidgetStateProperty<Color?>? disabledCellColor;
 
@@ -65,7 +65,7 @@ class _PaginatedItemsTableState extends ConsumerState<PaginatedItemsTable>
       disabledCellColor: widget.disabledCellColor,
       templateModel: widget.templateModel,
       assignmentId: widget.assignmentId,
-      showVillage: widget.showVillage,
+      showOrgUnit: widget.showOrgUnit,
       onEdit: (item) =>
           appLocator<NavigationService>().navigateToFormFlowBootstrapper(
         formId: item.form.id,
@@ -204,7 +204,7 @@ class _PaginatedItemsTableState extends ConsumerState<PaginatedItemsTable>
     final tableAppearance = ref.watch(tableAppearanceControllerProvider);
     final cs = Theme.of(context).colorScheme;
     final columns = buildColumns(widget.templateModel, ref, tableAppearance,
-        showVillage: widget.showVillage);
+        showOrgUnit: widget.showOrgUnit);
     final compact = tableAppearance.compact;
     final minTableWidth = (columns.length * (compact ? 100.0 : 130.0));
 

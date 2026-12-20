@@ -15,8 +15,8 @@ import 'package:intl/intl.dart';
 
 /// What groups a summary's records into rows.
 enum SummaryKeyKind {
-  /// The village of the record's assignment.
-  village,
+  /// The org unit (the place) of the record's assignment.
+  orgUnit,
 
   /// The team of the record's assignment.
   team,
@@ -29,14 +29,14 @@ enum SummaryKeyKind {
 }
 
 /// One way to group a summary's records; the form's own fields give all but
-/// the village, team and entry day.
+/// the place, team and entry day.
 class SummaryKey with EquatableMixin {
   const SummaryKey._(this.kind, [this.field]);
 
   factory SummaryKey.of(SummaryKeyField field) =>
       SummaryKey._(SummaryKeyKind.field, field);
 
-  static const village = SummaryKey._(SummaryKeyKind.village);
+  static const orgUnit = SummaryKey._(SummaryKeyKind.orgUnit);
   static const team = SummaryKey._(SummaryKeyKind.team);
   static const entryDay = SummaryKey._(SummaryKeyKind.entryDay);
 
@@ -45,7 +45,7 @@ class SummaryKey with EquatableMixin {
 
   String get id => field?.path ?? kind.name;
 
-  /// A field's label; the screen names the village, team and entry day.
+  /// A field's label; the screen names the place, team and entry day.
   String get label => field?.label ?? kind.name;
 
   @override
@@ -74,7 +74,7 @@ class GroupValue {
   final int order;
   final String sortText;
 
-  /// The value's code, when it has one apart from its label: a village's,
+  /// The value's code, when it has one apart from its label: a place's,
   /// an option's, a place's. A search finds the value by it.
   final String? code;
 
@@ -169,7 +169,7 @@ class SummaryRow {
   /// Each column's total, by the field's path: a sum, a range or yes rows.
   final Map<String, Object?> values;
 
-  /// An own team's village with no record the filters keep.
+  /// An own team's place with no record the filters keep.
   bool get isEmpty => records == 0;
 }
 
@@ -260,11 +260,11 @@ class SummarySource {
   final List<RecordFacts> facts;
   final SummaryLabels labels;
 
-  /// The ways to group: the village; the team when the records span teams;
+  /// The ways to group: the place; the team when the records span teams;
   /// the entry day; then each marked field outside repeats that can group,
   /// in form order.
   late final List<SummaryKey> keys = [
-    SummaryKey.village,
+    SummaryKey.orgUnit,
     if (facts.map((r) => labels.places[r.assignment]?.team).toSet().length > 1)
       SummaryKey.team,
     SummaryKey.entryDay,
@@ -333,16 +333,16 @@ class SummarySource {
     final rows = [
       for (final (value, records) in groups.values) _rowOf(value, records),
     ];
-    // The own team's villages without a kept record, as empty rows; only
-    // the village a filter names, and none under a filter on a team (an
-    // empty village names no team).
-    final village = filter.keyValues[SummaryKey.village.id];
-    if (groupBy.kind == SummaryKeyKind.village &&
+    // The own team's places without a kept record, as empty rows; only
+    // the place a filter names, and none under a filter on a team (an
+    // empty place names no team).
+    final place = filter.keyValues[SummaryKey.orgUnit.id];
+    if (groupBy.kind == SummaryKeyKind.orgUnit &&
         !filter.keyValues.containsKey(SummaryKey.team.id)) {
-      for (final own in labels.ownVillages.values) {
+      for (final own in labels.ownOrgUnits.values) {
         if (groups.containsKey(own.orgUnit)) continue;
-        if (village != null && own.orgUnit != village) continue;
-        rows.add(SummaryRow(group: _villageValue(own)));
+        if (place != null && own.orgUnit != place) continue;
+        rows.add(SummaryRow(group: _orgUnitValue(own)));
       }
     }
     final terms = SearchFolding.queryTerms(search);
@@ -388,11 +388,11 @@ class SummarySource {
   /// The value of [key] that [record] holds.
   GroupValue valueOf(SummaryKey key, RecordFacts record) {
     switch (key.kind) {
-      case SummaryKeyKind.village:
+      case SummaryKeyKind.orgUnit:
         final place = labels.places[record.assignment];
         return place == null
             ? GroupValue(id: record.assignment, label: record.assignment)
-            : _villageValue(place);
+            : _orgUnitValue(place);
       case SummaryKeyKind.team:
         final place = labels.places[record.assignment];
         if (place == null) return GroupValue.none;
@@ -407,7 +407,7 @@ class SummarySource {
     }
   }
 
-  GroupValue _villageValue(SummaryVillage place) => GroupValue(
+  GroupValue _orgUnitValue(SummaryOrgUnit place) => GroupValue(
         id: place.orgUnit,
         label: place.orgUnitLabel,
         code: place.orgUnitCode,
@@ -559,7 +559,7 @@ Object? combineValues(SummaryValueKind kind, Iterable<Object?> values) {
   }
 }
 
-/// [rows] sorted by [column]. An own team's empty village and a row with
+/// [rows] sorted by [column]. An own team's empty place and a row with
 /// no value in the column come last either way; equal rows keep the group
 /// order.
 List<SummaryRow> sortSummaryRows(

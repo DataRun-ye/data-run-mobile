@@ -175,7 +175,7 @@ class StackedRouter extends _i1.RouterBase {
             assignmentId: args.assignmentId,
             recordIds: args.recordIds,
             title: args.title,
-            showVillage: args.showVillage),
+            showOrgUnit: args.showOrgUnit),
         settings: data,
       );
     },
@@ -384,7 +384,7 @@ class TableScreenArguments {
     this.assignmentId,
     this.recordIds,
     this.title,
-    this.showVillage = false,
+    this.showOrgUnit = false,
   });
 
   final _i10.Key? key;
@@ -397,11 +397,11 @@ class TableScreenArguments {
 
   final String? title;
 
-  final bool showVillage;
+  final bool showOrgUnit;
 
   @override
   String toString() {
-    return '{"key": "$key", "formId": "$formId", "assignmentId": "$assignmentId", "recordIds": "$recordIds", "title": "$title", "showVillage": "$showVillage"}';
+    return '{"key": "$key", "formId": "$formId", "assignmentId": "$assignmentId", "recordIds": "$recordIds", "title": "$title", "showOrgUnit": "$showOrgUnit"}';
   }
 
   @override
@@ -412,7 +412,7 @@ class TableScreenArguments {
         other.assignmentId == assignmentId &&
         other.recordIds == recordIds &&
         other.title == title &&
-        other.showVillage == showVillage;
+        other.showOrgUnit == showOrgUnit;
   }
 
   @override
@@ -422,7 +422,7 @@ class TableScreenArguments {
         assignmentId.hashCode ^
         recordIds.hashCode ^
         title.hashCode ^
-        showVillage.hashCode;
+        showOrgUnit.hashCode;
   }
 }
 
@@ -567,7 +567,7 @@ extension NavigatorStateExtension on _i13.NavigationService {
     String? assignmentId,
     _i12.ISet<String>? recordIds,
     String? title,
-    bool showVillage = false,
+    bool showOrgUnit = false,
     int? routerId,
     bool preventDuplicates = true,
     Map<String, String>? parameters,
@@ -581,7 +581,7 @@ extension NavigatorStateExtension on _i13.NavigationService {
             assignmentId: assignmentId,
             recordIds: recordIds,
             title: title,
-            showVillage: showVillage),
+            showOrgUnit: showOrgUnit),
         id: routerId,
         preventDuplicates: preventDuplicates,
         parameters: parameters,
@@ -728,7 +728,7 @@ extension NavigatorStateExtension on _i13.NavigationService {
     String? assignmentId,
     _i12.ISet<String>? recordIds,
     String? title,
-    bool showVillage = false,
+    bool showOrgUnit = false,
     int? routerId,
     bool preventDuplicates = true,
     Map<String, String>? parameters,
@@ -742,7 +742,7 @@ extension NavigatorStateExtension on _i13.NavigationService {
             assignmentId: assignmentId,
             recordIds: recordIds,
             title: title,
-            showVillage: showVillage),
+            showOrgUnit: showOrgUnit),
         id: routerId,
         preventDuplicates: preventDuplicates,
         parameters: parameters,

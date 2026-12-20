@@ -1,5 +1,6 @@
+import 'dart:async';
+
 import 'package:datarunmobile/database/shared/form_template_model.dart';
-import 'package:datarunmobile/database/shared/submissions_filter.dart';
 import 'package:data_table_2/data_table_2.dart';
 import 'package:datarunmobile/app/di/injection.dart';
 import 'package:datarunmobile/app/stacked/app.router.dart';
@@ -41,6 +42,7 @@ class _PaginatedItemsTableState extends ConsumerState<PaginatedItemsTable>
     with TableColumnsBuildExtension {
   late final PaginatorController _paginator;
   late final PaginatedTableSource _source;
+  StreamSubscription<void>? _recordChanges;
 
   // Track the last‐seen values
   int? _lastFirstRow;
@@ -109,20 +111,14 @@ class _PaginatedItemsTableState extends ConsumerState<PaginatedItemsTable>
       }
     });
 
-    ref.listenManual<AsyncValue<int>>(
-        totalItemsStreamProvider(
-            templateFilter: SubmissionsFilter(
-                formId: widget.templateModel.id,
-                assignmentId: widget.assignmentId)), (prev, next) {
-      next.whenData((count) {
-        _reloadCurrentPage(force: true);
-      });
+    // The page shows its records as they are now: it reloads after every
+    // write to the stored records, a save that keeps their number included.
+    _recordChanges = appLocator<SubmissionTableService>()
+        .watchRecordChanges()
+        .listen((_) => _reloadCurrentPage(force: true));
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _reloadCurrentPage(force: true);
     });
-
-    // WidgetsBinding.instance.addPostFrameCallback((_) {
-    //   logDebug('**********************        _PostFrameCallback');
-    //   if (_paginator.isAttached) _maybeLoadPage();
-    // });
   }
 
   void _maybeLoadPage() {
@@ -191,6 +187,7 @@ class _PaginatedItemsTableState extends ConsumerState<PaginatedItemsTable>
   void dispose() {
     // logDebug('4.**********************        dispose');
     _loadGeneration++;
+    _recordChanges?.cancel();
     _paginator.removeListener(_maybeLoadPage);
     _paginator.dispose();
     _source.dispose();

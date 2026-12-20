@@ -33,6 +33,13 @@ class SubmissionTableService {
   Selectable<int> countByFilter(SubmissionsFilter filter) =>
       _db.dataInstancesDao.countSubmissions(filter);
 
+  /// Fires after each write to the stored records: a save, a state change, a
+  /// new or deleted record. A save that keeps the number of records fires
+  /// too, so a reader of values listens here, not to a count.
+  Stream<void> watchRecordChanges() => _db
+      .tableUpdates(TableUpdateQuery.onTable(_db.dataInstancesDao.table))
+      .map((_) {});
+
   Future<List<String>> getSyncableIds(ISet<String> ids) async {
     final items = await _db.managers.dataInstances
         .filter((f) =>

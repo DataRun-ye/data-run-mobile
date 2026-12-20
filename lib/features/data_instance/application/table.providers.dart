@@ -1,10 +1,8 @@
 import 'package:datarunmobile/core/logging/new_app_logging.dart';
 import 'package:datarunmobile/database/shared/submission_status.dart';
 import 'package:datarunmobile/database/shared/submissions_filter.dart';
-import 'package:datarunmobile/app/di/injection.dart';
 import 'package:datarunmobile/core/user_session/preference.provider.dart';
 import 'package:datarunmobile/features/data_instance/application/models.dart';
-import 'package:datarunmobile/features/data_instance/application/submission_table_service.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 part 'table.providers.g.dart';
@@ -48,20 +46,6 @@ class DataInstanceFilter extends _$DataInstanceFilter {
     state = SubmissionsFilter(
         formId: state.formId, assignmentId: state.assignmentId);
   }
-}
-
-@riverpod
-Stream<int> totalItemsStream(Ref ref,
-    {required SubmissionsFilter templateFilter}) {
-  final filter = ref.watch(dataInstanceFilterProvider(
-      formId: templateFilter.formId,
-      assignmentId: templateFilter.assignmentId));
-  return appLocator<SubmissionTableService>()
-      .countByFilter(
-        filter,
-        // filters: filters,
-      )
-      .watchSingle();
 }
 
 @riverpod

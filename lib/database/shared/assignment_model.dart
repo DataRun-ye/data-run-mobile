@@ -1,6 +1,4 @@
-import 'package:datarunmobile/database/app_database.dart';
 import 'package:datarunmobile/database/shared/assignment_status.dart';
-import 'package:datarunmobile/database/shared/collections.dart';
 import 'package:datarunmobile/database/shared/d_identifiable_model.dart';
 import 'package:equatable/equatable.dart';
 
@@ -16,7 +14,7 @@ class AssignmentModel with EquatableMixin {
     this.dueDate,
     this.rescheduledDate,
     this.formCount = 0,
-    this.userForms = const [],
+    this.availableFormCount = 0,
   });
 
   /// assignment
@@ -30,11 +28,11 @@ class AssignmentModel with EquatableMixin {
   final DateTime? startDate;
   final DateTime? dueDate;
   final DateTime? rescheduledDate;
-  final List<Pair<AssignmentForm, bool>> userForms;
+  /// The forms the assignment is granted.
   final int formCount;
 
-  List<Pair<AssignmentForm, bool>> get availableForms =>
-      userForms.where((form) => form.second).toList();
+  /// The granted forms stored on the phone: those a record can be made of.
+  final int availableFormCount;
 
   @override
   List<Object?> get props => [
@@ -49,6 +47,7 @@ class AssignmentModel with EquatableMixin {
         dueDate,
         rescheduledDate,
         formCount,
+        availableFormCount,
         // allocatedResources,
         // reportedResources
       ];
@@ -63,8 +62,8 @@ class AssignmentModel with EquatableMixin {
     DateTime? startDate,
     DateTime? dueDate,
     DateTime? rescheduledDate,
-    List<Pair<AssignmentForm, bool>>? userForms,
     int? formCount,
+    int? availableFormCount,
   }) {
     return AssignmentModel(
       id: id ?? this.id,
@@ -76,8 +75,8 @@ class AssignmentModel with EquatableMixin {
       startDate: startDate ?? this.startDate,
       dueDate: dueDate ?? this.dueDate,
       rescheduledDate: rescheduledDate ?? this.rescheduledDate,
-      userForms: userForms ?? this.userForms,
       formCount: formCount ?? this.formCount,
+      availableFormCount: availableFormCount ?? this.availableFormCount,
     );
   }
 }

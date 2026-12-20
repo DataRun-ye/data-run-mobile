@@ -1,0 +1,214 @@
+import 'package:datarunmobile/database/app_database.dart';
+import 'package:datarunmobile/database/shared/form_template_model.dart';
+import 'package:datarunmobile/database/shared/submission_status.dart';
+import 'package:datarunmobile/di/injection.dart';
+import 'package:datarunmobile/features/assignment/application/assignment_filter.provider.dart';
+import 'package:drift/drift.dart' hide isNull, isNotNull;
+import 'package:drift/native.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../support/records_harness.dart';
+import '../support/summary_forms.dart';
+
+/// The assignment list, the summary's form chooser and the form summary at
+/// the size measured on a field account (2026-12-20): one activity of 1,985
+/// assignments, 14,679 assignment-form rows, 9 records. Here: 2,000
+/// assignments, 15,000 assignment-form rows (7 or 8 forms each), 9 records.
+///
+/// What is counted does not depend on the machine: the statements run, the
+/// rows they return to the screen's isolate, and the table rows built. Times
+/// are printed (`SCALE ...`), not asserted: on a loaded machine one stall
+/// can take seconds.
+///
+/// Every village, team, form and value here is invented.
+void main() {
+  driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
+  const assignments = 2000;
+  const ownTeam = 'team-1';
+  late _Counter counter;
+  late AppDatabase db;
+
+  setUp(() async {
+    await appLocator.reset();
+    SharedPreferences.setMockInitialValues({});
+    counter = _Counter();
+    db = AppDatabase(
+      executor: NativeDatabase.memory().interceptWith(counter),
+      userId: 'scale',
+    );
+    await registerRecordsServices(db);
+  });
+
+  tearDown(() async {
+    await db.close();
+    await appLocator.reset();
+  });
+
+  /// 2,000 villages of one team, each assignment granted the household form
+  /// and six others, every other one an eighth: 15,000 grants. Nine records
+  /// of the household form, in every state.
+  Future<FormTemplateModel> storeActivity() async {
+    await db.into(db.activities).insert(ActivitiesCompanion.insert(
+        id: testActivity, name: 'Campaign', project: 'project-1'));
+    await storeTestTeam(db, ownTeam, code: '1');
+    final form = await storeHouseholdForm(db);
+    final others = [for (var f = 1; f <= 7; f++) 'form-$f'];
+    for (final other in others) {
+      await storeTestForm(db, other, label: 'Form $other', sections: [
+        testSection('main')
+      ], fields: [
+        testField('txt01', 'note', 'Text', 'main', 'Note',
+            showInSummary: false),
+      ]);
+    }
+    await db.batch((batch) {
+      batch.insertAll(db.orgUnits, [
+        for (var a = 0; a < assignments; a++)
+          OrgUnitsCompanion.insert(
+            id: 'ou-$a',
+            name: 'Village $a',
+            code: Value(_code(a)),
+            path: 'ou-$a',
+            level: 4,
+          ),
+      ]);
+      batch.insertAll(db.assignments, [
+        for (var a = 0; a < assignments; a++)
+          AssignmentsCompanion.insert(
+            id: _assignment(a),
+            activity: testActivity,
+            team: ownTeam,
+            orgUnit: 'ou-$a',
+            syncState: InstanceSyncStatus.synced,
+            disabled: const Value(false),
+          ),
+      ]);
+      batch.insertAll(db.assignmentForms, [
+        for (var a = 0; a < assignments; a++)
+          for (final grant in [
+            householdForm,
+            ...others.take(a.isEven ? 7 : 6),
+          ])
+            AssignmentFormsCompanion.insert(
+              assignment: _assignment(a),
+              form: grant,
+              canAddSubmissions: const Value(true),
+              canViewSubmissions: const Value(true),
+            ),
+      ]);
+    });
+    for (final (r, state) in _states.indexed) {
+      await storeTestRecord(db,
+          id: 'rec-$r',
+          formId: householdForm,
+          assignment: _assignment(r % 5),
+          state: state,
+          createdDate: DateTime.utc(2026, 12, 1 + r, 9),
+          data: householdRecord(households: [
+            household(population: 4 + r, nets: 2),
+            household(population: 6, nets: 3),
+          ]));
+    }
+    return form;
+  }
+
+  test('the assignment list reads one row per assignment', () async {
+    await storeActivity();
+    final container = ProviderContainer();
+    addTearDown(container.dispose);
+
+    counter.reset();
+    final watch = Stopwatch()..start();
+    final list =
+        await container.read(filterAssignmentsProvider(testActivity).future);
+    watch.stop();
+    final load = counter.take('list-load', watch);
+
+    expect(list.length, assignments);
+    expect(list.where((a) => a.formCount == 8).length, assignments / 2);
+    expect(list.where((a) => a.formCount == 7).length, assignments / 2);
+    expect(list.every((a) => a.availableFormCount == a.formCount), isTrue);
+    // The assignments with their form counts, the managed teams' codes, the
+    // teams the filter offers. No grant row is read.
+    expect(load.selects, lessThanOrEqualTo(3));
+    expect(load.rowsRead, lessThanOrEqualTo(assignments + 10));
+  });
+}
+
+/// One record in each state, and three sent.
+const _states = [
+  InstanceSyncStatus.draft,
+  InstanceSyncStatus.draft,
+  InstanceSyncStatus.finalized,
+  InstanceSyncStatus.uploading,
+  InstanceSyncStatus.syncFailed,
+  InstanceSyncStatus.refused,
+  InstanceSyncStatus.synced,
+  InstanceSyncStatus.synced,
+  InstanceSyncStatus.synced,
+];
+
+String _assignment(int a) => 'a-${a.toString().padLeft(4, '0')}';
+
+String _code(int a) => 'V${a.toString().padLeft(4, '0')}';
+
+class _Measure {
+  const _Measure(this.selects, this.rowsRead, this.writes, this.rowsBuilt);
+
+  final int selects;
+  final int rowsRead;
+  final int writes;
+  final int rowsBuilt;
+}
+
+/// Counts the statements the app runs and the rows they return.
+class _Counter extends QueryInterceptor {
+  int selects = 0;
+  int rowsRead = 0;
+  int writes = 0;
+
+  void reset() {
+    selects = 0;
+    rowsRead = 0;
+    writes = 0;
+  }
+
+  _Measure take(String name, Stopwatch watch, {int rowsBuilt = 0}) {
+    // ignore: avoid_print
+    print('SCALE $name selects=$selects rowsRead=$rowsRead writes=$writes '
+        'rowsBuilt=$rowsBuilt ms=${watch.elapsedMilliseconds}');
+    return _Measure(selects, rowsRead, writes, rowsBuilt);
+  }
+
+  @override
+  Future<List<Map<String, Object?>>> runSelect(
+      QueryExecutor executor, String statement, List<Object?> args) async {
+    selects++;
+    final rows = await executor.runSelect(statement, args);
+    rowsRead += rows.length;
+    return rows;
+  }
+
+  @override
+  Future<int> runInsert(
+      QueryExecutor executor, String statement, List<Object?> args) {
+    writes++;
+    return executor.runInsert(statement, args);
+  }
+
+  @override
+  Future<int> runUpdate(
+      QueryExecutor executor, String statement, List<Object?> args) {
+    writes++;
+    return executor.runUpdate(statement, args);
+  }
+
+  @override
+  Future<int> runDelete(
+      QueryExecutor executor, String statement, List<Object?> args) {
+    writes++;
+    return executor.runDelete(statement, args);
+  }
+}

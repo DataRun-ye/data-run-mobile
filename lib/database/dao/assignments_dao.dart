@@ -11,67 +11,98 @@ class AssignmentsDao extends DatabaseAccessor<AppDatabase>
     with _$AssignmentsDaoMixin {
   AssignmentsDao(AppDatabase db) : super(db);
 
+  /// The enabled assignments, of [activityId] when given, oldest instance
+  /// date first: one row each, with its village, team and activity, and how
+  /// many forms it is granted and how many of those are stored on the phone.
+  ///
+  /// One statement returns one row per assignment; the counts are added up
+  /// by the database. The list reads no grant row itself: an activity of
+  /// 2,000 assignments holds about 15,000.
   Future<List<AssignmentModel>> allAssignments(
       {String? activityId, String ouSearchFilter = ''}) async {
-    var assignmentWithRefs = attachedDatabase.managers.assignments
-        .filter((f) => f.disabled.not(true));
+    final db = attachedDatabase;
+    final orgUnits = db.orgUnits;
+    final activities = db.activities;
+    final teams = db.teams;
+    final grants = db.assignmentForms;
+    final forms = db.formTemplates;
+    final granted = grants.form.count();
+    final stored = forms.id.count();
 
+    final query = selectOnly(assignments).join([
+      leftOuterJoin(orgUnits, orgUnits.id.equalsExp(assignments.orgUnit),
+          useColumns: false),
+      leftOuterJoin(activities, activities.id.equalsExp(assignments.activity),
+          useColumns: false),
+      leftOuterJoin(teams, teams.id.equalsExp(assignments.team),
+          useColumns: false),
+      leftOuterJoin(grants, grants.assignment.equalsExp(assignments.id),
+          useColumns: false),
+      leftOuterJoin(forms, forms.id.equalsExp(grants.form), useColumns: false),
+    ])
+      ..addColumns([
+        assignments.id,
+        assignments.orgUnit,
+        assignments.team,
+        assignments.instanceDate,
+        orgUnits.code,
+        orgUnits.name,
+        activities.id,
+        activities.code,
+        activities.name,
+        teams.code,
+        granted,
+        stored,
+      ])
+      ..where(assignments.disabled.equals(true).not())
+      ..groupBy([assignments.id])
+      ..orderBy([
+        OrderingTerm(
+            expression: assignments.instanceDate, nulls: NullsOrder.last),
+      ]);
     if (activityId != null) {
-      assignmentWithRefs =
-          assignmentWithRefs.filter((f) => f.activity.id(activityId));
+      query.where(assignments.activity.equals(activityId));
     }
-
     if (ouSearchFilter.isNotEmpty) {
-      assignmentWithRefs = assignmentWithRefs
-          .filter((f) => f.orgUnit.name.contains(ouSearchFilter));
+      query.where(orgUnits.name.contains(ouSearchFilter));
     }
 
     // A supervisor also receives the assignments of the teams he manages.
     // Those teams are in the managed-teams table, not among his own teams,
     // and an assignment names them by uid.
     final managedTeamCodes = {
-      for (final team in await attachedDatabase.managers.managedTeams.get())
+      for (final team in await db.managers.managedTeams.get())
         if (team.uid != null) team.uid!: team.code,
     };
 
-    final result = assignmentWithRefs
-        .withReferences((prefetch) =>
-            prefetch(forms: true, team: true, activity: true, orgUnit: true))
-        .orderBy((o) => o.instanceDate.asc(nulls: NullsOrder.last))
-        .map((assignmentsWithRefs) {
-      final a = assignmentsWithRefs.$1;
-      final forms = assignmentsWithRefs.$2.forms.prefetchedData?.length ?? 0;
-      final activity =
-          assignmentsWithRefs.$2.activity.prefetchedData?.firstOrNull;
-      final ou = assignmentsWithRefs.$2.orgUnit.prefetchedData?.firstOrNull;
-      final teamCode =
-          assignmentsWithRefs.$2.team.prefetchedData?.firstOrNull?.code ??
-              managedTeamCodes[a.team];
+    return query.map((row) {
+      final orgUnit = row.read(assignments.orgUnit)!;
+      final team = row.read(assignments.team)!;
+      final activityId = row.read(activities.id);
+      final teamCode = row.read(teams.code) ?? managedTeamCodes[team];
       return AssignmentModel(
-          id: a.id,
-          activity: activity != null
-              ? IdentifiableModel(
-                  id: activity.id, code: activity.code, name: activity.name)
-              : null,
-          // One assignment whose org unit did not arrive must not hide the rest.
-          orgUnit: IdentifiableModel(
-            id: a.orgUnit,
-            code: ou?.code,
-            name: ou?.name ?? a.orgUnit,
-          ),
-          team: IdentifiableModel(
-            id: a.team,
-            code: teamCode,
-            name: teamCode ?? '',
-          ),
-          // startDay: a.startDay,
-          startDate: a.instanceDate,
-          dueDate: null,
-          formCount: forms
-          // status: a.assignmentStatus ?? AssignmentStatus.PLANNED,
-          );
+        id: row.read(assignments.id)!,
+        activity: activityId != null
+            ? IdentifiableModel(
+                id: activityId,
+                code: row.read(activities.code),
+                name: row.read(activities.name)!)
+            : null,
+        // One assignment whose org unit did not arrive must not hide the rest.
+        orgUnit: IdentifiableModel(
+          id: orgUnit,
+          code: row.read(orgUnits.code),
+          name: row.read(orgUnits.name) ?? orgUnit,
+        ),
+        team: IdentifiableModel(
+          id: team,
+          code: teamCode,
+          name: teamCode ?? '',
+        ),
+        startDate: row.read(assignments.instanceDate),
+        formCount: row.read(granted) ?? 0,
+        availableFormCount: row.read(stored) ?? 0,
+      );
     }).get();
-
-    return result;
   }
 }

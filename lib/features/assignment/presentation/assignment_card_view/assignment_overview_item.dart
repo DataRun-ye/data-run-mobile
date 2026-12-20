@@ -1,6 +1,4 @@
-import 'package:datarunmobile/database/app_database.dart';
 import 'package:datarunmobile/database/shared/assignment_model.dart';
-import 'package:datarunmobile/database/shared/collections.dart';
 import 'package:datarunmobile/commons/custom_widgets/copy_to_clipboard.dart';
 import 'package:datarunmobile/commons/custom_widgets/highlighted_by_value_label.dart';
 import 'package:datarunmobile/commons/custom_widgets/highlighted_label_with_icon.dart';
@@ -59,7 +57,7 @@ class AssignmentOverviewItem extends ConsumerWidget {
                   message: S.of(context).openNewForm,
                   child: IconButton(
                     visualDensity: VisualDensity.standard,
-                    onPressed: assignment.availableForms.isNotEmpty
+                    onPressed: assignment.availableFormCount > 0
                         ? () async {
                             await showFormSelectionBottomSheet(
                                 context, assignment.id);
@@ -152,15 +150,14 @@ class CardHeaderRow extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final searchQuery =
         ref.watch(filterQueryProvider.select((value) => value.searchQuery));
-    final List<Pair<AssignmentForm, bool>> userForms = assignment.userForms;
-    final List<Pair<AssignmentForm, bool>> availableLocally =
-        assignment.availableForms;
+    final available = assignment.availableFormCount;
+    final granted = assignment.formCount;
 
     return HighlightedLabelWithIcon(
       showIcon ? Icons.document_scanner : null,
-      availableLocally.length == userForms.length
-          ? '(${S.of(context).form(availableLocally.length)})'
-          : '(${availableLocally.length}/${S.of(context).form(userForms.length)})',
+      available == granted
+          ? '(${S.of(context).form(available)})'
+          : '($available/${S.of(context).form(granted)})',
       searchQuery,
     );
   }

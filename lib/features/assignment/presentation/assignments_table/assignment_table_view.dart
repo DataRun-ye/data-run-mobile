@@ -71,7 +71,7 @@ class AssignmentTableView extends HookConsumerWidget {
                 cells: <DataCell>[
                   DataCell(IconButton(
                       visualDensity: VisualDensity.comfortable,
-                      onPressed: assignment.availableForms.isNotEmpty
+                      onPressed: assignment.availableFormCount > 0
                           ? () async {
                               await showFormSelectionBottomSheet(
                                   context, assignment.id);

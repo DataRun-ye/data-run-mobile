@@ -5,6 +5,7 @@ import 'package:datarunmobile/database/shared/submission_status.dart';
 import 'package:datarunmobile/database/shared/submissions_filter.dart';
 import 'package:datarunmobile/di/injection.dart';
 import 'package:datarunmobile/features/data_instance/application/submission_table_service.dart';
+import 'package:datarunmobile/features/form_summary/application/form_summary.dart';
 import 'package:datarunmobile/features/form_summary/application/summary_layout.dart';
 import 'package:datarunmobile/features/form_summary/application/summary_pass.dart';
 import 'package:datarunmobile/features/form_summary/application/summary_reader.dart';
@@ -107,6 +108,39 @@ void main() {
       expect(r2.rows, {householdRows: 1});
       expect(r2.values['$householdRows.pop01'], 4);
       expect(r2.values.containsKey('$householdRows.age01'), isFalse);
+    });
+
+    test(
+        'a yes/no inside a repeat: a record without the repeat\'s rows adds '
+        'no row (N1)', () async {
+      // An empty draft, and a record whose households a rule hid: neither
+      // keeps the repeat's key.
+      await storeTestRecord(db,
+          id: 'r-empty', formId: householdForm, assignment: 'a-north', data: {
+        'main': <String, dynamic>{},
+      });
+      await storeTestRecord(db,
+          id: 'r-hidden',
+          formId: householdForm,
+          assignment: 'a-north',
+          data: {
+            'main': {'workDay': 'day-1'},
+          });
+      final facts = await factsOf(form);
+
+      for (final id in ['r-empty', 'r-hidden']) {
+        expect(facts[id]!.values['$householdRows.yes01'],
+            const TrueOfRows(trueRows: 0, rows: 0),
+            reason: id);
+        expect(facts[id]!.rows, {householdRows: 0}, reason: id);
+      }
+      // P1 of the review: North holds r1 (2 households, one yes) and the
+      // two: 1 yes out of 2 households, as its households column says.
+      final north = combineValues(SummaryValueKind.yesShare, [
+        for (final id in ['r1', 'r-empty', 'r-hidden'])
+          facts[id]!.values['$householdRows.yes01'],
+      ]);
+      expect(north, const TrueOfRows(trueRows: 1, rows: 2));
     });
 
     test('a record\'s sums are the records table\'s values', () async {

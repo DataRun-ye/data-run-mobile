@@ -144,7 +144,7 @@ RecordFacts _factsOf(
         continue;
       }
       final value = _valueOf(column.kind, data, field, record.createdDate,
-          splitBy: version.splits[column.path]);
+          splitBy: version.splits[column.path], inRepeat: column.inRepeat);
       if (value != null) values[column.path] = value;
     }
 
@@ -185,6 +185,7 @@ Object? _valueOf(
   Template field,
   DateTime? createdDate, {
   Template? splitBy,
+  bool inRepeat = false,
 }) {
   switch (kind) {
     case SummaryValueKind.sum:
@@ -195,8 +196,12 @@ Object? _valueOf(
     case SummaryValueKind.yesShare:
       final raw = _raw(data, field);
       bool isYes(Object? v) => v?.toString().toBoolean() == true;
-      if (raw is List) {
-        return TrueOfRows(trueRows: raw.where(isYes).length, rows: raw.length);
+      // Inside a repeat, by the form's layout: its rows; a record without
+      // them (an empty draft, a section a rule hid) has none, 0 of 0.
+      // Outside, the record is the one row.
+      if (inRepeat) {
+        final rows = raw is List ? raw : const [];
+        return TrueOfRows(trueRows: rows.where(isYes).length, rows: rows.length);
       }
       return TrueOfRows(trueRows: isYes(raw) ? 1 : 0, rows: 1);
     case SummaryValueKind.dateRange:

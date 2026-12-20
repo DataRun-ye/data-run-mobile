@@ -28,6 +28,7 @@ class SummaryValueField {
     required this.path,
     required this.kind,
     required this.label,
+    this.inRepeat = false,
     this.splitBy,
     this.splitOptionSet,
   });
@@ -37,6 +38,10 @@ class SummaryValueField {
   final String path;
   final SummaryValueKind kind;
   final String label;
+
+  /// The field lies inside a repeat, by the form's layout: a record
+  /// without the repeat's rows holds no value of it, not one empty row.
+  final bool inRepeat;
 
   /// For a number inside a repeat: the name of the choice of its repeat
   /// that its `summaryBy` property names. Its sum is then split by that
@@ -120,18 +125,18 @@ class SummaryLayout {
       }
       final kind = _kindOf(field);
       if (kind == null) continue;
-      final splitBy = kind == SummaryValueKind.sum &&
-              outermostRepeat(field.path!, sections) != null
+      final repeat = outermostRepeat(field.path!, sections);
+      final splitBy = kind == SummaryValueKind.sum && repeat != null
           ? FormDataUtil.splitByOf(field, form.fields)
           : null;
       values.add(SummaryValueField(
         path: field.path!,
         kind: kind,
         label: labelOf(field),
+        inRepeat: repeat != null,
         splitBy: splitBy?.name,
         splitOptionSet: splitBy?.optionSet,
       ));
-      final repeat = outermostRepeat(field.path!, sections);
       if (repeat != null && !repeats.any((r) => r.path == repeat.path)) {
         repeats.add(SummaryRepeat(path: repeat.path!, label: labelOf(repeat)));
       }

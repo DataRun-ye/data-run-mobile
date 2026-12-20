@@ -8,9 +8,16 @@ part of 'assignment_model.provider.dart';
 
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // ignore_for_file: type=lint, type=warning
+/// The activity's assignments, each with how many forms it is granted and
+/// how many of those are on the phone. An assignment's own forms are read
+/// where they are shown (its detail page, the form chooser).
 
 @ProviderFor(assignments)
 final assignmentsProvider = AssignmentsFamily._();
+
+/// The activity's assignments, each with how many forms it is granted and
+/// how many of those are on the phone. An assignment's own forms are read
+/// where they are shown (its detail page, the form chooser).
 
 final class AssignmentsProvider extends $FunctionalProvider<
         AsyncValue<List<AssignmentModel>>,
@@ -19,6 +26,9 @@ final class AssignmentsProvider extends $FunctionalProvider<
     with
         $FutureModifier<List<AssignmentModel>>,
         $FutureProvider<List<AssignmentModel>> {
+  /// The activity's assignments, each with how many forms it is granted and
+  /// how many of those are on the phone. An assignment's own forms are read
+  /// where they are shown (its detail page, the form chooser).
   AssignmentsProvider._(
       {required AssignmentsFamily super.from, required String super.argument})
       : super(
@@ -65,7 +75,11 @@ final class AssignmentsProvider extends $FunctionalProvider<
   }
 }
 
-String _$assignmentsHash() => r'5acf8cf599ddd5c87a51a3c1499a08fd6b9db739';
+String _$assignmentsHash() => r'4a6e71b7a7d9836e3fc421e7c12d2f68a5015061';
+
+/// The activity's assignments, each with how many forms it is granted and
+/// how many of those are on the phone. An assignment's own forms are read
+/// where they are shown (its detail page, the form chooser).
 
 final class AssignmentsFamily extends $Family
     with $FunctionalFamilyOverride<FutureOr<List<AssignmentModel>>, String> {
@@ -77,6 +91,10 @@ final class AssignmentsFamily extends $Family
           $allTransitiveDependencies: null,
           isAutoDispose: true,
         );
+
+  /// The activity's assignments, each with how many forms it is granted and
+  /// how many of those are on the phone. An assignment's own forms are read
+  /// where they are shown (its detail page, the form chooser).
 
   AssignmentsProvider call(
     String activityId,

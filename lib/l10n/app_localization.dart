@@ -2833,6 +2833,42 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The summary adds up the records stored on this phone only. Records made on other phones do not show here, even after they are sent.'**
   String get summaryThisPhoneOnlyDetail;
+
+  /// No description provided for @placeCheckTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm the place'**
+  String get placeCheckTitle;
+
+  /// Before a new record of a form with a list field is made in a place with no list from the server: the place, its code, its parents and, when needed, its team.
+  ///
+  /// In en, this message translates to:
+  /// **'You are recording in: {place}. Is that right?'**
+  String placeCheckRecordingIn(String place);
+
+  /// No description provided for @placeCheckNoList.
+  ///
+  /// In en, this message translates to:
+  /// **'This phone has no list from the server for this place.'**
+  String get placeCheckNoList;
+
+  /// No description provided for @placeCheckStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Start'**
+  String get placeCheckStart;
+
+  /// No description provided for @placeCheckChooseAnother.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose another place'**
+  String get placeCheckChooseAnother;
+
+  /// No description provided for @placeCheckNoOther.
+  ///
+  /// In en, this message translates to:
+  /// **'There is no other place where a record of this form can be added.'**
+  String get placeCheckNoOther;
 }
 
 class _AppLocalizationsDelegate

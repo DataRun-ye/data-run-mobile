@@ -1596,4 +1596,26 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get summaryThisPhoneOnlyDetail =>
       'The summary adds up the records stored on this phone only. Records made on other phones do not show here, even after they are sent.';
+
+  @override
+  String get placeCheckTitle => 'Confirm the place';
+
+  @override
+  String placeCheckRecordingIn(String place) {
+    return 'You are recording in: $place. Is that right?';
+  }
+
+  @override
+  String get placeCheckNoList =>
+      'This phone has no list from the server for this place.';
+
+  @override
+  String get placeCheckStart => 'Start';
+
+  @override
+  String get placeCheckChooseAnother => 'Choose another place';
+
+  @override
+  String get placeCheckNoOther =>
+      'There is no other place where a record of this form can be added.';
 }

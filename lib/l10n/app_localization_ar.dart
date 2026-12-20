@@ -1592,4 +1592,26 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get summaryThisPhoneOnlyDetail =>
       'يجمع الملخص السجلات المحفوظة على هذا الجهاز فقط. سجلات الأجهزة الأخرى لا تظهر هنا، حتى بعد إرسالها.';
+
+  @override
+  String get placeCheckTitle => 'تأكيد المكان';
+
+  @override
+  String placeCheckRecordingIn(String place) {
+    return 'أنت تسجّل في: $place. صحيح؟';
+  }
+
+  @override
+  String get placeCheckNoList =>
+      'لا توجد على هذا الهاتف قائمة من السيرفر لهذا المكان.';
+
+  @override
+  String get placeCheckStart => 'ابدأ';
+
+  @override
+  String get placeCheckChooseAnother => 'اختر مكانًا آخر';
+
+  @override
+  String get placeCheckNoOther =>
+      'لا يوجد مكان آخر يمكن إضافة سجل من هذه الاستمارة فيه.';
 }

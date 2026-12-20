@@ -5,6 +5,7 @@ import 'package:datarunmobile/core/logging/new_app_logging.dart';
 import 'package:datarunmobile/app/di/injection.dart';
 import 'package:datarunmobile/commons/custom_widgets/async_value.widget.dart';
 import 'package:datarunmobile/data/form_template_repository.dart';
+import 'package:datarunmobile/database/app_database.dart';
 import 'package:datarunmobile/features/form_submission/application/configure_form_completion_dialog.dart';
 import 'package:datarunmobile/features/form_submission/application/element/form_instance.dart';
 import 'package:datarunmobile/features/form_submission/application/element/form_metadata.dart';
@@ -12,6 +13,7 @@ import 'package:datarunmobile/features/form_submission/application/form_scope.da
 import 'package:datarunmobile/features/form_submission/application/submission_list.provider.dart';
 import 'package:datarunmobile/features/form_submission/presentation/form_entry_view_silver.widget.dart';
 import 'package:datarunmobile/features/form_submission/presentation/form_initial_view.widget.dart';
+import 'package:datarunmobile/features/form_submission/presentation/record_place.dart';
 import 'package:datarunmobile/features/form_submission/presentation/hooks/scroll_controller_for_animation.dart';
 import 'package:datarunmobile/features/form_submission/presentation/widgets/bottom_sheet.widget.dart';
 import 'package:datarunmobile/features/form_submission/presentation/widgets/form_completion_dialog.dart';
@@ -161,11 +163,23 @@ class _SubmissionTabScreenState extends ConsumerState<FormTabScreen> {
           ],
         ),
         body: SafeArea(
-          child: Stack(
+          child: Column(
             children: [
-              IndexedStack(
-                index: currentPageIndex.value,
-                children: _buildBody,
+              // Where the record is made, whatever the place's level.
+              if (formMetadata.assignmentId case final assignmentId?)
+                RecordPlaceBar(
+                  database: appLocator<AppDatabase>(),
+                  assignmentId: assignmentId,
+                ),
+              Expanded(
+                child: Stack(
+                  children: [
+                    IndexedStack(
+                      index: currentPageIndex.value,
+                      children: _buildBody,
+                    ),
+                  ],
+                ),
               ),
             ],
           ),

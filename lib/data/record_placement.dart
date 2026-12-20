@@ -1,6 +1,9 @@
 import 'package:datarunmobile/data/assignment_form_grants.dart';
+import 'package:datarunmobile/data/reference_entry_repository.dart';
 import 'package:datarunmobile/database/app_database.dart';
-import 'package:drift/drift.dart' show BooleanExpressionOperators;
+import 'package:datarunmobile/database/shared/value_type.dart';
+import 'package:drift/drift.dart'
+    show BooleanExpressionOperators, OrderingTerm;
 import 'package:intl/intl.dart';
 
 /// Which place a record and the list entries it uses belong to: the one
@@ -54,6 +57,110 @@ class RecordPlacement {
     }
     return orgUnits;
   }
+  /// The place of a record on [assignmentId] as the person reads it: its
+  /// name, its code and its parents, whatever its level. Null when the
+  /// assignment is not on the phone.
+  Future<PlaceLine?> placeLineOf({required String assignmentId}) async {
+    final assignment = await (_database.select(_database.assignments)
+          ..where((row) => row.id.equals(assignmentId)))
+        .getSingleOrNull();
+    if (assignment == null) return null;
+    final orgUnit = await (_database.select(_database.orgUnits)
+          ..where((row) => row.id.equals(assignment.orgUnit)))
+        .getSingleOrNull();
+    return PlaceLine(
+      assignment: assignmentId,
+      orgUnit: assignment.orgUnit,
+      name: orgUnit?.name ?? assignment.orgUnit,
+      code: orgUnit?.code,
+      parents: orgUnit == null ? const [] : await _parentNames(orgUnit),
+    );
+  }
+
+  /// Whether a new record of [formId] on [assignmentId] is asked for its
+  /// place before it is made: its form's latest version has a list field
+  /// and the place has no entry from the server on the phone, as when the
+  /// record is about to be made in a place the person did not mean.
+  Future<bool> newRecordNeedsPlaceCheck({
+    required String assignmentId,
+    required String formId,
+  }) async {
+    final latest = await (_database.select(_database.formTemplateVersions)
+          ..where((row) => row.template.equals(formId))
+          ..orderBy([(row) => OrderingTerm.desc(row.versionNumber)])
+          ..limit(1))
+        .getSingleOrNull();
+    if (latest == null ||
+        !latest.fields.any((field) => field.type == ValueType.Reference)) {
+      return false;
+    }
+    final orgUnit = (await orgUnitsOf({assignmentId}))[assignmentId];
+    if (orgUnit == null) return false;
+    return !await ReferenceEntryRepository(_database)
+        .hasServerEntries(orgUnit);
+  }
+
+  /// The assignments besides [assignmentId] on which a record of [formId]
+  /// can be made: [readAddTargets] in that assignment's activity, less
+  /// itself, in the list's order. Empty when the assignment is not on the
+  /// phone.
+  Future<List<AddTarget>> otherTargets({
+    required String assignmentId,
+    required String formId,
+  }) async {
+    final assignment = await (_database.select(_database.assignments)
+          ..where((row) => row.id.equals(assignmentId)))
+        .getSingleOrNull();
+    if (assignment == null) return const [];
+    return [
+      for (final target in await readAddTargets(_database,
+          activityId: assignment.activity, formId: formId))
+        if (target.assignment != assignmentId) target,
+    ];
+  }
+
+  /// The names of [orgUnit]'s parents on the phone, root first: those its
+  /// path names (ids from the root, separated by commas or slashes) and its
+  /// parent. A parent not on the phone is left out.
+  Future<List<String>> _parentNames(OrgUnit orgUnit) async {
+    final ids = [
+      for (final id in orgUnit.path.split(RegExp('[,/]')))
+        if (id.isNotEmpty && id != orgUnit.id) id,
+    ];
+    final parent = orgUnit.parent;
+    if (parent != null && !ids.contains(parent)) ids.add(parent);
+    if (ids.isEmpty) return const [];
+    final rows = await (_database.select(_database.orgUnits)
+          ..where((row) => row.id.isIn(ids)))
+        .get();
+    rows.sort((a, b) => a.level != b.level
+        ? a.level.compareTo(b.level)
+        : ids.indexOf(a.id).compareTo(ids.indexOf(b.id)));
+    return [for (final row in rows) row.name];
+  }
+}
+
+/// A record's place as the person reads it ([RecordPlacement.placeLineOf]).
+class PlaceLine {
+  const PlaceLine({
+    required this.assignment,
+    required this.orgUnit,
+    required this.name,
+    this.code,
+    this.parents = const [],
+  });
+
+  final String assignment;
+  final String orgUnit;
+  final String name;
+  final String? code;
+
+  /// The names of the place's parents, root first.
+  final List<String> parents;
+
+  /// The place's name and, when it has one, its code: «الاسم (الكود)».
+  String get nameAndCode =>
+      code == null || code!.isEmpty ? name : '$name ($code)';
 }
 
 /// A record's place cannot be told: it has no assignment, or its assignment

@@ -598,5 +598,19 @@
   "summaryAscending": "Ascending",
   "summaryDescending": "Descending",
   "summaryAddFilter": "Add a filter",
-  "summaryThisPhoneOnlyDetail": "The summary adds up the records stored on this phone only. Records made on other phones do not show here, even after they are sent."
+  "summaryThisPhoneOnlyDetail": "The summary adds up the records stored on this phone only. Records made on other phones do not show here, even after they are sent.",
+  "placeCheckTitle": "Confirm the place",
+  "placeCheckRecordingIn": "You are recording in: {place}. Is that right?",
+  "@placeCheckRecordingIn": {
+    "description": "Before a new record of a form with a list field is made in a place with no list from the server: the place, its code, its parents and, when needed, its team.",
+    "placeholders": {
+      "place": {
+        "type": "String"
+      }
+    }
+  },
+  "placeCheckNoList": "This phone has no list from the server for this place.",
+  "placeCheckStart": "Start",
+  "placeCheckChooseAnother": "Choose another place",
+  "placeCheckNoOther": "There is no other place where a record of this form can be added."
 }

@@ -3859,6 +3859,61 @@ class S {
       args: [],
     );
   }
+
+  /// `Confirm the place`
+  String get placeCheckTitle {
+    return Intl.message(
+      'Confirm the place',
+      name: 'placeCheckTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `You are recording in: {place}. Is that right?`
+  String placeCheckRecordingIn(String place) {
+    return Intl.message(
+      'You are recording in: $place. Is that right?',
+      name: 'placeCheckRecordingIn',
+      desc: 'Before a new record of a form with a list field is made in a place with no list from the server: the place, its code, its parents and, when needed, its team.',
+      args: [place],
+    );
+  }
+
+  /// `This phone has no list from the server for this place.`
+  String get placeCheckNoList {
+    return Intl.message(
+      'This phone has no list from the server for this place.',
+      name: 'placeCheckNoList',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Start`
+  String get placeCheckStart {
+    return Intl.message('Start', name: 'placeCheckStart', desc: '', args: []);
+  }
+
+  /// `Choose another place`
+  String get placeCheckChooseAnother {
+    return Intl.message(
+      'Choose another place',
+      name: 'placeCheckChooseAnother',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `There is no other place where a record of this form can be added.`
+  String get placeCheckNoOther {
+    return Intl.message(
+      'There is no other place where a record of this form can be added.',
+      name: 'placeCheckNoOther',
+      desc: '',
+      args: [],
+    );
+  }
 }
 
 class AppLocalizationDelegate extends LocalizationsDelegate<S> {

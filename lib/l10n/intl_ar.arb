@@ -510,5 +510,19 @@
   "summaryAscending": "تصاعدي",
   "summaryDescending": "تنازلي",
   "summaryAddFilter": "إضافة تصفية",
-  "summaryThisPhoneOnlyDetail": "يجمع الملخص السجلات المحفوظة على هذا الجهاز فقط. سجلات الأجهزة الأخرى لا تظهر هنا، حتى بعد إرسالها."
+  "summaryThisPhoneOnlyDetail": "يجمع الملخص السجلات المحفوظة على هذا الجهاز فقط. سجلات الأجهزة الأخرى لا تظهر هنا، حتى بعد إرسالها.",
+  "placeCheckTitle": "تأكيد المكان",
+  "placeCheckRecordingIn": "أنت تسجّل في: {place}. صحيح؟",
+  "@placeCheckRecordingIn": {
+    "description": "Before a new record of a form with a list field is made in a place with no list from the server: the place, its code, its parents and, when needed, its team.",
+    "placeholders": {
+      "place": {
+        "type": "String"
+      }
+    }
+  },
+  "placeCheckNoList": "لا توجد على هذا الهاتف قائمة من السيرفر لهذا المكان.",
+  "placeCheckStart": "ابدأ",
+  "placeCheckChooseAnother": "اختر مكانًا آخر",
+  "placeCheckNoOther": "لا يوجد مكان آخر يمكن إضافة سجل من هذه الاستمارة فيه."
 }

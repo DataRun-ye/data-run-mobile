@@ -1,6 +1,9 @@
+import 'package:datarunmobile/app/di/injection.dart';
 import 'package:datarunmobile/commons/errors_management/d_error_localization.dart';
+import 'package:datarunmobile/database/app_database.dart';
 import 'package:datarunmobile/features/form_submission/application/form_flow_bootstrapper_controller.dart';
 import 'package:datarunmobile/features/common_ui_element/common/ui_helpers.dart';
+import 'package:datarunmobile/features/form_submission/presentation/record_place.dart';
 import 'package:datarunmobile/generated/l10n.dart';
 import 'package:flutter/material.dart';
 
@@ -22,12 +25,6 @@ class FormFlowBootstrapper extends StatefulWidget {
 }
 
 class _FormFlowBootstrapperState extends State<FormFlowBootstrapper> {
-  late final FormFlowBootstrapperController _controller =
-      FormFlowBootstrapperController(
-    formId: widget.formId,
-    versionId: widget.versionId,
-    assignmentId: widget.assignmentId,
-  );
   Object? _error;
 
   @override
@@ -40,7 +37,31 @@ class _FormFlowBootstrapperState extends State<FormFlowBootstrapper> {
 
   Future<void> _bootstrap() async {
     try {
-      await _controller.bootstrapFlow(widget.submissionId);
+      var assignmentId = widget.assignmentId;
+      final formId = widget.formId;
+      // A new record of a form with a list field, in a place with no list
+      // from the server, is made only once the person says the place is
+      // right, or picks another; backing out makes none.
+      if (widget.submissionId == null &&
+          formId != null &&
+          assignmentId != null) {
+        assignmentId = await confirmNewRecordPlace(
+          context,
+          database: appLocator<AppDatabase>(),
+          formId: formId,
+          assignmentId: assignmentId,
+        );
+        if (!mounted) return;
+        if (assignmentId == null) {
+          await Navigator.of(context).maybePop();
+          return;
+        }
+      }
+      await FormFlowBootstrapperController(
+        formId: formId,
+        versionId: widget.versionId,
+        assignmentId: assignmentId,
+      ).bootstrapFlow(widget.submissionId);
     } catch (error) {
       if (mounted) {
         setState(() => _error = error);

@@ -289,6 +289,20 @@ class ReferenceEntryRepository {
     return null;
   }
 
+  /// Whether [orgUnitUid] has an entry from the server on the phone: one a
+  /// list sync stored, or one stored before schema 9. Entries added on this
+  /// phone and not yet listed by the server do not count.
+  Future<bool> hasServerEntries(String orgUnitUid) async {
+    final entries = _database.referenceEntries;
+    final row = await (_database.selectOnly(entries)
+          ..addColumns([entries.uid])
+          ..where(entries.orgUnitUid.equals(orgUnitUid) &
+              entries.addedOnPhone.isNull())
+          ..limit(1))
+        .getSingleOrNull();
+    return row != null;
+  }
+
   Future<ReferenceEntry?> findInScope({
     required String uid,
     required String orgUnitUid,

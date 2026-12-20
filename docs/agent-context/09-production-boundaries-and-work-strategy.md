@@ -114,12 +114,17 @@ Use the strict comment-out labels in `05-classification-reconciliation.md`. Reva
 - Since 6.1.3 a form's records table has a column for each field marked
   `showInSummary`, the only name the server emits; a repeated field's value is
   aggregated per record by type (numbers sum, text joins, a date takes the
-  earliest). A stored field without `showInSummary` falls back to the
-  deprecated `mainField`, and the phone writes only `showInSummary`. 6.0.0
-  to 6.1.2 read only `mainField` and stored every field with
-  `showInSummary: false`, so no field columns showed. The columns appear
+  earliest, a yes/no shows the rows that hold yes out of the rows, as
+  "3 / 5"), and a nested repeat's inner rows count as rows. A stored field
+  without `showInSummary` falls back to the deprecated `mainField`, and the
+  phone writes only `showInSummary`. 6.0.0 to 6.1.2 read only `mainField`
+  and stored every field with `showInSummary: false`, so no field columns
+  showed. The columns come from the form's latest stored version and appear
   after the next configuration sync, which stores again every version the
-  server sends; a version kept only for local submissions keeps none.
+  server sends. A record on an older version kept only for local
+  submissions shows its values under those columns, for each field that
+  keeps its path. Only a form the server no longer sends at all, while its
+  local records remain, keeps the stored markers and shows no field columns.
 
 ### Repeat Editing And Performance
 

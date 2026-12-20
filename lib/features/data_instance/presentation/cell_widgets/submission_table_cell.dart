@@ -61,7 +61,7 @@ class SubmissionTableCell extends StatelessWidget {
           message: value,
           child: Text(
               key: ValueKey(fieldValue.id),
-              Intl.message(value),
+              value,
               overflow: TextOverflow.ellipsis),
         );
       case ValueType.Letter:

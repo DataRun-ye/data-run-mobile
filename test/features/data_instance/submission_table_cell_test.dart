@@ -270,6 +270,19 @@ void main() {
       });
     }
   });
+
+  group('a text cell', () {
+    testWidgets('shows the text as entered, even a word the app translates',
+        (tester) async {
+      await pumpCell(tester, field(ValueType.Text, 'no'),
+          locale: const Locale('ar'));
+      expect(find.text('no'), findsOneWidget);
+
+      await pumpCell(tester, field(ValueType.Text, 'done'),
+          locale: const Locale('ar'));
+      expect(find.text('done'), findsOneWidget);
+    });
+  });
 }
 
 Future<void> _storeOptionSet(

@@ -802,14 +802,20 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
         (_keyLabel(key), key, _keyValues.containsKey(key.id)),
     ]);
     if (key == null || !mounted) return;
-    final value = await _sheet<String>([
-      for (final value in source.valuesOf(key))
-        (
-          '${_valueLabel(value.value)} (${value.records})',
-          value.id,
-          _keyValues[key.id] == value.id,
-        ),
-    ]);
+    // Searched by name or code: a key can take thousands of values.
+    final value = await showChoiceSheet<String>(
+      context,
+      [
+        for (final value in source.valuesOf(key))
+          SheetChoice(
+            label: '${_valueLabel(value.value)} (${value.records})',
+            value: value.id,
+            selected: _keyValues[key.id] == value.id,
+            searchText: '${_valueLabel(value.value)} ${value.value.code ?? ''}',
+          ),
+      ],
+      searchable: true,
+    );
     if (value == null || !mounted) return;
     setState(() {
       _keyValues = {..._keyValues, key.id: value};

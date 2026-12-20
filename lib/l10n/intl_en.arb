@@ -592,5 +592,6 @@
   "summaryOfRecords": "Summary of records",
   "chooseForm": "Choose a form",
   "summaryAllBut": "All but {states}",
-  "summaryResizeColumn": "Drag to resize the column; double-tap to fit it"
+  "summaryResizeColumn": "Drag to resize the column; double-tap to fit it",
+  "nothingMatches": "Nothing matches"
 }

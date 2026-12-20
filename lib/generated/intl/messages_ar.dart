@@ -504,6 +504,9 @@ class MessageLookup extends MessageLookupByLibrary {
       "لم يُرسل هذا السجل: لم تُحدَّد قريته. أخبر مشرفك.",
     ),
     "not_started": MessageLookupByLibrary.simpleMessage("لم يبدأ"),
+    "nothingMatches": MessageLookupByLibrary.simpleMessage(
+      "لا شيء يطابق البحث",
+    ),
     "notifications": MessageLookupByLibrary.simpleMessage("تنبيهات"),
     "numberFieldHint": MessageLookupByLibrary.simpleMessage("أدخل رقمًا"),
     "objectAccessClosed": MessageLookupByLibrary.simpleMessage(

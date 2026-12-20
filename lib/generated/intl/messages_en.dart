@@ -507,6 +507,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "This record was not sent: no village is set for it. Tell your supervisor.",
     ),
     "not_started": MessageLookupByLibrary.simpleMessage("Not Started"),
+    "nothingMatches": MessageLookupByLibrary.simpleMessage("Nothing matches"),
     "notifications": MessageLookupByLibrary.simpleMessage("Notifications"),
     "numberFieldHint": MessageLookupByLibrary.simpleMessage("Enter a number"),
     "objectAccessClosed": MessageLookupByLibrary.simpleMessage(

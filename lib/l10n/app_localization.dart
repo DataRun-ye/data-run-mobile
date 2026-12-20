@@ -2797,6 +2797,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Drag to resize the column; double-tap to fit it'**
   String get summaryResizeColumn;
+
+  /// No description provided for @nothingMatches.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing matches'**
+  String get nothingMatches;
 }
 
 class _AppLocalizationsDelegate

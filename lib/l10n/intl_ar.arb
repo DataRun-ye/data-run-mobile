@@ -504,5 +504,6 @@
   "summaryOfRecords": "ملخص السجلات",
   "chooseForm": "اختر الاستمارة",
   "summaryAllBut": "الكل عدا {states}",
-  "summaryResizeColumn": "اسحب لتغيير عرض العمود؛ انقر مرتين لملاءمته"
+  "summaryResizeColumn": "اسحب لتغيير عرض العمود؛ انقر مرتين لملاءمته",
+  "nothingMatches": "لا شيء يطابق البحث"
 }

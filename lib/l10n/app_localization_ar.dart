@@ -1572,4 +1572,7 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get summaryResizeColumn =>
       'اسحب لتغيير عرض العمود؛ انقر مرتين لملاءمته';
+
+  @override
+  String get nothingMatches => 'لا شيء يطابق البحث';
 }

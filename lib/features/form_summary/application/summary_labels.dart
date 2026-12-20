@@ -37,10 +37,11 @@ class SummaryPlace extends SummaryVillage {
 
 /// One option of a choice: its label and its place in its option set.
 class SummaryOption {
-  const SummaryOption({required this.label, required this.order});
+  const SummaryOption({required this.label, required this.order, this.code});
 
   final String label;
   final int order;
+  final String? code;
 }
 
 /// The names the summary shows for its groups, read once per summary.
@@ -51,6 +52,7 @@ class SummaryLabels {
     this.options = const {},
     this.teams = const {},
     this.orgUnits = const {},
+    this.orgUnitCodes = const {},
   });
 
   /// Each assignment that holds one of the summary's records, by its id.
@@ -70,6 +72,9 @@ class SummaryLabels {
 
   /// A place's name, by its id, for an org unit field.
   final Map<String, String> orgUnits;
+
+  /// A place's code, by its id, for an org unit field.
+  final Map<String, String> orgUnitCodes;
 }
 
 String teamLabelOf(String? code) =>
@@ -145,6 +150,7 @@ Future<SummaryLabels> readSummaryLabels(
       final label = SummaryOption(
         label: getItemLocalString(option.label, defaultString: option.name),
         order: option.order,
+        code: option.code,
       );
       // A value matches an option's code first, then its name, then its id,
       // as the records table looks it up.
@@ -166,12 +172,16 @@ Future<SummaryLabels> readSummaryLabels(
           if (record.keys[key.path] != null) record.keys[key.path].toString(),
   };
   final placeNames = <String, String>{};
+  final placeCodes = <String, String>{};
   if (placeIds.isNotEmpty) {
     for (final place in await (db.select(db.orgUnits)
           ..where((o) => o.id.isIn(placeIds)))
         .get()) {
       placeNames[place.id] =
           getItemLocalString(place.label, defaultString: place.name);
+      if (place.code case final code? when code.isNotEmpty) {
+        placeCodes[place.id] = code;
+      }
     }
   }
 
@@ -182,6 +192,7 @@ Future<SummaryLabels> readSummaryLabels(
     options: options,
     teams: teamNames,
     orgUnits: placeNames,
+    orgUnitCodes: placeCodes,
   );
 }
 

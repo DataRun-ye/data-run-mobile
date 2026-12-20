@@ -3789,6 +3789,16 @@ class S {
       args: [],
     );
   }
+
+  /// `Nothing matches`
+  String get nothingMatches {
+    return Intl.message(
+      'Nothing matches',
+      name: 'nothingMatches',
+      desc: '',
+      args: [],
+    );
+  }
 }
 
 class AppLocalizationDelegate extends LocalizationsDelegate<S> {

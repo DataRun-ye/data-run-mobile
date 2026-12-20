@@ -1575,4 +1575,7 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get summaryResizeColumn =>
       'Drag to resize the column; double-tap to fit it';
+
+  @override
+  String get nothingMatches => 'Nothing matches';
 }

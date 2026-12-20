@@ -57,6 +57,7 @@ class GroupValue {
     required this.id,
     required this.label,
     this.order = 0,
+    this.code,
     String? sortText,
   }) : sortText = sortText ?? label;
 
@@ -71,6 +72,10 @@ class GroupValue {
   /// [sortText].
   final int order;
   final String sortText;
+
+  /// The value's code, when it has one apart from its label: a village's,
+  /// an option's, a place's. A search finds the value by it.
+  final String? code;
 
   bool get isNone => id.isEmpty;
 
@@ -354,6 +359,7 @@ class SummarySource {
   GroupValue _villageValue(SummaryVillage place) => GroupValue(
         id: place.orgUnit,
         label: place.orgUnitLabel,
+        code: place.orgUnitCode,
         sortText: '${place.orgUnitCode ?? ''} ${place.orgUnitLabel}',
       );
 
@@ -369,6 +375,7 @@ class SummarySource {
           id: text,
           label: option?.label ?? text,
           order: option?.order ?? _unknownOrder,
+          code: option?.code,
         );
       case ValueType.Progress:
         final status = AssignmentStatus.getType(text);
@@ -395,7 +402,10 @@ class SummarySource {
       case ValueType.Team:
         return GroupValue(id: text, label: labels.teams[text] ?? text);
       case ValueType.OrganisationUnit:
-        return GroupValue(id: text, label: labels.orgUnits[text] ?? text);
+        return GroupValue(
+            id: text,
+            label: labels.orgUnits[text] ?? text,
+            code: labels.orgUnitCodes[text]);
       default:
         return GroupValue(id: text, label: text);
     }

@@ -3,8 +3,11 @@ import 'package:datarunmobile/database/shared/form_template_model.dart';
 import 'package:datarunmobile/database/shared/submission_status.dart';
 import 'package:datarunmobile/di/injection.dart';
 import 'package:datarunmobile/features/assignment/application/assignment_filter.provider.dart';
+import 'package:datarunmobile/features/assignment/presentation/assignment_screen.dart';
+import 'package:datarunmobile/generated/l10n.dart';
 import 'package:drift/drift.dart' hide isNull, isNotNull;
 import 'package:drift/native.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -114,6 +117,32 @@ void main() {
     return form;
   }
 
+  /// Lets the database, the isolates and the frames run until [shown]
+  /// shows.
+  Future<void> pumpUntil(WidgetTester tester, Finder shown) async {
+    for (var frame = 0; frame < 3000; frame++) {
+      if (shown.evaluate().isNotEmpty) return;
+      await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 2)));
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    fail('$shown did not show');
+  }
+
+  /// A few frames with real time between them, for streams to settle.
+  Future<void> settle(WidgetTester tester, {int frames = 10}) async {
+    for (var frame = 0; frame < frames; frame++) {
+      await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 5)));
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+  }
+
+  /// A village's code starts each table row: the rows built.
+  final villageCode = RegExp(r'^V\d{4}');
+  final villageCells = find.byWidgetPredicate(
+      (widget) => widget is Text && villageCode.hasMatch(widget.data ?? ''));
+
   test('the assignment list reads one row per assignment', () async {
     await storeActivity();
     final container = ProviderContainer();
@@ -134,6 +163,48 @@ void main() {
     // teams the filter offers. No grant row is read.
     expect(load.selects, lessThanOrEqualTo(3));
     expect(load.rowsRead, lessThanOrEqualTo(assignments + 10));
+  });
+
+  testWidgets('the assignment table builds one page of rows', (tester) async {
+    await tester.runAsync(storeActivity);
+    counter.reset();
+    final open = Stopwatch()..start();
+    await pumpRecordsScreen(
+      tester,
+      const AssignmentScreen(activityId: testActivity),
+      screen: const Size(360, 640),
+      settle: false,
+    );
+    await pumpUntil(tester, villageCells);
+    open.stop();
+    final table = counter.take('list-table', open,
+        rowsBuilt: villageCells.evaluate().length);
+
+    // One record changes: what runs again on the open list.
+    await settle(tester);
+    counter.reset();
+    final write = Stopwatch()..start();
+    await tester.runAsync(() => db.dataInstancesDao.markFinal('rec-0'));
+    await settle(tester);
+    write.stop();
+    final afterWrite = counter.take('list-table-after-write', write);
+
+    // One page of 20 rows, out of 2,000.
+    expect(table.rowsBuilt, 20);
+    expect(find.text('1–20 of 2,000'), findsOneWidget);
+    expect(afterWrite.selects, lessThanOrEqualTo(table.rowsBuilt));
+
+    // The next page; a search starts again from the first.
+    await tester.tap(find.byTooltip('Next page'));
+    await settle(tester, frames: 3);
+    expect(find.text('21–40 of 2,000'), findsOneWidget);
+    expect(villageCells.evaluate().length, 20);
+    await tester.enterText(find.byType(TextFormField), 'V1999');
+    await settle(tester, frames: 5);
+    expect(find.text('1–1 of 1'), findsOneWidget);
+    expect(find.text('V1999-Village 1999', findRichText: true), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    await unmountRecordsScreen(tester);
   });
 }
 

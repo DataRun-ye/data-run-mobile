@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'package:collection/collection.dart';
 import 'package:data_table_2/data_table_2.dart';
 import 'package:datarunmobile/app/di/injection.dart';
+import 'package:datarunmobile/commons/custom_widgets/choice_sheet.dart';
 import 'package:datarunmobile/commons/custom_widgets/reload_when_shown.dart';
 import 'package:datarunmobile/core/data_instance/form_data_aggregator.dart';
 import 'package:datarunmobile/core/form/element_template/get_item_local_string.dart';
@@ -693,27 +694,12 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
     ));
   }
 
-  Future<T?> _sheet<T>(List<(String, T, bool)> choices) =>
-      showModalBottomSheet<T>(
-        context: context,
-        isScrollControlled: true,
-        builder: (context) => SafeArea(
-          child: ConstrainedBox(
-            constraints: BoxConstraints(
-                maxHeight: MediaQuery.of(context).size.height * 0.7),
-            child: ListView(
-              shrinkWrap: true,
-              children: [
-                for (final (label, value, selected) in choices)
-                  ListTile(
-                    title: Text(label),
-                    trailing: selected ? const Icon(Icons.check) : null,
-                    onTap: () => Navigator.of(context).pop(value),
-                  ),
-              ],
-            ),
-          ),
-        ),
+  Future<T?> _sheet<T>(List<(String, T, bool)> choices) => showChoiceSheet<T>(
+        context,
+        [
+          for (final (label, value, selected) in choices)
+            SheetChoice(label: label, value: value, selected: selected),
+        ],
       );
 
   Future<void> _chooseGroup(SummarySource source, SummaryKey groupBy) async {

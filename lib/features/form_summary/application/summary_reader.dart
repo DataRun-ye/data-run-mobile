@@ -95,7 +95,9 @@ Future<List<SummaryFormChoice>> readActivityForms(
 }) async {
   final assignments = db.assignments;
   final grants = db.assignmentForms;
-  final granted = await (db.selectOnly(grants).join([
+  // Each granted form once: an activity of 2,000 assignments holds about
+  // 15,000 grants of a handful of forms.
+  final granted = await (db.selectOnly(grants, distinct: true).join([
     innerJoin(assignments, assignments.id.equalsExp(grants.assignment),
         useColumns: false),
   ])

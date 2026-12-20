@@ -5,6 +5,7 @@ import 'package:datarunmobile/di/injection.dart';
 import 'package:datarunmobile/features/assignment/application/assignment_filter.provider.dart';
 import 'package:datarunmobile/features/assignment/presentation/assignment_card_view/assignment_overview_item.dart';
 import 'package:datarunmobile/features/assignment/presentation/assignment_screen.dart';
+import 'package:datarunmobile/features/form_summary/application/summary_reader.dart';
 import 'package:datarunmobile/generated/l10n.dart';
 import 'package:drift/drift.dart' hide isNull, isNotNull;
 import 'package:drift/native.dart';
@@ -164,6 +165,23 @@ void main() {
     // teams the filter offers. No grant row is read.
     expect(load.selects, lessThanOrEqualTo(3));
     expect(load.rowsRead, lessThanOrEqualTo(assignments + 10));
+  });
+
+  test('the summary\'s form chooser reads each granted form once', () async {
+    await storeActivity();
+    counter.reset();
+    final watch = Stopwatch()..start();
+    final forms = await readActivityForms(db, activityId: testActivity);
+    watch.stop();
+    final chooser = counter.take('chooser', watch);
+
+    expect(forms.length, 8);
+    expect(forms.singleWhere((f) => f.formId == householdForm).records, 9);
+    expect(forms.where((f) => f.formId != householdForm).map((f) => f.records),
+        everyElement(0));
+    // The granted forms, the records counted by form, the forms' names.
+    expect(chooser.selects, 3);
+    expect(chooser.rowsRead, lessThanOrEqualTo(8 + 1 + 8));
   });
 
   testWidgets('the assignment table builds one page of rows', (tester) async {

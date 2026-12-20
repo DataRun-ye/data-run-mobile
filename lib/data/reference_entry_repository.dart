@@ -130,9 +130,13 @@ class ReferenceEntryRepository {
           .toSet();
 
       // An entry new to this place must not be another place's, unless the
-      // phone added it and the server has not listed it yet: only a record
-      // moved after its entry reached the server (a send's answer lost) puts
-      // one there, and the server's place wins.
+      // phone added it and the server has not listed it yet: the server
+      // holds it here, and the server's place wins. A record moves only
+      // while it never left the phone (RecordPlacement.canChangePlace), so
+      // its own send never carried the entry; another record's did, which
+      // no record on the phone uses any more (edited away, or deleted after
+      // an answer was lost). The record that moved it is then refused E4119
+      // until it moves back here, which nothing blocks.
       for (final chunk in _chunks(listed.difference(onPhone))) {
         final existing = await (_database.select(_database.referenceEntries)
               ..where((row) => row.uid.isIn(chunk)))

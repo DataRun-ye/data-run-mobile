@@ -1,5 +1,6 @@
 import 'package:datarunmobile/core/exception/failure_snapshot.dart';
 import 'package:datarunmobile/data/record_placement.dart';
+import 'package:datarunmobile/data/reference_entry_repository.dart';
 import 'package:datarunmobile/database/app_database.dart';
 import 'package:datarunmobile/database/shared/submission_status.dart';
 import 'package:datarunmobile/features/data_instance/application/reference_upload_payload_builder.dart';
@@ -289,6 +290,136 @@ void main() {
         throwsA(isA<PlacementBlocked>()));
     expect((await stored('rec00000001')).assignment, 'a-east');
     expect((await entry('pEast000001')).orgUnitUid, 'ou-east');
+  });
+
+  group('an entry the server may hold, and a moved record', () {
+    /// The list sync of East, the server listing [uids] there.
+    Future<void> eastListSync(List<String> uids) =>
+        ReferenceEntryRepository(db).replaceScope(
+          orgUnitUid: 'ou-east',
+          entries: [
+            for (final uid in uids)
+              ReferenceEntry(
+                  uid: uid, orgUnitUid: 'ou-east', displayName: 'Name of $uid'),
+          ],
+          droppable: const {},
+        );
+
+    Future<Map<String, dynamic>> payloadOf(String id) async =>
+        (await ReferenceUploadPayloadBuilder(db).build([await stored(id)]))
+            .payloads[id]!;
+
+    test(
+        'its own send carried it: the record cannot move (B1); another '
+        'record carried it and still uses it: shared, the move blocks',
+        () async {
+      await record('rec00000001', ['pEast000001'],
+          state: InstanceSyncStatus.syncFailed,
+          lastSyncDate: DateTime.utc(2026, 5, 2));
+      expect(
+          (await placement.planMove(
+                  recordId: 'rec00000001', toAssignment: 'a-north'))
+              .blocks
+              .single
+              .kind,
+          PlacementBlockKind.notAllowed);
+
+      await record('sent0000001', ['pEast000002'],
+          state: InstanceSyncStatus.synced,
+          isToUpdate: true,
+          lastSyncDate: DateTime.utc(2026, 5, 2));
+      await record('rec00000002', ['pEast000002']);
+      expect(
+          (await placement.planMove(
+                  recordId: 'rec00000002', toAssignment: 'a-north'))
+              .blocks
+              .single
+              .kind,
+          PlacementBlockKind.sharedEntries);
+    });
+
+    for (final (route, leaveIt) in <(String, Future<void> Function())>[
+      (
+        'edited away after its send was received',
+        () async {
+          await record('sent0000001', ['pEast000001'],
+              state: InstanceSyncStatus.synced,
+              isToUpdate: true,
+              lastSyncDate: DateTime.utc(2026, 5, 2));
+          await db.dataInstancesDao.updateData('sent0000001', data: {
+            'visits': {'rows': <Object>[]},
+          });
+        }
+      ),
+      (
+        'deleted after its send\'s answer was lost',
+        () async {
+          await record('sent0000001', ['pEast000001'],
+              state: InstanceSyncStatus.finalized);
+          final dao = db.dataInstancesDao;
+          await dao.markUploadFailed(await dao.prepareUpload(['sent0000001']),
+              FailureSnapshot.fromError(Exception('connection reset')));
+          // Not held as far as the phone knows: deleted for good.
+          expect(await dao.deleteById('sent0000001'), 1);
+          expect(await dao.getById('sent0000001'), isNull);
+        }
+      ),
+    ]) {
+      test(
+          'B1 leaves one route: another record\'s send carried the entry '
+          '($route); a record never sent picks it and moves; the list sync '
+          'gives it back to the old place. The record can follow it home',
+          () async {
+        await leaveIt();
+        await record('rec00000001', ['pEast000001'],
+            state: InstanceSyncStatus.finalized);
+        final moved = await placement.move(
+            recordId: 'rec00000001', toAssignment: 'a-north');
+        expect(moved.movingEntries, {'pEast000001'},
+            reason: 'no record on the phone uses it any more');
+
+        // The server created it in East with the other record's send.
+        await eastListSync(['sEast000001', 'pEast000001']);
+        final listed = await entry('pEast000001');
+        expect(listed.orgUnitUid, 'ou-east', reason: "the server's place wins");
+        expect(listed.addedOnPhone, isNull);
+        expect((await stored('rec00000001')).assignment, 'a-north');
+        expect((await payloadOf('rec00000001'))['referenceDefinitions'],
+            anyOf(isNull, isEmpty),
+            reason: 'stranded: its send would be refused E4119');
+
+        // The way out: back to the entry's place.
+        final back = await placement.planMove(
+            recordId: 'rec00000001', toAssignment: 'a-east');
+        expect(back.allowed, isTrue, reason: '${back.blocks.map((b) => b.kind)}');
+        expect(back.movingEntries, isEmpty);
+        await placement.move(recordId: 'rec00000001', toAssignment: 'a-east');
+        expect((await stored('rec00000001')).assignment, 'a-east');
+        expect((await entry('pEast000001')).orgUnitUid, 'ou-east');
+        expect((await payloadOf('rec00000001'))['referenceDefinitions'], [
+          {'uid': 'pEast000001', 'name': 'Name of pEast000001'},
+        ]);
+      });
+    }
+
+    test(
+        'an entry already in the target place neither blocks nor moves; one '
+        'of the old place\'s list still blocks', () async {
+      await storeEntry(db, 'sNorth00001', 'ou-north');
+      await storeEntry(db, 'pNorth00001', 'ou-north', addedOnPhone: true);
+      await record('rec00000001', ['sNorth00001', 'pNorth00001', 'pEast000001']);
+
+      var plan = await placement.planMove(
+          recordId: 'rec00000001', toAssignment: 'a-north');
+      expect(plan.allowed, isTrue);
+      expect(plan.movingEntries, {'pEast000001'});
+
+      await record('rec00000002', ['sNorth00001', 'sEast000001']);
+      plan = await placement.planMove(
+          recordId: 'rec00000002', toAssignment: 'a-north');
+      expect(plan.blocks.single.kind, PlacementBlockKind.placeListEntries);
+      expect(plan.blocks.single.names, ['Name of sEast000001']);
+    });
   });
 
   test(

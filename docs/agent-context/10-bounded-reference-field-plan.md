@@ -338,10 +338,15 @@ when all of these hold:
 Households added on the phone therefore stay available for their record's
 upload. The marker agrees: a listed entry loses it; one not listed that an
 unsent record uses keeps it; one nothing uses goes. An entry added on the
-phone that the server lists under another place (only a moved record's
-whose earlier send reached the server unanswered) takes the server's place
+phone that the server lists under another place takes the server's place
 instead of failing the sync; an unmarked one in another place still fails
-it.
+it. Under the move's rule (09) a moved record's own send never carried its
+entries, so this happens only when another record's send carried the entry
+and no record on the phone uses it any more (edited away, or deleted after
+an answer was lost), and a record never sent picked it and moved. That
+record is then refused E4119 until it moves back to the entry's place, which
+the move allows: an entry already in the target place neither blocks nor
+moves.
 
 A record that never left the phone (no `lastSyncDate`, see 09, "A
 Record's Place") may move or split to another place with the entries added

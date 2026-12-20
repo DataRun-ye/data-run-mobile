@@ -606,11 +606,15 @@ class RecordPlacement {
 
   /// What happens to the list entries [uids] of the record [recordId] when
   /// it, or part of it, goes from [fromOrgUnit] to [toOrgUnit]. In the same
-  /// place nothing moves and nothing blocks. Otherwise an entry added on this
-  /// phone in the old place goes with it, unless another record on the phone
-  /// uses it, or [usedByRest] (what stays behind of a split record) holds
-  /// it: an entry is in one place. Any other entry (from the old place's
-  /// list, or not on the phone) cannot go to another place.
+  /// place nothing moves and nothing blocks. Otherwise:
+  /// - an entry already in the new place neither moves nor blocks: the
+  ///   record goes where it is (a record a list sync left away from its
+  ///   entry, which the server listed in its own place, can follow it);
+  /// - an entry added on this phone in the old place goes with it, unless
+  ///   another record on the phone uses it, or [usedByRest] (what stays
+  ///   behind of a split record) holds it: an entry is in one place;
+  /// - any other entry (the old place's list, another place's, or not on
+  ///   the phone) cannot go to another place.
   Future<PlacementPlan> _planEntries({
     required String recordId,
     required Set<String> uids,
@@ -638,7 +642,9 @@ class RecordPlacement {
     for (final uid in list) {
       final entry = entries[uid];
       final name = entry?.displayName ?? uid;
-      if (entry == null ||
+      if (entry != null && entry.orgUnitUid == toOrgUnit) {
+        continue;
+      } else if (entry == null ||
           entry.addedOnPhone != true ||
           entry.orgUnitUid != fromOrgUnit) {
         fromList.add(name);
@@ -695,8 +701,9 @@ enum PlacementBlockKind {
   /// The add rules do not offer its form on that assignment.
   notOffered,
 
-  /// It holds entries of its place's list (or not on the phone), which are
-  /// that place's and cannot go to another.
+  /// It holds entries of a list other than the new place's (its own
+  /// place's, a third place's, or not on the phone), which cannot go to
+  /// another place.
   placeListEntries,
 
   /// It holds entries added on this phone that another record, or what

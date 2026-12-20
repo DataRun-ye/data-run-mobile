@@ -41,8 +41,12 @@ class AssignmentOverviewItem extends ConsumerWidget {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                SyncStatusBadgesView(
-                  assignmentId: assignment.id,
+                // Many states wrap onto a second line rather than push the
+                // details button off a narrow card.
+                Flexible(
+                  child: SyncStatusBadgesView(
+                    assignmentId: assignment.id,
+                  ),
                 ),
                 _buildActionButtons(context, assignment),
               ],
@@ -78,9 +82,11 @@ class AssignmentOverviewItem extends ConsumerWidget {
                     ),
                   ),
                 ),
-                CardHeaderRow(
-                  assignment: assignment,
-                  showIcon: false,
+                Flexible(
+                  child: CardHeaderRow(
+                    assignment: assignment,
+                    showIcon: false,
+                  ),
                 ),
               ],
             ),

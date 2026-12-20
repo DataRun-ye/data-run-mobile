@@ -590,5 +590,6 @@
   "summaryNoRecords": "No records",
   "summaryCouldNotLoad": "The summary could not be shown",
   "summaryOfRecords": "Summary of records",
-  "chooseForm": "Choose a form"
+  "chooseForm": "Choose a form",
+  "summaryAllBut": "All but {states}"
 }

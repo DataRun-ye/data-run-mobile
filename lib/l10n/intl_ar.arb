@@ -502,5 +502,6 @@
   "summaryNoRecords": "لا توجد سجلات",
   "summaryCouldNotLoad": "تعذر عرض الملخص",
   "summaryOfRecords": "ملخص السجلات",
-  "chooseForm": "اختر الاستمارة"
+  "chooseForm": "اختر الاستمارة",
+  "summaryAllBut": "الكل عدا {states}"
 }

@@ -37,6 +37,7 @@ class StatusIcon extends StatefulWidget {
     this.size = 20,
     this.showTooltip = true,
     this.background,
+    this.spins = true,
   });
 
   final InstanceSyncStatus? syncState;
@@ -48,6 +49,10 @@ class StatusIcon extends StatefulWidget {
   /// The opaque color the icon is drawn on, when its own color must stay
   /// legible there ([statusIconColor]).
   final Color? background;
+
+  /// False where the icon names a state rather than shows a record's, as
+  /// in a list of states to choose: the sending icon then stands still.
+  final bool spins;
 
   @override
   State<StatusIcon> createState() => _StatusIconState();
@@ -76,7 +81,7 @@ class _StatusIconState extends State<StatusIcon>
   void _maybeStartOrStop() {
     final parsed = widget.syncState;
 
-    if (parsed == InstanceSyncStatus.uploading) {
+    if (parsed == InstanceSyncStatus.uploading && widget.spins) {
       if (!_controller.isAnimating) {
         _controller.repeat();
       }

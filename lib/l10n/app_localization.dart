@@ -2785,6 +2785,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Choose a form'**
   String get chooseForm;
+
+  /// No description provided for @summaryAllBut.
+  ///
+  /// In en, this message translates to:
+  /// **'All but {states}'**
+  String summaryAllBut(Object states);
 }
 
 class _AppLocalizationsDelegate

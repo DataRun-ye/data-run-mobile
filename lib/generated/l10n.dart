@@ -3769,6 +3769,16 @@ class S {
       args: [],
     );
   }
+
+  /// `All but {states}`
+  String summaryAllBut(Object states) {
+    return Intl.message(
+      'All but $states',
+      name: 'summaryAllBut',
+      desc: '',
+      args: [states],
+    );
+  }
 }
 
 class AppLocalizationDelegate extends LocalizationsDelegate<S> {

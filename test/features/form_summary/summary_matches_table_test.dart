@@ -103,7 +103,9 @@ void main() {
     return (source.build(groupBy: key, filter: filter), layout);
   }
 
-  test('a household-like form, filtered by day and state', () async {
+  test(
+      'a household-like form, filtered by day and by any combination of '
+      'states', () async {
     await storeTestOptionSet(db, 'workDays', {'d1': 'Day 1', 'd2': 'Day 2'});
     final form = await storeHouseholdForm(db);
     for (var r = 0; r < 30; r++) {
@@ -121,7 +123,14 @@ void main() {
     for (final filter in [
       const SummaryFilter(),
       const SummaryFilter(keyValues: {'main.day01': 'd1'}),
-      const SummaryFilter(state: SummaryStateFilter.notSent),
+      // Any combination of states: everything but drafts, and two apart.
+      SummaryFilter(
+          states: (InstanceSyncStatus.values.toSet()
+                ..remove(InstanceSyncStatus.draft))
+              .lock),
+      SummaryFilter(
+          states:
+              {InstanceSyncStatus.finalized, InstanceSyncStatus.refused}.lock),
     ]) {
       final (summary, layout) = await summaryOf(form, filter: filter);
       await expectTableSums(summary, layout, householdForm);

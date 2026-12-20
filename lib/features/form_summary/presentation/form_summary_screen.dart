@@ -77,7 +77,8 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
 
   // What the person chose; it holds while the screen is in the stack.
   String _groupBy = SummaryKey.village.id;
-  SummaryStateFilter _state = SummaryStateFilter.all;
+  /// The states kept; none chosen keeps every state.
+  ISet<InstanceSyncStatus> _states = const ISetConst({});
   DateFilterBand? _band;
   Map<String, String> _keyValues = const {};
   SummaryColumn _sortColumn = SummaryColumn.group;
@@ -152,7 +153,7 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
   }
 
   SummaryFilter get _filter => SummaryFilter(
-        state: _state,
+        states: _states,
         entered: _band == null
             ? null
             : appLocator<AppDatabase>()
@@ -218,7 +219,7 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
     final choices = (
       source,
       groupBy.id,
-      _state,
+      _states,
       _band,
       _keyValues,
       _sortColumn,
@@ -287,12 +288,24 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
   String _valueLabel(GroupValue value) =>
       value.isNone ? S.of(context).noValue : value.label;
 
-  String _stateLabel(SummaryStateFilter state) => switch (state) {
-        SummaryStateFilter.all => S.of(context).all,
-        SummaryStateFilter.notSent => S.of(context).notSent,
-        SummaryStateFilter.sent => S.of(context).sent,
-        SummaryStateFilter.refused => S.of(context).refused,
-      };
+  /// What the state filter keeps: all; all but the states left out, when
+  /// fewer are left out than kept; or the states kept.
+  String _statesLabel(ISet<InstanceSyncStatus> states) {
+    if (states.isEmpty) return S.of(context).all;
+    final kept = [
+      for (final state in InstanceSyncStatus.displayOrder)
+        if (states.contains(state)) state,
+    ];
+    final left = [
+      for (final state in InstanceSyncStatus.displayOrder)
+        if (!states.contains(state)) state,
+    ];
+    String names(List<InstanceSyncStatus> list) =>
+        list.map(syncStateLabel).join(' · ');
+    return left.length < kept.length
+        ? S.of(context).summaryAllBut(names(left))
+        : names(kept);
+  }
 
   Widget _controls(
       BuildContext context, SummarySource source, SummaryKey groupBy) {
@@ -313,8 +326,8 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
             ),
             ActionChip(
               key: const ValueKey('summary-state'),
-              label: Text('${s.status}: ${_stateLabel(_state)}'),
-              onPressed: _chooseState,
+              label: Text('${s.status}: ${_statesLabel(_states)}'),
+              onPressed: _chooseStates,
             ),
             ActionChip(
               key: const ValueKey('summary-entry-days'),
@@ -595,16 +608,65 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
     });
   }
 
-  Future<void> _chooseState() async {
-    final chosen = await _sheet<SummaryStateFilter>([
-      for (final state in SummaryStateFilter.values)
-        (_stateLabel(state), state, state == _state),
-    ]);
-    if (chosen == null || !mounted) return;
-    setState(() {
-      _state = chosen;
-      _page = 0;
-    });
+  /// A sheet of the states, each ticked or not, in the display order: a
+  /// tick shows at once in the rows behind it. Every state is ticked for
+  /// "all"; the last ticked state stays ticked.
+  Future<void> _chooseStates() async {
+    void choose(ISet<InstanceSyncStatus> states) {
+      if (!mounted) return;
+      setState(() {
+        // Every state ticked is "all".
+        _states = states.length == InstanceSyncStatus.values.length
+            ? const ISetConst({})
+            : states;
+        _page = 0;
+      });
+    }
+
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      builder: (context) => SafeArea(
+        child: StatefulBuilder(
+          builder: (context, setSheetState) {
+            final ticked = _states.isEmpty
+                ? InstanceSyncStatus.values.toISet()
+                : _states;
+            return ListView(
+              shrinkWrap: true,
+              children: [
+                CheckboxListTile(
+                  key: const ValueKey('summary-state-all'),
+                  title: Text(S.of(context).all),
+                  value: _states.isEmpty,
+                  onChanged: (_) {
+                    choose(const ISetConst({}));
+                    setSheetState(() {});
+                  },
+                ),
+                for (final state in InstanceSyncStatus.displayOrder)
+                  CheckboxListTile(
+                    key: ValueKey('summary-state-choice-${state.name}'),
+                    secondary: StatusIcon(
+                        syncState: state, showTooltip: false, spins: false),
+                    title: Text(syncStateLabel(state)),
+                    value: ticked.contains(state),
+                    // The last ticked state stays: a summary keeps records.
+                    onChanged: ticked.length == 1 && ticked.contains(state)
+                        ? null
+                        : (_) {
+                            choose(ticked.contains(state)
+                                ? ticked.remove(state)
+                                : ticked.add(state));
+                            setSheetState(() {});
+                          },
+                  ),
+              ],
+            );
+          },
+        ),
+      ),
+    );
   }
 
   Future<void> _chooseBand() async {

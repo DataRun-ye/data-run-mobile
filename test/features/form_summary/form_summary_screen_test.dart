@@ -169,6 +169,92 @@ void main() {
   });
 
   testWidgets(
+      'the state filter keeps any combination of states: the rows and the '
+      'totals follow each tick, and the chip names the choice',
+      (tester) async {
+    // 24 records: the even villages' sent, the odd villages' drafts.
+    final form = (await tester.runAsync(storeWideForm))!;
+    await openSummary(tester, form, locale: const Locale('ar'));
+    final s = S.current;
+    Finder chip(String text) => find.descendant(
+        of: find.byKey(const ValueKey('summary-state')),
+        matching: find.text('${s.status}: $text'));
+    // The totals row's records cell, as the table is given it.
+    String totalsRecords() {
+      final table = tester.widget<DataTable2>(find.byType(DataTable2));
+      expect(table.rows.first.key, const ValueKey('summary-totals'));
+      final cell = table.rows.first.cells[1].child as Center;
+      return (cell.child! as Text).data!;
+    }
+    expect(chip(s.all), findsOneWidget);
+    expect(totalsRecords(), '24');
+
+    // Everything but drafts: every state is ticked for "all"; one tick
+    // off leaves the others.
+    await tester.tap(find.byKey(const ValueKey('summary-state')));
+    await tester.pumpAndSettle();
+    for (final state in InstanceSyncStatus.values) {
+      expect(
+          tester
+              .widget<CheckboxListTile>(
+                  find.byKey(ValueKey('summary-state-choice-${state.name}')))
+              .value,
+          isTrue);
+    }
+    await tester.tap(find.byKey(const ValueKey('summary-state-choice-draft')));
+    await settle(tester, rounds: 3);
+    expect(
+        tester
+            .widget<CheckboxListTile>(
+                find.byKey(const ValueKey('summary-state-all')))
+            .value,
+        isFalse);
+    // Closed by a tap outside it: the choice holds.
+    await tester.tapAt(const Offset(180, 20));
+    await tester.pumpAndSettle();
+    expect(chip(s.summaryAllBut(s.draft)), findsOneWidget);
+    expect(totalsRecords(), '12');
+
+    // Failed only: the state kept is named.
+    await tester.tap(find.byKey(const ValueKey('summary-state')));
+    await tester.pumpAndSettle();
+    for (final state in [
+      InstanceSyncStatus.finalized,
+      InstanceSyncStatus.uploading,
+      InstanceSyncStatus.refused,
+    ]) {
+      await tester
+          .tap(find.byKey(ValueKey('summary-state-choice-${state.name}')));
+      await tester.pumpAndSettle();
+    }
+    // The last ticked state cannot be taken off: a summary keeps records.
+    await tester.tap(find.byKey(const ValueKey('summary-state-choice-synced')));
+    await tester.pumpAndSettle();
+    expect(
+        tester
+            .widget<CheckboxListTile>(
+                find.byKey(const ValueKey('summary-state-choice-syncFailed')))
+            .onChanged,
+        isNull);
+    await tester.tapAt(const Offset(180, 20));
+    await tester.pumpAndSettle();
+    expect(chip(s.syncFailed), findsOneWidget);
+    expect(totalsRecords(), '0');
+
+    // "All" again.
+    await tester.tap(find.byKey(const ValueKey('summary-state')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('summary-state-all')));
+    await tester.pumpAndSettle();
+    await tester.tapAt(const Offset(180, 20));
+    await tester.pumpAndSettle();
+    expect(chip(s.all), findsOneWidget);
+    expect(totalsRecords(), '24');
+    expect(tester.takeException(), isNull);
+    await unmountRecordsScreen(tester);
+  });
+
+  testWidgets(
       'a row opens exactly its records; back returns to the same grouping, '
       'filter, sort and scroll', (tester) async {
     final form = (await tester.runAsync(storeWideForm))!;
@@ -179,11 +265,13 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text(S.current.entryDay).last);
     await settle(tester, rounds: 3);
-    // Keep the records not yet sent.
+    // Keep every state but sent: the drafts.
     await tester.tap(find.byKey(const ValueKey('summary-state')));
     await tester.pumpAndSettle();
-    await tester.tap(find.text(S.current.notSent).last);
+    await tester.tap(find.byKey(const ValueKey('summary-state-choice-synced')));
     await settle(tester, rounds: 3);
+    await tester.tapAt(const Offset(180, 20));
+    await tester.pumpAndSettle();
     // Sort by the first count, largest first: its header comes into view.
     await tester.ensureVisible(find.text('عدد الفئة رقم 1'));
     await tester.pumpAndSettle();
@@ -231,7 +319,7 @@ void main() {
     expect(
         find.descendant(
             of: find.byKey(const ValueKey('summary-state')),
-            matching: find.textContaining(S.current.notSent)),
+            matching: find.textContaining(S.current.summaryAllBut(S.current.sent))),
         findsOneWidget);
     expect(table().sortColumnIndex, sortedBy);
     expect(table().sortAscending, ascending);

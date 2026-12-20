@@ -9,6 +9,7 @@ import 'package:datarunmobile/features/form_summary/application/summary_labels.d
 import 'package:datarunmobile/features/form_summary/application/summary_layout.dart';
 import 'package:datarunmobile/features/form_summary/application/summary_pass.dart';
 import 'package:equatable/equatable.dart';
+import 'package:fast_immutable_collections/fast_immutable_collections.dart';
 import 'package:intl/intl.dart';
 
 /// What groups a summary's records into rows.
@@ -80,35 +81,22 @@ class GroupValue {
   }
 }
 
-enum SummaryStateFilter {
-  all,
-
-  /// Draft, final, failed or being sent: not yet held by the server. A
-  /// refused record is apart.
-  notSent,
-  sent,
-  refused;
-
-  bool keeps(InstanceSyncStatus state) => switch (this) {
-        all => true,
-        notSent => isNotSent(state),
-        sent => state == InstanceSyncStatus.synced,
-        refused => state == InstanceSyncStatus.refused,
-      };
-
-  static bool isNotSent(InstanceSyncStatus state) =>
-      state != InstanceSyncStatus.synced && state != InstanceSyncStatus.refused;
-}
+/// Draft, final, failed or being sent: not yet held by the server. A
+/// refused record is apart.
+bool isNotSent(InstanceSyncStatus state) =>
+    state != InstanceSyncStatus.synced && state != InstanceSyncStatus.refused;
 
 /// Which records a summary keeps. Every state by default: drafts count.
 class SummaryFilter with EquatableMixin {
   const SummaryFilter({
-    this.state = SummaryStateFilter.all,
+    this.states = const ISetConst({}),
     this.entered,
     this.keyValues = const {},
   });
 
-  final SummaryStateFilter state;
+  /// The states a record must be in, any combination; none chosen keeps
+  /// every state.
+  final ISet<InstanceSyncStatus> states;
 
   /// Records made on the phone from the first instant to the second, both
   /// included, as the records table's date band keeps them.
@@ -117,19 +105,22 @@ class SummaryFilter with EquatableMixin {
   /// A group key's value a record must hold, by the key's id.
   final Map<String, String> keyValues;
 
+  bool keepsState(InstanceSyncStatus state) =>
+      states.isEmpty || states.contains(state);
+
   SummaryFilter copyWith({
-    SummaryStateFilter? state,
+    ISet<InstanceSyncStatus>? states,
     (DateTime, DateTime)? Function()? entered,
     Map<String, String>? keyValues,
   }) =>
       SummaryFilter(
-        state: state ?? this.state,
+        states: states ?? this.states,
         entered: entered != null ? entered() : this.entered,
         keyValues: keyValues ?? this.keyValues,
       );
 
   @override
-  List<Object?> get props => [state, entered, keyValues];
+  List<Object?> get props => [states, entered, keyValues];
 }
 
 /// One row of a summary: the records of one group, added up.
@@ -320,7 +311,7 @@ class SummarySource {
   }
 
   bool _keeps(SummaryFilter filter, RecordFacts record) {
-    if (!filter.state.keeps(record.state)) return false;
+    if (!filter.keepsState(record.state)) return false;
     final entered = filter.entered;
     if (entered != null) {
       final created = record.createdDate;
@@ -424,7 +415,7 @@ class SummarySource {
       assignments: {for (final record in records) record.assignment},
       records: records.length,
       notSent:
-          records.where((r) => SummaryStateFilter.isNotSent(r.state)).length,
+          records.where((r) => isNotSent(r.state)).length,
       refused:
           records.where((r) => r.state == InstanceSyncStatus.refused).length,
       states: _statesOf(records),

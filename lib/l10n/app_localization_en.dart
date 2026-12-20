@@ -1566,4 +1566,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get chooseForm => 'Choose a form';
+
+  @override
+  String summaryAllBut(Object states) {
+    return 'All but $states';
+  }
 }

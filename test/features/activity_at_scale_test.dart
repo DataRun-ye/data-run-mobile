@@ -350,7 +350,7 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('summary-state')));
     await tester.pump(const Duration(milliseconds: 500));
     await tester.pump(const Duration(milliseconds: 500));
-    await tester.tap(find.text(S.current.sent).last);
+    await tester.tap(find.byKey(const ValueKey('summary-state-choice-synced')));
     await settle(tester, frames: 3);
     expect(find.text('1–50 of 2,000'), findsOneWidget);
     expect(tester.takeException(), isNull);

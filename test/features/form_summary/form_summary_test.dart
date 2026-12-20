@@ -10,6 +10,7 @@ import 'package:datarunmobile/features/form_summary/application/summary_pass.dar
 import 'package:datarunmobile/features/form_summary/application/summary_reader.dart';
 import 'package:datarunmobile/generated/l10n.dart';
 import 'package:drift/native.dart';
+import 'package:fast_immutable_collections/fast_immutable_collections.dart';
 import 'package:flutter/widgets.dart' show Locale;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -230,19 +231,44 @@ void main() {
           unorderedEquals(['a-north', 'a-south']));
     });
 
-    test('filters by state: all, not sent, sent, refused', () async {
+    test('filters by any combination of states; none chosen keeps all',
+        () async {
       final source = await sourceOf(form);
-      Iterable<String> ids(SummaryStateFilter state) => source
+      Iterable<String> ids(Set<InstanceSyncStatus> states) => source
           .build(
-              groupBy: source.keys.first, filter: SummaryFilter(state: state))
+              groupBy: source.keys.first,
+              filter: SummaryFilter(states: states.lock))
           .rows
           .expand((row) => row.recordIds);
 
-      expect(ids(SummaryStateFilter.all),
-          unorderedEquals(['r1', 'r2', 'r3', 'r4']));
-      expect(ids(SummaryStateFilter.notSent), unorderedEquals(['r2', 'r4']));
-      expect(ids(SummaryStateFilter.sent), ['r1']);
-      expect(ids(SummaryStateFilter.refused), ['r3']);
+      expect(ids({}), unorderedEquals(['r1', 'r2', 'r3', 'r4']));
+      // Everything but drafts.
+      expect(
+          ids(InstanceSyncStatus.values.toSet()
+            ..remove(InstanceSyncStatus.draft)),
+          unorderedEquals(['r1', 'r3', 'r4']));
+      expect(ids({InstanceSyncStatus.draft, InstanceSyncStatus.refused}),
+          unorderedEquals(['r2', 'r3']));
+      expect(ids({InstanceSyncStatus.synced}), ['r1']);
+      expect(ids({InstanceSyncStatus.uploading}), isEmpty);
+    });
+
+    test('the totals of a combination of states count only those records',
+        () async {
+      final source = await sourceOf(form);
+      final summary = source.build(
+        groupBy: source.keys.first,
+        filter: SummaryFilter(
+            states: {InstanceSyncStatus.synced, InstanceSyncStatus.refused}
+                .lock),
+      );
+
+      expect(summary.totals.records, 2);
+      expect(summary.totals.states, {
+        InstanceSyncStatus.synced: 1,
+        InstanceSyncStatus.refused: 1,
+      });
+      expect(summary.totals.rows[householdRows], 5);
     });
 
     test('filters by the entry day', () async {

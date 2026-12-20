@@ -1563,4 +1563,9 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get chooseForm => 'اختر الاستمارة';
+
+  @override
+  String summaryAllBut(Object states) {
+    return 'الكل عدا $states';
+  }
 }

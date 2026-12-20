@@ -1,3 +1,4 @@
+import 'package:datarunmobile/core/data_instance/form_data_aggregator.dart';
 import 'package:datarunmobile/core/data_instance/form_data_util.dart';
 import 'package:datarunmobile/core/form/element_template/get_item_local_string.dart';
 import 'package:datarunmobile/core/form/element_template/template.dart';
@@ -117,7 +118,7 @@ class SummaryLayout {
           optionSet: field.optionSet,
         ));
       }
-      final kind = _kindOf(field.type);
+      final kind = _kindOf(field);
       if (kind == null) continue;
       final splitBy = kind == SummaryValueKind.sum &&
               outermostRepeat(field.path!, sections) != null
@@ -155,10 +156,21 @@ class SummaryLayout {
         for (final key in keys) key.path,
       };
 
-  static SummaryValueKind? _kindOf(ValueType? type) {
+  /// How a row adds up [field], or null when it does not. A field whose
+  /// aggregation is `none` is never added up; a number is added up only
+  /// when its records' values add up across records (a sum or a count of
+  /// rows), never an average, a smallest or a largest value.
+  static SummaryValueKind? _kindOf(Template field) {
+    final type = field.type;
     if (type == null) return null;
+    final aggregation = FormDataUtil.aggregationOf(field);
+    if (aggregation == Aggregation.none) return null;
     if (type == ValueType.Age) return SummaryValueKind.ageRange;
-    if (type.isNumeric) return SummaryValueKind.sum;
+    if (type.isNumeric) {
+      return aggregation == Aggregation.sum || aggregation == Aggregation.count
+          ? SummaryValueKind.sum
+          : null;
+    }
     if (type == ValueType.Date || type == ValueType.DateTime) {
       return SummaryValueKind.dateRange;
     }

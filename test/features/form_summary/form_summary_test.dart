@@ -335,6 +335,54 @@ void main() {
         ['2026-05-03', '2026-05-04']);
   });
 
+  group('a voucher number marked in the summary', () {
+    const voucherNumber = 'invoice.vno01';
+
+    Future<SummarySource> withRecords(
+        Map<String, dynamic>? voucherNumberProperties) async {
+      final form = await storeWarehouseForm(db,
+          withVoucherNumber: true,
+          voucherNumberProperties: voucherNumberProperties);
+      for (final (id, number, day) in [
+        ('w1', 120045, '2026-05-03'),
+        ('w2', 120046, '2026-05-03'),
+      ]) {
+        await storeTestRecord(db,
+            id: id,
+            formId: warehouseForm,
+            assignment: 'a-north',
+            data: warehouseRecord(
+                voucherDate: day,
+                voucherNumber: number,
+                lines: [
+                  {'category': 'nets', 'quantity': 10},
+                ]));
+      }
+      return sourceOf(form);
+    }
+
+    test('with aggregation none, is never added up in a row or the totals',
+        () async {
+      final source = await withRecords({'aggregation': 'none'});
+
+      expect(source.layout.values.map((value) => value.path),
+          isNot(contains(voucherNumber)));
+      final summary = source.build(groupBy: SummaryKey.village);
+      expect(
+          rowOf(summary, '0412 North').values, isNot(contains(voucherNumber)));
+      expect(summary.totals.values, isNot(contains(voucherNumber)));
+      expect(rowOf(summary, '0412 North').values['invoice.lines.qty01'], 20,
+          reason: 'the quantities still add up');
+    });
+
+    test('without it, is added up as any number, as before', () async {
+      final source = await withRecords(null);
+
+      final summary = source.build(groupBy: SummaryKey.village);
+      expect(summary.totals.values[voucherNumber], 240091);
+    });
+  });
+
   test('a form without repeats: by outcome, yes records out of records',
       () async {
     await storeTestOptionSet(

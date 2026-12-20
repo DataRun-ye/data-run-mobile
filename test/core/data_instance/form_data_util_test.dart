@@ -261,4 +261,99 @@ void main() {
       expect(stored.properties['summaryBy'], 'category');
     });
   });
+
+  group('a field\'s aggregation set in its properties', () {
+    FieldTemplate field(
+      String type, {
+      String path = 'invoice.vno01',
+      String parent = 'invoice',
+      Map<String, dynamic>? properties,
+    }) =>
+        FieldTemplate.fromJson({
+          'id': path.split('.').last,
+          'name': 'value',
+          'type': type,
+          'parent': parent,
+          'path': path,
+          if (properties != null) 'properties': properties,
+        });
+    FieldTemplate line(Map<String, dynamic>? properties) =>
+        field('IntegerZeroOrPositive',
+            path: 'invoice.lines.qty01',
+            parent: 'lines',
+            properties: properties);
+    final category = FieldTemplate.fromJson({
+      'id': 'cat01',
+      'name': 'category',
+      'type': 'SelectOne',
+      'parent': 'lines',
+      'path': 'invoice.lines.cat01',
+      'optionSet': 'items',
+    });
+    final lines = {
+      'invoice': {
+        'value': 120045,
+        'lines': [
+          {'category': 'nets', 'value': 12},
+          {'category': 'tags', 'value': 15},
+        ],
+      },
+    };
+
+    test('none on a voucher number: shown as the record holds it', () {
+      final voucher =
+          field('IntegerPositive', properties: {'aggregation': 'none'});
+
+      expect(voucher.aggregation, Aggregation.none);
+      expect(FormDataUtil.valueOf(lines, voucher), 120045);
+    });
+
+    test('none inside a repeat: the rows\' values listed, never added', () {
+      expect(
+          FormDataUtil.valueOf(lines, line({'aggregation': 'none'})), '12,15');
+    });
+
+    test('none is never split by a choice either', () {
+      final split = line({'aggregation': 'none', 'summaryBy': 'category'});
+
+      expect(FormDataUtil.splitByOf(split, [split, category]), isNull);
+      expect(
+          FormDataUtil.extractTemplateValue(
+                  lines, [split, category])['invoice.lines.qty01']!
+              .value,
+          '12,15');
+    });
+
+    test('any other aggregation replaces the type\'s own', () {
+      expect(FormDataUtil.valueOf(lines, line({'aggregation': 'max'})), 15);
+      expect(FormDataUtil.valueOf(lines, line({'aggregation': 'count'})), 2);
+    });
+
+    test('without it, or naming no aggregation, the type\'s own, as before',
+        () {
+      for (final properties in [
+        null,
+        {'aggregation': 'total'},
+        {'aggregation': 3},
+      ]) {
+        final quantity = line(properties);
+        expect(quantity.aggregation, Aggregation.sum, reason: '$properties');
+        expect(FormDataUtil.valueOf(lines, quantity), 27,
+            reason: '$properties');
+      }
+    });
+
+    test('its name is read in any case', () {
+      expect(line({'aggregation': 'NONE'}).aggregation, Aggregation.none);
+    });
+
+    test('it survives the phone\'s own storage', () {
+      final stored = FieldTemplate.fromJson(
+          field('IntegerPositive', properties: {'aggregation': 'none'})
+              .toJson());
+
+      expect(stored.aggregation, Aggregation.none);
+      expect(stored.properties['aggregation'], 'none');
+    });
+  });
 }

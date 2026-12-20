@@ -44,11 +44,16 @@ class FormDataUtil {
       if (split != null) return split;
     }
     final raw = getRawByPath(data, ElementTreeService.getNamePath(template)!);
-    final aggregation = template.aggregation ??
-        Template.getDefaultAggregation(template.type) ??
-        Aggregation.concat;
-    return FormDataAggregator.aggregate(raw, aggregation);
+    return FormDataAggregator.aggregate(raw, aggregationOf(template));
   }
+
+  /// How a record's value for [template] is aggregated over repeated rows:
+  /// the field's own aggregation (its properties may set it), else its
+  /// type's.
+  static Aggregation aggregationOf(Template template) =>
+      template.aggregation ??
+      Template.getDefaultAggregation(template.type) ??
+      Aggregation.concat;
 
   /// The field property that names, for a number inside a repeat, a
   /// select-one field of the same repeated section whose choices its sum is
@@ -58,10 +63,15 @@ class FormDataUtil {
   /// The select-one field among [fields] that [template]'s `summaryBy`
   /// names: in the same section, by name. Null for a field that is not a
   /// number, has no such property, or names no select-one there; such a
-  /// number sums its rows as before.
+  /// number sums its rows as before. Only a sum is split: a number whose
+  /// aggregation is not [Aggregation.sum] (as `none`) has no split.
   static Template? splitByOf(Template template, Iterable<Template> fields) {
     final name = template.properties[summaryByProperty];
-    if (name is! String || template.type?.isNumeric != true) return null;
+    if (name is! String ||
+        template.type?.isNumeric != true ||
+        aggregationOf(template) != Aggregation.sum) {
+      return null;
+    }
     for (final field in fields) {
       if (field.parent == template.parent &&
           field.name == name &&

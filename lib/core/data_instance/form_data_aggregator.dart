@@ -23,6 +23,13 @@ enum Aggregation {
   /// The smallest and the largest value. Over a repeat's rows it gives a
   /// [ValueRange]; a value outside repeats stays as it is.
   range,
+
+  /// Never added up: a number that names something, as a voucher number.
+  /// A value outside repeats stays as it is; a repeat's values are listed, as
+  /// [concat] lists them. The form summary leaves it out of its rows and
+  /// totals. Set only in configuration, in a field's properties
+  /// (`FieldTemplate.aggregationProperty`).
+  none,
 }
 
 /// The smallest ([min]) and the largest ([max]) of a record's repeated
@@ -160,6 +167,10 @@ class FormDataAggregator {
           min: rangeNums.reduce((a, b) => a < b ? a : b),
           max: rangeNums.reduce((a, b) => a > b ? a : b),
         );
+
+      case Aggregation.none:
+        if (raw is! List) return raw;
+        return aggregate(raw, Aggregation.concat, delimiter: delimiter);
 
       case Aggregation.concat:
         // Prepare a flat list of string items:

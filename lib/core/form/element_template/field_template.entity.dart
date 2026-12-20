@@ -116,6 +116,19 @@ class FieldTemplate extends Template {
         aggregation
       ];
 
+  /// The field property that sets how the records table aggregates the
+  /// field's value over a repeat's rows, and whether the form summary adds
+  /// it up: the name of an [Aggregation] value, in any case. `none` keeps a
+  /// number that names something (a voucher number) out of every sum.
+  /// Without it, or naming no aggregation, the field's type decides
+  /// ([Template.getDefaultAggregation]).
+  static const aggregationProperty = 'aggregation';
+
+  static Aggregation? _aggregationNamed(Object? name) => name is String
+      ? Aggregation.values.firstOrNullWhere(
+          (value) => value.name.toLowerCase() == name.trim().toLowerCase())
+      : null;
+
   factory FieldTemplate.fromJson(Map<String, dynamic> json) {
     final valueType = ValueType.getValueType(json['type']);
     if (valueType == null) {
@@ -124,10 +137,6 @@ class FieldTemplate extends Template {
 
     final valueTypeRendering =
         ValueTypeRenderingType.valueOf(json['valueTypeRendering']);
-
-    final aggregation = Aggregation.values
-            .firstOrNullWhere((value) => value.name == json['aggregation']) ??
-        Template.getDefaultAggregation(valueType);
 
     final resourceType = json['resourceType'] != null
         ? MetadataResourceType.getType(json['resourceType'])
@@ -165,6 +174,13 @@ class FieldTemplate extends Template {
             ? jsonDecode(json['properties'])
             : json['properties'])
         : <String, dynamic>{};
+
+    // Configuration may set the aggregation in the field's properties, the
+    // map the server keeps and sends; the top-level key is the phone's own
+    // storage of the value it resolved.
+    final aggregation = _aggregationNamed(properties[aggregationProperty]) ??
+        _aggregationNamed(json['aggregation']) ??
+        Template.getDefaultAggregation(valueType);
 
     final appearance = json['appearance'] != null
         ? json['appearance'].runtimeType == String

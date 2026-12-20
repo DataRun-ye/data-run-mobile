@@ -185,6 +185,17 @@ Use the strict comment-out labels in `05-classification-reconciliation.md`. Reva
     section, the sum is plain, as before. No production form carries it
     yet; configuration sets it. The server keeps a field's `properties` as
     an open map and sends it to phones unchanged.
+  - A field's `properties.aggregation` (an `Aggregation` name, in any case)
+    replaces the aggregation its type gives (`FieldTemplate.aggregationProperty`;
+    the top-level `aggregation` key is only the phone's own storage of the
+    resolved value: the server keeps no such key). `none` means a number
+    that names something, as a voucher number: the records table shows it
+    per record (a repeat's values listed, never added), and the summary has
+    no column for it. The summary adds up a number only when its
+    aggregation adds up across records (`sum`, the default, or `count`);
+    only a `sum` is split by `summaryBy`. Without the property, nothing
+    changes. Configuration sets it, for example on the production warehouse
+    form whose voucher number is marked `showInSummary`.
   - Records of a disabled assignment or a removed form grant are counted
     and open with the table's existing edit rule; they are not marked.
   - The pass decodes each record's JSON once, off the screen's isolate

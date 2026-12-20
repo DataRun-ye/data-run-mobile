@@ -78,9 +78,13 @@ Map<String, dynamic> householdRecord({
 const warehouseForm = 'form-wh';
 const warehouseLines = 'invoice.lines';
 
+/// [withVoucherNumber] adds a marked voucher number on the voucher, with
+/// [voucherNumberProperties]: an identifier that is a number.
 Future<FormTemplateModel> storeWarehouseForm(
   AppDatabase db, {
   Map<String, dynamic>? quantityProperties,
+  bool withVoucherNumber = false,
+  Map<String, dynamic>? voucherNumberProperties,
 }) =>
     storeTestForm(
       db,
@@ -93,6 +97,10 @@ Future<FormTemplateModel> storeWarehouseForm(
       fields: [
         testField('vdt01', 'voucherDate', 'Date', 'invoice', 'Voucher date'),
         testField('rcv01', 'receivedBy', 'Text', 'invoice', 'Received by'),
+        if (withVoucherNumber)
+          testField('vno01', 'voucherNumber', 'IntegerPositive', 'invoice',
+              'Voucher number',
+              properties: voucherNumberProperties),
         testField('cat01', 'category', 'SelectOne', warehouseLines, 'Item',
             optionSet: 'items'),
         testField('qty01', 'quantity', 'IntegerZeroOrPositive', warehouseLines,
@@ -105,12 +113,14 @@ Future<FormTemplateModel> storeWarehouseForm(
 
 Map<String, dynamic> warehouseRecord({
   String? voucherDate,
+  int? voucherNumber,
   String receivedBy = 'Invented keeper',
   required List<Map<String, dynamic>> lines,
 }) =>
     {
       'invoice': {
         if (voucherDate != null) 'voucherDate': voucherDate,
+        if (voucherNumber != null) 'voucherNumber': voucherNumber,
         'receivedBy': receivedBy,
         'lines': lines,
       },

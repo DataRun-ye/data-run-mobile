@@ -12,6 +12,8 @@ import '../support/records_harness.dart';
 /// Splitting rows of a record the server does not hold yet into a new
 /// record on another assignment. Every place, name and value is invented.
 void main() {
+  /// When the record's rows were collected: days before the split.
+  final collectedFrom = DateTime.utc(2026, 5, 1, 7, 30);
   late AppDatabase db;
   late RecordPlacement placement;
 
@@ -70,6 +72,8 @@ void main() {
             assignment: const Value('a-east'),
             syncState: state,
             isToUpdate: state == InstanceSyncStatus.synced,
+            startEntryTime: Value(collectedFrom),
+            createdDate: Value(collectedFrom),
             formData: Value({
               '_username': 'invented-user',
               'main': {'workDay': '2026-05-01', 'owner': 'sEast000009'},
@@ -170,6 +174,27 @@ void main() {
     }
     expect(await placeOf('sEast000001'), 'ou-east');
     expect(await placeOf('sEast000009'), 'ou-east');
+  });
+
+  test(
+      'the new record keeps the original\'s creation and start times: its '
+      'rows were collected then, not at the split', () async {
+    await store();
+    final newId = await placement.split(
+      recordId: 'rec00000001',
+      repeatPath: listRows,
+      rowKeys: {'rowA'},
+      toAssignment: 'a-north',
+    );
+    final made = await stored(newId);
+    final original = await stored('rec00000001');
+    expect(made.startEntryTime, collectedFrom);
+    expect(made.createdDate, collectedFrom);
+    expect(original.startEntryTime, collectedFrom);
+    expect(original.createdDate, collectedFrom);
+    expect(made.lastModifiedDate!.isAfter(collectedFrom), isTrue,
+        reason: 'it was changed now');
+    expect(made.finishedEntryTime, isNull, reason: 'a draft');
   });
 
   test(

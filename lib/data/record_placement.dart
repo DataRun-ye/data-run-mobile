@@ -292,8 +292,8 @@ class RecordPlacement {
   /// [recordId] into a new record on [toAssignment], in one transaction that
   /// checks again what [planSplit] checks. Returns the new record's id.
   ///
-  /// - The new record (a new uid, the original's form version, a draft)
-  ///   holds the rows, nested rows included, with their metadata made anew
+  /// - The new record (a new uid, the original's form version, a draft,
+  ///   the original's creation and start times) holds the rows, nested rows included, with their metadata made anew
   ///   by [RepeatMetadataNormalizer] (`_id`, `_index`, `_parentId`,
   ///   `_submissionUid`), and a copy of the original's values outside any
   ///   repeat, for the person to edit; a list entry there is not copied:
@@ -333,8 +333,11 @@ class RecordPlacement {
                 assignment: Value(toAssignment),
                 syncState: InstanceSyncStatus.draft,
                 isToUpdate: false,
-                startEntryTime: Value(now),
-                createdDate: Value(now),
+                // Its rows were collected when the original was, not now:
+                // the summary's entry day and the server's event start read
+                // these.
+                startEntryTime: Value(record.startEntryTime),
+                createdDate: Value(record.createdDate ?? now),
                 lastModifiedDate: Value(now),
                 updatedAtClient: Value(now),
                 formData: Value(RepeatMetadataNormalizer.normalizeFormData(

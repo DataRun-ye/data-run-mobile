@@ -302,10 +302,16 @@ class SummarySource {
     final rows = [
       for (final (value, records) in groups.values) _rowOf(value, records),
     ];
-    if (groupBy.kind == SummaryKeyKind.village) {
-      for (final village in labels.ownVillages.values) {
-        if (groups.containsKey(village.orgUnit)) continue;
-        rows.add(SummaryRow(group: _villageValue(village)));
+    // The own team's villages without a kept record, as empty rows; only
+    // the village a filter names, and none under a filter on a team (an
+    // empty village names no team).
+    final village = filter.keyValues[SummaryKey.village.id];
+    if (groupBy.kind == SummaryKeyKind.village &&
+        !filter.keyValues.containsKey(SummaryKey.team.id)) {
+      for (final own in labels.ownVillages.values) {
+        if (groups.containsKey(own.orgUnit)) continue;
+        if (village != null && own.orgUnit != village) continue;
+        rows.add(SummaryRow(group: _villageValue(own)));
       }
     }
     rows.sort((a, b) => GroupValue.compare(a.group, b.group));

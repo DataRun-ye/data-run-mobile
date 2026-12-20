@@ -195,6 +195,24 @@ void main() {
     });
 
     test(
+        'a filter on a village shows that village only, empty or not; a '
+        'filter on a team shows no empty village', () async {
+      final source = await sourceOf(form);
+      List<String> labels(Map<String, String> keyValues) => source
+          .build(
+              groupBy: source.keys.first,
+              filter: SummaryFilter(keyValues: keyValues))
+          .rows
+          .map((row) => row.group.label)
+          .toList();
+
+      expect(labels({'village': 'ou-north'}), ['0412 North']);
+      // East holds no record: its own empty row, alone.
+      expect(labels({'village': 'ou-east'}), ['0415 East']);
+      expect(labels({'team': 'team-own'}), ['0412 North', '0413 South']);
+    });
+
+    test(
         'a day\'s filter with grouping by village gives the paper daily '
         'sheet', () async {
       final source = await sourceOf(form);

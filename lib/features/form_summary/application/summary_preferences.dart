@@ -53,4 +53,11 @@ class SummaryPreferences {
   Future<void> setSort(String formId, SummaryColumn column, bool ascending) =>
       _prefs.setString(_key(formId, 'sort'),
           jsonEncode({'column': column.toJson(), 'ascending': ascending}));
+
+  /// Forgets everything kept for [formId]: it opens on the defaults again.
+  Future<void> clear(String formId) async {
+    for (final name in ['groupBy', 'sort', 'groupWidth']) {
+      await _prefs.remove(_key(formId, name));
+    }
+  }
 }

@@ -766,6 +766,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "summaryNoRecords": MessageLookupByLibrary.simpleMessage("لا توجد سجلات"),
     "summaryOfRecords": MessageLookupByLibrary.simpleMessage("ملخص السجلات"),
     "summaryOlderVersions": m33,
+    "summaryResetDefaults": MessageLookupByLibrary.simpleMessage("إعادة الضبط"),
     "summaryResizeColumn": MessageLookupByLibrary.simpleMessage(
       "اسحب لتغيير عرض العمود؛ انقر مرتين لملاءمته",
     ),

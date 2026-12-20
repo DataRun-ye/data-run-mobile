@@ -198,4 +198,118 @@ void main() {
     expect(tester.takeException(), isNull);
     await unmountRecordsScreen(tester);
   });
+
+  double groupWidth(WidgetTester tester) =>
+      (table(tester).columns.first as DataColumn2).fixedWidth!;
+
+  /// Every choice off its default, the column widened, and a search: the
+  /// grouping, the sort and the width then kept for [form].
+  Future<double> changeEverything(
+      WidgetTester tester, FormTemplateModel form) async {
+    final fitted = groupWidth(tester);
+    await openSummaryControls(tester);
+    await tapInSummaryControls(
+        tester, find.widgetWithText(ChoiceChip, 'Work day'));
+    await tapInSummaryControls(
+        tester, find.byKey(const ValueKey('summary-sort-descending')));
+    await toggleSummaryState(tester, InstanceSyncStatus.draft);
+    await tapInSummaryControls(
+        tester, find.byKey(const ValueKey('summary-day-thisYear')));
+    await tapInSummaryControls(
+        tester, find.byKey(const ValueKey('summary-add-filter')));
+    await tester.tap(find.text('Work day').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.textContaining('Day two').last);
+    await tester.pumpAndSettle();
+    await applySummaryControls(tester);
+    await tester.drag(find.byKey(const ValueKey('summary-group-resize')),
+        const Offset(60, 0));
+    await tester.pumpAndSettle();
+    await searchSummary(tester, 'Day');
+    FocusManager.instance.primaryFocus?.unfocus();
+    await summaryFrames(tester);
+
+    final prefs = appLocator<SharedPreferences>();
+    for (final name in ['groupBy', 'sort', 'groupWidth']) {
+      expect(prefs.get('form_summary.${form.id}.$name'), isNotNull,
+          reason: name);
+    }
+    expect(groupWidth(tester), greaterThan(fitted));
+    expect(summaryBadgeCount(tester), 3);
+    expect(find.byKey(const ValueKey('summary-search')), findsOneWidget);
+    return fitted;
+  }
+
+  /// The summary at its defaults: by village, sorted by it, every state,
+  /// no value, any day, no search, the column fitted; nothing kept for
+  /// [form], and [other]'s kept layout untouched.
+  Future<void> expectDefaults(WidgetTester tester, FormTemplateModel form,
+      {required double fitted}) async {
+    final s = S.current;
+    expect(groupedBy(tester), s.village);
+    expect(table(tester).sortColumnIndex, 0);
+    expect(table(tester).sortAscending, isTrue);
+    expect(summaryActiveLine, findsNothing);
+    expect(summaryBadgeCount(tester), 0);
+    expect(find.byKey(const ValueKey('summary-search')), findsNothing);
+    expect(find.byKey(const ValueKey('summary-search-open')), findsOneWidget);
+    expect(totalsRecords(tester), '6', reason: 'every record');
+    expect(groupWidth(tester), fitted);
+    final prefs = appLocator<SharedPreferences>();
+    for (final name in ['groupBy', 'sort', 'groupWidth']) {
+      expect(prefs.get('form_summary.${form.id}.$name'), isNull,
+          reason: name);
+    }
+    expect(prefs.getString('form_summary.form-other.groupBy'), isNotNull,
+        reason: 'another form keeps its own');
+  }
+
+  testWidgets(
+      '«إعادة الضبط» on the line restores every default and forgets the '
+      'form\'s kept grouping, sort and width, after a restart too',
+      (tester) async {
+    final (form, other) = (await tester.runAsync(store))!;
+    await open(tester, other);
+    await groupSummaryBy(tester, 'Work day');
+    await unmountRecordsScreen(tester);
+    await open(tester, form);
+    final fitted = await changeEverything(tester, form);
+
+    final reset = find.byKey(const ValueKey('summary-reset'));
+    expect(find.descendant(of: summaryActiveLine, matching: reset),
+        findsOneWidget, reason: 'at the end of the line');
+    await tester.ensureVisible(reset);
+    await tester.pump();
+    await tester.tap(reset);
+    await summaryFrames(tester);
+    await settle(tester, rounds: 3);
+    await expectDefaults(tester, form, fitted: fitted);
+
+    await restart(tester);
+    await open(tester, form);
+    await expectDefaults(tester, form, fitted: fitted);
+    expect(tester.takeException(), isNull);
+    await unmountRecordsScreen(tester);
+  });
+
+  testWidgets(
+      '«إعادة الضبط» in the sheet does the same and closes the sheet',
+      (tester) async {
+    final (form, other) = (await tester.runAsync(store))!;
+    await open(tester, other);
+    await groupSummaryBy(tester, 'Work day');
+    await unmountRecordsScreen(tester);
+    await open(tester, form);
+    final fitted = await changeEverything(tester, form);
+
+    await openSummaryControls(tester);
+    await tester.tap(find.byKey(const ValueKey('summary-sheet-reset')));
+    await summaryFrames(tester);
+    await summaryFrames(tester);
+    await settle(tester, rounds: 3);
+    expect(summaryControlsSheet, findsNothing);
+    await expectDefaults(tester, form, fitted: fitted);
+    expect(tester.takeException(), isNull);
+    await unmountRecordsScreen(tester);
+  });
 }

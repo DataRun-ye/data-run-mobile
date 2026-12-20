@@ -322,6 +322,20 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
     });
   }
 
+  /// Back to the defaults: grouped by village and sorted by it, every
+  /// state, no value filter, any day, no search, the group column fitted
+  /// to its labels; and the form's kept grouping, sort and width forgotten.
+  void _resetToDefaults() {
+    _searchText.clear();
+    setState(() {
+      _choices = SummaryChoices.defaults;
+      _searching = false;
+      _groupWidthSet = null;
+      _page = 0;
+    });
+    _preferences.clear(widget.formId);
+  }
+
   Future<void> _explainThisPhone() => showDialog<void>(
         context: context,
         builder: (context) => AlertDialog(
@@ -484,10 +498,11 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
                   KeyValueCount(GroupValue(id: valueId, label: valueId), 0))
           .value;
 
-  /// The choices off their defaults, one removable chip each, in a line
-  /// that scrolls sideways; none when every choice is at its default. A
-  /// chip opens the sheet; its ✕ puts that choice back to its default. The
-  /// search shows in the bar instead, and the column's width on the table.
+  /// The choices off their defaults, one removable chip each, then
+  /// «إعادة الضبط», in a line that scrolls sideways; none when every choice
+  /// is at its default. A chip opens the sheet; its ✕ puts that choice back
+  /// to its default. The search shows in the bar instead, and the column's
+  /// width on the table.
   Widget? _activeLine(
       BuildContext context, SummarySource source, SummaryKey groupBy) {
     final s = S.of(context);
@@ -550,6 +565,12 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
             if (index > 0) const SizedBox(width: 6),
             chip,
           ],
+          const SizedBox(width: 6),
+          TextButton(
+            key: const ValueKey('summary-reset'),
+            onPressed: _resetToDefaults,
+            child: Text(s.summaryResetDefaults),
+          ),
         ],
       ),
     );
@@ -1221,10 +1242,29 @@ class _ControlsSheetState extends State<_ControlsSheet> {
           top: false,
           child: Padding(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-            child: FilledButton(
-              key: const ValueKey('summary-apply'),
-              onPressed: () => Navigator.of(context).pop(_draft),
-              child: Text(s.apply),
+            child: Row(
+              children: [
+                // At once, and closes the sheet: the same reset as the
+                // line's.
+                Expanded(
+                  child: OutlinedButton(
+                    key: const ValueKey('summary-sheet-reset'),
+                    onPressed: () {
+                      screen._resetToDefaults();
+                      Navigator.of(context).pop();
+                    },
+                    child: Text(s.summaryResetDefaults),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: FilledButton(
+                    key: const ValueKey('summary-apply'),
+                    onPressed: () => Navigator.of(context).pop(_draft),
+                    child: Text(s.apply),
+                  ),
+                ),
+              ],
             ),
           ),
         ),

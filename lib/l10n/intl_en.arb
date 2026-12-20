@@ -601,5 +601,6 @@
   "summaryAscending": "Ascending",
   "summaryDescending": "Descending",
   "summaryAddFilter": "Add a filter",
-  "summaryThisPhoneOnlyDetail": "The summary adds up the records stored on this phone only. Records made on other phones do not show here, even after they are sent."
+  "summaryThisPhoneOnlyDetail": "The summary adds up the records stored on this phone only. Records made on other phones do not show here, even after they are sent.",
+  "summaryResetDefaults": "Reset"
 }

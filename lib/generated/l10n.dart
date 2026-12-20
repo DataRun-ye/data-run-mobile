@@ -3874,6 +3874,16 @@ class S {
       args: [],
     );
   }
+
+  /// `Reset`
+  String get summaryResetDefaults {
+    return Intl.message(
+      'Reset',
+      name: 'summaryResetDefaults',
+      desc: '',
+      args: [],
+    );
+  }
 }
 
 class AppLocalizationDelegate extends LocalizationsDelegate<S> {

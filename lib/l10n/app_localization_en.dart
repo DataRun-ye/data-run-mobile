@@ -1605,4 +1605,7 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get summaryThisPhoneOnlyDetail =>
       'The summary adds up the records stored on this phone only. Records made on other phones do not show here, even after they are sent.';
+
+  @override
+  String get summaryResetDefaults => 'Reset';
 }

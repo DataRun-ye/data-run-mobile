@@ -1601,4 +1601,7 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get summaryThisPhoneOnlyDetail =>
       'يجمع الملخص السجلات المحفوظة على هذا الجهاز فقط. سجلات الأجهزة الأخرى لا تظهر هنا، حتى بعد إرسالها.';
+
+  @override
+  String get summaryResetDefaults => 'إعادة الضبط';
 }

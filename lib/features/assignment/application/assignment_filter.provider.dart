@@ -16,7 +16,7 @@ Future<List<AssignmentModel>> filterAssignments(
   final query = ref.watch(filterQueryProvider);
   final teamsAsync = await ref.watch(teamsProvider().future);
   final lowerCaseQuery = query.searchQuery.toLowerCase();
-  assignments.sort((a, b) => (a.startDay ?? 11).compareTo((b.startDay ?? 11)));
+  // In the database's order: filtering only leaves assignments out.
   final filteredAssignments = assignments.where((assignment) {
     for (var entry in query.filters.entries) {
       final key = entry.key;

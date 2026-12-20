@@ -12,8 +12,9 @@ class AssignmentsDao extends DatabaseAccessor<AppDatabase>
   AssignmentsDao(AppDatabase db) : super(db);
 
   /// The enabled assignments, of [activityId] when given, oldest instance
-  /// date first: one row each, with its village, team and activity, and how
-  /// many forms it is granted and how many of those are stored on the phone.
+  /// date first, then by village code and id: one row each, with its
+  /// village, team and activity, and how many forms it is granted and how
+  /// many of those are stored on the phone.
   ///
   /// One statement returns one row per assignment; the counts are added up
   /// by the database. The list reads no grant row itself: an activity of
@@ -56,9 +57,12 @@ class AssignmentsDao extends DatabaseAccessor<AppDatabase>
       ])
       ..where(assignments.disabled.equals(true).not())
       ..groupBy([assignments.id])
+      // One fixed order, so the list holds still as it is searched.
       ..orderBy([
         OrderingTerm(
             expression: assignments.instanceDate, nulls: NullsOrder.last),
+        OrderingTerm(expression: orgUnits.code, nulls: NullsOrder.last),
+        OrderingTerm(expression: assignments.id),
       ]);
     if (activityId != null) {
       query.where(assignments.activity.equals(activityId));

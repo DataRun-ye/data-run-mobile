@@ -70,7 +70,7 @@ final class FilterAssignmentsProvider extends $FunctionalProvider<
   }
 }
 
-String _$filterAssignmentsHash() => r'fc771c45395f1ee54dc091ec2abb7b569612c1ff';
+String _$filterAssignmentsHash() => r'7f25ea9851a9cf51dea23adac4555b40c3231cb6';
 
 /// filters the list of assignment by certain
 

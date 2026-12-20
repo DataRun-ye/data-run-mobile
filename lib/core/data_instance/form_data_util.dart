@@ -33,7 +33,9 @@ class FormDataUtil {
 
   /// Returns either:
   ///  - a single primitive (String, num, bool),
-  ///  - or a List of primitives if we traversed a repeatable section.
+  ///  - or a List of primitives if we traversed a repeatable section: one
+  ///    item per row; the rows of a nested repeat are flattened, so a field
+  ///    inside nested repeats yields one item per innermost row.
   static dynamic getRawByPath(
     Map<String, dynamic> data,
     String path, {
@@ -48,8 +50,8 @@ class FormDataUtil {
       if (current is Map<String, dynamic>) {
         current = current[seg];
       } else if (current is List) {
-        // propagate into each item
-        current = current
+        // propagate into each row
+        current = _rows(current)
             .map((item) => item is Map<String, dynamic> ? item[seg] : null)
             .toList();
       } else {
@@ -59,5 +61,17 @@ class FormDataUtil {
     }
 
     return current;
+  }
+
+  /// The rows of a repeat, with each nested repeat's rows in place of the
+  /// list that holds them.
+  static Iterable<dynamic> _rows(List<dynamic> rows) sync* {
+    for (final row in rows) {
+      if (row is List) {
+        yield* _rows(row);
+      } else {
+        yield row;
+      }
+    }
   }
 }

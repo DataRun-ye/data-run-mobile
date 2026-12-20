@@ -28,4 +28,31 @@ void main() {
     expect(values['main.workDay']!.value, 'd1');
     expect(values['main.workDay']!.optionSet, 'workDays');
   });
+
+  test('a field inside a nested repeat is read from every inner row', () {
+    final data = {
+      'houses': [
+        {
+          'rooms': [
+            {'beds': 2},
+            {'beds': 1},
+          ],
+        },
+        {
+          'rooms': [
+            {'beds': 3},
+          ],
+        },
+      ],
+    };
+
+    expect(FormDataUtil.getRawByPath(data, 'houses.rooms.beds'), [2, 1, 3]);
+    expect(
+      FormDataUtil.extractTemplateValue(data, [
+        field('beds', 'IntegerZeroOrPositive', 'houses.rooms.beds')
+      ])['houses.rooms.beds']!
+          .value,
+      6,
+    );
+  });
 }

@@ -92,26 +92,33 @@ class MessageLookup extends MessageLookupByLibrary {
   static String m30(error) =>
       "An Error Was Encountered during for submission:\n ${error}";
 
-  static String m31(error) => "Error While Trying to Sync data ${error}.";
+  static String m31(count) =>
+      "${count} records are on an older version of the form: some of their columns are empty";
 
-  static String m32(count) =>
+  static String m32(groups) => "Total (${groups})";
+
+  static String m33(count) => "${count} records could not be read";
+
+  static String m34(error) => "Error While Trying to Sync data ${error}.";
+
+  static String m35(count) =>
       "${Intl.plural(count, zero: 'No Syncable submissions', one: '1 submission', two: '2 submissions', other: '${count} submissions')}";
 
-  static String m33(error) => "System Files Access Error: ${error}";
+  static String m36(error) => "System Files Access Error: ${error}";
 
-  static String m34(error) => "Unauthorized Access to end point: ${error}.";
+  static String m37(error) => "Unauthorized Access to end point: ${error}.";
 
-  static String m35(error) => "Error: ${error}.";
+  static String m38(error) => "Error: ${error}.";
 
-  static String m36(error) =>
+  static String m39(error) =>
       "The value must be greater than or equal to ${error}.";
 
-  static String m37(error) =>
+  static String m40(error) =>
       "The value must be less than or equal to ${error}.";
 
-  static String m38(weekNum) => "Week ${weekNum}";
+  static String m41(weekNum) => "Week ${weekNum}";
 
-  static String m39(count) =>
+  static String m42(count) =>
       "${Intl.plural(count, zero: ' ', one: '1 Year', two: '2 Years', few: '${count} Years', other: '${count} Years')}";
 
   final messages = _notInlinedMessages(_notInlinedMessages);
@@ -141,6 +148,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Allocated Resources",
     ),
     "and": MessageLookupByLibrary.simpleMessage("And"),
+    "anyDay": MessageLookupByLibrary.simpleMessage("Any day"),
     "apiError": m0,
     "appInformation": MessageLookupByLibrary.simpleMessage("App Information"),
     "appName": MessageLookupByLibrary.simpleMessage("Datarun"),
@@ -289,6 +297,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Enter Your Username",
     ),
     "entity": MessageLookupByLibrary.simpleMessage("Entity"),
+    "entryDay": MessageLookupByLibrary.simpleMessage("Entry day"),
     "error": MessageLookupByLibrary.simpleMessage("Error"),
     "errorOpeningForm": MessageLookupByLibrary.simpleMessage(
       "Error Opening Form",
@@ -317,6 +326,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "fileResourceFieldHint": MessageLookupByLibrary.simpleMessage(
       "Select A file",
     ),
+    "filterBy": MessageLookupByLibrary.simpleMessage("Filter by"),
     "filters": MessageLookupByLibrary.simpleMessage("Filters"),
     "finalData": MessageLookupByLibrary.simpleMessage("Finalize the Data"),
     "finalized": MessageLookupByLibrary.simpleMessage("Finalized"),
@@ -354,6 +364,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Something went wrong",
     ),
     "genericError": MessageLookupByLibrary.simpleMessage("Generic Error"),
+    "groupBy": MessageLookupByLibrary.simpleMessage("Group by"),
     "gtin": MessageLookupByLibrary.simpleMessage("GTIN"),
     "hiddenSpeedDialIssueChangeDirection": MessageLookupByLibrary.simpleMessage(
       "Vertical Speed Dial",
@@ -467,7 +478,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "noSyncYet": MessageLookupByLibrary.simpleMessage("No sync yet"),
     "noSyncsYet": MessageLookupByLibrary.simpleMessage("No Syncs Yet"),
     "noUserDetailsFetchedFromServer": m19,
+    "noValue": MessageLookupByLibrary.simpleMessage("No value"),
     "notNow": MessageLookupByLibrary.simpleMessage("Not Now"),
+    "notSent": MessageLookupByLibrary.simpleMessage("Not sent"),
     "not_started": MessageLookupByLibrary.simpleMessage("Not Started"),
     "notifications": MessageLookupByLibrary.simpleMessage("Notifications"),
     "numberFieldHint": MessageLookupByLibrary.simpleMessage("Enter a number"),
@@ -548,6 +561,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "projects": MessageLookupByLibrary.simpleMessage("Projects"),
     "reassigned": MessageLookupByLibrary.simpleMessage("Reassigned"),
     "receiveTimeout": m22,
+    "records": MessageLookupByLibrary.simpleMessage("Records"),
     "referenceAddAnyway": MessageLookupByLibrary.simpleMessage("Add anyway"),
     "referenceAlreadySelected": MessageLookupByLibrary.simpleMessage(
       "This reference is already selected",
@@ -648,6 +662,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "selected": MessageLookupByLibrary.simpleMessage("selected"),
     "send": MessageLookupByLibrary.simpleMessage("Send"),
     "sendTimeout": m27,
+    "sent": MessageLookupByLibrary.simpleMessage("Sent"),
     "serial": MessageLookupByLibrary.simpleMessage("Serial"),
     "serverError": m28,
     "serverRetainedSubmissionsCannotBeDeleted":
@@ -691,7 +706,21 @@ class MessageLookup extends MessageLookupByLibrary {
       "The team for this submission is no longer available. Synchronize configuration or contact your administrator.",
     ),
     "successCount": MessageLookupByLibrary.simpleMessage("Success Count"),
-    "syncError": m31,
+    "summary": MessageLookupByLibrary.simpleMessage("Summary"),
+    "summaryCouldNotLoad": MessageLookupByLibrary.simpleMessage(
+      "The summary could not be shown",
+    ),
+    "summaryNoMarkedFields": MessageLookupByLibrary.simpleMessage(
+      "No field of this form is marked for the summary. If the app was just updated, sync the configuration to show the form\'s columns.",
+    ),
+    "summaryNoRecords": MessageLookupByLibrary.simpleMessage("No records"),
+    "summaryOlderVersions": m31,
+    "summaryThisPhoneOnly": MessageLookupByLibrary.simpleMessage(
+      "This phone\'s entries only",
+    ),
+    "summaryTotal": m32,
+    "summaryUnreadable": m33,
+    "syncError": m34,
     "syncErrors": MessageLookupByLibrary.simpleMessage("Sync Errors"),
     "syncFailed": MessageLookupByLibrary.simpleMessage("Sync Failed"),
     "syncFormData": MessageLookupByLibrary.simpleMessage("Sync Form Data"),
@@ -701,7 +730,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Sync Progress Dashboard",
     ),
     "syncSettings": MessageLookupByLibrary.simpleMessage("Sync Settings"),
-    "syncSubmissions": m32,
+    "syncSubmissions": m35,
     "syncSummaryLoadError": MessageLookupByLibrary.simpleMessage(
       "Sync Summary Load Error",
     ),
@@ -714,7 +743,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "syncingData": MessageLookupByLibrary.simpleMessage("Syncing Data"),
     "syncingEvents": MessageLookupByLibrary.simpleMessage("Syncing Events"),
-    "systemFilesAccessError": m33,
+    "systemFilesAccessError": m36,
     "tableAppearance": MessageLookupByLibrary.simpleMessage("Table Appearance"),
     "tableControl": MessageLookupByLibrary.simpleMessage("Table Control"),
     "team": MessageLookupByLibrary.simpleMessage("Team"),
@@ -741,9 +770,9 @@ class MessageLookup extends MessageLookupByLibrary {
       "Toggle List/Table View",
     ),
     "trueOnlyFieldHint": MessageLookupByLibrary.simpleMessage("fieldHintText"),
-    "unauthorizedAccessToEndPoint": m34,
+    "unauthorizedAccessToEndPoint": m37,
     "undo": MessageLookupByLibrary.simpleMessage("Undo"),
-    "unexpected": m35,
+    "unexpected": m38,
     "unitIntervalFieldHint": MessageLookupByLibrary.simpleMessage(
       "Enter unit Interval",
     ),
@@ -779,8 +808,8 @@ class MessageLookup extends MessageLookupByLibrary {
     "validationErrorMessage": MessageLookupByLibrary.simpleMessage(
       "Validation Error Message",
     ),
-    "valueMustBeGreaterThanOrEqualToError": m36,
-    "valueMustBeLessThanOrEqualToError": m37,
+    "valueMustBeGreaterThanOrEqualToError": m39,
+    "valueMustBeLessThanOrEqualToError": m40,
     "version": MessageLookupByLibrary.simpleMessage("Version"),
     "view": MessageLookupByLibrary.simpleMessage("View"),
     "viewAvailableForms": MessageLookupByLibrary.simpleMessage(
@@ -791,9 +820,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "viewList": MessageLookupByLibrary.simpleMessage("View List"),
     "village": MessageLookupByLibrary.simpleMessage("Village"),
     "warning": MessageLookupByLibrary.simpleMessage("Warning"),
-    "week": m38,
+    "week": m41,
     "weekly": MessageLookupByLibrary.simpleMessage("Weekly"),
-    "year": m39,
+    "year": m42,
     "years": MessageLookupByLibrary.simpleMessage("Years"),
     "yearsMonths": MessageLookupByLibrary.simpleMessage("Y/M"),
     "yes": MessageLookupByLibrary.simpleMessage("Yes"),

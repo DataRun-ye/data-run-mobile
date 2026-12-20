@@ -1430,4 +1430,59 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get village => 'Village';
+
+  @override
+  String get summary => 'Summary';
+
+  @override
+  String get groupBy => 'Group by';
+
+  @override
+  String get entryDay => 'Entry day';
+
+  @override
+  String get records => 'Records';
+
+  @override
+  String get notSent => 'Not sent';
+
+  @override
+  String get sent => 'Sent';
+
+  @override
+  String get filterBy => 'Filter by';
+
+  @override
+  String get noValue => 'No value';
+
+  @override
+  String get anyDay => 'Any day';
+
+  @override
+  String summaryTotal(Object groups) {
+    return 'Total ($groups)';
+  }
+
+  @override
+  String get summaryThisPhoneOnly => 'This phone\'s entries only';
+
+  @override
+  String summaryUnreadable(Object count) {
+    return '$count records could not be read';
+  }
+
+  @override
+  String summaryOlderVersions(Object count) {
+    return '$count records are on an older version of the form: some of their columns are empty';
+  }
+
+  @override
+  String get summaryNoMarkedFields =>
+      'No field of this form is marked for the summary. If the app was just updated, sync the configuration to show the form\'s columns.';
+
+  @override
+  String get summaryNoRecords => 'No records';
+
+  @override
+  String get summaryCouldNotLoad => 'The summary could not be shown';
 }

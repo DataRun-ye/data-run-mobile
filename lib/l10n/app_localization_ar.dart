@@ -1425,4 +1425,59 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get village => 'القرية';
+
+  @override
+  String get summary => 'ملخص';
+
+  @override
+  String get groupBy => 'تجميع حسب';
+
+  @override
+  String get entryDay => 'يوم الإدخال';
+
+  @override
+  String get records => 'السجلات';
+
+  @override
+  String get notSent => 'غير مرسلة';
+
+  @override
+  String get sent => 'مرسلة';
+
+  @override
+  String get filterBy => 'تصفية حسب';
+
+  @override
+  String get noValue => 'بلا قيمة';
+
+  @override
+  String get anyDay => 'أي يوم';
+
+  @override
+  String summaryTotal(Object groups) {
+    return 'الإجمالي ($groups)';
+  }
+
+  @override
+  String get summaryThisPhoneOnly => 'مدخلات هذا الجهاز فقط';
+
+  @override
+  String summaryUnreadable(Object count) {
+    return 'تعذرت قراءة $count من السجلات';
+  }
+
+  @override
+  String summaryOlderVersions(Object count) {
+    return '$count من السجلات على نسخة أقدم من الاستمارة: بعض أعمدتها فارغة';
+  }
+
+  @override
+  String get summaryNoMarkedFields =>
+      'لا يوجد حقل في هذه الاستمارة محدد للملخص. إذا حُدّث التطبيق للتو، زامن الإعدادات لتظهر أعمدة الاستمارة.';
+
+  @override
+  String get summaryNoRecords => 'لا توجد سجلات';
+
+  @override
+  String get summaryCouldNotLoad => 'تعذر عرض الملخص';
 }

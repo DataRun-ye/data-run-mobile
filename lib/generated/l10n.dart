@@ -3466,6 +3466,121 @@ class S {
   String get village {
     return Intl.message('Village', name: 'village', desc: '', args: []);
   }
+
+  /// `Summary`
+  String get summary {
+    return Intl.message('Summary', name: 'summary', desc: '', args: []);
+  }
+
+  /// `Group by`
+  String get groupBy {
+    return Intl.message('Group by', name: 'groupBy', desc: '', args: []);
+  }
+
+  /// `Entry day`
+  String get entryDay {
+    return Intl.message('Entry day', name: 'entryDay', desc: '', args: []);
+  }
+
+  /// `Records`
+  String get records {
+    return Intl.message('Records', name: 'records', desc: '', args: []);
+  }
+
+  /// `Not sent`
+  String get notSent {
+    return Intl.message('Not sent', name: 'notSent', desc: '', args: []);
+  }
+
+  /// `Sent`
+  String get sent {
+    return Intl.message('Sent', name: 'sent', desc: '', args: []);
+  }
+
+  /// `Filter by`
+  String get filterBy {
+    return Intl.message('Filter by', name: 'filterBy', desc: '', args: []);
+  }
+
+  /// `No value`
+  String get noValue {
+    return Intl.message('No value', name: 'noValue', desc: '', args: []);
+  }
+
+  /// `Any day`
+  String get anyDay {
+    return Intl.message('Any day', name: 'anyDay', desc: '', args: []);
+  }
+
+  /// `Total ({groups})`
+  String summaryTotal(Object groups) {
+    return Intl.message(
+      'Total ($groups)',
+      name: 'summaryTotal',
+      desc: '',
+      args: [groups],
+    );
+  }
+
+  /// `This phone's entries only`
+  String get summaryThisPhoneOnly {
+    return Intl.message(
+      'This phone\'s entries only',
+      name: 'summaryThisPhoneOnly',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `{count} records could not be read`
+  String summaryUnreadable(Object count) {
+    return Intl.message(
+      '$count records could not be read',
+      name: 'summaryUnreadable',
+      desc: '',
+      args: [count],
+    );
+  }
+
+  /// `{count} records are on an older version of the form: some of their columns are empty`
+  String summaryOlderVersions(Object count) {
+    return Intl.message(
+      '$count records are on an older version of the form: some of their columns are empty',
+      name: 'summaryOlderVersions',
+      desc: '',
+      args: [count],
+    );
+  }
+
+  /// `No field of this form is marked for the summary. If the app was just updated, sync the configuration to show the form's columns.`
+  String get summaryNoMarkedFields {
+    return Intl.message(
+      'No field of this form is marked for the summary. If the app was just updated, sync the configuration to show the form\'s columns.',
+      name: 'summaryNoMarkedFields',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `No records`
+  String get summaryNoRecords {
+    return Intl.message(
+      'No records',
+      name: 'summaryNoRecords',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `The summary could not be shown`
+  String get summaryCouldNotLoad {
+    return Intl.message(
+      'The summary could not be shown',
+      name: 'summaryCouldNotLoad',
+      desc: '',
+      args: [],
+    );
+  }
 }
 
 class AppLocalizationDelegate extends LocalizationsDelegate<S> {

@@ -1,0 +1,511 @@
+import 'dart:async';
+
+import 'package:data_table_2/data_table_2.dart';
+import 'package:datarunmobile/app/di/injection.dart';
+import 'package:datarunmobile/core/data_instance/form_data_aggregator.dart';
+import 'package:datarunmobile/core/form/element_template/get_item_local_string.dart';
+import 'package:datarunmobile/core/util/date_helper.dart';
+import 'package:datarunmobile/core/util/number_display.dart';
+import 'package:datarunmobile/database/app_database.dart';
+import 'package:datarunmobile/database/shared/form_template_model.dart';
+import 'package:datarunmobile/database/shared/submissions_filter.dart';
+import 'package:datarunmobile/features/data_instance/application/submission_table_service.dart';
+import 'package:datarunmobile/features/data_instance/application/table.providers.dart';
+import 'package:datarunmobile/features/data_instance/presentation/cell_widgets/table_header_label.dart';
+import 'package:datarunmobile/features/data_instance/presentation/table_screen.dart';
+import 'package:datarunmobile/features/form/application/form_provider.dart';
+import 'package:datarunmobile/features/form_summary/application/form_summary.dart';
+import 'package:datarunmobile/features/form_summary/application/summary_labels.dart';
+import 'package:datarunmobile/features/form_summary/application/summary_layout.dart';
+import 'package:datarunmobile/features/form_summary/application/summary_pass.dart';
+import 'package:datarunmobile/features/form_summary/application/summary_reader.dart';
+import 'package:datarunmobile/generated/l10n.dart';
+import 'package:fast_immutable_collections/fast_immutable_collections.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart' hide TextDirection;
+
+/// A form's records in one activity, one row per group, with a pinned
+/// totals row: what a team checks against its paper report. A tap on a row
+/// opens the records behind it. It shows this phone's records only.
+class FormSummaryScreen extends ConsumerStatefulWidget {
+  const FormSummaryScreen({
+    super.key,
+    required this.activityId,
+    required this.formId,
+  });
+
+  final String activityId;
+  final String formId;
+
+  @override
+  ConsumerState<FormSummaryScreen> createState() => _FormSummaryScreenState();
+}
+
+class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen> {
+  final _vertical = ScrollController();
+  final _horizontal = ScrollController();
+  StreamSubscription<void>? _changes;
+
+  FormTemplateModel? _form;
+  SummarySource? _source;
+  Object? _error;
+  bool _loading = false;
+  bool _stale = false;
+
+  // What the person chose; it holds while the screen is in the stack.
+  String _groupBy = SummaryKey.village.id;
+  SummaryStateFilter _state = SummaryStateFilter.all;
+  DateFilterBand? _band;
+  Map<String, String> _keyValues = const {};
+  SummaryColumn _sortColumn = SummaryColumn.group;
+  bool _ascending = true;
+
+  @override
+  void initState() {
+    super.initState();
+    ref.listenManual<AsyncValue<FormTemplateModel>>(
+      formTemplateProvider(formId: widget.formId),
+      (_, next) => next.whenData((form) {
+        _form = form;
+        _reload();
+      }),
+      fireImmediately: true,
+    );
+    // Recomputed after any change to the stored records, so a correction
+    // shows on the way back from the form.
+    _changes = appLocator<SubmissionTableService>()
+        .watchRecordChanges()
+        .listen((_) => _reload());
+  }
+
+  @override
+  void dispose() {
+    _changes?.cancel();
+    _vertical.dispose();
+    _horizontal.dispose();
+    super.dispose();
+  }
+
+  Future<void> _reload() async {
+    final form = _form;
+    if (form == null) return;
+    if (_loading) {
+      _stale = true;
+      return;
+    }
+    _loading = true;
+    try {
+      do {
+        _stale = false;
+        final source = await _read(form);
+        if (!mounted) return;
+        setState(() {
+          _source = source;
+          _error = null;
+        });
+      } while (_stale && mounted);
+    } catch (error) {
+      if (mounted) setState(() => _error = error);
+    } finally {
+      _loading = false;
+    }
+  }
+
+  Future<SummarySource> _read(FormTemplateModel form) async {
+    final db = appLocator<AppDatabase>();
+    final layout = SummaryLayout.of(form);
+    final input = await readSummaryInput(db,
+        activityId: widget.activityId, formId: form.id, layout: layout);
+    final facts = await runSummaryPass(input);
+    final labels = await readSummaryLabels(db,
+        activityId: widget.activityId, layout: layout, facts: facts);
+    return SummarySource(layout: layout, facts: facts, labels: labels);
+  }
+
+  SummaryFilter get _filter => SummaryFilter(
+        state: _state,
+        entered: _band == null
+            ? null
+            : appLocator<AppDatabase>()
+                .dataInstancesDao
+                .getDateRangeFromBand(_band!),
+        keyValues: _keyValues,
+      );
+
+  @override
+  Widget build(BuildContext context) {
+    final form = _form;
+    final formLabel = form == null
+        ? ''
+        : getItemLocalString(form.label, defaultString: form.name);
+    return Scaffold(
+      appBar: AppBar(
+        title: Text('${S.of(context).summary} · $formLabel',
+            overflow: TextOverflow.ellipsis),
+      ),
+      body: SafeArea(child: _body(context, formLabel)),
+    );
+  }
+
+  Widget _body(BuildContext context, String formLabel) {
+    final source = _source;
+    if (source == null) {
+      return Center(
+        child: _error != null
+            ? Text(S.of(context).summaryCouldNotLoad)
+            : const CircularProgressIndicator(),
+      );
+    }
+    final groupBy = source.keyOf(_groupBy) ?? source.keys.first;
+    final summary = source.build(groupBy: groupBy, filter: _filter);
+    final rows =
+        sortSummaryRows(summary.rows, _sortColumn, ascending: _ascending);
+    return Column(
+      children: [
+        _controls(context, source, groupBy),
+        _notices(context, source, summary),
+        Expanded(
+          child: _table(context, source, groupBy, summary, rows, formLabel),
+        ),
+      ],
+    );
+  }
+
+  String _keyLabel(SummaryKey key) => switch (key.kind) {
+        SummaryKeyKind.village => S.of(context).village,
+        SummaryKeyKind.team => S.of(context).team,
+        SummaryKeyKind.entryDay => S.of(context).entryDay,
+        SummaryKeyKind.field => key.label,
+      };
+
+  String _valueLabel(GroupValue value) =>
+      value.isNone ? S.of(context).noValue : value.label;
+
+  String _stateLabel(SummaryStateFilter state) => switch (state) {
+        SummaryStateFilter.all => S.of(context).all,
+        SummaryStateFilter.notSent => S.of(context).notSent,
+        SummaryStateFilter.sent => S.of(context).sent,
+        SummaryStateFilter.refused => S.of(context).refused,
+      };
+
+  Widget _controls(
+      BuildContext context, SummarySource source, SummaryKey groupBy) {
+    final s = S.of(context);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(8, 6, 8, 0),
+      child: Align(
+        alignment: AlignmentDirectional.centerStart,
+        child: Wrap(
+          spacing: 6,
+          runSpacing: 4,
+          children: [
+            ActionChip(
+              key: const ValueKey('summary-group-by'),
+              avatar: const Icon(Icons.workspaces_outline, size: 18),
+              label: Text('${s.groupBy}: ${_keyLabel(groupBy)}'),
+              onPressed: () => _chooseGroup(source, groupBy),
+            ),
+            ActionChip(
+              key: const ValueKey('summary-state'),
+              label: Text('${s.status}: ${_stateLabel(_state)}'),
+              onPressed: _chooseState,
+            ),
+            ActionChip(
+              key: const ValueKey('summary-entry-days'),
+              label: Text('${s.entryDay}: ${_band == null ? s.anyDay : Intl.message(_band!.name)}'),
+              onPressed: _chooseBand,
+            ),
+            for (final MapEntry(key: keyId, value: valueId)
+                in _keyValues.entries)
+              if (source.keyOf(keyId) case final key?)
+                InputChip(
+                  label: Text('${_keyLabel(key)}: ${_valueLabel(source.valuesOf(key).firstWhere((v) => v.id == valueId, orElse: () => KeyValueCount(GroupValue(id: valueId, label: valueId), 0)).value)}'),
+                  onDeleted: () => setState(() =>
+                      _keyValues = {..._keyValues}..remove(keyId)),
+                ),
+            ActionChip(
+              key: const ValueKey('summary-add-filter'),
+              avatar: const Icon(Icons.filter_alt_outlined, size: 18),
+              label: Text(s.filterBy),
+              onPressed: () => _addFilter(source),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _notices(
+      BuildContext context, SummarySource source, FormSummary summary) {
+    final s = S.of(context);
+    final theme = Theme.of(context);
+    Widget notice(IconData icon, String text, {Color? color}) => Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 2),
+          child: Row(
+            children: [
+              Icon(icon, size: 16, color: color),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(text,
+                    style: theme.textTheme.bodySmall?.copyWith(color: color)),
+              ),
+            ],
+          ),
+        );
+    final warning = theme.colorScheme.error;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        notice(Icons.info_outline, s.summaryThisPhoneOnly),
+        if (source.layout.values.isEmpty && source.layout.keys.isEmpty)
+          notice(Icons.sync_problem, s.summaryNoMarkedFields, color: warning),
+        if (summary.totals.unreadable > 0)
+          notice(Icons.error_outline,
+              s.summaryUnreadable(summary.totals.unreadable),
+              color: warning),
+        if (summary.totals.lacksColumns > 0)
+          notice(Icons.history, s.summaryOlderVersions(summary.totals.lacksColumns),
+              color: warning),
+      ],
+    );
+  }
+
+  Widget _table(
+    BuildContext context,
+    SummarySource source,
+    SummaryKey groupBy,
+    FormSummary summary,
+    List<SummaryRow> rows,
+    String formLabel,
+  ) {
+    final s = S.of(context);
+    final cs = Theme.of(context).colorScheme;
+    final compact = ref.watch(tableAppearanceControllerProvider).compact;
+    final layout = source.layout;
+    final columns = <_Column>[
+      _Column(SummaryColumn.group, _keyLabel(groupBy)),
+      _Column(SummaryColumn.records, s.records),
+      for (final repeat in layout.repeats)
+        _Column(SummaryColumn.rows(repeat.path), repeat.label),
+      for (final value in layout.values)
+        _Column(SummaryColumn.value(value.path), value.label, kind: value.kind),
+      _Column(SummaryColumn.notSent, s.notSent),
+      if (summary.totals.refused > 0) _Column(SummaryColumn.refused, s.refused),
+    ];
+    const groupWidth = 130.0;
+    final cellWidth = compact ? 72.0 : 84.0;
+    final sortIndex = columns.indexWhere((c) => c.id == _sortColumn);
+
+    DataRow2 dataRow(SummaryRow row, {required bool totals}) {
+      final title =
+          totals ? s.summaryTotal(summary.groupCount) : _valueLabel(row.group);
+      return DataRow2(
+        color: totals
+            ? WidgetStatePropertyAll(cs.secondaryContainer.withValues(alpha: 0.6))
+            : null,
+        onTap: row.isEmpty ? null : () => _open(source, row, title),
+        cells: [
+          for (final column in columns)
+            DataCell(column.id == SummaryColumn.group
+                ? Tooltip(
+                    message: title,
+                    child: Text(
+                      title,
+                      overflow: TextOverflow.ellipsis,
+                      style: totals
+                          ? const TextStyle(fontWeight: FontWeight.bold)
+                          : null,
+                    ),
+                  )
+                : _cell(column, row, totals: totals)),
+        ],
+      );
+    }
+
+    return DataTable2(
+      scrollController: _vertical,
+      horizontalScrollController: _horizontal,
+      fixedLeftColumns: 1,
+      fixedTopRows: 2,
+      fixedColumnsColor: cs.surfaceContainer,
+      fixedCornerColor: cs.primaryContainer.withValues(alpha: 0.7),
+      minWidth: groupWidth + (columns.length - 1) * cellWidth,
+      columnSpacing: compact ? 6 : 8,
+      horizontalMargin: compact ? 6 : 8,
+      dataRowHeight: compact ? 40 : 48,
+      headingRowHeight: 48,
+      sortColumnIndex: sortIndex < 0 ? null : sortIndex,
+      sortAscending: _ascending,
+      columns: [
+        for (final column in columns)
+          DataColumn2(
+            label: TableHeaderLabel(label: column.label),
+            tooltip: column.label,
+            fixedWidth: column.id == SummaryColumn.group ? groupWidth : null,
+            size: ColumnSize.S,
+            onSort: (_, ascending) => setState(() {
+              _ascending = column.id == _sortColumn ? ascending : true;
+              _sortColumn = column.id;
+            }),
+          ),
+      ],
+      rows: [
+        dataRow(summary.totals, totals: true),
+        for (final row in rows) dataRow(row, totals: false),
+      ],
+    );
+  }
+
+  Widget _cell(_Column column, SummaryRow row, {required bool totals}) {
+    final style = totals ? const TextStyle(fontWeight: FontWeight.bold) : null;
+    Widget number(String text) => Center(
+          child: Text(text,
+              style: style,
+              textDirection: TextDirection.ltr,
+              overflow: TextOverflow.ellipsis),
+        );
+    if (row.isEmpty && !totals) return number('—');
+    switch (column.id.kind) {
+      case 'records':
+        return number('${row.records}');
+      case 'notSent':
+        return number(row.notSent == 0 ? '' : '${row.notSent}');
+      case 'refused':
+        if (row.refused == 0) return number('');
+        return Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(Icons.block,
+                size: 16, color: Theme.of(context).colorScheme.error),
+            const SizedBox(width: 2),
+            Text('${row.refused}', style: style),
+          ],
+        );
+      case 'rows':
+        return number('${row.rows[column.id.path] ?? ''}');
+      default:
+        final text = summaryValueText(column.kind!, row.values[column.id.path]);
+        return Tooltip(message: text, child: number(text));
+    }
+  }
+
+  void _open(SummarySource source, SummaryRow row, String title) {
+    final villages = {
+      for (final assignment in row.assignments)
+        source.labels.places[assignment]?.orgUnit ?? assignment,
+    };
+    Navigator.of(context).push(MaterialPageRoute(
+      builder: (_) => TableScreen(
+        formId: widget.formId,
+        recordIds: ISet(row.recordIds),
+        title: title,
+        showVillage: villages.length > 1,
+      ),
+    ));
+  }
+
+  Future<T?> _sheet<T>(List<(String, T, bool)> choices) =>
+      showModalBottomSheet<T>(
+        context: context,
+        isScrollControlled: true,
+        builder: (context) => SafeArea(
+          child: ConstrainedBox(
+            constraints: BoxConstraints(
+                maxHeight: MediaQuery.of(context).size.height * 0.7),
+            child: ListView(
+              shrinkWrap: true,
+              children: [
+                for (final (label, value, selected) in choices)
+                  ListTile(
+                    title: Text(label),
+                    trailing: selected ? const Icon(Icons.check) : null,
+                    onTap: () => Navigator.of(context).pop(value),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      );
+
+  Future<void> _chooseGroup(SummarySource source, SummaryKey groupBy) async {
+    final chosen = await _sheet<String>([
+      for (final key in source.keys) (_keyLabel(key), key.id, key == groupBy),
+    ]);
+    if (chosen == null || !mounted) return;
+    setState(() {
+      _groupBy = chosen;
+      _sortColumn = SummaryColumn.group;
+      _ascending = true;
+    });
+  }
+
+  Future<void> _chooseState() async {
+    final chosen = await _sheet<SummaryStateFilter>([
+      for (final state in SummaryStateFilter.values)
+        (_stateLabel(state), state, state == _state),
+    ]);
+    if (chosen == null || !mounted) return;
+    setState(() => _state = chosen);
+  }
+
+  Future<void> _chooseBand() async {
+    final chosen = await _sheet<DateFilterBand?>([
+      (S.of(context).anyDay, null, _band == null),
+      for (final band in DateFilterBand.values)
+        (Intl.message(band.name), band, band == _band),
+    ]);
+    if (!mounted) return;
+    setState(() => _band = chosen);
+  }
+
+  Future<void> _addFilter(SummarySource source) async {
+    final key = await _sheet<SummaryKey>([
+      for (final key in source.keys)
+        (_keyLabel(key), key, _keyValues.containsKey(key.id)),
+    ]);
+    if (key == null || !mounted) return;
+    final value = await _sheet<String>([
+      for (final value in source.valuesOf(key))
+        (
+          '${_valueLabel(value.value)} (${value.records})',
+          value.id,
+          _keyValues[key.id] == value.id,
+        ),
+    ]);
+    if (value == null || !mounted) return;
+    setState(() => _keyValues = {..._keyValues, key.id: value});
+  }
+}
+
+class _Column {
+  const _Column(this.id, this.label, {this.kind});
+
+  final SummaryColumn id;
+  final String label;
+  final SummaryValueKind? kind;
+}
+
+/// A summary cell's text for a column's total: a sum, the youngest and the
+/// oldest age, the earliest and the latest date, or the yes rows out of
+/// the rows.
+String summaryValueText(SummaryValueKind kind, Object? value) {
+  if (value == null) return '';
+  switch (kind) {
+    case SummaryValueKind.sum:
+      return value is num ? displayNumber(value) : '';
+    case SummaryValueKind.ageRange:
+      if (value is! ValueRange) return '';
+      final min = displayNumber(value.min as num);
+      final max = displayNumber(value.max as num);
+      return min == max ? min : '$min–$max';
+    case SummaryValueKind.dateRange:
+      if (value is! ValueRange) return '';
+      final format = DateHelper.uiDateFormat();
+      final min = format.format((value.min as DateTime).toLocal());
+      final max = format.format((value.max as DateTime).toLocal());
+      return min == max ? min : '$min – $max';
+    case SummaryValueKind.yesShare:
+      return value is TrueOfRows ? '${value.trueRows} / ${value.rows}' : '';
+  }
+}

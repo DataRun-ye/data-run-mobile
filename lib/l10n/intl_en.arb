@@ -547,5 +547,21 @@
   "pleaseEnterAtLeastFourNameParts": "please enter at least four name parts",
   "addNewItem": "Add new item",
   "hiddenSpeedDialIssueChangeDirection": "Vertical Speed Dial",
-  "village": "Village"
+  "village": "Village",
+  "summary": "Summary",
+  "groupBy": "Group by",
+  "entryDay": "Entry day",
+  "records": "Records",
+  "notSent": "Not sent",
+  "sent": "Sent",
+  "filterBy": "Filter by",
+  "noValue": "No value",
+  "anyDay": "Any day",
+  "summaryTotal": "Total ({groups})",
+  "summaryThisPhoneOnly": "This phone's entries only",
+  "summaryUnreadable": "{count} records could not be read",
+  "summaryOlderVersions": "{count} records are on an older version of the form: some of their columns are empty",
+  "summaryNoMarkedFields": "No field of this form is marked for the summary. If the app was just updated, sync the configuration to show the form's columns.",
+  "summaryNoRecords": "No records",
+  "summaryCouldNotLoad": "The summary could not be shown"
 }

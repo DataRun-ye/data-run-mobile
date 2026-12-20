@@ -2575,6 +2575,102 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Village'**
   String get village;
+
+  /// No description provided for @summary.
+  ///
+  /// In en, this message translates to:
+  /// **'Summary'**
+  String get summary;
+
+  /// No description provided for @groupBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Group by'**
+  String get groupBy;
+
+  /// No description provided for @entryDay.
+  ///
+  /// In en, this message translates to:
+  /// **'Entry day'**
+  String get entryDay;
+
+  /// No description provided for @records.
+  ///
+  /// In en, this message translates to:
+  /// **'Records'**
+  String get records;
+
+  /// No description provided for @notSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Not sent'**
+  String get notSent;
+
+  /// No description provided for @sent.
+  ///
+  /// In en, this message translates to:
+  /// **'Sent'**
+  String get sent;
+
+  /// No description provided for @filterBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Filter by'**
+  String get filterBy;
+
+  /// No description provided for @noValue.
+  ///
+  /// In en, this message translates to:
+  /// **'No value'**
+  String get noValue;
+
+  /// No description provided for @anyDay.
+  ///
+  /// In en, this message translates to:
+  /// **'Any day'**
+  String get anyDay;
+
+  /// No description provided for @summaryTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'Total ({groups})'**
+  String summaryTotal(Object groups);
+
+  /// No description provided for @summaryThisPhoneOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'This phone\'s entries only'**
+  String get summaryThisPhoneOnly;
+
+  /// No description provided for @summaryUnreadable.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} records could not be read'**
+  String summaryUnreadable(Object count);
+
+  /// No description provided for @summaryOlderVersions.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} records are on an older version of the form: some of their columns are empty'**
+  String summaryOlderVersions(Object count);
+
+  /// No description provided for @summaryNoMarkedFields.
+  ///
+  /// In en, this message translates to:
+  /// **'No field of this form is marked for the summary. If the app was just updated, sync the configuration to show the form\'s columns.'**
+  String get summaryNoMarkedFields;
+
+  /// No description provided for @summaryNoRecords.
+  ///
+  /// In en, this message translates to:
+  /// **'No records'**
+  String get summaryNoRecords;
+
+  /// No description provided for @summaryCouldNotLoad.
+  ///
+  /// In en, this message translates to:
+  /// **'The summary could not be shown'**
+  String get summaryCouldNotLoad;
 }
 
 class _AppLocalizationsDelegate

@@ -221,6 +221,21 @@ class DataInstancesDao extends DatabaseAccessor<AppDatabase>
     return row;
   }
 
+  /// Deletes the record [id] only while it is a draft that holds no form
+  /// data (never saved) and that the server never held: a new form left with
+  /// nothing entered. A record saved even once, made final or sent is never
+  /// touched. Returns whether it was deleted.
+  Future<bool> deleteNeverSavedDraft(String id) async {
+    final deleted = await (delete(dataInstances)
+          ..where((t) =>
+              t.id.equals(id) &
+              t.formData.isNull() &
+              t.syncState.equals(InstanceSyncStatus.draft.name) &
+              t.isToUpdate.equals(false)))
+        .go();
+    return deleted > 0;
+  }
+
   Future<void> updateData(String id, {Map<String, dynamic>? data}) async {
     final now = Value(DateTime.now().toUtc());
     await (update(dataInstances)..where((t) => t.id.equals(id))).write(

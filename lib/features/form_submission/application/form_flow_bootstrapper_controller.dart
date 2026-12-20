@@ -178,6 +178,7 @@ class FormFlowBootstrapperController {
       submissionId: instance.id,
       entryStarted: instance.startEntryTime.toLocal(),
       enabled: editStatus,
+      neverSaved: instance.formData == null,
       initialValue: {...?initialFormValue, ...attributeMap},
       formMetadata: formMetadata,
       fieldKeysRegistery: fieldContextRegistry,

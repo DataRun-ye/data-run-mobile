@@ -60,6 +60,11 @@ Use the strict comment-out labels in `05-classification-reconciliation.md`. Reva
 - A client-generated 11-character submission UID is the idempotency key for create/retry upload.
 - Only completed submissions are eligible to upload.
 - `finishedEntryTime` is written when the user marks a valid submission complete; draft saves do not create or advance it.
+- Since 6.1.3 a new record's form left with nothing entered (the form not
+  dirty and its value as it opened) leaves no draft: the back path deletes
+  the record, and the delete takes only a draft that holds no form data and
+  was never sent. A record saved even once (the save button, a repeat row's
+  save) is kept. A form killed while open still leaves its empty draft.
 - Invalid completion exposes errors and lets the user remain for review or save a draft.
 - An unsynced completed submission may return to draft and be completed again while retaining submission/repeat identities.
 - Since 6.1.3, an uploaded item the server refuses with a final code

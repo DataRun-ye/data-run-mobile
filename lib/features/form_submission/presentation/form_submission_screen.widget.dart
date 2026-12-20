@@ -206,6 +206,11 @@ class _SubmissionTabScreenState extends ConsumerState<FormTabScreen> {
   }
 
   Future<void> backButtonPressed(FormInstance formInstance) async {
+    // A new record left with nothing entered leaves no empty draft behind.
+    if (await formInstance.discardIfNothingEntered()) {
+      await _leaveForm();
+      return;
+    }
     if (formInstance.formSection.hasErrors || formInstance.form.dirty) {
       await _saveAndShowBottomSheet(formInstance);
     } else {

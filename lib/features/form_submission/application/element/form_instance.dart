@@ -1,5 +1,7 @@
 import 'dart:convert';
 
+import 'package:collection/collection.dart';
+
 import 'package:datarunmobile/core/data_instance/repeat_metadata_normalizer.dart';
 import 'package:datarunmobile/core/logging/new_app_logging.dart';
 import 'package:datarunmobile/database/app_database.dart';
@@ -38,14 +40,21 @@ class FormInstance {
       // AssignmentStatus? assignmentStatus,
       Map<String, Object?> initialValue = const {},
       required Section rootSection,
-      required this.enabled})
+      required this.enabled,
+      bool neverSaved = false})
       : _formSection = rootSection {
     _initialValue.addAll({...initialValue});
     _bindReferenceFields(_formSection);
     if (!enabled) {
       form.markAsDisabled();
     }
+    _valueAtOpening = neverSaved ? _formSection.value : null;
   }
+
+  /// What a record that was never saved holds as the form opens it: its
+  /// defaults and what rules assign. Null for a record opened with its saved
+  /// data.
+  Map<String, Object?>? _valueAtOpening;
 
   Map<String, Object?> _initialValue = {};
   final DateTime entryStarted;
@@ -87,6 +96,25 @@ class FormInstance {
       );
     }
     return unknown;
+  }
+
+  /// Deletes this record when it was never saved and nothing was entered
+  /// since the form opened it, so a new form left at once leaves no empty
+  /// draft behind. Returns whether it did; the caller then leaves without
+  /// saving.
+  ///
+  /// Nothing entered means the person touched nothing (the form is not
+  /// dirty) and the form's value is still the one it opened with. The delete
+  /// itself takes only a draft that holds no form data and was never sent
+  /// ([DataInstancesDao.deleteNeverSavedDraft]), so a record saved even once
+  /// is never deleted here.
+  Future<bool> discardIfNothingEntered() async {
+    final opening = _valueAtOpening;
+    if (opening == null || form.dirty) return false;
+    if (!const DeepCollectionEquality().equals(opening, formSection.value)) {
+      return false;
+    }
+    return _db.dataInstancesDao.deleteNeverSavedDraft(submissionId);
   }
 
   // String? get submissionUid => formMetadata.submission;

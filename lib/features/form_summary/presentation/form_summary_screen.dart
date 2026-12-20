@@ -640,7 +640,7 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
           TextButton(
             key: const ValueKey('summary-reset'),
             onPressed: _resetToDefaults,
-            child: Text(s.summaryResetDefaults),
+            child: Text(s.reset),
           ),
         ],
       ),
@@ -1458,7 +1458,7 @@ class _ControlsSheetState extends State<_ControlsSheet> {
                       screen._resetToDefaults();
                       Navigator.of(context).pop();
                     },
-                    child: Text(s.summaryResetDefaults),
+                    child: Text(s.reset),
                   ),
                 ),
                 const SizedBox(width: 8),

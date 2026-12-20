@@ -253,7 +253,8 @@ class FilterDrawer extends ConsumerWidget {
                       foregroundColor: colorScheme.primary,
                       textStyle: theme.textTheme.labelLarge,
                     ),
-                    child: Text(S.of(context).clear),
+                    // Every filter back, in the summary's word.
+                    child: Text(S.of(context).reset),
                   ),
                 ],
               ),

@@ -315,7 +315,7 @@
   "to_update": "Last Sync",
   "synced": "Sync",
   "toggleBetweenListAndCardView": "Toggle between List and Card view",
-  "filters": "Filters",
+  "filters": "Filter",
   "reset": "Reset",
   "sheetDone": "Done",
   "teams": "teams",
@@ -600,6 +600,5 @@
   "summaryAscending": "Ascending",
   "summaryDescending": "Descending",
   "summaryAddFilter": "Add a filter",
-  "summaryThisPhoneOnlyDetail": "The summary adds up the records stored on this phone only. Records made on other phones do not show here, even after they are sent.",
-  "summaryResetDefaults": "Reset"
+  "summaryThisPhoneOnlyDetail": "The summary adds up the records stored on this phone only. Records made on other phones do not show here, even after they are sent."
 }

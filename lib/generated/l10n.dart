@@ -1922,9 +1922,9 @@ class S {
     );
   }
 
-  /// `Filters`
+  /// `Filter`
   String get filters {
-    return Intl.message('Filters', name: 'filters', desc: '', args: []);
+    return Intl.message('Filter', name: 'filters', desc: '', args: []);
   }
 
   /// `Reset`
@@ -3865,16 +3865,6 @@ class S {
     return Intl.message(
       'The summary adds up the records stored on this phone only. Records made on other phones do not show here, even after they are sent.',
       name: 'summaryThisPhoneOnlyDetail',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Reset`
-  String get summaryResetDefaults {
-    return Intl.message(
-      'Reset',
-      name: 'summaryResetDefaults',
       desc: '',
       args: [],
     );

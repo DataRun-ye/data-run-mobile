@@ -12,7 +12,7 @@ class FilterButton extends StatelessWidget {
   });
 
   /// The filter icon, the same on every screen.
-  static const icon = Icons.tune;
+  static const icon = Icons.filter_list;
 
   /// The filters set; no badge when none.
   final int count;

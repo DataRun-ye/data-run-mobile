@@ -823,7 +823,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'Toggle between List and Card view';
 
   @override
-  String get filters => 'Filters';
+  String get filters => 'Filter';
 
   @override
   String get reset => 'Reset';
@@ -1602,7 +1602,4 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get summaryThisPhoneOnlyDetail =>
       'The summary adds up the records stored on this phone only. Records made on other phones do not show here, even after they are sent.';
-
-  @override
-  String get summaryResetDefaults => 'Reset';
 }

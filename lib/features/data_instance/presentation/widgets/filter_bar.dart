@@ -1,5 +1,5 @@
 import 'package:datarunmobile/features/data_instance/application/table.providers.dart';
-import 'package:datarunmobile/features/data_instance/presentation/widgets/filter_badge.dart';
+import 'package:datarunmobile/commons/custom_widgets/filter_button.dart';
 import 'package:datarunmobile/features/form/presentation/sync_status_icon.dart';
 import 'package:datarunmobile/generated/l10n.dart';
 import 'package:fast_immutable_collections/fast_immutable_collections.dart';
@@ -81,9 +81,11 @@ class FilterBar extends ConsumerWidget {
       spacing: 8,
       children: [
         ...filterChips,
-        FilterBadge(
+        // The app's one filter button: its drawer holds the filters.
+        FilterButton(
           count: filter.filterCount,
-          onTap: () => Scaffold.of(context).openEndDrawer(),
+          tooltip: S.of(context).filters,
+          onPressed: () => Scaffold.of(context).openEndDrawer(),
         ),
       ],
     );

@@ -821,10 +821,10 @@ class AppLocalizationsAr extends AppLocalizations {
   String get toggleBetweenListAndCardView => 'تغيير بين قائمة/جدول';
 
   @override
-  String get filters => 'عوامل التصفية';
+  String get filters => 'تصفية';
 
   @override
-  String get reset => 'تفريغ';
+  String get reset => 'إعادة الضبط';
 
   @override
   String get sheetDone => 'تم';
@@ -1598,7 +1598,4 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get summaryThisPhoneOnlyDetail =>
       'يجمع الملخص السجلات المحفوظة على هذا الجهاز فقط. سجلات الأجهزة الأخرى لا تظهر هنا، حتى بعد إرسالها.';
-
-  @override
-  String get summaryResetDefaults => 'إعادة الضبط';
 }

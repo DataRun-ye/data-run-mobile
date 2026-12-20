@@ -332,7 +332,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Select A file",
     ),
     "filterBy": MessageLookupByLibrary.simpleMessage("Filter by"),
-    "filters": MessageLookupByLibrary.simpleMessage("Filters"),
+    "filters": MessageLookupByLibrary.simpleMessage("Filter"),
     "finalData": MessageLookupByLibrary.simpleMessage("Finalize the Data"),
     "finalized": MessageLookupByLibrary.simpleMessage("Finalized"),
     "firstName": MessageLookupByLibrary.simpleMessage("First Name"),
@@ -780,7 +780,6 @@ class MessageLookup extends MessageLookupByLibrary {
       "Summary of records",
     ),
     "summaryOlderVersions": m33,
-    "summaryResetDefaults": MessageLookupByLibrary.simpleMessage("Reset"),
     "summaryResizeColumn": MessageLookupByLibrary.simpleMessage(
       "Drag to resize the column; double-tap to fit it",
     ),

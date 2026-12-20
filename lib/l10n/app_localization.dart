@@ -1487,7 +1487,7 @@ abstract class AppLocalizations {
   /// No description provided for @filters.
   ///
   /// In en, this message translates to:
-  /// **'Filters'**
+  /// **'Filter'**
   String get filters;
 
   /// No description provided for @reset.
@@ -2845,12 +2845,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The summary adds up the records stored on this phone only. Records made on other phones do not show here, even after they are sent.'**
   String get summaryThisPhoneOnlyDetail;
-
-  /// No description provided for @summaryResetDefaults.
-  ///
-  /// In en, this message translates to:
-  /// **'Reset'**
-  String get summaryResetDefaults;
 }
 
 class _AppLocalizationsDelegate

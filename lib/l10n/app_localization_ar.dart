@@ -1480,4 +1480,10 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get summaryCouldNotLoad => 'تعذر عرض الملخص';
+
+  @override
+  String get summaryOfRecords => 'ملخص السجلات';
+
+  @override
+  String get chooseForm => 'اختر الاستمارة';
 }

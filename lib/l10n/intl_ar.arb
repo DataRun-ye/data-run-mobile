@@ -475,5 +475,7 @@
   "summaryOlderVersions": "{count} من السجلات على نسخة أقدم من الاستمارة: بعض أعمدتها فارغة",
   "summaryNoMarkedFields": "لا يوجد حقل في هذه الاستمارة محدد للملخص. إذا حُدّث التطبيق للتو، زامن الإعدادات لتظهر أعمدة الاستمارة.",
   "summaryNoRecords": "لا توجد سجلات",
-  "summaryCouldNotLoad": "تعذر عرض الملخص"
+  "summaryCouldNotLoad": "تعذر عرض الملخص",
+  "summaryOfRecords": "ملخص السجلات",
+  "chooseForm": "اختر الاستمارة"
 }

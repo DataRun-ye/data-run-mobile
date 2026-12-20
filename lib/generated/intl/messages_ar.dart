@@ -190,6 +190,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "checkingSession": MessageLookupByLibrary.simpleMessage(
       "ضبط جلسة المستخدم...",
     ),
+    "chooseForm": MessageLookupByLibrary.simpleMessage("اختر الاستمارة"),
     "clear": MessageLookupByLibrary.simpleMessage("إلغاء تطبيق عوامل التصفية"),
     "clearAll": MessageLookupByLibrary.simpleMessage("تفريق الكل"),
     "clearFilters": MessageLookupByLibrary.simpleMessage("إلغا التصفية"),
@@ -699,6 +700,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "لا يوجد حقل في هذه الاستمارة محدد للملخص. إذا حُدّث التطبيق للتو، زامن الإعدادات لتظهر أعمدة الاستمارة.",
     ),
     "summaryNoRecords": MessageLookupByLibrary.simpleMessage("لا توجد سجلات"),
+    "summaryOfRecords": MessageLookupByLibrary.simpleMessage("ملخص السجلات"),
     "summaryOlderVersions": m31,
     "summaryThisPhoneOnly": MessageLookupByLibrary.simpleMessage(
       "مدخلات هذا الجهاز فقط",

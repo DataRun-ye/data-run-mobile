@@ -185,6 +185,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "checkingSession": MessageLookupByLibrary.simpleMessage(
       "Checking session...",
     ),
+    "chooseForm": MessageLookupByLibrary.simpleMessage("Choose a form"),
     "clear": MessageLookupByLibrary.simpleMessage("Clear"),
     "clearAll": MessageLookupByLibrary.simpleMessage("Clear All"),
     "clearFilters": MessageLookupByLibrary.simpleMessage("Clear Filters"),
@@ -714,6 +715,9 @@ class MessageLookup extends MessageLookupByLibrary {
       "No field of this form is marked for the summary. If the app was just updated, sync the configuration to show the form\'s columns.",
     ),
     "summaryNoRecords": MessageLookupByLibrary.simpleMessage("No records"),
+    "summaryOfRecords": MessageLookupByLibrary.simpleMessage(
+      "Summary of records",
+    ),
     "summaryOlderVersions": m31,
     "summaryThisPhoneOnly": MessageLookupByLibrary.simpleMessage(
       "This phone\'s entries only",

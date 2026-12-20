@@ -4,6 +4,7 @@ import 'package:datarunmobile/features/assignment/presentation/active_filters_wi
 import 'package:datarunmobile/features/assignment/presentation/assignment_card_view/assignments_card_view.dart';
 import 'package:datarunmobile/features/assignment/presentation/assignments_table/assignment_table_view.dart';
 import 'package:datarunmobile/features/assignment_detail/presentation/assignment_detail_page.dart';
+import 'package:datarunmobile/features/form_summary/presentation/summary_form_chooser.dart';
 import 'package:datarunmobile/generated/l10n.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
@@ -21,6 +22,10 @@ class AssignmentScreen extends HookConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final controller = useTextEditingController();
+    // The search shares the app bar with two icons; it narrows on a phone
+    // narrower than 360 dp so that the bar still fits.
+    final searchWidth =
+        (MediaQuery.sizeOf(context).width - 56 - 2 * 48 - 8).clamp(120.0, 200.0);
     final focusNode = useFocusNode();
     final InputDecoration effectiveDecoration = InputDecoration(
       hintText: S.of(context).search,
@@ -28,7 +33,7 @@ class AssignmentScreen extends HookConsumerWidget {
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(8.0),
       ),
-      constraints: const BoxConstraints(maxWidth: 200, maxHeight: 40),
+      constraints: BoxConstraints(maxWidth: searchWidth, maxHeight: 40),
       suffixIcon: ref
               .watch(filterQueryProvider.select((value) => value.searchQuery))
               .isNotEmpty
@@ -55,6 +60,11 @@ class AssignmentScreen extends HookConsumerWidget {
                     searchQuery,
                   );
             },
+          ),
+          IconButton(
+            tooltip: S.of(context).summaryOfRecords,
+            icon: const Icon(Icons.summarize_outlined),
+            onPressed: () => openFormSummary(context, activityId),
           ),
           IconButton(
             tooltip: S.of(context).toggleBetweenListAndCardView,

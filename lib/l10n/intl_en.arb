@@ -563,5 +563,7 @@
   "summaryOlderVersions": "{count} records are on an older version of the form: some of their columns are empty",
   "summaryNoMarkedFields": "No field of this form is marked for the summary. If the app was just updated, sync the configuration to show the form's columns.",
   "summaryNoRecords": "No records",
-  "summaryCouldNotLoad": "The summary could not be shown"
+  "summaryCouldNotLoad": "The summary could not be shown",
+  "summaryOfRecords": "Summary of records",
+  "chooseForm": "Choose a form"
 }

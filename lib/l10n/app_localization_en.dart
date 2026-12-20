@@ -1485,4 +1485,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get summaryCouldNotLoad => 'The summary could not be shown';
+
+  @override
+  String get summaryOfRecords => 'Summary of records';
+
+  @override
+  String get chooseForm => 'Choose a form';
 }

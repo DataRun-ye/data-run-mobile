@@ -3581,6 +3581,26 @@ class S {
       args: [],
     );
   }
+
+  /// `Summary of records`
+  String get summaryOfRecords {
+    return Intl.message(
+      'Summary of records',
+      name: 'summaryOfRecords',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Choose a form`
+  String get chooseForm {
+    return Intl.message(
+      'Choose a form',
+      name: 'chooseForm',
+      desc: '',
+      args: [],
+    );
+  }
 }
 
 class AppLocalizationDelegate extends LocalizationsDelegate<S> {

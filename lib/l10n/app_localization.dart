@@ -2671,6 +2671,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The summary could not be shown'**
   String get summaryCouldNotLoad;
+
+  /// No description provided for @summaryOfRecords.
+  ///
+  /// In en, this message translates to:
+  /// **'Summary of records'**
+  String get summaryOfRecords;
+
+  /// No description provided for @chooseForm.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a form'**
+  String get chooseForm;
 }
 
 class _AppLocalizationsDelegate

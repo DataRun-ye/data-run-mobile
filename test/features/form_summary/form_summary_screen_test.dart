@@ -9,6 +9,7 @@ import 'package:datarunmobile/features/form_summary/presentation/form_summary_sc
 import 'package:datarunmobile/generated/l10n.dart';
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart' hide TextDirection;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -235,6 +236,39 @@ void main() {
     expect(table().sortColumnIndex, sortedBy);
     expect(table().sortAscending, ascending);
     expect(table().scrollController!.offset, offset);
+    expect(tester.takeException(), isNull);
+    await unmountRecordsScreen(tester);
+  });
+
+  testWidgets(
+      'closing the entry-day sheet without a choice keeps the day filter '
+      '(N2); choosing any day clears it', (tester) async {
+    final form = (await tester.runAsync(storeWideForm))!;
+    await openSummary(tester, form);
+    Finder dayChip(String band) => find.descendant(
+        of: find.byKey(const ValueKey('summary-entry-days')),
+        matching: find.text('${S.current.entryDay}: $band'));
+
+    // Choose this year.
+    await tester.tap(find.byKey(const ValueKey('summary-entry-days')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(Intl.message('thisYear')).last);
+    await settle(tester, rounds: 3);
+    expect(dayChip(Intl.message('thisYear')), findsOneWidget);
+
+    // Open the sheet again and close it with a tap outside it.
+    await tester.tap(find.byKey(const ValueKey('summary-entry-days')));
+    await tester.pumpAndSettle();
+    await tester.tapAt(const Offset(20, 20));
+    await settle(tester, rounds: 3);
+    expect(dayChip(Intl.message('thisYear')), findsOneWidget);
+
+    // Any day is a choice of its own.
+    await tester.tap(find.byKey(const ValueKey('summary-entry-days')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(S.current.anyDay).last);
+    await settle(tester, rounds: 3);
+    expect(dayChip(S.current.anyDay), findsOneWidget);
     expect(tester.takeException(), isNull);
     await unmountRecordsScreen(tester);
   });

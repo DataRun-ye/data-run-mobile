@@ -576,14 +576,16 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
   }
 
   Future<void> _chooseBand() async {
-    final chosen = await _sheet<DateFilterBand?>([
-      (S.of(context).anyDay, null, _band == null),
+    // Each choice in a record of its own: "any day" is (null,), and a sheet
+    // closed without a choice returns null, which changes nothing.
+    final chosen = await _sheet<(DateFilterBand?,)>([
+      (S.of(context).anyDay, (null,), _band == null),
       for (final band in DateFilterBand.values)
-        (Intl.message(band.name), band, band == _band),
+        (Intl.message(band.name), (band,), band == _band),
     ]);
-    if (!mounted) return;
+    if (chosen == null || !mounted) return;
     setState(() {
-      _band = chosen;
+      _band = chosen.$1;
       _page = 0;
     });
   }

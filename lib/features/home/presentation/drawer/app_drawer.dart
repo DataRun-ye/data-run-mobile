@@ -4,6 +4,7 @@ import 'package:datarunmobile/app/theme/color_scheme_extension.dart';
 import 'package:datarunmobile/core/auth/auth_manager.dart';
 import 'package:datarunmobile/features/home/presentation/drawer/app_drawer_sync_item.dart';
 import 'package:datarunmobile/features/home/presentation/drawer/app_drawer_version_item.dart';
+import 'package:datarunmobile/features/home/presentation/practice_bar.dart';
 import 'package:datarunmobile/generated/l10n.dart';
 import 'package:flutter/material.dart';
 import 'package:stacked_services/stacked_services.dart';
@@ -48,7 +49,10 @@ class AppDrawer extends StatelessWidget {
               leading: const Icon(Icons.logout),
               title: Text(S.of(context).leavePractice),
               subtitle: Text(S.of(context).leavePracticeHint),
-              onTap: () => appLocator<AuthManager>().leavePractice(),
+              // The same confirmation as the practice bar's button: the
+              // practice data is deleted, and that cannot be undone.
+              onTap: () =>
+                  confirmLeavePractice(context, appLocator<AuthManager>()),
             ),
             const Divider(),
           ],

@@ -994,6 +994,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get leavePracticeHint => 'Deletes the practice data from this phone';
 
   @override
+  String get leavePracticeConfirmTitle => 'Leave practice?';
+
+  @override
+  String get leavePracticeConfirmBody =>
+      'Everything recorded in practice will be deleted from this phone and cannot be recovered. Your real work is not affected.';
+
+  @override
   String get practiceDayEnded =>
       'Practice ends at midnight. Log in to work for real, or switch on Practice to practise again.';
 

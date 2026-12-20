@@ -23,12 +23,21 @@ void main() {
     await appLocator.reset();
   });
 
-  Future<void> pumpApp(WidgetTester tester, {required Locale locale}) async {
+  Future<void> pumpApp(
+    WidgetTester tester, {
+    required Locale locale,
+    Size size = const Size(400, 800),
+    double textScale = 1,
+  }) async {
     tester.view.devicePixelRatio = 1;
-    tester.view.physicalSize = const Size(400, 800);
+    tester.view.physicalSize = size;
     tester.view.padding = const FakeViewPadding(top: statusBarHeight);
+    tester.platformDispatcher.textScaleFactorTestValue = textScale;
     addTearDown(tester.view.reset);
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    final navigatorKey = GlobalKey<NavigatorState>();
     await tester.pumpWidget(MaterialApp(
+      navigatorKey: navigatorKey,
       debugShowCheckedModeBanner: false,
       localizationsDelegates: const [
         S.delegate,
@@ -38,7 +47,8 @@ void main() {
       ],
       supportedLocales: S.delegate.supportedLocales,
       locale: locale,
-      builder: (context, child) => PracticeBar(child: child!),
+      builder: (context, child) =>
+          PracticeBar(navigatorKey: navigatorKey, child: child!),
       home: Scaffold(
         appBar: AppBar(title: const Text('Home')),
         body: const SizedBox.expand(),
@@ -106,11 +116,88 @@ void main() {
     expect(find.byKey(practiceBarKey), findsNothing);
   });
 
+  group('"end training" on the bar', () {
+    testWidgets('fits the bar at 320 dp, in Arabic and English, at 1.3x text',
+        (tester) async {
+      authManager.session = _session.asPractice();
+      for (final locale in const [Locale('ar'), Locale('en')]) {
+        for (final textScale in const [1.0, 1.3]) {
+          await pumpApp(tester,
+              locale: locale, size: const Size(320, 640), textScale: textScale);
+          expect(tester.takeException(), isNull,
+              reason: 'no overflow: $locale at ${textScale}x');
+
+          final bar = tester.getRect(find.byKey(practiceBarKey));
+          final button = tester.getRect(find.byKey(endPracticeButtonKey));
+          expect(bar.width, 320);
+          expect(
+              bar.contains(button.topLeft) && bar.contains(button.bottomRight),
+              isTrue,
+              reason: 'the button sits inside the bar: $locale ${textScale}x');
+          expect(button.height, greaterThanOrEqualTo(36),
+              reason: 'large enough to tap');
+          expect(
+              find.textContaining(
+                  locale.languageCode == 'ar' ? 'وضع التدريب' : 'PRACTICE'),
+              findsOneWidget,
+              reason: 'the bar still says what it is');
+        }
+      }
+    });
+
+    testWidgets('asks in Arabic first, and nothing is deleted on cancel',
+        (tester) async {
+      authManager.session = _session.asPractice();
+      await pumpApp(tester,
+          locale: const Locale('ar'), size: const Size(320, 640));
+
+      expect(
+          find.descendant(
+              of: find.byKey(endPracticeButtonKey),
+              matching: find.text('إنهاء التدريب')),
+          findsOneWidget);
+      await tester.tap(find.byKey(endPracticeButtonKey));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(AlertDialog), findsOneWidget);
+      expect(find.text('إنهاء التدريب؟'), findsOneWidget);
+      expect(
+          find.text('سيُحذف من هذا الجهاز كل ما سُجّل في التدريب، '
+              'ولا يمكن استرجاعه. عملك الفعلي لا يتأثر.'),
+          findsOneWidget,
+          reason: 'the whole warning shows, nothing cut');
+      expect(tester.takeException(), isNull);
+
+      await tester.tap(find.text('إلغاء'));
+      await tester.pumpAndSettle();
+      expect(find.byType(AlertDialog), findsNothing);
+      expect(authManager.leavePracticeCalls, 0);
+    });
+
+    testWidgets('ends practice once it is confirmed', (tester) async {
+      authManager.session = _session.asPractice();
+      await pumpApp(tester, locale: const Locale('ar'));
+
+      await tester.tap(find.byKey(endPracticeButtonKey));
+      await tester.pumpAndSettle();
+      await tester.tap(find.descendant(
+          of: find.byType(AlertDialog), matching: find.text('إنهاء التدريب')));
+      await tester.pumpAndSettle();
+
+      expect(authManager.leavePracticeCalls, 1);
+      expect(find.byType(AlertDialog), findsNothing);
+      expect(find.byKey(practiceBarKey), findsNothing,
+          reason: 'practice ended, so the bar goes');
+    });
+  });
+
   group('the practice day also ends at midnight while the app stays open', () {
     late DateTime now;
 
     Future<void> pumpBar(WidgetTester tester) async {
+      final navigatorKey = GlobalKey<NavigatorState>();
       await tester.pumpWidget(MaterialApp(
+        navigatorKey: navigatorKey,
         debugShowCheckedModeBanner: false,
         localizationsDelegates: const [
           S.delegate,
@@ -120,8 +207,8 @@ void main() {
         ],
         supportedLocales: S.delegate.supportedLocales,
         locale: const Locale('ar'),
-        builder: (context, child) =>
-            PracticeBar(clock: () => now, child: child!),
+        builder: (context, child) => PracticeBar(
+            navigatorKey: navigatorKey, clock: () => now, child: child!),
         home: const Scaffold(body: SizedBox.expand()),
       ));
     }
@@ -226,6 +313,15 @@ class _FakeAuthManager extends ChangeNotifier implements AuthManager {
   }
 
   void notify() => notifyListeners();
+
+  int leavePracticeCalls = 0;
+
+  @override
+  Future<void> leavePractice() async {
+    leavePracticeCalls++;
+    session = null;
+    notifyListeners();
+  }
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);

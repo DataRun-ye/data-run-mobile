@@ -99,8 +99,10 @@ class App extends ConsumerWidget {
       ],
       //
       initialRoute: Routes.splashView,
-      builder: (context, child) =>
-          PracticeBar(child: child ?? const SizedBox.shrink()),
+      builder: (context, child) => PracticeBar(
+        navigatorKey: StackedService.navigatorKey,
+        child: child ?? const SizedBox.shrink(),
+      ),
     );
   }
 

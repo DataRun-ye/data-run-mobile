@@ -990,6 +990,13 @@ class AppLocalizationsAr extends AppLocalizations {
   String get leavePracticeHint => 'يحذف بيانات التدريب من هذا الجهاز';
 
   @override
+  String get leavePracticeConfirmTitle => 'إنهاء التدريب؟';
+
+  @override
+  String get leavePracticeConfirmBody =>
+      'سيُحذف من هذا الجهاز كل ما سُجّل في التدريب، ولا يمكن استرجاعه. عملك الفعلي لا يتأثر.';
+
+  @override
   String get practiceDayEnded =>
       'ينتهي التدريب عند منتصف الليل. سجّل الدخول للعمل الفعلي، أو شغّل «تدريب» لتتدرّب من جديد.';
 

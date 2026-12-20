@@ -401,6 +401,8 @@
   "practiceBar": "PRACTICE — not counted as real work",
   "leavePractice": "Leave practice",
   "leavePracticeHint": "Deletes the practice data from this phone",
+  "leavePracticeConfirmTitle": "Leave practice?",
+  "leavePracticeConfirmBody": "Everything recorded in practice will be deleted from this phone and cannot be recovered. Your real work is not affected.",
   "practiceDayEnded": "Practice ends at midnight. Log in to work for real, or switch on Practice to practise again.",
   "dateAfterToday": "The date cannot be after today",
   "phoneClockWrong": "The phone's date or time is wrong: the phone shows {phoneTime}, the server {serverTime}. Correct it in the phone settings, otherwise forms record wrong dates.",

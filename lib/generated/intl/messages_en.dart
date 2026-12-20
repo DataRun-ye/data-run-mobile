@@ -408,6 +408,12 @@ class MessageLookup extends MessageLookupByLibrary {
       "LastModified Date",
     ),
     "leavePractice": MessageLookupByLibrary.simpleMessage("Leave practice"),
+    "leavePracticeConfirmBody": MessageLookupByLibrary.simpleMessage(
+      "Everything recorded in practice will be deleted from this phone and cannot be recovered. Your real work is not affected.",
+    ),
+    "leavePracticeConfirmTitle": MessageLookupByLibrary.simpleMessage(
+      "Leave practice?",
+    ),
     "leavePracticeHint": MessageLookupByLibrary.simpleMessage(
       "Deletes the practice data from this phone",
     ),

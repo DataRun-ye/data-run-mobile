@@ -1814,6 +1814,18 @@ abstract class AppLocalizations {
   /// **'Deletes the practice data from this phone'**
   String get leavePracticeHint;
 
+  /// No description provided for @leavePracticeConfirmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave practice?'**
+  String get leavePracticeConfirmTitle;
+
+  /// No description provided for @leavePracticeConfirmBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Everything recorded in practice will be deleted from this phone and cannot be recovered. Your real work is not affected.'**
+  String get leavePracticeConfirmBody;
+
   /// No description provided for @practiceDayEnded.
   ///
   /// In en, this message translates to:

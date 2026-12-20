@@ -403,6 +403,12 @@ class MessageLookup extends MessageLookupByLibrary {
     "lastThreeMonths": MessageLookupByLibrary.simpleMessage("آخر 3 أشهر"),
     "lastmodifiedDate": MessageLookupByLibrary.simpleMessage("تاريخ آخر تعديل"),
     "leavePractice": MessageLookupByLibrary.simpleMessage("إنهاء التدريب"),
+    "leavePracticeConfirmBody": MessageLookupByLibrary.simpleMessage(
+      "سيُحذف من هذا الجهاز كل ما سُجّل في التدريب، ولا يمكن استرجاعه. عملك الفعلي لا يتأثر.",
+    ),
+    "leavePracticeConfirmTitle": MessageLookupByLibrary.simpleMessage(
+      "إنهاء التدريب؟",
+    ),
     "leavePracticeHint": MessageLookupByLibrary.simpleMessage(
       "يحذف بيانات التدريب من هذا الجهاز",
     ),

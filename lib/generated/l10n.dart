@@ -2397,6 +2397,26 @@ class S {
     );
   }
 
+  /// `Leave practice?`
+  String get leavePracticeConfirmTitle {
+    return Intl.message(
+      'Leave practice?',
+      name: 'leavePracticeConfirmTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Everything recorded in practice will be deleted from this phone and cannot be recovered. Your real work is not affected.`
+  String get leavePracticeConfirmBody {
+    return Intl.message(
+      'Everything recorded in practice will be deleted from this phone and cannot be recovered. Your real work is not affected.',
+      name: 'leavePracticeConfirmBody',
+      desc: '',
+      args: [],
+    );
+  }
+
   /// `Practice ends at midnight. Log in to work for real, or switch on Practice to practise again.`
   String get practiceDayEnded {
     return Intl.message(

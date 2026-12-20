@@ -150,17 +150,21 @@ void main() {
 
   testWidgets(
       'on a 360 x 640 phone in Arabic at text 1.0, 1.3 and 2.0, the bar holds '
-      'the search, the «تصفية وترتيب» button and the ⓘ, and the table takes '
+      'the search, the «تصفية وترتيب» button and the ⓘ, the search and the '
+      'ⓘ in one menu when the name needs their room, and the table takes '
       'the rest of the screen', (tester) async {
     final form = (await tester.runAsync(store))!;
     for (final scale in [1.0, 1.3, 2.0]) {
       textSize(tester, scale);
       await open(tester, form);
       expect(tester.takeException(), isNull, reason: 'text $scale');
+      final collapsed =
+          find.byKey(const ValueKey('summary-more')).evaluate().isNotEmpty;
       for (final key in [
-        'summary-search-open',
+        if (!collapsed) 'summary-search-open',
         'summary-filters',
-        'summary-this-phone',
+        if (!collapsed) 'summary-this-phone',
+        if (collapsed) 'summary-more',
       ]) {
         final button = find.byKey(ValueKey(key));
         expect(button, findsOneWidget, reason: key);
@@ -468,8 +472,7 @@ void main() {
     expect(find.text(S.current.summarySearchTotals), findsNothing);
 
     // Opened, left empty: it closes when it loses the focus.
-    await tester.tap(find.byKey(const ValueKey('summary-search-open')));
-    await summaryFrames(tester);
+    await tapSummaryBarAction(tester, 'summary-search-open');
     expect(field, findsOneWidget);
     FocusManager.instance.primaryFocus?.unfocus();
     await summaryFrames(tester);
@@ -497,8 +500,7 @@ void main() {
     final form = (await tester.runAsync(store))!;
     textSize(tester, 2.0);
     await open(tester, form);
-    await tester.tap(find.byKey(const ValueKey('summary-this-phone')));
-    await summaryFrames(tester);
+    await tapSummaryBarAction(tester, 'summary-this-phone');
     expect(find.byType(AlertDialog), findsOneWidget);
     expect(find.text(S.current.summaryThisPhoneOnly), findsOneWidget);
     expect(find.text(S.current.summaryThisPhoneOnlyDetail), findsOneWidget);
@@ -738,5 +740,135 @@ void main() {
       expect(covered[scale], lessThanOrEqualTo(covered[1.0]! + 0.001),
           reason: 'text $scale');
     }
+  });
+
+  testWidgets(
+      'under a back button on a 360 dp phone, the form\'s name gets the '
+      'width it needs: the search and the ⓘ go into one menu before it is '
+      'cut; a long name wraps on two lines when they fit the bar, else '
+      'fades, whole on long-press (F4)', (tester) async {
+    const names = [
+      'الرش بالمبيد',
+      'استمارة التوزيع',
+      'استمارة استلام وصرف المواد في المخزن الفرعي للمديرية',
+    ];
+    final forms = (await tester.runAsync(() async {
+      final form = await store();
+      return [
+        for (final name in names)
+          FormTemplateModel(
+            id: form.id,
+            name: form.name,
+            label: {'en': name, 'ar': name},
+            versionUid: form.versionUid,
+            versionNumber: form.versionNumber,
+            fields: form.fields,
+            sections: form.sections,
+            options: form.options,
+          ),
+      ];
+    }))!;
+    final shapes = <(String, double, int), (int, bool, bool)>{};
+    // Each name where it shows something: the short ones whole beside the
+    // icons at 1.0, the medium one pushing them into the menu at 1.3, the
+    // short one doing so at 2.0 by 1 dp; the long one at every size.
+    for (final (locale, scale, i) in const [
+      (Locale('ar'), 1.0, 0),
+      (Locale('ar'), 1.0, 1),
+      (Locale('ar'), 1.0, 2),
+      (Locale('ar'), 1.3, 1),
+      (Locale('ar'), 1.3, 2),
+      (Locale('ar'), 2.0, 0),
+      (Locale('ar'), 2.0, 2),
+      (Locale('en'), 1.0, 2),
+    ]) {
+      final form = forms[i];
+      final name = names[i];
+      final reason = '«$name», ${locale.languageCode}, text $scale';
+      textSize(tester, scale);
+      await open(tester, form,
+          locale: locale,
+          around: (summary) => Builder(
+                builder: (context) => Center(
+                  child: TextButton(
+                    onPressed: () => Navigator.of(context)
+                        .push(MaterialPageRoute<void>(builder: (_) => summary)),
+                    child: const Text('open'),
+                  ),
+                ),
+              ));
+      await tester.tap(find.text('open'));
+      await settle(tester);
+      expect(tester.takeException(), isNull, reason: reason);
+      expect(find.byType(BackButton), findsOneWidget, reason: reason);
+
+      final title = find.byKey(const ValueKey('summary-title'));
+      final paragraph = tester.renderObject<RenderParagraph>(
+          find.descendant(of: title, matching: find.byType(RichText)));
+      final line = paragraph.getMaxIntrinsicHeight(double.infinity);
+      final lines = (paragraph.size.height / line).round();
+      final oneLine = paragraph.getMaxIntrinsicWidth(double.infinity);
+      final whole = lines == 1
+          ? oneLine <= paragraph.size.width + 0.5
+          : !paragraph.didExceedMaxLines;
+      final collapsed =
+          find.byKey(const ValueKey('summary-more')).evaluate().isNotEmpty;
+      final bar = tester.getRect(find.byType(AppBar));
+      // ignore: avoid_print
+      print('$reason: title ${tester.getSize(title).width.toStringAsFixed(0)}'
+          ' dp, needs ${oneLine.toStringAsFixed(0)}'
+          ' on one line; $lines line(s); ${whole ? 'whole' : 'fades'}; '
+          '${collapsed ? 'search and ⓘ in the menu' : 'three icons'}');
+
+      // The filter button and its badge always stay in the bar.
+      expect(
+          find.descendant(
+              of: find.byType(AppBar), matching: summaryControlsButton),
+          findsOneWidget,
+          reason: reason);
+      // The icons give way before the name is cut.
+      if (!whole) expect(collapsed, isTrue, reason: '$reason: cut first');
+      if (collapsed) {
+        expect(find.byKey(const ValueKey('summary-search-open')), findsNothing);
+      }
+      if (collapsed && i == 2) {
+        await tester.tap(find.byKey(const ValueKey('summary-more')));
+        await summaryFrames(tester);
+        expect(
+            find.byKey(const ValueKey('summary-search-open')), findsOneWidget);
+        expect(
+            find.byKey(const ValueKey('summary-this-phone')), findsOneWidget);
+        await tester.tapAt(const Offset(180, 400));
+        await summaryFrames(tester);
+      }
+      if (!collapsed) {
+        expect(lines, 1, reason: reason);
+        expect(whole, isTrue, reason: reason);
+      }
+      // Two lines only when they fit the bar.
+      expect(lines, lessThanOrEqualTo(2), reason: reason);
+      expect(paragraph.size.height, lessThanOrEqualTo(bar.height + 0.5),
+          reason: '$reason: inside the bar');
+      // The whole name on long-press.
+      expect(
+          tester
+              .widget<Tooltip>(find
+                  .ancestor(of: title, matching: find.byType(Tooltip))
+                  .first)
+              .message,
+          contains(name),
+          reason: reason);
+      shapes[(locale.languageCode, scale, i)] = (lines, whole, collapsed);
+      await unmountRecordsScreen(tester);
+    }
+    // At text 1.0 the two short names are whole beside the three icons,
+    // and the long one wraps on two lines.
+    expect(shapes[('ar', 1.0, 0)], (1, true, false));
+    expect(shapes[('ar', 1.0, 1)], (1, true, false));
+    expect(shapes[('ar', 1.0, 2)]!.$1, 2);
+    expect(shapes[('en', 1.0, 2)]!.$1, 2);
+    // The medium name is whole once the icons gave way.
+    expect(shapes[('ar', 1.3, 1)], (1, true, true));
+    expect(shapes[('ar', 2.0, 0)], (1, true, true));
   });
 }

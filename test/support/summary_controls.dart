@@ -58,12 +58,38 @@ Future<void> toggleSummaryState(
     tapInSummaryControls(
         tester, find.byKey(ValueKey('summary-state-choice-${state.name}')));
 
+/// Taps the bar's action [key]: its icon, or its line in the bar's
+/// overflow menu when a long form name put it there.
+Future<void> tapSummaryBarAction(WidgetTester tester, String key) async {
+  final action = find.byKey(ValueKey(key));
+  if (action.evaluate().isEmpty) {
+    await tester.tap(find.byKey(const ValueKey('summary-more')));
+    await summaryFrames(tester);
+  }
+  await tester.tap(action);
+  await summaryFrames(tester);
+}
+
+/// Expects the bar to offer the "this phone only" note: its ⓘ, or its
+/// line in the bar's menu (opened and closed again).
+Future<void> expectSummaryThisPhoneOffered(WidgetTester tester) async {
+  final note = find.byKey(const ValueKey('summary-this-phone'));
+  if (note.evaluate().isEmpty) {
+    await tester.tap(find.byKey(const ValueKey('summary-more')));
+    await summaryFrames(tester);
+    expect(note, findsOneWidget);
+    await tester.tapAt(Offset.zero);
+    await summaryFrames(tester);
+  } else {
+    expect(note, findsOneWidget);
+  }
+}
+
 /// Opens the bar's search and types [text] in it.
 Future<void> searchSummary(WidgetTester tester, String text) async {
   final field = find.byKey(const ValueKey('summary-search'));
   if (field.evaluate().isEmpty) {
-    await tester.tap(find.byKey(const ValueKey('summary-search-open')));
-    await summaryFrames(tester);
+    await tapSummaryBarAction(tester, 'summary-search-open');
   }
   await tester.enterText(field, text);
   await summaryFrames(tester);

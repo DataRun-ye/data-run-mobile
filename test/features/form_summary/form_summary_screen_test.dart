@@ -164,7 +164,7 @@ void main() {
     // The own team's villages without records show empty rows.
     expect(find.text('0425 قرية 25'), findsOneWidget);
     expect(find.text('—'), findsWidgets);
-    expect(find.byTooltip(S.current.summaryThisPhoneOnly), findsOneWidget);
+    await expectSummaryThisPhoneOffered(tester);
     expect(tester.takeException(), isNull);
     await unmountRecordsScreen(tester);
   });
@@ -467,7 +467,7 @@ void main() {
     }))!;
     await openSummary(tester, form);
 
-    expect(find.byTooltip(S.current.summaryThisPhoneOnly), findsOneWidget);
+    await expectSummaryThisPhoneOffered(tester);
     expect(find.text(S.current.summaryUnreadable(1)), findsOneWidget);
     expect(find.text(S.current.summaryOlderVersions(1)), findsOneWidget);
     expect(find.text(S.current.summaryNoMarkedFields), findsNothing);

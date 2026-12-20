@@ -252,7 +252,11 @@ void main() {
     expect(summaryActiveLine, findsNothing);
     expect(summaryBadgeCount(tester), 0);
     expect(find.byKey(const ValueKey('summary-search')), findsNothing);
-    expect(find.byKey(const ValueKey('summary-search-open')), findsOneWidget);
+    // The search offered: its icon, or its line in the bar's menu.
+    expect(
+        find.byKey(const ValueKey('summary-search-open')).evaluate().length +
+            find.byKey(const ValueKey('summary-more')).evaluate().length,
+        1);
     expect(totalsRecords(tester), '6', reason: 'every record');
     expect(groupWidth(tester), fitted);
     final prefs = appLocator<SharedPreferences>();

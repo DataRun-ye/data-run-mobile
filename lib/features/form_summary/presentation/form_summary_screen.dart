@@ -244,11 +244,18 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
   /// search's icon, the «تصفية وترتيب» button with the number of filters
   /// that leave records out, and an ⓘ that says only this phone's records
   /// count.
+  ///
+  /// The name gets the width it needs before the icons: when it does not
+  /// fit on one line beside the three, the search and the ⓘ go into one
+  /// overflow menu (⋮), and the «تصفية وترتيب» button, with its badge,
+  /// stays. A name longer still wraps on two lines when two fit the bar,
+  /// else fades; the whole name shows on long-press ([_BarTitle]).
   PreferredSizeWidget _bar(BuildContext context, String formLabel) {
     final s = S.of(context);
     final localizations = MaterialLocalizations.of(context);
     final source = _source;
     final hiding = _hidingFilters;
+    final collapsed = !_searching && _barCollapses(context, formLabel);
     return AppBar(
       title: _searching
           ? TextField(
@@ -269,14 +276,14 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
               textInputAction: TextInputAction.search,
               onChanged: _setSearch,
             )
-          : Text('${s.summary} · $formLabel', overflow: TextOverflow.ellipsis),
+          : _BarTitle(name: formLabel, whole: '${s.summary} · $formLabel'),
       actions: [
-        if (!_searching)
+        if (!_searching && !collapsed)
           IconButton(
             key: const ValueKey('summary-search-open'),
             tooltip: localizations.searchFieldLabel,
             icon: const Icon(Icons.search),
-            onPressed: () => setState(() => _searching = true),
+            onPressed: _openSearch,
           ),
         IconButton(
           key: const ValueKey('summary-filters'),
@@ -292,15 +299,69 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
           ),
           onPressed: source == null ? null : () => _openControls(source),
         ),
-        if (!_searching)
+        if (!_searching && !collapsed)
           IconButton(
             key: const ValueKey('summary-this-phone'),
             tooltip: s.summaryThisPhoneOnly,
             icon: const Icon(Icons.info_outline),
             onPressed: _explainThisPhone,
           ),
+        if (collapsed)
+          PopupMenuButton<VoidCallback>(
+            key: const ValueKey('summary-more'),
+            tooltip: localizations.showMenuTooltip,
+            onSelected: (action) => action(),
+            itemBuilder: (context) => [
+              PopupMenuItem(
+                key: const ValueKey('summary-search-open'),
+                value: _openSearch,
+                child: ListTile(
+                  leading: const Icon(Icons.search),
+                  title: Text(localizations.searchFieldLabel),
+                ),
+              ),
+              PopupMenuItem(
+                key: const ValueKey('summary-this-phone'),
+                value: _explainThisPhone,
+                child: ListTile(
+                  leading: const Icon(Icons.info_outline),
+                  title: Text(s.summaryThisPhoneOnly),
+                ),
+              ),
+            ],
+          ),
       ],
     );
+  }
+
+  void _openSearch() => setState(() => _searching = true);
+
+  /// Whether [name] does not fit on one line beside the back button and
+  /// the bar's three icons, as the bar lays them out: its title then gets
+  /// one icon's width more, the search and the ⓘ in one menu.
+  bool _barCollapses(BuildContext context, String name) {
+    if (name.isEmpty) return false;
+    final theme = Theme.of(context);
+    final style = theme.appBarTheme.titleTextStyle ??
+        theme.textTheme.titleLarge ??
+        const TextStyle();
+    final back = ModalRoute.of(context)?.impliesAppBarDismissal ?? false;
+    final room = MediaQuery.sizeOf(context).width -
+        (back ? kToolbarHeight : 0) -
+        3 * kMinInteractiveDimension -
+        2 * NavigationToolbar.kMiddleSpacing;
+    final painter = TextPainter(
+      text: TextSpan(text: name, style: style),
+      textDirection: Directionality.of(context),
+      // The bar draws its title at most 1.34 times as large.
+      textScaler: MediaQuery.textScalerOf(context)
+          .clamp(maxScaleFactor: _barTitleMaxScale),
+      locale: Localizations.maybeLocaleOf(context),
+      maxLines: 1,
+    )..layout();
+    final width = painter.width;
+    painter.dispose();
+    return width > room;
   }
 
   /// The filters that leave records out: the states, each value and the
@@ -1553,6 +1614,73 @@ class _StateCounts extends StatelessWidget {
         ],
       ),
     );
+  }
+}
+
+/// The largest text scale the app bar draws its title at (Flutter's
+/// `_kMaxTitleTextScaleFactor`).
+const _barTitleMaxScale = 1.34;
+
+/// The summary bar's title: the form's [name] on one line, in the bar's
+/// style, when it fits; else on two lines in the smaller title style when
+/// two fit the bar's height (cut at the end of the second if longer);
+/// else on one line that fades. A long-press shows [whole].
+class _BarTitle extends StatelessWidget {
+  const _BarTitle({required this.name, required this.whole});
+
+  final String name;
+  final String whole;
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(builder: (context, constraints) {
+      // The bar draws its title in its own style, at its own text scale,
+      // around this widget.
+      final barStyle = DefaultTextStyle.of(context).style;
+      final smaller = Theme.of(context)
+          .textTheme
+          .titleMedium
+          ?.copyWith(color: barStyle.color);
+      final barHeight = AppBarTheme.of(context).toolbarHeight ?? kToolbarHeight;
+      ({int lines, double height}) laidOut(TextStyle style) {
+        final painter = TextPainter(
+          text: TextSpan(text: name, style: style),
+          textDirection: Directionality.of(context),
+          textScaler: MediaQuery.textScalerOf(context),
+          locale: Localizations.maybeLocaleOf(context),
+        )..layout(maxWidth: constraints.maxWidth);
+        final metrics = painter.computeLineMetrics();
+        painter.dispose();
+        return (
+          lines: metrics.length,
+          height: metrics.isEmpty ? 0.0 : metrics.first.height,
+        );
+      }
+
+      Widget title(Text text) => Tooltip(message: whole, child: text);
+      if (laidOut(barStyle).lines > 1 && smaller != null) {
+        final two = laidOut(smaller);
+        if (2 * two.height <= barHeight + 0.5) {
+          return title(Text(
+            name,
+            key: const ValueKey('summary-title'),
+            style: smaller,
+            maxLines: 2,
+            softWrap: true,
+            overflow: TextOverflow.ellipsis,
+            textAlign: TextAlign.center,
+          ));
+        }
+      }
+      return title(Text(
+        name,
+        key: const ValueKey('summary-title'),
+        maxLines: 1,
+        softWrap: false,
+        overflow: TextOverflow.fade,
+        textAlign: TextAlign.center,
+      ));
+    });
   }
 }
 

@@ -6,13 +6,19 @@ class MultiOptionCell extends StatelessWidget {
   const MultiOptionCell({
     super.key,
     this.optionIds,
+    required this.optionSet,
   });
 
   final Object? optionIds;
 
+  /// The field's own option set.
+  final String? optionSet;
+
   @override
   Widget build(BuildContext context) {
     return ValueTypeValueDisplay(
-        valueType: ValueType.SelectMulti, value: optionIds);
+        valueType: ValueType.SelectMulti,
+        value: optionIds,
+        optionSet: optionSet);
   }
 }

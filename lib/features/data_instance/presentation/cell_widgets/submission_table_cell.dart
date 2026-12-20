@@ -122,11 +122,13 @@ class SubmissionTableCell extends StatelessWidget {
         return MultiOptionCell(
           key: ValueKey(fieldValue.id),
           optionIds: fieldValue.value,
+          optionSet: fieldValue.optionSet,
         );
       case ValueType.SelectOne:
         return OptionCell(
           key: ValueKey(fieldValue.id),
           optionId: fieldValue.value?.toString(),
+          optionSet: fieldValue.optionSet,
         );
       case ValueType.ScannedCode:
         return fieldValue.value != null

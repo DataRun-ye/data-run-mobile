@@ -6,16 +6,20 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 class ValueTypeValueDisplay extends ConsumerWidget {
-  const ValueTypeValueDisplay({super.key, required this.valueType, this.value});
+  const ValueTypeValueDisplay(
+      {super.key, required this.valueType, this.value, this.optionSet});
 
   final ValueType valueType;
   final Object? value;
 
+  /// A select field's own option set, the only one its labels come from.
+  final String? optionSet;
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final cs = Theme.of(context).colorScheme;
-    final valueAsync =
-        ref.watch(valueDisplayProvider(valueType: valueType, value: value));
+    final valueAsync = ref.watch(valueDisplayProvider(
+        valueType: valueType, value: value, optionSet: optionSet));
     return AsyncValueWidget(
       value: valueAsync,
       valueBuilder: (String? value) {

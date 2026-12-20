@@ -1,7 +1,13 @@
 import 'package:datarunmobile/core/data_instance/field_value.dart';
+import 'package:datarunmobile/core/element_instance/display_value_lookup.dart';
+import 'package:datarunmobile/database/app_database.dart';
 import 'package:datarunmobile/database/shared/value_type.dart';
+import 'package:datarunmobile/di/injection.dart';
 import 'package:datarunmobile/features/data_instance/presentation/cell_widgets/submission_table_cell.dart';
+import 'package:datarunmobile/features/form/application/map_value_to_display.dart';
 import 'package:datarunmobile/generated/l10n.dart';
+import 'package:drift/drift.dart' show Value;
+import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -11,6 +17,22 @@ import 'package:flutter_test/flutter_test.dart';
 ///
 /// Every value here is invented.
 void main() {
+  late AppDatabase db;
+
+  setUp(() async {
+    await appLocator.reset();
+    db = AppDatabase(executor: NativeDatabase.memory(), userId: 'test-user');
+    appLocator
+      ..registerSingleton<AppDatabase>(db)
+      ..registerSingleton<MapValueToDisplay>(
+          MapValueToDisplay(lookup: DisplayValueLookup()));
+  });
+
+  tearDown(() async {
+    await db.close();
+    await appLocator.reset();
+  });
+
   /// Pumps [cell] in a cell as narrow as a compact records-table column.
   Future<void> pumpCell(
     WidgetTester tester,
@@ -44,8 +66,14 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  FieldValue field(ValueType type, Object? value) =>
-      FieldValue(id: 'field1', name: 'field', valueType: type, value: value);
+  FieldValue field(ValueType type, Object? value, {String? optionSet}) =>
+      FieldValue(
+        id: 'field1',
+        name: 'field',
+        valueType: type,
+        value: value,
+        optionSet: optionSet,
+      );
 
   group('a status (Progress) cell', () {
     testWidgets('shows the status badge at its normal size and its name',
@@ -61,8 +89,8 @@ void main() {
       await pumpCell(tester, field(ValueType.Progress, 'DONE'),
           locale: const Locale('ar'));
 
-      expect(tester.getSize(find.byIcon(Icons.check_circle)),
-          const Size(24, 24));
+      expect(
+          tester.getSize(find.byIcon(Icons.check_circle)), const Size(24, 24));
       expect(find.text('اكتمل'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
@@ -77,4 +105,81 @@ void main() {
       expect(tester.takeException(), isNull);
     });
   });
+
+  group('a select cell', () {
+    // Two option sets that share the codes d1 and d2 with other meanings.
+    setUp(() async {
+      await _storeOptionSet(db, 'workDays', {
+        'd1': 'Day one',
+        'd2': 'Day two',
+      });
+      await _storeOptionSet(db, 'unrelated', {
+        'd1': 'Unrelated one',
+        'd2': 'Unrelated two',
+      });
+    });
+
+    Future<void> pumpSelect(WidgetTester tester, FieldValue value) async {
+      // The option labels are read from the database outside the fake clock.
+      await tester.runAsync(() => pumpCell(tester, value));
+      await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('a select-one shows the label from its own option set only',
+        (tester) async {
+      await pumpSelect(
+          tester, field(ValueType.SelectOne, 'd1', optionSet: 'workDays'));
+
+      expect(find.text('Day one'), findsOneWidget);
+      expect(find.textContaining('Unrelated'), findsNothing);
+    });
+
+    testWidgets(
+        'a select-one inside a repeat shows each distinct label once, '
+        'in the rows\' order', (tester) async {
+      await pumpSelect(tester,
+          field(ValueType.SelectOne, 'd2,d1,d2', optionSet: 'workDays'));
+
+      expect(find.text('Day two, Day one'), findsOneWidget);
+    });
+
+    testWidgets('a select-multi shows the labels from its own option set only',
+        (tester) async {
+      await pumpSelect(
+          tester, field(ValueType.SelectMulti, 'd1,d2', optionSet: 'workDays'));
+
+      expect(find.text('Day one, Day two'), findsOneWidget);
+      expect(find.textContaining('Unrelated'), findsNothing);
+    });
+
+    testWidgets('a code its option set does not hold shows as it is',
+        (tester) async {
+      await pumpSelect(
+          tester, field(ValueType.SelectOne, 'd9', optionSet: 'workDays'));
+
+      expect(find.text('d9'), findsOneWidget);
+    });
+  });
+}
+
+Future<void> _storeOptionSet(
+  AppDatabase db,
+  String optionSet,
+  Map<String, String> labelsByCode,
+) async {
+  await db
+      .into(db.dataOptionSets)
+      .insert(DataOptionSetsCompanion.insert(id: optionSet, name: optionSet));
+  var order = 0;
+  for (final MapEntry(key: code, value: label) in labelsByCode.entries) {
+    await db.into(db.dataOptions).insert(DataOptionsCompanion.insert(
+          id: '$optionSet-$code',
+          name: code,
+          code: code,
+          optionSet: optionSet,
+          order: Value(order++),
+          label: Value({'en': label}),
+        ));
+  }
 }

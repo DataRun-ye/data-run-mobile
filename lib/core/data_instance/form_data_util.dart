@@ -23,6 +23,7 @@ class FormDataUtil {
           properties: template.properties.unlock,
           valueType: template.type!,
           appearance: (template as FieldTemplate).appearance,
+          optionSet: template.optionSet,
           value: aggregationValue,
           createdAt: createdAt);
     }

@@ -20,6 +20,7 @@ final class ValueDisplayProvider
       required ({
         ValueType valueType,
         dynamic value,
+        String? optionSet,
       })
           super.argument})
       : super(
@@ -50,11 +51,13 @@ final class ValueDisplayProvider
     final argument = this.argument as ({
       ValueType valueType,
       dynamic value,
+      String? optionSet,
     });
     return valueDisplay(
       ref,
       valueType: argument.valueType,
       value: argument.value,
+      optionSet: argument.optionSet,
     );
   }
 
@@ -69,7 +72,7 @@ final class ValueDisplayProvider
   }
 }
 
-String _$valueDisplayHash() => r'337250606bace1c877149a70ffb3984f96cea02f';
+String _$valueDisplayHash() => r'd023f0a6a0e37a93b83b3a9d8dd5800d7ab24d4d';
 
 final class ValueDisplayFamily extends $Family
     with
@@ -78,6 +81,7 @@ final class ValueDisplayFamily extends $Family
             ({
               ValueType valueType,
               dynamic value,
+              String? optionSet,
             })> {
   ValueDisplayFamily._()
       : super(
@@ -91,10 +95,12 @@ final class ValueDisplayFamily extends $Family
   ValueDisplayProvider call({
     required ValueType valueType,
     dynamic value,
+    String? optionSet,
   }) =>
       ValueDisplayProvider._(argument: (
         valueType: valueType,
         value: value,
+        optionSet: optionSet,
       ), from: this);
 
   @override

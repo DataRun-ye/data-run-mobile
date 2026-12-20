@@ -16,7 +16,9 @@ class MapValueToDisplay {
 
   final DisplayValueLookup lookup;
 
-  FutureOr<String?> map(ValueType type, dynamic value) {
+  /// [optionSet] is a select field's own option set, the only one its
+  /// labels are looked up in.
+  FutureOr<String?> map(ValueType type, dynamic value, {String? optionSet}) {
     return switch (type) {
       ValueType.Boolean ||
       ValueType.TrueOnly ||
@@ -33,9 +35,10 @@ class MapValueToDisplay {
           ? lookup.getTeamById(value)
           : value?.toString(),
       ValueType.SelectOne || ValueType.SelectMulti => value is String
-          ? lookup.getOptionsByIds(value.split(','))
+          ? lookup.getOptionLabels(value.split(','), optionSet: optionSet)
           : (value is List
-              ? lookup.getOptionsByIds(value.cast<String>())
+              ? lookup.getOptionLabels(value.cast<String>(),
+                  optionSet: optionSet)
               : value?.toString()),
       _ => value,
     };

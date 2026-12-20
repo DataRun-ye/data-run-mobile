@@ -180,18 +180,40 @@ Use the strict comment-out labels in `05-classification-reconciliation.md`. Reva
     row's color), applies the same rules to every record the filters keep;
     its text and its state icons, each in its own hue, keep 4.5:1 or more
     on it. Drafts count by default; the state
-    filter offers all, not sent, sent and refused. "Sent" is the phone's
-    state: a held upload shows as sent.
+    filter keeps any combination of the six states (every state is "all"),
+    and its chip names what it keeps. "Sent" is the phone's state: a held
+    upload shows as sent.
+  - The group column fits the page's labels on one line up to about 45 %
+    of the screen, wrapping a longer one on two lines; every number column
+    is as wide as its widest number, so none is cut. A handle on the group
+    column's header edge resizes it by finger or mouse, right to left
+    included (96 dp to 75 % of the screen); a double tap fits it again.
+  - A search above the chips keeps the rows whose label or code holds
+    every word typed (`SearchFolding`); the totals are then those rows'
+    only, and the screen says so. The value sheet of a filter searches its
+    values the same way, building only the lines shown.
+  - Per form, in the app's preferences (`SummaryPreferences`), the summary
+    keeps its grouping, its sort and its group column's width, and opens on
+    them. It never keeps what leaves records out (the states, a value
+    filter, the entry-day band, the search): each opening shows every
+    record.
   - Grouped by village, a village of the user's own team (the `teams` row
     of the activity) with no kept record shows as an empty row; no other
-    team's village does. The own team's villages are read once while the
+    team's village does, nor another village under a filter on a village,
+    nor any under a filter on a team. The own team's villages are read once while the
     summary is open. The rows show 50 a page under the pinned totals row;
     only the page's rows are built, and they are built again only when a
     choice or the records change.
   - A tap on a row opens the records table on exactly the records the row
     counted (`SubmissionsFilter.recordIds`), named by the row's group, with
-    a village column when they span villages; there it has no add button
-    and no state badges. The summary keeps its grouping, filters, sort and
+    a village column when they span villages, and no state badges. Its add
+    offers the assignments the assignment list offers the form on
+    (`readAddTargets`, read when add is tapped): grouped by village or
+    team, the one its records belong to when exactly one, else the
+    village's or team's; grouped otherwise, every one. One opens the form
+    at once, several are listed by village and team with a search, none is
+    said. A record added there shows on that table with the row's
+    (`SubmissionsFilter.addedSince`). The summary keeps its filters and
     scroll while in the stack, and recomputes after any write to the
     stored records (under another screen, once when it shows again).
   - A record that cannot be read counts as a record, adds nothing, and is

@@ -12,16 +12,19 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/records_harness.dart';
 
-/// The summary of a phone with a long history stays within budget.
+/// The summary of a phone with a long history adds up right, and its times
+/// are printed.
 ///
 /// Measured in production, records per user per form: median 8, 90th
 /// percentile 48, 99th 275, maximum 2,009. These runs take 1,000 and 3,000
 /// records of 24 households, and records of 200 households.
 ///
-/// The budget is for this machine's debug test run, with the whole suite
-/// running beside it; a release build on the lowest-end campaign phone is a
-/// separate device check. The pass runs on its own isolate: what holds the
-/// screen is reading the rows and building the rows of the table.
+/// The times (`SUMMARY-VOLUME ...`) are not asserted: with other suites
+/// running beside it one stall took 11.7 s in a step that takes 4 ms. Only
+/// the grouping, filtering and sorting, which run on the screen's isolate
+/// with nothing to wait for, keep a limit, generous (about a hundred times
+/// what they take). The budget of the release build on the lowest-end
+/// campaign phone is a device check.
 ///
 /// Every form, village and value here is invented.
 void main() {
@@ -116,14 +119,13 @@ void main() {
     return (db, form);
   }
 
-  for (final (records, households, budgetMs) in const [
-    (1000, 24, 1000),
-    (3000, 24, 2500),
-    (300, 200, 1500),
-    (1000, 200, 3000),
+  for (final (records, households) in const [
+    (1000, 24),
+    (3000, 24),
+    (300, 200),
+    (1000, 200),
   ]) {
-    test('$records records of $households households: within ${budgetMs}ms',
-        () async {
+    test('$records records of $households households add up', () async {
       final (db, form) = await storeHistory(records, households);
       final layout = SummaryLayout.of(form);
 
@@ -180,9 +182,9 @@ void main() {
           'labelsMs=${labelsWatch.elapsedMilliseconds} '
           'groupSortMs=${build.elapsedMilliseconds} '
           'totalMs=${total.elapsedMilliseconds}');
-      expect(total.elapsedMilliseconds, lessThan(budgetMs));
-      // Grouping, filtering and sorting run on the screen's isolate.
-      expect(build.elapsedMilliseconds, lessThan(100));
+      // Grouping, filtering and sorting run on the screen's isolate; they
+      // take 1 to 12 ms here.
+      expect(build.elapsedMilliseconds, lessThan(1000));
       await db.close();
     }, timeout: const Timeout(Duration(minutes: 5)));
   }

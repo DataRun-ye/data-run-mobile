@@ -829,7 +829,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get reset => 'Reset';
 
   @override
-  String get apply => 'Apply';
+  String get sheetDone => 'Done';
 
   @override
   String get teams => 'teams';

@@ -229,7 +229,7 @@ void main() {
         await toggleSummaryState(tester, state);
       }
     }
-    await applySummaryControls(tester);
+    await closeSummaryControls(tester);
     final rows = cells();
     // The totals name the groups that hold records: none.
     expect(rows.keys, [s.summaryTotal(0), '0412 الشمال', '0413 الجنوب']);

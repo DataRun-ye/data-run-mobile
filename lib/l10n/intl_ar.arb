@@ -279,7 +279,7 @@
   "toggleBetweenListAndCardView": "تغيير بين قائمة/جدول",
   "filters": "عوامل التصفية",
   "reset": "تفريغ",
-  "apply": "تطبيق",
+  "sheetDone": "تم",
   "teams": "الفرق",
   "clearAll": "تفريق الكل",
   "copiedToClipboard": "تم نسخ {value} للحافظة",

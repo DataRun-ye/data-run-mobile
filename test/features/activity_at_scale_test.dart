@@ -350,7 +350,7 @@ void main() {
     // A record being sent spins its icon: frames, not pumpAndSettle.
     await openSummaryControls(tester);
     await toggleSummaryState(tester, InstanceSyncStatus.synced);
-    await applySummaryControls(tester);
+    await closeSummaryControls(tester);
     await settle(tester, frames: 3);
     expect(find.text('1–50 of 2,000'), findsOneWidget);
     expect(tester.takeException(), isNull);

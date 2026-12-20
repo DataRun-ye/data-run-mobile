@@ -261,7 +261,7 @@ void main() {
     expect(ticked('summary-state-all'), isTrue);
     await toggleSummaryState(tester, InstanceSyncStatus.draft);
     expect(ticked('summary-state-all'), isFalse);
-    await applySummaryControls(tester);
+    await closeSummaryControls(tester);
     expect(summaryChipText(tester, 'summary-chip-states'),
         '${s.status}: ${s.summaryAllBut(s.draft)}');
     expect(totalsRecords(), '12');
@@ -284,7 +284,7 @@ void main() {
                 find.byKey(const ValueKey('summary-state-choice-syncFailed')))
             .selected,
         isTrue);
-    await applySummaryControls(tester);
+    await closeSummaryControls(tester);
     expect(summaryChipText(tester, 'summary-chip-states'),
         '${s.status}: ${s.syncFailed}');
     expect(totalsRecords(), '0');
@@ -293,7 +293,7 @@ void main() {
     await openSummaryControls(tester);
     await tapInSummaryControls(
         tester, find.byKey(const ValueKey('summary-state-all')));
-    await applySummaryControls(tester);
+    await closeSummaryControls(tester);
     expect(find.byKey(const ValueKey('summary-chip-states')), findsNothing);
     expect(totalsRecords(), '24');
     expect(tester.takeException(), isNull);
@@ -311,7 +311,7 @@ void main() {
     await tapInSummaryControls(
         tester, find.byKey(const ValueKey('summary-group-entryDay')));
     await toggleSummaryState(tester, InstanceSyncStatus.synced);
-    await applySummaryControls(tester);
+    await closeSummaryControls(tester);
     await settle(tester, rounds: 3);
     // Sort by the first count, largest first: its header comes into view.
     await tester.ensureVisible(find.text('عدد الفئة رقم 1'));
@@ -364,35 +364,30 @@ void main() {
   });
 
   testWidgets(
-      'closing the sheet without applying keeps the day filter (N2); any '
-      'day applied clears it', (tester) async {
+      'a day chosen in the sheet applies at once, and «أي يوم» is a choice '
+      'of its own that clears it, however the sheet closes (N2)',
+      (tester) async {
     final form = (await tester.runAsync(storeWideForm))!;
     await openSummary(tester, form);
     final dayChip = find.byKey(const ValueKey('summary-chip-day'));
 
-    // Choose this year.
+    // Choose this year: the chip shows with the sheet still open.
     await openSummaryControls(tester);
     await tapInSummaryControls(
         tester, find.byKey(const ValueKey('summary-day-thisYear')));
-    await applySummaryControls(tester);
+    expect(summaryChipText(tester, 'summary-chip-day'),
+        '${S.current.entryDay}: ${Intl.message('thisYear')}');
+    await closeSummaryControls(tester);
     expect(summaryChipText(tester, 'summary-chip-day'),
         '${S.current.entryDay}: ${Intl.message('thisYear')}');
 
     // Open the sheet again, choose any day, and close it with a tap
-    // outside it.
+    // outside it: kept, no day filter.
     await openSummaryControls(tester);
     await tapInSummaryControls(
         tester, find.byKey(const ValueKey('summary-day-any')));
     await tester.tapAt(const Offset(20, 20));
     await settle(tester, rounds: 3);
-    expect(summaryChipText(tester, 'summary-chip-day'),
-        '${S.current.entryDay}: ${Intl.message('thisYear')}');
-
-    // Any day applied is a choice of its own: no day filter.
-    await openSummaryControls(tester);
-    await tapInSummaryControls(
-        tester, find.byKey(const ValueKey('summary-day-any')));
-    await applySummaryControls(tester);
     expect(dayChip, findsNothing);
     expect(tester.takeException(), isNull);
     await unmountRecordsScreen(tester);

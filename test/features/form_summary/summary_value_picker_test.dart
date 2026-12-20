@@ -174,7 +174,7 @@ void main() {
     await tester.tap(lines.first);
     await tester.pumpAndSettle();
     expect(sheet, findsNothing);
-    await applySummaryControls(tester);
+    await closeSummaryControls(tester);
     await settle(tester, rounds: 4);
     expect(
         find.descendant(

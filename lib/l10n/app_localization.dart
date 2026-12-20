@@ -1496,11 +1496,11 @@ abstract class AppLocalizations {
   /// **'Reset'**
   String get reset;
 
-  /// No description provided for @apply.
+  /// No description provided for @sheetDone.
   ///
   /// In en, this message translates to:
-  /// **'Apply'**
-  String get apply;
+  /// **'Done'**
+  String get sheetDone;
 
   /// No description provided for @teams.
   ///

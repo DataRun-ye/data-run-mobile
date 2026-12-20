@@ -1932,9 +1932,9 @@ class S {
     return Intl.message('Reset', name: 'reset', desc: '', args: []);
   }
 
-  /// `Apply`
-  String get apply {
-    return Intl.message('Apply', name: 'apply', desc: '', args: []);
+  /// `Done`
+  String get sheetDone {
+    return Intl.message('Done', name: 'sheetDone', desc: '', args: []);
   }
 
   /// `teams`

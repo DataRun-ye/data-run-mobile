@@ -827,7 +827,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get reset => 'تفريغ';
 
   @override
-  String get apply => 'تطبيق';
+  String get sheetDone => 'تم';
 
   @override
   String get teams => 'الفرق';

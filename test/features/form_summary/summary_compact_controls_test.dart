@@ -202,7 +202,7 @@ void main() {
       await open(tester, form);
       await openSummaryControls(tester);
       await toggleSummaryState(tester, InstanceSyncStatus.draft);
-      await applySummaryControls(tester);
+      await closeSummaryControls(tester);
       // A 260 dp keyboard.
       tester.view.viewInsets = const FakeViewPadding(bottom: 260 * 3);
       addTearDown(tester.view.resetViewInsets);
@@ -257,7 +257,7 @@ void main() {
         tester, find.widgetWithText(ChoiceChip, 'يوم العمل'));
     await tapInSummaryControls(
         tester, find.byKey(const ValueKey('summary-sort-descending')));
-    await applySummaryControls(tester);
+    await closeSummaryControls(tester);
     expect(summaryBadgeCount(tester), 0);
     expect(totalsRecords(tester), '24');
 
@@ -272,9 +272,10 @@ void main() {
     await summaryFrames(tester);
     await tester.tap(inChoiceSheet('اليوم الأول (24)'));
     await summaryFrames(tester);
-    // Not applied yet: the badge still reads none.
-    expect(summaryBadgeCount(tester), 0);
-    await applySummaryControls(tester);
+    // Applied as chosen: the badge counts them with the sheet still open.
+    expect(summaryControlsSheet, findsOneWidget);
+    expect(summaryBadgeCount(tester), 3);
+    await closeSummaryControls(tester);
     expect(summaryBadgeCount(tester), 3);
 
     // Each chip's ✕ takes one away.
@@ -314,7 +315,7 @@ void main() {
     // One state left out: the line, with its chip.
     await openSummaryControls(tester);
     await toggleSummaryState(tester, InstanceSyncStatus.draft);
-    await applySummaryControls(tester);
+    await closeSummaryControls(tester);
     expect(summaryActiveLine, findsOneWidget);
     expect(summaryChipText(tester, 'summary-chip-states'),
         '${s.status}: ${s.summaryAllBut(s.draft)}');
@@ -345,7 +346,7 @@ void main() {
     await summaryFrames(tester);
     await tester.tap(inChoiceSheet('اليوم الأول (24)'));
     await summaryFrames(tester);
-    await applySummaryControls(tester);
+    await closeSummaryControls(tester);
     for (final key in [
       'summary-chip-group',
       'summary-chip-sort',
@@ -393,26 +394,57 @@ void main() {
   });
 
   testWidgets(
-      'the sheet changes nothing until Apply: closed without it, the summary '
-      'is as it was; applied, the sort is the table\'s and is kept',
-      (tester) async {
+      'the sheet applies each change as it is made, the summary updating '
+      'behind it; closed by «تم», a tap above it, a swipe down or back, it '
+      'keeps them all; the sort is the table\'s and is kept', (tester) async {
     final form = (await tester.runAsync(store))!;
     await open(tester, form);
+    final s = S.current;
+    String groupHeader() =>
+        (table(tester).columns.first.label as TableHeaderLabel).label;
 
     await openSummaryControls(tester);
+    // Behind the open sheet, at once: grouped by the work day.
     await tapInSummaryControls(
         tester, find.widgetWithText(ChoiceChip, 'يوم العمل'));
+    expect(summaryControlsSheet, findsOneWidget);
+    expect(groupHeader(), 'يوم العمل');
+    // And the drafts left out: the badge and the totals follow.
     await toggleSummaryState(tester, InstanceSyncStatus.draft);
-    // Closed by a tap above it.
+    expect(summaryControlsSheet, findsOneWidget);
+    expect(summaryBadgeCount(tester), 1);
+    expect(totalsRecords(tester), '12');
+    // Closed by a tap above it: nothing is lost.
     await tester.tapAt(const Offset(180, 20));
     await summaryFrames(tester);
     expect(summaryControlsSheet, findsNothing);
-    expect(summaryActiveLine, findsNothing);
-    expect(totalsRecords(tester), '24');
-    expect(find.text(S.current.village), findsOneWidget,
-        reason: 'still grouped by village');
+    expect(groupHeader(), 'يوم العمل');
+    expect(summaryBadgeCount(tester), 1);
+    expect(totalsRecords(tester), '12');
 
-    // The sort's column from its chooser, largest first.
+    // Swiped down: kept too.
+    await openSummaryControls(tester);
+    await tapInSummaryControls(
+        tester, find.byKey(const ValueKey('summary-day-thisYear')));
+    expect(summaryBadgeCount(tester), 2);
+    await tester.fling(find.text(s.summaryFilterAndSort).last,
+        const Offset(0, 600), 2000);
+    await summaryFrames(tester);
+    await summaryFrames(tester);
+    expect(summaryControlsSheet, findsNothing);
+    expect(summaryBadgeCount(tester), 2);
+
+    // Back: kept too.
+    await openSummaryControls(tester);
+    await tapInSummaryControls(
+        tester, find.byKey(const ValueKey('summary-day-any')));
+    await tester.binding.handlePopRoute();
+    await summaryFrames(tester);
+    await summaryFrames(tester);
+    expect(summaryControlsSheet, findsNothing);
+    expect(summaryBadgeCount(tester), 1);
+
+    // The sort's column from its chooser, largest first; «تم» closes.
     await openSummaryControls(tester);
     await tapInSummaryControls(
         tester, find.byKey(const ValueKey('summary-sort-column')));
@@ -420,11 +452,16 @@ void main() {
     await summaryFrames(tester);
     await tapInSummaryControls(
         tester, find.byKey(const ValueKey('summary-sort-descending')));
-    await applySummaryControls(tester);
     final columns = table(tester).columns;
     final sorted = table(tester).sortColumnIndex!;
     expect((columns[sorted].label as TableHeaderLabel).label,
         'عدد الفئة رقم 1');
+    expect(table(tester).sortAscending, isFalse);
+    expect(find.descendant(
+            of: find.byKey(const ValueKey('summary-done')),
+            matching: find.text(s.sheetDone)),
+        findsOneWidget);
+    await closeSummaryControls(tester);
     expect(table(tester).sortAscending, isFalse);
     expect(
         appLocator<SharedPreferences>()
@@ -515,14 +552,14 @@ void main() {
 
   testWidgets(
       'the sheet on a 360 dp phone at text 1.0, 1.3 and 2.0: every section '
-      'scrolls into view and Apply always shows', (tester) async {
+      'scrolls into view and «تم» always shows', (tester) async {
     final form = (await tester.runAsync(store))!;
     for (final scale in [1.0, 1.3, 2.0]) {
       textSize(tester, scale);
       await open(tester, form);
       await openSummaryControls(tester);
-      final apply = find.byKey(const ValueKey('summary-apply'));
-      expect(isOnScreen(tester, apply, phone), isTrue, reason: 'text $scale');
+      final done = find.byKey(const ValueKey('summary-done'));
+      expect(isOnScreen(tester, done, phone), isTrue, reason: 'text $scale');
       for (final key in [
         'summary-group-village',
         'summary-sort-column',
@@ -536,8 +573,8 @@ void main() {
         await tester.pump();
         expect(isOnScreen(tester, item, phone), isTrue,
             reason: '$key at text $scale');
-        expect(isOnScreen(tester, apply, phone), isTrue,
-            reason: 'Apply with $key at text $scale');
+        expect(isOnScreen(tester, done, phone), isTrue,
+            reason: '«تم» with $key at text $scale');
       }
       expect(tester.takeException(), isNull, reason: 'text $scale');
       await tester.tapAt(const Offset(180, 10));
@@ -577,7 +614,7 @@ void main() {
       await summaryFrames(tester);
       await tester.tap(inChoiceSheet('اليوم الأول (24)'));
       await summaryFrames(tester);
-      await applySummaryControls(tester);
+      await closeSummaryControls(tester);
       expect(tester.takeException(), isNull, reason: reason);
 
       final chips = [
@@ -715,7 +752,7 @@ void main() {
       await toggleSummaryState(tester, InstanceSyncStatus.draft);
       await tapInSummaryControls(
           tester, find.byKey(const ValueKey('summary-day-thisYear')));
-      await applySummaryControls(tester);
+      await closeSummaryControls(tester);
       expect(summaryBadgeCount(tester), 2);
       final label = find.descendant(
           of: find.descendant(

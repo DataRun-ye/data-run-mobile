@@ -157,7 +157,7 @@ void main() {
     await tester.pumpAndSettle();
     await tapInSummaryControls(
         tester, find.byKey(const ValueKey('summary-day-today')));
-    await applySummaryControls(tester);
+    await closeSummaryControls(tester);
     await settle(tester, rounds: 3);
     expect(summaryBadgeCount(tester), 3);
     expect(totalsRecords(tester), '0', reason: 'none was made today');
@@ -221,7 +221,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.textContaining('Day two').last);
     await tester.pumpAndSettle();
-    await applySummaryControls(tester);
+    await closeSummaryControls(tester);
     await tester.drag(find.byKey(const ValueKey('summary-group-resize')),
         const Offset(60, 0));
     await tester.pumpAndSettle();

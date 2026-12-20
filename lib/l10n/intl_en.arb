@@ -317,7 +317,7 @@
   "toggleBetweenListAndCardView": "Toggle between List and Card view",
   "filters": "Filters",
   "reset": "Reset",
-  "apply": "Apply",
+  "sheetDone": "Done",
   "teams": "teams",
   "clearAll": "Clear All",
   "copiedToClipboard": "{value} is Copied To Clipboard",

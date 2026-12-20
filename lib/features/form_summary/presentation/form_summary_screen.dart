@@ -1177,23 +1177,28 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
         ],
       );
 
-  /// The «تصفية وترتيب» sheet on the current choices; what it applies.
-  Future<void> _openControls(SummarySource source) async {
-    final chosen = await showModalBottomSheet<SummaryChoices>(
-      context: context,
-      isScrollControlled: true,
-      useSafeArea: true,
-      showDragHandle: true,
-      // A strip of the summary stays above it, to close it by a tap.
-      constraints:
-          BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * 0.9),
-      builder: (context) =>
-          _ControlsSheet(screen: this, source: source, initial: _choices),
-    );
-    if (chosen == null || !mounted) return;
-    _setLayout(chosen);
-    _setFilters(chosen);
-  }
+  /// The «تصفية وترتيب» sheet on the current choices. Each change applies
+  /// as it is made, the summary updating behind the sheet; closing it, any
+  /// way, keeps them.
+  Future<void> _openControls(SummarySource source) => showModalBottomSheet<void>(
+        context: context,
+        isScrollControlled: true,
+        useSafeArea: true,
+        showDragHandle: true,
+        // A strip of the summary stays above it, to close it by a tap.
+        constraints:
+            BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * 0.9),
+        builder: (context) => _ControlsSheet(
+          screen: this,
+          source: source,
+          initial: _choices,
+          onChanged: (chosen) {
+            if (!mounted) return;
+            _setLayout(chosen);
+            _setFilters(chosen);
+          },
+        ),
+      );
 
   /// A key and one of its values, picked from two sheets: the keys, then
   /// the key's values searched by name or code (a key can take thousands).
@@ -1223,19 +1228,22 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
 }
 
 /// The «تصفية وترتيب» sheet: the grouping, the sort, the states, the value
-/// filters and the entry days, chosen on a draft of the summary's choices
-/// that "apply" hands back. Closed any other way, it changes nothing.
+/// filters and the entry days. Each change goes to [onChanged] as it is
+/// made; «تم» only closes the sheet, as a tap above it, a swipe down or
+/// back do.
 class _ControlsSheet extends StatefulWidget {
   const _ControlsSheet({
     required this.screen,
     required this.source,
     required this.initial,
+    required this.onChanged,
   });
 
   /// The summary the sheet is over: its names for keys, values and states.
   final _FormSummaryScreenState screen;
   final SummarySource source;
   final SummaryChoices initial;
+  final void Function(SummaryChoices chosen) onChanged;
 
   @override
   State<_ControlsSheet> createState() => _ControlsSheetState();
@@ -1244,7 +1252,10 @@ class _ControlsSheet extends StatefulWidget {
 class _ControlsSheetState extends State<_ControlsSheet> {
   late SummaryChoices _draft = widget.initial;
 
-  void _set(SummaryChoices draft) => setState(() => _draft = draft);
+  void _set(SummaryChoices draft) {
+    setState(() => _draft = draft);
+    widget.onChanged(draft);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -1460,9 +1471,9 @@ class _ControlsSheetState extends State<_ControlsSheet> {
                 const SizedBox(width: 8),
                 Expanded(
                   child: FilledButton(
-                    key: const ValueKey('summary-apply'),
-                    onPressed: () => Navigator.of(context).pop(_draft),
-                    child: Text(s.apply),
+                    key: const ValueKey('summary-done'),
+                    onPressed: () => Navigator.of(context).pop(),
+                    child: Text(s.sheetDone),
                   ),
                 ),
               ],

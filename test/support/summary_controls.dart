@@ -3,8 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// Drives a form summary's controls as a person does: the «تصفية وترتيب»
-/// sheet from the bar, its chips, and its apply button; the search from the
-/// bar's icon.
+/// sheet from the bar, its chips, which apply as they are tapped, and its
+/// «تم»; the search from the bar's icon.
 ///
 /// Frames of fixed length, never a settle: a record being sent spins its
 /// icon for ever.
@@ -36,9 +36,9 @@ Future<void> tapInSummaryControls(WidgetTester tester, Finder finder) async {
   await summaryFrames(tester);
 }
 
-/// Applies the sheet's choices and closes it.
-Future<void> applySummaryControls(WidgetTester tester) async {
-  await tester.tap(find.byKey(const ValueKey('summary-apply')));
+/// Closes the sheet by its «تم»: its choices already apply.
+Future<void> closeSummaryControls(WidgetTester tester) async {
+  await tester.tap(find.byKey(const ValueKey('summary-done')));
   await summaryFrames(tester);
   await summaryFrames(tester);
   expect(summaryControlsSheet, findsNothing);
@@ -49,7 +49,7 @@ Future<void> groupSummaryBy(WidgetTester tester, String label) async {
   await openSummaryControls(tester);
   await tapInSummaryControls(
       tester, find.widgetWithText(ChoiceChip, label));
-  await applySummaryControls(tester);
+  await closeSummaryControls(tester);
 }
 
 /// Ticks [state] off, or on, in the open sheet.

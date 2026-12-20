@@ -373,8 +373,8 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
     return Column(
       children: [
         // Typing a search, the keyboard takes half a small phone: the line
-        // steps aside for the rows, and the badge still counts what is
-        // left out.
+        // and the search's notice step aside for the rows, and the badge
+        // still counts what is left out.
         if (!_searchFocus.hasFocus)
           if (_activeLine(context, source, groupBy) case final line?) line,
         _notices(context, source, summary),
@@ -631,8 +631,11 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
           notice(Icons.error_outline,
               s.summaryUnreadable(summary.totals.unreadable),
               color: warning),
-        // The totals are the rows shown, not every record kept.
-        if (SearchFolding.queryTerms(_choices.search).isNotEmpty)
+        // The totals are the rows shown, not every record kept. Typing, it
+        // steps aside with the line: at a large text size its two lines
+        // would push the rows out from over the keyboard.
+        if (SearchFolding.queryTerms(_choices.search).isNotEmpty &&
+            !_searchFocus.hasFocus)
           notice(Icons.search, s.summarySearchTotals),
         if (summary.totals.lacksColumns > 0)
           notice(Icons.history, s.summaryOlderVersions(summary.totals.lacksColumns),

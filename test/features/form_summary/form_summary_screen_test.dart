@@ -210,7 +210,10 @@ void main() {
     expect(find.text('0403 قرية 3'), findsOneWidget);
     expect(totalsRecords(), '1');
     expect(find.text(s.summaryTotal(1)), findsOneWidget);
-    // The rows found, on every page, not only those shown (N7).
+    // The rows found, on every page, not only those shown (N7); said once
+    // the field lets the focus go.
+    FocusManager.instance.primaryFocus?.unfocus();
+    await summaryFrames(tester);
     expect(find.text('بحث: الإجمالي يجمع الصفوف المطابقة فقط'), findsOneWidget);
 
     // Two words, in the name or the code, spelling folded: «قريه» and a

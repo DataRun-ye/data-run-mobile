@@ -14,6 +14,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../support/app_theme.dart';
 import '../../support/real_fonts.dart';
 import '../../support/records_harness.dart';
 import '../../support/summary_controls.dart';
@@ -108,7 +109,7 @@ void main() {
       around == null ? summary : around(summary),
       locale: const Locale('ar'),
       screen: phone,
-      theme: withRealFonts(ThemeData()),
+      theme: withRealFonts(appTheme()),
       overrides: [
         formTemplateProvider(formId: form.id).overrideWith((ref) async => form),
       ],
@@ -199,10 +200,11 @@ void main() {
       await searchSummary(tester, 'قرية 1');
       await summaryFrames(tester);
       expect(tester.takeException(), isNull, reason: 'text $scale');
-      // Typing, the line steps aside; the badge still counts the filter.
+      // Typing, the line and the search's notice step aside; the badge
+      // still counts the filter.
       expect(summaryActiveLine, findsNothing);
+      expect(find.text(S.current.summarySearchTotals), findsNothing);
       expect(summaryBadgeCount(tester), 1);
-      expect(find.text(S.current.summarySearchTotals), findsOneWidget);
 
       final t = table(tester);
       final rect = tableRect(tester);
@@ -213,17 +215,18 @@ void main() {
           ' dp; header ${t.headingRowHeight!.toStringAsFixed(0)}, totals '
           'and ${scale < 2 ? 'a' : 'half a'} '
           '${t.dataRowHeight!.toStringAsFixed(0)} dp row need '
-          '${needed.toStringAsFixed(0)} dp; notice '
-          '${tester.getSize(find.text(S.current.summarySearchTotals)).height.toStringAsFixed(0)} dp');
+          '${needed.toStringAsFixed(0)} dp');
       expect(rect.height, greaterThanOrEqualTo(needed),
           reason: 'text $scale');
       expect(rect.bottom, closeTo(phone.height - 260, 0.5));
 
-      // The keyboard closed: the line is back over the search's rows.
+      // The keyboard closed: the line and the notice are back over the
+      // search's rows.
       FocusManager.instance.primaryFocus?.unfocus();
       tester.view.resetViewInsets();
       await summaryFrames(tester);
       expect(summaryActiveLine, findsOneWidget);
+      expect(find.text(S.current.summarySearchTotals), findsOneWidget);
       expect(find.byKey(const ValueKey('summary-search')), findsOneWidget);
       expect(tester.takeException(), isNull, reason: 'text $scale');
       await unmountRecordsScreen(tester);
@@ -442,6 +445,10 @@ void main() {
     expect(find.descendant(of: appBar, matching: field), findsOneWidget);
     expect(title, findsNothing, reason: 'the field is over the bar');
     expect(table(tester).rows, hasLength(2), reason: 'the totals and 0403');
+    // The notice shows once the field lets the focus go.
+    expect(find.text(S.current.summarySearchTotals), findsNothing);
+    FocusManager.instance.primaryFocus?.unfocus();
+    await summaryFrames(tester);
     expect(find.text(S.current.summarySearchTotals), findsOneWidget);
 
     // Its clear button empties it and closes it.

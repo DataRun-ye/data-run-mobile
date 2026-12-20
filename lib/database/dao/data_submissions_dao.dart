@@ -107,6 +107,19 @@ class DataInstancesDao extends DatabaseAccessor<AppDatabase>
         )));
   }
 
+  /// Marks each record of [failures], by id, failed with its own reason:
+  /// records that could not be sent, found before the request.
+  Future<void> markEachUploadFailed(Map<String, FailureSnapshot> failures) {
+    final now = DateTime.now().toUtc();
+    return _applyRowUpdates(failures.entries.map((failure) => _PerRowUpdate(
+          id: failure.key,
+          syncState: InstanceSyncStatus.syncFailed,
+          lastSyncMessage: failure.value.encode(),
+          lastSyncDate: now,
+          serverHoldsIt: false,
+        )));
+  }
+
   /// Writes a send's result. Its outcome (state, reason, time) goes only to a
   /// record still marked uploading, which belongs to this send (the session
   /// sends one upload at a time). A record the person saved while the request

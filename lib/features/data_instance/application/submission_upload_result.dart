@@ -16,6 +16,7 @@ final class SubmissionUploadResult {
     required this.summary,
     required this.unresolvedIds,
     this.failure,
+    this.notSent = const {},
   });
 
   factory SubmissionUploadResult.nothingToUpload() {
@@ -30,13 +31,15 @@ final class SubmissionUploadResult {
   factory SubmissionUploadResult.fromSummary({
     required Iterable<String> attemptedIds,
     required ImportSummaryModel summary,
+    Map<String, FailureSnapshot> notSent = const {},
   }) {
     final attempted = Set<String>.unmodifiable(attemptedIds);
     final successful = {
       ...summary.created,
       ...summary.updated,
     }.intersection(attempted);
-    final failed = summary.failed.keys.toSet().intersection(attempted);
+    final failed =
+        {...summary.failed.keys, ...notSent.keys}.intersection(attempted);
     final unresolved = attempted.difference(successful).difference(failed);
 
     final outcome = successful.length == attempted.length
@@ -50,12 +53,14 @@ final class SubmissionUploadResult {
       attemptedIds: attempted,
       summary: summary,
       unresolvedIds: Set.unmodifiable(unresolved),
+      notSent: Map.unmodifiable(notSent),
     );
   }
 
   factory SubmissionUploadResult.requestFailure({
     required Iterable<String> attemptedIds,
     required FailureSnapshot failure,
+    Map<String, FailureSnapshot> notSent = const {},
   }) {
     final attempted = Set<String>.unmodifiable(attemptedIds);
     return SubmissionUploadResult._(
@@ -64,6 +69,7 @@ final class SubmissionUploadResult {
       summary: ImportSummaryModel.empty(),
       unresolvedIds: attempted,
       failure: failure,
+      notSent: Map.unmodifiable(notSent),
     );
   }
 
@@ -72,4 +78,9 @@ final class SubmissionUploadResult {
   final ImportSummaryModel summary;
   final Set<String> unresolvedIds;
   final FailureSnapshot? failure;
+
+  /// The records that could not be sent, each with its own reason, found
+  /// before the request (`ReferenceUploadPayloadBuilder.build`); the request
+  /// carried the others.
+  final Map<String, FailureSnapshot> notSent;
 }

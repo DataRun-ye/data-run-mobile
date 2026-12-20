@@ -229,6 +229,11 @@ Use the strict comment-out labels in `05-classification-reconciliation.md`. Reva
   their texts. A record's failure dialog shows the whole message and, in
   small text, the code for support.
 - Submission bulk upload distinguishes complete, partial, rejected, malformed, and transport outcomes; prepared rows cannot remain stuck in `uploading`.
+- Since 6.1.3 a record whose upload cannot be built on the phone (its pinned
+  form version missing, an invalid household value, a household record
+  without its assignment) fails alone, `syncFailed` with its own reason,
+  before the request; the request carries the others, and none is made when
+  nothing remains. Before, one such record failed every record of its send.
 - GlitchTip/Sentry release identity is `org.datarun.app@6.0.3+54`. Production
   telemetry excludes screenshots and projects only approved user identity.
 - Server response shape remains inconsistent; a structured additive server contract is still required.

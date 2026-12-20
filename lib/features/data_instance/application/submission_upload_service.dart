@@ -51,10 +51,39 @@ class SubmissionUploadService {
     }
     final attemptedIds = submissions.map((submission) => submission.id);
 
+    final UploadPayloads built;
     try {
-      final built = await _payloadBuilder.build(submissions);
-      // One record that cannot be sent fails the whole request.
-      if (built.failures.isNotEmpty) throw built.failures.values.first;
+      built = await _payloadBuilder.build(submissions);
+    } catch (error) {
+      // The phone's database could not be read: nothing is sent.
+      final failure = FailureSnapshot.fromError(error);
+      await _dao.markUploadFailed(submissions, failure);
+      return SubmissionUploadResult.requestFailure(
+        attemptedIds: attemptedIds,
+        failure: failure,
+      );
+    }
+
+    // A record that cannot be sent fails alone, with its own reason, and the
+    // request carries the others; the server answers each item.
+    final notSent = {
+      for (final MapEntry(key: id, value: error) in built.failures.entries)
+        id: FailureSnapshot.fromError(error),
+    };
+    await _dao.markEachUploadFailed(notSent);
+    final toSend = [
+      for (final submission in submissions)
+        if (built.payloads.containsKey(submission.id)) submission,
+    ];
+    if (toSend.isEmpty) {
+      return SubmissionUploadResult.fromSummary(
+        attemptedIds: attemptedIds,
+        summary: ImportSummaryModel.empty(),
+        notSent: notSent,
+      );
+    }
+
+    try {
       final response = await _apiClient.request(
         resourceName: practice ? _practiceResource : _resource,
         data: built.payloads.values.toList(growable: false),
@@ -65,17 +94,19 @@ class SubmissionUploadService {
         throw const FormatException('Invalid submission upload response');
       }
       final summary = ImportSummaryModel.fromJson(responseData);
-      await _dao.applyUploadResult(submissions, summary);
+      await _dao.applyUploadResult(toSend, summary);
       return SubmissionUploadResult.fromSummary(
         attemptedIds: attemptedIds,
         summary: summary,
+        notSent: notSent,
       );
     } catch (error) {
       final failure = FailureSnapshot.fromError(error);
-      await _dao.markUploadFailed(submissions, failure);
+      await _dao.markUploadFailed(toSend, failure);
       return SubmissionUploadResult.requestFailure(
         attemptedIds: attemptedIds,
         failure: failure,
+        notSent: notSent,
       );
     }
   }

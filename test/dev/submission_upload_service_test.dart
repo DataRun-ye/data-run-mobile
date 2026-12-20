@@ -178,6 +178,97 @@ void main() {
     expect(saved.lastSyncDate, isNotNull);
   });
 
+  group('one record that cannot be sent (D7)', () {
+    // Its pinned form version is not on the phone: the payload of that
+    // record cannot be built.
+    setUp(() async {
+      await _insertSubmission(
+        db,
+        id: 'good-1',
+        syncState: InstanceSyncStatus.finalized,
+        formData: const {},
+      );
+      await _insertSubmission(
+        db,
+        id: 'no-version',
+        syncState: InstanceSyncStatus.finalized,
+        formData: const {},
+        templateVersion: 'version-missing',
+      );
+      await _insertSubmission(
+        db,
+        id: 'good-2',
+        syncState: InstanceSyncStatus.finalized,
+        formData: const {},
+      );
+    });
+
+    test('fails alone, and the others are sent', () async {
+      apiClient.responseData = {
+        'created': ['good-1', 'good-2'],
+        'updated': <String>[],
+        'failed': <String, dynamic>{},
+      };
+
+      final result = await service.upload(['good-1', 'no-version', 'good-2']);
+
+      final sent = (apiClient.data as List).cast<Map<String, dynamic>>();
+      expect(sent.map((payload) => payload['uid']), ['good-1', 'good-2']);
+      expect((await db.dataInstancesDao.getById('good-1'))!.syncState,
+          InstanceSyncStatus.synced);
+      expect((await db.dataInstancesDao.getById('good-2'))!.syncState,
+          InstanceSyncStatus.synced);
+      final failed = await db.dataInstancesDao.getById('no-version');
+      expect(failed!.syncState, InstanceSyncStatus.syncFailed);
+      expect(failed.isToUpdate, isFalse);
+      expect(FailureSnapshot.tryDecode(failed.lastSyncMessage)?.errorCode,
+          DRunErrorCode.unexpected);
+      expect(failed.lastSyncMessage, isNot(contains('version-missing')),
+          reason: 'its reason is typed, not the error text');
+
+      expect(result.outcome, SubmissionUploadOutcome.partial);
+      expect(result.attemptedIds, {'good-1', 'no-version', 'good-2'});
+      expect(result.notSent.keys, ['no-version']);
+      expect(result.unresolvedIds, isEmpty);
+    });
+
+    test('when it is the only one, no request is made', () async {
+      final result = await service.upload(['no-version']);
+
+      expect(apiClient.resourceName, isNull);
+      expect((await db.dataInstancesDao.getById('no-version'))!.syncState,
+          InstanceSyncStatus.syncFailed);
+      expect(result.outcome, SubmissionUploadOutcome.rejected);
+      expect(result.notSent.keys, ['no-version']);
+    });
+
+    test('keeps its own reason when the request fails', () async {
+      apiClient.error = NetworkHttpError.fromDioException(
+        DioException(
+          requestOptions: RequestOptions(path: '/dataSubmission/bulk'),
+          type: DioExceptionType.connectionError,
+        ),
+      );
+
+      final result = await service.upload(['good-1', 'no-version']);
+
+      expect(result.outcome, SubmissionUploadOutcome.requestFailure);
+      expect(
+        FailureSnapshot.tryDecode(
+                (await db.dataInstancesDao.getById('good-1'))!.lastSyncMessage)
+            ?.errorCode,
+        DRunErrorCode.networkConnectionFailed,
+      );
+      expect(
+        FailureSnapshot.tryDecode(
+                (await db.dataInstancesDao.getById('no-version'))!
+                    .lastSyncMessage)
+            ?.errorCode,
+        DRunErrorCode.unexpected,
+      );
+    });
+  });
+
   test('partial response syncs successes and records typed row rejection',
       () async {
     await _insertSubmission(
@@ -421,12 +512,13 @@ Future<void> _insertSubmission(
   required String id,
   required InstanceSyncStatus syncState,
   required Map<String, dynamic> formData,
+  String templateVersion = 'version-1',
 }) async {
   await db.into(db.dataInstances).insert(
         DataInstancesCompanion.insert(
           id: id,
           formTemplate: 'form-1',
-          templateVersion: 'version-1',
+          templateVersion: templateVersion,
           syncState: syncState,
           isToUpdate: false,
           formData: Value(formData),

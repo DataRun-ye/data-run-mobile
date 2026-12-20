@@ -1,30 +1,19 @@
-import 'package:built_collection/built_collection.dart';
-import 'package:datarunmobile/core/auth/session_operation_tracker.dart';
 import 'package:datarunmobile/core/data_instance/form_data_aggregator.dart';
-import 'package:datarunmobile/core/element_instance/display_value_lookup.dart';
 import 'package:datarunmobile/core/form/element_template/field_template.entity.dart';
-import 'package:datarunmobile/core/form/element_template/template.dart';
-import 'package:datarunmobile/core/http/http_client.dart';
 import 'package:datarunmobile/database/app_database.dart';
-import 'package:datarunmobile/database/shared/form_option.dart';
 import 'package:datarunmobile/database/shared/form_template_model.dart';
-import 'package:datarunmobile/database/shared/submission_status.dart';
 import 'package:datarunmobile/database/shared/submissions_filter.dart';
 import 'package:datarunmobile/di/injection.dart';
 import 'package:datarunmobile/features/data_instance/application/submission_table_service.dart';
-import 'package:datarunmobile/features/data_instance/application/submission_upload_service.dart';
 import 'package:datarunmobile/features/data_instance/presentation/table_screen.dart';
 import 'package:datarunmobile/features/form/application/form_provider.dart';
-import 'package:datarunmobile/features/form/application/map_value_to_display.dart';
 import 'package:datarunmobile/generated/l10n.dart';
-import 'package:dio/dio.dart';
-import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+import '../../support/records_harness.dart';
 
 /// The records table shows a column for each field the server marks with
 /// `showInSummary`. The server emits only that name; `mainField` is its
@@ -89,20 +78,7 @@ void main() {
       await appLocator.reset();
       SharedPreferences.setMockInitialValues({});
       db = AppDatabase(executor: NativeDatabase.memory(), userId: 'test-user');
-      appLocator
-        ..registerSingleton<AppDatabase>(db)
-        ..registerSingleton<SharedPreferences>(
-            await SharedPreferences.getInstance())
-        ..registerSingleton<MapValueToDisplay>(
-            MapValueToDisplay(lookup: DisplayValueLookup()))
-        ..registerSingleton<SubmissionTableService>(SubmissionTableService(
-          database: db,
-          uploadService: SubmissionUploadService(
-            database: db,
-            apiClient: _UnusedHttpClient(),
-            operationTracker: SessionOperationTracker(),
-          ),
-        ));
+      await registerRecordsServices(db);
     });
 
     tearDown(() async {
@@ -115,38 +91,20 @@ void main() {
       FormTemplateModel form, {
       Locale locale = const Locale('en'),
       Size screen = const Size(1280, 800),
-    }) async {
-      tester.view.devicePixelRatio = 3;
-      tester.view.physicalSize = screen * 3;
-      addTearDown(tester.view.reset);
-      await tester.pumpWidget(
-        ProviderScope(
+    }) =>
+        pumpRecordsScreen(
+          tester,
+          TableScreen(formId: form.id, assignmentId: _assignment),
+          locale: locale,
+          screen: screen,
           overrides: [
             formTemplateProvider(formId: form.id)
                 .overrideWith((ref) async => form),
           ],
-          child: MaterialApp(
-            locale: locale,
-            localizationsDelegates: const [
-              S.delegate,
-              GlobalMaterialLocalizations.delegate,
-              GlobalCupertinoLocalizations.delegate,
-              GlobalWidgetsLocalizations.delegate,
-            ],
-            supportedLocales: S.delegate.supportedLocales,
-            home: TableScreen(formId: form.id, assignmentId: _assignment),
-          ),
-        ),
-      );
-      await tester.pumpAndSettle();
-    }
+        );
 
-    /// Unmounts the screen so its database streams close within the test.
-    Future<void> closeTable(WidgetTester tester) async {
-      await tester.pumpWidget(const SizedBox.shrink());
-      await tester.pump(const Duration(milliseconds: 1));
-      await tester.pump();
-    }
+    Future<void> closeTable(WidgetTester tester) =>
+        unmountRecordsScreen(tester);
 
     testWidgets(
         'shows a repeated field marked only with showInSummary, '
@@ -303,14 +261,14 @@ void main() {
 
         // The last column starts off screen and scrolls into view.
         final last = find.text(S.current.modified);
-        expect(_onScreen(tester, last, phone), isFalse);
+        expect(isOnScreen(tester, last, phone), isFalse);
         await tester.dragUntilVisible(
           last,
           find.byType(TableScreen),
           const Offset(300, 0),
         );
         await tester.pumpAndSettle();
-        expect(_onScreen(tester, last, phone), isTrue);
+        expect(isOnScreen(tester, last, phone), isTrue);
         expect(tester.takeException(), isNull);
         await closeTable(tester);
       });
@@ -330,8 +288,6 @@ String _sectionPath(String section) => switch (section) {
       _ => section,
     };
 
-/// A field as the server emits it: the summary marker is `showInSummary`
-/// alone.
 Map<String, dynamic> _field(
   String id,
   String name,
@@ -340,88 +296,23 @@ Map<String, dynamic> _field(
   String label, {
   String? optionSet,
 }) =>
-    {
-      'id': id,
-      'name': name,
-      'type': type,
-      'parent': section,
-      'path': '${_sectionPath(section)}.$id',
-      'label': {'en': label, 'ar': label},
-      'showInSummary': true,
-      'mandatory': false,
-      if (optionSet != null) 'optionSet': optionSet,
-    };
+    testField(id, name, type, _sectionPath(section), label,
+        optionSet: optionSet);
 
 final _sections = [
-  {'id': _main, 'name': _main, 'path': _main, 'order': 1},
-  {'id': _rowsSection, 'name': _rowsSection, 'path': _rowsSection, 'order': 2},
-  {
-    'id': _rows,
-    'name': _rows,
-    'path': _rowsPath,
-    'parent': _rowsSection,
-    'repeatable': true,
-    'order': 1,
-  },
+  testSection(_main, order: 1),
+  testSection(_rowsSection, order: 2),
+  testSection(_rowsPath, repeatable: true, order: 1),
 ];
 
-/// Stores a form version through the app's own converter and returns the
-/// model the records screen builds from what was stored.
 Future<FormTemplateModel> _storeForm(
   AppDatabase db,
   String formId,
   List<Map<String, dynamic>> fields,
 ) async {
-  final versionId = '$formId-v1';
-  await db.batch((batch) {
-    batch.insert(
-      db.orgUnits,
-      OrgUnitsCompanion.insert(
-          id: 'org-unit-1', name: 'Org unit', path: 'org-unit-1', level: 1),
-    );
-    batch.insert(
-      db.assignments,
-      AssignmentsCompanion.insert(
-        id: _assignment,
-        activity: 'activity-1',
-        team: 'team-1',
-        orgUnit: 'org-unit-1',
-        syncState: InstanceSyncStatus.synced,
-      ),
-    );
-    batch.insert(
-      db.formTemplates,
-      FormTemplatesCompanion.insert(
-        id: formId,
-        versionUid: versionId,
-        versionNumber: 1,
-        name: formId,
-      ),
-    );
-    batch.insert(
-      db.formTemplateVersions,
-      FormTemplateVersionsCompanion.insert(
-        id: versionId,
-        template: formId,
-        versionNumber: 1,
-        fields: fields.map(Template.fromJsonFactory).toList(),
-        sections: _sections.map(Template.fromJsonFactory).toList(),
-      ),
-    );
-  });
-
-  final stored = await (db.select(db.formTemplateVersions)
-        ..where((v) => v.id.equals(versionId)))
-      .getSingle();
-  return FormTemplateModel(
-    id: formId,
-    name: formId,
-    versionUid: stored.id,
-    versionNumber: stored.versionNumber,
-    fields: BuiltList<Template>(stored.fields),
-    sections: BuiltList<Template>(stored.sections),
-    options: BuiltList<FormOption>(),
-  );
+  await storeTestAssignment(db,
+      assignment: _assignment, orgUnit: 'org-unit-1');
+  return storeTestForm(db, formId, fields: fields, sections: _sections);
 }
 
 Future<void> _storeRecords(
@@ -431,61 +322,24 @@ Future<void> _storeRecords(
   Map<String, dynamic> main = const {},
 }) async {
   var day = 0;
-  await db.batch((batch) {
-    batch.insertAll(db.dataInstances, [
-      for (final MapEntry(key: id, value: rows) in rowsByRecord.entries)
-        DataInstancesCompanion.insert(
-          id: id,
-          formTemplate: formId,
-          templateVersion: '$formId-v1',
-          assignment: const Value(_assignment),
-          createdDate: Value(DateTime.utc(2026, 5, 1 + day++)),
-          formData: Value({
-            _main: main,
-            _rowsSection: {_rows: rows},
-          }),
-          syncState: InstanceSyncStatus.draft,
-          isToUpdate: false,
-        ),
-    ]);
-  });
+  for (final MapEntry(key: id, value: rows) in rowsByRecord.entries) {
+    await storeTestRecord(
+      db,
+      id: id,
+      formId: formId,
+      assignment: _assignment,
+      createdDate: DateTime.utc(2026, 5, 1 + day++),
+      data: {
+        _main: main,
+        _rowsSection: {_rows: rows},
+      },
+    );
+  }
 }
 
 Future<void> _storeOptionSet(
   AppDatabase db,
   String optionSet,
   Map<String, String> arabicLabelsByCode,
-) async {
-  await db
-      .into(db.dataOptionSets)
-      .insert(DataOptionSetsCompanion.insert(id: optionSet, name: optionSet));
-  for (final MapEntry(key: code, value: label) in arabicLabelsByCode.entries) {
-    await db.into(db.dataOptions).insert(DataOptionsCompanion.insert(
-          id: '$optionSet-$code',
-          name: code,
-          code: code,
-          optionSet: optionSet,
-          label: Value({'ar': label}),
-        ));
-  }
-}
-
-bool _onScreen(WidgetTester tester, Finder finder, Size screen) {
-  final box = tester.getRect(finder.first);
-  final visible = Offset.zero & screen;
-  return visible.contains(box.topLeft) &&
-      visible.contains(box.bottomRight - const Offset(0.01, 0.01));
-}
-
-class _UnusedHttpClient extends HttpClient<dynamic> {
-  @override
-  Future<Response<dynamic>> request({
-    required String resourceName,
-    String? path,
-    required String method,
-    Object? data,
-    Map<String, dynamic>? headers,
-  }) {
-    throw UnimplementedError('The records table does not upload');
-  }
-}
+) =>
+    storeTestOptionSet(db, optionSet, arabicLabelsByCode, languages: ['ar']);

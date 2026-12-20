@@ -954,13 +954,14 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
     });
   }
 
-  /// The text of a number cell of [row]; null for the state column.
+  /// The text of a number cell of [row]; null for the state column. Never
+  /// empty: [summaryNoValue] where no record of the row holds a value.
   String? _cellText(_Column column, SummaryRow row, {required bool totals}) {
     if (column.id.kind == 'notSent') return null;
-    if (row.isEmpty && !totals) return '—';
+    if (row.isEmpty && !totals) return summaryNoValue;
     return switch (column.id.kind) {
       'records' => '${row.records}',
-      'rows' => '${row.rows[column.id.path] ?? ''}',
+      'rows' => '${row.rows[column.id.path] ?? summaryNoValue}',
       _ => summaryValueText(column.kind!, row.values[column.id.path],
           choice: column.id.choice),
     };
@@ -971,6 +972,8 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
       {required bool totals, Color? background}) {
     final text = _cellText(column, row, totals: totals);
     if (text == null) {
+      // A row without records has no state to show.
+      if (row.records == 0) return const Center(child: Text(summaryNoValue));
       return _StateCounts(
           states: row.states, bold: totals, background: background);
     }
@@ -1696,35 +1699,42 @@ class _Column {
   final SummaryValueKind? kind;
 }
 
+/// What a summary cell shows where no record of its row holds a value for
+/// its column; 0 is a value that adds up to nothing.
+const summaryNoValue = '—';
+
 /// A summary cell's text for a column's total: a sum, the youngest and the
 /// oldest age, the earliest and the latest date, or the yes rows out of
-/// the rows.
+/// the rows; [summaryNoValue] when no record holds a value, never empty.
 ///
 /// A sum split by a choice shows the [choice]'s part; a record without the
-/// split adds to no choice ('').
+/// split adds to no choice.
 String summaryValueText(SummaryValueKind kind, Object? value,
     {String? choice}) {
-  if (value == null) return '';
+  if (value == null) return summaryNoValue;
   switch (kind) {
     case SummaryValueKind.sum:
       if (value is SplitSums) {
         final sum = value.sums[choice ?? ''];
-        return sum == null ? '' : displayNumber(sum);
+        return sum == null ? summaryNoValue : displayNumber(sum);
       }
-      if (choice != null && choice.isNotEmpty) return '';
-      return value is num ? displayNumber(value) : '';
+      if (choice != null && choice.isNotEmpty) return summaryNoValue;
+      return value is num ? displayNumber(value) : summaryNoValue;
     case SummaryValueKind.ageRange:
-      if (value is! ValueRange) return '';
+      if (value is! ValueRange) return summaryNoValue;
       final min = displayNumber(value.min as num);
       final max = displayNumber(value.max as num);
       return min == max ? min : '$min–$max';
     case SummaryValueKind.dateRange:
-      if (value is! ValueRange) return '';
+      if (value is! ValueRange) return summaryNoValue;
       final format = DateHelper.uiDateFormat();
       final min = format.format((value.min as DateTime).toLocal());
       final max = format.format((value.max as DateTime).toLocal());
       return min == max ? min : '$min – $max';
     case SummaryValueKind.yesShare:
-      return value is TrueOfRows ? '${value.trueRows} / ${value.rows}' : '';
+      // No row to answer: no value, not 0 of 0.
+      return value is TrueOfRows && value.rows > 0
+          ? '${value.trueRows} / ${value.rows}'
+          : summaryNoValue;
   }
 }

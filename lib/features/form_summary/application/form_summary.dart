@@ -463,10 +463,12 @@ class SummarySource {
   }
 
   SummaryRow _rowOf(GroupValue group, List<RecordFacts> records) {
+    // A repeat's rows, counted over the records whose version has it; none
+    // when no record's does (shown as no value, not 0).
     final rows = <String, int>{};
     for (final repeat in layout.repeats) {
-      if (records.isEmpty) break;
       final counted = records.where((r) => r.rows.containsKey(repeat.path));
+      if (counted.isEmpty) continue;
       rows[repeat.path] =
           counted.fold<int>(0, (total, r) => total + r.rows[repeat.path]!);
     }

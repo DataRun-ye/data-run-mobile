@@ -58,7 +58,11 @@ Use the strict comment-out labels in `05-classification-reconciliation.md`. Reva
 
 - Submission synchronization is push-only. Submission pull is not registered or supported.
 - A client-generated 11-character submission UID is the idempotency key for create/retry upload.
-- Only completed submissions are eligible to upload.
+- Only completed submissions are eligible to upload. Drafts are never sent:
+  only the app checks a record, and one with errors cannot be made final.
+  Since 6.1.3 a send whose selection holds drafts says at once how many were
+  not sent and why (`draftsNotSent`), also when only drafts are selected; a
+  selection with nothing to send and no draft is left as it was.
 - `finishedEntryTime` is written when the user marks a valid submission complete; draft saves do not create or advance it.
 - Since 6.1.3 a new record's form left with nothing entered (the form not
   dirty and its value as it opened) leaves no draft: the back path deletes

@@ -3457,6 +3457,19 @@ class S {
     );
   }
 
+  /// `{count, plural, =1{1 draft was not sent: a draft is sent only after you open it and make it final.} other{{count} drafts were not sent: a draft is sent only after you open it and make it final.}}`
+  String draftsNotSent(int count) {
+    return Intl.plural(
+      count,
+      one: '1 draft was not sent: a draft is sent only after you open it and make it final.',
+      other:
+          '$count drafts were not sent: a draft is sent only after you open it and make it final.',
+      name: 'draftsNotSent',
+      desc: 'After a send: drafts in the selection are never sent; only a record made final is.',
+      args: [count],
+    );
+  }
+
   /// `Fixed ِActions Columns`
   String get fixedTableColumns {
     return Intl.message(

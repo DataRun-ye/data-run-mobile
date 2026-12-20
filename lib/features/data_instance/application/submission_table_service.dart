@@ -52,6 +52,14 @@ class SubmissionTableService {
     return items.map((item) => item.id).toList();
   }
 
+  /// How many of [ids] are drafts. A send leaves them: only a record made
+  /// final is sent, because only the app checks a record, and one with
+  /// errors cannot be made final.
+  Future<int> countDrafts(Iterable<String> ids) => _db.managers.dataInstances
+      .filter(
+          (f) => f.id.isIn(ids) & f.syncState.isIn([InstanceSyncStatus.draft]))
+      .count();
+
   Future<bool> canDeleteLocalOnly(Iterable<String> ids) async {
     final requestedIds = ids.toSet();
     if (requestedIds.isEmpty) return true;

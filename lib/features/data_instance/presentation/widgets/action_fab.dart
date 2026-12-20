@@ -108,7 +108,9 @@ class ActionFAB extends ConsumerWidget {
                               ? Colors.grey
                               : Colors.green,
                           foregroundColor: Colors.white,
-                          onTap: finalizedItems.isEmpty ? null : onBulkSync,
+                          // Also with nothing ready to send: a tap says
+                          // how many selected drafts were not sent.
+                          onTap: onBulkSync,
                         ),
                         SpeedDialChild(
                           child: const Icon(Icons.delete),

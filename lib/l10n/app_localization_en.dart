@@ -1433,6 +1433,19 @@ class AppLocalizationsEn extends AppLocalizations {
       'Records already sent to the server or currently being sent are retained on this device. No records were deleted.';
 
   @override
+  String draftsNotSent(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count drafts were not sent: a draft is sent only after you open it and make it final.',
+      one:
+          '1 draft was not sent: a draft is sent only after you open it and make it final.',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get fixedTableColumns => 'Fixed ِActions Columns';
 
   @override

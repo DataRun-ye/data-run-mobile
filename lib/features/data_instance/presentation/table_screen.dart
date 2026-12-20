@@ -142,13 +142,21 @@ class TableScreen extends HookConsumerWidget {
                 }
               });
         },
-        onBulkSync: () {
-          ref
+        onBulkSync: () async {
+          final send = await ref
               .read(tableControllerProvider(
                 formId: formId,
                 assignmentId: assignmentId,
               ).notifier)
               .syncSelectedFinalizedItems();
+          if (send == null) return;
+          // Drafts are never sent: say how many were left, and why.
+          if (send.draftsNotSent > 0 && context.mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+              content: Text(S.of(context).draftsNotSent(send.draftsNotSent)),
+            ));
+          }
+          await send.upload;
         },
       ),
       floatingActionButtonLocation: FloatingActionButtonLocation.startDocked,

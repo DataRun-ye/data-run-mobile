@@ -36,14 +36,33 @@ class TableController extends _$TableController {
     return result;
   }
 
-  Future<SubmissionUploadResult?> syncSelectedFinalizedItems() async {
+  /// Sends the selected records that are ready (final, or failed before);
+  /// drafts are never sent. Returns at once how many selected drafts the
+  /// send leaves, so the person can be told, with the send still under way
+  /// ([SelectionSend.upload]). With nothing to send and no draft selected it
+  /// does nothing, and the selection stays.
+  Future<SelectionSend?> syncSelectedFinalizedItems() async {
     final selectedIds = state;
     if (selectedIds.isEmpty) return null;
-    clearSelection();
-    final syncSummary = await _service.sync(selectedIds);
-    return syncSummary;
+    final draftsNotSent = await _service.countDrafts(selectedIds);
+    if (draftsNotSent == 0 &&
+        (await _service.getSyncableIds(selectedIds)).isEmpty) {
+      return null;
+    }
+    if (ref.mounted) clearSelection();
+    return (
+      draftsNotSent: draftsNotSent,
+      upload: _service.sync(selectedIds),
+    );
   }
 }
+
+/// A send of the selected records: how many selected drafts it leaves, and
+/// its result to come.
+typedef SelectionSend = ({
+  int draftsNotSent,
+  Future<SubmissionUploadResult> upload,
+});
 
 @riverpod
 Future<ISet<String>> selectedFinalizedItem(Ref ref,

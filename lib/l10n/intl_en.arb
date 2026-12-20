@@ -546,6 +546,15 @@
   "noItemsFound": "No Items Found",
   "confirmDeleteItemsSelected": "{count} items will be deleted, are you sure?",
   "serverRetainedSubmissionsCannotBeDeleted": "Records already sent to the server or currently being sent are retained on this device. No records were deleted.",
+  "draftsNotSent": "{count, plural, =1{1 draft was not sent: a draft is sent only after you open it and make it final.} other{{count} drafts were not sent: a draft is sent only after you open it and make it final.}}",
+  "@draftsNotSent": {
+    "description": "After a send: drafts in the selection are never sent; only a record made final is.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "fixedTableColumns": "Fixed ِActions Columns",
   "tableAppearance": "Table Appearance",
   "tableControl": "Table Control",

@@ -2564,6 +2564,12 @@ abstract class AppLocalizations {
   /// **'Records already sent to the server or currently being sent are retained on this device. No records were deleted.'**
   String get serverRetainedSubmissionsCannotBeDeleted;
 
+  /// After a send: drafts in the selection are never sent; only a record made final is.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 draft was not sent: a draft is sent only after you open it and make it final.} other{{count} drafts were not sent: a draft is sent only after you open it and make it final.}}'**
+  String draftsNotSent(int count);
+
   /// No description provided for @fixedTableColumns.
   ///
   /// In en, this message translates to:

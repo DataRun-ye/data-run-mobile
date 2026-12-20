@@ -1429,6 +1429,21 @@ class AppLocalizationsAr extends AppLocalizations {
       'يتم الاحتفاظ بالسجلات التي أُرسلت إلى الخادم أو الجاري إرسالها على هذا الجهاز. لم يتم حذف أي سجل.';
 
   @override
+  String draftsNotSent(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'لم تُرسل $count مسودة: المسودة لا تُرسل حتى تفتحها وتجعلها نهائية.',
+      few:
+          'لم تُرسل $count مسودات: المسودة لا تُرسل حتى تفتحها وتجعلها نهائية.',
+      two: 'لم تُرسل مسودتان: المسودة لا تُرسل حتى تفتحها وتجعلها نهائية.',
+      one: 'لم تُرسل مسودة واحدة: المسودة لا تُرسل حتى تفتحها وتجعلها نهائية.',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get fixedTableColumns => 'تثبيت أعمدة التفاعل';
 
   @override

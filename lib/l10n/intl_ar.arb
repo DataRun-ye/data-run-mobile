@@ -458,6 +458,15 @@
   "noItemsFound": "لا يوجد أي عنصر",
   "confirmDeleteItemsSelected": "سيتم حذف {count} عنصر، هل أنت متأكد؟",
   "serverRetainedSubmissionsCannotBeDeleted": "يتم الاحتفاظ بالسجلات التي أُرسلت إلى الخادم أو الجاري إرسالها على هذا الجهاز. لم يتم حذف أي سجل.",
+  "draftsNotSent": "{count, plural, =1{لم تُرسل مسودة واحدة: المسودة لا تُرسل حتى تفتحها وتجعلها نهائية.} =2{لم تُرسل مسودتان: المسودة لا تُرسل حتى تفتحها وتجعلها نهائية.} few{لم تُرسل {count} مسودات: المسودة لا تُرسل حتى تفتحها وتجعلها نهائية.} other{لم تُرسل {count} مسودة: المسودة لا تُرسل حتى تفتحها وتجعلها نهائية.}}",
+  "@draftsNotSent": {
+    "description": "After a send: drafts in the selection are never sent; only a record made final is.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "fixedTableColumns": "تثبيت أعمدة التفاعل",
   "tableAppearance": "المظهر",
   "tableControl": "إعدادات جدول",

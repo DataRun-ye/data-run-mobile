@@ -19,18 +19,6 @@ void main() {
 
   tearDown(() => database.close());
 
-  test('resolves the catalog scope from the active assignment', () async {
-    final service = ReferenceFieldService(
-      database,
-      repository: repository,
-    );
-
-    expect(
-      await service.resolveOrgUnitUid('assignment-1'),
-      'org-1',
-    );
-  });
-
   test('creates one normalized local row with a client UID', () async {
     final service = ReferenceFieldService(
       database,

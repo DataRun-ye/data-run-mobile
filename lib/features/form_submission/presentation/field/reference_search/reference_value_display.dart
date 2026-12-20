@@ -1,4 +1,5 @@
 import 'package:datarunmobile/app/di/injection.dart';
+import 'package:datarunmobile/data/record_placement.dart';
 import 'package:datarunmobile/database/app_database.dart';
 import 'package:datarunmobile/features/form_submission/application/reference_field_service.dart';
 import 'package:datarunmobile/generated/l10n.dart';
@@ -50,7 +51,8 @@ class _ReferenceValueDisplayState extends State<ReferenceValueDisplay> {
 
   Future<String?> _loadDisplayName() async {
     final orgUnitUid = widget.orgUnitUid ??
-        await _service.resolveOrgUnitUid(widget.assignmentUid);
+        await RecordPlacement(appLocator<AppDatabase>())
+            .orgUnitOf(widget.assignmentUid);
     return (await _service.find(
       orgUnitUid: orgUnitUid,
       uid: widget.uid,

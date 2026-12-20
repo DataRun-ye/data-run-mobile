@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:datarunmobile/app/di/injection.dart';
 import 'package:datarunmobile/core/logging/new_app_logging.dart';
 import 'package:datarunmobile/core/util/date_helper.dart';
+import 'package:datarunmobile/data/record_placement.dart';
 import 'package:datarunmobile/database/app_database.dart';
 import 'package:datarunmobile/features/common_ui_element/common/app_colors.dart';
 import 'package:datarunmobile/features/data_instance/application/recorded_values_lookup.dart';
@@ -42,7 +43,7 @@ class _QReferenceDropDownSearchFieldState
     _formInstance = appLocator<FormInstance>();
     _service = ReferenceFieldService(appLocator<AppDatabase>());
     _recordedLookup = RecordedValuesLookup(appLocator<AppDatabase>());
-    _orgUnitUid = _service.resolveOrgUnitUid(
+    _orgUnitUid = RecordPlacement(appLocator<AppDatabase>()).orgUnitOf(
       _formInstance.formMetadata.assignmentId,
     );
   }

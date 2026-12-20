@@ -7,34 +7,16 @@ typedef ReferenceUidGenerator = String Function();
 
 class ReferenceFieldService {
   ReferenceFieldService(
-    this._database, {
+    AppDatabase database, {
     ReferenceEntryRepository? repository,
     ReferenceUidGenerator uidGenerator = CodeGenerator.generateUid,
-  })  : _repository = repository ?? ReferenceEntryRepository(_database),
+  })  : _repository = repository ?? ReferenceEntryRepository(database),
         _uidGenerator = uidGenerator;
 
   static const int _maxUidAttempts = 5;
 
-  final AppDatabase _database;
   final ReferenceEntryRepository _repository;
   final ReferenceUidGenerator _uidGenerator;
-
-  Future<String> resolveOrgUnitUid(String? assignmentUid) async {
-    if (assignmentUid == null) {
-      throw const ReferenceFieldConfigurationException(
-        'Reference field requires an assignment',
-      );
-    }
-    final assignment = await (_database.select(_database.assignments)
-          ..where((row) => row.id.equals(assignmentUid)))
-        .getSingleOrNull();
-    if (assignment == null) {
-      throw ReferenceFieldConfigurationException(
-        'Assignment $assignmentUid is not available locally',
-      );
-    }
-    return assignment.orgUnit;
-  }
 
   Future<List<ReferenceEntry>> search({
     required String orgUnitUid,

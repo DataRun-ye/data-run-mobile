@@ -4,6 +4,7 @@ import 'package:datarunmobile/database/app_database.dart';
 import 'package:datarunmobile/database/extensions/data_submission.extension.dart';
 import 'package:datarunmobile/database/extensions/form_template_version.extension.dart';
 import 'package:datarunmobile/database/shared/form_template_model.dart';
+import 'package:datarunmobile/data/record_placement.dart';
 import 'package:datarunmobile/data/reference_entry_repository.dart';
 import 'package:datarunmobile/data/reference_uid.dart';
 import 'package:datarunmobile/features/data_instance/application/reference_value_extractor.dart';
@@ -29,12 +30,14 @@ class ReferenceUploadPayloadBuilder {
     ReferenceEntryRepository? repository,
     ReferenceValueExtractor extractor = const ReferenceValueExtractor(),
   })  : _repository = repository ?? ReferenceEntryRepository(_database),
+        _placement = RecordPlacement(_database),
         _extractor = extractor;
 
   static const int _maxTemplateLookupIds = 500;
 
   final AppDatabase _database;
   final ReferenceEntryRepository _repository;
+  final RecordPlacement _placement;
   final ReferenceValueExtractor _extractor;
 
   /// Builds each record's upload payload on its own: a record that cannot
@@ -73,7 +76,8 @@ class ReferenceUploadPayloadBuilder {
     }
 
     final entriesByUid = await _loadReferenceEntries(referencedUids);
-    final assignmentsByUid = await _loadAssignments(referenceAssignmentUids);
+    final placesByAssignment =
+        await _placement.orgUnitsOf(referenceAssignmentUids);
     final payloads = <String, Map<String, dynamic>>{};
     for (final submission in submissions) {
       final occurrences = occurrencesBySubmission[submission.id];
@@ -83,7 +87,7 @@ class ReferenceUploadPayloadBuilder {
           submission,
           occurrences,
           entriesByUid: entriesByUid,
-          assignmentsByUid: assignmentsByUid,
+          placesByAssignment: placesByAssignment,
         );
       } catch (error) {
         failures[submission.id] = error;
@@ -136,13 +140,14 @@ class ReferenceUploadPayloadBuilder {
     DataInstance submission,
     List<ReferenceValueOccurrence> occurrences, {
     required Map<String, ReferenceEntry> entriesByUid,
-    required Map<String, Assignment> assignmentsByUid,
+    required Map<String, String> placesByAssignment,
   }) {
     final payload = submission.toUpload();
     final definitionsByUid = <String, Map<String, String>>{};
-    final assignment =
-        occurrences.isEmpty ? null : assignmentsByUid[submission.assignment];
-    if (occurrences.isNotEmpty && assignment == null) {
+    // The record's place; a definition goes only for an entry of it.
+    final place =
+        occurrences.isEmpty ? null : placesByAssignment[submission.assignment];
+    if (occurrences.isNotEmpty && place == null) {
       throw UploadNotBuilt(
         DRunErrorCode.uploadAssignmentMissing,
         'Assignment ${submission.assignment} is missing locally',
@@ -150,7 +155,7 @@ class ReferenceUploadPayloadBuilder {
     }
     for (final occurrence in occurrences) {
       final entry = entriesByUid[occurrence.uid];
-      if (entry != null && entry.orgUnitUid == assignment!.orgUnit) {
+      if (entry != null && entry.orgUnitUid == place) {
         definitionsByUid.putIfAbsent(
           entry.uid,
           () => {
@@ -193,21 +198,6 @@ class ReferenceUploadPayloadBuilder {
       }
     }
     return entriesByUid;
-  }
-
-  Future<Map<String, Assignment>> _loadAssignments(
-    Set<String> assignmentUids,
-  ) async {
-    final assignmentsByUid = <String, Assignment>{};
-    for (final chunk in _chunks(assignmentUids, _maxTemplateLookupIds)) {
-      final assignments = await (_database.select(_database.assignments)
-            ..where((row) => row.id.isIn(chunk)))
-          .get();
-      for (final assignment in assignments) {
-        assignmentsByUid[assignment.id] = assignment;
-      }
-    }
-    return assignmentsByUid;
   }
 
   Iterable<Set<String>> _chunks(Set<String> values, int size) sync* {

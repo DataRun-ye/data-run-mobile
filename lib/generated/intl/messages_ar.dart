@@ -489,6 +489,15 @@ class MessageLookup extends MessageLookupByLibrary {
     "noValue": MessageLookupByLibrary.simpleMessage("بلا قيمة"),
     "notNow": MessageLookupByLibrary.simpleMessage("ليس الآن"),
     "notSent": MessageLookupByLibrary.simpleMessage("غير مرسلة"),
+    "notSentAssignmentMissing": MessageLookupByLibrary.simpleMessage(
+      "لم يُرسل هذا السجل: قريته غير موجودة على الهاتف. زامن الإعدادات، ثم أرسله من جديد؛ وإن لم يُرسل فأخبر مشرفك.",
+    ),
+    "notSentFormVersionMissing": MessageLookupByLibrary.simpleMessage(
+      "لم يُرسل هذا السجل: نسخة الاستمارة التي أُدخل بها غير موجودة على الهاتف. زامن الإعدادات، ثم أرسله من جديد؛ وإن لم يُرسل فأخبر مشرفك.",
+    ),
+    "notSentInvalidHousehold": MessageLookupByLibrary.simpleMessage(
+      "لم يُرسل هذا السجل: فيه منزل غير صالح. عدّل السجل واختر المنزل من القائمة، ثم اجعله نهائياً وأرسله من جديد.",
+    ),
     "not_started": MessageLookupByLibrary.simpleMessage("لم يبدأ"),
     "notifications": MessageLookupByLibrary.simpleMessage("تنبيهات"),
     "numberFieldHint": MessageLookupByLibrary.simpleMessage("أدخل رقمًا"),

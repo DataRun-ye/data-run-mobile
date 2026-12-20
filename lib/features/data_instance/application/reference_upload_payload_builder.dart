@@ -1,3 +1,5 @@
+import 'package:datarunmobile/core/exception/d_error_code.dart';
+import 'package:datarunmobile/core/exception/upload_not_built.dart';
 import 'package:datarunmobile/database/app_database.dart';
 import 'package:datarunmobile/database/extensions/data_submission.extension.dart';
 import 'package:datarunmobile/database/extensions/form_template_version.extension.dart';
@@ -15,8 +17,9 @@ class UploadPayloads {
   final Map<String, Map<String, dynamic>> payloads;
 
   /// Why each other record cannot be sent, by its id: the error found before
-  /// any request (its pinned form version missing on the phone, an invalid
-  /// household value, a household record without its assignment).
+  /// any request, an [UploadNotBuilt] (its pinned form version missing on the
+  /// phone, an invalid household value, a household record without its
+  /// assignment).
   final Map<String, Object> failures;
 }
 
@@ -99,7 +102,8 @@ class ReferenceUploadPayloadBuilder {
   }) {
     final version = versionsByUid[submission.templateVersion];
     if (version == null) {
-      throw StateError(
+      throw UploadNotBuilt(
+        DRunErrorCode.uploadFormVersionMissing,
         'Pinned form version ${submission.templateVersion} is missing',
       );
     }
@@ -113,13 +117,15 @@ class ReferenceUploadPayloadBuilder {
     );
     for (final occurrence in occurrences) {
       if (!ReferenceUid.isValid(occurrence.uid)) {
-        throw FormatException(
+        throw UploadNotBuilt(
+          DRunErrorCode.uploadInvalidHousehold,
           'Invalid Reference UID at ${occurrence.elementPath}',
         );
       }
     }
     if (occurrences.isNotEmpty && submission.assignment == null) {
-      throw StateError(
+      throw UploadNotBuilt(
+        DRunErrorCode.uploadAssignmentMissing,
         'Reference submission ${submission.id} has no assignment',
       );
     }
@@ -137,7 +143,8 @@ class ReferenceUploadPayloadBuilder {
     final assignment =
         occurrences.isEmpty ? null : assignmentsByUid[submission.assignment];
     if (occurrences.isNotEmpty && assignment == null) {
-      throw StateError(
+      throw UploadNotBuilt(
+        DRunErrorCode.uploadAssignmentMissing,
         'Assignment ${submission.assignment} is missing locally',
       );
     }

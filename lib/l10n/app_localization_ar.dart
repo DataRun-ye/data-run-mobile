@@ -1313,6 +1313,18 @@ class AppLocalizationsAr extends AppLocalizations {
   String get uploading => 'جارٍ الإرسال';
 
   @override
+  String get notSentFormVersionMissing =>
+      'لم يُرسل هذا السجل: نسخة الاستمارة التي أُدخل بها غير موجودة على الهاتف. زامن الإعدادات، ثم أرسله من جديد؛ وإن لم يُرسل فأخبر مشرفك.';
+
+  @override
+  String get notSentInvalidHousehold =>
+      'لم يُرسل هذا السجل: فيه منزل غير صالح. عدّل السجل واختر المنزل من القائمة، ثم اجعله نهائياً وأرسله من جديد.';
+
+  @override
+  String get notSentAssignmentMissing =>
+      'لم يُرسل هذا السجل: قريته غير موجودة على الهاتف. زامن الإعدادات، ثم أرسله من جديد؛ وإن لم يُرسل فأخبر مشرفك.';
+
+  @override
   String get refusedInvalidHousehold =>
       'لم يقبل السيرفر هذا السجل: فيه منزل غير صالح. عدّل السجل واختر المنزل من القائمة، ثم اجعله نهائياً وأرسله من جديد.';
 

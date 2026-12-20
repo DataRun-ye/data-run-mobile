@@ -35,4 +35,10 @@ enum DRunErrorCode {
   syncError, // Form validation error
   systemFileError, // Form validation error
   apiError, // Error during API interaction
+
+  // A record whose upload could not be built on the phone, before any
+  // request (UploadNotBuilt): it fails alone, with one of these.
+  uploadFormVersionMissing, // its pinned form version is not on the phone
+  uploadInvalidHousehold, // a household value is not a valid uid
+  uploadAssignmentMissing, // a household record without its assignment
 }

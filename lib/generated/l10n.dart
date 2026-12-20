@@ -3187,6 +3187,36 @@ class S {
     return Intl.message('Sending', name: 'uploading', desc: '', args: []);
   }
 
+  /// `This record was not sent: the form version it was entered on is not on the phone. Sync the settings, then send it again; if it is still not sent, tell your supervisor.`
+  String get notSentFormVersionMissing {
+    return Intl.message(
+      'This record was not sent: the form version it was entered on is not on the phone. Sync the settings, then send it again; if it is still not sent, tell your supervisor.',
+      name: 'notSentFormVersionMissing',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `This record was not sent: a household in it is not valid. Edit the record, choose the household from the list, then make it final and send it again.`
+  String get notSentInvalidHousehold {
+    return Intl.message(
+      'This record was not sent: a household in it is not valid. Edit the record, choose the household from the list, then make it final and send it again.',
+      name: 'notSentInvalidHousehold',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `This record was not sent: its village is not on the phone. Sync the settings, then send it again; if it is still not sent, tell your supervisor.`
+  String get notSentAssignmentMissing {
+    return Intl.message(
+      'This record was not sent: its village is not on the phone. Sync the settings, then send it again; if it is still not sent, tell your supervisor.',
+      name: 'notSentAssignmentMissing',
+      desc: '',
+      args: [],
+    );
+  }
+
   /// `The server refused this record: a household in it is not valid. Edit the record, choose the household from the list, then make it final and send it again.`
   String get refusedInvalidHousehold {
     return Intl.message(

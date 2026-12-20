@@ -100,6 +100,41 @@ void main() {
     });
   });
 
+  group('a record that could not be sent from the phone (N4)', () {
+    const localCodes = [
+      DRunErrorCode.uploadFormVersionMissing,
+      DRunErrorCode.uploadInvalidHousehold,
+      DRunErrorCode.uploadAssignmentMissing,
+    ];
+
+    test('says why in Arabic, each in its own words, never "something went '
+        'wrong"', () async {
+      await S.load(const Locale('ar'));
+      final messages = {
+        for (final code in localCodes)
+          code: submissionSyncFailureMessage(
+              FailureSnapshot(errorCode: code).encode()),
+      };
+      for (final MapEntry(key: code, value: message) in messages.entries) {
+        expect(_arabic.hasMatch(message), isTrue, reason: '$code');
+        expect(message, isNot(S.current.generalErrorTitle), reason: '$code');
+        expect(message, startsWith('لم يُرسل هذا السجل'), reason: '$code');
+      }
+      expect(messages.values.toSet(), hasLength(localCodes.length));
+      // An invalid household: what to do, as E4117 says it.
+      expect(messages[DRunErrorCode.uploadInvalidHousehold],
+          contains('اختر المنزل من القائمة'));
+      await S.load(const Locale('en'));
+      for (final code in localCodes) {
+        expect(
+            _arabic.hasMatch(submissionSyncFailureMessage(
+                FailureSnapshot(errorCode: code).encode())),
+            isFalse,
+            reason: '$code');
+      }
+    });
+  });
+
   group('the dialog that explains a record that was not sent', () {
     Future<void> open(
       WidgetTester tester, {

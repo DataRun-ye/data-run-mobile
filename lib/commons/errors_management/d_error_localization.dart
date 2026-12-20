@@ -68,6 +68,11 @@ class ErrorMessage {
         S.current.databaseConnectionFailed,
       DRunErrorCode.systemFileError => S.current.generalErrorTitle,
       DRunErrorCode.unexpected => S.current.generalErrorTitle,
+      DRunErrorCode.uploadFormVersionMissing =>
+        S.current.notSentFormVersionMissing,
+      DRunErrorCode.uploadInvalidHousehold => S.current.notSentInvalidHousehold,
+      DRunErrorCode.uploadAssignmentMissing =>
+        S.current.notSentAssignmentMissing,
       null => S.current.generalErrorTitle,
     };
   }

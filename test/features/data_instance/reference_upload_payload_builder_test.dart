@@ -1,3 +1,5 @@
+import 'package:datarunmobile/core/exception/d_error_code.dart';
+import 'package:datarunmobile/core/exception/upload_not_built.dart';
 import 'package:datarunmobile/core/form/element_template/field_template.entity.dart';
 import 'package:datarunmobile/core/form/element_template/section_template.entity.dart';
 import 'package:datarunmobile/database/app_database.dart';
@@ -7,6 +9,7 @@ import 'package:datarunmobile/database/shared/value_type.dart';
 import 'package:datarunmobile/data/reference_entry_repository.dart';
 import 'package:datarunmobile/features/data_instance/application/reference_upload_payload_builder.dart';
 import 'package:datarunmobile/features/data_instance/application/reference_value_extractor.dart';
+import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -120,7 +123,38 @@ void main() {
     final built = await builder.build([submission]);
 
     expect(built.payloads, isEmpty);
-    expect(built.failures[submission.id], isA<FormatException>());
+    expect(
+        built.failures[submission.id],
+        isA<UploadNotBuilt>().having((e) => e.errorCode, 'errorCode',
+            DRunErrorCode.uploadInvalidHousehold));
+  });
+
+  test(
+      'names why a record cannot be built: its version not on the phone, '
+      'its household record without an assignment (N4)', () async {
+    final noVersion = _submission(id: 'no-version', formData: const {})
+        .copyWith(templateVersion: 'version-missing');
+    final noAssignment = _submission(
+      id: 'no-assignment',
+      formData: {'topReference': 'a1234567890'},
+    ).copyWith(assignment: const Value(null));
+    final unknownAssignment = _submission(
+      id: 'unknown-assignment',
+      formData: {'topReference': 'a1234567890'},
+    ).copyWith(assignment: const Value('assignment-not-here'));
+
+    final built =
+        await builder.build([noVersion, noAssignment, unknownAssignment]);
+
+    expect(built.payloads, isEmpty);
+    expect({
+      for (final MapEntry(key: id, value: error) in built.failures.entries)
+        id: (error as UploadNotBuilt).errorCode,
+    }, {
+      'no-version': DRunErrorCode.uploadFormVersionMissing,
+      'no-assignment': DRunErrorCode.uploadAssignmentMissing,
+      'unknown-assignment': DRunErrorCode.uploadAssignmentMissing,
+    });
   });
 
   test('resolves 250 repeat References in one bounded catalog lookup',

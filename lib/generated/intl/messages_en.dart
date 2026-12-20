@@ -492,6 +492,15 @@ class MessageLookup extends MessageLookupByLibrary {
     "noValue": MessageLookupByLibrary.simpleMessage("No value"),
     "notNow": MessageLookupByLibrary.simpleMessage("Not Now"),
     "notSent": MessageLookupByLibrary.simpleMessage("Not sent"),
+    "notSentAssignmentMissing": MessageLookupByLibrary.simpleMessage(
+      "This record was not sent: its village is not on the phone. Sync the settings, then send it again; if it is still not sent, tell your supervisor.",
+    ),
+    "notSentFormVersionMissing": MessageLookupByLibrary.simpleMessage(
+      "This record was not sent: the form version it was entered on is not on the phone. Sync the settings, then send it again; if it is still not sent, tell your supervisor.",
+    ),
+    "notSentInvalidHousehold": MessageLookupByLibrary.simpleMessage(
+      "This record was not sent: a household in it is not valid. Edit the record, choose the household from the list, then make it final and send it again.",
+    ),
     "not_started": MessageLookupByLibrary.simpleMessage("Not Started"),
     "notifications": MessageLookupByLibrary.simpleMessage("Notifications"),
     "numberFieldHint": MessageLookupByLibrary.simpleMessage("Enter a number"),

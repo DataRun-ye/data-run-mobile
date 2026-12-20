@@ -1317,6 +1317,18 @@ class AppLocalizationsEn extends AppLocalizations {
   String get uploading => 'Sending';
 
   @override
+  String get notSentFormVersionMissing =>
+      'This record was not sent: the form version it was entered on is not on the phone. Sync the settings, then send it again; if it is still not sent, tell your supervisor.';
+
+  @override
+  String get notSentInvalidHousehold =>
+      'This record was not sent: a household in it is not valid. Edit the record, choose the household from the list, then make it final and send it again.';
+
+  @override
+  String get notSentAssignmentMissing =>
+      'This record was not sent: its village is not on the phone. Sync the settings, then send it again; if it is still not sent, tell your supervisor.';
+
+  @override
   String get refusedInvalidHousehold =>
       'The server refused this record: a household in it is not valid. Edit the record, choose the household from the list, then make it final and send it again.';
 

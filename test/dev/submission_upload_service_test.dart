@@ -222,7 +222,7 @@ void main() {
       expect(failed!.syncState, InstanceSyncStatus.syncFailed);
       expect(failed.isToUpdate, isFalse);
       expect(FailureSnapshot.tryDecode(failed.lastSyncMessage)?.errorCode,
-          DRunErrorCode.unexpected);
+          DRunErrorCode.uploadFormVersionMissing);
       expect(failed.lastSyncMessage, isNot(contains('version-missing')),
           reason: 'its reason is typed, not the error text');
 
@@ -264,7 +264,7 @@ void main() {
                 (await db.dataInstancesDao.getById('no-version'))!
                     .lastSyncMessage)
             ?.errorCode,
-        DRunErrorCode.unexpected,
+        DRunErrorCode.uploadFormVersionMissing,
       );
     });
   });

@@ -2354,6 +2354,24 @@ abstract class AppLocalizations {
   /// **'Sending'**
   String get uploading;
 
+  /// No description provided for @notSentFormVersionMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'This record was not sent: the form version it was entered on is not on the phone. Sync the settings, then send it again; if it is still not sent, tell your supervisor.'**
+  String get notSentFormVersionMissing;
+
+  /// No description provided for @notSentInvalidHousehold.
+  ///
+  /// In en, this message translates to:
+  /// **'This record was not sent: a household in it is not valid. Edit the record, choose the household from the list, then make it final and send it again.'**
+  String get notSentInvalidHousehold;
+
+  /// No description provided for @notSentAssignmentMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'This record was not sent: its village is not on the phone. Sync the settings, then send it again; if it is still not sent, tell your supervisor.'**
+  String get notSentAssignmentMissing;
+
   /// No description provided for @refusedInvalidHousehold.
   ///
   /// In en, this message translates to:

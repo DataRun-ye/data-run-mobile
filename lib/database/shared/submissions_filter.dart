@@ -25,6 +25,10 @@ class SubmissionsFilter with EquatableMixin {
   /// Only these records, when given: the records behind a summary row.
   final ISet<String>? recordIds;
 
+  /// With [recordIds], also the records made from this instant on: those
+  /// added from the table of the given records.
+  final DateTime? addedSince;
+
   const SubmissionsFilter({
     required this.formId,
     this.assignmentId,
@@ -33,6 +37,7 @@ class SubmissionsFilter with EquatableMixin {
     this.dateFilterBand,
     this.syncStates = const {},
     this.recordIds,
+    this.addedSince,
   });
 
   SubmissionsFilter toggleDateBand(DateFilterBand? band) {
@@ -44,6 +49,7 @@ class SubmissionsFilter with EquatableMixin {
       dateFilterBand: band,
       includeDeleted: includeDeleted,
       recordIds: recordIds,
+      addedSince: addedSince,
     );
   }
 
@@ -63,6 +69,7 @@ class SubmissionsFilter with EquatableMixin {
     Set<InstanceSyncStatus>? syncStates,
     DateFilterBand? dateFilterBand,
     bool? includeDeleted,
+    DateTime? addedSince,
   }) {
     return SubmissionsFilter(
       formId: formId ?? this.formId,
@@ -72,6 +79,7 @@ class SubmissionsFilter with EquatableMixin {
       includeDeleted: includeDeleted ?? this.includeDeleted,
       dateFilterBand: dateFilterBand ?? this.dateFilterBand,
       recordIds: recordIds,
+      addedSince: addedSince ?? this.addedSince,
     );
   }
 
@@ -84,5 +92,6 @@ class SubmissionsFilter with EquatableMixin {
         dateFilterBand,
         includeDeleted,
         recordIds,
+        addedSince,
       ];
 }

@@ -4,6 +4,8 @@ import 'package:datarunmobile/database/app_database.dart';
 import 'package:datarunmobile/database/shared/form_template_model.dart';
 import 'package:datarunmobile/database/shared/submission_status.dart';
 import 'package:datarunmobile/di/injection.dart';
+import 'package:datarunmobile/features/data_instance/application/submission_table_service.dart';
+import 'package:datarunmobile/features/data_instance/application/table.providers.dart';
 import 'package:datarunmobile/features/data_instance/presentation/table_screen.dart';
 import 'package:datarunmobile/features/form/application/form_provider.dart';
 import 'package:datarunmobile/features/form_summary/presentation/form_summary_screen.dart';
@@ -11,6 +13,7 @@ import 'package:datarunmobile/generated/l10n.dart';
 import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:stacked_services/stacked_services.dart';
@@ -139,6 +142,46 @@ void main() {
     expect(find.byType(ChoiceSheet<String>), findsNothing);
     expect(navigation.opened, [(householdForm, 'a-north')]);
     expect(tester.takeException(), isNull);
+    await unmountRecordsScreen(tester);
+  });
+
+  testWidgets(
+      'a record added from a row\'s records shows on that table with them, '
+      'and no other record does', (tester) async {
+    final form = (await tester.runAsync(store))!;
+    await openSummary(tester, form);
+    await openRow(tester, '0412 الشمال');
+    Future<int> shown() async {
+      final container = ProviderScope.containerOf(
+          tester.element(find.byType(TableScreen)));
+      final screen = tester.widget<TableScreen>(find.byType(TableScreen));
+      final filter = container.read(dataInstanceFilterProvider(
+          formId: householdForm, recordIds: screen.recordIds));
+      final page = (await tester.runAsync(() => appLocator<
+              SubmissionTableService>()
+          .fetchByFilter(filter, page: 0, pageSize: 50)))!;
+      return page.totalCount;
+    }
+
+    expect(await shown(), 1);
+    await tester.tap(addFinder());
+    await settle(tester, rounds: 3);
+    await tester.pumpAndSettle();
+    expect(navigation.opened, [(householdForm, 'a-north')]);
+
+    // The form saves its new record, as the bootstrapper makes it now.
+    await tester.runAsync(() => storeTestRecord(db,
+        id: 'r-new',
+        formId: householdForm,
+        assignment: 'a-north',
+        createdDate: DateTime.now().toUtc(),
+        data: householdRecord(
+            households: [household(population: 77, nets: 3)])));
+    await settle(tester);
+    expect(await shown(), 2);
+    expect(find.text('77'), findsOneWidget);
+    // South's record, made before, stays out.
+    expect(find.text('0413 الجنوب'), findsNothing);
     await unmountRecordsScreen(tester);
   });
 

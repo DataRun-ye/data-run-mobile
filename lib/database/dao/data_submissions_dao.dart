@@ -541,7 +541,13 @@ class DataInstancesDao extends DatabaseAccessor<AppDatabase>
     }
 
     if (filterModel.recordIds != null) {
-      filter = filter & dataInstances.id.isIn(filterModel.recordIds!);
+      var given = dataInstances.id.isIn(filterModel.recordIds!);
+      if (filterModel.addedSince != null) {
+        given = given |
+            dataInstances.createdDate
+                .isBiggerOrEqualValue(filterModel.addedSince!);
+      }
+      filter = filter & given;
     }
 
     if (filterModel.syncStates.isNotEmpty) {

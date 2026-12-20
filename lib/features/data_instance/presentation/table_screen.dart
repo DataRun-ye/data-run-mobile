@@ -5,6 +5,7 @@ import 'package:datarunmobile/commons/custom_widgets/async_value.widget.dart';
 import 'package:datarunmobile/core/common/confirmation_service.dart';
 import 'package:datarunmobile/features/common_ui_element/common/app_colors.dart';
 import 'package:datarunmobile/features/data_instance/application/submission_table_service.dart';
+import 'package:datarunmobile/features/data_instance/application/table.providers.dart';
 import 'package:datarunmobile/features/data_instance/application/table_controller.provider.dart';
 import 'package:datarunmobile/features/data_instance/presentation/table_widget.dart';
 import 'package:datarunmobile/features/data_instance/presentation/widgets/action_fab.dart';
@@ -110,7 +111,19 @@ class TableScreen extends HookConsumerWidget {
         formId: formId,
         assignmentId: assignmentId,
         onAddNew: recordIds != null
-            ? (onAdd == null ? null : () => onAdd!(context))
+            ? (onAdd == null
+                ? null
+                : () {
+                    // A record added from here shows with the given ones.
+                    ref
+                        .read(dataInstanceFilterProvider(
+                          formId: formId,
+                          assignmentId: assignmentId,
+                          recordIds: recordIds,
+                        ).notifier)
+                        .showAddedSince(DateTime.now().toUtc());
+                    onAdd!(context);
+                  })
             : () {
                 appLocator<NavigationService>().navigateToFormFlowBootstrapper(
                     formId: formId, assignmentId: assignmentId);

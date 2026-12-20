@@ -46,6 +46,13 @@ class DataInstanceFilter extends _$DataInstanceFilter {
     state = state.toggleDateBand(band);
   }
 
+  /// Shows, with the given records, those made from [since] on: a record
+  /// added from their table. The first instant holds.
+  void showAddedSince(DateTime since) {
+    if (state.addedSince != null) return;
+    state = state.copyWith(addedSince: since);
+  }
+
   void toggleIncludeDeleted(bool? value) {
     state = state.copyWith(includeDeleted: value ?? false);
   }
@@ -54,7 +61,8 @@ class DataInstanceFilter extends _$DataInstanceFilter {
     state = SubmissionsFilter(
         formId: state.formId,
         assignmentId: state.assignmentId,
-        recordIds: state.recordIds);
+        recordIds: state.recordIds,
+        addedSince: state.addedSince);
   }
 }
 

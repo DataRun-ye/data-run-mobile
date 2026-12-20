@@ -224,6 +224,18 @@ abstract class AppLocalizations {
   /// **'This submission no longer exists on the server.'**
   String get submissionNotFound;
 
+  /// No description provided for @submissionFormVersionNotOnServer.
+  ///
+  /// In en, this message translates to:
+  /// **'The server did not accept this record: the form version it was entered on is not on the server, so sending it again will not help. Tell your supervisor.'**
+  String get submissionFormVersionNotOnServer;
+
+  /// No description provided for @submissionServerError.
+  ///
+  /// In en, this message translates to:
+  /// **'Server error: this record was not saved. Send it again later; if it keeps failing, tell your supervisor.'**
+  String get submissionServerError;
+
   /// No description provided for @submissionHouseholdNotInVillage.
   ///
   /// In en, this message translates to:

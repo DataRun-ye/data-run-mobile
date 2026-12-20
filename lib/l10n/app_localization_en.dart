@@ -91,6 +91,14 @@ class AppLocalizationsEn extends AppLocalizations {
       'This submission no longer exists on the server.';
 
   @override
+  String get submissionFormVersionNotOnServer =>
+      'The server did not accept this record: the form version it was entered on is not on the server, so sending it again will not help. Tell your supervisor.';
+
+  @override
+  String get submissionServerError =>
+      'Server error: this record was not saved. Send it again later; if it keeps failing, tell your supervisor.';
+
+  @override
   String get submissionHouseholdNotInVillage =>
       'The server did not accept this record: a household in it is not on this village\'s list. Sync the settings, then edit the record, choose the household from the list and send it again.';
 

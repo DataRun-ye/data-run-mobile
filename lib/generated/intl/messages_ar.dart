@@ -700,6 +700,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "submissionFormVersionConflict": MessageLookupByLibrary.simpleMessage(
       "أُنشئت هذه الاستمارة باستخدام إصدار مختلف من النموذج ولا يمكن تحديثها.",
     ),
+    "submissionFormVersionNotOnServer": MessageLookupByLibrary.simpleMessage(
+      "لم يقبل السيرفر هذا السجل: نسخة الاستمارة التي أُدخل بها غير موجودة على السيرفر، فلن يفيد إرساله من جديد. أخبر مشرفك.",
+    ),
     "submissionHouseholdDataFault": MessageLookupByLibrary.simpleMessage(
       "لم يقبل السيرفر هذا السجل بسبب خلل في بيانات المنازل المرسلة معه. أرسله من جديد، وإن تكرر فأبلغ مشرفك.",
     ),
@@ -721,6 +724,9 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "submissionRejected": MessageLookupByLibrary.simpleMessage(
       "رفض الخادم هذه الاستمارة. راجع بياناتها ثم حاول مرة أخرى.",
+    ),
+    "submissionServerError": MessageLookupByLibrary.simpleMessage(
+      "خطأ في السيرفر: لم يُحفظ هذا السجل. أرسله من جديد لاحقاً؛ وإن تكرر الفشل فأخبر مشرفك.",
     ),
     "submissionTeamAccessDenied": MessageLookupByLibrary.simpleMessage(
       "لم يعد لديك صلاحية الوصول إلى فريق هذه الاستمارة. زامن الإعدادات أو تواصل مع مسؤول النظام.",

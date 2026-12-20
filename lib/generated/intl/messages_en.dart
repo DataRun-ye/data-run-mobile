@@ -715,6 +715,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "submissionFormVersionConflict": MessageLookupByLibrary.simpleMessage(
       "This submission was created with a different form version and cannot be updated.",
     ),
+    "submissionFormVersionNotOnServer": MessageLookupByLibrary.simpleMessage(
+      "The server did not accept this record: the form version it was entered on is not on the server, so sending it again will not help. Tell your supervisor.",
+    ),
     "submissionHouseholdDataFault": MessageLookupByLibrary.simpleMessage(
       "The server did not accept this record because of a fault in the household data sent with it. Send it again; if it keeps happening, tell your supervisor.",
     ),
@@ -736,6 +739,9 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "submissionRejected": MessageLookupByLibrary.simpleMessage(
       "The server rejected this submission. Review its data and try again.",
+    ),
+    "submissionServerError": MessageLookupByLibrary.simpleMessage(
+      "Server error: this record was not saved. Send it again later; if it keeps failing, tell your supervisor.",
     ),
     "submissionTeamAccessDenied": MessageLookupByLibrary.simpleMessage(
       "You no longer have access to the team for this submission. Synchronize configuration or contact your administrator.",

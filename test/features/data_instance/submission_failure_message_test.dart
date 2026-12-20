@@ -100,6 +100,50 @@ void main() {
     });
   });
 
+  group('a refused item whose answer carries no code (N6)', () {
+    // The server's own texts at 6.5.12 (TemplateVersionResolver,
+    // SubmissionUploads.UNEXPECTED_FAILURE); the form's uid is invented.
+    final versionGone = FailureSnapshot.fromServerResponse(
+            'Form version 3 of form Fq9aXk2LmN1 is not on the server')
+        .encode();
+    final unexpected = FailureSnapshot.fromServerResponse(
+            'Server error: this submission was not saved. Send it again '
+            'later; if it keeps failing, tell your supervisor.')
+        .encode();
+
+    test('the two the server sends show their own Arabic, never its English '
+        'or the uid', () async {
+      await S.load(const Locale('ar'));
+      final version = submissionSyncFailureMessage(versionGone);
+      final server = submissionSyncFailureMessage(unexpected);
+
+      expect(version, S.current.submissionFormVersionNotOnServer);
+      expect(server, S.current.submissionServerError);
+      for (final message in [version, server]) {
+        expect(_arabic.hasMatch(message), isTrue, reason: message);
+        expect(message, isNot(contains('Fq9aXk2LmN1')));
+        expect(message, isNot(contains('submission was not saved')));
+      }
+      expect(version, isNot(server));
+      expect(submissionFailureCode(versionGone), isNull);
+
+      await S.load(const Locale('en'));
+      expect(submissionSyncFailureMessage(versionGone),
+          S.current.submissionFormVersionNotOnServer);
+      expect(submissionSyncFailureMessage(versionGone),
+          isNot(contains('Fq9aXk2LmN1')));
+    });
+
+    test('any other text without a code is shown as it came', () async {
+      await S.load(const Locale('ar'));
+      expect(
+          submissionSyncFailureMessage(
+              FailureSnapshot.fromServerResponse('Assignment is required')
+                  .encode()),
+          'Assignment is required');
+    });
+  });
+
   group('a record that could not be sent from the phone (N4)', () {
     const localCodes = [
       DRunErrorCode.uploadFormVersionMissing,

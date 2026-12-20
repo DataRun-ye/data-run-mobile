@@ -85,7 +85,9 @@ class ErrorMessage {
   /// no longer raised (reserved in data-run-api's `ErrorCode.java`) and keep
   /// their texts for older answers.
   static String? _serverFailureMessage(ServerFailure? failure) {
-    return switch (failure?.serverCode) {
+    final code = failure?.serverCode;
+    if (code == null) return _codelessServerMessage(failure?.detail);
+    return switch (code) {
       'E3000' => S.current.authSessionExpired,
       'E3001' ||
       'E3002' ||
@@ -114,6 +116,28 @@ class ErrorMessage {
       _ => null,
     };
   }
+
+  /// Two answers of the server for one item carry no code (data-run-api
+  /// 6.5.12): a form version it does not hold
+  /// (`TemplateVersionResolver.versionNotFound`, naming the form's uid),
+  /// and its text for any unexpected failure
+  /// (`SubmissionUploads.UNEXPECTED_FAILURE`). They are known by their
+  /// text; any other text without a code is shown as it came.
+  static String? _codelessServerMessage(String? detail) {
+    if (detail == null) return null;
+    if (_versionNotOnServer.hasMatch(detail)) {
+      return S.current.submissionFormVersionNotOnServer;
+    }
+    if (detail.startsWith(_unexpectedServerFailure)) {
+      return S.current.submissionServerError;
+    }
+    return null;
+  }
+
+  static final _versionNotOnServer =
+      RegExp(r'^Form version \S+ of form \S+ is not on the server');
+  static const _unexpectedServerFailure =
+      'Server error: this submission was not saved.';
 
   static String _handleDException(DException dException) {
     final cause = dException.cause;

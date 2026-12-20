@@ -265,6 +265,26 @@ class S {
     );
   }
 
+  /// `The server did not accept this record: the form version it was entered on is not on the server, so sending it again will not help. Tell your supervisor.`
+  String get submissionFormVersionNotOnServer {
+    return Intl.message(
+      'The server did not accept this record: the form version it was entered on is not on the server, so sending it again will not help. Tell your supervisor.',
+      name: 'submissionFormVersionNotOnServer',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Server error: this record was not saved. Send it again later; if it keeps failing, tell your supervisor.`
+  String get submissionServerError {
+    return Intl.message(
+      'Server error: this record was not saved. Send it again later; if it keeps failing, tell your supervisor.',
+      name: 'submissionServerError',
+      desc: '',
+      args: [],
+    );
+  }
+
   /// `The server did not accept this record: a household in it is not on this village's list. Sync the settings, then edit the record, choose the household from the list and send it again.`
   String get submissionHouseholdNotInVillage {
     return Intl.message(

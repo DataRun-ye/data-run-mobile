@@ -92,6 +92,14 @@ class AppLocalizationsAr extends AppLocalizations {
   String get submissionNotFound => 'لم تعد هذه الاستمارة موجودة على الخادم.';
 
   @override
+  String get submissionFormVersionNotOnServer =>
+      'لم يقبل السيرفر هذا السجل: نسخة الاستمارة التي أُدخل بها غير موجودة على السيرفر، فلن يفيد إرساله من جديد. أخبر مشرفك.';
+
+  @override
+  String get submissionServerError =>
+      'خطأ في السيرفر: لم يُحفظ هذا السجل. أرسله من جديد لاحقاً؛ وإن تكرر الفشل فأخبر مشرفك.';
+
+  @override
   String get submissionHouseholdNotInVillage =>
       'لم يقبل السيرفر هذا السجل: فيه منزل ليس من قائمة هذه القرية. زامن الإعدادات، ثم عدّل السجل واختر المنزل من القائمة وأرسله من جديد.';
 

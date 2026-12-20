@@ -21,6 +21,8 @@
   "submissionTeamAccessDenied": "You no longer have access to the team for this submission. Synchronize configuration or contact your administrator.",
   "submissionFormVersionConflict": "This submission was created with a different form version and cannot be updated.",
   "submissionNotFound": "This submission no longer exists on the server.",
+  "submissionFormVersionNotOnServer": "The server did not accept this record: the form version it was entered on is not on the server, so sending it again will not help. Tell your supervisor.",
+  "submissionServerError": "Server error: this record was not saved. Send it again later; if it keeps failing, tell your supervisor.",
   "submissionHouseholdNotInVillage": "The server did not accept this record: a household in it is not on this village's list. Sync the settings, then edit the record, choose the household from the list and send it again.",
   "submissionHouseholdUnknown": "The server did not accept this record: a household in it is unknown to the server. Edit the record, choose the household from the list or add it again, then make it final and send it.",
   "submissionHouseholdDataFault": "The server did not accept this record because of a fault in the household data sent with it. Send it again; if it keeps happening, tell your supervisor.",

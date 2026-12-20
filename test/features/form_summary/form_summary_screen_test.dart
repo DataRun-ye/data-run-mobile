@@ -145,7 +145,7 @@ void main() {
     // Sideways: the last column comes into view; the group column stays.
     final last = find.text(S.current.status);
     expect(isOnScreen(tester, last, phone), isFalse);
-    for (var i = 0; i < 4 && !isOnScreen(tester, last, phone); i++) {
+    for (var i = 0; i < 12 && !isOnScreen(tester, last, phone); i++) {
       await tester.drag(find.byType(DataTable2), const Offset(300, 0));
       await tester.pumpAndSettle();
     }

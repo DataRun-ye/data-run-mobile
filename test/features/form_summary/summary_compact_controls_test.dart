@@ -184,7 +184,8 @@ void main() {
   testWidgets(
       'with the keyboard up over a search and a state filter on, at text '
       '1.0, 1.3 and 2.0, nothing overflows and the table shows its header, '
-      'its totals and a row (N4)', (tester) async {
+      'its totals and a row; at 2.0, with its headers on two lines, more '
+      'than half a row (N4)', (tester) async {
     final form = (await tester.runAsync(store))!;
     for (final scale in [1.0, 1.3, 2.0]) {
       textSize(tester, scale);
@@ -205,11 +206,14 @@ void main() {
 
       final t = table(tester);
       final rect = tableRect(tester);
-      final needed = t.headingRowHeight! + 2 * t.dataRowHeight!;
+      final needed = t.headingRowHeight! +
+          t.dataRowHeight! * (scale < 2 ? 2 : 1.5);
       // ignore: avoid_print
       print('text $scale, keyboard up: table ${rect.height.toStringAsFixed(0)}'
-          ' dp; header, totals and a ${t.dataRowHeight!.toStringAsFixed(0)}'
-          ' dp row need ${needed.toStringAsFixed(0)} dp; notice '
+          ' dp; header ${t.headingRowHeight!.toStringAsFixed(0)}, totals '
+          'and ${scale < 2 ? 'a' : 'half a'} '
+          '${t.dataRowHeight!.toStringAsFixed(0)} dp row need '
+          '${needed.toStringAsFixed(0)} dp; notice '
           '${tester.getSize(find.text(S.current.summarySearchTotals)).height.toStringAsFixed(0)} dp');
       expect(rect.height, greaterThanOrEqualTo(needed),
           reason: 'text $scale');

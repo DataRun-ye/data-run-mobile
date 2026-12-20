@@ -689,6 +689,10 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
     final cellStyle = DataTableTheme.of(context).dataTextStyle ??
         Theme.of(context).textTheme.bodyMedium!;
     final widths = _textWidths(context, cellStyle);
+    // The headers' style, as the table draws them.
+    final headerStyle = DataTableTheme.of(context).headingTextStyle ??
+        Theme.of(context).textTheme.titleSmall!;
+    final headers = _headerWidths(context, headerStyle);
     String titleOf(SummaryRow row, {required bool totals}) =>
         totals ? s.summaryTotal(summary.groupCount) : _valueLabel(row.group);
     final sortIndex = columns.indexWhere((c) => c.id == _choices.sortColumn);
@@ -756,6 +760,11 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
       // (N3, at a large text size). Never narrower than it fits.
       final metrics = _StateCounts.measure(context, summary.totals,
           style: cellStyle);
+      // The header's height on two lines: 8 dp around its text, at least
+      // the table's 48.
+      final headerLine = headers.sizeOf('Agعـ').height;
+      final twoLineHeading =
+          math.max(_headingRowHeight, (2 * headerLine + 8).ceilToDouble());
       double besideStates(int perLine) =>
           constraints.maxWidth -
           2 * horizontalMargin -
@@ -767,7 +776,7 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
         final rowHeight = _StateCounts.sizeFor(metrics, perLine).height +
             2 * _StateCounts.rowPadding;
         if (!constraints.maxHeight.isFinite ||
-            _headingRowHeight + rowHeight <= constraints.maxHeight / 2) {
+            twoLineHeading + rowHeight <= constraints.maxHeight / 2) {
           perLineAtWidest = perLine;
           break;
         }
@@ -811,14 +820,48 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
         return math.max(cellWidth, (widest + columnSpacing + 2).ceilToDouble());
       }
 
-      final columnWidths = [
-        for (final column in columns)
-          switch (column.id) {
-            SummaryColumn.group => groupWidth,
-            SummaryColumn.notSent => stateWidth,
-            _ => widthOf(column),
-          },
-      ];
+      // A header's room beside its sort arrow (16 dp and 2): the group
+      // column and the last are padded by half the column spacing inside
+      // their width (the margin is outside it), the others by all of it.
+      final last = columns.length - 1;
+      double headerPadding(int index) =>
+          (index == 0 || index == last ? columnSpacing / 2 : columnSpacing) +
+          18;
+
+      // Each data column's content minimum: its widest value, and its
+      // header on up to two lines; and the width that puts its header on
+      // one line.
+      final minimums = <double>[];
+      final oneLine = <double>[];
+      for (final (index, column) in columns.indexed.skip(1)) {
+        final values =
+            column.id == SummaryColumn.notSent ? stateWidth : widthOf(column);
+        final padding = headerPadding(index) + 1;
+        final minimum = math.max(values,
+            (headers.linesWidth(column.label, 2) + padding).ceilToDouble());
+        minimums.add(minimum);
+        oneLine.add(math.max(minimum,
+            (headers.sizeOf(column.label).width + padding).ceilToDouble()));
+      }
+      // The usual data grid's rule: when the minimums and the pinned group
+      // column, as fitted or dragged, fit the screen, the data columns
+      // share the rest (first toward their headers on one line, then by
+      // their widths) and the table spans it; when they do not, they keep
+      // their minimums and scroll sideways under the pinned column.
+      final room =
+          constraints.maxWidth - 2 * horizontalMargin - 1 - groupWidth;
+      final dataWidths =
+          _shareWidth(minimums, oneLine, constraints.maxWidth.isFinite ? room : 0);
+      final columnWidths = [groupWidth, ...dataWidths];
+      // A header that does not fit on one line takes two, and the header
+      // row grows for them.
+      final twoLineHeaders = [
+        for (final (index, column) in columns.indexed)
+          headers.sizeOf(column.label).width >
+              columnWidths[index] - headerPadding(index),
+      ].any((wraps) => wraps);
+      final headingHeight =
+          twoLineHeaders ? twoLineHeading : _headingRowHeight;
       // Every column fixed: the table adds the margins at both ends, and
       // needs a little more than the columns to lay them out.
       final tableWidth = columnWidths.sum + 2 * horizontalMargin + 1;
@@ -840,13 +883,13 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
           states.height + 2 * _StateCounts.rowPadding,
           if (twoLines) 2 * labelLine + 2 * _StateCounts.rowPadding,
         ].reduce(math.max),
-        headingRowHeight: _headingRowHeight,
+        headingRowHeight: headingHeight,
         sortColumnIndex: sortIndex < 0 ? null : sortIndex,
         sortAscending: _choices.ascending,
         columns: [
           for (final (index, column) in columns.indexed)
             DataColumn2(
-              label: TableHeaderLabel(label: column.label),
+              label: TableHeaderLabel(label: column.label, maxLines: 2),
               tooltip: column.label,
               fixedWidth: columnWidths[index],
               onSort: (_, ascending) {
@@ -868,11 +911,11 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
           for (final row in rows) dataRow(row, totals: false),
         ],
       );
-      // The handle straddles the group column's end edge in the header:
-      // the header of the pinned column does not scroll.
       // The table no wider than its columns, from the start edge: wider,
       // it centred the data columns away from the pinned one. Any width
-      // the columns do not take stays after the last.
+      // the columns do not take stays after the last. The handle straddles
+      // the group column's end edge in the header: the header of the
+      // pinned column does not scroll.
       return Stack(
         children: [
           Align(
@@ -887,7 +930,7 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
             start: horizontalMargin + groupWidth - _ResizeHandle.width / 2,
             top: 0,
             width: _ResizeHandle.width,
-            height: _headingRowHeight,
+            height: headingHeight,
             child: _ResizeHandle(
               onStart: () => _groupWidthSet ??= groupWidth,
               onDrag: (dx) => setState(() {
@@ -955,6 +998,21 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
     final kept = _widths;
     if (kept != null && kept.sameAs(widths)) return kept;
     return _widths = widths;
+  }
+
+  _TextWidths? _headers;
+
+  /// The headers' widths, kept as [_textWidths] keeps the cells'.
+  _TextWidths _headerWidths(BuildContext context, TextStyle style) {
+    final widths = _TextWidths(
+      style: style,
+      scaler: MediaQuery.textScalerOf(context),
+      locale: Localizations.maybeLocaleOf(context),
+      direction: Directionality.of(context),
+    );
+    final kept = _headers;
+    if (kept != null && kept.sameAs(widths)) return kept;
+    return _headers = widths;
   }
 
   void _open(SummarySource source, SummaryRow row, String title,
@@ -1563,6 +1621,63 @@ class _TextWidths {
 
   double of(String text, {bool bold = false}) =>
       sizeOf(text, bold: bold).width;
+
+  final _wrapped = <(String, int), double>{};
+
+  /// The narrowest width at which [text] takes at most [lines] lines,
+  /// breaking only between words.
+  double linesWidth(String text, int lines) =>
+      _wrapped.putIfAbsent((text, lines), () {
+        final whole = of(text);
+        if (lines <= 1) return whole;
+        final longestWord = text
+            .split(RegExp(r'\s+'))
+            .map((word) => of(word))
+            .fold(0.0, math.max);
+        var low = math.max(longestWord, whole / lines);
+        var high = whole;
+        while (high - low > 0.5) {
+          final width = (low + high) / 2;
+          // Unlimited lines, so that it counts them.
+          final painter = TextPainter(
+            text: TextSpan(text: text, style: style),
+            textDirection: direction,
+            textScaler: scaler,
+            locale: locale,
+          )..layout(maxWidth: width);
+          final fits = painter.computeLineMetrics().length <= lines;
+          painter.dispose();
+          if (fits) {
+            high = width;
+          } else {
+            low = width;
+          }
+        }
+        return high;
+      });
+}
+
+/// The data columns' widths in [room]: their [minimums] when they do not
+/// all fit, so the table scrolls sideways; else the rest shared, first
+/// toward the widths that put their headers on [oneLine], then in
+/// proportion to their widths, so they fill [room] exactly.
+List<double> _shareWidth(
+    List<double> minimums, List<double> oneLine, double room) {
+  final total = minimums.sum;
+  if (minimums.isEmpty || total > room) return minimums;
+  var extra = room - total;
+  final short = [
+    for (final (i, minimum) in minimums.indexed) oneLine[i] - minimum,
+  ];
+  final needed = short.sum;
+  final toOneLine = needed <= 0 ? 0.0 : math.min(1.0, extra / needed);
+  final widths = [
+    for (final (i, minimum) in minimums.indexed)
+      minimum + short[i] * toOneLine,
+  ];
+  extra -= needed * toOneLine;
+  final sum = widths.sum;
+  return [for (final width in widths) width + extra * width / sum];
 }
 
 class _Shown {

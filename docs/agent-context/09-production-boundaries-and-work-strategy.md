@@ -143,6 +143,15 @@ Use the strict comment-out labels in `05-classification-reconciliation.md`. Reva
   up as decimals do (0.1 + 0.2 shows 0.3; a whole decimal shows no point);
   a text cell's tooltip shows the whole text; an age inside a repeat shows
   the youngest and the oldest age, in years when the record was made.
+- Since 6.1.3 the screens that filter records speak one language: the
+  summary and the records table show the same filter button
+  (`FilterButton`, `Icons.filter_list` with a badge counting the filters
+  set), «تصفية» for filter and «إعادة الضبط» to put every filter back. The
+  assignment list filters nothing; it searches (its never-filled filter
+  line was removed). The app's texts name no activity's own concepts: a
+  place is «المكان» and a Reference entry an entry of a place's list
+  («إدخال», «القائمة»), never a village or a house; a test over both
+  string files guards it, the organisation's own name excepted.
 - Since 6.1.3 the assignment list reads one row per assignment, its form
   counts added up by the database (`AssignmentsDao.allAssignments`; an
   assignment's own forms are read where shown), the table shows 20 rows a
@@ -166,34 +175,47 @@ Use the strict comment-out labels in `05-classification-reconciliation.md`. Reva
   It is read-only, reads no network and writes nothing.
   - It shows this phone's records only, and says so in an ⓘ in its bar:
     the phone holds no other team's records (push-only sync).
-  - Its bar holds a search icon, one «تصفية وترتيب» button and the ⓘ;
-    the button's badge counts the filters that leave records out (the
-    states, each value filter, the day band). The button opens one sheet
-    of the grouping, the sort (a column and a direction), the states, the
-    value filters and the day band, chosen on a draft that «تطبيق»
-    applies; closed otherwise, it changes nothing. Under the bar a line of
-    removable chips shows each choice off its default, and «إعادة الضبط»;
-    there is no line when all are default, nor while the search field has
-    the focus (the keyboard takes half a small phone). The search icon
-    opens a field over the bar, which closes when emptied, when left empty
-    and unfocused, or on back. The table takes the rest of the screen.
+  - Its bar's title is the form's name; it holds a search icon, one
+    «تصفية وترتيب» button and the ⓘ. The name gets the width it needs:
+    when it does not fit on one line beside the three icons (in the bar's
+    style, at the bar's text scale, clamped at 1.34), the search and the ⓘ
+    go into one overflow menu (⋮); a longer name wraps on two lines of the
+    smaller title style when two fit the bar, else fades; a long-press
+    shows «ملخص · » and the whole name. The button is the app's one filter
+    button (`FilterButton`: `Icons.filter_list`, a badge drawn without
+    text scaling); its badge counts the filters that leave records out
+    (the states, each value filter, the day band). It opens one sheet of
+    the grouping, the sort (a column and a direction), the states, the
+    value filters and the day band; each change applies as it is made,
+    the summary updating behind the sheet, and «تم», a tap above it, a
+    swipe down or back close it, keeping everything. Under the bar a line
+    of removable chips shows each choice off its default, first those that
+    leave records out, then the grouping and the sort, scrolling sideways
+    beside «إعادة الضبط», which stays whole at the line's end; there is no
+    line when all are default. While the search field has the focus (the
+    keyboard takes half a small phone) the line and the search's notice
+    step aside. The search opens a field over the bar, which closes when
+    emptied, when left empty and unfocused, or on back. The table takes
+    the rest of the screen.
   - «إعادة الضبط», on the line or in the sheet, restores every default
-    (by village, sorted by it, every state, no value filter, any day, no
+    (by place, sorted by it, every state, no value filter, any day, no
     search, the column fitted) and forgets the form's kept grouping, sort
     and width.
-  - Rows group the form's records in the activity by the village, the team
+  - Rows group the form's records in the activity by the place (the org
+    unit of the record's assignment, «المكان»: a village, a warehouse, a
+    district...; `SummaryKeyKind.orgUnit`), the team
     (offered when they span teams), the entry day, or any field marked
     `showInSummary` outside repeats whose value can group (a choice, a
     status, a yes/no, a date, a team or a place). Nothing names a form or
     field; no two-level grouping. A filter by a day field with grouping by
-    village gives the paper daily sheet.
+    place gives the paper daily sheet.
   - A row counts its records, and in a state column each state's records
     beside the state's icon (the display order: draft, final, sending,
     failed, refused, sent; a state without records left out; its name on
     long-press); it sorts by those not yet sent (draft, final, failed,
     being sent; refused apart). The column and the rows are sized from the
     counts as drawn, at the person's text size: up to three states a line,
-    fewer when three do not fit beside the pinned village column, and every
+    fewer when three do not fit beside the pinned group column, and every
     row as tall as the totals' lines need, so no count leaves its row. It adds up each counted
     repeat's rows (a repeat outside any other that holds a marked field)
     and each marked field: a number's sum (the records table's own value
@@ -213,11 +235,15 @@ Use the strict comment-out labels in `05-classification-reconciliation.md`. Reva
     header on up to two lines (the header row grows for two; the tooltip
     keeps the whole header). When the minimums and the pinned group
     column (fitted or dragged) fit the screen, the data columns share the
-    rest, first toward one-line headers, and the table spans the screen
-    from the pinned column; otherwise they keep their minimums and scroll
-    sideways under it. A cell shows 0 for values that add up to nothing
-    and "—" where no record of its row holds a value, its state cell
-    included; never an empty cell. A handle on the group
+    rest, first toward one-line headers, each up to twice its minimum and
+    at most 200 dp (never below its minimum), from the pinned column; any
+    width left lies after the last column, never between the pinned
+    column and the data. Otherwise they keep their minimums and scroll
+    sideways under it. A count (the records, a repeat's rows, the state
+    cell) shows 0 when there is nothing to count, in the group rows and
+    the totals alike, and sorts as 0; a value shows 0 when it adds up to
+    nothing and "—" where no record of its row holds one to add up; never
+    an empty cell. A handle on the group
     column's header edge resizes it by finger or mouse, right to left
     included (96 dp to 75 % of the screen, never so wide that the states
     no longer fit beside it or that the header and the totals row take
@@ -232,23 +258,23 @@ Use the strict comment-out labels in `05-classification-reconciliation.md`. Reva
     them. It never keeps what leaves records out (the states, a value
     filter, the entry-day band, the search): each opening shows every
     record.
-  - Grouped by village, a village of the user's own team (the `teams` row
+  - Grouped by place, a place of the user's own team (the `teams` row
     of the activity) with no kept record shows as an empty row; no other
-    team's village does, nor another village under a filter on a village,
-    nor any under a filter on a team. The own team's villages are read once while the
+    team's place does, nor another place under a filter on a place,
+    nor any under a filter on a team. The own team's places are read once while the
     summary is open. The rows show 50 a page under the pinned totals row;
     only the page's rows are built, and they are built again only when a
     choice or the records change.
   - A tap on a row opens the records table on exactly the records the row
     counted (`SubmissionsFilter.recordIds`), named by the row's group, with
-    a village column when they span villages, and no state badges. Its add
-    offers the assignments the assignment list offers the form on
-    (`readAddTargets`, read when add is tapped): grouped by village or
+    a place column («المكان») when they span places, and no state badges.
+    Its add offers the assignments the assignment list offers the form on
+    (`readAddTargets`, read when add is tapped): grouped by place or
     team, the one its records belong to when exactly one, else the
-    village's or team's; grouped otherwise, and on the totals row, every
-    one. It opens the form at once only on a village row whose records all
+    place's or team's; grouped otherwise, and on the totals row, every
+    one. It opens the form at once only on a place row whose records all
     sit on its one candidate (`addOpensAtOnce`); otherwise the candidates
-    are listed by village and team with a search, even one; none is
+    are listed by place and team with a search, even one; none is
     said. A record added there shows on that table with the row's
     (`SubmissionsFilter.addedSince`). The summary keeps its filters and
     scroll while in the stack, and recomputes after any write to the

@@ -100,15 +100,15 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get submissionHouseholdNotInVillage =>
-      'The server did not accept this record: a household in it is not on this village\'s list. Sync the settings, then edit the record, choose the household from the list, then make it final and send it again.';
+      'The server did not accept this record: an entry in it is not on this place\'s list. Sync the settings, then edit the record, choose it from the list, then make it final and send it again.';
 
   @override
   String get submissionHouseholdUnknown =>
-      'The server did not accept this record: a household in it is unknown to the server. Edit the record, choose the household from the list or add it again, then make it final and send it.';
+      'The server did not accept this record: an entry in it is unknown to the server. Edit the record, choose it from the list or add it again, then make it final and send it.';
 
   @override
   String get submissionHouseholdDataFault =>
-      'The server did not accept this record because of a fault in the household data sent with it. Send it again; if it keeps happening, tell your supervisor.';
+      'The server did not accept this record because of a fault in the list entries sent with it. Send it again; if it keeps happening, tell your supervisor.';
 
   @override
   String get submissionFormNotAllowed =>
@@ -795,12 +795,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get population => 'Population';
 
   @override
-  String get households => 'Households';
-
-  @override
-  String get itns => 'ITNs';
-
-  @override
   String get selectForm => 'Select Form';
 
   @override
@@ -1327,23 +1321,23 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get notSentInvalidHousehold =>
-      'This record was not sent: a household in it is not valid. Edit the record, choose the household from the list, then make it final and send it again.';
+      'This record was not sent: an entry from a list in it is not valid. Edit the record, choose it from the list again, then make it final and send it again.';
 
   @override
   String get notSentAssignmentMissing =>
-      'This record was not sent: its village is not on the phone. Sync the settings, then send it again; if it is still not sent, tell your supervisor.';
+      'This record was not sent: its place is not on the phone. Sync the settings, then send it again; if it is still not sent, tell your supervisor.';
 
   @override
   String get notSentNoAssignment =>
-      'This record was not sent: no village is set for it. Tell your supervisor.';
+      'This record was not sent: no place is set for it. Tell your supervisor.';
 
   @override
   String get refusedInvalidHousehold =>
-      'The server refused this record: a household in it is not valid. Edit the record, choose the household from the list, then make it final and send it again.';
+      'The server refused this record: an entry from a list in it is not valid. Edit the record, choose it from the list again, then make it final and send it again.';
 
   @override
   String get refusedHouseholdRepeated =>
-      'The server refused this record: the same household appears twice in it. Edit the record, remove the repeat, then make it final and send it again.';
+      'The server refused this record: the same list entry appears twice in it. Edit the record, remove the repeat, then make it final and send it again.';
 
   @override
   String get refusedOtherForm =>

@@ -239,19 +239,19 @@ abstract class AppLocalizations {
   /// No description provided for @submissionHouseholdNotInVillage.
   ///
   /// In en, this message translates to:
-  /// **'The server did not accept this record: a household in it is not on this village\'s list. Sync the settings, then edit the record, choose the household from the list, then make it final and send it again.'**
+  /// **'The server did not accept this record: an entry in it is not on this place\'s list. Sync the settings, then edit the record, choose it from the list, then make it final and send it again.'**
   String get submissionHouseholdNotInVillage;
 
   /// No description provided for @submissionHouseholdUnknown.
   ///
   /// In en, this message translates to:
-  /// **'The server did not accept this record: a household in it is unknown to the server. Edit the record, choose the household from the list or add it again, then make it final and send it.'**
+  /// **'The server did not accept this record: an entry in it is unknown to the server. Edit the record, choose it from the list or add it again, then make it final and send it.'**
   String get submissionHouseholdUnknown;
 
   /// No description provided for @submissionHouseholdDataFault.
   ///
   /// In en, this message translates to:
-  /// **'The server did not accept this record because of a fault in the household data sent with it. Send it again; if it keeps happening, tell your supervisor.'**
+  /// **'The server did not accept this record because of a fault in the list entries sent with it. Send it again; if it keeps happening, tell your supervisor.'**
   String get submissionHouseholdDataFault;
 
   /// No description provided for @submissionFormNotAllowed.
@@ -1430,18 +1430,6 @@ abstract class AppLocalizations {
   /// **'Population'**
   String get population;
 
-  /// No description provided for @households.
-  ///
-  /// In en, this message translates to:
-  /// **'Households'**
-  String get households;
-
-  /// No description provided for @itns.
-  ///
-  /// In en, this message translates to:
-  /// **'ITNs'**
-  String get itns;
-
   /// No description provided for @selectForm.
   ///
   /// In en, this message translates to:
@@ -2369,31 +2357,31 @@ abstract class AppLocalizations {
   /// No description provided for @notSentInvalidHousehold.
   ///
   /// In en, this message translates to:
-  /// **'This record was not sent: a household in it is not valid. Edit the record, choose the household from the list, then make it final and send it again.'**
+  /// **'This record was not sent: an entry from a list in it is not valid. Edit the record, choose it from the list again, then make it final and send it again.'**
   String get notSentInvalidHousehold;
 
   /// No description provided for @notSentAssignmentMissing.
   ///
   /// In en, this message translates to:
-  /// **'This record was not sent: its village is not on the phone. Sync the settings, then send it again; if it is still not sent, tell your supervisor.'**
+  /// **'This record was not sent: its place is not on the phone. Sync the settings, then send it again; if it is still not sent, tell your supervisor.'**
   String get notSentAssignmentMissing;
 
   /// No description provided for @notSentNoAssignment.
   ///
   /// In en, this message translates to:
-  /// **'This record was not sent: no village is set for it. Tell your supervisor.'**
+  /// **'This record was not sent: no place is set for it. Tell your supervisor.'**
   String get notSentNoAssignment;
 
   /// No description provided for @refusedInvalidHousehold.
   ///
   /// In en, this message translates to:
-  /// **'The server refused this record: a household in it is not valid. Edit the record, choose the household from the list, then make it final and send it again.'**
+  /// **'The server refused this record: an entry from a list in it is not valid. Edit the record, choose it from the list again, then make it final and send it again.'**
   String get refusedInvalidHousehold;
 
   /// No description provided for @refusedHouseholdRepeated.
   ///
   /// In en, this message translates to:
-  /// **'The server refused this record: the same household appears twice in it. Edit the record, remove the repeat, then make it final and send it again.'**
+  /// **'The server refused this record: the same list entry appears twice in it. Edit the record, remove the repeat, then make it final and send it again.'**
   String get refusedHouseholdRepeated;
 
   /// No description provided for @refusedOtherForm.

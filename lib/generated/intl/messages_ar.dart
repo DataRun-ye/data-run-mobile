@@ -372,7 +372,6 @@ class MessageLookup extends MessageLookupByLibrary {
       "إخفاء دائم للمزامن",
     ),
     "home": MessageLookupByLibrary.simpleMessage("الرئيسة"),
-    "households": MessageLookupByLibrary.simpleMessage("منازل"),
     "imageFieldHint": MessageLookupByLibrary.simpleMessage("اختر صورة"),
     "in_progress": MessageLookupByLibrary.simpleMessage("قيد التنفيذ"),
     "includeDeleted": MessageLookupByLibrary.simpleMessage("تضمين المحذوف"),
@@ -393,7 +392,6 @@ class MessageLookup extends MessageLookupByLibrary {
       "باركود غير صالح!",
     ),
     "itemRemoved": MessageLookupByLibrary.simpleMessage("تم الحذف"),
-    "itns": MessageLookupByLibrary.simpleMessage("ناموسيات"),
     "language": MessageLookupByLibrary.simpleMessage("اللغة"),
     "lastConfigurationSyncTime": MessageLookupByLibrary.simpleMessage(
       "آخر مزامنة",
@@ -490,16 +488,16 @@ class MessageLookup extends MessageLookupByLibrary {
     "notNow": MessageLookupByLibrary.simpleMessage("ليس الآن"),
     "notSent": MessageLookupByLibrary.simpleMessage("غير مرسلة"),
     "notSentAssignmentMissing": MessageLookupByLibrary.simpleMessage(
-      "لم يُرسل هذا السجل: قريته غير موجودة على الهاتف. زامن الإعدادات، ثم أرسله من جديد؛ وإن لم يُرسل فأخبر مشرفك.",
+      "لم يُرسل هذا السجل: مكانه غير موجود على الهاتف. زامن الإعدادات، ثم أرسله من جديد؛ وإن لم يُرسل فأخبر مشرفك.",
     ),
     "notSentFormVersionMissing": MessageLookupByLibrary.simpleMessage(
       "لم يُرسل هذا السجل: نسخة الاستمارة التي أُدخل بها غير موجودة على الهاتف. زامن الإعدادات، ثم أرسله من جديد؛ وإن لم يُرسل فأخبر مشرفك.",
     ),
     "notSentInvalidHousehold": MessageLookupByLibrary.simpleMessage(
-      "لم يُرسل هذا السجل: فيه منزل غير صالح. عدّل السجل واختر المنزل من القائمة، ثم اجعله نهائياً وأرسله من جديد.",
+      "لم يُرسل هذا السجل: فيه إدخال من القائمة غير صالح. عدّل السجل واختره من القائمة من جديد، ثم اجعله نهائياً وأرسله من جديد.",
     ),
     "notSentNoAssignment": MessageLookupByLibrary.simpleMessage(
-      "لم يُرسل هذا السجل: لم تُحدَّد قريته. أخبر مشرفك.",
+      "لم يُرسل هذا السجل: لم يُحدَّد مكانه. أخبر مشرفك.",
     ),
     "not_started": MessageLookupByLibrary.simpleMessage("لم يبدأ"),
     "nothingMatches": MessageLookupByLibrary.simpleMessage(
@@ -619,10 +617,10 @@ class MessageLookup extends MessageLookupByLibrary {
       "استُلم هذا السجل من قبل، ولم يُحفظ تعديلك. اطلب من مشرفك تصحيحه.",
     ),
     "refusedHouseholdRepeated": MessageLookupByLibrary.simpleMessage(
-      "لم يقبل السيرفر هذا السجل: المنزل نفسه مكرر فيه. عدّل السجل واحذف التكرار، ثم اجعله نهائياً وأرسله من جديد.",
+      "لم يقبل السيرفر هذا السجل: الإدخال نفسه من القائمة مكرر فيه. عدّل السجل واحذف التكرار، ثم اجعله نهائياً وأرسله من جديد.",
     ),
     "refusedInvalidHousehold": MessageLookupByLibrary.simpleMessage(
-      "لم يقبل السيرفر هذا السجل: فيه منزل غير صالح. عدّل السجل واختر المنزل من القائمة، ثم اجعله نهائياً وأرسله من جديد.",
+      "لم يقبل السيرفر هذا السجل: فيه إدخال من القائمة غير صالح. عدّل السجل واختره من القائمة من جديد، ثم اجعله نهائياً وأرسله من جديد.",
     ),
     "refusedOtherForm": MessageLookupByLibrary.simpleMessage(
       "لم يقبل السيرفر هذا السجل: لدى السيرفر سجل آخر بالرقم نفسه في استمارة أخرى. أبلغ مشرفك.",
@@ -712,13 +710,13 @@ class MessageLookup extends MessageLookupByLibrary {
       "لم يقبل السيرفر هذا السجل: نسخة الاستمارة التي أُدخل بها غير موجودة على السيرفر، فلن يفيد إرساله من جديد. أخبر مشرفك.",
     ),
     "submissionHouseholdDataFault": MessageLookupByLibrary.simpleMessage(
-      "لم يقبل السيرفر هذا السجل بسبب خلل في بيانات المنازل المرسلة معه. أرسله من جديد، وإن تكرر فأبلغ مشرفك.",
+      "لم يقبل السيرفر هذا السجل بسبب خلل في بيانات القائمة المرسلة معه. أرسله من جديد، وإن تكرر فأبلغ مشرفك.",
     ),
     "submissionHouseholdNotInVillage": MessageLookupByLibrary.simpleMessage(
-      "لم يقبل السيرفر هذا السجل: فيه منزل ليس من قائمة هذه القرية. زامن الإعدادات، ثم عدّل السجل واختر المنزل من القائمة، ثم اجعله نهائياً وأرسله من جديد.",
+      "لم يقبل السيرفر هذا السجل: فيه إدخال ليس من قائمة هذا المكان. زامن الإعدادات، ثم عدّل السجل واختره من القائمة، ثم اجعله نهائياً وأرسله من جديد.",
     ),
     "submissionHouseholdUnknown": MessageLookupByLibrary.simpleMessage(
-      "لم يقبل السيرفر هذا السجل: فيه منزل لا يعرفه السيرفر. عدّل السجل واختر المنزل من القائمة أو أضفه من جديد، ثم اجعله نهائياً وأرسله.",
+      "لم يقبل السيرفر هذا السجل: فيه إدخال لا يعرفه السيرفر. عدّل السجل واختره من القائمة أو أضفه من جديد، ثم اجعله نهائياً وأرسله.",
     ),
     "submissionInitialData": MessageLookupByLibrary.simpleMessage("الرئيسة"),
     "submissionMadeByOtherUser": MessageLookupByLibrary.simpleMessage(

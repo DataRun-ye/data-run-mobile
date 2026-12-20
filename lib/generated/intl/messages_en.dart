@@ -377,7 +377,6 @@ class MessageLookup extends MessageLookupByLibrary {
     "hidePassword": MessageLookupByLibrary.simpleMessage("Hide Password"),
     "hideSyncedRows": MessageLookupByLibrary.simpleMessage("Hide synced rows"),
     "home": MessageLookupByLibrary.simpleMessage("Home"),
-    "households": MessageLookupByLibrary.simpleMessage("Households"),
     "imageFieldHint": MessageLookupByLibrary.simpleMessage("Select an Image"),
     "in_progress": MessageLookupByLibrary.simpleMessage("In Progress"),
     "includeDeleted": MessageLookupByLibrary.simpleMessage("Include deleted"),
@@ -398,7 +397,6 @@ class MessageLookup extends MessageLookupByLibrary {
       "Invalid scanned code!",
     ),
     "itemRemoved": MessageLookupByLibrary.simpleMessage("Item Removed"),
-    "itns": MessageLookupByLibrary.simpleMessage("ITNs"),
     "language": MessageLookupByLibrary.simpleMessage("Language"),
     "lastConfigurationSyncTime": MessageLookupByLibrary.simpleMessage(
       "Sync Time",
@@ -493,16 +491,16 @@ class MessageLookup extends MessageLookupByLibrary {
     "notNow": MessageLookupByLibrary.simpleMessage("Not Now"),
     "notSent": MessageLookupByLibrary.simpleMessage("Not sent"),
     "notSentAssignmentMissing": MessageLookupByLibrary.simpleMessage(
-      "This record was not sent: its village is not on the phone. Sync the settings, then send it again; if it is still not sent, tell your supervisor.",
+      "This record was not sent: its place is not on the phone. Sync the settings, then send it again; if it is still not sent, tell your supervisor.",
     ),
     "notSentFormVersionMissing": MessageLookupByLibrary.simpleMessage(
       "This record was not sent: the form version it was entered on is not on the phone. Sync the settings, then send it again; if it is still not sent, tell your supervisor.",
     ),
     "notSentInvalidHousehold": MessageLookupByLibrary.simpleMessage(
-      "This record was not sent: a household in it is not valid. Edit the record, choose the household from the list, then make it final and send it again.",
+      "This record was not sent: an entry from a list in it is not valid. Edit the record, choose it from the list again, then make it final and send it again.",
     ),
     "notSentNoAssignment": MessageLookupByLibrary.simpleMessage(
-      "This record was not sent: no village is set for it. Tell your supervisor.",
+      "This record was not sent: no place is set for it. Tell your supervisor.",
     ),
     "not_started": MessageLookupByLibrary.simpleMessage("Not Started"),
     "nothingMatches": MessageLookupByLibrary.simpleMessage("Nothing matches"),
@@ -624,10 +622,10 @@ class MessageLookup extends MessageLookupByLibrary {
       "This record was already received. Your change was not saved. Ask your supervisor to correct it.",
     ),
     "refusedHouseholdRepeated": MessageLookupByLibrary.simpleMessage(
-      "The server refused this record: the same household appears twice in it. Edit the record, remove the repeat, then make it final and send it again.",
+      "The server refused this record: the same list entry appears twice in it. Edit the record, remove the repeat, then make it final and send it again.",
     ),
     "refusedInvalidHousehold": MessageLookupByLibrary.simpleMessage(
-      "The server refused this record: a household in it is not valid. Edit the record, choose the household from the list, then make it final and send it again.",
+      "The server refused this record: an entry from a list in it is not valid. Edit the record, choose it from the list again, then make it final and send it again.",
     ),
     "refusedOtherForm": MessageLookupByLibrary.simpleMessage(
       "The server refused this record: it holds another record with the same number in a different form. Tell your supervisor.",
@@ -725,13 +723,13 @@ class MessageLookup extends MessageLookupByLibrary {
       "The server did not accept this record: the form version it was entered on is not on the server, so sending it again will not help. Tell your supervisor.",
     ),
     "submissionHouseholdDataFault": MessageLookupByLibrary.simpleMessage(
-      "The server did not accept this record because of a fault in the household data sent with it. Send it again; if it keeps happening, tell your supervisor.",
+      "The server did not accept this record because of a fault in the list entries sent with it. Send it again; if it keeps happening, tell your supervisor.",
     ),
     "submissionHouseholdNotInVillage": MessageLookupByLibrary.simpleMessage(
-      "The server did not accept this record: a household in it is not on this village\'s list. Sync the settings, then edit the record, choose the household from the list, then make it final and send it again.",
+      "The server did not accept this record: an entry in it is not on this place\'s list. Sync the settings, then edit the record, choose it from the list, then make it final and send it again.",
     ),
     "submissionHouseholdUnknown": MessageLookupByLibrary.simpleMessage(
-      "The server did not accept this record: a household in it is unknown to the server. Edit the record, choose the household from the list or add it again, then make it final and send it.",
+      "The server did not accept this record: an entry in it is unknown to the server. Edit the record, choose it from the list or add it again, then make it final and send it.",
     ),
     "submissionInitialData": MessageLookupByLibrary.simpleMessage("Main"),
     "submissionMadeByOtherUser": MessageLookupByLibrary.simpleMessage(

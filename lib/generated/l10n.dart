@@ -285,30 +285,30 @@ class S {
     );
   }
 
-  /// `The server did not accept this record: a household in it is not on this village's list. Sync the settings, then edit the record, choose the household from the list, then make it final and send it again.`
+  /// `The server did not accept this record: an entry in it is not on this place's list. Sync the settings, then edit the record, choose it from the list, then make it final and send it again.`
   String get submissionHouseholdNotInVillage {
     return Intl.message(
-      'The server did not accept this record: a household in it is not on this village\'s list. Sync the settings, then edit the record, choose the household from the list, then make it final and send it again.',
+      'The server did not accept this record: an entry in it is not on this place\'s list. Sync the settings, then edit the record, choose it from the list, then make it final and send it again.',
       name: 'submissionHouseholdNotInVillage',
       desc: '',
       args: [],
     );
   }
 
-  /// `The server did not accept this record: a household in it is unknown to the server. Edit the record, choose the household from the list or add it again, then make it final and send it.`
+  /// `The server did not accept this record: an entry in it is unknown to the server. Edit the record, choose it from the list or add it again, then make it final and send it.`
   String get submissionHouseholdUnknown {
     return Intl.message(
-      'The server did not accept this record: a household in it is unknown to the server. Edit the record, choose the household from the list or add it again, then make it final and send it.',
+      'The server did not accept this record: an entry in it is unknown to the server. Edit the record, choose it from the list or add it again, then make it final and send it.',
       name: 'submissionHouseholdUnknown',
       desc: '',
       args: [],
     );
   }
 
-  /// `The server did not accept this record because of a fault in the household data sent with it. Send it again; if it keeps happening, tell your supervisor.`
+  /// `The server did not accept this record because of a fault in the list entries sent with it. Send it again; if it keeps happening, tell your supervisor.`
   String get submissionHouseholdDataFault {
     return Intl.message(
-      'The server did not accept this record because of a fault in the household data sent with it. Send it again; if it keeps happening, tell your supervisor.',
+      'The server did not accept this record because of a fault in the list entries sent with it. Send it again; if it keeps happening, tell your supervisor.',
       name: 'submissionHouseholdDataFault',
       desc: '',
       args: [],
@@ -1872,16 +1872,6 @@ class S {
     return Intl.message('Population', name: 'population', desc: '', args: []);
   }
 
-  /// `Households`
-  String get households {
-    return Intl.message('Households', name: 'households', desc: '', args: []);
-  }
-
-  /// `ITNs`
-  String get itns {
-    return Intl.message('ITNs', name: 'itns', desc: '', args: []);
-  }
-
   /// `Select Form`
   String get selectForm {
     return Intl.message('Select Form', name: 'selectForm', desc: '', args: []);
@@ -3212,50 +3202,50 @@ class S {
     );
   }
 
-  /// `This record was not sent: a household in it is not valid. Edit the record, choose the household from the list, then make it final and send it again.`
+  /// `This record was not sent: an entry from a list in it is not valid. Edit the record, choose it from the list again, then make it final and send it again.`
   String get notSentInvalidHousehold {
     return Intl.message(
-      'This record was not sent: a household in it is not valid. Edit the record, choose the household from the list, then make it final and send it again.',
+      'This record was not sent: an entry from a list in it is not valid. Edit the record, choose it from the list again, then make it final and send it again.',
       name: 'notSentInvalidHousehold',
       desc: '',
       args: [],
     );
   }
 
-  /// `This record was not sent: its village is not on the phone. Sync the settings, then send it again; if it is still not sent, tell your supervisor.`
+  /// `This record was not sent: its place is not on the phone. Sync the settings, then send it again; if it is still not sent, tell your supervisor.`
   String get notSentAssignmentMissing {
     return Intl.message(
-      'This record was not sent: its village is not on the phone. Sync the settings, then send it again; if it is still not sent, tell your supervisor.',
+      'This record was not sent: its place is not on the phone. Sync the settings, then send it again; if it is still not sent, tell your supervisor.',
       name: 'notSentAssignmentMissing',
       desc: '',
       args: [],
     );
   }
 
-  /// `This record was not sent: no village is set for it. Tell your supervisor.`
+  /// `This record was not sent: no place is set for it. Tell your supervisor.`
   String get notSentNoAssignment {
     return Intl.message(
-      'This record was not sent: no village is set for it. Tell your supervisor.',
+      'This record was not sent: no place is set for it. Tell your supervisor.',
       name: 'notSentNoAssignment',
       desc: '',
       args: [],
     );
   }
 
-  /// `The server refused this record: a household in it is not valid. Edit the record, choose the household from the list, then make it final and send it again.`
+  /// `The server refused this record: an entry from a list in it is not valid. Edit the record, choose it from the list again, then make it final and send it again.`
   String get refusedInvalidHousehold {
     return Intl.message(
-      'The server refused this record: a household in it is not valid. Edit the record, choose the household from the list, then make it final and send it again.',
+      'The server refused this record: an entry from a list in it is not valid. Edit the record, choose it from the list again, then make it final and send it again.',
       name: 'refusedInvalidHousehold',
       desc: '',
       args: [],
     );
   }
 
-  /// `The server refused this record: the same household appears twice in it. Edit the record, remove the repeat, then make it final and send it again.`
+  /// `The server refused this record: the same list entry appears twice in it. Edit the record, remove the repeat, then make it final and send it again.`
   String get refusedHouseholdRepeated {
     return Intl.message(
-      'The server refused this record: the same household appears twice in it. Edit the record, remove the repeat, then make it final and send it again.',
+      'The server refused this record: the same list entry appears twice in it. Edit the record, remove the repeat, then make it final and send it again.',
       name: 'refusedHouseholdRepeated',
       desc: '',
       args: [],

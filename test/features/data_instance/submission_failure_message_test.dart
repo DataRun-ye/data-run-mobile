@@ -180,9 +180,10 @@ void main() {
         expect(message, startsWith('لم يُرسل هذا السجل'), reason: '$code');
       }
       expect(messages.values.toSet(), hasLength(localCodes.length));
-      // An invalid household: what to do, as E4117 says it.
+      // An invalid list entry: what to do, as E4117 says it, in words
+      // that fit any list, not one activity's.
       expect(messages[DRunErrorCode.uploadInvalidHousehold],
-          contains('اختر المنزل من القائمة'));
+          contains('واختره من القائمة'));
       // A record without an assignment: syncing cannot help, the supervisor
       // can (N2). One whose assignment is missing: syncing can.
       expect(messages[DRunErrorCode.uploadNoAssignment],

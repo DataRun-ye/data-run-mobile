@@ -3025,6 +3025,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'This record has no rows to split.'**
   String get splitNoRows;
+
+  /// No description provided for @referenceClearChoice.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove the choice'**
+  String get referenceClearChoice;
+
+  /// No description provided for @clearSearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear the search'**
+  String get clearSearch;
 }
 
 class _AppLocalizationsDelegate

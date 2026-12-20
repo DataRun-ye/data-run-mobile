@@ -714,5 +714,7 @@
       }
     }
   },
-  "splitNoRows": "This record has no rows to split."
+  "splitNoRows": "This record has no rows to split.",
+  "referenceClearChoice": "Remove the choice",
+  "clearSearch": "Clear the search"
 }

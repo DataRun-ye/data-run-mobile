@@ -1734,4 +1734,10 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get splitNoRows => 'لا توجد في هذا السجل صفوف يمكن تقسيمها.';
+
+  @override
+  String get referenceClearChoice => 'إزالة الاختيار';
+
+  @override
+  String get clearSearch => 'إفراغ البحث';
 }

@@ -220,6 +220,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "chooseForm": MessageLookupByLibrary.simpleMessage("Choose a form"),
     "clear": MessageLookupByLibrary.simpleMessage("Clear"),
     "clearFilters": MessageLookupByLibrary.simpleMessage("Clear Filters"),
+    "clearSearch": MessageLookupByLibrary.simpleMessage("Clear the search"),
     "close": MessageLookupByLibrary.simpleMessage("Close"),
     "closeWithoutSaving": MessageLookupByLibrary.simpleMessage(
       "Close without saving?",
@@ -658,6 +659,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "referenceAddAnyway": MessageLookupByLibrary.simpleMessage("Add anyway"),
     "referenceAlreadySelected": MessageLookupByLibrary.simpleMessage(
       "This reference is already selected",
+    ),
+    "referenceClearChoice": MessageLookupByLibrary.simpleMessage(
+      "Remove the choice",
     ),
     "referenceConfigurationUnavailable": MessageLookupByLibrary.simpleMessage(
       "Reference configuration is unavailable",

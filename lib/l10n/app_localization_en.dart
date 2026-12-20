@@ -1734,4 +1734,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get splitNoRows => 'This record has no rows to split.';
+
+  @override
+  String get referenceClearChoice => 'Remove the choice';
+
+  @override
+  String get clearSearch => 'Clear the search';
 }

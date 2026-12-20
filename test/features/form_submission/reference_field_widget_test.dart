@@ -202,6 +202,42 @@ void main() {
     expect(find.text('Existing Person Name Here'), findsNWidgets(2));
   });
 
+  testWidgets(
+      'the clear buttons say what they clear: the choice, or the search',
+      (tester) async {
+    await database.into(database.referenceEntries).insert(
+          const ReferenceEntry(
+            uid: 'a1234567890',
+            orgUnitUid: 'org-1',
+            displayName: 'Existing Person Name Here',
+          ),
+        );
+    await _pumpLocalized(
+      tester,
+      QReferenceDropDownSearchField(element: referenceField),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Select a reference'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'Existing');
+    await tester.pumpAndSettle();
+    expect(find.byTooltip(S.current.clearSearch), findsOneWidget);
+    expect(find.byTooltip('Clear'), findsNothing);
+    await tester.tap(find.text('Existing Person Name Here'));
+    await tester.pumpAndSettle();
+
+    expect(find.byTooltip(S.current.referenceClearChoice), findsOneWidget);
+    await tester.tap(find.byTooltip(S.current.referenceClearChoice));
+    await tester.pumpAndSettle();
+    expect(referenceField.retainedValue, isNull);
+    // In Arabic too, neither says it removes filters.
+    expect(S.current.referenceClearChoice, 'Remove the choice');
+    await S.load(const Locale('ar'));
+    expect(S.current.referenceClearChoice, 'إزالة الاختيار');
+    expect(S.current.clearSearch, 'إفراغ البحث');
+    await S.load(const Locale('en'));
+  });
+
   testWidgets('Reference selection settles with the production value listener',
       (tester) async {
     await database.into(database.referenceEntries).insert(

@@ -224,6 +224,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "chooseForm": MessageLookupByLibrary.simpleMessage("اختر الاستمارة"),
     "clear": MessageLookupByLibrary.simpleMessage("إلغاء تطبيق عوامل التصفية"),
     "clearFilters": MessageLookupByLibrary.simpleMessage("إلغا التصفية"),
+    "clearSearch": MessageLookupByLibrary.simpleMessage("إفراغ البحث"),
     "close": MessageLookupByLibrary.simpleMessage("إغلاق"),
     "closeWithoutSaving": MessageLookupByLibrary.simpleMessage("إغلاق وحذف؟"),
     "compactTable": MessageLookupByLibrary.simpleMessage("جدول مضموم"),
@@ -652,6 +653,9 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "referenceAlreadySelected": MessageLookupByLibrary.simpleMessage(
       "تم اختيار هذا المرجع مسبقًا",
+    ),
+    "referenceClearChoice": MessageLookupByLibrary.simpleMessage(
+      "إزالة الاختيار",
     ),
     "referenceConfigurationUnavailable": MessageLookupByLibrary.simpleMessage(
       "إعدادات المرجع غير متاحة",

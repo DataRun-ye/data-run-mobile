@@ -104,7 +104,7 @@ class _QReferenceDropDownSearchFieldState
               prefixIcon: const Icon(Icons.manage_search),
               suffixIcon: uid != null && canEdit
                   ? IconButton(
-                      tooltip: S.of(context).clear,
+                      tooltip: S.of(context).referenceClearChoice,
                       icon: const Icon(Icons.clear),
                       onPressed: () {
                         field.control.markAsTouched();
@@ -414,7 +414,7 @@ class _ReferencePickerSheetState extends State<_ReferencePickerSheet> {
                 suffixIcon: query.isEmpty
                     ? null
                     : IconButton(
-                        tooltip: S.of(context).clear,
+                        tooltip: S.of(context).clearSearch,
                         onPressed: () {
                           _searchController.clear();
                           _search();

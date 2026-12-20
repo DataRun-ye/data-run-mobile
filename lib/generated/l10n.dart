@@ -4168,6 +4168,26 @@ class S {
       args: [],
     );
   }
+
+  /// `Remove the choice`
+  String get referenceClearChoice {
+    return Intl.message(
+      'Remove the choice',
+      name: 'referenceClearChoice',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Clear the search`
+  String get clearSearch {
+    return Intl.message(
+      'Clear the search',
+      name: 'clearSearch',
+      desc: '',
+      args: [],
+    );
+  }
 }
 
 class AppLocalizationDelegate extends LocalizationsDelegate<S> {

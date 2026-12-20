@@ -290,6 +290,18 @@ void main() {
     await unmountRecordsScreen(tester);
   });
 
+  /// Resizes the window to [size].
+  Future<void> resizeTo(WidgetTester tester, Size size) async {
+    tester.view.physicalSize = size * 3;
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+  }
+
+  void textSize(WidgetTester tester, double scale) {
+    tester.platformDispatcher.textScaleFactorTestValue = scale;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+  }
+
   for (final dataColumns in [3, 12]) {
     for (final screen in const [Size(1920, 1080), Size(1280, 800)]) {
       for (final locale in const [Locale('ar'), Locale('en')]) {
@@ -297,11 +309,16 @@ void main() {
         testWidgets(
             '$dataColumns data columns on ${screen.width.toInt()} x '
             '${screen.height.toInt()}, ${rtl ? 'right to left' : 'left to '
-                'right'}: the first starts against the pinned group column, '
-            'the table spans the screen, every header whole',
+                'right'}: the first starts against the pinned group column; '
+            'the table spans the screen, or each column stops at its '
+            'maximum and the rest lies after the last; every header whole',
             (tester) async {
           final form = (await tester.runAsync(() => store(dataColumns)))!;
-          await open(tester, form, screen: screen, locale: locale);
+          // On a phone the columns keep their content minimums.
+          await open(tester, form,
+              screen: const Size(360, 640), locale: locale);
+          final minimums = dataWidths(tester);
+          await resizeTo(tester, screen);
           expect(tester.takeException(), isNull);
           final table = tester.widget<DataTable2>(find.byType(DataTable2));
           expect(table.columns, hasLength(dataColumns + 1));
@@ -317,15 +334,29 @@ void main() {
             expect(group.left, closeTo(0, 0.5), reason: reason);
             expect(first.left, closeTo(group.right, 1), reason: reason);
           }
-          // The table spans the screen: no gap after the last column, and
-          // nothing to scroll.
-          final last = cellOf(tester, find.text(s.status));
-          if (rtl) {
-            expect(last.left, closeTo(0, 1.5), reason: 'last column $last');
-          } else {
-            expect(last.right, closeTo(screen.width, 1.5),
-                reason: 'last column $last');
+          // Nothing to scroll; no column past its maximum; space after the
+          // last column only when every column has stopped growing.
+          final widths = dataWidths(tester);
+          for (final (i, width) in widths.indexed) {
+            expect(width, greaterThanOrEqualTo(minimums[i] - 0.01),
+                reason: 'column ${i + 1}');
+            expect(width,
+                lessThanOrEqualTo(summaryColumnMaxWidth(minimums[i]) + 0.01),
+                reason: 'column ${i + 1}');
           }
+          final last = cellOf(tester, find.text(s.status));
+          final after = rtl ? last.left : screen.width - last.right;
+          if (after > 1.5) {
+            for (final (i, width) in widths.indexed) {
+              expect(width, closeTo(summaryColumnMaxWidth(minimums[i]), 0.01),
+                  reason: 'space after the last column, so column ${i + 1} '
+                      'is at its maximum');
+            }
+          }
+          // ignore: avoid_print
+          print('$dataColumns columns, ${screen.width.toInt()} dp, '
+              '${locale.languageCode}: ${after.toStringAsFixed(0)} dp after '
+              'the last column');
           expect(sideways(tester).maxScrollExtent, 0);
           expectHeadersWhole(tester, table);
           await unmountRecordsScreen(tester);
@@ -333,4 +364,70 @@ void main() {
       }
     }
   }
+
+  testWidgets(
+      'three data columns on 1920 x 1080 at text 1.0, 1.3 and 2.0, right to '
+      'left and left to right: each stops at twice its content, at most '
+      '200 dp; the rest of the width lies after the last column, and every '
+      'value sits near its row\'s label', (tester) async {
+    final form = (await tester.runAsync(() => store(3)))!;
+    const screen = Size(1920, 1080);
+    final s = S.current;
+    for (final (locale, scale) in const [
+      (Locale('ar'), 1.0),
+      (Locale('ar'), 1.3),
+      (Locale('ar'), 2.0),
+      (Locale('en'), 1.0),
+    ]) {
+      final rtl = locale.languageCode == 'ar';
+      final reason = '${locale.languageCode}, text $scale';
+      textSize(tester, scale);
+      await open(tester, form, screen: screen, locale: locale);
+      expect(tester.takeException(), isNull, reason: reason);
+      final widths = dataWidths(tester);
+      for (final width in widths) {
+        expect(width, lessThanOrEqualTo(summaryColumnMaxGrowth + 0.01),
+            reason: reason);
+      }
+      // The rest after the last column, none between the pinned column and
+      // the data.
+      final group = cellOf(tester, find.text(s.village));
+      final first = cellOf(tester, find.text(s.records));
+      final last = cellOf(tester, find.text(s.status));
+      expect(rtl ? first.right : first.left,
+          closeTo(rtl ? group.left : group.right, 1),
+          reason: reason);
+      final after = rtl ? last.left : screen.width - last.right;
+      expect(after, greaterThan(screen.width / 2), reason: reason);
+
+      // Village 2's row (1 record, a count of 6): each value within as
+      // many column maximums of its label's edge as its column's place.
+      final label = cellOf(tester, find.text('042 قرية 2'));
+      final edge = rtl ? label.left : label.right;
+      Rect inRow(String text) => find
+          .text(text)
+          .evaluate()
+          .map((element) => tester.getRect(find.byElementPredicate(
+              (candidate) => identical(candidate, element))))
+          .firstWhere((rect) =>
+              rect.center.dy > label.top && rect.center.dy < label.bottom);
+      final distances = [
+        for (final text in ['1', '6'])
+          (() {
+            final rect = inRow(text);
+            return rtl ? edge - rect.left : rect.right - edge;
+          })(),
+      ];
+      // ignore: avoid_print
+      print('$reason: columns ${widths.map((w) => w.toStringAsFixed(0))} dp; '
+          'values ${distances.map((d) => d.toStringAsFixed(0))} dp from the '
+          'label\'s edge; ${after.toStringAsFixed(0)} dp after the last '
+          'column');
+      for (final (k, distance) in distances.indexed) {
+        expect(distance, lessThanOrEqualTo((k + 1) * summaryColumnMaxGrowth),
+            reason: '$reason: value ${k + 1}');
+      }
+      await unmountRecordsScreen(tester);
+    }
+  });
 }

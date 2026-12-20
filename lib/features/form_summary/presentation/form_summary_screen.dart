@@ -927,12 +927,14 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
       // The usual data grid's rule: when the minimums and the pinned group
       // column, as fitted or dragged, fit the screen, the data columns
       // share the rest (first toward their headers on one line, then by
-      // their widths) and the table spans it; when they do not, they keep
+      // their widths), each up to its maximum, so that on a wide screen a
+      // value stays near its row's label; when they do not, they keep
       // their minimums and scroll sideways under the pinned column.
       final room =
           constraints.maxWidth - 2 * horizontalMargin - 1 - groupWidth;
-      final dataWidths =
-          _shareWidth(minimums, oneLine, constraints.maxWidth.isFinite ? room : 0);
+      final dataWidths = _shareWidth(minimums, oneLine,
+          [for (final minimum in minimums) summaryColumnMaxWidth(minimum)],
+          constraints.maxWidth.isFinite ? room : 0);
       final columnWidths = [groupWidth, ...dataWidths];
       // A header that does not fit on one line takes two, and the header
       // row grows for them.
@@ -994,7 +996,9 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
       );
       // The table no wider than its columns, from the start edge: wider,
       // it centred the data columns away from the pinned one. Any width
-      // the columns do not take stays after the last. The handle straddles
+      // the columns do not take, past their maximums, stays after the
+      // last, never between the pinned column and the data. The handle
+      // straddles
       // the group column's end edge in the header: the header of the
       // pinned column does not scroll.
       return Stack(
@@ -1815,17 +1819,28 @@ class _TextWidths {
       });
 }
 
+/// The widest a data column grows on a wide screen: twice its content
+/// [minimum], at most [summaryColumnMaxGrowth] dp, never narrower than its
+/// content.
+double summaryColumnMaxWidth(double minimum) => math.max(
+    minimum, math.min(summaryColumnMaxGrowth, 2 * minimum));
+
+/// The cap, in dp, on how wide a data column grows past its content.
+const summaryColumnMaxGrowth = 200.0;
+
 /// The data columns' widths in [room]: their [minimums] when they do not
 /// all fit, so the table scrolls sideways; else the rest shared, first
 /// toward the widths that put their headers on [oneLine], then in
-/// proportion to their widths, so they fill [room] exactly.
-List<double> _shareWidth(
-    List<double> minimums, List<double> oneLine, double room) {
+/// proportion to their widths, each up to its [maximums]. What none can
+/// take is left out: the table is then narrower than [room].
+List<double> _shareWidth(List<double> minimums, List<double> oneLine,
+    List<double> maximums, double room) {
   final total = minimums.sum;
   if (minimums.isEmpty || total > room) return minimums;
   var extra = room - total;
   final short = [
-    for (final (i, minimum) in minimums.indexed) oneLine[i] - minimum,
+    for (final (i, minimum) in minimums.indexed)
+      math.max(0.0, math.min(oneLine[i], maximums[i]) - minimum),
   ];
   final needed = short.sum;
   final toOneLine = needed <= 0 ? 0.0 : math.min(1.0, extra / needed);
@@ -1834,8 +1849,25 @@ List<double> _shareWidth(
       minimum + short[i] * toOneLine,
   ];
   extra -= needed * toOneLine;
-  final sum = widths.sum;
-  return [for (final width in widths) width + extra * width / sum];
+  // In proportion to their widths, among those below their maximum, until
+  // the room is used or every column has stopped.
+  while (extra > 0.01) {
+    final growing = [
+      for (var i = 0; i < widths.length; i++)
+        if (widths[i] < maximums[i] - 0.01) i,
+    ];
+    if (growing.isEmpty) break;
+    final sum = growing.map((i) => widths[i]).sum;
+    final shares = {
+      for (final i in growing)
+        i: math.min(extra * widths[i] / sum, maximums[i] - widths[i]),
+    };
+    for (final MapEntry(key: i, value: share) in shares.entries) {
+      widths[i] += share;
+    }
+    extra -= shares.values.sum;
+  }
+  return widths;
 }
 
 class _Shown {

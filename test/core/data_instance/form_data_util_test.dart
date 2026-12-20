@@ -1,6 +1,7 @@
 import 'package:datarunmobile/core/data_instance/form_data_aggregator.dart';
 import 'package:datarunmobile/core/data_instance/form_data_util.dart';
 import 'package:datarunmobile/core/form/element_template/field_template.entity.dart';
+import 'package:datarunmobile/core/util/number_display.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// What the records table reads for each field of a record: one value per
@@ -114,6 +115,39 @@ void main() {
 
     test('inside a repeat with no rows has no value', () {
       expect(valueOf('YesNo', {'rows': []}, 'rows.answer'), isNull);
+    });
+  });
+
+  group('a decimal number inside a repeat', () {
+    num sumOf(List<num> values) => FormDataAggregator.aggregate(
+        [for (final value in values) value], Aggregation.sum) as num;
+
+    test('sums to the decimal the rows add up to, not a float artifact', () {
+      expect(sumOf([0.1, 0.2]), 0.3);
+      expect(sumOf([1.25, 2.5, 0.05]), 3.8);
+      expect(sumOf([for (var i = 0; i < 10; i++) 0.1]), 1.0);
+      expect(sumOf([0.333, 0.333, 0.334]), 1.0);
+    });
+
+    test('whole numbers stay whole', () {
+      final sum = sumOf([2, 3, 4]);
+      expect(sum, 9);
+      expect(sum, isA<int>());
+    });
+  });
+
+  group('a number shown in a table', () {
+    test('a whole number shows no decimal point', () {
+      expect(displayNumber(12), '12');
+      expect(displayNumber(12.0), '12');
+      expect(displayNumber(-3.0), '-3');
+    });
+
+    test('a decimal shows its own digits, without a float artifact', () {
+      expect(displayNumber(2.5), '2.5');
+      expect(displayNumber(0.1 + 0.2), '0.3');
+      expect(displayNumber(1234.75), '1234.75');
+      expect(displayNumber(0.125), '0.125');
     });
   });
 }

@@ -34,6 +34,36 @@ class TrueOfRows with EquatableMixin {
 }
 
 class FormDataAggregator {
+  /// The sum of [values] as decimals add up: whole when every value is
+  /// whole; otherwise rounded to the most decimals any value has, so that
+  /// 0.1 + 0.2 is 0.3 and not a binary float artifact.
+  static num exactSum(Iterable<num> values) {
+    num total = 0;
+    var decimals = 0;
+    var whole = true;
+    for (final value in values) {
+      total += value;
+      if (value is! int) {
+        whole = false;
+        final own = _decimalsOf(value);
+        if (own > decimals) decimals = own;
+      }
+    }
+    if (whole) return total;
+    return double.parse(total.toStringAsFixed(decimals));
+  }
+
+  /// The decimals of [value] as Dart writes it shortest, exponent included.
+  static int _decimalsOf(num value) {
+    final text = value.toString();
+    final e = text.indexOf('e');
+    final mantissa = e < 0 ? text : text.substring(0, e);
+    final exponent = e < 0 ? 0 : int.parse(text.substring(e + 1));
+    final dot = mantissa.indexOf('.');
+    final digits = dot < 0 ? 0 : mantissa.length - dot - 1;
+    return (digits - exponent).clamp(0, 20);
+  }
+
   /// Takes either a single value or a List of num, and applies the agg.
   /// Takes a raw output (single value or List of values) and applies the agg.
   // - raw: single value or List of values
@@ -100,7 +130,7 @@ class FormDataAggregator {
 
         switch (agg) {
           case Aggregation.sum:
-            return nums.reduce((a, b) => a + b);
+            return exactSum(nums);
           case Aggregation.avg:
             return nums.reduce((a, b) => a + b) / nums.length;
           case Aggregation.min:

@@ -283,6 +283,19 @@ void main() {
       expect(find.text('done'), findsOneWidget);
     });
   });
+
+  group('a number cell', () {
+    testWidgets('shows a decimal sum without a float artifact',
+        (tester) async {
+      await pumpCell(tester, field(ValueType.Number, 0.1 + 0.2));
+      expect(find.text('0.3'), findsOneWidget);
+    });
+
+    testWidgets('shows a whole decimal as a whole number', (tester) async {
+      await pumpCell(tester, field(ValueType.Number, 7.0));
+      expect(find.text('7'), findsOneWidget);
+    });
+  });
 }
 
 Future<void> _storeOptionSet(

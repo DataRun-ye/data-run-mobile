@@ -30,13 +30,22 @@ class SubmissionTableCell extends StatelessWidget {
       case ValueType.Progress:
         final AssignmentStatus? value =
             AssignmentStatus.getType(fieldValue.value.toString());
-        return value != null
-            ? buildStatusBadge(
-                value,
-                0,
-                ValueKey(fieldValue.id),
-              )
-            : const Text('');
+        if (value == null) return const Text('');
+        // As the form's progress chip shows it: the badge and the status name.
+        return Row(
+          key: ValueKey(fieldValue.id),
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            buildStatusBadge(value),
+            const SizedBox(width: 4),
+            Flexible(
+              child: Text(
+                Intl.message(value.name.toLowerCase()),
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+          ],
+        );
       case ValueType.FullName:
       case ValueType.Text:
       case ValueType.PhoneNumber:

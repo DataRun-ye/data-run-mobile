@@ -1578,4 +1578,8 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get nothingMatches => 'Nothing matches';
+
+  @override
+  String get summaryCannotAddHere =>
+      'No assignment here can take a new record of this form';
 }

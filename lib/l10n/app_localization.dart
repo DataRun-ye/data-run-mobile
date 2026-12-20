@@ -2803,6 +2803,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Nothing matches'**
   String get nothingMatches;
+
+  /// No description provided for @summaryCannotAddHere.
+  ///
+  /// In en, this message translates to:
+  /// **'No assignment here can take a new record of this form'**
+  String get summaryCannotAddHere;
 }
 
 class _AppLocalizationsDelegate

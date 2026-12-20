@@ -505,5 +505,6 @@
   "chooseForm": "اختر الاستمارة",
   "summaryAllBut": "الكل عدا {states}",
   "summaryResizeColumn": "اسحب لتغيير عرض العمود؛ انقر مرتين لملاءمته",
-  "nothingMatches": "لا شيء يطابق البحث"
+  "nothingMatches": "لا شيء يطابق البحث",
+  "summaryCannotAddHere": "لا توجد هنا مهمة يمكن إضافة سجل جديد من هذه الاستمارة إليها"
 }

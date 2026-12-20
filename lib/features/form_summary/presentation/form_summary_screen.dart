@@ -20,6 +20,8 @@ import 'package:datarunmobile/features/data_instance/presentation/cell_widgets/t
 import 'package:datarunmobile/features/data_instance/presentation/table_screen.dart';
 import 'package:datarunmobile/features/form/application/form_provider.dart';
 import 'package:datarunmobile/features/form_submission/presentation/widgets/status_icon.dart';
+import 'package:datarunmobile/app/stacked/app.router.dart';
+import 'package:datarunmobile/features/form_summary/application/add_targets.dart';
 import 'package:datarunmobile/features/form_summary/application/form_summary.dart';
 import 'package:datarunmobile/features/form_summary/application/summary_labels.dart';
 import 'package:datarunmobile/features/form_summary/application/summary_layout.dart';
@@ -33,6 +35,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart' hide TextDirection;
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:stacked_services/stacked_services.dart';
 
 /// How many times a summary screen built its rows from its records: a frame
 /// that changes no choice and no record builds none.
@@ -168,6 +171,7 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
     final facts = await runSummaryPass(input);
     final ownVillages = _ownVillages ??=
         await readOwnVillages(db, activityId: widget.activityId);
+
     final labels = await readSummaryLabels(db,
         activityId: widget.activityId,
         layout: layout,
@@ -480,7 +484,7 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
       return DataRow2(
         key: totals ? const ValueKey('summary-totals') : null,
         decoration: totals ? totalsDecoration : null,
-        onTap: row.isEmpty ? null : () => _open(source, row, title),
+        onTap: row.isEmpty ? null : () => _open(source, row, title, groupBy),
         cells: [
           for (final column in columns)
             DataCell(column.id == SummaryColumn.group
@@ -684,7 +688,8 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
     return _widths = widths;
   }
 
-  void _open(SummarySource source, SummaryRow row, String title) {
+  void _open(SummarySource source, SummaryRow row, String title,
+      SummaryKey groupBy) {
     final villages = {
       for (final assignment in row.assignments)
         source.labels.places[assignment]?.orgUnit ?? assignment,
@@ -695,8 +700,48 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
         recordIds: ISet(row.recordIds),
         title: title,
         showVillage: villages.length > 1,
+        onAdd: (context) => _add(context, row, groupBy),
       ),
     ));
+  }
+
+  /// Opens a new record of the form on the one assignment the row offers,
+  /// or on the one the person picks: village and team, searched by name or
+  /// code. The assignments are read when asked for, by the assignment
+  /// list's rule: opening the summary reads none.
+  Future<void> _add(
+      BuildContext context, SummaryRow row, SummaryKey groupBy) async {
+    final targets = await readAddTargets(appLocator<AppDatabase>(),
+        activityId: widget.activityId, formId: widget.formId);
+    final candidates = addCandidates(targets, row, groupBy);
+    if (!context.mounted) return;
+    if (candidates.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(S.of(context).summaryCannotAddHere)));
+      return;
+    }
+    final assignment = candidates.length == 1
+        ? candidates.single.assignment
+        : await showChoiceSheet<String>(
+            context,
+            [
+              for (final target in candidates)
+                SheetChoice(
+                  label: target.villageLabel,
+                  subtitle: target.teamLabel,
+                  value: target.assignment,
+                  searchText: '${target.villageLabel} ${target.teamLabel}',
+                ),
+            ],
+            searchable: true,
+          );
+    if (assignment == null) return;
+    // As the assignment list's form sheet opens it.
+    appLocator<NavigationService>().navigateToFormFlowBootstrapper(
+      formId: widget.formId,
+      assignmentId: assignment,
+      parameters: {'formId': widget.formId, 'assignmentId': assignment},
+    );
   }
 
   Future<T?> _sheet<T>(List<(String, T, bool)> choices) => showChoiceSheet<T>(

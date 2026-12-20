@@ -748,6 +748,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "successCount": MessageLookupByLibrary.simpleMessage("عدد النجاحات"),
     "summary": MessageLookupByLibrary.simpleMessage("ملخص"),
     "summaryAllBut": m32,
+    "summaryCannotAddHere": MessageLookupByLibrary.simpleMessage(
+      "لا توجد هنا مهمة يمكن إضافة سجل جديد من هذه الاستمارة إليها",
+    ),
     "summaryCouldNotLoad": MessageLookupByLibrary.simpleMessage(
       "تعذر عرض الملخص",
     ),

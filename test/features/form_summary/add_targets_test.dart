@@ -3,6 +3,7 @@ import 'package:datarunmobile/database/app_database.dart';
 import 'package:datarunmobile/database/shared/submission_status.dart';
 import 'package:datarunmobile/di/injection.dart';
 import 'package:datarunmobile/features/form_summary/application/add_targets.dart';
+import 'package:datarunmobile/features/form_summary/application/form_summary.dart';
 import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -151,5 +152,53 @@ void main() {
         '${watch.elapsedMilliseconds} ms');
     expect(targets.length, assignments / 2);
     expect(watch.elapsedMilliseconds, lessThan(2000));
+  });
+
+  test(
+      'a row\'s candidates: the one assignment its records belong to, else '
+      'its village\'s or team\'s, else every one', () {
+    AddTarget target(String assignment, String orgUnit, String team) =>
+        AddTarget(
+            assignment: assignment,
+            orgUnit: orgUnit,
+            villageLabel: orgUnit,
+            team: team,
+            teamLabel: team);
+    final targets = [
+      target('a-east-7', 'ou-east', 'team-7'),
+      target('a-east-9', 'ou-east', 'team-9'),
+      target('a-north-7', 'ou-north', 'team-7'),
+    ];
+    List<String> candidates(
+            SummaryKey key, String group, Set<String> assignments) =>
+        addCandidates(
+                targets,
+                SummaryRow(
+                    group: GroupValue(id: group, label: group),
+                    assignments: assignments),
+                key)
+            .map((t) => t.assignment)
+            .toList();
+
+    // East's records all on team 7's assignment: that one.
+    expect(candidates(SummaryKey.village, 'ou-east', {'a-east-7'}),
+        ['a-east-7']);
+    // On both: East's two.
+    expect(
+        candidates(SummaryKey.village, 'ou-east', {'a-east-7', 'a-east-9'}),
+        ['a-east-7', 'a-east-9']);
+    // On an assignment that is no target (disabled): East's targets.
+    expect(candidates(SummaryKey.village, 'ou-east', {'a-closed'}),
+        ['a-east-7', 'a-east-9']);
+    // A team's records in two villages: the team's assignments.
+    expect(
+        candidates(SummaryKey.team, 'team-7', {'a-east-7', 'a-north-7'}),
+        ['a-east-7', 'a-north-7']);
+    // A day names no assignment: every target, even when its records
+    // belong to one.
+    expect(candidates(SummaryKey.entryDay, '2026-05-01', {'a-east-7'}),
+        ['a-east-7', 'a-east-9', 'a-north-7']);
+    // A village no target holds: none.
+    expect(candidates(SummaryKey.village, 'ou-closed', {'a-closed'}), isEmpty);
   });
 }

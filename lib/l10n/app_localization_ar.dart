@@ -1575,4 +1575,8 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get nothingMatches => 'لا شيء يطابق البحث';
+
+  @override
+  String get summaryCannotAddHere =>
+      'لا توجد هنا مهمة يمكن إضافة سجل جديد من هذه الاستمارة إليها';
 }

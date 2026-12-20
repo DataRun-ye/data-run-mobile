@@ -761,6 +761,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "successCount": MessageLookupByLibrary.simpleMessage("Success Count"),
     "summary": MessageLookupByLibrary.simpleMessage("Summary"),
     "summaryAllBut": m32,
+    "summaryCannotAddHere": MessageLookupByLibrary.simpleMessage(
+      "No assignment here can take a new record of this form",
+    ),
     "summaryCouldNotLoad": MessageLookupByLibrary.simpleMessage(
       "The summary could not be shown",
     ),

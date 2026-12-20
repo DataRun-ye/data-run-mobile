@@ -1,0 +1,309 @@
+import 'package:datarunmobile/app/stacked/app.router.dart';
+import 'package:datarunmobile/commons/custom_widgets/choice_sheet.dart';
+import 'package:datarunmobile/database/app_database.dart';
+import 'package:datarunmobile/database/shared/form_template_model.dart';
+import 'package:datarunmobile/database/shared/submission_status.dart';
+import 'package:datarunmobile/di/injection.dart';
+import 'package:datarunmobile/features/data_instance/presentation/table_screen.dart';
+import 'package:datarunmobile/features/form/application/form_provider.dart';
+import 'package:datarunmobile/features/form_summary/presentation/form_summary_screen.dart';
+import 'package:datarunmobile/generated/l10n.dart';
+import 'package:drift/drift.dart' show Value;
+import 'package:drift/native.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:stacked_services/stacked_services.dart';
+
+import '../../support/records_harness.dart';
+import '../../support/summary_forms.dart';
+
+/// "Add" on the records table a summary row opens: on the one assignment
+/// the row's records belong to, or on one picked from the assignments the
+/// list would offer the form on.
+///
+/// Every village, team and value here is invented.
+void main() {
+  late AppDatabase db;
+  late _RecordingNavigation navigation;
+
+  setUp(() async {
+    await appLocator.reset();
+    SharedPreferences.setMockInitialValues({});
+    db = AppDatabase(executor: NativeDatabase.memory(), userId: 'test-user');
+    await registerRecordsServices(db);
+    navigation = _RecordingNavigation();
+    appLocator.registerSingleton<NavigationService>(navigation);
+  });
+
+  tearDown(() async {
+    await db.close();
+    await appLocator.reset();
+  });
+
+  Future<void> settle(WidgetTester tester, {int rounds = 8}) async {
+    for (var i = 0; i < rounds; i++) {
+      await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 50)));
+      await tester.pump(const Duration(milliseconds: 20));
+    }
+  }
+
+  Future<void> grant(String assignment) =>
+      db.into(db.assignmentForms).insert(AssignmentFormsCompanion.insert(
+          assignment: assignment, form: householdForm));
+
+  Future<void> record(String id, String assignment, {int day = 1}) =>
+      storeTestRecord(db,
+          id: id,
+          formId: householdForm,
+          assignment: assignment,
+          state: InstanceSyncStatus.synced,
+          createdDate: DateTime.utc(2026, 5, day, 9),
+          data: householdRecord(households: [household()]));
+
+  /// North and South, each one assignment of the own team; East held by
+  /// the own team and a managed one; Closed disabled; Other granted
+  /// another form only.
+  Future<FormTemplateModel> store() async {
+    await storeTestTeam(db, 'team-own', code: '7');
+    final form = await storeHouseholdForm(db);
+    for (final (assignment, orgUnit, name, code, team, disabled) in [
+      ('a-north', 'ou-north', 'الشمال', '0412', 'team-own', false),
+      ('a-south', 'ou-south', 'الجنوب', '0413', 'team-own', false),
+      ('a-east-7', 'ou-east', 'الشرق', '0415', 'team-own', false),
+      ('a-east-9', 'ou-east', 'الشرق', '0415', 'team-9', false),
+      ('a-closed', 'ou-closed', 'المغلقة', '0416', 'team-own', true),
+      ('a-other', 'ou-other', 'الأخرى', '0417', 'team-own', false),
+    ]) {
+      await storeTestAssignment(db,
+          assignment: assignment,
+          orgUnit: orgUnit,
+          orgUnitName: name,
+          orgUnitCode: code,
+          team: team,
+          disabled: disabled);
+      if (assignment != 'a-other') await grant(assignment);
+    }
+    await record('r-north', 'a-north');
+    await record('r-south', 'a-south', day: 2);
+    await record('r-east-7', 'a-east-7');
+    await record('r-east-9', 'a-east-9');
+    await record('r-closed', 'a-closed');
+    return form;
+  }
+
+  Future<void> openSummary(WidgetTester tester, FormTemplateModel form,
+      {Size screen = const Size(360, 640)}) async {
+    await pumpRecordsScreen(
+      tester,
+      FormSummaryScreen(activityId: testActivity, formId: form.id),
+      locale: const Locale('ar'),
+      screen: screen,
+      overrides: [
+        formTemplateProvider(formId: form.id).overrideWith((ref) async => form),
+      ],
+      settle: false,
+    );
+    await settle(tester);
+  }
+
+  /// Taps the row named [label] and waits for its records table.
+  Future<void> openRow(WidgetTester tester, String label) async {
+    await tester.tap(find.text(label).first);
+    await settle(tester);
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.byType(TableScreen), findsOneWidget);
+  }
+
+  Future<void> groupByEntryDay(WidgetTester tester) async {
+    await tester.tap(find.byKey(const ValueKey('summary-group-by')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(S.current.entryDay).last);
+    await settle(tester, rounds: 3);
+  }
+
+  Finder addFinder() => find.byTooltip(S.current.addNewItem);
+
+  testWidgets(
+      'a village held by one assignment: add opens the form on it at once',
+      (tester) async {
+    final form = (await tester.runAsync(store))!;
+    await openSummary(tester, form);
+    await openRow(tester, '0412 الشمال');
+
+    await tester.tap(addFinder());
+    await settle(tester, rounds: 3);
+    await tester.pumpAndSettle();
+
+    expect(find.byType(ChoiceSheet<String>), findsNothing);
+    expect(navigation.opened, [(householdForm, 'a-north')]);
+    expect(tester.takeException(), isNull);
+    await unmountRecordsScreen(tester);
+  });
+
+  testWidgets(
+      'a village held by two teams, records in both: add offers the two, by '
+      'village and team, and opens the one picked', (tester) async {
+    final form = (await tester.runAsync(store))!;
+    await openSummary(tester, form);
+    await openRow(tester, '0415 الشرق');
+
+    await tester.tap(addFinder());
+    await settle(tester, rounds: 3);
+    await tester.pumpAndSettle();
+    final sheet = find.byType(ChoiceSheet<String>);
+    final lines = find.descendant(of: sheet, matching: find.byType(ListTile));
+    expect(lines, findsNWidgets(2));
+    expect(find.descendant(of: sheet, matching: find.text('0415 الشرق')),
+        findsNWidgets(2));
+    expect(navigation.opened, isEmpty);
+
+    await tester.tap(lines.last);
+    await tester.pumpAndSettle();
+    expect(navigation.opened, hasLength(1));
+    expect(navigation.opened.single.$2, anyOf('a-east-7', 'a-east-9'));
+    await unmountRecordsScreen(tester);
+  });
+
+  testWidgets(
+      'grouped by entry day, which names no assignment: add offers every '
+      'assignment the list offers the form on, and no other', (tester) async {
+    final form = (await tester.runAsync(store))!;
+    await openSummary(tester, form);
+    await groupByEntryDay(tester);
+    // The first day holds North's and East's records only.
+    await openRow(tester, '2026-05-01');
+
+    await tester.tap(addFinder());
+    await settle(tester, rounds: 3);
+    await tester.pumpAndSettle();
+    final sheet = find.byType(ChoiceSheet<String>);
+    final lines = find.descendant(of: sheet, matching: find.byType(ListTile));
+    // North, South, East twice; not the disabled one, not the one without
+    // the form.
+    expect(lines, findsNWidgets(4));
+    expect(find.descendant(of: sheet, matching: find.text('0413 الجنوب')),
+        findsOneWidget);
+    expect(find.descendant(of: sheet, matching: find.textContaining('0416')),
+        findsNothing);
+    expect(find.descendant(of: sheet, matching: find.textContaining('0417')),
+        findsNothing);
+
+    await tester.enterText(
+        find.byKey(const ValueKey('choice-sheet-search')), 'جنوب');
+    await tester.pump();
+    expect(lines, findsOneWidget);
+    await tester.tap(lines.first);
+    await tester.pumpAndSettle();
+    expect(navigation.opened, [(householdForm, 'a-south')]);
+    await unmountRecordsScreen(tester);
+  });
+
+  testWidgets(
+      'a village whose only assignment is disabled: add opens nothing and '
+      'says so, as the list offers nothing there', (tester) async {
+    final form = (await tester.runAsync(store))!;
+    await openSummary(tester, form);
+    await openRow(tester, '0416 المغلقة');
+
+    await tester.tap(addFinder());
+    await settle(tester, rounds: 3);
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.text(S.current.summaryCannotAddHere), findsOneWidget);
+    expect(find.byType(ChoiceSheet<String>), findsNothing);
+    expect(navigation.opened, isEmpty);
+    await unmountRecordsScreen(tester);
+  });
+
+  testWidgets(
+      'at 2,000 assignments the picker builds only its visible lines and '
+      'its search finds one by code', (tester) async {
+    const assignments = 2000;
+    final form = (await tester.runAsync(() async {
+      await storeTestTeam(db, 'team-own', code: '7');
+      final form = await storeHouseholdForm(db);
+      await db.batch((batch) {
+        batch.insertAll(db.orgUnits, [
+          for (var a = 0; a < assignments; a++)
+            OrgUnitsCompanion.insert(
+                id: 'ou-$a',
+                name: 'قرية $a',
+                code: Value('${7000 + a}'),
+                path: 'ou-$a',
+                level: 4),
+        ]);
+        batch.insertAll(db.assignments, [
+          for (var a = 0; a < assignments; a++)
+            AssignmentsCompanion.insert(
+              id: 'a-$a',
+              activity: testActivity,
+              team: 'team-own',
+              orgUnit: 'ou-$a',
+              syncState: InstanceSyncStatus.synced,
+              disabled: const Value(false),
+            ),
+        ]);
+        batch.insertAll(db.assignmentForms, [
+          for (var a = 0; a < assignments; a++)
+            AssignmentFormsCompanion.insert(
+                assignment: 'a-$a', form: householdForm),
+        ]);
+      });
+      for (var r = 0; r < 5; r++) {
+        await record('r$r', 'a-$r');
+      }
+      return form;
+    }))!;
+    await openSummary(tester, form);
+    await groupByEntryDay(tester);
+    await openRow(tester, '2026-05-01');
+
+    final opening = Stopwatch()..start();
+    await tester.tap(addFinder());
+    await settle(tester, rounds: 3);
+    await tester.pumpAndSettle();
+    opening.stop();
+    final sheet = find.byType(ChoiceSheet<String>);
+    final lines = find.descendant(of: sheet, matching: find.byType(ListTile));
+    expect(lines.evaluate().length, lessThan(20));
+
+    final searching = Stopwatch()..start();
+    await tester.enterText(
+        find.byKey(const ValueKey('choice-sheet-search')), '8234');
+    await tester.pump();
+    searching.stop();
+    expect(lines, findsOneWidget);
+    await tester.tap(lines.first);
+    await tester.pumpAndSettle();
+    expect(navigation.opened, [(householdForm, 'a-1234')]);
+    // ignore: avoid_print
+    print('add picker at $assignments assignments: opened in '
+        '${opening.elapsedMilliseconds} ms, searched in '
+        '${searching.elapsedMilliseconds} ms (debug JIT, with the frames)');
+    expect(searching.elapsedMilliseconds, lessThan(500));
+    expect(tester.takeException(), isNull);
+    await unmountRecordsScreen(tester);
+  });
+}
+
+/// Records the forms the screens open instead of opening them.
+class _RecordingNavigation extends NavigationService {
+  final opened = <(String?, String?)>[];
+
+  @override
+  Future<T?>? navigateTo<T>(
+    String routeName, {
+    dynamic arguments,
+    int? id,
+    bool preventDuplicates = true,
+    Map<String, String>? parameters,
+    RouteTransitionsBuilder? transition,
+  }) {
+    if (routeName == Routes.formFlowBootstrapper &&
+        arguments is FormFlowBootstrapperArguments) {
+      opened.add((arguments.formId, arguments.assignmentId));
+    }
+    return Future<T?>.value();
+  }
+}

@@ -3799,6 +3799,16 @@ class S {
       args: [],
     );
   }
+
+  /// `No assignment here can take a new record of this form`
+  String get summaryCannotAddHere {
+    return Intl.message(
+      'No assignment here can take a new record of this form',
+      name: 'summaryCannotAddHere',
+      desc: '',
+      args: [],
+    );
+  }
 }
 
 class AppLocalizationDelegate extends LocalizationsDelegate<S> {

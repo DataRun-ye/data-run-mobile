@@ -26,6 +26,7 @@ class TableScreen extends HookConsumerWidget {
     this.recordIds,
     this.title,
     this.showVillage = false,
+    this.onAdd,
   });
 
   final String formId;
@@ -40,6 +41,11 @@ class TableScreen extends HookConsumerWidget {
 
   /// A column names each record's village: the records span villages.
   final bool showVillage;
+
+  /// What "add" does on a table of given records, which has no assignment
+  /// of its own: what the summary row they come from offers. None leaves
+  /// "add" off, as before.
+  final void Function(BuildContext context)? onAdd;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -103,9 +109,8 @@ class TableScreen extends HookConsumerWidget {
       floatingActionButton: ActionFAB(
         formId: formId,
         assignmentId: assignmentId,
-        // A new record would not be among the given records.
         onAddNew: recordIds != null
-            ? null
+            ? (onAdd == null ? null : () => onAdd!(context))
             : () {
                 appLocator<NavigationService>().navigateToFormFlowBootstrapper(
                     formId: formId, assignmentId: assignmentId);

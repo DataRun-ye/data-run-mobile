@@ -1,4 +1,5 @@
 import 'package:datarunmobile/database/app_database.dart';
+import 'package:datarunmobile/features/form_summary/application/form_summary.dart';
 import 'package:datarunmobile/features/form_summary/application/summary_labels.dart';
 
 /// An assignment a new record of a form can be made on: its village and
@@ -64,5 +65,37 @@ Future<List<AddTarget>> readAddTargets(
           team: assignment.team.id,
           teamLabel: teamLabelOf(assignment.team.code),
         ),
+  ];
+}
+
+/// Where "add" makes a new record from the records behind [row], among the
+/// [targets]:
+/// - grouped by village or team, the one target the row's records belong
+///   to, when they belong to exactly one; else the targets of the row's
+///   village or team;
+/// - grouped by anything else (a day, a field), which names no assignment,
+///   every target.
+///
+/// One candidate is opened at once; several are offered to pick from; none
+/// is said.
+List<AddTarget> addCandidates(
+    List<AddTarget> targets, SummaryRow row, SummaryKey groupBy) {
+  bool inGroup(AddTarget target) => switch (groupBy.kind) {
+        SummaryKeyKind.village => target.orgUnit == row.group.id,
+        SummaryKeyKind.team => target.team == row.group.id,
+        _ => true,
+      };
+  final named = groupBy.kind == SummaryKeyKind.village ||
+      groupBy.kind == SummaryKeyKind.team;
+  if (named) {
+    final ofRecords = [
+      for (final target in targets)
+        if (row.assignments.contains(target.assignment)) target,
+    ];
+    if (ofRecords.length == 1) return ofRecords;
+  }
+  return [
+    for (final target in targets)
+      if (inGroup(target)) target,
   ];
 }

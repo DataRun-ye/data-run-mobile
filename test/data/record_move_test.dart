@@ -99,6 +99,32 @@ void main() {
         reason: 'an entry the record does not use stays');
   });
 
+  test(
+      'an older app\'s place and team keys in the record\'s data go: they '
+      'would name the old place; nothing reads them', () async {
+    await record('rec00000001', ['pEast000001']);
+    final data = {
+      ...(await stored('rec00000001')).formData!,
+      ...legacyPlaceKeys,
+      '_activity': 'activity-1',
+      '_username': 'invented-user',
+    };
+    await (db.update(db.dataInstances)
+          ..where((r) => r.id.equals('rec00000001')))
+        .write(DataInstancesCompanion(formData: Value(data)));
+
+    await placement.move(recordId: 'rec00000001', toAssignment: 'a-north');
+
+    final after = (await stored('rec00000001')).formData!;
+    for (final key in legacyPlaceKeys.keys) {
+      expect(after.containsKey(key), isFalse, reason: key);
+    }
+    expect(after, {
+      for (final MapEntry(:key, :value) in data.entries)
+        if (!legacyPlaceKeys.containsKey(key)) key: value,
+    });
+  });
+
   test('a pick from the old place\'s list blocks the move, named', () async {
     await record('rec00000001', ['pEast000001', 'sEast000001']);
 

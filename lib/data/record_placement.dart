@@ -174,7 +174,8 @@ class RecordPlacement {
   /// Moves the record [recordId] to [toAssignment], in one transaction that
   /// checks again what [planMove] checks: its assignment changes, and the
   /// entries added on this phone that only it uses go with it to the new
-  /// place. Its data and its state stay as they were. Throws
+  /// place. Its data and its state stay as they were, less an older app's
+  /// [legacyPlaceKeys]. Throws
   /// [PlacementBlocked] when something blocks it; nothing is written then.
   Future<PlacementPlan> move({
     required String recordId,
@@ -185,10 +186,15 @@ class RecordPlacement {
             await planMove(recordId: recordId, toAssignment: toAssignment);
         if (!plan.allowed) throw PlacementBlocked(plan.blocks);
         final now = Value(DateTime.now().toUtc());
+        final record = (await _database.dataInstancesDao.getById(recordId))!;
+        final data = _withoutLegacyPlace(record.formData);
         await (_database.update(_database.dataInstances)
               ..where((row) => row.id.equals(recordId)))
             .write(DataInstancesCompanion(
           assignment: Value(toAssignment),
+          formData: identical(data, record.formData)
+              ? const Value.absent()
+              : Value(data),
           lastModifiedDate: now,
           updatedAtClient: now,
         ));
@@ -511,14 +517,39 @@ class RecordPlacement {
     return copy;
   }
 
-  /// Keys of a record's data that name its own identity or place; a new
-  /// record does not take them from the one it is split from.
-  static const _placeKeys = {
-    RepeatMetadataNormalizer.submissionUidKey,
+  /// Keys an older app wrote into a record's data to name the place and
+  /// team it was made in. Nothing reads them: not the server (6.5.12 reads
+  /// only the rows' structure keys and `_status`; the place is the
+  /// upload's `assignment`), not this app (its form save keeps them as they
+  /// are). A record that changes place drops them, a moved one and a split's
+  /// new one alike, so that none names a place it is not in; the original
+  /// of a split keeps its place, and them.
+  static const legacyPlaceKeys = {
     '_orgUnit',
     '_orgUnitName',
     '_orgUnitCode',
     '_assignment',
+    '_team',
+    '_teamCode',
+    '_teamOld',
+  };
+
+  /// [data] without [legacyPlaceKeys] at its top, or [data] itself when it
+  /// holds none.
+  static Map<String, dynamic>? _withoutLegacyPlace(
+          Map<String, dynamic>? data) =>
+      data == null || !data.keys.any(legacyPlaceKeys.contains)
+          ? data
+          : {
+              for (final MapEntry(:key, :value) in data.entries)
+                if (!legacyPlaceKeys.contains(key)) key: value,
+            };
+
+  /// Keys of a record's data that name its own identity or place; a new
+  /// record does not take them from the one it is split from.
+  static const _placeKeys = {
+    RepeatMetadataNormalizer.submissionUidKey,
+    ...legacyPlaceKeys,
   };
 
   static const _rowMetadataKeys = {

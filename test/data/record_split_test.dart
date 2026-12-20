@@ -226,6 +226,34 @@ void main() {
         reason: 'its own place\'s entries only, none that moved');
   });
 
+  test(
+      'an older app\'s place and team keys stay in the original, whose place '
+      'they name, and never reach the new record', () async {
+    await store();
+    final original = await stored('rec00000001');
+    await (db.update(db.dataInstances)
+          ..where((r) => r.id.equals('rec00000001')))
+        .write(DataInstancesCompanion(
+            formData: Value({...original.formData!, ...legacyPlaceKeys})));
+
+    final newId = await placement.split(
+      recordId: 'rec00000001',
+      repeatPath: listRows,
+      rowKeys: {'rowA'},
+      toAssignment: 'a-north',
+    );
+
+    final made = (await stored(newId)).formData!;
+    for (final key in legacyPlaceKeys.keys) {
+      expect(made.containsKey(key), isFalse, reason: key);
+    }
+    expect(made['_username'], 'invented-user');
+    final kept = (await stored('rec00000001')).formData!;
+    for (final MapEntry(:key, :value) in legacyPlaceKeys.entries) {
+      expect(kept[key], value, reason: key);
+    }
+  });
+
   test('a row with a pick from the place\'s list blocks, named', () async {
     await store();
     final plan = await placement.planSplit(

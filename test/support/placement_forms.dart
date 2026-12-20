@@ -102,3 +102,15 @@ Future<void> storeEntry(AppDatabase db, String uid, String place,
           displayName: name ?? 'Name of $uid',
           addedOnPhone: Value(addedOnPhone ? true : null),
         ));
+
+/// The place and team an older app wrote into a record's data, of the
+/// record's place at that time.
+const legacyPlaceKeys = <String, String>{
+  '_orgUnit': 'ou-east',
+  '_orgUnitName': 'East Bank',
+  '_orgUnitCode': '0415',
+  '_assignment': 'a-east',
+  '_team': 'team-7',
+  '_teamCode': '7',
+  '_teamOld': 'team-7-old',
+};

@@ -5,6 +5,7 @@ import 'package:collection/collection.dart';
 import 'package:data_table_2/data_table_2.dart';
 import 'package:datarunmobile/app/di/injection.dart';
 import 'package:datarunmobile/commons/custom_widgets/choice_sheet.dart';
+import 'package:datarunmobile/commons/custom_widgets/filter_button.dart';
 import 'package:datarunmobile/commons/custom_widgets/reload_when_shown.dart';
 import 'package:datarunmobile/core/data_instance/form_data_aggregator.dart';
 import 'package:datarunmobile/core/form/element_template/get_item_local_string.dart';
@@ -285,18 +286,10 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
             icon: const Icon(Icons.search),
             onPressed: _openSearch,
           ),
-        IconButton(
+        FilterButton(
           key: const ValueKey('summary-filters'),
+          count: hiding,
           tooltip: s.summaryFilterAndSort,
-          // The icon keeps its size at any text size; so does the badge,
-          // or at a large text size its number covers the icon.
-          icon: MediaQuery.withNoTextScaling(
-            child: Badge(
-              isLabelVisible: hiding > 0,
-              label: Text('$hiding'),
-              child: const Icon(Icons.tune),
-            ),
-          ),
           onPressed: source == null ? null : () => _openControls(source),
         ),
         if (!_searching && !collapsed)

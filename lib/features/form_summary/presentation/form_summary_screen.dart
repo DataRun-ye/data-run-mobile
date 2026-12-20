@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:collection/collection.dart';
 import 'package:data_table_2/data_table_2.dart';
 import 'package:datarunmobile/app/di/injection.dart';
 import 'package:datarunmobile/commons/custom_widgets/reload_when_shown.dart';
@@ -74,6 +75,13 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
   /// The page of rows shown; only its rows are built.
   int _page = 0;
   static const _pageSize = 50;
+
+  /// The group column's narrowest width, and the share of the screen it
+  /// fits its labels in.
+  static const _groupMinWidth = 96.0;
+  static const _groupMaxShare = 0.45;
+
+  _TextWidths? _widths;
 
   // What the person chose; it holds while the screen is in the stack.
   String _groupBy = SummaryKey.village.id;
@@ -424,7 +432,6 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
       // sent.
       _Column(SummaryColumn.notSent, s.status),
     ];
-    const groupWidth = 130.0;
     final cellWidth = compact ? 72.0 : 84.0;
     final columnSpacing = compact ? 12.0 : 16.0;
     final horizontalMargin = compact ? 8.0 : 12.0;
@@ -432,6 +439,9 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
     // column is measured in the text it shows.
     final cellStyle = DataTableTheme.of(context).dataTextStyle ??
         Theme.of(context).textTheme.bodyMedium!;
+    final widths = _textWidths(context, cellStyle);
+    String titleOf(SummaryRow row, {required bool totals}) =>
+        totals ? s.summaryTotal(summary.groupCount) : _valueLabel(row.group);
     final sortIndex = columns.indexWhere((c) => c.id == _sortColumn);
     final totalsColor = summaryTotalsColor(cs);
     // The table paints a pinned row in the header's colors and ignores its
@@ -445,8 +455,7 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
     );
 
     DataRow2 dataRow(SummaryRow row, {required bool totals}) {
-      final title =
-          totals ? s.summaryTotal(summary.groupCount) : _valueLabel(row.group);
+      final title = titleOf(row, totals: totals);
       return DataRow2(
         key: totals ? const ValueKey('summary-totals') : null,
         decoration: totals ? totalsDecoration : null,
@@ -456,8 +465,10 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
             DataCell(column.id == SummaryColumn.group
                 ? Tooltip(
                     message: title,
+                    // Two lines, then cut: the whole label on long-press.
                     child: Text(
                       title,
+                      maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: totals
                           ? const TextStyle(fontWeight: FontWeight.bold)
@@ -471,6 +482,25 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
     }
 
     return LayoutBuilder(builder: (context, constraints) {
+      // The group column fits its widest label of the page and the totals
+      // row, on one line, up to about 45 % of the screen; a longer label
+      // takes two lines. It is padded by the margin at its start (which the
+      // table adds to its width) and half the column spacing at its end.
+      final groupMax = math.max(_groupMinWidth,
+          constraints.maxWidth * _groupMaxShare - horizontalMargin);
+      final labels = [
+        widths.sizeOf(titleOf(summary.totals, totals: true), bold: true),
+        for (final row in rows) widths.sizeOf(titleOf(row, totals: false)),
+      ];
+      final widest = labels.map((size) => size.width).reduce(math.max);
+      final labelLine =
+          labels.map((size) => size.height).reduce(math.max).ceilToDouble();
+      final groupWidth = (widest + columnSpacing / 2 + 1)
+          .clamp(_groupMinWidth, groupMax)
+          .ceilToDouble();
+      final labelWidth = groupWidth - columnSpacing / 2;
+      final twoLines = widest > labelWidth;
+
       // The state column, the last, is padded by half the column spacing at
       // its start and by the margin at its end; it fits beside the pinned
       // group column, so all of it shows once scrolled to.
@@ -484,6 +514,32 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
             horizontalMargin,
       );
       final stateWidth = math.max(states.width + columnSpacing / 2, cellWidth);
+
+      // Every other column as wide as its widest number of the page and the
+      // totals row, padded by half the column spacing on each side: no
+      // number is cut.
+      double widthOf(_Column column) {
+        var widest = 0.0;
+        for (final (row, totals) in [
+          (summary.totals, true),
+          for (final row in rows) (row, false),
+        ]) {
+          final text = _cellText(column, row, totals: totals);
+          if (text != null) {
+            widest = math.max(widest, widths.of(text, bold: totals));
+          }
+        }
+        return math.max(cellWidth, (widest + columnSpacing + 2).ceilToDouble());
+      }
+
+      final columnWidths = [
+        for (final column in columns)
+          switch (column.id) {
+            SummaryColumn.group => groupWidth,
+            SummaryColumn.notSent => stateWidth,
+            _ => widthOf(column),
+          },
+      ];
       return DataTable2(
         scrollController: _vertical,
         horizontalScrollController: _horizontal,
@@ -491,31 +547,28 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
         fixedTopRows: 2,
         fixedColumnsColor: cs.surfaceContainer,
         fixedCornerColor: cs.primaryContainer.withValues(alpha: 0.7),
-        minWidth: groupWidth +
-            stateWidth +
-            (columns.length - 2) * cellWidth +
-            (columns.length - 1) * columnSpacing +
-            2 * horizontalMargin,
+        // Every column fixed: the table adds the margins at both ends, and
+        // needs a little more than the columns to lay them out.
+        minWidth: columnWidths.sum + 2 * horizontalMargin + 1,
         columnSpacing: columnSpacing,
         horizontalMargin: horizontalMargin,
         dataTextStyle: cellStyle,
-        // Every row as tall as the totals' states need, which are the most.
-        dataRowHeight: math.max(
-            compact ? 40.0 : 48.0, states.height + 2 * _StateCounts.rowPadding),
+        // Every row as tall as the totals' states need, which are the most,
+        // and as two lines of a label when one takes two.
+        dataRowHeight: [
+          compact ? 40.0 : 48.0,
+          states.height + 2 * _StateCounts.rowPadding,
+          if (twoLines) 2 * labelLine + 2 * _StateCounts.rowPadding,
+        ].reduce(math.max),
         headingRowHeight: 48,
         sortColumnIndex: sortIndex < 0 ? null : sortIndex,
         sortAscending: _ascending,
         columns: [
-          for (final column in columns)
+          for (final (index, column) in columns.indexed)
             DataColumn2(
               label: TableHeaderLabel(label: column.label),
               tooltip: column.label,
-              fixedWidth: switch (column.id) {
-                SummaryColumn.group => groupWidth,
-                SummaryColumn.notSent => stateWidth,
-                _ => null,
-              },
-              size: ColumnSize.S,
+              fixedWidth: columnWidths[index],
               onSort: (_, ascending) => setState(() {
                 _ascending = column.id == _sortColumn ? ascending : true;
                 _sortColumn = column.id;
@@ -531,30 +584,50 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
     });
   }
 
+  /// The text of a number cell of [row]; null for the state column.
+  String? _cellText(_Column column, SummaryRow row, {required bool totals}) {
+    if (column.id.kind == 'notSent') return null;
+    if (row.isEmpty && !totals) return '—';
+    return switch (column.id.kind) {
+      'records' => '${row.records}',
+      'rows' => '${row.rows[column.id.path] ?? ''}',
+      _ => summaryValueText(column.kind!, row.values[column.id.path],
+          choice: column.id.choice),
+    };
+  }
+
   /// A cell of [row]; [background] is the totals row's shade.
   Widget _cell(_Column column, SummaryRow row,
       {required bool totals, Color? background}) {
-    final style = totals ? const TextStyle(fontWeight: FontWeight.bold) : null;
-    Widget number(String text) => Center(
-          child: Text(text,
-              style: style,
-              textDirection: TextDirection.ltr,
-              overflow: TextOverflow.ellipsis),
-        );
-    if (row.isEmpty && !totals) return number('—');
-    switch (column.id.kind) {
-      case 'records':
-        return number('${row.records}');
-      case 'notSent':
-        return _StateCounts(
-            states: row.states, bold: totals, background: background);
-      case 'rows':
-        return number('${row.rows[column.id.path] ?? ''}');
-      default:
-        final text = summaryValueText(column.kind!, row.values[column.id.path],
-            choice: column.id.choice);
-        return Tooltip(message: text, child: number(text));
+    final text = _cellText(column, row, totals: totals);
+    if (text == null) {
+      return _StateCounts(
+          states: row.states, bold: totals, background: background);
     }
+    final number = Center(
+      child: Text(text,
+          style: totals ? const TextStyle(fontWeight: FontWeight.bold) : null,
+          textDirection: TextDirection.ltr,
+          overflow: TextOverflow.ellipsis),
+    );
+    return switch (column.id.kind) {
+      'records' || 'rows' => number,
+      _ => Tooltip(message: text, child: number),
+    };
+  }
+
+  /// The widths of texts as the table draws them, kept while the style, the
+  /// text size and the language hold: a page measures each text once.
+  _TextWidths _textWidths(BuildContext context, TextStyle style) {
+    final widths = _TextWidths(
+      style: style,
+      scaler: MediaQuery.textScalerOf(context),
+      locale: Localizations.maybeLocaleOf(context),
+      direction: Directionality.of(context),
+    );
+    final kept = _widths;
+    if (kept != null && kept.sameAs(widths)) return kept;
+    return _widths = widths;
   }
 
   void _open(SummarySource source, SummaryRow row, String title) {
@@ -832,6 +905,50 @@ class _StateCounts extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Texts measured on one line in a style, at a text size, in a language.
+class _TextWidths {
+  _TextWidths({
+    required this.style,
+    required this.scaler,
+    required this.locale,
+    required this.direction,
+  });
+
+  final TextStyle style;
+  final TextScaler scaler;
+  final Locale? locale;
+  final TextDirection direction;
+  final _sizes = <(String, bool), Size>{};
+
+  bool sameAs(_TextWidths other) =>
+      style == other.style &&
+      scaler == other.scaler &&
+      locale == other.locale &&
+      direction == other.direction;
+
+  TextPainter _paint(String text, bool bold) => TextPainter(
+        text: TextSpan(
+            text: text,
+            style: bold ? style.copyWith(fontWeight: FontWeight.bold) : style),
+        textDirection: direction,
+        textScaler: scaler,
+        locale: locale,
+        maxLines: 1,
+      )..layout();
+
+  /// The size of [text] on one line, in the bold weight for the totals.
+  Size sizeOf(String text, {bool bold = false}) =>
+      _sizes.putIfAbsent((text, bold), () {
+        final painter = _paint(text, bold);
+        final size = painter.size;
+        painter.dispose();
+        return size;
+      });
+
+  double of(String text, {bool bold = false}) =>
+      sizeOf(text, bold: bold).width;
 }
 
 class _Shown {

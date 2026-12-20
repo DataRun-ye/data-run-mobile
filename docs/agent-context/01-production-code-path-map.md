@@ -23,6 +23,7 @@ Use the strict comment-out classification in `05-classification-reconciliation.m
 - `lib/features/startup/application/startup_coordinator.dart` routes authenticated users to sync or home, and unauthenticated users to login.
 - `lib/features/home/presentation/home_wrapper_page.dart` shows `ActivityListView` as the home body.
 - `lib/features/activity/presentation/activity_list_view.dart` opens `AssignmentScreen` from an activity card through a direct Flutter `MaterialPageRoute`; it is active but not in the generated Stacked route list.
+- `lib/features/assignment/presentation/assignment_screen.dart` opens a form's summary through `openFormSummary` (`lib/features/form_summary/presentation/summary_form_chooser.dart`) on a direct `MaterialPageRoute`. `FormSummaryScreen` opens `TableScreen` on a summary row's records the same way, with `recordIds`, `title` and `showVillage`; the assignment detail page still opens `TableScreen` for one village through `navigateToTableScreen`.
 
 Obsolete-looking or inactive:
 
@@ -183,6 +184,7 @@ Closed observations:
 - Form instance construction now has one active owner in `FormFlowBootstrapperController`.
 - Generated-only/obsolete form-list and template services were removed; `FormTemplateListService` remains the active cached template/version lookup.
 - Submission table behavior now has one active owner: user-scoped `SubmissionTableService` fetches/counts paginated rows, resolves selected/syncable rows, deletes selected rows through `DataInstancesDao`, and delegates upload to `SubmissionUploadService`. The misleading `FormInstanceService` and duplicate `TableRepository`/`DriftTableRepository` abstractions were removed without changing DAO or upload behavior.
+- The form summary reads a form's records through its own lean path, not the paged table query: `readSummaryInput` (raw JSON and the versions it uses) -> `runSummaryPass` (another isolate; `FormDataUtil.valueOf` gives each number the table's own value) -> `readSummaryLabels` -> `SummarySource` (grouping, filters, totals, sorting in memory). The records table and the summary both reload after drift's table-update notice for `data_instances` (`SubmissionTableService.watchRecordChanges`); the count stream that deduplicated a save keeping the count was removed.
 - `submissionEditStatusProvider` has the narrow form-edit-access responsibility; table filters, selection, delete, and sync commands are owned by the scoped `TableController`. These are no longer competing submission-list stores.
 - Repeat row editing uses `EditRowScreen`; the unreachable dialog/panel path was removed.
 - Value/display mapping has multiple layers:
@@ -270,6 +272,13 @@ Treat these as high-risk files until the active paths above are fully understood
 - `lib/features/data_instance/application/submission_table_service.dart`
 - `lib/features/data_instance/presentation/table_screen.dart`
 - `lib/features/data_instance/presentation/table_widget.dart`
+- `lib/features/form_summary/application/summary_layout.dart`
+- `lib/features/form_summary/application/summary_reader.dart`
+- `lib/features/form_summary/application/summary_pass.dart`
+- `lib/features/form_summary/application/summary_labels.dart`
+- `lib/features/form_summary/application/form_summary.dart`
+- `lib/features/form_summary/presentation/form_summary_screen.dart`
+- `lib/features/form_summary/presentation/summary_form_chooser.dart`
 
 Also do not delete `lib/core/element_instance/display_value_lookup.dart` until its active display-only consumers are understood.
 

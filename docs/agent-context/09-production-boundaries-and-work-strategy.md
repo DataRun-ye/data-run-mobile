@@ -125,6 +125,52 @@ Use the strict comment-out labels in `05-classification-reconciliation.md`. Reva
   submissions shows its values under those columns, for each field that
   keeps its path. Only a form the server no longer sends at all, while its
   local records remain, keeps the stored markers and shows no field columns.
+- Since 6.1.3 the open records table reloads its page after every write to
+  the stored records, so a corrected record shows its new values (it
+  reloaded only when the number of records changed). A number's sum adds
+  up as decimals do (0.1 + 0.2 shows 0.3; a whole decimal shows no point);
+  a text cell's tooltip shows the whole text; an age inside a repeat shows
+  the youngest and the oldest age, in years when the record was made.
+- Since 6.1.3 a form's summary (`lib/features/form_summary/`) opens from
+  the summary icon of an activity's assignment list: the only form with
+  records on the phone there, or the one picked from the activity's forms.
+  It is read-only, reads no network and writes nothing.
+  - It shows this phone's records only, and says so: the phone holds no
+    other team's records (push-only sync).
+  - Rows group the form's records in the activity by the village, the team
+    (offered when they span teams), the entry day, or any field marked
+    `showInSummary` outside repeats whose value can group (a choice, a
+    status, a yes/no, a date, a team or a place). Nothing names a form or
+    field; no two-level grouping. A filter by a day field with grouping by
+    village gives the paper daily sheet.
+  - A row counts its records, those not yet sent (draft, final, failed,
+    being sent) and those refused (apart), and adds up each counted
+    repeat's rows (a repeat outside any other that holds a marked field)
+    and each marked field: a number's sum (the records table's own value
+    per record), an age's youngest to oldest, a date's earliest to latest,
+    a yes/no's yes rows out of rows. A totals row applies the same rules to
+    every record the filters keep. Drafts count by default; the state
+    filter offers all, not sent, sent and refused. "Sent" is the phone's
+    state: a held upload shows as sent.
+  - Grouped by village, a village of the user's own team (the `teams` row
+    of the activity) with no kept record shows as an empty row; no other
+    team's village does.
+  - A tap on a row opens the records table on exactly the records the row
+    counted (`SubmissionsFilter.recordIds`), named by the row's group, with
+    a village column when they span villages; there it has no add button
+    and no state badges. The summary keeps its grouping, filters, sort and
+    scroll while in the stack, and recomputes after any write to the
+    stored records.
+  - A record that cannot be read counts as a record, adds nothing, and is
+    counted on screen as unreadable; nothing throws. A record on a version
+    without one of the columns adds nothing there, and the screen counts
+    such records. A form without marked fields shows its counts and asks
+    for a configuration sync (6.1.2 stored every field unmarked).
+  - Records of a disabled assignment or a removed form grant are counted
+    and open with the table's existing edit rule; they are not marked.
+  - The pass decodes each record's JSON once, off the screen's isolate
+    (`runSummaryPass`); measured in the volume test at 1,000 and 3,000
+    records and with 200-row repeats.
 
 ### Repeat Editing And Performance
 

@@ -55,10 +55,18 @@ orgUnitUid
 displayName
 ```
 
+Since 6.1.3 (schema 9) the row also carries `addedOnPhone`, nullable: true
+for an entry the field added on this phone (`insertLocal`) until a list from
+the server for its place includes it (`replaceScope` writes it null); null
+for every entry stored before schema 9, which counts as the server's. The
+owner's go of 2026-12-21 asked for it: a record's move or split must know
+which entries it may take along, and a new record's place check which
+places have a list from the server. It is no sync state: nothing is sent or
+retried by it.
+
 The mobile must not add:
 
 - `source`;
-- `pendingCreate`;
 - `available`;
 - `lastSeenSyncRun`;
 - a synchronization-state enum;
@@ -328,7 +336,17 @@ when all of these hold:
   starts after it, and no village's list is replaced.
 
 Households added on the phone therefore stay available for their record's
-upload.
+upload. The marker agrees: a listed entry loses it; one not listed that an
+unsent record uses keeps it; one nothing uses goes. An entry added on the
+phone that the server lists under another place (only a moved record's
+whose earlier send reached the server unanswered) takes the server's place
+instead of failing the sync; an unmarked one in another place still fails
+it.
+
+A record not yet received may move or split to another place with the
+entries added on the phone that only it uses (see 09, "A Record's Place"):
+this does not move identity between org units on the server, which has
+never seen those entries.
 
 An incoming UID already cached under another org unit is a typed
 synchronization conflict. The mobile preserves its existing row and fails that

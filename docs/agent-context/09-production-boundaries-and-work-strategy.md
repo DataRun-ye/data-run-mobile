@@ -313,6 +313,41 @@ Use the strict comment-out labels in `05-classification-reconciliation.md`. Reva
     (`runSummaryPass`); measured in the volume test at 1,000 and 3,000
     records and with 200-row repeats.
 
+### A Record's Place: Prevention, Move And Split
+
+Since 6.1.3 one owner, `RecordPlacement` (`lib/data/record_placement.dart`),
+answers which place a record and its list entries belong to: a record's
+place is its assignment's org unit (`data_instances.assignment`, its only
+link to a place), an entry's place its `reference_entries` org unit. It also
+holds where a new record of a form may be made (`readAddTargets`: the
+assignment list's rule and the add grant).
+
+- The form screen names the record's place under its title, whatever its
+  level: name, code and parents, root first (`RecordPlaceBar`).
+- A new record of a form whose latest version has a list field, in a place
+  with no entry from the server on the phone, is made only after one
+  question naming the place: «ابدأ», or «اختر مكانًا آخر» (the add targets,
+  by place and team; a place picked is asked about in its turn). Backing
+  out makes no record. Every way to a new record goes through
+  `FormFlowBootstrapper`, which asks.
+- A record the server does not hold yet (draft, final, or failed and never
+  received: no `isToUpdate`; never sending, sent, refused or deleted) can
+  move to another assignment the add rules offer its form on, from the
+  records table's menu for one selected record. Its data and state are
+  unchanged. Rows of its repeats (nested rows with them) can split into a
+  new record (a new uid, the original's form version, a draft) on such an
+  assignment: their metadata is made anew by `RepeatMetadataNormalizer`,
+  values outside the repeats are copied but list entries, and the original
+  keeps the rest and becomes a draft, as any data change makes it.
+- When the place changes, the entries added on this phone that only the
+  moved record or rows use go to the new place, and the upload defines them
+  there. A pick from the old place's list (or an entry not on the phone),
+  or an added entry another record, or a row staying behind, uses too,
+  blocks the change with its name and what to do. In the same place
+  nothing blocks and no entry moves. "Uses" reads as the list sync's keep
+  rule reads it (`findRecordsUsing`). Each change is one transaction that
+  checks again; a send prepared meanwhile wins.
+
 ### Repeat Editing And Performance
 
 - Row editing is transactional: pristine close, save, discard, and continue-editing have explicit behavior.
@@ -423,10 +458,11 @@ Before changing ownership, state, persistence, sync, or storage, preserve and te
 `test/fixtures/database/app_6.1.2_schema_v7.sql` is a database written by app
 6.1.2's own code, with records in every state it produces;
 `test/dev/app_6_1_2_database_upgrade_test.dart` opens it with the current code.
-`test/dev/app_database_migration_test.dart` proves schema 3/4/5/6 to 8 upgrades
-preserve active cached form/submission JSON and managed teams, remove only
-obsolete normalized repeat/data-value and data-element tables, and add the
-bounded Reference cache and the managed teams' uid. Schema 7 as this branch
+`test/dev/app_database_migration_test.dart` proves schema 3/4/5/6/7/8 to 9
+upgrades preserve active cached form/submission JSON and managed teams, remove
+only obsolete normalized repeat/data-value and data-element tables, and add the
+bounded Reference cache, the managed teams' uid and the list entries' marker
+(schema 9, `test/fixtures/database/schema_v8.sql` its source). Schema 7 as this branch
 creates it (`test/fixtures/database/schema_v7.sql`, the same statements as
 6.1.2's) upgrades to exactly the schema a new install creates. Every upgrade
 step can run again: drift writes `user_version` after the whole upgrade, in

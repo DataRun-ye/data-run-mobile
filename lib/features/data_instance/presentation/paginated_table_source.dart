@@ -10,6 +10,7 @@ class PaginatedTableSource extends DataTableSource {
     this.disabledCellColor,
     this.onEdit,
     this.assignmentId,
+    this.showVillage = false,
     this.onFailedSyncClicked,
     this.onSelectedItem,
   });
@@ -17,6 +18,7 @@ class PaginatedTableSource extends DataTableSource {
   List<SubmissionSummary> _data = [];
   final FormTemplateModel templateModel;
   final String? assignmentId;
+  final bool showVillage;
   final Function(SubmissionSummary submission)? onEdit;
   final Function(SubmissionSummary submission)? onFailedSyncClicked;
   final Function(String submission)? onSelectedItem;
@@ -73,6 +75,7 @@ class PaginatedTableSource extends DataTableSource {
       cells: [
         _getStatusCell(item),
         _getEditCell(item),
+        if (showVillage) _getVillageCell(item),
         ..._getFieldsCells(item),
         ..._getDateCells(item),
       ],
@@ -91,6 +94,14 @@ class PaginatedTableSource extends DataTableSource {
     return DataCell(EditActionIconCell(
       onPressed: () => onEdit?.call(d),
       submissionId: d.id,
+    ));
+  }
+
+  DataCell _getVillageCell(SubmissionSummary d) {
+    final village = d.orgUnitLabel ?? '';
+    return DataCell(Tooltip(
+      message: village,
+      child: Text(village, overflow: TextOverflow.ellipsis),
     ));
   }
 

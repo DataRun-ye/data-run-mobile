@@ -1427,4 +1427,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get hiddenSpeedDialIssueChangeDirection => 'Vertical Speed Dial';
+
+  @override
+  String get village => 'Village';
 }

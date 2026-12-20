@@ -24,12 +24,20 @@ class PaginatedItemsTable extends ConsumerStatefulWidget {
     super.key,
     required this.templateModel,
     this.assignmentId,
+    this.recordIds,
+    this.showVillage = false,
     this.header,
     this.disabledCellColor,
   });
 
   final FormTemplateModel templateModel;
   final String? assignmentId;
+
+  /// Only these records, when given: the records behind a summary row.
+  final ISet<String>? recordIds;
+
+  /// A column names each record's village: the records span villages.
+  final bool showVillage;
   final Widget? header;
   final WidgetStateProperty<Color?>? disabledCellColor;
 
@@ -58,6 +66,7 @@ class _PaginatedItemsTableState extends ConsumerState<PaginatedItemsTable>
       disabledCellColor: widget.disabledCellColor,
       templateModel: widget.templateModel,
       assignmentId: widget.assignmentId,
+      showVillage: widget.showVillage,
       onEdit: (item) =>
           appLocator<NavigationService>().navigateToFormFlowBootstrapper(
         formId: item.form.id,
@@ -92,7 +101,8 @@ class _PaginatedItemsTableState extends ConsumerState<PaginatedItemsTable>
     ref.listenManual(
         dataInstanceFilterProvider(
             formId: widget.templateModel.id,
-            assignmentId: widget.assignmentId), (_, __) async {
+            assignmentId: widget.assignmentId,
+            recordIds: widget.recordIds), (_, __) async {
       if (!_paginator.isAttached) return;
       if (_paginator.currentRowIndex == 0) {
         await _reloadCurrentPage(force: true);
@@ -154,6 +164,7 @@ class _PaginatedItemsTableState extends ConsumerState<PaginatedItemsTable>
     final filter = ref.read(dataInstanceFilterProvider(
       formId: widget.templateModel.id,
       assignmentId: widget.assignmentId,
+      recordIds: widget.recordIds,
     ));
     final result = await appLocator<SubmissionTableService>().fetchByFilter(
       filter,
@@ -198,7 +209,8 @@ class _PaginatedItemsTableState extends ConsumerState<PaginatedItemsTable>
   Widget build(BuildContext context) {
     final tableAppearance = ref.watch(tableAppearanceControllerProvider);
     final cs = Theme.of(context).colorScheme;
-    final columns = buildColumns(widget.templateModel, ref, tableAppearance);
+    final columns = buildColumns(widget.templateModel, ref, tableAppearance,
+        showVillage: widget.showVillage);
     final compact = tableAppearance.compact;
     final minTableWidth = (columns.length * (compact ? 100.0 : 130.0));
 

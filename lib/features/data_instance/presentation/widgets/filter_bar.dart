@@ -2,6 +2,7 @@ import 'package:datarunmobile/features/data_instance/application/table.providers
 import 'package:datarunmobile/features/data_instance/presentation/widgets/filter_badge.dart';
 import 'package:datarunmobile/features/form/presentation/sync_status_icon.dart';
 import 'package:datarunmobile/generated/l10n.dart';
+import 'package:fast_immutable_collections/fast_immutable_collections.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
@@ -11,15 +12,18 @@ class FilterBar extends ConsumerWidget {
     super.key,
     required this.formId,
     this.assignmentId,
+    this.recordIds,
   });
 
   final String formId;
   final String? assignmentId;
+  final ISet<String>? recordIds;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final filter = ref.watch(
-        dataInstanceFilterProvider(formId: formId, assignmentId: assignmentId));
+        dataInstanceFilterProvider(
+            formId: formId, assignmentId: assignmentId, recordIds: recordIds));
     final List<Widget> filterChips = [];
 
     if (filter.syncStates.isNotEmpty) {
@@ -30,7 +34,9 @@ class FilterBar extends ConsumerWidget {
           onDeleted: () {
             ref
                 .read(dataInstanceFilterProvider(
-                        formId: formId, assignmentId: assignmentId)
+                        formId: formId,
+                        assignmentId: assignmentId,
+                        recordIds: recordIds)
                     .notifier)
                 .toggleSyncStatus(null);
           },
@@ -46,7 +52,9 @@ class FilterBar extends ConsumerWidget {
         onDeleted: () {
           ref
               .read(dataInstanceFilterProvider(
-                      formId: formId, assignmentId: assignmentId)
+                        formId: formId,
+                        assignmentId: assignmentId,
+                        recordIds: recordIds)
                   .notifier)
               .toggleDateBand(null);
         },
@@ -60,7 +68,9 @@ class FilterBar extends ConsumerWidget {
         onDeleted: () {
           ref
               .read(dataInstanceFilterProvider(
-                      formId: formId, assignmentId: assignmentId)
+                        formId: formId,
+                        assignmentId: assignmentId,
+                        recordIds: recordIds)
                   .notifier)
               .toggleIncludeDeleted(false);
         },

@@ -3461,6 +3461,11 @@ class S {
       args: [],
     );
   }
+
+  /// `Village`
+  String get village {
+    return Intl.message('Village', name: 'village', desc: '', args: []);
+  }
 }
 
 class AppLocalizationDelegate extends LocalizationsDelegate<S> {

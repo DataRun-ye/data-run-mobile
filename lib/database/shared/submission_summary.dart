@@ -15,6 +15,7 @@ class SubmissionSummary with EquatableMixin {
       this.lastModifiedDate,
       this.lastSyncMessage,
       required this.deleted,
+      this.orgUnitLabel,
       IMap<String, FieldValue>? formData})
       : this.formData = formData ?? const IMapConst({});
 
@@ -29,6 +30,9 @@ class SubmissionSummary with EquatableMixin {
   final bool deleted;
   final String? lastSyncMessage;
 
+  /// The code and name of the village of the record's assignment.
+  final String? orgUnitLabel;
+
   @override
   List<Object?> get props => [
         id,
@@ -41,5 +45,6 @@ class SubmissionSummary with EquatableMixin {
         assignment,
         lastSyncMessage,
         deleted,
+        orgUnitLabel,
       ];
 }

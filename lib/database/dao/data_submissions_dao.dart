@@ -453,6 +453,7 @@ class DataInstancesDao extends DatabaseAccessor<AppDatabase>
       final submission = row.readTable(dataInstances);
       final form = row.readTable(f);
       final FormTemplateVersion formVersion = row.readTable(fv);
+      final orgUnit = row.readTableOrNull(ou);
 
       return SubmissionSummary(
           id: submission.id,
@@ -468,6 +469,11 @@ class DataInstancesDao extends DatabaseAccessor<AppDatabase>
           lastModifiedDate: submission.lastModifiedDate,
           lastSyncMessage: submission.lastSyncMessage,
           deleted: submission.deleted,
+          orgUnitLabel: orgUnit == null
+              ? null
+              : [orgUnit.code, orgUnit.name]
+                  .where((part) => part != null && part.isNotEmpty)
+                  .join(' '),
           formData: FormDataUtil.extractTemplateValue(
                   submission.formData ?? {}, formVersion.fields,
                   createdAt: submission.createdDate)
@@ -482,6 +488,10 @@ class DataInstancesDao extends DatabaseAccessor<AppDatabase>
     if (filterModel.assignmentId != null) {
       filter =
           filter & dataInstances.assignment.equals(filterModel.assignmentId!);
+    }
+
+    if (filterModel.recordIds != null) {
+      filter = filter & dataInstances.id.isIn(filterModel.recordIds!);
     }
 
     if (filterModel.syncStates.isNotEmpty) {

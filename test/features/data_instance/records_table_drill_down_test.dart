@@ -1,0 +1,153 @@
+import 'package:datarunmobile/database/app_database.dart';
+import 'package:datarunmobile/database/shared/submission_status.dart';
+import 'package:datarunmobile/database/shared/submissions_filter.dart';
+import 'package:datarunmobile/di/injection.dart';
+import 'package:datarunmobile/features/data_instance/application/submission_table_service.dart';
+import 'package:datarunmobile/features/data_instance/presentation/table_screen.dart';
+import 'package:datarunmobile/features/form/application/form_provider.dart';
+import 'package:datarunmobile/generated/l10n.dart';
+import 'package:drift/native.dart';
+import 'package:fast_immutable_collections/fast_immutable_collections.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../../support/records_harness.dart';
+import '../../support/summary_forms.dart';
+
+/// The records table opened on given records, as a summary row opens it:
+/// exactly those records, across villages, with a column naming each one's
+/// village and a header naming the group.
+///
+/// Every form, village and value here is invented.
+void main() {
+  late AppDatabase db;
+
+  setUp(() async {
+    await appLocator.reset();
+    SharedPreferences.setMockInitialValues({});
+    db = AppDatabase(executor: NativeDatabase.memory(), userId: 'test-user');
+    await registerRecordsServices(db);
+  });
+
+  tearDown(() async {
+    await db.close();
+    await appLocator.reset();
+  });
+
+  Future<void> storeRecords() async {
+    await storeTestAssignment(db,
+        assignment: 'a-north',
+        orgUnit: 'ou-north',
+        orgUnitName: 'North',
+        orgUnitCode: '0412');
+    await storeTestAssignment(db,
+        assignment: 'a-south',
+        orgUnit: 'ou-south',
+        orgUnitName: 'South',
+        orgUnitCode: '0413');
+    var day = 1;
+    for (final (id, assignment, people) in [
+      ('r1', 'a-north', 11),
+      ('r2', 'a-north', 22),
+      ('r3', 'a-south', 33),
+      ('r4', 'a-south', 44),
+    ]) {
+      await storeTestRecord(db,
+          id: id,
+          formId: householdForm,
+          assignment: assignment,
+          state: InstanceSyncStatus.finalized,
+          createdDate: DateTime.utc(2026, 5, day++),
+          data: householdRecord(
+              households: [household(population: people, nets: 1)]));
+    }
+  }
+
+  test('the records query keeps only the given records', () async {
+    await storeHouseholdForm(db);
+    await storeRecords();
+
+    final page = await appLocator<SubmissionTableService>().fetchByFilter(
+        SubmissionsFilter(
+            formId: householdForm, recordIds: ISet(const ['r1', 'r3'])),
+        page: 0,
+        pageSize: 10);
+
+    expect(page.totalCount, 2);
+    expect(page.items.map((item) => item.id), unorderedEquals(['r1', 'r3']));
+    expect(
+        page.items.map((item) => item.orgUnitLabel),
+        unorderedEquals(['0412 North', '0413 South']));
+  });
+
+  testWidgets(
+      'opened on records across villages, the table shows exactly them, '
+      'their villages and the group\'s name', (tester) async {
+    final form = (await tester.runAsync(() async {
+      final form = await storeHouseholdForm(db);
+      await storeRecords();
+      return form;
+    }))!;
+
+    await pumpRecordsScreen(
+      tester,
+      TableScreen(
+        formId: form.id,
+        recordIds: ISet(const ['r1', 'r3']),
+        title: 'Day one',
+        showVillage: true,
+      ),
+      overrides: [
+        formTemplateProvider(formId: form.id).overrideWith((ref) async => form),
+      ],
+      settle: false,
+    );
+    for (var i = 0; i < 6; i++) {
+      await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 40)));
+      await tester.pump(const Duration(milliseconds: 20));
+    }
+
+    expect(find.text('Distribution · Day one'), findsOneWidget);
+    expect(find.text(S.current.village), findsOneWidget);
+    expect(find.text('0412 North'), findsOneWidget);
+    expect(find.text('0413 South'), findsOneWidget);
+    expect(find.text('11'), findsOneWidget);
+    expect(find.text('33'), findsOneWidget);
+    expect(find.text('22'), findsNothing);
+    expect(find.text('44'), findsNothing);
+    expect(tester.takeException(), isNull);
+
+    await unmountRecordsScreen(tester);
+  });
+
+  testWidgets('a village\'s table has no village column', (tester) async {
+    final form = (await tester.runAsync(() async {
+      final form = await storeHouseholdForm(db);
+      await storeRecords();
+      return form;
+    }))!;
+
+    await pumpRecordsScreen(
+      tester,
+      TableScreen(formId: form.id, assignmentId: 'a-north'),
+      overrides: [
+        formTemplateProvider(formId: form.id).overrideWith((ref) async => form),
+      ],
+      settle: false,
+    );
+    for (var i = 0; i < 6; i++) {
+      await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 40)));
+      await tester.pump(const Duration(milliseconds: 20));
+    }
+
+    expect(find.text(S.current.village), findsNothing);
+    expect(find.text('11'), findsOneWidget);
+    expect(find.text('22'), findsOneWidget);
+    expect(find.byType(Text), findsWidgets);
+
+    await unmountRecordsScreen(tester);
+  });
+}

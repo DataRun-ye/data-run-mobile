@@ -10,10 +10,17 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 /// A ConsumerStatefulWidget holds the DataTableSource
 mixin TableColumnsBuildExtension {
   List<DataColumn> buildColumns(FormTemplateModel templateModel, WidgetRef ref,
-      TableAppearance appAppearance) {
+      TableAppearance appAppearance,
+      {bool showVillage = false}) {
     return [
       _getStatusColumn(ref, appAppearance),
       _getEditColumn(ref, appAppearance),
+      if (showVillage)
+        DataColumn2(
+          tooltip: S.current.village,
+          label: TableHeaderLabel(label: S.current.village),
+          size: ColumnSize.M,
+        ),
       ..._getDynamicFormFields(templateModel, ref, appAppearance),
       ..._getDatesColumn(ref, appAppearance),
     ];

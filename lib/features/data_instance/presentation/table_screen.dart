@@ -13,6 +13,7 @@ import 'package:datarunmobile/features/data_instance/presentation/widgets/filter
 import 'package:datarunmobile/features/form/application/form_provider.dart';
 import 'package:datarunmobile/features/sync_badges/sync_status_badges_view.dart';
 import 'package:datarunmobile/generated/l10n.dart';
+import 'package:fast_immutable_collections/fast_immutable_collections.dart';
 import 'package:flutter/material.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:stacked_services/stacked_services.dart';
@@ -22,10 +23,23 @@ class TableScreen extends HookConsumerWidget {
     super.key,
     required this.formId,
     this.assignmentId,
+    this.recordIds,
+    this.title,
+    this.showVillage = false,
   });
 
   final String formId;
   final String? assignmentId;
+
+  /// Only these records, when given: the records behind a summary row.
+  final ISet<String>? recordIds;
+
+  /// What the records have in common, named in the header after the form:
+  /// the summary row's group.
+  final String? title;
+
+  /// A column names each record's village: the records span villages.
+  final bool showVillage;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -37,6 +51,7 @@ class TableScreen extends HookConsumerWidget {
       endDrawer: FilterDrawer(
         formId: formId,
         assignmentId: assignmentId,
+        recordIds: recordIds,
       ),
       body: Column(
         children: [
@@ -46,23 +61,32 @@ class TableScreen extends HookConsumerWidget {
               return AsyncValueWidget(
                 value: formAsync,
                 valueBuilder: (templateModel) {
+                  final formLabel = getItemLocalString(templateModel.label,
+                      defaultString: templateModel.name);
                   return Expanded(
                     child: PaginatedItemsTable(
                       disabledCellColor: WidgetStateProperty.all(
                           darken(cs.surfaceContainerHighest, 0.1)),
                       templateModel: templateModel,
                       assignmentId: assignmentId,
+                      recordIds: recordIds,
+                      showVillage: showVillage,
                       header: Row(
                         children: [
                           Expanded(
                             child: Text(
-                              getItemLocalString(templateModel.label,
-                                  defaultString: templateModel.name),
+                              title == null
+                                  ? formLabel
+                                  : '$formLabel · $title',
                               overflow: TextOverflow.ellipsis,
                             ),
                           ),
-                          SyncStatusBadgesView(
-                              formId: formId, assignmentId: assignmentId),
+                          // The badges count the form's records in the
+                          // village; given records are counted where they
+                          // were chosen.
+                          if (recordIds == null)
+                            SyncStatusBadgesView(
+                                formId: formId, assignmentId: assignmentId),
                         ],
                       ),
                     ),
@@ -79,10 +103,13 @@ class TableScreen extends HookConsumerWidget {
       floatingActionButton: ActionFAB(
         formId: formId,
         assignmentId: assignmentId,
-        onAddNew: () {
-          appLocator<NavigationService>().navigateToFormFlowBootstrapper(
-              formId: formId, assignmentId: assignmentId);
-        },
+        // A new record would not be among the given records.
+        onAddNew: recordIds != null
+            ? null
+            : () {
+                appLocator<NavigationService>().navigateToFormFlowBootstrapper(
+                    formId: formId, assignmentId: assignmentId);
+              },
         onDelete: () async {
           final controller = ref.read(tableControllerProvider(
             formId: formId,
@@ -131,6 +158,7 @@ class TableScreen extends HookConsumerWidget {
             child: FilterBar(
               formId: formId,
               assignmentId: assignmentId,
+              recordIds: recordIds,
             )),
       ],
       persistentFooterAlignment: AlignmentDirectional.centerEnd,

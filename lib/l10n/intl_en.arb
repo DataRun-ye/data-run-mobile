@@ -546,5 +546,6 @@
   "pleaseUseLettersOnly": "please use letters only",
   "pleaseEnterAtLeastFourNameParts": "please enter at least four name parts",
   "addNewItem": "Add new item",
-  "hiddenSpeedDialIssueChangeDirection": "Vertical Speed Dial"
+  "hiddenSpeedDialIssueChangeDirection": "Vertical Speed Dial",
+  "village": "Village"
 }

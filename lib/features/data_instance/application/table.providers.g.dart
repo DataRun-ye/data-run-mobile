@@ -19,6 +19,7 @@ final class DataInstanceFilterProvider
       required ({
         String formId,
         String? assignmentId,
+        ISet<String>? recordIds,
       })
           super.argument})
       : super(
@@ -63,7 +64,7 @@ final class DataInstanceFilterProvider
 }
 
 String _$dataInstanceFilterHash() =>
-    r'7fc3baca83c1cae827095a967d644d722c32785e';
+    r'74becc16759dc0ca76c04078d2348c82c31e80e1';
 
 final class DataInstanceFilterFamily extends $Family
     with
@@ -75,6 +76,7 @@ final class DataInstanceFilterFamily extends $Family
             ({
               String formId,
               String? assignmentId,
+              ISet<String>? recordIds,
             })> {
   DataInstanceFilterFamily._()
       : super(
@@ -88,10 +90,12 @@ final class DataInstanceFilterFamily extends $Family
   DataInstanceFilterProvider call({
     required String formId,
     String? assignmentId,
+    ISet<String>? recordIds,
   }) =>
       DataInstanceFilterProvider._(argument: (
         formId: formId,
         assignmentId: assignmentId,
+        recordIds: recordIds,
       ), from: this);
 
   @override
@@ -102,13 +106,16 @@ abstract class _$DataInstanceFilter extends $Notifier<SubmissionsFilter> {
   late final _$args = ref.$arg as ({
     String formId,
     String? assignmentId,
+    ISet<String>? recordIds,
   });
   String get formId => _$args.formId;
   String? get assignmentId => _$args.assignmentId;
+  ISet<String>? get recordIds => _$args.recordIds;
 
   SubmissionsFilter build({
     required String formId,
     String? assignmentId,
+    ISet<String>? recordIds,
   });
   @$mustCallSuper
   @override
@@ -124,6 +131,7 @@ abstract class _$DataInstanceFilter extends $Notifier<SubmissionsFilter> {
         () => build(
               formId: _$args.formId,
               assignmentId: _$args.assignmentId,
+              recordIds: _$args.recordIds,
             ));
   }
 }

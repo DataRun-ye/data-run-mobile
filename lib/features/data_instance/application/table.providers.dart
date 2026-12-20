@@ -3,6 +3,7 @@ import 'package:datarunmobile/database/shared/submission_status.dart';
 import 'package:datarunmobile/database/shared/submissions_filter.dart';
 import 'package:datarunmobile/core/user_session/preference.provider.dart';
 import 'package:datarunmobile/features/data_instance/application/models.dart';
+import 'package:fast_immutable_collections/fast_immutable_collections.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 part 'table.providers.g.dart';
@@ -10,11 +11,18 @@ part 'table.providers.g.dart';
 @riverpod
 class DataInstanceFilter extends _$DataInstanceFilter {
   @override
-  SubmissionsFilter build({required String formId, String? assignmentId}) {
+  /// [recordIds], when given, keeps the table on those records whatever
+  /// else the person filters: the records behind a summary row.
+  SubmissionsFilter build({
+    required String formId,
+    String? assignmentId,
+    ISet<String>? recordIds,
+  }) {
     ref.onDispose(() {
       logDebug('DataInstanceFilter disposed');
     });
-    return SubmissionsFilter(formId: formId, assignmentId: assignmentId);
+    return SubmissionsFilter(
+        formId: formId, assignmentId: assignmentId, recordIds: recordIds);
   }
 
   void toggleSyncStatus(InstanceSyncStatus? status) {
@@ -44,7 +52,9 @@ class DataInstanceFilter extends _$DataInstanceFilter {
 
   void clear() {
     state = SubmissionsFilter(
-        formId: state.formId, assignmentId: state.assignmentId);
+        formId: state.formId,
+        assignmentId: state.assignmentId,
+        recordIds: state.recordIds);
   }
 }
 

@@ -5,6 +5,7 @@ import 'package:datarunmobile/database/shared/submissions_filter.dart';
 import 'package:datarunmobile/features/data_instance/application/table.providers.dart';
 import 'package:datarunmobile/features/form/presentation/sync_status_icon.dart';
 import 'package:datarunmobile/generated/l10n.dart';
+import 'package:fast_immutable_collections/fast_immutable_collections.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
@@ -14,19 +15,22 @@ class FilterDrawer extends ConsumerWidget {
     super.key,
     required this.formId,
     this.assignmentId,
+    this.recordIds,
   });
 
   final String formId;
   final String? assignmentId;
+  final ISet<String>? recordIds;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
     final filter = ref.watch(dataInstanceFilterProvider(
-      formId: formId,
-      assignmentId: assignmentId,
-    ));
+          formId: formId,
+          assignmentId: assignmentId,
+          recordIds: recordIds,
+        ));
     final tableAppearance = ref.watch(tableAppearanceControllerProvider);
 
     final drawerWidth =
@@ -211,8 +215,10 @@ class FilterDrawer extends ConsumerWidget {
                               // toggle membership in the set
                               ref
                                   .read(dataInstanceFilterProvider(
-                                          formId: formId,
-                                          assignmentId: assignmentId)
+          formId: formId,
+          assignmentId: assignmentId,
+          recordIds: recordIds,
+        )
                                       .notifier)
                                   .toggleSyncStatus(status);
                               // Navigator.pop(context);
@@ -235,7 +241,10 @@ class FilterDrawer extends ConsumerWidget {
                     onPressed: () {
                       ref
                           .read(dataInstanceFilterProvider(
-                                  formId: formId, assignmentId: assignmentId)
+          formId: formId,
+          assignmentId: assignmentId,
+          recordIds: recordIds,
+        )
                               .notifier)
                           .clear();
                       Navigator.pop(context);
@@ -278,7 +287,10 @@ class FilterDrawer extends ConsumerWidget {
       onChanged: (value) {
         ref
             .read(dataInstanceFilterProvider(
-                    formId: formId, assignmentId: assignmentId)
+          formId: formId,
+          assignmentId: assignmentId,
+          recordIds: recordIds,
+        )
                 .notifier)
             .toggleDateBand(value);
         // Navigator.pop(context);

@@ -1,5 +1,6 @@
 import 'package:datarunmobile/database/shared/submission_status.dart';
 import 'package:equatable/equatable.dart';
+import 'package:fast_immutable_collections/fast_immutable_collections.dart';
 
 enum DateFilterBand {
   today,
@@ -21,6 +22,9 @@ class SubmissionsFilter with EquatableMixin {
   final bool includeDeleted;
   final DateFilterBand? dateFilterBand;
 
+  /// Only these records, when given: the records behind a summary row.
+  final ISet<String>? recordIds;
+
   const SubmissionsFilter({
     required this.formId,
     this.assignmentId,
@@ -28,6 +32,7 @@ class SubmissionsFilter with EquatableMixin {
     this.includeDeleted = false,
     this.dateFilterBand,
     this.syncStates = const {},
+    this.recordIds,
   });
 
   SubmissionsFilter toggleDateBand(DateFilterBand? band) {
@@ -38,6 +43,7 @@ class SubmissionsFilter with EquatableMixin {
       syncStates: syncStates,
       dateFilterBand: band,
       includeDeleted: includeDeleted,
+      recordIds: recordIds,
     );
   }
 
@@ -65,6 +71,7 @@ class SubmissionsFilter with EquatableMixin {
       syncStates: syncStates ?? this.syncStates,
       includeDeleted: includeDeleted ?? this.includeDeleted,
       dateFilterBand: dateFilterBand ?? this.dateFilterBand,
+      recordIds: recordIds,
     );
   }
 
@@ -76,5 +83,6 @@ class SubmissionsFilter with EquatableMixin {
         syncStates,
         dateFilterBand,
         includeDeleted,
+        recordIds,
       ];
 }

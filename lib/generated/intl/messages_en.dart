@@ -789,6 +789,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "viewDetails": MessageLookupByLibrary.simpleMessage("Details"),
     "viewErrors": MessageLookupByLibrary.simpleMessage("View Errors"),
     "viewList": MessageLookupByLibrary.simpleMessage("View List"),
+    "village": MessageLookupByLibrary.simpleMessage("Village"),
     "warning": MessageLookupByLibrary.simpleMessage("Warning"),
     "week": m38,
     "weekly": MessageLookupByLibrary.simpleMessage("Weekly"),

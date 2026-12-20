@@ -23,10 +23,12 @@ import 'package:datarunmobile/features/startup/presentation/splash_view.dart'
     as _i4;
 import 'package:datarunmobile/features/sync/presentation/sync_resources_view.dart'
     as _i6;
+import 'package:fast_immutable_collections/fast_immutable_collections.dart'
+    as _i12;
 import 'package:flutter/material.dart' as _i10;
 import 'package:flutter/material.dart';
 import 'package:stacked/stacked.dart' as _i1;
-import 'package:stacked_services/stacked_services.dart' as _i12;
+import 'package:stacked_services/stacked_services.dart' as _i13;
 
 class Routes {
   static const homeWrapperPage = '/home-wrapper-page';
@@ -170,7 +172,10 @@ class StackedRouter extends _i1.RouterBase {
         builder: (context) => _i9.TableScreen(
             key: args.key,
             formId: args.formId,
-            assignmentId: args.assignmentId),
+            assignmentId: args.assignmentId,
+            recordIds: args.recordIds,
+            title: args.title,
+            showVillage: args.showVillage),
         settings: data,
       );
     },
@@ -377,6 +382,9 @@ class TableScreenArguments {
     this.key,
     required this.formId,
     this.assignmentId,
+    this.recordIds,
+    this.title,
+    this.showVillage = false,
   });
 
   final _i10.Key? key;
@@ -385,9 +393,15 @@ class TableScreenArguments {
 
   final String? assignmentId;
 
+  final _i12.ISet<String>? recordIds;
+
+  final String? title;
+
+  final bool showVillage;
+
   @override
   String toString() {
-    return '{"key": "$key", "formId": "$formId", "assignmentId": "$assignmentId"}';
+    return '{"key": "$key", "formId": "$formId", "assignmentId": "$assignmentId", "recordIds": "$recordIds", "title": "$title", "showVillage": "$showVillage"}';
   }
 
   @override
@@ -395,16 +409,24 @@ class TableScreenArguments {
     if (identical(this, other)) return true;
     return other.key == key &&
         other.formId == formId &&
-        other.assignmentId == assignmentId;
+        other.assignmentId == assignmentId &&
+        other.recordIds == recordIds &&
+        other.title == title &&
+        other.showVillage == showVillage;
   }
 
   @override
   int get hashCode {
-    return key.hashCode ^ formId.hashCode ^ assignmentId.hashCode;
+    return key.hashCode ^
+        formId.hashCode ^
+        assignmentId.hashCode ^
+        recordIds.hashCode ^
+        title.hashCode ^
+        showVillage.hashCode;
   }
 }
 
-extension NavigatorStateExtension on _i12.NavigationService {
+extension NavigatorStateExtension on _i13.NavigationService {
   Future<dynamic> navigateToHomeWrapperPage({
     _i10.Key? key,
     int? routerId,
@@ -543,6 +565,9 @@ extension NavigatorStateExtension on _i12.NavigationService {
     _i10.Key? key,
     required String formId,
     String? assignmentId,
+    _i12.ISet<String>? recordIds,
+    String? title,
+    bool showVillage = false,
     int? routerId,
     bool preventDuplicates = true,
     Map<String, String>? parameters,
@@ -551,7 +576,12 @@ extension NavigatorStateExtension on _i12.NavigationService {
   }) async {
     return navigateTo<dynamic>(Routes.tableScreen,
         arguments: TableScreenArguments(
-            key: key, formId: formId, assignmentId: assignmentId),
+            key: key,
+            formId: formId,
+            assignmentId: assignmentId,
+            recordIds: recordIds,
+            title: title,
+            showVillage: showVillage),
         id: routerId,
         preventDuplicates: preventDuplicates,
         parameters: parameters,
@@ -696,6 +726,9 @@ extension NavigatorStateExtension on _i12.NavigationService {
     _i10.Key? key,
     required String formId,
     String? assignmentId,
+    _i12.ISet<String>? recordIds,
+    String? title,
+    bool showVillage = false,
     int? routerId,
     bool preventDuplicates = true,
     Map<String, String>? parameters,
@@ -704,7 +737,12 @@ extension NavigatorStateExtension on _i12.NavigationService {
   }) async {
     return replaceWith<dynamic>(Routes.tableScreen,
         arguments: TableScreenArguments(
-            key: key, formId: formId, assignmentId: assignmentId),
+            key: key,
+            formId: formId,
+            assignmentId: assignmentId,
+            recordIds: recordIds,
+            title: title,
+            showVillage: showVillage),
         id: routerId,
         preventDuplicates: preventDuplicates,
         parameters: parameters,

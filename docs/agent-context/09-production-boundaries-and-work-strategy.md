@@ -208,8 +208,16 @@ Use the strict comment-out labels in `05-classification-reconciliation.md`. Reva
     and its chip in the line names what it keeps. "Sent" is the phone's state: a held
     upload shows as sent.
   - The group column fits the page's labels on one line up to about 45 %
-    of the screen, wrapping a longer one on two lines; every number column
-    is as wide as its widest number, so none is cut. A handle on the group
+    of the screen, wrapping a longer one on two lines. Each data column
+    has a content minimum: its widest value, so no number is cut, and its
+    header on up to two lines (the header row grows for two; the tooltip
+    keeps the whole header). When the minimums and the pinned group
+    column (fitted or dragged) fit the screen, the data columns share the
+    rest, first toward one-line headers, and the table spans the screen
+    from the pinned column; otherwise they keep their minimums and scroll
+    sideways under it. A cell shows 0 for values that add up to nothing
+    and "—" where no record of its row holds a value, its state cell
+    included; never an empty cell. A handle on the group
     column's header edge resizes it by finger or mouse, right to left
     included (96 dp to 75 % of the screen, never so wide that the states
     no longer fit beside it or that the header and the totals row take

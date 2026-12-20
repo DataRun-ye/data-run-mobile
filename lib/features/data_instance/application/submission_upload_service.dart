@@ -70,20 +70,20 @@ class SubmissionUploadService {
       for (final MapEntry(key: id, value: error) in built.failures.entries)
         id: FailureSnapshot.fromError(error),
     };
-    await _dao.markEachUploadFailed(notSent);
     final toSend = [
       for (final submission in submissions)
         if (built.payloads.containsKey(submission.id)) submission,
     ];
-    if (toSend.isEmpty) {
-      return SubmissionUploadResult.fromSummary(
-        attemptedIds: attemptedIds,
-        summary: ImportSummaryModel.empty(),
-        notSent: notSent,
-      );
-    }
 
     try {
+      await _dao.markEachUploadFailed(notSent);
+      if (toSend.isEmpty) {
+        return SubmissionUploadResult.fromSummary(
+          attemptedIds: attemptedIds,
+          summary: ImportSummaryModel.empty(),
+          notSent: notSent,
+        );
+      }
       final response = await _apiClient.request(
         resourceName: practice ? _practiceResource : _resource,
         data: built.payloads.values.toList(growable: false),
@@ -101,8 +101,10 @@ class SubmissionUploadService {
         notSent: notSent,
       );
     } catch (error) {
+      // Every prepared record leaves uploading: one whose own reason was
+      // written keeps it, as the write takes only records still uploading.
       final failure = FailureSnapshot.fromError(error);
-      await _dao.markUploadFailed(toSend, failure);
+      await _dao.markUploadFailed(submissions, failure);
       return SubmissionUploadResult.requestFailure(
         attemptedIds: attemptedIds,
         failure: failure,

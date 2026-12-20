@@ -8,6 +8,7 @@ import 'package:datarunmobile/core/exception/http_errors.dart';
 import 'package:datarunmobile/core/http/http_client.dart';
 import 'package:datarunmobile/core/form/element_template/field_template.entity.dart';
 import 'package:datarunmobile/database/app_database.dart';
+import 'package:datarunmobile/database/dao/data_submissions_dao.dart';
 import 'package:datarunmobile/database/shared/submission_status.dart';
 import 'package:datarunmobile/database/shared/value_type.dart';
 import 'package:datarunmobile/features/data_instance/application/submission_upload_service.dart';
@@ -240,6 +241,44 @@ void main() {
           InstanceSyncStatus.syncFailed);
       expect(result.outcome, SubmissionUploadOutcome.rejected);
       expect(result.notSent.keys, ['no-version']);
+    });
+
+    test(
+        'a failure to write its reason leaves no prepared record uploading '
+        '(N5)', () async {
+      final failing = _FirstMarkFailsDatabase();
+      addTearDown(failing.close);
+      await _insertTemplate(failing);
+      for (final (id, version) in [
+        ('good-1', 'version-1'),
+        ('no-version', 'version-missing'),
+        ('good-2', 'version-1'),
+      ]) {
+        await _insertSubmission(
+          failing,
+          id: id,
+          syncState: InstanceSyncStatus.finalized,
+          formData: const {},
+          templateVersion: version,
+        );
+      }
+      final send = SubmissionUploadService(
+        database: failing,
+        apiClient: apiClient,
+        operationTracker: operationTracker,
+      );
+
+      final result = await send.upload(['good-1', 'no-version', 'good-2']);
+
+      expect(apiClient.resourceName, isNull, reason: 'no request is made');
+      expect(result.outcome, SubmissionUploadOutcome.requestFailure);
+      for (final id in ['good-1', 'no-version', 'good-2']) {
+        final row = await failing.dataInstancesDao.getById(id);
+        expect(row!.syncState, InstanceSyncStatus.syncFailed, reason: id);
+        expect(FailureSnapshot.tryDecode(row.lastSyncMessage)?.errorCode,
+            DRunErrorCode.unexpected,
+            reason: id);
+      }
     });
 
     test('keeps its own reason when the request fails', () async {
@@ -554,5 +593,30 @@ class _FakeHttpClient extends HttpClient<dynamic> {
       data: responseData,
       requestOptions: RequestOptions(path: resourceName),
     );
+  }
+}
+
+/// A phone whose database refuses the first write of the records that
+/// cannot be sent.
+class _FirstMarkFailsDatabase extends AppDatabase {
+  _FirstMarkFailsDatabase()
+      : super(executor: NativeDatabase.memory(), userId: 'test-user');
+
+  @override
+  late final DataInstancesDao dataInstancesDao = _FirstMarkFailsDao(this);
+}
+
+class _FirstMarkFailsDao extends DataInstancesDao {
+  _FirstMarkFailsDao(super.db);
+
+  var _failed = false;
+
+  @override
+  Future<void> markEachUploadFailed(Map<String, FailureSnapshot> failures) {
+    if (!_failed) {
+      _failed = true;
+      throw StateError('database is locked');
+    }
+    return super.markEachUploadFailed(failures);
   }
 }

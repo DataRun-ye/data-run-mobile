@@ -53,6 +53,10 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen> {
   bool _loading = false;
   bool _stale = false;
 
+  /// The own team's villages, read once: they do not change with the
+  /// records, and an activity can hold thousands.
+  Map<String, SummaryVillage>? _ownVillages;
+
   // What the person chose; it holds while the screen is in the stack.
   String _groupBy = SummaryKey.village.id;
   SummaryStateFilter _state = SummaryStateFilter.all;
@@ -118,8 +122,13 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen> {
     final input = await readSummaryInput(db,
         activityId: widget.activityId, formId: form.id, layout: layout);
     final facts = await runSummaryPass(input);
+    final ownVillages = _ownVillages ??=
+        await readOwnVillages(db, activityId: widget.activityId);
     final labels = await readSummaryLabels(db,
-        activityId: widget.activityId, layout: layout, facts: facts);
+        activityId: widget.activityId,
+        layout: layout,
+        facts: facts,
+        ownVillages: ownVillages);
     return SummarySource(layout: layout, facts: facts, labels: labels);
   }
 

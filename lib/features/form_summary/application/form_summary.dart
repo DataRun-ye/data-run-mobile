@@ -356,7 +356,7 @@ class SummarySource {
     }
   }
 
-  GroupValue _villageValue(SummaryPlace place) => GroupValue(
+  GroupValue _villageValue(SummaryVillage place) => GroupValue(
         id: place.orgUnit,
         label: place.orgUnitLabel,
         sortText: '${place.orgUnitCode ?? ''} ${place.orgUnitLabel}',

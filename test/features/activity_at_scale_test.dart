@@ -5,6 +5,9 @@ import 'package:datarunmobile/di/injection.dart';
 import 'package:datarunmobile/features/assignment/application/assignment_filter.provider.dart';
 import 'package:datarunmobile/features/assignment/presentation/assignment_card_view/assignment_overview_item.dart';
 import 'package:datarunmobile/features/assignment/presentation/assignment_screen.dart';
+import 'package:datarunmobile/features/form_summary/application/summary_labels.dart';
+import 'package:datarunmobile/features/form_summary/application/summary_layout.dart';
+import 'package:datarunmobile/features/form_summary/application/summary_pass.dart';
 import 'package:datarunmobile/features/form_summary/application/summary_reader.dart';
 import 'package:datarunmobile/generated/l10n.dart';
 import 'package:drift/drift.dart' hide isNull, isNotNull;
@@ -182,6 +185,39 @@ void main() {
     // The granted forms, the records counted by form, the forms' names.
     expect(chooser.selects, 3);
     expect(chooser.rowsRead, lessThanOrEqualTo(8 + 1 + 8));
+  });
+
+  test(
+      'the summary reads the own team\'s villages once, and on each reload '
+      'only the places of the records', () async {
+    final form = await storeActivity();
+    final layout = SummaryLayout.of(form);
+    final facts = summaryPass(await readSummaryInput(db,
+        activityId: testActivity, formId: householdForm, layout: layout));
+
+    counter.reset();
+    final villagesWatch = Stopwatch()..start();
+    final villages = await readOwnVillages(db, activityId: testActivity);
+    villagesWatch.stop();
+    final once = counter.take('summary-own-villages', villagesWatch);
+
+    counter.reset();
+    final labelsWatch = Stopwatch()..start();
+    final labels = await readSummaryLabels(db,
+        activityId: testActivity,
+        layout: layout,
+        facts: facts,
+        ownVillages: villages);
+    labelsWatch.stop();
+    final reload = counter.take('summary-labels', labelsWatch);
+
+    expect(villages.length, assignments);
+    expect(villages['ou-7']!.orgUnitLabel, 'V0007 Village 7');
+    expect(once.selects, 1);
+    expect(labels.places.keys,
+        unorderedEquals([for (var a = 0; a < 5; a++) _assignment(a)]));
+    expect(labels.places[_assignment(3)]!.orgUnitLabel, 'V0003 Village 3');
+    expect(reload.rowsRead, lessThan(60));
   });
 
   testWidgets('the assignment table builds one page of rows', (tester) async {

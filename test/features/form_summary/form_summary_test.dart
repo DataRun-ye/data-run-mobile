@@ -65,6 +65,40 @@ void main() {
   SummaryRow rowOf(FormSummary summary, String label) =>
       summary.rows.singleWhere((row) => row.group.label == label);
 
+  test(
+      'the own team\'s villages: one each, enabled assignments only, read '
+      'without the records', () async {
+    // A second assignment to North, and a disabled one to a fifth village.
+    await storeTestAssignment(db,
+        assignment: 'a-north-2',
+        orgUnit: 'ou-north',
+        orgUnitName: 'North',
+        orgUnitCode: '0412',
+        team: 'team-own');
+    await storeTestAssignment(db,
+        assignment: 'a-closed',
+        orgUnit: 'ou-closed',
+        orgUnitName: 'Closed',
+        team: 'team-own',
+        disabled: true);
+    // An assignment whose village is not on the phone keeps its id.
+    await db.into(db.assignments).insert(AssignmentsCompanion.insert(
+          id: 'a-unknown',
+          activity: testActivity,
+          team: 'team-own',
+          orgUnit: 'ou-unknown',
+          syncState: InstanceSyncStatus.synced,
+        ));
+
+    final villages = await readOwnVillages(db, activityId: testActivity);
+
+    expect(villages.keys,
+        unorderedEquals(['ou-north', 'ou-south', 'ou-east', 'ou-unknown']));
+    expect(villages['ou-north']!.orgUnitLabel, '0412 North');
+    expect(villages['ou-north']!.orgUnitCode, '0412');
+    expect(villages['ou-unknown']!.orgUnitLabel, 'ou-unknown');
+  });
+
   group('a household-like form', () {
     late FormTemplateModel form;
 
@@ -84,13 +118,10 @@ void main() {
               assignment: assignment,
               state: state,
               createdDate: DateTime.utc(2026, 5, dayOfMonth, 9),
-              data: householdRecord(
-                  workDay: day,
-                  status: 'DONE',
-                  households: [
-                    for (final people in population)
-                      household(population: people, nets: 2, weight: 0.1),
-                  ]));
+              data: householdRecord(workDay: day, status: 'DONE', households: [
+                for (final people in population)
+                  household(population: people, nets: 2, weight: 0.1),
+              ]));
       await record('r1', 'a-north', 'day-1', InstanceSyncStatus.synced, [6, 7]);
       await record('r2', 'a-north', 'day-2', InstanceSyncStatus.draft, [4],
           dayOfMonth: 2);
@@ -99,7 +130,8 @@ void main() {
       await record('r4', 'a-south', 'day-1', InstanceSyncStatus.finalized, [2]);
     });
 
-    test('offers the village, the entry day and the marked record fields as '
+    test(
+        'offers the village, the entry day and the marked record fields as '
         'groups; the team only when the records span teams', () async {
       final source = await sourceOf(form);
 
@@ -117,7 +149,8 @@ void main() {
           ['village', 'team', 'entryDay', 'main.day01', 'main.sts01']);
     });
 
-    test('by village: each row adds up its records; drafts count; the '
+    test(
+        'by village: each row adds up its records; drafts count; the '
         'own team\'s village without records shows empty', () async {
       final source = await sourceOf(form);
       final summary = source.build(groupBy: source.keys.first);
@@ -160,13 +193,13 @@ void main() {
       expect(summary.groupCount, 2, reason: 'groups that hold records');
     });
 
-    test('a day\'s filter with grouping by village gives the paper daily '
+    test(
+        'a day\'s filter with grouping by village gives the paper daily '
         'sheet', () async {
       final source = await sourceOf(form);
       final day = source.keys.singleWhere((key) => key.id == 'main.day01');
 
-      expect(
-          source.valuesOf(day).map((value) => (value.label, value.records)),
+      expect(source.valuesOf(day).map((value) => (value.label, value.records)),
           [('Day one', 3), ('Day two', 1)],
           reason: 'in the option set\'s order, with their record counts');
 
@@ -189,8 +222,7 @@ void main() {
 
       final summary = source.build(groupBy: day);
 
-      expect(summary.rows.map((row) => row.group.label),
-          ['Day one', 'Day two'],
+      expect(summary.rows.map((row) => row.group.label), ['Day one', 'Day two'],
           reason: 'no empty rows for a key other than the village');
       expect(rowOf(summary, 'Day one').recordIds,
           unorderedEquals(['r1', 'r3', 'r4']));
@@ -202,8 +234,7 @@ void main() {
       final source = await sourceOf(form);
       Iterable<String> ids(SummaryStateFilter state) => source
           .build(
-              groupBy: source.keys.first,
-              filter: SummaryFilter(state: state))
+              groupBy: source.keys.first, filter: SummaryFilter(state: state))
           .rows
           .expand((row) => row.recordIds);
 
@@ -229,16 +260,14 @@ void main() {
     test('sorts by any column, and back', () async {
       final source = await sourceOf(form);
       final summary = source.build(groupBy: source.keys.first);
-      final population =
-          SummaryColumn.value(source.layout.values.first.path);
+      final population = SummaryColumn.value(source.layout.values.first.path);
 
       expect(
           sortSummaryRows(summary.rows, population, ascending: false)
               .map((row) => row.group.label),
           ['0412 North', '0413 South', '0415 East']);
       expect(
-          sortSummaryRows(summary.rows, SummaryColumn.refused,
-                  ascending: false)
+          sortSummaryRows(summary.rows, SummaryColumn.refused, ascending: false)
               .first
               .group
               .label,
@@ -250,7 +279,8 @@ void main() {
     });
   });
 
-  test('a warehouse-like form: by voucher date, lines counted, quantities '
+  test(
+      'a warehouse-like form: by voucher date, lines counted, quantities '
       'added up', () async {
     await storeTestOptionSet(db, 'items', {'nets': 'Nets', 'tags': 'Tags'});
     final form = await storeWarehouseForm(db);
@@ -288,7 +318,8 @@ void main() {
     expect(summary.totals.values['invoice.lines.qty01'], 170);
   });
 
-  test('a warehouse-like form whose quantity is split by item: one column '
+  test(
+      'a warehouse-like form whose quantity is split by item: one column '
       'per item, never added across items', () async {
     await storeTestOptionSet(db, 'items', {'nets': 'Nets', 'tags': 'Tags'});
     final form = await storeWarehouseForm(db,
@@ -311,8 +342,7 @@ void main() {
 
     final source = await sourceOf(form);
     const quantity = '$warehouseLines.qty01';
-    expect(
-        source.layout.values.singleWhere((v) => v.path == quantity).splitBy,
+    expect(source.layout.values.singleWhere((v) => v.path == quantity).splitBy,
         'category');
     expect(source.splitChoices(quantity).map((c) => (c.id, c.label)),
         [('nets', 'Nets'), ('tags', 'Tags')],

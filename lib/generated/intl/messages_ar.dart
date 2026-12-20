@@ -551,6 +551,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "phoneNumberFieldHint": MessageLookupByLibrary.simpleMessage(
       "أدخل رقم هاتف",
     ),
+    "place": MessageLookupByLibrary.simpleMessage("المكان"),
     "pleaseEnterAValidEmailAddress": MessageLookupByLibrary.simpleMessage(
       "يرجى إدخال عنوان بريد إلكتروني صالح.",
     ),
@@ -877,7 +878,6 @@ class MessageLookup extends MessageLookupByLibrary {
     "viewDetails": MessageLookupByLibrary.simpleMessage("تفاصيل"),
     "viewErrors": MessageLookupByLibrary.simpleMessage("عرض الأخطاء"),
     "viewList": MessageLookupByLibrary.simpleMessage("عرض القائمة"),
-    "village": MessageLookupByLibrary.simpleMessage("القرية"),
     "warning": MessageLookupByLibrary.simpleMessage("تنبيه"),
     "week": m43,
     "weekly": MessageLookupByLibrary.simpleMessage("اسبوعي"),

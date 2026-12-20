@@ -556,6 +556,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "phoneNumberFieldHint": MessageLookupByLibrary.simpleMessage(
       "Enter a phone number",
     ),
+    "place": MessageLookupByLibrary.simpleMessage("Place"),
     "pleaseEnterAValidEmailAddress": MessageLookupByLibrary.simpleMessage(
       "enter a valid email address.",
     ),
@@ -894,7 +895,6 @@ class MessageLookup extends MessageLookupByLibrary {
     "viewDetails": MessageLookupByLibrary.simpleMessage("Details"),
     "viewErrors": MessageLookupByLibrary.simpleMessage("View Errors"),
     "viewList": MessageLookupByLibrary.simpleMessage("View List"),
-    "village": MessageLookupByLibrary.simpleMessage("Village"),
     "warning": MessageLookupByLibrary.simpleMessage("Warning"),
     "week": m43,
     "weekly": MessageLookupByLibrary.simpleMessage("Weekly"),

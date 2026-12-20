@@ -1498,7 +1498,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get hiddenSpeedDialIssueChangeDirection => 'انبثاق عمودي للأزرار';
 
   @override
-  String get village => 'القرية';
+  String get place => 'المكان';
 
   @override
   String get summary => 'ملخص';

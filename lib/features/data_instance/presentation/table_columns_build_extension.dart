@@ -17,8 +17,8 @@ mixin TableColumnsBuildExtension {
       _getEditColumn(ref, appAppearance),
       if (showOrgUnit)
         DataColumn2(
-          tooltip: S.current.village,
-          label: TableHeaderLabel(label: S.current.village),
+          tooltip: S.current.place,
+          label: TableHeaderLabel(label: S.current.place),
           size: ColumnSize.M,
         ),
       ..._getDynamicFormFields(templateModel, ref, appAppearance),

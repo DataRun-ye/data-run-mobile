@@ -134,8 +134,9 @@ void main() {
     expect(table.fixedLeftColumns, 1);
     expect(table.fixedTopRows, 2, reason: 'the header and the totals row');
 
-    // The group column sits at the start, the right edge in Arabic.
-    final groupHeader = find.text(S.current.village);
+    // The group column sits at the start, the right edge in Arabic, and
+    // names the place generically: a village, a warehouse, a district.
+    final groupHeader = find.text('المكان');
     final groupAt = tester.getRect(groupHeader);
     expect(groupAt.right, greaterThan(phone.width - 140));
     final totals = find.textContaining(S.current.summaryTotal(24));

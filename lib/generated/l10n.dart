@@ -3625,9 +3625,9 @@ class S {
     );
   }
 
-  /// `Village`
-  String get village {
-    return Intl.message('Village', name: 'village', desc: '', args: []);
+  /// `Place`
+  String get place {
+    return Intl.message('Place', name: 'place', desc: '', args: []);
   }
 
   /// `Summary`

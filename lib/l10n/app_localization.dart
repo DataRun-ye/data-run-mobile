@@ -2666,11 +2666,11 @@ abstract class AppLocalizations {
   /// **'Vertical Speed Dial'**
   String get hiddenSpeedDialIssueChangeDirection;
 
-  /// No description provided for @village.
+  /// No description provided for @place.
   ///
   /// In en, this message translates to:
-  /// **'Village'**
-  String get village;
+  /// **'Place'**
+  String get place;
 
   /// No description provided for @summary.
   ///

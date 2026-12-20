@@ -124,7 +124,7 @@ void main() {
     await openSummaryControls(tester);
     await tapInSummaryControls(
         tester, find.byKey(const ValueKey('summary-add-filter')));
-    await tester.tap(find.text(S.current.village).last);
+    await tester.tap(find.text(S.current.place).last);
     await tester.pumpAndSettle();
 
     final sheet = find.byType(ChoiceSheet<String>);

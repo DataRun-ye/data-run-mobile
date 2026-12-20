@@ -199,7 +199,7 @@ void main() {
       expect(tester.takeException(), isNull);
       final table = tester.widget<DataTable2>(find.byType(DataTable2));
       final s = S.current;
-      final group = cellOf(tester, find.text(s.village));
+      final group = cellOf(tester, find.text(s.place));
       expect(group.right, closeTo(phone.width, 0.5));
       expect(cellOf(tester, find.text(s.records)).right,
           closeTo(group.left, 1));
@@ -241,7 +241,7 @@ void main() {
       final reason = 'at $width dp';
       expect(tester.takeException(), isNull, reason: reason);
       expect(groupWidth(tester), pinned, reason: '$reason: no jump');
-      final group = cellOf(tester, find.text(s.village));
+      final group = cellOf(tester, find.text(s.place));
       expect(group.right, closeTo(width, 0.5), reason: reason);
       expect(cellOf(tester, find.text(s.records)).right,
           closeTo(group.left, 1), reason: reason);
@@ -324,7 +324,7 @@ void main() {
           expect(table.columns, hasLength(dataColumns + 1));
 
           final s = S.current;
-          final group = cellOf(tester, find.text(s.village));
+          final group = cellOf(tester, find.text(s.place));
           final first = cellOf(tester, find.text(s.records));
           final reason = 'group column $group, first data column $first';
           if (rtl) {
@@ -391,7 +391,7 @@ void main() {
       }
       // The rest after the last column, none between the pinned column and
       // the data.
-      final group = cellOf(tester, find.text(s.village));
+      final group = cellOf(tester, find.text(s.place));
       final first = cellOf(tester, find.text(s.records));
       final last = cellOf(tester, find.text(s.status));
       expect(rtl ? first.right : first.left,

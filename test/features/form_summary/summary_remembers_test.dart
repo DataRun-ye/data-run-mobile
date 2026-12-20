@@ -131,7 +131,7 @@ void main() {
     final (form, other) = (await tester.runAsync(store))!;
     await open(tester, form);
     final s = S.current;
-    expect(groupedBy(tester), s.village);
+    expect(groupedBy(tester), s.place);
     expect(summaryActiveLine, findsNothing);
     expect(totalsRecords(tester), '6');
 
@@ -191,7 +191,7 @@ void main() {
     // Another form keeps its own: it opens on the village, unsorted.
     await unmountRecordsScreen(tester);
     await open(tester, other);
-    expect(groupedBy(tester), s.village);
+    expect(groupedBy(tester), s.place);
     expect(summaryActiveLine, findsNothing);
     expect(table(tester).sortColumnIndex, 0, reason: 'by the group');
     expect(table(tester).sortAscending, isTrue);
@@ -246,7 +246,7 @@ void main() {
   Future<void> expectDefaults(WidgetTester tester, FormTemplateModel form,
       {required double fitted}) async {
     final s = S.current;
-    expect(groupedBy(tester), s.village);
+    expect(groupedBy(tester), s.place);
     expect(table(tester).sortColumnIndex, 0);
     expect(table(tester).sortAscending, isTrue);
     expect(summaryActiveLine, findsNothing);

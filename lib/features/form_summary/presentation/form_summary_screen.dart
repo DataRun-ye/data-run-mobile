@@ -515,7 +515,7 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
   }
 
   String _keyLabel(SummaryKey key) => switch (key.kind) {
-        SummaryKeyKind.orgUnit => S.of(context).village,
+        SummaryKeyKind.orgUnit => S.of(context).place,
         SummaryKeyKind.team => S.of(context).team,
         SummaryKeyKind.entryDay => S.of(context).entryDay,
         SummaryKeyKind.field => key.label,

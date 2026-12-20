@@ -110,7 +110,8 @@ void main() {
     }
 
     expect(find.text('Distribution · Day one'), findsOneWidget);
-    expect(find.text(S.current.village), findsOneWidget);
+    // The place column, named generically.
+    expect(find.text('Place'), findsOneWidget);
     expect(find.text('0412 North'), findsOneWidget);
     expect(find.text('0413 South'), findsOneWidget);
     expect(find.text('11'), findsOneWidget);
@@ -143,7 +144,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 20));
     }
 
-    expect(find.text(S.current.village), findsNothing);
+    expect(find.text('Place'), findsNothing);
     expect(find.text('11'), findsOneWidget);
     expect(find.text('22'), findsOneWidget);
     expect(find.byType(Text), findsWidgets);

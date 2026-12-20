@@ -148,7 +148,9 @@ Use the strict comment-out labels in `05-classification-reconciliation.md`. Reva
   assignment's own forms are read where shown), the table shows 20 rows a
   page (10, 20 or 50), and every badge comes from one statement per
   activity (`selectStatusByAssignment`), in the display order. Measured at
-  2,000 assignments and 15,000 grants in `activity_at_scale_test`.
+  2,000 assignments and 15,000 grants in `activity_at_scale_test`. The list
+  keeps the database's order (date, then village code, then id); a search
+  or a filter only leaves assignments out, so no row moves.
 - Since 6.1.3 a form's summary (`lib/features/form_summary/`) opens from
   the summary icon of an activity's assignment list: the only form with
   records on the phone there, or the one picked from the activity's forms.
@@ -165,13 +167,19 @@ Use the strict comment-out labels in `05-classification-reconciliation.md`. Reva
     beside the state's icon (the display order: draft, final, sending,
     failed, refused, sent; a state without records left out; its name on
     long-press); it sorts by those not yet sent (draft, final, failed,
-    being sent; refused apart). It adds up each counted
+    being sent; refused apart). The column and the rows are sized from the
+    counts as drawn, at the person's text size: up to three states a line,
+    fewer when three do not fit beside the pinned village column, and every
+    row as tall as the totals' lines need, so no count leaves its row. It adds up each counted
     repeat's rows (a repeat outside any other that holds a marked field)
     and each marked field: a number's sum (the records table's own value
     per record), an age's youngest to oldest, a date's earliest to latest,
     a yes/no's yes rows out of rows (inside a repeat, by the layout: a
-    record without the repeat's rows adds 0 of 0). A totals row, in its
-    own shade, applies the same rules to every record the filters keep. Drafts count by default; the state
+    record without the repeat's rows adds 0 of 0). A pinned totals row,
+    painted in its own shade (a row decoration: the table ignores a pinned
+    row's color), applies the same rules to every record the filters keep;
+    its text and its state icons, each in its own hue, keep 4.5:1 or more
+    on it. Drafts count by default; the state
     filter offers all, not sent, sent and refused. "Sent" is the phone's
     state: a held upload shows as sent.
   - Grouped by village, a village of the user's own team (the `teams` row
@@ -262,12 +270,14 @@ Use the strict comment-out labels in `05-classification-reconciliation.md`. Reva
 - Submission bulk upload distinguishes complete, partial, rejected, malformed, and transport outcomes; prepared rows cannot remain stuck in `uploading`.
 - Since 6.1.3 a record whose upload cannot be built on the phone (its pinned
   form version missing, an invalid household value, a household record
-  without its assignment) fails alone, `syncFailed` with its own reason,
+  with no assignment or with one not on the phone) fails alone,
+  `syncFailed` with its own reason,
   before the request; the request carries the others, and none is made when
   nothing remains. Before, one such record failed every record of its send.
   Its reason is typed (`UploadNotBuilt`: `uploadFormVersionMissing`,
-  `uploadInvalidHousehold`, `uploadAssignmentMissing`) and says what to do
-  in Arabic and English. A failure to write those reasons fails the send
+  `uploadInvalidHousehold`, `uploadAssignmentMissing`,
+  `uploadNoAssignment`) and says what to do in Arabic and English; only a
+  missing version or assignment says to sync. A failure to write those reasons fails the send
   and marks every prepared record failed, so none stays `uploading`. The
   two code-less item answers of server 6.5.12 (a form version not on the
   server, the unexpected-failure text) are known by their text and shown in

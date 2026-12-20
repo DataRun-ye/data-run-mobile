@@ -746,12 +746,39 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
       final widest = labels.map((size) => size.width).reduce(math.max);
       final labelLine =
           labels.map((size) => size.height).reduce(math.max).ceilToDouble();
-      final groupDragMax = math.max(_groupMinWidth,
-          constraints.maxWidth * _groupDragMaxShare - horizontalMargin);
-      final groupWidth = _groupWidthSet?.clamp(_groupMinWidth, groupDragMax) ??
-          (widest + columnSpacing / 2 + 1)
-              .clamp(_groupMinWidth, groupMax)
-              .ceilToDouble();
+      final fittedWidth = (widest + columnSpacing / 2 + 1)
+          .clamp(_groupMinWidth, groupMax)
+          .ceilToDouble();
+      // The person may drag the column to three quarters of the screen, but
+      // not so wide that the states no longer fit beside it, nor so wide
+      // that the header and the totals row take more than half the table:
+      // fewer states a line make every row as tall as the totals' states
+      // (N3, at a large text size). Never narrower than it fits.
+      final metrics = _StateCounts.measure(context, summary.totals,
+          style: cellStyle);
+      double besideStates(int perLine) =>
+          constraints.maxWidth -
+          2 * horizontalMargin -
+          columnSpacing / 2 -
+          _StateCounts.sizeFor(metrics, perLine).width;
+      final mostPerLine = _StateCounts.mostPerLine(metrics);
+      var perLineAtWidest = mostPerLine;
+      for (var perLine = 1; perLine <= mostPerLine; perLine++) {
+        final rowHeight = _StateCounts.sizeFor(metrics, perLine).height +
+            2 * _StateCounts.rowPadding;
+        if (!constraints.maxHeight.isFinite ||
+            _headingRowHeight + rowHeight <= constraints.maxHeight / 2) {
+          perLineAtWidest = perLine;
+          break;
+        }
+      }
+      final groupDragMax = math.max(
+          math.max(_groupMinWidth, fittedWidth),
+          math.min(
+              constraints.maxWidth * _groupDragMaxShare - horizontalMargin,
+              besideStates(perLineAtWidest)));
+      final groupWidth =
+          _groupWidthSet?.clamp(_groupMinWidth, groupDragMax) ?? fittedWidth;
       final labelWidth = groupWidth - columnSpacing / 2;
       final twoLines = widest > labelWidth;
 
@@ -759,9 +786,7 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
       // its start and by the margin at its end; it fits beside the pinned
       // group column, so all of it shows once scrolled to.
       final states = _StateCounts.layoutFor(
-        context,
-        summary.totals,
-        style: cellStyle,
+        metrics,
         maxWidth: constraints.maxWidth -
             (groupWidth + horizontalMargin) -
             columnSpacing / 2 -
@@ -1284,6 +1309,9 @@ class _ControlsSheetState extends State<_ControlsSheet> {
 Color summaryTotalsColor(ColorScheme cs) =>
     Color.alphaBlend(cs.secondaryContainer.withValues(alpha: 0.4), cs.surface);
 
+/// One state's width in a cell, a line's height, and how many states.
+typedef _StateMetrics = ({double item, double line, int kinds});
+
 /// A row's records by state: each state's icon and color, as the records
 /// list shows them, with its count beside it, in the display order. States
 /// without records are left out; a long-press or hover on one names it.
@@ -1310,16 +1338,46 @@ class _StateCounts extends StatelessWidget {
   /// line, fewer when three do not fit in [maxWidth], and as many lines as
   /// that needs.
   ///
+  /// Sized for the totals' [metrics] ([measure]): every row's states then
+  /// fit in as many lines or fewer.
+  static ({double width, double height}) layoutFor(
+    _StateMetrics metrics, {
+    required double maxWidth,
+  }) {
+    final fits = maxWidth.isFinite
+        ? ((maxWidth + _gap) / (metrics.item + _gap)).floor()
+        : _maxPerLine;
+    return sizeFor(
+        metrics, math.max(1, math.min(fits, mostPerLine(metrics))));
+  }
+
+  /// The most states a line holds: three, or fewer when the totals hold
+  /// fewer.
+  static int mostPerLine(_StateMetrics metrics) =>
+      math.max(1, math.min(_maxPerLine, metrics.kinds));
+
+  /// The width and the height of the totals' states at [perLine] a line.
+  static ({double width, double height}) sizeFor(
+      _StateMetrics metrics, int perLine) {
+    final lines =
+        metrics.kinds == 0 ? 1 : (metrics.kinds / perLine).ceil();
+    return (
+      width: perLine * metrics.item + (perLine - 1) * _gap,
+      height: lines * metrics.line + (lines - 1) * _runSpacing,
+    );
+  }
+
+  /// One state's width, its icon and the widest count; a line's height;
+  /// and how many states [totals] holds.
+  ///
   /// Sized for [totals], which holds every row's states and the largest
   /// counts: each count as wide as the largest total's digits, each the
   /// widest digit, measured in [style] at the person's text size, in the
-  /// regular and the bold weight. Every row's states then fit in as many
-  /// lines or fewer.
-  static ({double width, double height}) layoutFor(
+  /// regular and the bold weight.
+  static _StateMetrics measure(
     BuildContext context,
     SummaryRow totals, {
     required TextStyle style,
-    required double maxWidth,
   }) {
     final counts = [
       for (final count in totals.states.values)
@@ -1357,15 +1415,10 @@ class _StateCounts extends StatelessWidget {
       countWidth = math.max(countWidth, count.width.ceilToDouble());
       lineHeight = math.max(lineHeight, count.height.ceilToDouble());
     }
-    final item = _iconSize + _iconGap + countWidth;
-    final fits = maxWidth.isFinite
-        ? ((maxWidth + _gap) / (item + _gap)).floor()
-        : _maxPerLine;
-    final perLine = math.max(1, math.min(fits, math.min(_maxPerLine, kinds)));
-    final lines = kinds == 0 ? 1 : (kinds / perLine).ceil();
     return (
-      width: perLine * item + (perLine - 1) * _gap,
-      height: lines * lineHeight + (lines - 1) * _runSpacing,
+      item: _iconSize + _iconGap + countWidth,
+      line: lineHeight,
+      kinds: kinds,
     );
   }
 

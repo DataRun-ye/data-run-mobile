@@ -408,6 +408,103 @@ void main() {
         }
       });
     }
+
+    testWidgets(
+        'four-digit counts at text 2.0, the column dragged to its widest: '
+        'every state lies beside the pinned column, and the header and the '
+        'totals take at most half the table, keyboard up too (N3)',
+        (tester) async {
+      final (north, south) = dataSets['four digits']!;
+      final form = (await tester.runAsync(() => storeCounts(north, south)))!;
+      const phone = Size(360, 640);
+      tester.platformDispatcher.textScaleFactorTestValue = 2.0;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await pumpRecordsScreen(
+        tester,
+        FormSummaryScreen(activityId: testActivity, formId: form.id),
+        locale: const Locale('ar'),
+        screen: phone,
+        theme: withRealFonts(_appTheme(ColorSeed.values[5], Brightness.light)),
+        overrides: [
+          formTemplateProvider(formId: form.id)
+              .overrideWith((ref) async => form),
+        ],
+        settle: false,
+      );
+      for (var i = 0;
+          i < 200 &&
+              find
+                  .byKey(const ValueKey('summary-state-synced'))
+                  .evaluate()
+                  .isEmpty;
+          i++) {
+        await tester.runAsync(
+            () => Future<void>.delayed(const Duration(milliseconds: 20)));
+        await tester.pump(const Duration(milliseconds: 20));
+      }
+      await settle(tester);
+      final handle = find.byKey(const ValueKey('summary-group-resize'));
+      final fitted =
+          (tester.widget<DataTable2>(find.byType(DataTable2)).columns.first
+                  as DataColumn2)
+              .fixedWidth!;
+      // Toward the middle: left in Arabic.
+      await tester.drag(handle, const Offset(-400, 0));
+      await tester.pump(const Duration(milliseconds: 300));
+
+      for (final keyboard in [0.0, 260.0]) {
+        tester.view.viewInsets = FakeViewPadding(bottom: keyboard * 3);
+        addTearDown(tester.view.resetViewInsets);
+        await tester.pump(const Duration(milliseconds: 300));
+        final table = tester.widget<DataTable2>(find.byType(DataTable2));
+        final widest = (table.columns.first as DataColumn2).fixedWidth!;
+        final tableRect = tester.getRect(find.byType(DataTable2));
+        final pinned = table.headingRowHeight! + table.dataRowHeight!;
+        final reason = 'keyboard $keyboard dp: column $widest dp (fitted '
+            '$fitted), header and totals $pinned dp of '
+            '${tableRect.height} dp';
+        // ignore: avoid_print
+        print('N3 $reason');
+        // Within half the table; or, where the fitted column already
+        // passes it (text 2.0 with the keyboard up), no wider than fitted.
+        if (pinned > tableRect.height / 2) {
+          expect(widest, fitted, reason: reason);
+        } else {
+          expect(widest, greaterThan(fitted), reason: '$reason: it widens');
+        }
+
+        // The state column into view: every item of the rows shown lies
+        // beside the pinned column, on the phone.
+        final groupColumn =
+            cellOf(tester, find.text(S.current.summaryTotal(2)));
+        for (var i = 0; i < 6; i++) {
+          await tester.dragFrom(
+              Offset(groupColumn.left - 40, tableRect.top + 70),
+              const Offset(300, 0));
+          await tester.pump(const Duration(milliseconds: 300));
+        }
+        for (var i = 0; i < 4; i++) {
+          await tester.pump(const Duration(milliseconds: 500));
+        }
+        var checked = 0;
+        for (final state in InstanceSyncStatus.values) {
+          final items = find.byKey(ValueKey('summary-state-${state.name}'));
+          for (var i = 0; i < items.evaluate().length; i++) {
+            final rect = tester.getRect(items.at(i));
+            if (rect.top >= tableRect.bottom) continue;
+            expect(rect.right, lessThanOrEqualTo(groupColumn.left + 0.01),
+                reason: '$reason, $state at $rect');
+            expect(rect.left, greaterThanOrEqualTo(0),
+                reason: '$reason, $state at $rect');
+            checked++;
+          }
+        }
+        expect(checked, greaterThanOrEqualTo(6), reason: reason);
+        expect(tester.takeException(), isNull, reason: reason);
+      }
+      tester.view.resetViewInsets();
+      await unmountRecordsScreen(tester);
+    });
   });
 
   group(

@@ -1,0 +1,135 @@
+import 'package:datarunmobile/core/main_constants.dart';
+import 'package:datarunmobile/commons/custom_widgets/choice_sheet.dart';
+import 'package:datarunmobile/main.dart' show App;
+import 'package:datarunmobile/generated/l10n.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import '../support/real_fonts.dart';
+
+/// A choice sheet is as tall as its lines, at the person's text size: a
+/// short sheet shows its last line whole, with nothing to scroll (N5).
+///
+/// In real fonts and the app's theme, right to left. Every label here is
+/// invented.
+void main() {
+  setUpAll(loadRealFonts);
+
+  const phone = Size(360, 640);
+
+  Future<void> openSheet(WidgetTester tester, List<SheetChoice<int>> choices,
+      {bool searchable = false}) async {
+    tester.view.devicePixelRatio = 3;
+    tester.view.physicalSize = phone * 3;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(MaterialApp(
+      locale: const Locale('ar'),
+      theme: withRealFonts(const App().buildTheme(
+        colorSeed: ColorSeed.values[5],
+        base: ThemeData.light(useMaterial3: true),
+        platform: TargetPlatform.android,
+        brightness: Brightness.light,
+      )),
+      localizationsDelegates: const [
+        S.delegate,
+        GlobalMaterialLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
+      ],
+      supportedLocales: S.delegate.supportedLocales,
+      home: Builder(
+        builder: (context) => Scaffold(
+          body: Center(
+            child: TextButton(
+              onPressed: () =>
+                  showChoiceSheet(context, choices, searchable: searchable),
+              child: const Text('open'),
+            ),
+          ),
+        ),
+      ),
+    ));
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+  }
+
+  /// Every line of the open sheet lies whole inside its list, and the list
+  /// has nothing to scroll.
+  void expectWhole(WidgetTester tester, int lines, String reason) {
+    final list = find.descendant(
+        of: find.byWidgetPredicate((w) => w is ChoiceSheet),
+        matching: find.byType(ListView));
+    final viewport = tester.getRect(list);
+    final tiles = find.descendant(of: list, matching: find.byType(ListTile));
+    expect(tiles, findsNWidgets(lines), reason: reason);
+    for (var i = 0; i < lines; i++) {
+      final tile = tester.getRect(tiles.at(i));
+      expect(tile.bottom, lessThanOrEqualTo(viewport.bottom + 0.5),
+          reason: '$reason, line ${i + 1} of $lines');
+    }
+    final position = tester
+        .state<ScrollableState>(
+            find.descendant(of: list, matching: find.byType(Scrollable)))
+        .position;
+    expect(position.maxScrollExtent, lessThan(0.5), reason: reason);
+    expect(tester.takeException(), isNull, reason: reason);
+  }
+
+  for (final scale in [1.0, 1.3, 2.0]) {
+    testWidgets('at text $scale, sheets of 4 and 6 lines, and of 3 lines '
+        'with a second line each, show every line whole', (tester) async {
+      tester.platformDispatcher.textScaleFactorTestValue = scale;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      for (final (count, subtitled) in [(4, false), (6, false), (3, true)]) {
+        await openSheet(tester, [
+          for (var i = 0; i < count; i++)
+            SheetChoice(
+              label: 'خيار رقم ${i + 1}',
+              value: i,
+              selected: i == 0,
+              subtitle: subtitled ? 'فريق ${i + 7}' : null,
+            ),
+        ]);
+        expectWhole(tester, count,
+            'text $scale, $count lines${subtitled ? ' with a second' : ''}');
+        await tester.tapAt(const Offset(180, 20));
+        await tester.pumpAndSettle();
+      }
+    });
+
+    testWidgets('at text $scale, a sheet of 30 lines is 70 % of the screen '
+        'and scrolls', (tester) async {
+      tester.platformDispatcher.textScaleFactorTestValue = scale;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await openSheet(tester, [
+        for (var i = 0; i < 30; i++) SheetChoice(label: 'خيار ${i + 1}', value: i),
+      ]);
+      final list = find.descendant(
+          of: find.byWidgetPredicate((w) => w is ChoiceSheet),
+          matching: find.byType(ListView));
+      expect(tester.getSize(list).height, closeTo(phone.height * 0.7, 0.5));
+      expect(
+          tester
+              .state<ScrollableState>(
+                  find.descendant(of: list, matching: find.byType(Scrollable)))
+              .position
+              .maxScrollExtent,
+          greaterThan(0));
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('at text $scale, a searchable sheet of 4 lines shows every '
+        'line whole under its search field', (tester) async {
+      tester.platformDispatcher.textScaleFactorTestValue = scale;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await openSheet(tester, [
+        for (var i = 0; i < 4; i++)
+          SheetChoice(label: '04${i + 10} قرية ${i + 1}', value: i),
+      ], searchable: true);
+      expectWhole(tester, 4, 'text $scale, searchable');
+      final field = tester.getRect(find.byKey(const ValueKey('choice-sheet-search')));
+      expect(field.height, greaterThan(0));
+    });
+  }
+}

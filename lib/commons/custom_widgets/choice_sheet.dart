@@ -58,12 +58,9 @@ class ChoiceSheet<T> extends StatefulWidget {
 }
 
 class _ChoiceSheetState<T> extends State<ChoiceSheet<T>> {
-  /// A line's height, the taller with a subtitle: the sheet is as tall as
-  /// its lines, up to [_maxShare] of the screen above the keyboard.
-  static const _lineHeight = 56.0;
-  static const _subtitledLineHeight = 72.0;
+  /// The sheet is as tall as its lines, up to [_maxShare] of the screen
+  /// above the keyboard.
   static const _maxShare = 0.7;
-  static const _searchHeight = 64.0;
 
   /// Each line's search text, folded once ([SearchFolding]): spelling
   /// variants, diacritics, digits and spaces match as the app's other
@@ -90,19 +87,51 @@ class _ChoiceSheetState<T> extends State<ChoiceSheet<T>> {
     });
   }
 
+  /// One line of [style]'s text at the person's text size, Arabic and
+  /// Latin alike: it is set before the lines are built, which a long sheet
+  /// builds only as they show.
+  double _textLine(BuildContext context, TextStyle? style) {
+    final painter = TextPainter(
+      text: TextSpan(text: 'Agعـ', style: style),
+      textDirection: Directionality.of(context),
+      textScaler: MediaQuery.textScalerOf(context),
+      locale: Localizations.maybeLocaleOf(context),
+      maxLines: 1,
+    )..layout();
+    final height = painter.height;
+    painter.dispose();
+    return height.ceilToDouble();
+  }
+
   @override
   Widget build(BuildContext context) {
     final choices = widget.choices;
     final shown = _shown;
     final media = MediaQuery.of(context);
+    final theme = Theme.of(context);
+    final tiles = ListTileTheme.of(context);
+    // A line is as tall as a list tile draws it at the person's text size:
+    // its text with 8 dp above and below, and at least 56 dp, or 72 with a
+    // second line (Material 3).
+    final title = _textLine(
+        context, tiles.titleTextStyle ?? theme.textTheme.bodyLarge);
     final lineHeight = choices.any((choice) => choice.subtitle != null)
-        ? _subtitledLineHeight
-        : _lineHeight;
+        ? math.max(
+            72.0,
+            16 +
+                title +
+                _textLine(context,
+                    tiles.subtitleTextStyle ?? theme.textTheme.bodyMedium))
+        : math.max(56.0, 16 + title);
+    // The search field: its text, padding and border, within its margins.
+    final searchHeight = widget.searchable
+        ? 16 + math.max(48.0, 24 + _textLine(context, theme.textTheme.bodyLarge))
+        : 0.0;
     // As tall as every line, so a search does not move the field.
     final height = math.min(
         choices.length * lineHeight,
         (media.size.height - media.viewInsets.bottom) * _maxShare -
-            (widget.searchable ? _searchHeight : 0));
+            searchHeight);
     final count = shown?.length ?? choices.length;
     final list = SizedBox(
       height: math.max(height, lineHeight),
@@ -129,21 +158,18 @@ class _ChoiceSheetState<T> extends State<ChoiceSheet<T>> {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          SizedBox(
-            height: _searchHeight,
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-              child: TextField(
-                key: const ValueKey('choice-sheet-search'),
-                decoration: InputDecoration(
-                  prefixIcon: const Icon(Icons.search),
-                  hintText: S.of(context).search,
-                  isDense: true,
-                  border: const OutlineInputBorder(),
-                ),
-                textInputAction: TextInputAction.search,
-                onChanged: _search,
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+            child: TextField(
+              key: const ValueKey('choice-sheet-search'),
+              decoration: InputDecoration(
+                prefixIcon: const Icon(Icons.search),
+                hintText: S.of(context).search,
+                isDense: true,
+                border: const OutlineInputBorder(),
               ),
+              textInputAction: TextInputAction.search,
+              onChanged: _search,
             ),
           ),
           list,

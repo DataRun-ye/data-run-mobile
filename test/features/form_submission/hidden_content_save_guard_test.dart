@@ -580,7 +580,6 @@ void main() {
     submissionId: 'rec00000001',
     entryStarted: DateTime(2026),
     enabled: true,
-    initialValue: initialValue,
     form: form,
     rootSection: root,
     formFlatTemplate: repository,
@@ -637,7 +636,6 @@ class _CheckFails extends FormInstance {
     required super.entryStarted,
     required super.fieldKeysRegistery,
     required super.submissionId,
-    super.initialValue,
     required super.rootSection,
     required super.enabled,
   });

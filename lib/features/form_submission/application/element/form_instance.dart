@@ -39,12 +39,10 @@ class FormInstance {
       required this.fieldKeysRegistery,
       required this.submissionId,
       // AssignmentStatus? assignmentStatus,
-      Map<String, Object?> initialValue = const {},
       required Section rootSection,
       required this.enabled,
       bool neverSaved = false})
       : _formSection = rootSection {
-    _initialValue.addAll({...initialValue});
     _bindReferenceFields(_formSection);
     if (!enabled) {
       form.markAsDisabled();
@@ -57,7 +55,6 @@ class FormInstance {
   /// data.
   Map<String, Object?>? _valueAtOpening;
 
-  Map<String, Object?> _initialValue = {};
   final DateTime entryStarted;
 
   final String submissionId;
@@ -153,17 +150,6 @@ class FormInstance {
       submissionUid: submissionId,
     );
     reduceWatch.stop();
-    // final formErrors = form.errors;
-    // logDebug('formValid: ${form.valid},formErrors: ${formErrors.toString()}');
-    formValue.forEach((key, value) {
-      _initialValue.update(
-        key,
-        (_) => value,
-        ifAbsent: () => value,
-      );
-    });
-
-    // formSubmission.status = _assignmentStatus;
     final mergeWatch = Stopwatch()..start();
     final formData = (formSubmission!.formData ?? {})
       ..removeWhere((k, v) => !metadata.contains(k))

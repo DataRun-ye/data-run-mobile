@@ -517,7 +517,6 @@ Map<String, Object?> _initialPatients() => <String, Object?>{
       versionUid: 'version-1',
     ),
     fieldKeysRegistery: FieldContextRegistry(),
-    initialValue: initialValue,
   );
   return (instance: instance, root: root);
 }

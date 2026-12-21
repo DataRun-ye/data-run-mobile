@@ -84,7 +84,6 @@ void main() {
         versionUid: 'version-1',
       ),
       fieldKeysRegistery: FieldContextRegistry(),
-      initialValue: initialValue,
     );
     final patients = root.element('patients') as RepeatSection;
     final firstPatient = patients.elements.first;
@@ -207,7 +206,6 @@ void main() {
         versionUid: 'version-1',
       ),
       fieldKeysRegistery: FieldContextRegistry(),
-      initialValue: initialValue,
     );
     final patients = root.element('patients') as RepeatSection;
     final patient = patients.elements.single;
@@ -271,7 +269,6 @@ void main() {
         versionUid: 'version-1',
       ),
       fieldKeysRegistery: FieldContextRegistry(),
-      initialValue: initialValue,
     );
     final patients = root.element('patients') as RepeatSection;
     final removed = patients.elements.single;

@@ -12,7 +12,6 @@ import 'package:datarunmobile/features/form_submission/application/element/form_
 import 'package:datarunmobile/features/form_submission/application/element/form_instance.dart';
 import 'package:datarunmobile/features/form_submission/application/element/form_metadata.dart';
 import 'package:datarunmobile/features/form_submission/application/field_context_registry.dart';
-import 'package:datarunmobile/features/form_submission/application/form_metadata_service.dart';
 import 'package:datarunmobile/features/form_submission/application/form_scope.dart';
 import 'package:datarunmobile/features/form_submission/application/submission_edit_access.dart';
 import 'package:flutter/foundation.dart';
@@ -119,9 +118,6 @@ class FormFlowBootstrapperController {
       submission: instance.id,
       assignmentId: instance.assignment,
     );
-    final formMetadataService =
-        appLocator<FormMetadataService>(param1: formMetadata);
-
     final controlWatch = Stopwatch()..start();
     final form = FormGroup(
       FormElementControlBuilder.formDataControls(
@@ -149,9 +145,6 @@ class FormFlowBootstrapperController {
       ..evaluate(emitEvent: false);
     evaluateWatch.stop();
 
-    final attributeMap = await formMetadataService.formAttributesControls(
-      initialFormValue ?? {},
-    );
     final editStatus = await canEditSubmission(
       _db,
       submissionId: instance.id,
@@ -187,7 +180,6 @@ class FormFlowBootstrapperController {
       entryStarted: instance.startEntryTime.toLocal(),
       enabled: editStatus,
       neverSaved: instance.formData == null,
-      initialValue: {...?initialFormValue, ...attributeMap},
       formMetadata: formMetadata,
       fieldKeysRegistery: fieldContextRegistry,
       form: form,

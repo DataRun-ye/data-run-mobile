@@ -448,7 +448,6 @@ void main() {
     submissionId: 'rec00000001',
     entryStarted: DateTime(2026),
     enabled: true,
-    initialValue: initialValue,
     form: form,
     rootSection: root,
     formFlatTemplate: repository,

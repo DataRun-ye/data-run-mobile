@@ -41,12 +41,6 @@ import 'package:datarunmobile/data/form_template_list_service.dart' as _i760;
 import 'package:datarunmobile/data/option_set_service.dart' as _i158;
 import 'package:datarunmobile/features/form/application/map_value_to_display.dart'
     as _i244;
-import 'package:datarunmobile/features/form_submission/application/device_info_service.dart'
-    as _i1058;
-import 'package:datarunmobile/features/form_submission/application/element/form_metadata.dart'
-    as _i54;
-import 'package:datarunmobile/features/form_submission/application/form_metadata_service.dart'
-    as _i747;
 import 'package:dio/dio.dart' as _i361;
 import 'package:flutter_secure_storage/flutter_secure_storage.dart' as _i558;
 import 'package:get_it/get_it.dart' as _i174;
@@ -72,10 +66,6 @@ Future<_i174.GetIt> setupGlobalDependencies(
   );
   gh.factory<_i558.FlutterSecureStorage>(
       () => thirdPartyServicesModule.flutterSecureStorage);
-  await gh.factoryAsync<_i1058.AndroidDeviceInfoService>(
-    () => thirdPartyServicesModule.getAndroidDeviceInfo(),
-    preResolve: true,
-  );
   gh.factory<_i64.AuthApi>(() => _i64.AuthApi());
   gh.factory<_i735.DisplayValueLookup>(() => _i735.DisplayValueLookup());
   gh.factory<_i158.OptionSetService>(() => _i158.OptionSetService());
@@ -92,14 +82,6 @@ Future<_i174.GetIt> setupGlobalDependencies(
       optionSetService: gh<_i158.OptionSetService>()));
   gh.factory<_i244.MapValueToDisplay>(
       () => _i244.MapValueToDisplay(lookup: gh<_i735.DisplayValueLookup>()));
-  gh.factoryParam<_i747.FormMetadataService, _i54.FormMetadata, dynamic>((
-    formMetadata,
-    _,
-  ) =>
-      _i747.FormMetadataService(
-        deviceInfoService: gh<_i1058.AndroidDeviceInfoService>(),
-        formMetadata: formMetadata,
-      ));
   gh.factory<_i595.HintProvider>(() => const _i1066.HintProviderImpl());
   gh.factory<_i702.TokenStorage>(
       () => sdkModule.getTokenStorage(gh<_i550.StorageService>()));

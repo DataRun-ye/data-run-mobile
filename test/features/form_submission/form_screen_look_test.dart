@@ -28,6 +28,15 @@ import '../../support/app_theme.dart';
 import '../../support/placement_forms.dart';
 import '../../support/records_harness.dart';
 
+/// The record: a member in the repeat, the rest empty.
+const _stored = {
+  'main': {
+    'members': [
+      {'_id': 'mem1', 'age': 34},
+    ],
+  },
+};
+
 /// The form screen as a person sees it: its bands in both themes, and its
 /// floating save with the keyboard up. Every name and value is invented.
 void main() {
@@ -69,16 +78,16 @@ void main() {
           assignment: const Value('a-1'),
           syncState: InstanceSyncStatus.draft,
           isToUpdate: false,
-          formData: const Value({}),
+          formData: const Value(_stored),
         ));
     repository = FormTemplateRepository.inMemory(formTemplateModel: form);
-    final group =
-        FormGroup(FormElementControlBuilder.formDataControls(repository, {}));
+    final group = FormGroup(
+        FormElementControlBuilder.formDataControls(repository, _stored));
     final root = Section(
       template: repository.rootSection,
       form: group,
       elements: FormElementBuilder.buildFormElements(group, repository,
-          initialFormValue: const {}),
+          initialFormValue: _stored),
     )
       ..bindControlReferences()
       ..resolveDependencies()
@@ -225,6 +234,22 @@ void main() {
       expect(tester.takeException(), isNull);
     });
   }
+
+  testWidgets(
+      'a repeat\'s table lists only its rows: a page with fewer keeps its '
+      'height, with no blank row and no checkbox but the heading\'s',
+      (tester) async {
+    await openForm(tester);
+    await tester.scrollUntilVisible(find.byType(PaginatedDataTable), 200,
+        scrollable: find.byType(Scrollable).first);
+    await settle(tester);
+
+    final table = find.byType(PaginatedDataTable);
+    expect(find.descendant(of: table, matching: find.byType(Checkbox)),
+        findsNWidgets(2),
+        reason: 'the heading\'s and its one row\'s');
+    expect(tester.takeException(), isNull);
+  });
 
   testWidgets(
       'with the keyboard up the floating save never covers the field being '

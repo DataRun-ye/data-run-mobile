@@ -146,6 +146,9 @@ class RepeatTableState extends ConsumerState<RepeatTable> {
           key: _tableKey,
           primary: true,
           showFirstLastButtons: true,
+          // A page with fewer rows keeps its height as empty space, not as
+          // blank rows with checkboxes that read as rows to fill.
+          showEmptyRows: false,
           onPageChanged: (firstRowIndex) {
             _firstRowIndex = firstRowIndex;
           },

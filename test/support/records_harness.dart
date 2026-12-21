@@ -158,6 +158,19 @@ Future<void> storeTestAssignment(
       ));
 }
 
+/// Grants [formId] on each of [assignments] to add a record, as the server
+/// sends a team's form permissions.
+Future<void> grantTestForm(
+    AppDatabase db, String formId, Iterable<String> assignments) async {
+  for (final assignment in assignments) {
+    await db.into(db.assignmentForms).insert(AssignmentFormsCompanion.insert(
+          assignment: assignment,
+          form: formId,
+          canAddSubmissions: const Value(true),
+        ));
+  }
+}
+
 /// Stores one of the user's own teams.
 Future<void> storeTestTeam(
   AppDatabase db,

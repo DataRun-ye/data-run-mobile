@@ -76,9 +76,10 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
   bool _loading = false;
   bool _stale = false;
 
-  /// The own team's places, read once: they do not change with the
-  /// records, and an activity can hold thousands.
-  Map<String, SummaryOrgUnit>? _ownOrgUnits;
+  /// The form's places, where a new record of it can be made, read once:
+  /// they do not change with the records, and an activity can hold
+  /// thousands.
+  Map<String, SummaryOrgUnit>? _formPlaces;
 
   /// The rows last shown and the choices they were built for: a frame that
   /// changes none of them builds nothing again.
@@ -200,14 +201,15 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
     final input = await readSummaryInput(db,
         activityId: widget.activityId, formId: form.id, layout: layout);
     final facts = await runSummaryPass(input);
-    final ownOrgUnits = _ownOrgUnits ??=
-        await readOwnOrgUnits(db, activityId: widget.activityId);
+    final formPlaces = _formPlaces ??= await readFormPlaces(db,
+        activityId: widget.activityId, formId: form.id);
 
     final labels = await readSummaryLabels(db,
         activityId: widget.activityId,
+        formId: form.id,
         layout: layout,
         facts: facts,
-        ownOrgUnits: ownOrgUnits);
+        formPlaces: formPlaces);
     return SummarySource(layout: layout, facts: facts, labels: labels);
   }
 

@@ -258,11 +258,17 @@ Use the strict comment-out labels in `05-classification-reconciliation.md`. Reva
     them. It never keeps what leaves records out (the states, a value
     filter, the entry-day band, the search): each opening shows every
     record.
-  - Grouped by place, a place of the user's own team (the `teams` row
-    of the activity) with no kept record shows as an empty row; no other
-    team's place does, nor another place under a filter on a place,
-    nor any under a filter on a team. The own team's places are read once while the
-    summary is open. The rows show 50 a page under the pinned totals row;
+  - Grouped by place, a place of the form with no kept record shows as an
+    empty row: a place where a new record of this form can be made, by the
+    one add rule the add picker and the place question read
+    (`selectAddTargets`, `readFormPlaces`). A form granted only on a
+    team's store therefore shows only the store, never the team's other
+    places. A supervisor's managed team's place shows when that rule
+    offers the form there: it is part of the form's work. No other place
+    shows empty, nor another place under a filter on a place, nor any
+    under a filter on a team. Places holding records stay rows as before.
+    The form's places are read once while the summary is open, in one
+    statement of one row per assignment. The rows show 50 a page under the pinned totals row;
     only the page's rows are built, and they are built again only when a
     choice or the records change.
   - A tap on a row opens the records table on exactly the records the row

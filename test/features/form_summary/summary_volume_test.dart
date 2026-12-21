@@ -139,7 +139,10 @@ void main() {
       pass.stop();
       final labelsWatch = Stopwatch()..start();
       final labels = await readSummaryLabels(db,
-          activityId: testActivity, layout: layout, facts: facts);
+          activityId: testActivity,
+          formId: 'form-volume',
+          layout: layout,
+          facts: facts);
       labelsWatch.stop();
       final source =
           SummarySource(layout: layout, facts: facts, labels: labels);

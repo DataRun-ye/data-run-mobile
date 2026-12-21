@@ -191,32 +191,36 @@ void main() {
   });
 
   test(
-      'the summary reads the own team\'s villages once, and on each reload '
-      'only the places of the records', () async {
+      'the summary reads the form\'s places once, and on each reload only '
+      'the places of the records', () async {
     final form = await storeActivity();
     final layout = SummaryLayout.of(form);
     final facts = summaryPass(await readSummaryInput(db,
         activityId: testActivity, formId: householdForm, layout: layout));
 
     counter.reset();
-    final villagesWatch = Stopwatch()..start();
-    final villages = await readOwnOrgUnits(db, activityId: testActivity);
-    villagesWatch.stop();
-    final once = counter.take('summary-own-villages', villagesWatch);
+    final placesWatch = Stopwatch()..start();
+    final places = await readFormPlaces(db,
+        activityId: testActivity, formId: householdForm);
+    placesWatch.stop();
+    final once = counter.take('summary-form-places', placesWatch);
 
     counter.reset();
     final labelsWatch = Stopwatch()..start();
     final labels = await readSummaryLabels(db,
         activityId: testActivity,
+        formId: householdForm,
         layout: layout,
         facts: facts,
-        ownOrgUnits: villages);
+        formPlaces: places);
     labelsWatch.stop();
     final reload = counter.take('summary-labels', labelsWatch);
 
-    expect(villages.length, assignments);
-    expect(villages['ou-7']!.orgUnitLabel, 'V0007 Village 7');
+    expect(places.length, assignments);
+    expect(places['ou-7']!.orgUnitLabel, 'V0007 Village 7');
+    // The add rule's one statement, one row per place.
     expect(once.selects, 1);
+    expect(once.rowsRead, assignments);
     expect(labels.places.keys,
         unorderedEquals([for (var a = 0; a < 5; a++) _assignment(a)]));
     expect(labels.places[_assignment(3)]!.orgUnitLabel, 'V0003 Village 3');

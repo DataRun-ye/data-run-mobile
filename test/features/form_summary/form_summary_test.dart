@@ -9,6 +9,7 @@ import 'package:datarunmobile/features/form_summary/application/summary_layout.d
 import 'package:datarunmobile/features/form_summary/application/summary_pass.dart';
 import 'package:datarunmobile/features/form_summary/application/summary_reader.dart';
 import 'package:datarunmobile/generated/l10n.dart';
+import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
 import 'package:fast_immutable_collections/fast_immutable_collections.dart';
 import 'package:flutter/widgets.dart' show Locale;
@@ -59,16 +60,28 @@ void main() {
     final facts = summaryPass(await readSummaryInput(db,
         activityId: testActivity, formId: form.id, layout: layout));
     final labels = await readSummaryLabels(db,
-        activityId: testActivity, layout: layout, facts: facts);
+        activityId: testActivity,
+        formId: form.id,
+        layout: layout,
+        facts: facts);
     return SummarySource(layout: layout, facts: facts, labels: labels);
   }
 
   SummaryRow rowOf(FormSummary summary, String label) =>
       summary.rows.singleWhere((row) => row.group.label == label);
 
+  /// Grants [form] on [assignment]: to add, unless only [view].
+  Future<void> grant(String assignment, String form, {bool view = false}) =>
+      db.into(db.assignmentForms).insert(AssignmentFormsCompanion.insert(
+            assignment: assignment,
+            form: form,
+            canAddSubmissions: Value(!view),
+          ));
+
   test(
-      'the own team\'s villages: one each, enabled assignments only, read '
-      'without the records', () async {
+      'a form\'s places are where a new record of it can be made: one each, '
+      'enabled assignments only, read without the records', () async {
+    await storeHouseholdForm(db);
     // A second assignment to North, and a disabled one to a fifth village.
     await storeTestAssignment(db,
         assignment: 'a-north-2',
@@ -89,15 +102,88 @@ void main() {
           team: 'team-own',
           orgUnit: 'ou-unknown',
           syncState: InstanceSyncStatus.synced,
+          disabled: const Value(false),
         ));
+    for (final assignment in [
+      'a-north',
+      'a-north-2',
+      'a-south',
+      'a-east',
+      'a-closed',
+      'a-unknown',
+    ]) {
+      await grant(assignment, householdForm);
+    }
 
-    final villages = await readOwnOrgUnits(db, activityId: testActivity);
+    final places = await readFormPlaces(db,
+        activityId: testActivity, formId: householdForm);
 
-    expect(villages.keys,
-        unorderedEquals(['ou-north', 'ou-south', 'ou-east', 'ou-unknown']));
-    expect(villages['ou-north']!.orgUnitLabel, '0412 North');
-    expect(villages['ou-north']!.orgUnitCode, '0412');
-    expect(villages['ou-unknown']!.orgUnitLabel, 'ou-unknown');
+    expect(places.keys,
+        unorderedEquals(['ou-north', 'ou-south', 'ou-east', 'ou-unknown']),
+        reason: 'not West, whose grant does not hold the form, nor the '
+            'disabled one');
+    expect(places['ou-north']!.orgUnitLabel, '0412 North');
+    expect(places['ou-north']!.orgUnitCode, '0412');
+    expect(places['ou-unknown']!.orgUnitLabel, 'ou-unknown');
+  });
+
+  test(
+      'form A on the villages, form B on the store only: each form\'s summary '
+      'shows its own places, B\'s none of the villages', () async {
+    final villagesForm = await storeHouseholdForm(db);
+    final storeForm = await storeWarehouseForm(db);
+    await storeTestAssignment(db,
+        assignment: 'a-store',
+        orgUnit: 'ou-store',
+        orgUnitName: 'Store',
+        orgUnitCode: '0900',
+        team: 'team-own');
+    for (final assignment in ['a-north', 'a-south', 'a-east']) {
+      await grant(assignment, householdForm);
+    }
+    await grant('a-store', warehouseForm);
+
+    List<String> emptyRows(FormSummary summary) => [
+          for (final row in summary.rows)
+            if (row.isEmpty) row.group.label,
+        ];
+    final a = (await sourceOf(villagesForm)).build(groupBy: SummaryKey.orgUnit);
+    expect(emptyRows(a),
+        unorderedEquals(['0412 North', '0413 South', '0415 East']));
+    final b = (await sourceOf(storeForm)).build(groupBy: SummaryKey.orgUnit);
+    expect(emptyRows(b), ['0900 Store']);
+  });
+
+  test(
+      'a supervisor: a managed team\'s place where the add rule offers the '
+      'form is a row of the form\'s work; one granted only to view is not',
+      () async {
+    final form = await storeHouseholdForm(db);
+    await db.into(db.managedTeams).insert(ManagedTeamsCompanion.insert(
+          id: 'managed-row-1',
+          uid: const Value('team-managed'),
+          code: const Value('12'),
+          activity: testActivity,
+          managedBy: 'team-own',
+        ));
+    for (final (assignment, place, name, code) in [
+      ('a-managed', 'ou-managed', 'Managed', '0500'),
+      ('a-managed-view', 'ou-managed-view', 'Viewed', '0501'),
+    ]) {
+      await storeTestAssignment(db,
+          assignment: assignment,
+          orgUnit: place,
+          orgUnitName: name,
+          orgUnitCode: code,
+          team: 'team-managed');
+    }
+    await grant('a-north', householdForm);
+    await grant('a-managed', householdForm);
+    await grant('a-managed-view', householdForm, view: true);
+
+    final summary = (await sourceOf(form)).build(groupBy: SummaryKey.orgUnit);
+    expect([for (final row in summary.rows) row.group.label],
+        unorderedEquals(['0412 North', '0500 Managed']));
   });
 
   group('a household-like form', () {
@@ -110,6 +196,11 @@ void main() {
         'day-3': 'Day three',
       });
       form = await storeHouseholdForm(db);
+      // The own team may add the form in its three villages; West's team
+      // was granted none.
+      for (final assignment in ['a-north', 'a-south', 'a-east']) {
+        await grant(assignment, householdForm);
+      }
       Future<void> record(String id, String assignment, String day,
               InstanceSyncStatus state, List<int> population,
               {int dayOfMonth = 1}) =>
@@ -152,7 +243,7 @@ void main() {
 
     test(
         'by village: each row adds up its records; drafts count; the '
-        'own team\'s village without records shows empty', () async {
+        'form\'s village without records shows empty', () async {
       final source = await sourceOf(form);
       final summary = source.build(groupBy: source.keys.first);
 
@@ -231,7 +322,7 @@ void main() {
           ['0413 South']);
       expect(search('south 0413').rows.map((row) => row.group.label),
           ['0413 South']);
-      // An own team's empty village is kept or left out the same way.
+      // A form's empty village is kept or left out the same way.
       final east = search('east');
       expect(east.rows.map((row) => row.group.label), ['0415 East']);
       expect(east.totals.records, 0);

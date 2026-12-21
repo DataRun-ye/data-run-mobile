@@ -98,7 +98,10 @@ void main() {
       layout: layout,
       facts: facts,
       labels: await readSummaryLabels(db,
-          activityId: testActivity, layout: layout, facts: facts),
+          activityId: testActivity,
+          formId: form.id,
+          layout: layout,
+          facts: facts),
     );
     final key = groupBy == null ? source.keys.first : source.keyOf(groupBy)!;
     return (

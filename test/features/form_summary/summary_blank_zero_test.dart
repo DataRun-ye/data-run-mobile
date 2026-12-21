@@ -80,6 +80,7 @@ void main() {
             orgUnitCode: code,
             team: 'team-own');
       }
+      await grantTestForm(db, householdForm, ['a-north', 'a-south', 'a-east']);
       // North: one household of nobody, no nets; no weight, age or yes/no.
       await storeTestRecord(db,
           id: 'r-north',
@@ -181,6 +182,7 @@ void main() {
             orgUnitCode: code,
             team: 'team-own');
       }
+      await grantTestForm(db, householdForm, ['a-north', 'a-south']);
       await storeTestRecord(db,
           id: 'r-north',
           formId: householdForm,

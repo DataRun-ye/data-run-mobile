@@ -96,6 +96,9 @@ void main() {
             testField('cnt0$i', 'count$i', 'IntegerZeroOrPositive',
                 householdRows, 'عدد الفئة رقم $i'),
         ]);
+    // The team may add the form in every village.
+    await grantTestForm(
+        db, 'form-wide', [for (var v = 1; v <= villages; v++) 'a-$v']);
     for (var v = 1; v <= withRecords; v++) {
       await storeTestRecord(db,
           id: 'r$v',
@@ -162,7 +165,7 @@ void main() {
     expect(tester.getRect(totals), totalsAt);
     expect(isOnScreen(tester, find.text('0401 قرية 1'), phone), isFalse);
 
-    // The own team's villages without records show empty rows.
+    // The form's villages without records show empty rows.
     expect(find.text('0425 قرية 25'), findsOneWidget);
     expect(find.text('—'), findsWidgets);
     await expectSummaryThisPhoneOffered(tester);

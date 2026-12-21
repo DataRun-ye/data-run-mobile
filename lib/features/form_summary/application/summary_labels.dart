@@ -49,7 +49,7 @@ class SummaryOption {
 class SummaryLabels {
   const SummaryLabels({
     this.places = const {},
-    this.ownOrgUnits = const {},
+    this.formPlaces = const {},
     this.options = const {},
     this.teams = const {},
     this.orgUnits = const {},
@@ -59,10 +59,11 @@ class SummaryLabels {
   /// Each assignment that holds one of the summary's records, by its id.
   final Map<String, SummaryPlace> places;
 
-  /// The places the user's own team holds in the activity, by org unit:
-  /// the only places shown when they hold no record. This phone holds no
-  /// other team's records, so another team's place would read as empty.
-  final Map<String, SummaryOrgUnit> ownOrgUnits;
+  /// The places where a new record of the summary's form can be made
+  /// ([readFormPlaces]), by org unit: the only places shown when they hold
+  /// no record. A place where the form cannot be made is no part of its
+  /// work, so it would read as empty for no reason.
+  final Map<String, SummaryOrgUnit> formPlaces;
 
   /// The options of each choice's option set, by the value a record keeps
   /// (an option's code, name or id).
@@ -80,14 +81,15 @@ class SummaryLabels {
 
 /// Reads the names of the places and teams of the [facts]' assignments,
 /// and of the values the [facts] hold for the [layout]'s group fields. The
-/// own team's places are read with [readOwnOrgUnits] unless given: they
-/// do not change with the records, and an activity can hold thousands.
+/// form's places are read with [readFormPlaces] unless given: they do not
+/// change with the records, and an activity can hold thousands.
 Future<SummaryLabels> readSummaryLabels(
   AppDatabase db, {
   required String activityId,
+  required String formId,
   required SummaryLayout layout,
   required List<RecordFacts> facts,
-  Map<String, SummaryOrgUnit>? ownOrgUnits,
+  Map<String, SummaryOrgUnit>? formPlaces,
 }) async {
   final allTeams = await db.select(db.teams).get();
   final managedTeams = await db.select(db.managedTeams).get();
@@ -98,7 +100,7 @@ Future<SummaryLabels> readSummaryLabels(
   };
 
   // Only the assignments that hold a record: the places of the others
-  // are read once, in [readOwnOrgUnits].
+  // are read once, in [readFormPlaces].
   final assignmentIds = {for (final record in facts) record.assignment};
   final assignments = db.assignments;
   final orgUnits = db.orgUnits;
@@ -184,8 +186,8 @@ Future<SummaryLabels> readSummaryLabels(
 
   return SummaryLabels(
     places: places,
-    ownOrgUnits:
-        ownOrgUnits ?? await readOwnOrgUnits(db, activityId: activityId),
+    formPlaces: formPlaces ??
+        await readFormPlaces(db, activityId: activityId, formId: formId),
     options: options,
     teams: teamNames,
     orgUnits: placeNames,
@@ -193,33 +195,33 @@ Future<SummaryLabels> readSummaryLabels(
   );
 }
 
-/// The places the user's own team holds in the activity (the activity's
-/// `teams` rows), assignment not disabled, by org unit: one statement, one
-/// row per place.
-Future<Map<String, SummaryOrgUnit>> readOwnOrgUnits(
+/// The places where a new record of [formId] can be made, by org unit:
+/// the placement owner's rule, the one the add picker and the place
+/// question read ([selectAddTargets]: the assignments the list shows in
+/// the activity, granted the form with a grant that can add a record, the
+/// form stored). A supervisor's managed team's place where that rule
+/// offers the form is part of the form's work, and is one of them. Each
+/// named as the summary names a record's place. One statement, one row
+/// per place; an activity's places are read once per summary.
+Future<Map<String, SummaryOrgUnit>> readFormPlaces(
   AppDatabase db, {
   required String activityId,
+  required String formId,
 }) async {
   final assignments = db.assignments;
   final orgUnits = db.orgUnits;
-  final teams = db.teams;
-  final ownTeams = db.selectOnly(teams)
-    ..addColumns([teams.id])
-    ..where(teams.activity.equals(activityId));
-  final rows = await (db.selectOnly(assignments, distinct: true).join([
-    RecordPlacement.orgUnitJoin(assignments, orgUnits, useColumns: false),
-  ])
+  final rows = await (selectAddTargets(db,
+          activityId: activityId,
+          formId: formId,
+          orgUnits: orgUnits,
+          distinct: true)
         ..addColumns([
           assignments.orgUnit,
           orgUnits.id,
           orgUnits.code,
           orgUnits.name,
           orgUnits.label,
-        ])
-        ..where(assignments.activity.equals(activityId) &
-            assignments.team.isInQuery(ownTeams) &
-            (assignments.disabled.isNull() |
-                assignments.disabled.equals(false))))
+        ]))
       .get();
   return {
     for (final row in rows)

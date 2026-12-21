@@ -169,7 +169,7 @@ class SummaryRow {
   /// Each column's total, by the field's path: a sum, a range or yes rows.
   final Map<String, Object?> values;
 
-  /// An own team's place with no record the filters keep.
+  /// A place of the form's with no record the filters keep.
   bool get isEmpty => records == 0;
 }
 
@@ -333,13 +333,13 @@ class SummarySource {
     final rows = [
       for (final (value, records) in groups.values) _rowOf(value, records),
     ];
-    // The own team's places without a kept record, as empty rows; only
-    // the place a filter names, and none under a filter on a team (an
-    // empty place names no team).
+    // The form's places (where a new record of it can be made) without a
+    // kept record, as empty rows; only the place a filter names, and none
+    // under a filter on a team (an empty place names no team).
     final place = filter.keyValues[SummaryKey.orgUnit.id];
     if (groupBy.kind == SummaryKeyKind.orgUnit &&
         !filter.keyValues.containsKey(SummaryKey.team.id)) {
-      for (final own in labels.ownOrgUnits.values) {
+      for (final own in labels.formPlaces.values) {
         if (groups.containsKey(own.orgUnit)) continue;
         if (place != null && own.orgUnit != place) continue;
         rows.add(SummaryRow(group: _orgUnitValue(own)));
@@ -559,7 +559,7 @@ Object? combineValues(SummaryValueKind kind, Iterable<Object?> values) {
   }
 }
 
-/// [rows] sorted by [column]. An own team's empty place and a row with
+/// [rows] sorted by [column]. A form's empty place and a row with
 /// no value in the column come last either way; equal rows keep the group
 /// order.
 List<SummaryRow> sortSummaryRows(

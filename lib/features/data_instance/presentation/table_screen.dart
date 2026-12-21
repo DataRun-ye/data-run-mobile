@@ -111,8 +111,7 @@ class TableScreen extends HookConsumerWidget {
               style: one
                   ? null
                   : TextButton.styleFrom(
-                      foregroundColor:
-                          cs.onSurface.withValues(alpha: 0.38)),
+                      foregroundColor: cs.onSurface.withValues(alpha: 0.38)),
               onPressed: () async {
                 if (!one) {
                   ScaffoldMessenger.of(context).showSnackBar(
@@ -133,8 +132,8 @@ class TableScreen extends HookConsumerWidget {
       // its labels would not fit, never overflowing.
       return [
         ConstrainedBox(
-          constraints: BoxConstraints(
-              maxWidth: MediaQuery.sizeOf(context).width * 0.6),
+          constraints:
+              BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width * 0.6),
           child: FittedBox(
             fit: BoxFit.scaleDown,
             child: Row(

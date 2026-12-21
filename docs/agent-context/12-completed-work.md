@@ -50,6 +50,24 @@ releases, and focused context maps as evidence.
   (form_summary, record_export). `ad188a01` and `d0a848ee` swept in the
   formatting of files they did not change; `a481519c` and `5be35b92`
   put it back.
+- UI pass 2, from `975a2ab7`: three shared pieces, adopted where a place,
+  a state or a title shows: `PlaceLabel` (a place's name, then its code,
+  smaller and muted; plain text keeps «0412 الاسم»), `StatusBadge` (one
+  icon, colour and word per record state) and `ScreenTitle` (the title
+  over its context, whole on long-press); the summary's bar and the
+  records' heading name the form over the place, the day and the
+  filter; activity names localized as forms' are; the About card in
+  three sections; the login's header the Datarun mark over «Datarun»,
+  its practice explanation shown only once on; a sync's ring in the
+  home's bar; every «زامن الآن» behind the home; the empty-repeat warning
+  in the tertiary tone; unavailable actions readable; a repeat row's
+  edit and delete at its start; the summary on the one pager.
+- Slips in UI pass 2: `686664b0` ran the test files found by their
+  imports and missed form_screen_look_test, which it broke (`2914908b`
+  fixed it); `2914908b` swept in two deletions staged for the next
+  change, so the app does not compile there (`798760ec` put the files
+  back); `9dd494a9`'s run names login_look_test, it was
+  settings_tabs_test.
 
 ## 2026-11-19
 

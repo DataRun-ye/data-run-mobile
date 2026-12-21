@@ -1,15 +1,14 @@
 import 'dart:math' as math;
 
 import 'package:datarunmobile/commons/custom_widgets/day_band_label.dart';
+import 'package:datarunmobile/commons/custom_widgets/status_badge.dart';
 import 'package:datarunmobile/database/shared/submission_status.dart';
 import 'package:datarunmobile/database/shared/submissions_filter.dart';
 import 'package:datarunmobile/features/data_instance/application/table.providers.dart';
-import 'package:datarunmobile/features/form/presentation/sync_status_icon.dart';
 import 'package:datarunmobile/generated/l10n.dart';
 import 'package:fast_immutable_collections/fast_immutable_collections.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
 
 class FilterDrawer extends ConsumerWidget {
   const FilterDrawer({
@@ -176,16 +175,25 @@ class FilterDrawer extends ConsumerWidget {
                                     v.name.toLowerCase() == 'synced'))
                             .map((status) {
                           final isSelected = filter.syncStates.contains(status);
+                          // The state by its icon and its word, as every
+                          // screen shows it; chosen, on the scheme's tonal
+                          // pair.
                           return FilterChip(
                             showCheckmark: false,
                             materialTapTargetSize:
                                 MaterialTapTargetSize.shrinkWrap,
-                            tooltip: Intl.message(status.name),
                             labelPadding: const EdgeInsets.symmetric(
                                 horizontal: 5, vertical: 8),
-                            label: buildStatusIcon(status),
+                            label: StatusBadge(
+                              state: status,
+                              showWord: true,
+                              tooltip: false,
+                              background: isSelected
+                                  ? colorScheme.secondaryContainer
+                                  : colorScheme.surface,
+                            ),
                             selected: isSelected,
-                            selectedColor: Colors.orange[200],
+                            selectedColor: colorScheme.secondaryContainer,
                             backgroundColor: colorScheme.surface,
                             side: isSelected
                                 ? BorderSide(
@@ -193,7 +201,7 @@ class FilterDrawer extends ConsumerWidget {
                                 : BorderSide(color: colorScheme.outline),
                             labelStyle: theme.textTheme.bodySmall?.copyWith(
                                 color: isSelected
-                                    ? colorScheme.onPrimaryContainer
+                                    ? colorScheme.onSecondaryContainer
                                     : colorScheme.onSurface),
                             onSelected: (value) {
                               // toggle membership in the set

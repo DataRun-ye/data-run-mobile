@@ -1,7 +1,8 @@
 import 'package:datarunmobile/commons/custom_widgets/day_band_label.dart';
+import 'package:datarunmobile/commons/custom_widgets/status_badge.dart';
+import 'package:datarunmobile/database/shared/submission_status.dart';
 import 'package:datarunmobile/features/data_instance/application/table.providers.dart';
 import 'package:datarunmobile/commons/custom_widgets/filter_button.dart';
-import 'package:datarunmobile/features/form/presentation/sync_status_icon.dart';
 import 'package:datarunmobile/generated/l10n.dart';
 import 'package:fast_immutable_collections/fast_immutable_collections.dart';
 import 'package:flutter/material.dart';
@@ -26,22 +27,24 @@ class FilterBar extends ConsumerWidget {
             formId: formId, assignmentId: assignmentId, recordIds: recordIds));
     final List<Widget> filterChips = [];
 
-    if (filter.syncStates.isNotEmpty) {
-      filter.syncStates.map((status) {
-        return filterChips.add(Chip(
-          label: buildStatusIcon(status, 20),
-          deleteIcon: const Icon(Icons.close),
-          onDeleted: () {
-            ref
-                .read(dataInstanceFilterProvider(
-                        formId: formId,
-                        assignmentId: assignmentId,
-                        recordIds: recordIds)
-                    .notifier)
-                .toggleSyncStatus(null);
-          },
-        ));
-      });
+    // Each state kept, by its icon and its word, in the display order; its
+    // ✕ lets it go. (A lazy map built none before: the footer never showed
+    // the states kept.)
+    for (final status in InstanceSyncStatus.displayOrder) {
+      if (!filter.syncStates.contains(status)) continue;
+      filterChips.add(Chip(
+        label: StatusBadge(state: status, showWord: true, tooltip: false),
+        deleteIcon: const Icon(Icons.close),
+        onDeleted: () {
+          ref
+              .read(dataInstanceFilterProvider(
+                      formId: formId,
+                      assignmentId: assignmentId,
+                      recordIds: recordIds)
+                  .notifier)
+              .toggleSyncStatus(status);
+        },
+      ));
     }
 
     // Date Range Chip

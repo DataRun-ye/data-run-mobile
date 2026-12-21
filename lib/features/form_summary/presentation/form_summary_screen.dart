@@ -9,6 +9,7 @@ import 'package:datarunmobile/commons/custom_widgets/choice_sheet.dart';
 import 'package:datarunmobile/commons/custom_widgets/filter_button.dart';
 import 'package:datarunmobile/commons/custom_widgets/place_label.dart';
 import 'package:datarunmobile/commons/custom_widgets/reload_when_shown.dart';
+import 'package:datarunmobile/commons/custom_widgets/status_badge.dart';
 import 'package:datarunmobile/core/data_instance/form_data_aggregator.dart';
 import 'package:datarunmobile/core/form/element_template/get_item_local_string.dart';
 import 'package:datarunmobile/core/util/date_helper.dart';
@@ -31,7 +32,6 @@ import 'package:datarunmobile/features/record_export/record_export.dart';
 import 'package:datarunmobile/features/record_export/this_phone_menu.dart';
 import 'package:datarunmobile/core/sync_manager/sync_manager.dart';
 import 'package:datarunmobile/features/form/application/form_provider.dart';
-import 'package:datarunmobile/features/form_submission/presentation/widgets/status_icon.dart';
 import 'package:datarunmobile/app/stacked/app.router.dart';
 import 'package:datarunmobile/features/form_summary/application/add_targets.dart';
 import 'package:datarunmobile/features/form_summary/application/summary_choices.dart';
@@ -441,7 +441,7 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
             ),
             [
               for (final column in columns) column.label,
-              for (final state in states) syncStateLabel(state),
+              for (final state in states) recordStateWord(state),
             ],
             line(totals, s.summaryTotal(summary.groupCount)),
             for (final row in shown.rows) line(row, _valueLabel(row.group)),
@@ -460,7 +460,7 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
               [
                 for (final state in states)
                   if (totals.states[state] case final count? when count > 0)
-                    '${syncStateLabel(state)} $count',
+                    '${recordStateWord(state)} $count',
               ].join(' · '),
             ].where((line) => line.isNotEmpty).toList(),
           ),
@@ -691,7 +691,7 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
         if (!states.contains(state)) state,
     ];
     String names(List<InstanceSyncStatus> list) =>
-        list.map(syncStateLabel).join(' · ');
+        list.map(recordStateWord).join(' · ');
     return left.length < kept.length
         ? S.of(context).summaryAllBut(names(left))
         : names(kept);
@@ -1475,10 +1475,8 @@ class _ControlsSheetState extends State<_ControlsSheet> {
                   ?.copyWith(color: cs.onSurfaceVariant)),
         );
 
-    // One check item of the states' grid: [label], ticked while [value],
-    // after [icon] when given.
-    Widget check(Key key, String label, bool value, VoidCallback onTap,
-            {Widget? icon}) =>
+    // One check item of the states' grid: [title], ticked while [value].
+    Widget check(Key key, Widget title, bool value, VoidCallback onTap) =>
         CheckboxListTile(
           key: key,
           value: value,
@@ -1486,20 +1484,16 @@ class _ControlsSheetState extends State<_ControlsSheet> {
           controlAffinity: ListTileControlAffinity.leading,
           contentPadding: const EdgeInsetsDirectional.only(start: 4, end: 8),
           visualDensity: VisualDensity.compact,
-          title: Row(
-            children: [
-              if (icon != null) ...[icon, const SizedBox(width: 6)],
-              Flexible(child: Text(label)),
-            ],
-          ),
+          title: title,
         );
     final checks = [
-      check(const ValueKey('summary-state-all'), s.all, draft.states.isEmpty,
-          () => setStates(const ISetConst({}))),
+      check(const ValueKey('summary-state-all'), Text(s.all),
+          draft.states.isEmpty, () => setStates(const ISetConst({}))),
       for (final state in InstanceSyncStatus.displayOrder)
         check(
           ValueKey('summary-state-choice-${state.name}'),
-          syncStateLabel(state),
+          // Its icon and its word, as every screen shows a state.
+          StatusBadge(state: state, size: 18, showWord: true, tooltip: false),
           ticked.contains(state),
           // The last ticked state stays: a summary keeps records.
           () {
@@ -1508,8 +1502,6 @@ class _ControlsSheetState extends State<_ControlsSheet> {
                 ? ticked.remove(state)
                 : ticked.add(state));
           },
-          icon: StatusIcon(
-              syncState: state, size: 18, showTooltip: false, spins: false),
         ),
     ];
 
@@ -1658,7 +1650,7 @@ class _ControlsSheetState extends State<_ControlsSheet> {
 /// surface, opaque, so the row reads as one band across the fixed group
 /// column and the scrolling cells, apart from the header and the rows, in
 /// the light and the dark theme alike. Its text keeps 7:1 on it; its state
-/// icons, in their own hues, 4.5:1 ([statusIconColor]).
+/// icons, in their own hues, 4.5:1 ([recordStateLook]).
 Color summaryTotalsColor(ColorScheme cs) =>
     Color.alphaBlend(cs.secondaryContainer.withValues(alpha: 0.4), cs.surface);
 
@@ -1785,22 +1777,13 @@ class _StateCounts extends StatelessWidget {
         children: [
           for (final state in InstanceSyncStatus.displayOrder)
             if (states[state] case final count? when count > 0)
-              Tooltip(
+              StatusBadge(
                 key: ValueKey('summary-state-${state.name}'),
-                message: '${syncStateLabel(state)}: $count',
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    StatusIcon(
-                        syncState: state,
-                        size: _iconSize,
-                        showTooltip: false,
-                        background: background),
-                    const SizedBox(width: _iconGap),
-                    Text('$count',
-                        style: style, textDirection: TextDirection.ltr),
-                  ],
-                ),
+                state: state,
+                size: _iconSize,
+                count: count,
+                background: background,
+                textStyle: style,
               ),
         ],
       ),

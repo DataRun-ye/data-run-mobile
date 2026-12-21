@@ -8,7 +8,7 @@ import 'package:datarunmobile/database/shared/form_template_model.dart';
 import 'package:datarunmobile/database/shared/submission_status.dart';
 import 'package:datarunmobile/di/injection.dart';
 import 'package:datarunmobile/features/form/application/form_provider.dart';
-import 'package:datarunmobile/features/form_submission/presentation/widgets/status_icon.dart';
+import 'package:datarunmobile/commons/custom_widgets/status_badge.dart';
 import 'package:datarunmobile/features/form_summary/presentation/form_summary_screen.dart';
 import 'package:datarunmobile/generated/l10n.dart';
 import 'package:drift/drift.dart' show Value;
@@ -191,7 +191,7 @@ void main() {
             matching: find.byKey(ValueKey('summary-state-${state.name}')));
         // The app's own icon for the state, with a number beside it.
         expect(
-            find.descendant(of: item, matching: find.byType(StatusIcon)),
+            find.descendant(of: item, matching: find.byType(Icon)),
             findsOneWidget);
         expect(isOnScreen(tester, item, phone), isTrue, reason: '$state');
       }
@@ -359,7 +359,7 @@ void main() {
               // The icon right beside its number, on its line: at its
               // right, in Arabic.
               final icon = tester.getRect(
-                  find.descendant(of: item, matching: find.byType(StatusIcon)));
+                  find.descendant(of: item, matching: find.byType(Icon)));
               final text = tester.getRect(number);
               expect((icon.center.dy - text.center.dy).abs(), lessThan(1),
                   reason: '$name at $scale, $state $count');
@@ -653,7 +653,8 @@ void main() {
             greaterThanOrEqualTo(7),
             reason: reason);
         for (final state in InstanceSyncStatus.values) {
-          final icon = statusIconColor(state, cs, background: shade);
+          final icon =
+              recordStateLook(state, cs, background: shade).color;
           expect(_contrast(icon, shade), greaterThanOrEqualTo(4.5),
               reason: '$reason $state');
         }

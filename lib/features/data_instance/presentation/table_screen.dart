@@ -4,6 +4,7 @@ import 'package:datarunmobile/app/stacked/app.router.dart';
 import 'package:datarunmobile/commons/custom_widgets/async_value.widget.dart';
 import 'package:datarunmobile/core/common/confirmation_service.dart';
 import 'package:datarunmobile/commons/custom_widgets/day_band_label.dart';
+import 'package:datarunmobile/commons/custom_widgets/status_badge.dart';
 import 'package:datarunmobile/core/settings/app_settings.dart';
 import 'package:datarunmobile/core/util/one_at_a_time.dart';
 import 'package:datarunmobile/data/assignment_form_grants.dart';
@@ -18,7 +19,6 @@ import 'package:datarunmobile/features/data_instance/presentation/widgets/filter
 import 'package:datarunmobile/features/data_instance/presentation/widgets/filter_drawer.dart';
 import 'package:datarunmobile/database/shared/submission_status.dart';
 import 'package:datarunmobile/features/form/application/form_provider.dart';
-import 'package:datarunmobile/features/form_submission/presentation/widgets/status_icon.dart';
 import 'package:datarunmobile/features/record_export/record_export.dart';
 import 'package:datarunmobile/features/record_export/this_phone_menu.dart';
 import 'package:datarunmobile/features/sync_badges/sync_status_badges_view.dart';
@@ -434,7 +434,7 @@ Future<void> _shareTheRecords(
     if (filter.syncStates.isNotEmpty)
       '${s.status}: ${[
         for (final state in InstanceSyncStatus.displayOrder)
-          if (filter.syncStates.contains(state)) syncStateLabel(state),
+          if (filter.syncStates.contains(state)) recordStateWord(state),
       ].join(' · ')}',
     if (filter.dateFilterBand case final band?)
       '${s.entryDay}: ${dayBandLabel(band)}',
@@ -465,7 +465,7 @@ Future<void> _shareTheRecords(
                 day.format(made.toLocal())
               else
                 '',
-              syncStateLabel(record.syncStatus),
+              recordStateWord(record.syncStatus),
               if (record.lastSendAttempt case final attempt?)
                 exportTime(attempt)
               else
@@ -480,7 +480,7 @@ Future<void> _shareTheRecords(
             '${s.records}: ${records.length}',
             [
               for (final MapEntry(key: state, value: count) in states.entries)
-                if (count > 0) '${syncStateLabel(state)} $count',
+                if (count > 0) '${recordStateWord(state)} $count',
             ].join(' · '),
           ].where((line) => line.isNotEmpty).toList(),
         ),

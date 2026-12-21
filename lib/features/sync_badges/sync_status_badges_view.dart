@@ -2,7 +2,7 @@ import 'package:datarunmobile/app/di/injection.dart';
 import 'package:datarunmobile/database/app_database.dart';
 import 'package:datarunmobile/database/shared/submission_sync_status_model.dart';
 import 'package:datarunmobile/database/shared/submission_status.dart';
-import 'package:datarunmobile/features/form_submission/presentation/widgets/status_icon.dart';
+import 'package:datarunmobile/commons/custom_widgets/status_badge.dart';
 import 'package:fast_immutable_collections/fast_immutable_collections.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -177,18 +177,15 @@ class _SyncStatusBadge extends StatelessWidget {
   final bool showCount;
   final int count;
 
+  /// The app's one look of a state ([StatusBadge]), its count beside it.
   @override
-  Widget build(BuildContext context) {
-    final child = showCount
-        ? Column(children: [
-            StatusIcon(
-                key: ValueKey('${submissionId}_${syncStatus.name}'),
-                syncState: syncStatus),
-            const SizedBox(width: 4),
-            Text('$count', style: Theme.of(context).textTheme.bodyMedium)
-          ])
-        : StatusIcon(syncState: syncStatus);
-    return Padding(
-        padding: const EdgeInsets.only(left: 8.0, right: 2.0), child: child);
-  }
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsetsDirectional.only(start: 2, end: 8),
+        child: StatusBadge(
+          key: ValueKey('${submissionId}_${syncStatus.name}'),
+          state: syncStatus,
+          count: showCount ? count : null,
+          textStyle: Theme.of(context).textTheme.bodyMedium,
+        ),
+      );
 }

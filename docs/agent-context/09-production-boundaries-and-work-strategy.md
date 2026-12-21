@@ -497,6 +497,15 @@ record's place joins it through the owner (`orgUnitJoin`, `recordJoins`,
 - The form screen names the record's place under its title, whatever its
   level: name, code and parents, the nearest first, as an address reads
   (`RecordPlaceBar`, `placeParentsText`).
+- Since 6.1.3 a record's state reads the same on every screen: one icon,
+  one colour and one word per state, from one table (`recordStateLook`,
+  `StatusBadge`, `lib/commons/custom_widgets/status_badge.dart`), the
+  colour drawn 4.5:1 on what it sits on. The records table's state cells
+  and its heading's counts, its filter drawer and footer, the summary's
+  state counts and its sheet's states all read it; where a state is
+  chosen (a filter) its word shows beside its icon, elsewhere a tooltip
+  and a screen reader name it. A sent record is «مرسلة» everywhere (the
+  drawer's chips said «مزامنة»).
 - Since 6.1.3 a screen shows a place by its name, then its code, which is
   supplementary, not another name: smaller, muted, in tabular digits, and
   a place without a code by its name alone (`PlaceLabel`,

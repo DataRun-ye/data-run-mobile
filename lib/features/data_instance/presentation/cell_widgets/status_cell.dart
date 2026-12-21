@@ -1,5 +1,5 @@
 import 'package:datarunmobile/database/shared/submission_status.dart';
-import 'package:datarunmobile/features/form_submission/presentation/widgets/status_icon.dart';
+import 'package:datarunmobile/commons/custom_widgets/status_badge.dart';
 import 'package:flutter/material.dart';
 
 /// A record's state in the records table, as the page read it: the page
@@ -25,6 +25,6 @@ class StatusCell extends StatelessWidget {
               ? const SizedBox.shrink()
               : Padding(
                   padding: const EdgeInsets.only(left: 8.0, right: 2.0),
-                  child: StatusIcon(syncState: syncStatus),
+                  child: StatusBadge(state: syncStatus),
                 )));
 }

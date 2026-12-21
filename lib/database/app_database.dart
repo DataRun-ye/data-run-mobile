@@ -1,4 +1,5 @@
 import 'package:datarunmobile/core/form/element_template/template.dart';
+import 'package:datarunmobile/core/logging/new_app_logging.dart';
 import 'package:datarunmobile/database/converters/converters.dart';
 import 'package:datarunmobile/database/dao/dao.dart';
 import 'package:datarunmobile/database/shared/submission_status.dart';
@@ -87,9 +88,26 @@ class AppDatabase extends _$AppDatabase {
           }
           if (from < 11) {
             await _dropUnusedStorage11(m);
+            await _giveFreedPagesBack();
           }
         },
       );
+
+  /// Once, after schema 11's rebuilds and drops, which leave 7 to 23 % of a
+  /// file's pages free (review C2, six real databases): VACUUM writes the
+  /// file again without them. Measured on the laptop at the size of the
+  /// owner's largest database (4.3 MB): 27 to 29 ms; at four times it: 100
+  /// ms. It needs room for a copy of the file and no open transaction
+  /// (onUpgrade runs outside one); a phone short of space keeps its file
+  /// as it is, the upgrade done. VACUUM is all or nothing, and runs again
+  /// with the step.
+  Future<void> _giveFreedPagesBack() async {
+    try {
+      await customStatement('VACUUM;');
+    } catch (error) {
+      logWarning('Schema 11: the freed pages stay in the file: $error');
+    }
+  }
 
   /// The tables nothing read that schema 11 drops (C2): those of the
   /// resources the app no longer syncs, with the resources' sync summaries,

@@ -384,6 +384,11 @@ on review C2, which ran the upgrade on copies of six real databases.
   owner's largest database holds about 2,600 places and 2,500
   assignments; the rebuilds copy rows only, no record (`data_instances`
   and `reference_entries` are not rebuilt).
+- Then, once, VACUUM gives the freed pages back (`_giveFreedPagesBack`;
+  review C2 found 7 to 23 % of six real files left free): 27 to 29 ms on
+  the laptop at the owner's largest database's size (4.3 MB), 100 ms at
+  four times it. Best effort: a phone short of room for the file's copy
+  keeps its file as it is, the upgrade done.
 - Tests (`test/dev/app_database_migration_test.dart`): every fixture
   (schemas 3 to 10, and app 6.1.2's database) upgrades to exactly a new
   install's tables, columns, indexes and foreign keys, with none of the

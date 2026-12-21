@@ -381,6 +381,32 @@ void main() {
     }, setBackTo: 7);
   });
 
+  // Schema 11's rebuilds and drops free pages the file keeps (review C2:
+  // 7 to 23 % of six real databases); the upgrade gives them back once.
+  for (final sourceVersion in [3, 7, 10]) {
+    test(
+        'the upgrade from schema $sourceVersion to 11 leaves no free page in '
+        'the file', () async {
+      final directory = Directory.systemTemp.createTempSync('upgrade_vacuum_');
+      addTearDown(() => directory.deleteSync(recursive: true));
+      final database = AppDatabase(
+        executor: NativeDatabase(File('${directory.path}/app.sqlite'),
+            setup: _setupFor(sourceVersion)),
+        userId: 'migration-test-user',
+      );
+      addTearDown(database.close);
+
+      await _expectCurrentSchemaAsNewInstall(database);
+      expect(
+        await database
+            .customSelect('PRAGMA freelist_count;')
+            .map((row) => row.read<int>('freelist_count'))
+            .getSingle(),
+        0,
+      );
+    });
+  }
+
   test('schema 3 upgrade preserves populated unowned party tables', () async {
     final database = _openProductionDatabase(
       sourceVersion: 3,

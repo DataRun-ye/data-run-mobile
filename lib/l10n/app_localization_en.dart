@@ -1365,7 +1365,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String repeatEmpty(String name) {
-    return '\"$name\" is empty';
+    return '\"$name\" is empty. Add a row, or go on if it really is empty.';
   }
 
   @override

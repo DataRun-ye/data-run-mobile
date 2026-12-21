@@ -14,6 +14,7 @@ import 'package:reactive_forms/reactive_forms.dart';
 
 import '../../dev/support/form_template_fixture.dart';
 import '../../support/app_theme.dart';
+import '../../support/real_fonts.dart';
 
 /// Before a record is marked final, the completion sheet names each repeat
 /// that shows and holds no row («"…" فارغ»): a soft warning, never a block.
@@ -126,9 +127,10 @@ void main() {
 
   for (final brightness in Brightness.values) {
     testWidgets(
-        'the sheet says it in a soft line, «"Members" فارغ», on the tertiary '
-        'container, 4.5:1 or more in the ${brightness.name} theme, and «بيانات '
-        'نهائية» still marks the record final', (tester) async {
+        'the sheet says it in a soft line, «"Members" فارغ», with the next '
+        'step, on the tertiary container, 4.5:1 or more in the '
+        '${brightness.name} theme, and «بيانات نهائية» still marks the record '
+        'final', (tester) async {
       final root = build({'status': 'DONE', ...rows});
       final dialog = const ConfigureFormCompletionDialog()(root);
       expect(dialog.emptyRepeats, ['Members', 'Visits']);
@@ -162,9 +164,11 @@ void main() {
       await tester.tap(find.text('Open'));
       await tester.pumpAndSettle();
 
-      expect(find.text('"Members" فارغ'), findsOneWidget);
-      expect(find.text('"Visits" فارغ'), findsOneWidget);
-      final line = find.text('"Members" فارغ');
+      // That it is empty, and the next step.
+      const next = 'أضف صفًا، أو تابع إن كان فارغًا فعلًا.';
+      expect(find.text('"Members" فارغ. $next'), findsOneWidget);
+      expect(find.text('"Visits" فارغ. $next'), findsOneWidget);
+      final line = find.text('"Members" فارغ. $next');
       final box = tester.widget<Container>(find.ancestor(
           of: line,
           matching: find.byKey(const ValueKey('empty-repeat-Members'))));
@@ -184,4 +188,69 @@ void main() {
       root.dispose();
     });
   }
+
+  testWidgets(
+      'at 360x640 dp and text 2.0, five repeats empty: nothing overflows; '
+      'every line, the message and both buttons are reached by scrolling '
+      'the sheet', (tester) async {
+    await tester.runAsync(loadRealFonts);
+    tester.view.devicePixelRatio = 2;
+    tester.view.physicalSize = const Size(360, 640) * 2;
+    addTearDown(tester.view.reset);
+    tester.platformDispatcher.textScaleFactorTestValue = 2.0;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    final root = build({'status': 'DONE', ...rows});
+    final asked = const ConfigureFormCompletionDialog()(root);
+    final dialog = FormCompletionDialog(
+      bottomSheetContentModel: asked.bottomSheetContentModel,
+      mainButton: asked.mainButton,
+      secondaryButton: asked.secondaryButton,
+      emptyRepeats: const ['Members', 'Visits', 'Rooms', 'Nets', 'Guests'],
+    );
+    await tester.pumpWidget(MaterialApp(
+      locale: const Locale('ar'),
+      theme: withRealFonts(appTheme()),
+      localizationsDelegates: const [
+        S.delegate,
+        GlobalMaterialLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
+      ],
+      supportedLocales: S.delegate.supportedLocales,
+      home: Scaffold(
+        body: Builder(
+          builder: (context) => ElevatedButton(
+            onPressed: () => showModalBottomSheet<FormBottomDialogActionType>(
+              context: context,
+              isScrollControlled: true,
+              builder: (_) => QBottomSheetDialog(completionDialogModel: dialog),
+            ),
+            child: const Text('Open'),
+          ),
+        ),
+      ),
+    ));
+    await S.load(const Locale('ar'));
+    await tester.tap(find.text('Open'));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+
+    final sheet = find.descendant(
+        of: find.byType(QBottomSheetDialog),
+        matching: find.byType(Scrollable));
+    for (final label in dialog.emptyRepeats) {
+      final line = find.byKey(ValueKey('empty-repeat-$label'));
+      await tester.scrollUntilVisible(line, 80, scrollable: sheet.first);
+      final at = tester.getRect(line);
+      expect(at.top, greaterThanOrEqualTo(0), reason: label);
+      expect(at.bottom, lessThanOrEqualTo(640), reason: label);
+    }
+    for (final button in [S.current.finalData, S.current.notNow]) {
+      final at = tester.getRect(find.text(button).last);
+      expect(at.top, greaterThanOrEqualTo(0), reason: button);
+      expect(at.bottom, lessThanOrEqualTo(640), reason: button);
+    }
+    expect(tester.takeException(), isNull);
+    root.dispose();
+  });
 }

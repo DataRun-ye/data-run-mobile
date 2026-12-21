@@ -157,7 +157,8 @@ class MessageLookup extends MessageLookupByLibrary {
 
   static String m54(date) => "سُجّل بتاريخ ${date}";
 
-  static String m55(name) => "\"${name}\" فارغ";
+  static String m55(name) =>
+      "\"${name}\" فارغ. أضف صفًا، أو تابع إن كان فارغًا فعلًا.";
 
   static String m56(count) =>
       "${Intl.plural(count, one: 'صف واحد', two: 'صفّان', few: '${count} صفوف', many: '${count} صفًا', other: '${count} صف')}";

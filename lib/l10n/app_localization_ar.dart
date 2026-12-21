@@ -1370,7 +1370,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String repeatEmpty(String name) {
-    return '\"$name\" فارغ';
+    return '\"$name\" فارغ. أضف صفًا، أو تابع إن كان فارغًا فعلًا.';
   }
 
   @override

@@ -156,7 +156,8 @@ class MessageLookup extends MessageLookupByLibrary {
 
   static String m54(date) => "Recorded on ${date}";
 
-  static String m55(name) => "\"${name}\" is empty";
+  static String m55(name) =>
+      "\"${name}\" is empty. Add a row, or go on if it really is empty.";
 
   static String m56(count) =>
       "${Intl.plural(count, one: '1 row', other: '${count} rows')}";

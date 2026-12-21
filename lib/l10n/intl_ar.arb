@@ -461,7 +461,7 @@
       }
     }
   },
-  "repeatEmpty": "\"{name}\" فارغ",
+  "repeatEmpty": "\"{name}\" فارغ. أضف صفًا، أو تابع إن كان فارغًا فعلًا.",
   "@repeatEmpty": {
     "placeholders": {
       "name": {

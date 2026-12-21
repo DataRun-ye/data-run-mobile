@@ -2381,7 +2381,7 @@ abstract class AppLocalizations {
   /// No description provided for @repeatEmpty.
   ///
   /// In en, this message translates to:
-  /// **'\"{name}\" is empty'**
+  /// **'\"{name}\" is empty. Add a row, or go on if it really is empty.'**
   String repeatEmpty(String name);
 
   /// No description provided for @syncNotCompletedNext.

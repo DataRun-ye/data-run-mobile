@@ -3256,10 +3256,10 @@ class S {
     );
   }
 
-  /// `"{name}" is empty`
+  /// `"{name}" is empty. Add a row, or go on if it really is empty.`
   String repeatEmpty(String name) {
     return Intl.message(
-      '"$name" is empty',
+      '"$name" is empty. Add a row, or go on if it really is empty.',
       name: 'repeatEmpty',
       desc: '',
       args: [name],

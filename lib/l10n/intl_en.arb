@@ -550,7 +550,7 @@
       }
     }
   },
-  "repeatEmpty": "\"{name}\" is empty",
+  "repeatEmpty": "\"{name}\" is empty. Add a row, or go on if it really is empty.",
   "@repeatEmpty": {
     "placeholders": {
       "name": {

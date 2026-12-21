@@ -76,6 +76,37 @@ void main() {
       expect(tester.takeException(), isNull);
     });
   }
+
+  testWidgets(
+      'a language is offered by its own name, «العربية» and «English», '
+      'never by its code', (tester) async {
+    await tester.pumpWidget(ProviderScope(
+      child: MaterialApp(
+        locale: const Locale('ar'),
+        theme: appTheme(),
+        localizationsDelegates: const [
+          S.delegate,
+          GlobalMaterialLocalizations.delegate,
+          GlobalCupertinoLocalizations.delegate,
+          GlobalWidgetsLocalizations.delegate,
+        ],
+        supportedLocales: S.delegate.supportedLocales,
+        home: const SettingsView(),
+      ),
+    ));
+    await tester.pumpAndSettle();
+    final language = find.byType(DropdownButton<String>);
+
+    expect(find.descendant(of: language, matching: find.text('العربية')),
+        findsOneWidget);
+    await tester.ensureVisible(language);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('العربية'));
+    await tester.pumpAndSettle();
+    expect(find.text('English'), findsWidgets);
+    expect(find.text('ar'), findsNothing);
+    expect(find.text('en'), findsNothing);
+  });
 }
 
 class _SignedIn extends ChangeNotifier implements AuthManager {

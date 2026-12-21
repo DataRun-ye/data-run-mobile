@@ -716,6 +716,14 @@
   },
   "placementListChanged": "The new place's list just changed, so nothing was changed. Try again.",
   "placementRowsChoice": "Choose at least one row, and leave at least one.",
+  "placementRowsVisibility": "Whether these rows show depends on {names}, which a new record cannot take: there they could be hidden, and lost when it is saved. Move the whole record if all its rows belong to the other place; otherwise ask your supervisor.",
+  "@placementRowsVisibility": {
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  },
   "placementOneRecord": "Select one record to move or split it.",
   "recordSplit": "Split the record",
   "splitChooseRows": "Choose the rows that go to a new record in another place. The rest stays in this record.",

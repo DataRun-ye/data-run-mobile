@@ -3008,6 +3008,12 @@ abstract class AppLocalizations {
   /// **'Choose at least one row, and leave at least one.'**
   String get placementRowsChoice;
 
+  /// No description provided for @placementRowsVisibility.
+  ///
+  /// In en, this message translates to:
+  /// **'Whether these rows show depends on {names}, which a new record cannot take: there they could be hidden, and lost when it is saved. Move the whole record if all its rows belong to the other place; otherwise ask your supervisor.'**
+  String placementRowsVisibility(String names);
+
   /// No description provided for @placementOneRecord.
   ///
   /// In en, this message translates to:

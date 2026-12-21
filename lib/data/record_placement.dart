@@ -4,6 +4,9 @@ import 'package:datarunmobile/core/form/element_template/field_template.entity.d
 import 'package:datarunmobile/core/form/element_template/get_item_local_string.dart';
 import 'package:datarunmobile/core/form/element_template/section_template.entity.dart';
 import 'package:datarunmobile/core/form/element_template/template.dart';
+import 'package:datarunmobile/core/form/rule/rule.dart';
+import 'package:datarunmobile/core/form/rule/rule_action.dart';
+import 'package:datarunmobile/core/form/rule/rule_parse_extension.dart';
 import 'package:datarunmobile/data/assignment_form_grants.dart';
 import 'package:datarunmobile/data/reference_entry_repository.dart';
 import 'package:datarunmobile/data/reference_uid.dart';
@@ -626,6 +629,20 @@ class RecordPlacement {
               }
             : row,
     ]);
+    // What the rows read outside themselves goes with them, whatever its
+    // type, or the new record would hide them, and its first save drop
+    // them; what the engine resolves where no copy can follow blocks.
+    final read = _readOutsideRows(source.template, repeatPath);
+    if (read.uncarried.isNotEmpty) {
+      return _SplitParts(PlacementPlan(
+        fromOrgUnit: source.orgUnit,
+        toOrgUnit: source.orgUnit,
+        blocks: [
+          PlacementBlock(PlacementBlockKind.rowsVisibility,
+              names: read.uncarried),
+        ],
+      ));
+    }
     final leftEmpty = <String>[];
     final newData = _copyForNew(
       data,
@@ -633,6 +650,7 @@ class RecordPlacement {
       path: '',
       splitPath: repeatPath,
       rows: [for (final row in chosen) _withoutRowMetadata(row)],
+      keep: read.fields,
       leftEmpty: leftEmpty,
     );
     final List<ReferenceValueOccurrence> moving;
@@ -760,7 +778,8 @@ class RecordPlacement {
       };
 
   /// The new record's data: [data]'s field values outside any repeat that
-  /// [splitCopies] by type, the record's own keys at its top but those of
+  /// [splitCopies] by type, or whose path is in [keep] (what the rows read,
+  /// [_readOutsideRows]), the record's own keys at its top but those of
   /// its identity and place ([_ownKeys]); the repeat at [splitPath] holding
   /// [rows]; other repeats empty. A value no field of the form names is
   /// left out. The labels of the fields that held a value and are left
@@ -771,6 +790,7 @@ class RecordPlacement {
     required String path,
     required String splitPath,
     required List<Map<String, dynamic>> rows,
+    required Set<String> keep,
     required List<String> leftEmpty,
   }) {
     final copy = <String, dynamic>{};
@@ -795,10 +815,11 @@ class RecordPlacement {
               path: elementPath,
               splitPath: splitPath,
               rows: rows,
+              keep: keep,
               leftEmpty: leftEmpty);
         }
       } else if (element is FieldTemplate) {
-        if (splitCopies(element.type)) {
+        if (splitCopies(element.type) || keep.contains(elementPath)) {
           copy[name] = value;
         } else if (value != null && '$value'.trim().isNotEmpty) {
           leftEmpty.add(getItemLocalString(element.label.unlock,
@@ -811,6 +832,71 @@ class RecordPlacement {
     }
     return copy;
   }
+
+  /// What the rows of the repeat at [repeatPath] read outside themselves,
+  /// as the form engine reads it: the names the rules of the repeat, of the
+  /// sections holding it and of every element in its rows use to show or
+  /// hide them (Show, Hide), to assign a value, or to calculate one
+  /// ([Template.visibilityDependencies], [Template.calculationDependencies],
+  /// the engine's own reading of `#{name}`), each resolved as the engine
+  /// resolves it ([_FormIndex.resolve]); and, for each field so read, what
+  /// it reads in turn.
+  ///
+  /// [fields] are the paths of the fields outside every repeat so read: a
+  /// split's new record takes their values, whatever their type, so its
+  /// rows show, and compute, as in the original. A name read in the same
+  /// row moves with it; a name no element of the form holds is skipped by
+  /// the engine in both records alike. [uncarried] names, by label, what is
+  /// read where a copy cannot follow: an element in another repeat, or one
+  /// the engine finds only by searching the whole form, whose answer then
+  /// depends on the rows that exist; or a section. A split of these rows is
+  /// refused ([PlacementBlockKind.rowsVisibility]).
+  static ({Set<String> fields, List<String> uncarried}) _readOutsideRows(
+      FormTemplateModel template, String repeatPath) {
+    final form = _FormIndex(template.elementTree);
+    final repeat = form.byPath[repeatPath]!;
+    final fields = <String>{};
+    final uncarried = <String>{};
+    final pending = [
+      repeat,
+      ...repeat.ancestors,
+      ...form.inOrder.where((node) => node.path.startsWith('$repeatPath.')),
+    ];
+    final done = <_FormNode>{};
+    while (pending.isNotEmpty) {
+      final node = pending.removeLast();
+      if (!done.add(node)) continue;
+      for (final name in _namesRead(node.element)) {
+        final resolved = form.resolve(node, name);
+        if (resolved == null) continue;
+        final (target, searched) = resolved;
+        final inRows = target.path.startsWith('$repeatPath.');
+        if (inRows && !searched) continue;
+        if (inRows ||
+            target.inRepeat ||
+            target.element is! FieldTemplate) {
+          uncarried.add(getItemLocalString(target.element.label.unlock,
+              defaultString: target.element.name ?? target.path));
+        } else if (fields.add(target.path)) {
+          pending
+            ..add(target)
+            ..addAll(target.ancestors);
+        }
+      }
+    }
+    return (fields: fields, uncarried: uncarried.toList());
+  }
+
+  /// The names [element]'s rules and calculation read, as the form engine
+  /// reads them: to show or hide it, to assign it a value, or to calculate
+  /// its value.
+  static Set<String> _namesRead(Template element) => {
+        ...element.visibilityDependencies,
+        for (final rule in element.rules?.unlockView ?? const <Rule>[])
+          if (rule.ruleAction.action == RuleActionType.Assign)
+            ...rule.ruleAction.dependencies,
+        ...element.calculationDependencies,
+      };
 
   /// Keys an older app wrote into a record's data to name the place and
   /// team it was made in. Nothing reads them: not the server (6.5.12 reads
@@ -1074,6 +1160,12 @@ enum PlacementBlockKind {
   /// An entry the person chose to take from the new place's list is no
   /// longer there (a list sync ran between the choice and the change).
   listChanged,
+
+  /// Whether a split's rows show depends on what a new record cannot take
+  /// ([PlacementBlock.names]): an element of another repeat, or one the
+  /// form engine finds only by searching the whole form. In the new record
+  /// the rows could be hidden, and its first save would drop them.
+  rowsVisibility,
 }
 
 class PlacementBlock {
@@ -1083,7 +1175,8 @@ class PlacementBlock {
   final PlacementBlockKind kind;
 
   /// The entries that block it, by name, for [PlacementBlockKind
-  /// .placeListEntries] and [PlacementBlockKind.sharedEntries].
+  /// .placeListEntries] and [PlacementBlockKind.sharedEntries]; the
+  /// elements, by label, for [PlacementBlockKind.rowsVisibility].
   final List<String> names;
 
   /// How many of the entries that block it are not on the phone: they have
@@ -1202,6 +1295,81 @@ class SplitRow {
 
   /// The nested rows that go with it.
   final int innerRows;
+}
+
+/// A form version's elements as the form engine finds them by name.
+class _FormIndex {
+  _FormIndex(Iterable<Template> roots) {
+    _roots = _add(roots, const [], '', inRepeat: false);
+  }
+
+  late final List<_FormNode> _roots;
+
+  /// Every element, depth first, in the form's order.
+  final List<_FormNode> inOrder = [];
+
+  /// Every named element, by its path of names from the root, as the
+  /// record's data nests it.
+  final Map<String, _FormNode> byPath = {};
+
+  List<_FormNode> _add(Iterable<Template> elements, List<_FormNode> ancestors,
+      String parent,
+      {required bool inRepeat}) {
+    final nodes = <_FormNode>[];
+    for (final element in elements) {
+      final name = element.name;
+      final path = name == null || name.isEmpty
+          ? parent
+          : parent.isEmpty
+              ? name
+              : '$parent.$name';
+      final node = _FormNode(element, path, ancestors, inRepeat: inRepeat);
+      nodes.add(node);
+      inOrder.add(node);
+      if (name != null && name.isNotEmpty) byPath.putIfAbsent(path, () => node);
+      if (element is SectionTemplate) {
+        node.children = _add(element.children, [node, ...ancestors], path,
+            inRepeat: inRepeat || element.repeatable);
+      }
+    }
+    return nodes;
+  }
+
+  /// The element [name] means to [from], as the engine resolves it
+  /// (`findElementInParentSection`): among the elements of each section
+  /// that holds [from], nearest first, the root last (a repeat's row holds
+  /// its repeat's elements); else the first of that name in the whole form,
+  /// depth first ([searched]), which the engine finds only in the rows that
+  /// exist. Null when no element has that name.
+  (_FormNode, bool searched)? resolve(_FormNode from, String name) {
+    for (final level in [
+      for (final ancestor in from.ancestors) ancestor.children,
+      _roots,
+    ]) {
+      for (final node in level) {
+        if (node.element.name == name) return (node, false);
+      }
+    }
+    for (final node in inOrder) {
+      if (node.element.name == name) return (node, true);
+    }
+    return null;
+  }
+}
+
+class _FormNode {
+  _FormNode(this.element, this.path, this.ancestors, {required this.inRepeat});
+
+  final Template element;
+  final String path;
+
+  /// The sections that hold it, nearest first.
+  final List<_FormNode> ancestors;
+
+  /// It is in a repeat's rows.
+  final bool inRepeat;
+
+  List<_FormNode> children = const [];
 }
 
 class _SplitParts {

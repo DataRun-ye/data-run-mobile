@@ -1722,6 +1722,11 @@ class AppLocalizationsEn extends AppLocalizations {
       'Choose at least one row, and leave at least one.';
 
   @override
+  String placementRowsVisibility(String names) {
+    return 'Whether these rows show depends on $names, which a new record cannot take: there they could be hidden, and lost when it is saved. Move the whole record if all its rows belong to the other place; otherwise ask your supervisor.';
+  }
+
+  @override
   String get placementOneRecord => 'Select one record to move or split it.';
 
   @override

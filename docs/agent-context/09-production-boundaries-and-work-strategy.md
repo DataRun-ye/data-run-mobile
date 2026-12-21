@@ -376,7 +376,18 @@ record's place joins it through the owner (`orgUnitJoin`, `recordJoins`,
   leaves each part's counts and identifiers empty (numbers, texts, list
   entries, team and place pickers, coordinates, files and every other
   type; `RecordPlacement.splitCopies` names every type), and the original
-  keeps the rest and becomes a draft, as any data change makes it. Its
+  keeps the rest and becomes a draft, as any data change makes it. Whatever
+  its type, the new record also takes each value outside the rows that the
+  rows read: in the Show/Hide, Assign and calculation rules of the repeat,
+  of the sections holding it and of every element in its rows, resolved as
+  the form engine resolves a name, and what those values read in turn
+  (`RecordPlacement._readOutsideRows`). Otherwise a status left empty by
+  its type (ITN's mandatory Progress status) hides the rows in the new
+  record, and its first save, back included, drops them. Rows that read an
+  element of another repeat, a section, or a name the engine finds only by
+  searching the whole form (its answer depends on the rows that exist)
+  cannot be split (`rowsVisibility`, which says to move the whole record or
+  ask the supervisor). Its
   confirmation says, line by line, that a split cannot be undone, the
   place left and the new record's place, how many rows stay, that both
   must be made final again, and, in one line, the values the new record

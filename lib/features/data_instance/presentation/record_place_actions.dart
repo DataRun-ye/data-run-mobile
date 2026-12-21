@@ -32,6 +32,7 @@ String placementBlockText(PlacementBlock block) {
     PlacementBlockKind.sharedEntries => s.placementSharedEntries(names()),
     PlacementBlockKind.rowsChoice => s.placementRowsChoice,
     PlacementBlockKind.listChanged => s.placementListChanged,
+    PlacementBlockKind.rowsVisibility => s.placementRowsVisibility(names()),
   };
 }
 

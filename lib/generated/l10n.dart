@@ -4157,6 +4157,16 @@ class S {
     );
   }
 
+  /// `Whether these rows show depends on {names}, which a new record cannot take: there they could be hidden, and lost when it is saved. Move the whole record if all its rows belong to the other place; otherwise ask your supervisor.`
+  String placementRowsVisibility(String names) {
+    return Intl.message(
+      'Whether these rows show depends on $names, which a new record cannot take: there they could be hidden, and lost when it is saved. Move the whole record if all its rows belong to the other place; otherwise ask your supervisor.',
+      name: 'placementRowsVisibility',
+      desc: '',
+      args: [names],
+    );
+  }
+
   /// `Select one record to move or split it.`
   String get placementOneRecord {
     return Intl.message(

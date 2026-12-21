@@ -1720,6 +1720,11 @@ class AppLocalizationsAr extends AppLocalizations {
       'اختر صفًا واحدًا على الأقل، واترك صفًا واحدًا على الأقل.';
 
   @override
+  String placementRowsVisibility(String names) {
+    return 'ظهور هذه الصفوف يعتمد على $names، ولا يمكن أخذ ذلك إلى سجل جديد: قد تختفي فيه وتضيع عند حفظه. انقل السجل كله إن كانت كل صفوفه للمكان الآخر، وإلا فاطلب من مشرفك.';
+  }
+
+  @override
   String get placementOneRecord => 'حدد سجلًا واحدًا لنقله أو تقسيمه.';
 
   @override

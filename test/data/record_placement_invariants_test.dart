@@ -49,10 +49,12 @@ void main() {
       expect(_paths[path] ?? 0, greaterThanOrEqualTo(least), reason: path);
     }
     // A record whose form version is gone, and a list that changes between
-    // the choice and the change, are record_move_test's.
+    // the choice and the change, are record_move_test's; rows whose showing
+    // a new record cannot carry, record_split_rows_visibility_test's.
     for (final kind in PlacementBlockKind.values.where((kind) =>
         kind != PlacementBlockKind.unreadable &&
-        kind != PlacementBlockKind.listChanged)) {
+        kind != PlacementBlockKind.listChanged &&
+        kind != PlacementBlockKind.rowsVisibility)) {
       expect(_paths['blocked: ${kind.name}'] ?? 0, greaterThanOrEqualTo(3),
           reason: kind.name);
     }

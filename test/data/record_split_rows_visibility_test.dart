@@ -9,9 +9,12 @@ import 'package:datarunmobile/database/shared/submission_status.dart';
 import 'package:datarunmobile/features/form_submission/application/element/form_element.dart';
 import 'package:datarunmobile/features/form_submission/application/element/form_instance.dart';
 import 'package:datarunmobile/features/form_submission/application/element/form_metadata.dart';
+import 'package:datarunmobile/features/data_instance/presentation/record_place_actions.dart';
 import 'package:datarunmobile/features/form_submission/application/field_context_registry.dart';
+import 'package:datarunmobile/generated/l10n.dart';
 import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
+import 'package:flutter/widgets.dart' show Locale;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:reactive_forms/reactive_forms.dart';
 
@@ -57,6 +60,8 @@ void main() {
     required String rows,
     required String shownWhen,
     required List<Map<String, dynamic>> mainFields,
+    List<Map<String, dynamic>> sections = const [],
+    Map<String, dynamic> Function(Map<String, dynamic> nets)? nets,
   }) async {
     final model = await storeTestForm(db, form,
         label: form,
@@ -66,11 +71,13 @@ void main() {
             ..['rules'] = [
               {'field': rows, 'expression': shownWhen, 'action': 'Show'},
             ],
+          ...sections,
         ],
         fields: [
           ...mainFields,
           testField('hh001', 'household', 'Reference', rows, 'Household'),
-          testField('net01', 'nets', 'IntegerZeroOrPositive', rows, 'Nets'),
+          (nets ?? (field) => field)(testField(
+              'net01', 'nets', 'IntegerZeroOrPositive', rows, 'Nets')),
         ]);
     for (final assignment in ['a-east', 'a-north']) {
       await grantForm(db, assignment, form);
@@ -79,7 +86,8 @@ void main() {
   }
 
   Future<void> storeRecord(String form, String rows, Map<String, dynamic> main,
-          {InstanceSyncStatus state = InstanceSyncStatus.finalized}) =>
+          {InstanceSyncStatus state = InstanceSyncStatus.finalized,
+          Map<String, dynamic> more = const {}}) =>
       db.into(db.dataInstances).insert(DataInstancesCompanion.insert(
             id: 'rec00000001',
             formTemplate: form,
@@ -89,6 +97,7 @@ void main() {
             isToUpdate: false,
             formData: Value({
               'main': main,
+              ...more,
               rows: [
                 for (var i = 1; i <= 3; i++)
                   {
@@ -128,7 +137,8 @@ void main() {
   List<Map<String, dynamic>> rowValues(
           Map<String, dynamic> data, String rows) =>
       [
-        for (final row in (data[rows] as List? ?? const []).cast<Map<dynamic, dynamic>>())
+        for (final row in (data[rows] as List? ?? const [])
+            .cast<Map<dynamic, dynamic>>())
           {
             for (final MapEntry(:key, :value) in row.entries)
               if (!'$key'.startsWith('_')) '$key': value,
@@ -185,6 +195,126 @@ void main() {
       expect(rowValues(original.saved, rows), was.sublist(0, 1));
     });
   }
+
+  test(
+      'what a value the rows read reads in turn goes too, and a field the '
+      'rows do not read stays empty, named as such', () async {
+    const form = 'form-rows';
+    const rows = 'households_information';
+    final model = await storeForm(form,
+        rows: rows,
+        shownWhen: "#{status} == 'DONE'",
+        mainFields: [
+          // Shown only when the team leader's name is filled: a text, which
+          // the type rule leaves empty.
+          testField('sta01', 'status', 'Progress', 'main', 'Status')
+            ..['rules'] = [
+              {
+                'field': 'status',
+                'expression': "#{leader} != null && #{leader} != ''",
+                'action': 'Show',
+              },
+            ],
+          testField('lea01', 'leader', 'Text', 'main', 'Leader'),
+          testField('not01', 'note', 'Text', 'main', 'Note'),
+        ]);
+    await storeRecord(form, rows,
+        {'status': 'DONE', 'leader': 'Invented Leader', 'note': 'A note'});
+
+    final plan = await placement.planSplit(
+        recordId: 'rec00000001',
+        repeatPath: rows,
+        rowKeys: {'row3'},
+        toAssignment: 'a-north');
+    expect(plan.allowed, isTrue);
+    expect(plan.leftEmpty, ['Note'], reason: 'status and leader go along');
+    final newId = await placement.split(
+        recordId: 'rec00000001',
+        repeatPath: rows,
+        rowKeys: {'row3'},
+        toAssignment: 'a-north');
+    expect((await stored(newId)).formData!['main'],
+        {'status': 'DONE', 'leader': 'Invented Leader'});
+    final made = await openAndBack(model, newId, rows);
+    expect(made.shown, isTrue);
+    expect(made.rows, 1);
+  });
+
+  test(
+      'a field in the rows shown by a value outside them takes it along: '
+      'back keeps its values', () async {
+    const form = 'form-rows';
+    const rows = 'households_information';
+    final model = await storeForm(form,
+        rows: rows,
+        shownWhen: '#{houses} > 0',
+        mainFields: [
+          testField('hou01', 'houses', 'Integer', 'main', 'Houses'),
+          testField('doz01', 'dozens', 'Integer', 'main', 'Dozens'),
+        ],
+        nets: (field) => field
+          ..['rules'] = [
+            {'field': 'nets', 'expression': '#{dozens} > 0', 'action': 'Show'},
+          ]);
+    await storeRecord(form, rows, {'houses': 3, 'dozens': 2});
+    final was = rowValues((await stored('rec00000001')).formData!, rows);
+
+    final newId = await placement.split(
+        recordId: 'rec00000001',
+        repeatPath: rows,
+        rowKeys: {'row1'},
+        toAssignment: 'a-north');
+    expect((await stored(newId)).formData!['main'],
+        {'houses': 3, 'dozens': 2});
+    final made = await openAndBack(model, newId, rows);
+    expect(rowValues(made.saved, rows), was.sublist(0, 1),
+        reason: 'each row keeps its nets');
+  });
+
+  test(
+      'rows shown by a field of another repeat cannot be split: the engine '
+      'finds it only in the rows that exist; the reason names it, and '
+      'nothing is written', () async {
+    await S.load(const Locale('en'));
+    const form = 'form-rows';
+    const rows = 'households_information';
+    await storeForm(form,
+        rows: rows,
+        shownWhen: "#{kind} == 'full'",
+        mainFields: [
+          testField('kin01', 'kind', 'Text', 'plans', 'Plan kind'),
+        ],
+        sections: [
+          testSection('plans', repeatable: true, order: 3, label: 'Plans'),
+        ]);
+    await storeRecord(form, rows, const {}, more: {
+      'plans': [
+        {'_id': 'plan1', 'kind': 'full'},
+      ],
+    });
+    final before = await stored('rec00000001');
+
+    final plan = await placement.planSplit(
+        recordId: 'rec00000001',
+        repeatPath: rows,
+        rowKeys: {'row1'},
+        toAssignment: 'a-north');
+    expect(plan.allowed, isFalse);
+    final block = plan.blocks.single;
+    expect(block.kind, PlacementBlockKind.rowsVisibility);
+    expect(block.names, ['Plan kind']);
+    expect(placementBlockText(block),
+        S.current.placementRowsVisibility('Plan kind'));
+    await expectLater(
+        placement.split(
+            recordId: 'rec00000001',
+            repeatPath: rows,
+            rowKeys: {'row1'},
+            toAssignment: 'a-north'),
+        throwsA(isA<PlacementBlocked>()));
+    expect(await db.select(db.dataInstances).get(), hasLength(1));
+    expect((await stored('rec00000001')).formData, before.formData);
+  });
 
   test(
       'a move keeps every value, so its rows stay shown, and opening it and '

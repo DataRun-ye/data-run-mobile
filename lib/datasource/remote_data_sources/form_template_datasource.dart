@@ -1,7 +1,7 @@
 import 'package:datarunmobile/database/app_database.dart';
-import 'package:datarunmobile/database/converters/converters.dart';
 import 'package:datarunmobile/datasource/base_datasource.dart';
 import 'package:datarunmobile/datasource/metadata_datasource.dart';
+import 'package:datarunmobile/datasource/readers/form_template_versions_reader.dart';
 import 'package:datarunmobile/datasource/readers/form_templates_reader.dart';
 import 'package:datarunmobile/datasource/readers/read_log.dart';
 import 'package:datarunmobile/datasource/readers/row_reader.dart';
@@ -13,46 +13,42 @@ class DataFormTemplateDatasource
   @override
   String get resourceName => 'formTemplates';
 
-  /// fetch versions async and emit as CompanionInsert
+  /// The versions the last answer gave, for [persistExtraEntities].
+  ChildRows<FormTemplateVersion>? _versions;
+
+  /// The versions (`formTemplateVersions`), read by
+  /// [FormTemplateVersionsReader]. An answer without its list fails this
+  /// step, which keeps every stored version.
   @override
   Future<List<CompanionInsert>> extractExtraEntities(
       List<Map<String, dynamic>> raw, ReadLog log) async {
-    final items = await _getFormVersions();
-    return items
-        .map((v) => CompanionInsert(db.formTemplateVersions, v))
-        .toList();
+    final response = await apiClient.request(
+        resourceName: '${FormTemplateVersionsReader.route}?paged=false',
+        method: 'get');
+    final versions = _versions = await FormTemplateVersionsReader.read(
+        answerList(response.data, FormTemplateVersionsReader.listKey), log);
+    return [
+      for (final version in versions.rows)
+        CompanionInsert(db.formTemplateVersions, version),
+    ];
   }
 
+  /// Replaces the stored versions with the answer's, but those a record
+  /// uses, and those of a form one of whose versions could not be read.
   @override
   Future<void> persistExtraEntities(List<CompanionInsert> extra) async {
-    if (extra.isEmpty) return;
+    final versions = _versions;
+    _versions = null;
+    if (versions == null || versions.rows.isEmpty) return;
     await db.formTemplateVersionsDao.replaceKeepingVersionsInUse(
-      extra.map((item) => item.entity as FormTemplateVersion).toList(),
+      versions.rows,
+      keepTemplates: versions.keep,
+      keepAll: versions.keepAll,
     );
   }
 
   @override
   FormTemplate readRow(RowReader row) => FormTemplatesReader.read(row);
-
-  Future<List<FormTemplateVersion>> _getFormVersions() async {
-    final formVersionResourceName = 'formTemplateVersions';
-
-    final resourcePath = '$formVersionResourceName?paged=false';
-    final response =
-        await apiClient.request(resourceName: resourcePath, method: 'get');
-
-    final raw = response.data;
-
-    List dataItems = raw?[formVersionResourceName]?.toList() ?? [];
-
-    return dataItems.map((item) {
-      return FormTemplateVersion.fromJson({
-        ...item,
-        'id': item['uid']!,
-        'template': item['templateUid']!,
-      }, serializer: CustomSerializer());
-    }).toList();
-  }
 
   @override
   Future<void> disableStale(List<Object> liveIds) async {

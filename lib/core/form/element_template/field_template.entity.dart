@@ -10,8 +10,6 @@ import 'package:datarunmobile/core/form/value_type_rendering_type.dart';
 import 'package:datarunmobile/core/util/list_extensions.dart';
 import 'package:datarunmobile/core/util/parsing_helpers.dart';
 import 'package:datarunmobile/database/shared/form_option.dart';
-import 'package:datarunmobile/database/shared/metadata_resource_type.dart';
-import 'package:datarunmobile/database/shared/scanned_code_properties.dart';
 import 'package:datarunmobile/database/shared/value_type.dart';
 import 'package:fast_immutable_collections/fast_immutable_collections.dart';
 
@@ -48,12 +46,10 @@ class FieldTemplate extends Template {
   final String? calculation;
 
   final AttributeType? attributeType;
-  final ScannedCodeProperties? scannedCodeProperties;
   final IList<String> appearance;
   final bool gs1Enabled;
 
   /// references to other entities
-  final MetadataResourceType? resourceType;
   final String? resourceMetadataSchema;
   final IList<String> displayAttributes;
   final Aggregation? aggregation;
@@ -78,7 +74,6 @@ class FieldTemplate extends Template {
     this.name,
     required this.type,
     this.valueTypeRendering = ValueTypeRenderingType.DEFAULT,
-    this.resourceType,
     this.resourceMetadataSchema,
     this.choiceFilter,
     this.calculation,
@@ -93,7 +88,6 @@ class FieldTemplate extends Template {
     Iterable<String>? displayAttributes,
     this.label = const IMap.empty(),
     this.properties = const IMapConst({}),
-    this.scannedCodeProperties,
   })  : this.options = IList.orNull(options) ?? const IList<FormOption>.empty(),
         this.rules = IList.orNull(rules) ?? const IList<Rule>.empty(),
         this.appearance =
@@ -108,7 +102,6 @@ class FieldTemplate extends Template {
         readOnly,
         listName,
         calculation,
-        resourceType,
         resourceMetadataSchema,
         choiceFilter,
         defaultValue,
@@ -137,10 +130,6 @@ class FieldTemplate extends Template {
 
     final valueTypeRendering =
         ValueTypeRenderingType.valueOf(json['valueTypeRendering']);
-
-    final resourceType = json['resourceType'] != null
-        ? MetadataResourceType.getType(json['resourceType'])
-        : null;
 
     final rules = json['rules'] != null
         ? (parseDynamicJson(json['rules']) as List)
@@ -221,7 +210,6 @@ class FieldTemplate extends Template {
       label: label.lock,
       properties: properties.lock,
       parent: json['parent'],
-      resourceType: resourceType,
       resourceMetadataSchema: json['resourceMetadataSchema'],
       valueTypeRendering: valueTypeRendering,
       defaultValue: json['defaultValue'] != null
@@ -229,7 +217,6 @@ class FieldTemplate extends Template {
               ? json['defaultValue']
               : json['defaultValue'] as String
           : null,
-      scannedCodeProperties: json['scannedCodeProperties'],
       appearance: appearance,
       aggregation: aggregation,
     );
@@ -240,7 +227,6 @@ class FieldTemplate extends Template {
       'id': id,
       'code': code,
       'type': type.name,
-      'resourceType': resourceType?.name,
       'order': order,
       'path': path,
       'name': name,
@@ -265,7 +251,6 @@ class FieldTemplate extends Template {
       'parent': parent,
       'appearance': appearance.unlockView,
       'aggregation': aggregation?.name,
-      'scannedCodeProperties': scannedCodeProperties?.toJson(),
     };
   }
 

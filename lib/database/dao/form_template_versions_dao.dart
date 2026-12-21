@@ -17,19 +17,31 @@ class FormTemplateVersionsDao extends DatabaseAccessor<AppDatabase>
   /// The server sends only versions of forms the user can access. A submission
   /// whose version is gone disappears from the submission list, cannot be
   /// opened, and fails the whole upload batch it is part of.
+  ///
+  /// The stored versions of the forms in [keepTemplates] stay too, all of
+  /// them when [keepAll]: one of their versions could not be read, and the
+  /// phone goes on with what it has.
   Future<void> replaceKeepingVersionsInUse(
-    List<Insertable<FormTemplateVersion>> incoming,
-  ) {
+    List<Insertable<FormTemplateVersion>> incoming, {
+    Set<String> keepTemplates = const {},
+    bool keepAll = false,
+  }) {
     final submissions = attachedDatabase.dataInstances;
     final versionsInUse = selectOnly(submissions)
       ..addColumns([submissions.templateVersion])
       ..where(submissions.templateVersion.isNotNull());
 
     return batch((batch) {
-      batch.deleteWhere(
-        formTemplateVersions,
-        (version) => version.id.isNotInQuery(versionsInUse),
-      );
+      if (!keepAll) {
+        batch.deleteWhere(
+          formTemplateVersions,
+          (version) =>
+              version.id.isNotInQuery(versionsInUse) &
+              (keepTemplates.isEmpty
+                  ? const Constant(true)
+                  : version.template.isNotIn(keepTemplates)),
+        );
+      }
       batch.insertAllOnConflictUpdate(formTemplateVersions, incoming);
     });
   }

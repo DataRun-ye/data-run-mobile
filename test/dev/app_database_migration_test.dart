@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:datarunmobile/database/app_database.dart';
@@ -166,7 +167,7 @@ void main() {
   // statement. A start killed before it, or a downgrade that sets
   // user_version back, leaves every step's change at the old version; the
   // next start runs every step from that version again.
-  for (final sourceVersion in [3, 4, 5, 6, 7, 8, 9]) {
+  for (final sourceVersion in [3, 4, 5, 6, 7, 8, 9, 10]) {
     test(
         'the upgrade from schema $sourceVersion runs twice on one database '
         'file',
@@ -355,6 +356,27 @@ void main() {
     });
   });
 
+  // Every value the stored rows hold in a column the current schema keeps
+  // survives the upgrade, row for row, from every database the app may
+  // find: each schema's own, and the one app 6.1.2 wrote.
+  for (final sourceVersion in [3, 4, 5, 6, 7, 8, 9, 10]) {
+    test(
+        'the upgrade from schema $sourceVersion keeps every value of the '
+        'columns it keeps',
+        () => _expectUpgradeKeepsValues(_setupFor(sourceVersion)));
+  }
+
+  test(
+      "the upgrade of app 6.1.2's database keeps every value of the columns "
+      'it keeps', () {
+    final dump = File('test/fixtures/database/app_6.1.2_schema_v7.sql')
+        .readAsStringSync();
+    return _expectUpgradeKeepsValues((rawDatabase) {
+      rawDatabase.execute(dump);
+      rawDatabase.execute('PRAGMA user_version = 7;');
+    });
+  });
+
   test('schema 3 upgrade preserves populated unowned party tables', () async {
     final database = _openProductionDatabase(
       sourceVersion: 3,
@@ -398,12 +420,7 @@ Future<void> _expectUpgradeRunsTwice(
   final first = AppDatabase(
     executor: NativeDatabase(
       file,
-      setup: switch (sourceVersion) {
-        7 => _schema7Setup(),
-        8 => _schema8Setup(),
-        9 => _schema9Setup(),
-        _ => _productionSetup(sourceVersion),
-      },
+      setup: _setupFor(sourceVersion),
     ),
     userId: 'migration-test-user',
   );
@@ -538,6 +555,89 @@ DatabaseSetup _schema9Setup() {
   };
 }
 
+/// A database at [sourceVersion] as that version's app left it, with
+/// synthetic rows.
+DatabaseSetup _setupFor(int sourceVersion) => switch (sourceVersion) {
+      7 => _schema7Setup(),
+      8 => _schema8Setup(),
+      9 => _schema9Setup(),
+      10 => _schema10Setup(),
+      _ => _productionSetup(sourceVersion),
+    };
+
+/// Writes schema 10 as this branch creates it, with synthetic rows: schema
+/// 7's, and a row in every table, every column of it holding a value.
+DatabaseSetup _schema10Setup() {
+  final schema =
+      File('test/fixtures/database/schema_v10.sql').readAsStringSync();
+  return (rawDatabase) {
+    rawDatabase.execute(schema);
+    rawDatabase.execute(_schema7Rows);
+    rawDatabase.execute(_schema10Rows);
+    rawDatabase.execute('PRAGMA user_version = 10;');
+  };
+}
+
+/// Opens the database [setup] writes, which upgrades it, and expects every
+/// value its rows held, in every column of a table the current schema still
+/// has, the column kept too, to be there after the upgrade, row for row.
+Future<void> _expectUpgradeKeepsValues(DatabaseSetup setup) async {
+  final created =
+      AppDatabase(executor: NativeDatabase.memory(), userId: 'created');
+  addTearDown(created.close);
+  final kept = {
+    for (final table in created.allTables)
+      table.actualTableName: {
+        for (final column in table.$columns) column.name,
+      },
+  };
+
+  final before = <String, List<String>>{};
+  final database = AppDatabase(
+    executor: NativeDatabase.memory(setup: (rawDatabase) {
+      setup(rawDatabase);
+      for (final MapEntry(key: table, value: columns) in kept.entries) {
+        final stored = {
+          for (final row in rawDatabase.select('PRAGMA table_info("$table");'))
+            row['name'] as String,
+        }.intersection(columns);
+        if (stored.isEmpty) continue;
+        final rows = rawDatabase.select(
+            'SELECT ${stored.map((name) => '"$name"').join(', ')} '
+            'FROM "$table";');
+        before[table] = _sortedRows(rows.map(Map<String, Object?>.of));
+      }
+    }),
+    userId: 'migration-test-user',
+  );
+  addTearDown(database.close);
+
+  await _expectCurrentSchemaAsNewInstall(database);
+  expect(before, isNotEmpty);
+  for (final MapEntry(key: table, value: rows) in before.entries) {
+    final columns = (jsonDecode(rows.isEmpty ? '{}' : rows.first) as Map)
+        .keys
+        .cast<String>();
+    final after = rows.isEmpty
+        ? const <String>[]
+        : _sortedRows((await database
+                .customSelect(
+                    'SELECT ${columns.map((name) => '"$name"').join(', ')} '
+                    'FROM "$table";')
+                .get())
+            .map((row) => row.data));
+    expect(after, rows, reason: '$table keeps its rows and their values');
+  }
+}
+
+/// [rows] as JSON texts, each with its columns in name order, sorted.
+List<String> _sortedRows(Iterable<Map<String, Object?>> rows) => [
+      for (final row in rows)
+        jsonEncode({
+          for (final name in row.keys.toList()..sort()) name: row[name],
+        }),
+    ]..sort();
+
 /// Each list entry's [ReferenceEntry.definitionSentDate], by uid, in UTC.
 Future<Map<String, DateTime?>> _definitionSentDates(
         AppDatabase database) async =>
@@ -602,7 +702,33 @@ Future<void> _expectCurrentSchemaAsNewInstall(AppDatabase database) async {
       await _columnShapes(created, table.actualTableName),
       reason: '${table.actualTableName} as a new install creates it',
     );
+    expect(
+      await _indexShapes(database, table.actualTableName),
+      await _indexShapes(created, table.actualTableName),
+      reason: "${table.actualTableName}'s indexes as a new install's",
+    );
   }
+}
+
+/// Each index [tableName] has, by its name, its columns and whether it is
+/// unique; those SQLite makes for a table's own constraints included.
+Future<Set<String>> _indexShapes(
+  AppDatabase database,
+  String tableName,
+) async {
+  final indexes = await database
+      .customSelect('PRAGMA index_list("${tableName.replaceAll('"', '""')}");')
+      .get();
+  return {
+    for (final index in indexes)
+      [
+        // SQLite numbers its own indexes in creation order; their columns
+        // name them.
+        if (index.read<String>('origin') == 'c') index.read<String>('name'),
+        index.read<int>('unique'),
+        ...await _indexColumns(database, index.read<String>('name')),
+      ].join(' '),
+  };
 }
 
 /// A managed team stored before schema 8 keeps its row; its uid stays empty
@@ -719,4 +845,75 @@ VALUES
    '2026-12-01T07:00:00.000Z',
    '{"rows":[{"house":"stored00001","members":[{"member":"added000004"}]}]}',
    'synced', '2026-12-04T08:00:00.000Z', 1);
+''';
+
+/// One row or more in every table of schema 10 but the managed teams
+/// (schema 7's row is there), every column holding a value: those the
+/// current schema keeps must come through an upgrade as they were.
+const _schema10Rows = '''
+INSERT INTO users VALUES ('user0000001', '2026-12-01T00:00:00.000Z',
+  '2026-11-01T00:00:00.000Z', 'user1', 'First', 'Last', '700000000',
+  'user1@example.org', 'ar', 1, 'image.png', '["ROLE_USER"]', 3, 4, 5,
+  '["activity001"]', '["team0000001"]', '["team0000002"]', '["group000001"]',
+  '["form0000001"]');
+INSERT INTO org_units VALUES
+  ('region00001', '2026-12-01T00:00:00.000Z', '2026-11-01T00:00:00.000Z',
+   'Region One', '{"ar":"منطقة","en":"Region One"}',
+   '[{"property":"NAME","locale":"ar","value":"منطقة"}]', 'Region One', 'R1',
+   ',region00001', 1, 'region00001'),
+  ('village0001', '2026-12-01T00:00:00.000Z', '2026-11-01T00:00:00.000Z',
+   'Village One', '{"ar":"مكان"}', '[]', 'Village One', 'V1',
+   ',region00001,village0001', 2, 'region00001');
+INSERT INTO ou_levels VALUES ('level000001', '2026-12-01T00:00:00.000Z',
+  '2026-11-01T00:00:00.000Z', 'Level One', '{"en":"Level One"}', '[]',
+  'Level One', 'L1', 1, 2);
+INSERT INTO projects VALUES ('project0001', '2026-12-01T00:00:00.000Z',
+  '2026-11-01T00:00:00.000Z', 'Project', '{"en":"Project"}', '[]', 'Project',
+  'P1', 0);
+INSERT INTO activities VALUES ('activity001', '2026-12-01T00:00:00.000Z',
+  '2026-11-01T00:00:00.000Z', 'Activity', '{"en":"Activity"}', '[]',
+  'Activity', 'A1', 'project0001', 0, '2026-12-01T00:00:00.000Z',
+  '2026-12-31T00:00:00.000Z', 'An activity');
+INSERT INTO teams VALUES ('team0000001', '2026-12-01T00:00:00.000Z',
+  '2026-11-01T00:00:00.000Z', 'T1', 0, 'activity001');
+INSERT INTO assignments VALUES ('assignment1', '2026-12-01T00:00:00.000Z',
+  '2026-11-01T00:00:00.000Z', 'activity001', 'team0000001', 'village0001',
+  '2026-12-02T00:00:00.000Z', 'synced', 'PLANNED', '2026-12-03T00:00:00.000Z',
+  '2026-12-04T00:00:00.000Z', 0);
+INSERT INTO form_templates VALUES ('form0000001', 'version0002', 2, 'Form',
+  '{"en":"Form"}', 'A form', 0);
+INSERT INTO assignment_forms VALUES ('assignment1', 'form0000001', 1, 1, 1, 0);
+INSERT INTO form_template_versions VALUES
+  ('version0001', 'form0000001', 1,
+   '[{"id":"visit","name":"visit","type":"Text","path":"visit"}]', '[]',
+   '[]'),
+  ('version0002', 'form0000001', 2,
+   '[{"id":"visit","name":"visit","type":"SelectOne","path":"visit","optionSet":"optionSet01"}]',
+   '[]', '[]');
+INSERT INTO data_option_sets VALUES ('optionSet01', '2026-12-01T00:00:00.000Z',
+  '2026-11-01T00:00:00.000Z', 'Answers', '{"en":"Answers"}', '[]', 'Answers',
+  'ANSWERS', '2026-12-05T00:00:00.000Z');
+INSERT INTO data_options VALUES
+  ('option00001', '2026-12-01T00:00:00.000Z', '2026-11-01T00:00:00.000Z',
+   'Yes', '{"ar":"نعم","en":"Yes"}', '[]', 'Yes', 'yes', 'optionSet01', 1,
+   '2026-12-05T00:00:00.000Z'),
+  ('option00002', '2026-12-01T00:00:00.000Z', '2026-11-01T00:00:00.000Z',
+   'No', '{"ar":"لا","en":"No"}', '[]', 'No', 'no', 'optionSet01', 2,
+   '2026-12-05T00:00:00.000Z');
+INSERT INTO data_instances VALUES ('record00001', '2026-12-06T00:00:00.000Z',
+  '2026-12-05T00:00:00.000Z', 0, '2026-12-07T00:00:00.000Z', 'form0000001',
+  'version0002', 'assignment1', '2026-12-05T00:00:00.000Z',
+  '2026-12-05T01:00:00.000Z', '{"visit":"yes"}', '2026-12-05T02:00:00.000Z',
+  'synced', '2026-12-05T03:00:00.000Z', 'sent', 1);
+INSERT INTO user_form_permissions VALUES ('team0000001', 'form0000001',
+  '2026-12-01T00:00:00.000Z', '2026-12-31T00:00:00.000Z', '["ADD_SUBMISSIONS"]');
+INSERT INTO sync_summaries VALUES
+  ('projects', '2026-12-08T00:00:00.000Z', 1, 0, '[]', '2026-12-08T00:00:00.000Z'),
+  ('ouLevels', '2026-12-08T00:00:00.000Z', 1, 0, '[]', '2026-12-08T00:00:00.000Z'),
+  ('formPermissions', '2026-12-08T00:00:00.000Z', 1, 0, '[]',
+   '2026-12-08T00:00:00.000Z'),
+  ('referenceEntries', '2026-12-08T00:00:00.000Z', 6, 0, '[]',
+   '2026-12-08T00:00:00.000Z');
+INSERT INTO reference_entries VALUES ('house000010', 'village0001',
+  'Household 10', 1, '2026-12-05T03:00:00.000Z');
 ''';

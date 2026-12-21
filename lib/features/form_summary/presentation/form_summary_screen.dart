@@ -11,6 +11,7 @@ import 'package:datarunmobile/commons/custom_widgets/place_label.dart';
 import 'package:datarunmobile/commons/custom_widgets/reload_when_shown.dart';
 import 'package:datarunmobile/commons/custom_widgets/screen_title.dart';
 import 'package:datarunmobile/commons/custom_widgets/status_badge.dart';
+import 'package:datarunmobile/commons/custom_widgets/table_pager.dart';
 import 'package:datarunmobile/core/data_instance/form_data_aggregator.dart';
 import 'package:datarunmobile/core/form/element_template/get_item_local_string.dart';
 import 'package:datarunmobile/core/util/date_helper.dart';
@@ -95,9 +96,12 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
   /// changes none of them builds nothing again.
   _Shown? _shown;
 
-  /// The page of rows shown; only its rows are built.
+  /// The page of rows shown, of [_pageSize] rows; only its rows are built.
   int _page = 0;
-  static const _pageSize = 50;
+  int _pageSize = 50;
+
+  /// The rows a page offered, by the app's one pager ([TablePagerView]).
+  static const _pageSizes = [25, 50, 100];
 
   /// The group column's narrowest width, and the share of the screen it
   /// fits its labels in.
@@ -625,13 +629,26 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
         Expanded(
           child: _table(context, source, groupBy, summary, pageRows, formLabel),
         ),
-        if (pages > 1)
-          _pager(context,
-              first: first,
-              shown: pageRows.length,
-              total: rows.length,
-              page: page,
-              pages: pages),
+        // The app's one pager, as under the records and the repeats; once
+        // the rows outnumber the smallest page.
+        if (rows.length > _pageSizes.first)
+          TablePagerView(
+            key: const ValueKey('summary-pager'),
+            first: first,
+            perPage: _pageSize,
+            total: rows.length,
+            choices: _pageSizes,
+            endInset: _canAdd ? _addRoom - 8 : 8,
+            onFirst: () => _goToPage(0),
+            onPrevious: () => _goToPage(page - 1),
+            onNext: () => _goToPage(page + 1),
+            onLast: () => _goToPage(pages - 1),
+            onRowsPerPage: (size) => setState(() {
+              // The page, at the new size, that holds the first row shown.
+              _page = first ~/ size;
+              _pageSize = size;
+            }),
+          ),
       ],
     );
   }
@@ -650,49 +667,6 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
       summary,
       sortSummaryRows(summary.rows, _choices.sortColumn,
           ascending: _choices.ascending),
-    );
-  }
-
-  /// Rows [first] + 1 to [first] + [shown] of [total], with the previous
-  /// and next pages.
-  Widget _pager(
-    BuildContext context, {
-    required int first,
-    required int shown,
-    required int total,
-    required int page,
-    required int pages,
-  }) {
-    final localizations = MaterialLocalizations.of(context);
-    return Padding(
-      padding:
-          EdgeInsetsDirectional.fromSTEB(8, 0, _canAdd ? _addRoom - 8 : 8, 0),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.end,
-        children: [
-          // Cut before the buttons on a narrow phone at a large text size.
-          Flexible(
-            child: Text(
-              localizations.pageRowsInfoTitle(
-                  first + 1, first + shown, total, false),
-              style: Theme.of(context).textTheme.bodySmall,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
-          ),
-          const SizedBox(width: 8),
-          IconButton(
-            tooltip: localizations.previousPageTooltip,
-            icon: const Icon(Icons.chevron_left),
-            onPressed: page > 0 ? () => _goToPage(page - 1) : null,
-          ),
-          IconButton(
-            tooltip: localizations.nextPageTooltip,
-            icon: const Icon(Icons.chevron_right),
-            onPressed: page < pages - 1 ? () => _goToPage(page + 1) : null,
-          ),
-        ],
-      ),
     );
   }
 

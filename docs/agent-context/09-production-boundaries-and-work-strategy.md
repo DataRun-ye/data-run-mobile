@@ -351,8 +351,11 @@ Use the strict comment-out labels in `05-classification-reconciliation.md`. Reva
     longer hide among pages of empty rows.
     The form's places are read once while the summary is open, in one
     statement of one row per assignment. The rows show 50 a page under the
-    pinned totals row; only the page's rows are built, and they are built
-    again only when a choice or the records change.
+    pinned totals row (25, 50 or 100: since UI pass 2 the summary pages
+    with the app's one pager, `TablePagerView`, as the records and the
+    repeats do, once the rows outnumber 25); only the page's rows are
+    built, and they are built again only when a choice or the records
+    change.
   - The summary's search opens on demand in its bar. The table keeps the
     app's small step (10 dp) under the bar or the line above it; while the
     search has the keyboard, the active-filters line and the search's

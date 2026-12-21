@@ -193,6 +193,55 @@ void main() {
   });
 
   testWidgets(
+      'its pager is the app\'s one pager, as the records\' and the repeats\': '
+      'first, previous, the rows shown, next, last and the rows a page; a new '
+      'size shows the page that holds the first row shown, at 360 dp and '
+      'text 2.0', (tester) async {
+    tester.platformDispatcher.textScaleFactorTestValue = 2.0;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    final form = (await tester.runAsync(() => storeWideForm(villages: 120)))!;
+    await openSummary(tester, form, locale: const Locale('ar'));
+    final pager = find.byKey(const ValueKey('summary-pager'));
+    expect(pager, findsOneWidget);
+    final l = MaterialLocalizations.of(tester.element(pager));
+    Finder inPager(Finder finder) =>
+        find.descendant(of: pager, matching: finder);
+    String count() => tester
+        .widget<Text>(inPager(find.byWidgetPredicate(
+            (widget) => widget is Text && (widget.data ?? '').contains(' '))))
+        .data!;
+    for (final tooltip in [
+      l.firstPageTooltip,
+      l.previousPageTooltip,
+      l.nextPageTooltip,
+      l.lastPageTooltip,
+      l.rowsPerPageTitle,
+    ]) {
+      expect(inPager(find.byTooltip(tooltip)), findsOneWidget, reason: tooltip);
+      expect(
+          isOnScreen(
+              tester, inPager(find.byTooltip(tooltip)), const Size(360, 640)),
+          isTrue,
+          reason: tooltip);
+    }
+    expect(count(), l.pageRowsInfoTitle(1, 50, 120, false));
+    await tester.tap(inPager(find.byTooltip(l.nextPageTooltip)));
+    await tester.pumpAndSettle();
+    expect(count(), l.pageRowsInfoTitle(51, 100, 120, false));
+    // 25 a page: the page that holds row 51, rows 51-75.
+    await tester.tap(inPager(find.byTooltip(l.rowsPerPageTitle)));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('25').last);
+    await tester.pumpAndSettle();
+    expect(count(), l.pageRowsInfoTitle(51, 75, 120, false));
+    await tester.tap(inPager(find.byTooltip(l.lastPageTooltip)));
+    await tester.pumpAndSettle();
+    expect(count(), l.pageRowsInfoTitle(101, 120, 120, false));
+    expect(tester.takeException(), isNull);
+    await unmountRecordsScreen(tester);
+  });
+
+  testWidgets(
       'a search keeps the rows whose label or code holds it; the totals are '
       'those rows\', and the screen says so', (tester) async {
     final form = (await tester.runAsync(storeWideForm))!;

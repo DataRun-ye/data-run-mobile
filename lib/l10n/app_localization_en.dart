@@ -500,16 +500,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get about => 'About';
 
   @override
-  String get appInformation => 'App Information';
+  String get contact => 'Contact';
 
   @override
-  String get developerInformation => 'Developer Information';
+  String get development => 'Development';
 
   @override
-  String get developer => 'Hamza Assada for NMCP Yemen';
-
-  @override
-  String get developerInfoText => 'info@nmcpye.org';
+  String get developerName => 'Hamza Assada';
 
   @override
   String get preferences => 'Preferences';

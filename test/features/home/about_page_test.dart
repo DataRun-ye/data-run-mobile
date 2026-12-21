@@ -8,8 +8,11 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-/// The About page's developer section: the owner's name, then his email and
-/// phone. Tapping either copies it, with no copy icon or other button.
+/// The About card in three titled sections: «عن التطبيق», the app for the
+/// programme with its version; «للتواصل», the programme and its email;
+/// «التطوير», the developer and his phone. Tapping the email's or the
+/// phone's line copies it, with no copy icon or other button (UI pass 2:
+/// the developer's name no longer shares a line with the programme's).
 void main() {
   const email = 'info@nmcpye.org';
   const phone = '+967-738596046';
@@ -84,26 +87,48 @@ void main() {
     matching: find.byType(Text),
   );
 
-  for (final (locale, title, emailConfirmation, phoneConfirmation) in [
+  for (final (
+        locale,
+        sections,
+        app,
+        programme,
+        developer,
+        emailConfirmation,
+        phoneConfirmation
+      ) in [
     (
       const Locale('en'),
-      'Hamza Assada for NMCP Yemen',
+      ['About', 'Contact', 'Development'],
+      'Datarun — NMCP Yemen',
+      'NMCP Yemen',
+      'Hamza Assada',
       '$email is Copied To Clipboard',
       '$phone is Copied To Clipboard',
     ),
     (
       const Locale('ar'),
-      'حمزة السادة — البرنامج الوطني لمكافحة الملاريا',
+      ['عن التطبيق', 'للتواصل', 'التطوير'],
+      'Datarun — البرنامج الوطني لمكافحة الملاريا',
+      'البرنامج الوطني لمكافحة الملاريا',
+      'حمزة السادة',
       'تم نسخ $email للحافظة',
       'تم نسخ $phone للحافظة',
     ),
   ]) {
     testWidgets(
-        '${locale.languageCode}: the name, the email and the phone show; '
-        'the phone reads left to right', (tester) async {
+        '${locale.languageCode}: three sections, the app and its version, the '
+        'programme and its email, the developer and his phone; the phone '
+        'reads left to right', (tester) async {
       await pumpAbout(tester, locale: locale);
 
-      expect(find.text(title), findsOneWidget);
+      for (final section in sections) {
+        expect(find.text(section), findsOneWidget, reason: section);
+      }
+      expect(find.text(app), findsOneWidget);
+      expect(find.textContaining('6.1.3 (60)'), findsOneWidget);
+      // The programme's name and the developer's, each on its own line.
+      expect(find.text(programme), findsOneWidget);
+      expect(find.text(developer), findsOneWidget);
       expect(find.text(email), findsOneWidget);
       expect(find.text(phone), findsOneWidget);
       expect(tester.widget<Text>(find.text(phone)).textDirection,
@@ -115,8 +140,8 @@ void main() {
       expect(find.byType(ButtonStyleButton), findsNothing);
       expect(
         tester.widgetList<Icon>(find.byType(Icon)).map((icon) => icon.icon),
-        [Icons.info_outline, Icons.developer_mode],
-        reason: "only the two cards' own icons",
+        [Icons.info_outline, Icons.mail_outline, Icons.developer_mode],
+        reason: "only the three cards' own icons",
       );
     });
 

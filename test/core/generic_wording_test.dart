@@ -10,10 +10,10 @@ import 'package:flutter_test/flutter_test.dart';
 /// record is «سجل»; «إدخال» means entering data («يوم الإدخال»), never a
 /// list entry.
 ///
-/// The two texts that name the organisation behind the app (the login
-/// header and the about page) are its name, not an activity's concept.
+/// The text that names the organisation behind the app (the login header
+/// and the About card) is its name, not an activity's concept.
 void main() {
-  const organisationNames = {'nmcpYemen', 'developer'};
+  const organisationNames = {'nmcpYemen'};
 
   /// Words of one activity or another, in Arabic and English.
   final activityWords = RegExp(

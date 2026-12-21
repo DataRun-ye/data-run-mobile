@@ -902,29 +902,23 @@ abstract class AppLocalizations {
   /// **'About'**
   String get about;
 
-  /// No description provided for @appInformation.
+  /// No description provided for @contact.
   ///
   /// In en, this message translates to:
-  /// **'App Information'**
-  String get appInformation;
+  /// **'Contact'**
+  String get contact;
 
-  /// No description provided for @developerInformation.
+  /// No description provided for @development.
   ///
   /// In en, this message translates to:
-  /// **'Developer Information'**
-  String get developerInformation;
+  /// **'Development'**
+  String get development;
 
-  /// No description provided for @developer.
+  /// No description provided for @developerName.
   ///
   /// In en, this message translates to:
-  /// **'Hamza Assada for NMCP Yemen'**
-  String get developer;
-
-  /// No description provided for @developerInfoText.
-  ///
-  /// In en, this message translates to:
-  /// **'info@nmcpye.org'**
-  String get developerInfoText;
+  /// **'Hamza Assada'**
+  String get developerName;
 
   /// No description provided for @preferences.
   ///

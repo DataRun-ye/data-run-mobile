@@ -255,7 +255,6 @@ class MessageLookup extends MessageLookupByLibrary {
     "and": MessageLookupByLibrary.simpleMessage("And"),
     "anyDay": MessageLookupByLibrary.simpleMessage("Any day"),
     "apiError": m2,
-    "appInformation": MessageLookupByLibrary.simpleMessage("App Information"),
     "appName": MessageLookupByLibrary.simpleMessage("Datarun"),
     "appVersion": MessageLookupByLibrary.simpleMessage("App Version"),
     "appearance": MessageLookupByLibrary.simpleMessage("Appearance"),
@@ -308,6 +307,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "connectionError": m8,
     "connectionTimeout": m9,
+    "contact": MessageLookupByLibrary.simpleMessage("Contact"),
     "controllerNotReady": MessageLookupByLibrary.simpleMessage(
       "Controller not ready.",
     ),
@@ -356,15 +356,8 @@ class MessageLookup extends MessageLookupByLibrary {
     "deleteRestore": MessageLookupByLibrary.simpleMessage("Delete / Restore"),
     "deleteSelected": m12,
     "demoLogin": MessageLookupByLibrary.simpleMessage("Demo Login"),
-    "developer": MessageLookupByLibrary.simpleMessage(
-      "Hamza Assada for NMCP Yemen",
-    ),
-    "developerInfoText": MessageLookupByLibrary.simpleMessage(
-      "info@nmcpye.org",
-    ),
-    "developerInformation": MessageLookupByLibrary.simpleMessage(
-      "Developer Information",
-    ),
+    "developerName": MessageLookupByLibrary.simpleMessage("Hamza Assada"),
+    "development": MessageLookupByLibrary.simpleMessage("Development"),
     "differentOfflineUser": MessageLookupByLibrary.simpleMessage(
       "Different authenticated user offline",
     ),

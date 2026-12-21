@@ -6,7 +6,15 @@ import 'package:hooks_riverpod/hooks_riverpod.dart';
 
 /// The same in every language; shown left to right.
 const _developerPhone = '+967-738596046';
+const _programmeEmail = 'info@nmcpye.org';
 
+/// The About card, in three titled sections:
+/// - «عن التطبيق»: the app, Datarun, for the national malaria programme,
+///   and its version;
+/// - «للتواصل»: the programme, its email copied on a tap;
+/// - «التطوير»: the developer, his phone copied on a tap, its digits left to
+///   right.
+/// No copy icon: the line itself is the tap.
 class AboutPage extends ConsumerWidget {
   const AboutPage({super.key, required this.appAbout});
 
@@ -14,53 +22,57 @@ class AboutPage extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final s = S.of(context);
     return ListView(
       padding: const EdgeInsets.all(16.0),
       children: [
-        SectionHeader(title: S.of(context).appInformation),
-        AppInfoCard(
-          icon: Icons.info_outline,
-          title: S.of(context).appVersion,
-          subtitle: '${appAbout.version} (${appAbout.buildNumber})',
-        ),
-        const SizedBox(height: 24),
-        SectionHeader(title: S.of(context).developerInformation),
+        SectionHeader(title: s.about),
         Card(
           child: ListTile(
-            isThreeLine: true,
-            leading: const Icon(Icons.developer_mode),
-            title: Text(S.of(context).developer),
-            subtitle: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                _CopyOnTap(S.of(context).developerInfoText),
-                const _CopyOnTap(
-                  _developerPhone,
-                  textDirection: TextDirection.ltr,
-                ),
-              ],
-            ),
+            leading: const Icon(Icons.info_outline),
+            title: Text('Datarun — ${s.nmcpYemen}'),
+            // The version kept left to right in an Arabic line.
+            subtitle: Text('${s.appVersion}: '
+                '\u2066${appAbout.version} (${appAbout.buildNumber})\u2069'),
           ),
+        ),
+        const SizedBox(height: 24),
+        SectionHeader(title: s.contact),
+        _CopyOnTapCard(
+          icon: Icons.mail_outline,
+          title: s.nmcpYemen,
+          value: _programmeEmail,
+        ),
+        const SizedBox(height: 24),
+        SectionHeader(title: s.development),
+        _CopyOnTapCard(
+          icon: Icons.developer_mode,
+          title: s.developerName,
+          value: _developerPhone,
         ),
       ],
     );
   }
 }
 
-/// A line of text that copies itself to the clipboard when tapped.
-class _CopyOnTap extends StatelessWidget {
-  const _CopyOnTap(this.value, {this.textDirection});
+/// A card that names [title] over [value], shown left to right; a tap
+/// anywhere on it copies [value] to the clipboard and says so.
+class _CopyOnTapCard extends StatelessWidget {
+  const _CopyOnTapCard(
+      {required this.icon, required this.title, required this.value});
 
+  final IconData icon;
+  final String title;
   final String value;
-  final TextDirection? textDirection;
 
   @override
   Widget build(BuildContext context) {
-    return InkWell(
-      onTap: () => _copy(context),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 4),
-        child: Text(value, textDirection: textDirection),
+    return Card(
+      child: ListTile(
+        leading: Icon(icon),
+        title: Text(title),
+        subtitle: Text(value, textDirection: TextDirection.ltr),
+        onTap: () => _copy(context),
       ),
     );
   }
@@ -91,30 +103,6 @@ class SectionHeader extends StatelessWidget {
       child: Text(
         title,
         style: Theme.of(context).textTheme.titleLarge,
-      ),
-    );
-  }
-}
-
-class AppInfoCard extends StatelessWidget {
-  const AppInfoCard({
-    required this.icon,
-    required this.title,
-    required this.subtitle,
-    super.key,
-  });
-
-  final IconData icon;
-  final String title;
-  final String subtitle;
-
-  @override
-  Widget build(BuildContext context) {
-    return Card(
-      child: ListTile(
-        leading: Icon(icon),
-        title: Text(title),
-        subtitle: Text(subtitle),
       ),
     );
   }

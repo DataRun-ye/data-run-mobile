@@ -1209,41 +1209,21 @@ class S {
     return Intl.message('About', name: 'about', desc: '', args: []);
   }
 
-  /// `App Information`
-  String get appInformation {
-    return Intl.message(
-      'App Information',
-      name: 'appInformation',
-      desc: '',
-      args: [],
-    );
+  /// `Contact`
+  String get contact {
+    return Intl.message('Contact', name: 'contact', desc: '', args: []);
   }
 
-  /// `Developer Information`
-  String get developerInformation {
-    return Intl.message(
-      'Developer Information',
-      name: 'developerInformation',
-      desc: '',
-      args: [],
-    );
+  /// `Development`
+  String get development {
+    return Intl.message('Development', name: 'development', desc: '', args: []);
   }
 
-  /// `Hamza Assada for NMCP Yemen`
-  String get developer {
+  /// `Hamza Assada`
+  String get developerName {
     return Intl.message(
-      'Hamza Assada for NMCP Yemen',
-      name: 'developer',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `info@nmcpye.org`
-  String get developerInfoText {
-    return Intl.message(
-      'info@nmcpye.org',
-      name: 'developerInfoText',
+      'Hamza Assada',
+      name: 'developerName',
       desc: '',
       args: [],
     );

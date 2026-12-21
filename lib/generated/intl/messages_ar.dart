@@ -257,7 +257,6 @@ class MessageLookup extends MessageLookupByLibrary {
     "and": MessageLookupByLibrary.simpleMessage("و"),
     "anyDay": MessageLookupByLibrary.simpleMessage("أي يوم"),
     "apiError": m2,
-    "appInformation": MessageLookupByLibrary.simpleMessage("معلومات التطبيق"),
     "appName": MessageLookupByLibrary.simpleMessage("Datarun"),
     "appVersion": MessageLookupByLibrary.simpleMessage("إصدار التطبيق"),
     "appearance": MessageLookupByLibrary.simpleMessage("المظهر"),
@@ -312,6 +311,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "connectionError": m8,
     "connectionTimeout": m9,
+    "contact": MessageLookupByLibrary.simpleMessage("للتواصل"),
     "controllerNotReady": MessageLookupByLibrary.simpleMessage(
       "المتحكم غير جاهز.",
     ),
@@ -358,15 +358,8 @@ class MessageLookup extends MessageLookupByLibrary {
     "deleteRestore": MessageLookupByLibrary.simpleMessage("حذف/استعادة"),
     "deleteSelected": m12,
     "demoLogin": MessageLookupByLibrary.simpleMessage("Demo Login"),
-    "developer": MessageLookupByLibrary.simpleMessage(
-      "حمزة السادة — البرنامج الوطني لمكافحة الملاريا",
-    ),
-    "developerInfoText": MessageLookupByLibrary.simpleMessage(
-      "info@nmcpye.org",
-    ),
-    "developerInformation": MessageLookupByLibrary.simpleMessage(
-      "معلومات المطور",
-    ),
+    "developerName": MessageLookupByLibrary.simpleMessage("حمزة السادة"),
+    "development": MessageLookupByLibrary.simpleMessage("التطوير"),
     "differentOfflineUser": MessageLookupByLibrary.simpleMessage(
       "جلسة عدم الاتصال الحالية موثقة لمستخدم مختلف.",
     ),

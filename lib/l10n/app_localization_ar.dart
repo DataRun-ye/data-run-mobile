@@ -503,16 +503,13 @@ class AppLocalizationsAr extends AppLocalizations {
   String get about => 'عن التطبيق';
 
   @override
-  String get appInformation => 'معلومات التطبيق';
+  String get contact => 'للتواصل';
 
   @override
-  String get developerInformation => 'معلومات المطور';
+  String get development => 'التطوير';
 
   @override
-  String get developer => 'حمزة السادة — البرنامج الوطني لمكافحة الملاريا';
-
-  @override
-  String get developerInfoText => 'info@nmcpye.org';
+  String get developerName => 'حمزة السادة';
 
   @override
   String get preferences => 'التفضيلات';

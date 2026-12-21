@@ -390,7 +390,8 @@ therefore a new build of 6.1.3's code with a fix, never a re-release of
 Kept, though no feature reads them (not in C2's list; for the next
 deletion): `activities.code`, `label`, `display_name`, `start_date`,
 `end_date`, `description` (`code` is carried into the activity and
-assignment models and shown nowhere); `org_units.display_name`;
+assignment models; review C1 found an activity's code shown on no
+screen, which C2 did not check again); `org_units.display_name`;
 `assignment_forms.can_view_submissions` and `can_delete_submissions`;
 the `last_modified_date` and `created_date` of every table with the
 base mixin.

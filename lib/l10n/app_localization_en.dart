@@ -1004,6 +1004,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get updateNow => 'Update';
 
   @override
+  String get updatePlayNoAnswer =>
+      'Google Play did not answer. Check the connection, then tap Update again.';
+
+  @override
   String get practice => 'Practice';
 
   @override

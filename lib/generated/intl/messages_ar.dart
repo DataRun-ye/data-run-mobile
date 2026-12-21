@@ -1087,6 +1087,9 @@ class MessageLookup extends MessageLookupByLibrary {
       "نوع غير مدعوم للقيمة",
     ),
     "updateNow": MessageLookupByLibrary.simpleMessage("تحديث"),
+    "updatePlayNoAnswer": MessageLookupByLibrary.simpleMessage(
+      "لم يردّ Google Play. تأكد من الاتصال، ثم اضغط «تحديث» مرة أخرى.",
+    ),
     "updateReadyToInstall": MessageLookupByLibrary.simpleMessage(
       "إصدار جديد من التطبيق جاهز للتثبيت",
     ),

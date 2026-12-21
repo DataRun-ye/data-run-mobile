@@ -1772,6 +1772,12 @@ abstract class AppLocalizations {
   /// **'Update'**
   String get updateNow;
 
+  /// No description provided for @updatePlayNoAnswer.
+  ///
+  /// In en, this message translates to:
+  /// **'Google Play did not answer. Check the connection, then tap Update again.'**
+  String get updatePlayNoAnswer;
+
   /// No description provided for @practice.
   ///
   /// In en, this message translates to:

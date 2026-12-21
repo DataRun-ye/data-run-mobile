@@ -1009,6 +1009,10 @@ class AppLocalizationsAr extends AppLocalizations {
   String get updateNow => 'تحديث';
 
   @override
+  String get updatePlayNoAnswer =>
+      'لم يردّ Google Play. تأكد من الاتصال، ثم اضغط «تحديث» مرة أخرى.';
+
+  @override
   String get practice => 'تدريب';
 
   @override

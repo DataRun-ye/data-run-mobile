@@ -764,7 +764,10 @@ before 6.1.3 stayed on the login screen with the check unreached (review
 C2, F7). Up to 6.1.2 the check ran only in the home. The start never
 waits on Play: the check is fired, not awaited; one that throws is
 logged and the start goes on (its own try); a Play that fails or never
-answers holds nothing (`startup_coordinator_test`).
+answers holds nothing (`startup_coordinator_test`). The app waits 15 s
+for Play's answer to its check: the notice's «تحديث» then comes back,
+with «لم يردّ Google Play…» and what to do, and what was stopped stays
+stopped.
 
 ## Evolution Rule
 

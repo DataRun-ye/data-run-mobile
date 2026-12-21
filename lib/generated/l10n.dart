@@ -2381,6 +2381,16 @@ class S {
     return Intl.message('Update', name: 'updateNow', desc: '', args: []);
   }
 
+  /// `Google Play did not answer. Check the connection, then tap Update again.`
+  String get updatePlayNoAnswer {
+    return Intl.message(
+      'Google Play did not answer. Check the connection, then tap Update again.',
+      name: 'updatePlayNoAnswer',
+      desc: '',
+      args: [],
+    );
+  }
+
   /// `Practice`
   String get practice {
     return Intl.message('Practice', name: 'practice', desc: '', args: []);

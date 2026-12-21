@@ -91,6 +91,16 @@ class AppUpdateCheck extends StatefulWidget {
 
   static StreamSubscription<InstallStatus>? _installStates;
 
+  /// Google Play's update check did not answer within [playAnswerTimeout]
+  /// the last time it was asked; the notice says so.
+  static bool _playDidNotAnswer = false;
+
+  /// How long the app waits for Google Play's answer to its check. Play
+  /// Core answers only from its task's listeners, and a disabled, outdated
+  /// or stuck Play Store is reported never to: the notice's «تحديث» then
+  /// stayed off for the rest of the run, the login or the home stopped.
+  static const playAnswerTimeout = Duration(seconds: 15);
+
   /// Tells the wrapped screens that this run's answer changed.
   static final ValueNotifier<int> _answered = ValueNotifier(0);
 
@@ -106,7 +116,9 @@ class AppUpdateCheck extends StatefulWidget {
   /// Asks Google Play and acts on its answer.
   static Future<void> _check() async {
     try {
-      final info = await InAppUpdate.checkForUpdate();
+      _playDidNotAnswer = false;
+      final info =
+          await InAppUpdate.checkForUpdate().timeout(playAnswerTimeout);
       final action = decideAppUpdate(
         availability: info.updateAvailability,
         installStatus: info.installStatus,
@@ -129,6 +141,13 @@ class AppUpdateCheck extends StatefulWidget {
         case AppUpdateAction.install:
           _offerRestart();
       }
+    } on TimeoutException {
+      // Play did not answer: what was stopped stays stopped (a required
+      // update declined), and the notice says so and offers «تحديث» again.
+      _playDidNotAnswer = true;
+      _answered.value++;
+      logInfo('In-app update check: Google Play did not answer within '
+          '${playAnswerTimeout.inSeconds} s');
     } catch (error) {
       // Play unavailable or failing: never stop work on its account.
       _stopWork(false);
@@ -153,6 +172,7 @@ class AppUpdateCheck extends StatefulWidget {
     _checkedThisRun = false;
     _requiredUpdateDeclined = false;
     _updateReady = false;
+    _playDidNotAnswer = false;
     _installStates?.cancel();
     _installStates = null;
   }
@@ -214,7 +234,10 @@ class AppUpdateCheckState extends State<AppUpdateCheck> {
   @override
   Widget build(BuildContext context) {
     if (AppUpdateCheck._requiredUpdateDeclined) {
-      return RequiredUpdateNotice(onUpdate: _checking ? null : _askAgain);
+      return RequiredUpdateNotice(
+        onUpdate: _checking ? null : _askAgain,
+        playDidNotAnswer: AppUpdateCheck._playDidNotAnswer && !_checking,
+      );
     }
     return Column(
       children: [
@@ -228,10 +251,18 @@ class AppUpdateCheckState extends State<AppUpdateCheck> {
 /// Stops work until a required update is installed: why, in the person's
 /// language, and an "update" button that opens Google Play's update screen.
 class RequiredUpdateNotice extends StatelessWidget {
-  const RequiredUpdateNotice({super.key, required this.onUpdate});
+  const RequiredUpdateNotice({
+    super.key,
+    required this.onUpdate,
+    this.playDidNotAnswer = false,
+  });
 
   /// Null while Play is being asked.
   final VoidCallback? onUpdate;
+
+  /// Play did not answer the last «تحديث»: said under the text, with what
+  /// to do.
+  final bool playDidNotAnswer;
 
   @override
   Widget build(BuildContext context) {
@@ -250,6 +281,16 @@ class RequiredUpdateNotice extends StatelessWidget {
               textAlign: TextAlign.center,
               style: theme.textTheme.titleMedium,
             ),
+            if (playDidNotAnswer) ...[
+              const SizedBox(height: 16),
+              Text(
+                S.of(context).updatePlayNoAnswer,
+                key: const ValueKey('update-play-no-answer'),
+                textAlign: TextAlign.center,
+                style: theme.textTheme.bodyMedium
+                    ?.copyWith(color: theme.colorScheme.error),
+              ),
+            ],
             const SizedBox(height: 24),
             FilledButton.icon(
               onPressed: onUpdate,

@@ -1113,6 +1113,9 @@ class MessageLookup extends MessageLookupByLibrary {
       "Unsupported value type",
     ),
     "updateNow": MessageLookupByLibrary.simpleMessage("Update"),
+    "updatePlayNoAnswer": MessageLookupByLibrary.simpleMessage(
+      "Google Play did not answer. Check the connection, then tap Update again.",
+    ),
     "updateReadyToInstall": MessageLookupByLibrary.simpleMessage(
       "A new version of the app is ready to install",
     ),

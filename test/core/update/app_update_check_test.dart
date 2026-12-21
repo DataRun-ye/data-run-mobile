@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:datarunmobile/app/di/injection.dart';
 import 'package:datarunmobile/core/auth/auth_manager.dart';
 import 'package:datarunmobile/core/network/if_online_abstract.provider.dart';
@@ -175,6 +177,36 @@ void main() {
       expect(find.text(S.current.updateRequired), findsNothing);
     });
 
+    testWidgets(
+        '«تحديث» when Play does not answer: after 15 s the button is back and '
+        'the notice says Play did not answer and what to do; still stopped',
+        (tester) async {
+      play = required(declined);
+      await openHome(tester);
+      await checkNow(tester);
+
+      play = (method) => Completer<Object?>().future;
+      await tester.tap(find.text(S.current.updateNow));
+      await tester.pump();
+      FilledButton button() => tester.widget<FilledButton>(find.ancestor(
+          of: find.text(S.current.updateNow),
+          matching:
+              find.byWidgetPredicate((widget) => widget is FilledButton)));
+      expect(button().onPressed, isNull, reason: 'asking Play');
+
+      await tester.pump(const Duration(seconds: 16));
+      await tester.pumpAndSettle();
+      expect(button().onPressed, isNotNull, reason: 'Play never answered');
+      expect(find.text(S.current.updatePlayNoAnswer), findsOneWidget);
+      expect(find.text(S.current.updateRequired), findsOneWidget);
+      expect(find.text('home'), findsNothing);
+
+      play = required(() => null);
+      await tester.tap(find.text(S.current.updateNow));
+      await tester.pumpAndSettle();
+      expect(find.text('home'), findsOneWidget, reason: 'answered: installed');
+    });
+
     testWidgets('declined, stays stopped when the home screen is built again',
         (tester) async {
       play = required(declined);
@@ -190,8 +222,8 @@ void main() {
     });
 
     testWidgets('Play failing to install it never stops work', (tester) async {
-      play = required(
-          () => throw PlatformException(code: 'IN_APP_UPDATE_FAILED'));
+      play =
+          required(() => throw PlatformException(code: 'IN_APP_UPDATE_FAILED'));
       await openHome(tester);
       await checkNow(tester);
       expect(find.text('home'), findsOneWidget);
@@ -202,8 +234,8 @@ void main() {
       for (final unavailable in <Object? Function(String)>[
         (_) => throw PlatformException(code: 'TASK_FAILURE'),
         (_) => throw MissingPluginException(),
-        required(() =>
-            throw PlatformException(code: 'REQUIRE_FOREGROUND_ACTIVITY')),
+        required(
+            () => throw PlatformException(code: 'REQUIRE_FOREGROUND_ACTIVITY')),
       ]) {
         play = unavailable;
         await openHome(tester);

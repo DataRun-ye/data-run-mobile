@@ -75,7 +75,6 @@ void main() {
           name: 'kind',
           path: 'kind',
           type: ValueType.SelectOne,
-          listName: 'kinds',
           choiceFilter: '#{regionCode} == 1',
         ),
       ],

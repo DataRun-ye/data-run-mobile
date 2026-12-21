@@ -3,7 +3,6 @@ import 'package:datarunmobile/core/form/element_template/field_template.entity.d
 import 'package:datarunmobile/core/form/element_template/section_template.entity.dart';
 import 'package:datarunmobile/core/form/rule/rule.dart';
 import 'package:datarunmobile/core/form/tree_element.dart';
-import 'package:datarunmobile/core/form/value_type_rendering_type.dart';
 import 'package:datarunmobile/database/shared/value_type.dart';
 import 'package:equatable/equatable.dart';
 import 'package:fast_immutable_collections/fast_immutable_collections.dart';
@@ -11,8 +10,6 @@ import 'package:fast_immutable_collections/fast_immutable_collections.dart';
 abstract class Template with EquatableMixin, TreeElement {
   //<editor-fold desc="Template Common properties">
   String get id;
-
-  String? get description;
 
   String? get parent;
 
@@ -22,22 +19,15 @@ abstract class Template with EquatableMixin, TreeElement {
 
   String? get name;
 
-  String? get code;
-
   Aggregation? get aggregation => getDefaultAggregation(type);
 
   IMap<String, dynamic> get label;
-
-  bool get readOnly;
 
   bool get mandatory => false;
 
   IList<Rule>? get rules;
 
   IMap<String, dynamic> get properties;
-
-  ValueTypeRenderingType get valueTypeRendering =>
-      ValueTypeRenderingType.DEFAULT;
 
   //</editor-fold>
 

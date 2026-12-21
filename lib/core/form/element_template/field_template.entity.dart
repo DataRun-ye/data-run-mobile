@@ -5,26 +5,25 @@ import 'package:datarunmobile/core/form/element_template/get_item_local_string.d
 import 'package:datarunmobile/core/form/element_template/template.dart';
 import 'package:datarunmobile/core/form/rule/rule.dart';
 import 'package:datarunmobile/core/form/rule/validation_rule.dart';
-import 'package:datarunmobile/core/form/value_type_rendering_type.dart';
 import 'package:datarunmobile/core/util/list_extensions.dart';
 import 'package:datarunmobile/core/util/parsing_helpers.dart';
-import 'package:datarunmobile/database/shared/form_option.dart';
 import 'package:datarunmobile/database/shared/value_type.dart';
 import 'package:fast_immutable_collections/fast_immutable_collections.dart';
 
+/// A field of a form version, as the form engine, the summary and the
+/// records table read it: only what a feature uses is parsed (03, "The
+/// Consumer Contract"); what else the server sends is ignored, and not
+/// stored.
 class FieldTemplate extends Template {
   final String id;
-  final String? description;
   final String? path;
   final String? parent;
 
-  final String? code;
   final String? name;
   final int order;
 
   final ValueType type;
 
-  final String? listName;
   final String? optionSet;
   final bool mandatory;
   final bool readOnly;
@@ -40,66 +39,45 @@ class FieldTemplate extends Template {
 
   final IList<Rule> rules;
   final ValidationRule? validationRule;
-  final IList<FormOption> options;
 
   final String? calculation;
 
   final IList<String> appearance;
-  final bool gs1Enabled;
-
-  /// references to other entities
-  final String? resourceMetadataSchema;
-  final IList<String> displayAttributes;
   final Aggregation? aggregation;
 
   @override
   bool get repeatable => false;
 
-  final ValueTypeRenderingType valueTypeRendering;
-
   FieldTemplate({
     required this.id,
-    this.code,
-    this.description,
     this.path,
     this.parent,
     this.mandatory = false,
     this.showInSummary = false,
     this.readOnly = false,
     this.order = 0,
-    this.listName,
     this.optionSet,
     this.name,
     required this.type,
-    this.valueTypeRendering = ValueTypeRenderingType.DEFAULT,
-    this.resourceMetadataSchema,
     this.choiceFilter,
     this.calculation,
     this.defaultValue,
-    this.gs1Enabled = false,
     this.validationRule,
     this.aggregation,
     Iterable<Rule>? rules,
-    Iterable<FormOption>? options,
     Iterable<String>? appearance,
-    Iterable<String>? displayAttributes,
     this.label = const IMap.empty(),
     this.properties = const IMapConst({}),
-  })  : this.options = IList.orNull(options) ?? const IList<FormOption>.empty(),
-        this.rules = IList.orNull(rules) ?? const IList<Rule>.empty(),
+  })  : this.rules = IList.orNull(rules) ?? const IList<Rule>.empty(),
         this.appearance =
-            IList.orNull(appearance) ?? const IList<String>.empty(),
-        this.displayAttributes =
-            IList.orNull(displayAttributes) ?? const IList<String>.empty();
+            IList.orNull(appearance) ?? const IList<String>.empty();
 
   @override
   List<Object?> get props => [
         optionSet,
         parent,
         readOnly,
-        listName,
         calculation,
-        resourceMetadataSchema,
         choiceFilter,
         defaultValue,
         appearance,
@@ -126,25 +104,12 @@ class FieldTemplate extends Template {
             json['type'] is String ? json['type'] as String : null) ??
         ValueType.Unknown;
 
-    final valueTypeRendering =
-        ValueTypeRenderingType.valueOf(json['valueTypeRendering']);
-
     final rules = json['rules'] != null
         ? (parseDynamicJson(json['rules']) as List)
             .map<Rule>((ruleField) =>
                 Rule.fromJson({...ruleField, 'field': json['name']}))
             .toList()
         : <Rule>[];
-
-    final optionMap = json['optionMap'] != null
-        ? Map<String, List<FormOption>>.from(json['optionMap'] is String
-            ? jsonDecode(json['optionMap'])
-            : json['optionMap'])
-        : <String, List<FormOption>>{};
-
-    final listName = json['listName'];
-
-    final options = optionMap[listName] ?? [];
 
     final label = json['label'] != null
         ? Map<String, String?>.from(
@@ -175,20 +140,10 @@ class FieldTemplate extends Template {
             : json['appearance'].cast<String>()
         : null;
 
-    final displayAttributes = json['displayAttributes'] != null
-        ? json['displayAttributes'].runtimeType == String
-            ? jsonDecode(json['displayAttributes']).cast<String>()
-            : json['displayAttributes'].cast<String>()
-        : null;
-
     return FieldTemplate(
       type: valueType,
       id: json['id'],
       name: json['name'],
-      code: json['code'],
-      description: json['description'],
-      options: options,
-      displayAttributes: displayAttributes,
       path: json['path'],
       order: json['order'] ?? 0,
       mandatory: json['mandatory'] ?? false,
@@ -196,8 +151,6 @@ class FieldTemplate extends Template {
       // input only), and the app has stored it on every field since 6.0.0.
       showInSummary: json['showInSummary'] == true,
       readOnly: json['readOnly'] ?? false,
-      gs1Enabled: json['gs1Enabled'] ?? false,
-      listName: json['listName'],
       optionSet: json['optionSet'],
       choiceFilter: json['choiceFilter'],
       calculation: json['calculation'],
@@ -206,8 +159,6 @@ class FieldTemplate extends Template {
       label: label.lock,
       properties: properties.lock,
       parent: json['parent'],
-      resourceMetadataSchema: json['resourceMetadataSchema'],
-      valueTypeRendering: valueTypeRendering,
       // Any JSON value (the server's FormDataElementConf.defaultValue is an
       // Object), kept as read: the form gives it its input's type
       // (FormElementControlBuilder.initialFieldValue), or none.
@@ -220,23 +171,17 @@ class FieldTemplate extends Template {
   Map<String, dynamic> toJson() {
     return {
       'id': id,
-      'code': code,
       'type': type.name,
       'order': order,
       'path': path,
       'name': name,
-      'description': description,
-      'options': options.unlockView.map((option) => option.toJson()).toList(),
       'mandatory': mandatory,
       'readOnly': readOnly,
       'showInSummary': showInSummary,
-      'listName': listName,
       'optionSet': optionSet,
       'choiceFilter': choiceFilter,
       'calculation': calculation,
       'defaultValue': defaultValue,
-      'valueTypeRendering': valueTypeRendering.name,
-      'resourceMetadataSchema': resourceMetadataSchema,
       'rules': rules.unlockView.map((rule) => rule.toJson()).toList(),
       'validationRule': validationRule?.toJson(),
       'label': label.unlockView,

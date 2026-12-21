@@ -6,11 +6,11 @@ import 'package:datarunmobile/core/form/rule/rule.dart';
 import 'package:datarunmobile/core/util/parsing_helpers.dart';
 import 'package:fast_immutable_collections/fast_immutable_collections.dart';
 
+/// A section of a form version, or a repeat, as the form engine reads it:
+/// only what a feature uses is parsed (03, "The Consumer Contract").
 class SectionTemplate extends Template {
   final String id;
-  final String? code;
   final String path;
-  final String? description;
 
   final String? name;
   final int order;
@@ -25,24 +25,16 @@ class SectionTemplate extends Template {
   final IList<Rule> rules;
 
   final String? itemTitle;
-  final bool readOnly;
   final bool repeatable;
-  final int? maxRepeats;
-  final int? minRepeats;
 
   SectionTemplate({
     required this.id,
-    this.code,
     required this.path,
     this.name,
-    this.description,
     this.order = 0,
     this.parent,
     this.itemTitle,
-    this.readOnly = false,
     this.repeatable = false,
-    this.maxRepeats,
-    this.minRepeats,
     Iterable<Rule>? rules,
     Iterable<Template>? children,
     this.label = const IMap.empty(),
@@ -51,7 +43,7 @@ class SectionTemplate extends Template {
         this.rules = IList.orNull(rules) ?? const IList<Rule>.empty();
 
   @override
-  List<Object?> get props => [parent, itemTitle, readOnly];
+  List<Object?> get props => [parent, itemTitle];
 
   @override
   String get displayName =>
@@ -84,14 +76,9 @@ class SectionTemplate extends Template {
 
     return SectionTemplate(
       id: json['id'],
-      code: json['code'],
       path: json['path'],
       parent: json['parent'],
       name: json['name'],
-      description: json['description'],
-      maxRepeats: json['maxRepeats'],
-      minRepeats: json['minRepeats'],
-      readOnly: json['readOnly'] ?? false,
       repeatable: json['repeatable'] ?? false,
       itemTitle: json['itemTitle'],
       order: json['order'] ?? 0,
@@ -105,16 +92,11 @@ class SectionTemplate extends Template {
   Map<String, dynamic> toJson() {
     return {
       'id': id,
-      'code': code,
       'path': path,
       'parent': parent,
       'name': name,
-      'description': description,
       'order': order,
-      'readOnly': readOnly,
       'repeatable': repeatable,
-      'maxRepeats': maxRepeats,
-      'minRepeats': minRepeats,
       'children':
           children.map((field) => Template.toJsonFactory(field)).toList(),
       'rules': rules.unlockView.map((rule) => rule.toJson()).toList(),

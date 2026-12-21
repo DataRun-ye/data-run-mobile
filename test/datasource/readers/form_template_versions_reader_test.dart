@@ -1,5 +1,6 @@
 import 'package:datarunmobile/app/di/injection.dart';
 import 'package:datarunmobile/core/form/element_template/field_template.entity.dart';
+import 'package:datarunmobile/core/form/element_template/section_template.entity.dart';
 import 'package:datarunmobile/core/sync/model/sync_progress_event.dart';
 import 'package:datarunmobile/database/app_database.dart';
 import 'package:datarunmobile/datasource/remote_data_sources/form_template_datasource.dart';
@@ -188,6 +189,101 @@ void main() {
     expect(outcome.state, SyncProgressState.SUCCEEDED);
     expect(await stored(), both);
     expect(outcome.log.isEmpty, isTrue, reason: outcome.log.summary());
+  });
+
+  test(
+      'element properties no feature reads, in another type, skip nothing',
+      () async {
+    final answer = sampleAnswer('formTemplateVersions');
+    final version = versionsOf(answer)[1];
+    fieldsOf(version)[0]
+      ..['code'] = 5
+      ..['description'] = 6
+      ..['listName'] = 7
+      ..['optionMap'] = 'not json'
+      ..['gs1Enabled'] = 'yes'
+      ..['resourceMetadataSchema'] = 3
+      ..['valueTypeRendering'] = 5
+      ..['displayAttributes'] = [5];
+    final rule = (fieldsOf(version)[2]['rules'] as List).first as Map;
+    // Its message stays read: an Error rule shows it.
+    rule['filterInfo'] = 5;
+    (version['sections'] as List).cast<Map<String, dynamic>>().first
+      ..['code'] = 5
+      ..['description'] = 6
+      ..['readOnly'] = 'no'
+      ..['maxRepeats'] = 'two'
+      ..['minRepeats'] = <Object?>[];
+
+    final outcome = await sync(answer);
+
+    expect(outcome.state, SyncProgressState.SUCCEEDED);
+    expect(await stored(), both);
+    expect(outcome.log.isEmpty, isTrue, reason: outcome.log.summary());
+  });
+
+  test(
+      'a stored element keeps only what the form reads: none of the '
+      'properties no feature reads', () {
+    final field = FieldTemplate.fromJson({
+      'id': 'Fld000001aa',
+      'name': 'visit_date',
+      'type': 'Date',
+      'code': 'VD',
+      'description': 'The day',
+      'listName': 'days',
+      'gs1Enabled': true,
+      'resourceMetadataSchema': 'schema',
+      'valueTypeRendering': 'DROPDOWN',
+      'displayAttributes': ['name'],
+      'rules': [
+        {
+          'expression': '#{x} == 1',
+          'action': 'Show',
+          'message': {'en': 'shown'},
+          'filterInfo': {'optionsToHide': '[]'},
+        },
+      ],
+    }).toJson();
+    final section = SectionTemplate.fromJson({
+      'id': 'Sec000001aa',
+      'name': 'main',
+      'path': 'main',
+      'code': 'M',
+      'description': 'The main section',
+      'readOnly': true,
+      'maxRepeats': 3,
+      'minRepeats': 1,
+    }).toJson();
+
+    expect(
+        field.keys,
+        isNot(anyOf([
+          for (final key in const [
+            'code',
+            'description',
+            'listName',
+            'gs1Enabled',
+            'resourceMetadataSchema',
+            'valueTypeRendering',
+            'displayAttributes',
+            'options',
+          ])
+            contains(key),
+        ])));
+    expect((field['rules'] as List).single, isNot(contains('filterInfo')));
+    expect(
+        section.keys,
+        isNot(anyOf([
+          for (final key in const [
+            'code',
+            'description',
+            'readOnly',
+            'maxRepeats',
+            'minRepeats',
+          ])
+            contains(key),
+        ])));
   });
 
   test('a rule\'s assigned value survives the stored version', () async {

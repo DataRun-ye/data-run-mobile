@@ -802,6 +802,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "splitNoRows": MessageLookupByLibrary.simpleMessage(
       "This record has no rows to split.",
     ),
+    "splitOneRow": MessageLookupByLibrary.simpleMessage(
+      "This record has only one row, so it cannot be split. To take all of it to another place, use «Move».",
+    ),
     "splitOpenNew": MessageLookupByLibrary.simpleMessage("Open it"),
     "splitRest": m41,
     "splitRow": m42,

@@ -340,6 +340,14 @@ class RecordPlacement {
     }
   }
 
+  /// Why the record [recordId] cannot change place at all, before any
+  /// target or row is chosen: it left the phone, or it cannot be read.
+  /// Empty when it can.
+  Future<List<PlacementBlock>> blocksOf(String recordId) async {
+    final source = await _readSource(recordId);
+    return source is _Blocked ? source.plan.blocks : const [];
+  }
+
   /// The repeats the record [recordId] can be split by: each repeat not
   /// inside another, in the form's order, with its rows (nested rows go with
   /// their row). Empty when the record cannot change place or holds no

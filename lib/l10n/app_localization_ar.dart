@@ -1749,6 +1749,10 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
+  String get splitOneRow =>
+      'في هذا السجل صف واحد فقط، فلا يُقسَّم. لنقله كله إلى مكان آخر استعمل «نقل».';
+
+  @override
   String get splitNoRows => 'لا توجد في هذا السجل صفوف يمكن تقسيمها.';
 
   @override

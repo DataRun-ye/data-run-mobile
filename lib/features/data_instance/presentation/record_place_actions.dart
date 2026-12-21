@@ -231,18 +231,26 @@ Future<bool> _splitRecord(
   required AppDatabase database,
   required String recordId,
 }) async {
+  final placement = RecordPlacement(database);
   final record = await database.dataInstancesDao.getById(recordId);
+  final blocks = await placement.blocksOf(recordId);
   if (!context.mounted) return false;
-  if (record == null || !RecordPlacement.canChangePlace(record)) {
-    await showPlacementBlocks(
-        context, const [PlacementBlock(PlacementBlockKind.notAllowed)]);
+  if (record == null || blocks.isNotEmpty) {
+    await showPlacementBlocks(context, blocks);
     return false;
   }
-  final repeats = await RecordPlacement(database).splitRepeatsOf(recordId);
+  // A repeat splits only with two rows or more: one to take, one to keep.
+  final all = await placement.splitRepeatsOf(recordId);
+  final repeats = [
+    for (final repeat in all)
+      if (repeat.rows.length > 1) repeat,
+  ];
   if (!context.mounted) return false;
   if (repeats.isEmpty) {
-    ScaffoldMessenger.maybeOf(context)?.showSnackBar(
-        SnackBar(content: Text(S.of(context).splitNoRows)));
+    ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(
+        content: Text(all.isEmpty
+            ? S.of(context).splitNoRows
+            : S.of(context).splitOneRow)));
     return false;
   }
   final made = await Navigator.of(context).push<SplitMade>(MaterialPageRoute(

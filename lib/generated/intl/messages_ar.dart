@@ -784,6 +784,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "splitNoRows": MessageLookupByLibrary.simpleMessage(
       "لا توجد في هذا السجل صفوف يمكن تقسيمها.",
     ),
+    "splitOneRow": MessageLookupByLibrary.simpleMessage(
+      "في هذا السجل صف واحد فقط، فلا يُقسَّم. لنقله كله إلى مكان آخر استعمل «نقل».",
+    ),
     "splitOpenNew": MessageLookupByLibrary.simpleMessage("افتحه"),
     "splitRest": m41,
     "splitRow": m42,

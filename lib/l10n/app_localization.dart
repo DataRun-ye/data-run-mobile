@@ -3026,6 +3026,12 @@ abstract class AppLocalizations {
   /// **'A new record was made in {place}. Both records are drafts.'**
   String splitDone(String place);
 
+  /// No description provided for @splitOneRow.
+  ///
+  /// In en, this message translates to:
+  /// **'This record has only one row, so it cannot be split. To take all of it to another place, use «Move».'**
+  String get splitOneRow;
+
   /// No description provided for @splitNoRows.
   ///
   /// In en, this message translates to:

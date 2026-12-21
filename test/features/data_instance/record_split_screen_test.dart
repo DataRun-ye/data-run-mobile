@@ -261,6 +261,79 @@ void main() {
     await unmountRecordsScreen(tester);
   });
 
+  /// A screen whose button starts a split of [recordId], as the header does.
+  Future<void> pumpSplitButton(WidgetTester tester, String recordId) =>
+      pumpRecordsScreen(
+        tester,
+        Scaffold(
+          body: Builder(
+            builder: (context) => Center(
+              child: FilledButton(
+                onPressed: () => splitRecordToAnotherPlace(context,
+                    database: db, recordId: recordId),
+                child: const Text('split'),
+              ),
+            ),
+          ),
+        ),
+        locale: const Locale('ar'),
+        screen: const Size(360, 640),
+        settle: false,
+      );
+
+  testWidgets(
+      'a record whose form version cannot be read says so, not that it has '
+      'no rows', (tester) async {
+    await tester.runAsync(() async {
+      await store();
+      await db.into(db.dataInstances).insert(DataInstancesCompanion.insert(
+            id: 'rec00000002',
+            formTemplate: listForm,
+            templateVersion: 'missing-version',
+            assignment: const Value('a-east'),
+            syncState: InstanceSyncStatus.draft,
+            isToUpdate: false,
+          ));
+    });
+    await pumpSplitButton(tester, 'rec00000002');
+    await tester.tap(find.text('split'));
+    await wait(tester);
+    await tester.pumpAndSettle();
+    expect(find.text(S.current.placementUnreadable), findsOneWidget);
+    expect(find.text(S.current.splitNoRows), findsNothing);
+    expect(find.byType(SplitRecordScreen), findsNothing);
+  });
+
+  testWidgets(
+      'a record of one row does not open the split screen, which could never '
+      'go on: it says to move the whole record with «نقل»', (tester) async {
+    await tester.runAsync(() async {
+      await store();
+      await db.into(db.dataInstances).insert(DataInstancesCompanion.insert(
+            id: 'rec00000002',
+            formTemplate: listForm,
+            templateVersion: testVersionId(listForm, 1),
+            assignment: const Value('a-east'),
+            syncState: InstanceSyncStatus.draft,
+            isToUpdate: false,
+            formData: const Value({
+              'visits': {
+                'rows': [
+                  {'_id': 'onlyRow', '_index': 1, 'count': 4},
+                ],
+              },
+            }),
+          ));
+    });
+    await pumpSplitButton(tester, 'rec00000002');
+    await tester.tap(find.text('split'));
+    await wait(tester);
+    await tester.pumpAndSettle();
+    expect(find.byType(SplitRecordScreen), findsNothing);
+    expect(find.text(S.current.splitOneRow), findsOneWidget);
+    expect(S.current.splitOneRow, contains(S.current.recordMoveAction));
+  });
+
   testWidgets('a row with a pick from the list blocks: its name is said',
       (tester) async {
     final form = (await tester.runAsync(store))!;

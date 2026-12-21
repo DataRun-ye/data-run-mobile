@@ -1747,6 +1747,10 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get splitOneRow =>
+      'This record has only one row, so it cannot be split. To take all of it to another place, use «Move».';
+
+  @override
   String get splitNoRows => 'This record has no rows to split.';
 
   @override

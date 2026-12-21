@@ -4181,6 +4181,16 @@ class S {
     );
   }
 
+  /// `This record has only one row, so it cannot be split. To take all of it to another place, use «Move».`
+  String get splitOneRow {
+    return Intl.message(
+      'This record has only one row, so it cannot be split. To take all of it to another place, use «Move».',
+      name: 'splitOneRow',
+      desc: '',
+      args: [],
+    );
+  }
+
   /// `This record has no rows to split.`
   String get splitNoRows {
     return Intl.message(

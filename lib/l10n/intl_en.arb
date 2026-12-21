@@ -439,7 +439,7 @@
   "unauthorizedAccessToEndPoint": "Unauthorized Access to end point: {error}.",
   "forbidden": "Forbidden: {error}.",
   "noUserDetailsFetchedFromServer": "user details not fetched from server: {error}.",
-  "noActivitiesYet": "No activities yet",
+  "noActivitiesYet": "No activity of yours is on this phone. Sync the settings; if none shows, tell your supervisor.",
   "materialVersion": "Material Version",
   "syncSummaryLoadError": "Sync Summary Load Error",
   "noSyncsYet": "No Syncs Yet",
@@ -867,7 +867,8 @@
   },
   "formNotOnPhoneNext": "Sync to download",
   "activityNoForms": "You have no forms in this activity. Sync the settings; if none show, tell your supervisor.",
-  "activityFormsCouldNotLoad": "The forms could not be shown. Open the app again; if it happens again, tell your supervisor.",
+  "activityFormsCouldNotLoad": "The forms could not be shown. Try again; if it happens again, tell your supervisor.",
+  "retry": "Try again",
   "switchActivity": "Change the activity",
   "otherActivitiesNotSent": "Records not sent in another activity",
   "newRecordNowhere": "There is no place to add a record of this form. Sync the settings; if it happens again, tell your supervisor."

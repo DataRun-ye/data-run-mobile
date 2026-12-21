@@ -351,7 +351,7 @@
   "forbidden": "ممنوع: {error}.",
   "noUserDetailsFetchedFromServer": "لم يتمكن من مزامنة معلومات المستخدم من السيرفر: {error}.",
   "materialVersion": "Material Version",
-  "noActivitiesYet": "لا توجد أنشطة حتى الآن",
+  "noActivitiesYet": "لا توجد لك أنشطة على هذا الهاتف. زامن الإعدادات، وإن لم تظهر فأخبر مشرفك.",
   "syncSummaryLoadError": "خطأ في تحميل ملخص المزامنة",
   "noSyncsYet": "لم تتم أي مزامنة بعد",
   "performFirstSync": "قم بالمزامنة الأولى",
@@ -762,7 +762,8 @@
   },
   "formNotOnPhoneNext": "زامن للحصول عليها",
   "activityNoForms": "لا توجد لك استمارات في هذا النشاط. زامن الإعدادات، وإن لم تظهر فأخبر مشرفك.",
-  "activityFormsCouldNotLoad": "تعذّر عرض الاستمارات. أعد فتح التطبيق، وإن تكرر ذلك فأخبر مشرفك.",
+  "activityFormsCouldNotLoad": "تعذّر عرض الاستمارات. حاول مرة أخرى، وإن تكرر ذلك فأخبر مشرفك.",
+  "retry": "إعادة المحاولة",
   "switchActivity": "تغيير النشاط",
   "otherActivitiesNotSent": "سجلات غير مرسلة في نشاط آخر",
   "newRecordNowhere": "لا يوجد مكان تضيف فيه سجلاً من هذه الاستمارة. زامن الإعدادات، وإن تكرر ذلك فأخبر مشرفك."

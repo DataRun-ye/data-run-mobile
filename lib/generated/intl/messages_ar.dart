@@ -218,7 +218,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "activities": MessageLookupByLibrary.simpleMessage("الأنشطة"),
     "activity": MessageLookupByLibrary.simpleMessage("النشاط"),
     "activityFormsCouldNotLoad": MessageLookupByLibrary.simpleMessage(
-      "تعذّر عرض الاستمارات. أعد فتح التطبيق، وإن تكرر ذلك فأخبر مشرفك.",
+      "تعذّر عرض الاستمارات. حاول مرة أخرى، وإن تكرر ذلك فأخبر مشرفك.",
     ),
     "activityNoForms": MessageLookupByLibrary.simpleMessage(
       "لا توجد لك استمارات في هذا النشاط. زامن الإعدادات، وإن لم تظهر فأخبر مشرفك.",
@@ -572,7 +572,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "no": MessageLookupByLibrary.simpleMessage("لا"),
     "noActiveDatabaseFound": m28,
     "noActivitiesYet": MessageLookupByLibrary.simpleMessage(
-      "لا توجد أنشطة حتى الآن",
+      "لا توجد لك أنشطة على هذا الهاتف. زامن الإعدادات، وإن لم تظهر فأخبر مشرفك.",
     ),
     "noAuthenticatedUser": MessageLookupByLibrary.simpleMessage(
       "بيانات الاعتماد المقدمة لا تطابق مستخدمًا سبق وأن سجل. لا يمكن تسجيل الدخول في وضع عدم الاتصال بالإنترنت.",
@@ -806,6 +806,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "resources": MessageLookupByLibrary.simpleMessage("الموارد"),
     "restartToUpdate": MessageLookupByLibrary.simpleMessage("إعادة التشغيل"),
     "restoreItem": MessageLookupByLibrary.simpleMessage("استعادة العنصر"),
+    "retry": MessageLookupByLibrary.simpleMessage("إعادة المحاولة"),
     "reviewFormData": MessageLookupByLibrary.simpleMessage("مراجعة الأخطاء"),
     "save": MessageLookupByLibrary.simpleMessage("حفظ"),
     "saveAndAddAnother": MessageLookupByLibrary.simpleMessage("إضافة"),

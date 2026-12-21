@@ -216,7 +216,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "activities": MessageLookupByLibrary.simpleMessage("Activities"),
     "activity": MessageLookupByLibrary.simpleMessage("Activity"),
     "activityFormsCouldNotLoad": MessageLookupByLibrary.simpleMessage(
-      "The forms could not be shown. Open the app again; if it happens again, tell your supervisor.",
+      "The forms could not be shown. Try again; if it happens again, tell your supervisor.",
     ),
     "activityNoForms": MessageLookupByLibrary.simpleMessage(
       "You have no forms in this activity. Sync the settings; if none show, tell your supervisor.",
@@ -576,7 +576,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "no": MessageLookupByLibrary.simpleMessage("No"),
     "noActiveDatabaseFound": m28,
     "noActivitiesYet": MessageLookupByLibrary.simpleMessage(
-      "No activities yet",
+      "No activity of yours is on this phone. Sync the settings; if none shows, tell your supervisor.",
     ),
     "noAuthenticatedUser": MessageLookupByLibrary.simpleMessage(
       "First time login user needs an active network.",
@@ -820,6 +820,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "resources": MessageLookupByLibrary.simpleMessage("Resources"),
     "restartToUpdate": MessageLookupByLibrary.simpleMessage("Restart"),
     "restoreItem": MessageLookupByLibrary.simpleMessage("Restore Item"),
+    "retry": MessageLookupByLibrary.simpleMessage("Try again"),
     "reviewFormData": MessageLookupByLibrary.simpleMessage("Review"),
     "save": MessageLookupByLibrary.simpleMessage("Save"),
     "saveAndAddAnother": MessageLookupByLibrary.simpleMessage("Add Another"),

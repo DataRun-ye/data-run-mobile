@@ -2627,10 +2627,10 @@ class S {
     );
   }
 
-  /// `No activities yet`
+  /// `No activity of yours is on this phone. Sync the settings; if none shows, tell your supervisor.`
   String get noActivitiesYet {
     return Intl.message(
-      'No activities yet',
+      'No activity of yours is on this phone. Sync the settings; if none shows, tell your supervisor.',
       name: 'noActivitiesYet',
       desc: '',
       args: [],
@@ -4471,14 +4471,19 @@ class S {
     );
   }
 
-  /// `The forms could not be shown. Open the app again; if it happens again, tell your supervisor.`
+  /// `The forms could not be shown. Try again; if it happens again, tell your supervisor.`
   String get activityFormsCouldNotLoad {
     return Intl.message(
-      'The forms could not be shown. Open the app again; if it happens again, tell your supervisor.',
+      'The forms could not be shown. Try again; if it happens again, tell your supervisor.',
       name: 'activityFormsCouldNotLoad',
       desc: '',
       args: [],
     );
+  }
+
+  /// `Try again`
+  String get retry {
+    return Intl.message('Try again', name: 'retry', desc: '', args: []);
   }
 
   /// `Change the activity`

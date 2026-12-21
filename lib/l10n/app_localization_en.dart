@@ -1086,7 +1086,8 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get noActivitiesYet => 'No activities yet';
+  String get noActivitiesYet =>
+      'No activity of yours is on this phone. Sync the settings; if none shows, tell your supervisor.';
 
   @override
   String get materialVersion => 'Material Version';
@@ -1907,7 +1908,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get activityFormsCouldNotLoad =>
-      'The forms could not be shown. Open the app again; if it happens again, tell your supervisor.';
+      'The forms could not be shown. Try again; if it happens again, tell your supervisor.';
+
+  @override
+  String get retry => 'Try again';
 
   @override
   String get switchActivity => 'Change the activity';

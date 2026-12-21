@@ -122,6 +122,15 @@ class _HomeWrapperPageState extends State<HomeWrapperPage>
     openPlacesList(context, current.id);
   }
 
+  /// Reads the home again after it could not be read, showing the wait.
+  void _retry() {
+    setState(() {
+      _error = null;
+      _home = null;
+    });
+    _reload();
+  }
+
   Future<void> _switchActivity(_Home home) async {
     final s = S.of(context);
     final chosen = await showChoiceSheet<String>(context, [
@@ -178,14 +187,25 @@ class _HomeWrapperPageState extends State<HomeWrapperPage>
       drawer: const AppDrawer(),
       body: SafeArea(
         child: AppUpdateCheck(
+          // A message that names a step offers it: read again, or sync.
           child: _error != null
               ? HomeMessage(
-                  icon: Icons.error_outline, text: s.activityFormsCouldNotLoad)
+                  icon: Icons.error_outline,
+                  text: s.activityFormsCouldNotLoad,
+                  action: FilledButton.icon(
+                    onPressed: _retry,
+                    icon: const Icon(Icons.refresh),
+                    label: Text(s.retry),
+                  ),
+                )
               : home == null
                   ? const Center(child: CircularProgressIndicator())
                   : current == null
                       ? HomeMessage(
-                          icon: Icons.inbox_outlined, text: s.noActivitiesYet)
+                          icon: Icons.inbox_outlined,
+                          text: s.noActivitiesYet,
+                          action: const SyncNowButton(),
+                        )
                       : ActivityFormsView(
                           key: ValueKey('activity-forms-${current.id}'),
                           activityId: current.id,

@@ -32,6 +32,7 @@ class ActivityFormsView extends StatelessWidget {
         key: const ValueKey('activity-no-forms'),
         icon: Icons.description_outlined,
         text: S.of(context).activityNoForms,
+        action: const SyncNowButton(),
       );
     }
     // On a wide screen the cards go side by side, as many as fit.
@@ -170,55 +171,89 @@ class _FormCard extends StatelessWidget {
 }
 
 /// The forms granted in the activity but not on this phone, [count] of
-/// them, as one card: none opens until a sync brings it, and a tap starts
-/// that sync (as the drawer's «مزامنة إعدادات» does); offline, it says to
-/// connect first.
-class _MissingFormsCard extends ConsumerWidget {
+/// them, as one card: none opens until a sync brings it, which the card's
+/// one action, «زامن الآن», starts ([SyncNowButton]).
+class _MissingFormsCard extends StatelessWidget {
   const _MissingFormsCard({super.key, required this.count});
 
   final int count;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final s = S.of(context);
     final theme = Theme.of(context);
     final cs = theme.colorScheme;
-    // Known only once the connection has been checked: until then a tap
-    // starts the sync, which says itself when it cannot reach the server.
-    final online = ref.watch(isOnlineProvider).value;
     return Card(
       margin: EdgeInsets.zero,
       clipBehavior: Clip.antiAlias,
-      child: ListTile(
-        contentPadding: const EdgeInsets.symmetric(horizontal: 16),
-        leading:
-            Icon(Icons.cloud_download_outlined, color: cs.onSurfaceVariant),
-        title: Text(s.formsNotOnPhone(count),
-            style: theme.textTheme.titleMedium
-                ?.copyWith(color: cs.onSurfaceVariant)),
-        subtitle: Text(s.formNotOnPhoneNext,
-            style: theme.textTheme.bodyMedium
-                ?.copyWith(color: cs.onSurfaceVariant)),
-        onTap: () {
-          if (online == false) {
-            ScaffoldMessenger.of(context)
-                .showSnackBar(SnackBar(content: Text(s.noConnectionMessage)));
-            return;
-          }
-          appLocator<NavigationService>().replaceWithSyncResourcesView();
-        },
+      child: Padding(
+        padding: const EdgeInsetsDirectional.only(end: 12, bottom: 8),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            ListTile(
+              contentPadding: const EdgeInsetsDirectional.only(start: 16),
+              leading: Icon(Icons.cloud_download_outlined,
+                  color: cs.onSurfaceVariant),
+              title: Text(s.formsNotOnPhone(count),
+                  style: theme.textTheme.titleMedium
+                      ?.copyWith(color: cs.onSurfaceVariant)),
+              subtitle: Text(s.formNotOnPhoneNext,
+                  style: theme.textTheme.bodyMedium
+                      ?.copyWith(color: cs.onSurfaceVariant)),
+            ),
+            const Align(
+              alignment: AlignmentDirectional.centerEnd,
+              child: SyncNowButton(tonal: true),
+            ),
+          ],
+        ),
       ),
     );
   }
 }
 
+/// «زامن الآن»: the sync the drawer's «مزامنة إعدادات» starts, the sync
+/// screen in place of the current one; offline, it says to connect first
+/// and starts none. [tonal] on a card, as the card's «جديد».
+class SyncNowButton extends ConsumerWidget {
+  const SyncNowButton({super.key, this.tonal = false});
+
+  final bool tonal;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final s = S.of(context);
+    // Known only once the connection has been checked: until then a tap
+    // starts the sync, which says itself when it cannot reach the server.
+    final online = ref.watch(isOnlineProvider).value;
+    void sync() {
+      if (online == false) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(s.noConnectionMessage)));
+        return;
+      }
+      appLocator<NavigationService>().replaceWithSyncResourcesView();
+    }
+
+    const icon = Icon(Icons.sync);
+    final label = Text(s.syncNow);
+    return tonal
+        ? FilledButton.tonalIcon(onPressed: sync, icon: icon, label: label)
+        : FilledButton.icon(onPressed: sync, icon: icon, label: label);
+  }
+}
+
 /// A plain message in the middle of the screen: what is the case, and what
-/// to do.
+/// to do, with the button that does it ([action]) when the message names
+/// a step the person can take from here.
 class _Message extends StatelessWidget {
-  const _Message({super.key, required this.icon, required this.text});
+  const _Message(
+      {super.key, required this.icon, required this.text, this.action});
 
   final IconData icon;
   final String text;
+  final Widget? action;
 
   @override
   Widget build(BuildContext context) => Center(
@@ -234,6 +269,10 @@ class _Message extends StatelessWidget {
               Text(text,
                   textAlign: TextAlign.center,
                   style: Theme.of(context).textTheme.bodyLarge),
+              if (action case final action?) ...[
+                const SizedBox(height: 16),
+                action,
+              ],
             ],
           ),
         ),
@@ -241,13 +280,16 @@ class _Message extends StatelessWidget {
 }
 
 /// What the home shows when its forms could not be read, or no activity is
-/// enabled: [text] in the middle of the screen.
+/// enabled: [text] in the middle of the screen, over the [action] it names.
 class HomeMessage extends StatelessWidget {
-  const HomeMessage({super.key, required this.icon, required this.text});
+  const HomeMessage(
+      {super.key, required this.icon, required this.text, this.action});
 
   final IconData icon;
   final String text;
+  final Widget? action;
 
   @override
-  Widget build(BuildContext context) => _Message(icon: icon, text: text);
+  Widget build(BuildContext context) =>
+      _Message(icon: icon, text: text, action: action);
 }

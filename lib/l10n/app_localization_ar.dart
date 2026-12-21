@@ -1084,7 +1084,8 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
-  String get noActivitiesYet => 'لا توجد أنشطة حتى الآن';
+  String get noActivitiesYet =>
+      'لا توجد لك أنشطة على هذا الهاتف. زامن الإعدادات، وإن لم تظهر فأخبر مشرفك.';
 
   @override
   String get materialVersion => 'Material Version';
@@ -1931,7 +1932,10 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get activityFormsCouldNotLoad =>
-      'تعذّر عرض الاستمارات. أعد فتح التطبيق، وإن تكرر ذلك فأخبر مشرفك.';
+      'تعذّر عرض الاستمارات. حاول مرة أخرى، وإن تكرر ذلك فأخبر مشرفك.';
+
+  @override
+  String get retry => 'إعادة المحاولة';
 
   @override
   String get switchActivity => 'تغيير النشاط';

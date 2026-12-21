@@ -13,7 +13,8 @@ import 'package:datarunmobile/features/form/application/form_provider.dart';
 import 'package:datarunmobile/features/form_summary/presentation/form_summary_screen.dart';
 import 'package:datarunmobile/features/home/presentation/home_wrapper_page.dart';
 import 'package:datarunmobile/generated/l10n.dart';
-import 'package:drift/drift.dart' show Value;
+import 'package:drift/drift.dart'
+    show ApplyInterceptor, QueryExecutor, QueryInterceptor, Value;
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart' show RenderParagraph;
@@ -623,7 +624,7 @@ void main() {
     for (final online in [true, false]) {
       testWidgets(
           'forms granted but not on the phone show as one card, «استمارتان '
-          'غير متاحتين على هذا الهاتف»; a tap ${online ? 'starts a sync' : 'offline says to connect, and starts none'}',
+          'غير متاحتين على هذا الهاتف»; its «زامن الآن» ${online ? 'starts a sync' : 'offline says to connect, and starts none'}',
           (tester) async {
         await tester.runAsync(() async {
           await store();
@@ -650,7 +651,9 @@ void main() {
         await tester.runAsync(
             () => Future<void>.delayed(const Duration(milliseconds: 20)));
         await tester.pump();
-        await tester.tap(missing);
+        // Its one action is a button that says what it does.
+        await tester
+            .tap(find.descendant(of: missing, matching: find.text(s.syncNow)));
         await tester.pump();
         if (online) {
           expect(navigation.replacedWith, [Routes.syncResourcesView]);
@@ -661,6 +664,82 @@ void main() {
         await unmountRecordsScreen(tester);
       });
     }
+
+    testWidgets(
+        'every empty or error state that names a next step offers it: «زامن '
+        'الآن» where no activity or no form is on the phone, «إعادة '
+        'المحاولة» where the forms could not be read', (tester) async {
+      Finder syncNow() => find.ancestor(
+          of: find.text(S.current.syncNow),
+          matching: find.byWidgetPredicate((widget) => widget is FilledButton));
+
+      Future<void> home({required Future<void> Function() given}) async {
+        await tester.runAsync(given);
+        await pumpRecordsScreen(tester, const HomeWrapperPage(),
+            locale: const Locale('ar'),
+            screen: const Size(360, 640),
+            settle: false,
+            overrides: [
+              isOnlineProvider.overrideWith((ref) => Stream.value(true)),
+            ]);
+        await settle(tester);
+      }
+
+      // No activity on the phone.
+      await home(given: () async {});
+      expect(find.text(S.current.noActivitiesYet), findsOneWidget);
+      await tester.tap(syncNow());
+      await tester.pump();
+      expect(navigation.replacedWith, [Routes.syncResourcesView]);
+      await unmountRecordsScreen(tester);
+
+      // An activity with no form for the person.
+      await home(given: () async {
+        await db
+            .into(db.projects)
+            .insert(ProjectsCompanion.insert(id: 'project-1', name: 'P'));
+        await activity(testActivity, 'المسح');
+      });
+      expect(find.text(S.current.activityNoForms), findsOneWidget);
+      await tester.tap(syncNow());
+      await tester.pump();
+      expect(navigation.replacedWith,
+          [Routes.syncResourcesView, Routes.syncResourcesView]);
+      await unmountRecordsScreen(tester);
+    });
+
+    testWidgets(
+        'forms that could not be read: «إعادة المحاولة» reads them again',
+        (tester) async {
+      final failing = _FailingReads();
+      await tester.runAsync(() async {
+        await db.close();
+        await appLocator.reset();
+        db = AppDatabase(
+            executor: NativeDatabase.memory().interceptWith(failing),
+            userId: 'test-user');
+        await registerRecordsServices(db);
+        appLocator
+          ..registerSingleton<NavigationService>(navigation)
+          ..registerSingleton<CurrentActivityStore>(
+              CurrentActivityStore.forSession(prefs, () => testSession));
+        await store();
+        failing.on = true;
+      });
+      await openHome(tester);
+      final s = S.current;
+      expect(find.text(s.activityFormsCouldNotLoad), findsOneWidget);
+
+      failing.on = false;
+      await tester.tap(find.ancestor(
+          of: find.text(s.retry),
+          matching:
+              find.byWidgetPredicate((widget) => widget is FilledButton)));
+      await settle(tester);
+      expect(find.text(s.activityFormsCouldNotLoad), findsNothing);
+      expect(card(householdForm), findsOneWidget);
+      await unmountRecordsScreen(tester);
+    });
 
     for (final scale in [1.0, 2.0]) {
       testWidgets(
@@ -829,5 +908,17 @@ class _RecordingNavigation extends NavigationService {
       placePicked.add(arguments.placePicked);
     }
     return Future<T?>.value();
+  }
+}
+
+/// Fails every read while [on]: a database that cannot be read.
+class _FailingReads extends QueryInterceptor {
+  bool on = false;
+
+  @override
+  Future<List<Map<String, Object?>>> runSelect(
+      QueryExecutor executor, String statement, List<Object?> args) {
+    if (on) throw StateError('the database cannot be read');
+    return executor.runSelect(statement, args);
   }
 }

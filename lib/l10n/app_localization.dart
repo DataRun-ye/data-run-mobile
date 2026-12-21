@@ -1925,7 +1925,7 @@ abstract class AppLocalizations {
   /// No description provided for @noActivitiesYet.
   ///
   /// In en, this message translates to:
-  /// **'No activities yet'**
+  /// **'No activity of yours is on this phone. Sync the settings; if none shows, tell your supervisor.'**
   String get noActivitiesYet;
 
   /// No description provided for @materialVersion.
@@ -3209,8 +3209,14 @@ abstract class AppLocalizations {
   /// No description provided for @activityFormsCouldNotLoad.
   ///
   /// In en, this message translates to:
-  /// **'The forms could not be shown. Open the app again; if it happens again, tell your supervisor.'**
+  /// **'The forms could not be shown. Try again; if it happens again, tell your supervisor.'**
   String get activityFormsCouldNotLoad;
+
+  /// No description provided for @retry.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get retry;
 
   /// No description provided for @switchActivity.
   ///

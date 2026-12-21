@@ -97,6 +97,22 @@ class FieldTemplate extends Template {
           (value) => value.name.toLowerCase() == name.trim().toLowerCase())
       : null;
 
+  /// The texts of [value]: a list's text items, a JSON text of a list
+  /// read the same way, or one text (a single appearance, such as
+  /// `month`). Anything else is none, never thrown: a value of another
+  /// type no longer skips the field's version.
+  static List<String> _texts(Object? value) {
+    if (value is List) return value.whereType<String>().toList();
+    if (value is! String || value.trim().isEmpty) return const [];
+    final Object? decoded;
+    try {
+      decoded = jsonDecode(value);
+    } on FormatException {
+      return [value];
+    }
+    return decoded is List ? _texts(decoded) : [value];
+  }
+
   factory FieldTemplate.fromJson(Map<String, dynamic> json) {
     // A type this app does not know: the field is shown as unsupported and
     // its value kept (FormElementBuilder), never thrown.
@@ -134,11 +150,7 @@ class FieldTemplate extends Template {
         _aggregationNamed(json['aggregation']) ??
         Template.getDefaultAggregation(valueType);
 
-    final appearance = json['appearance'] != null
-        ? json['appearance'].runtimeType == String
-            ? jsonDecode(json['appearance']).cast<String>()
-            : json['appearance'].cast<String>()
-        : null;
+    final appearance = _texts(json['appearance']);
 
     return FieldTemplate(
       type: valueType,

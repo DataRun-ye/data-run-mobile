@@ -286,6 +286,34 @@ void main() {
         ])));
   });
 
+  test(
+      'a field\'s appearance is read tolerantly: its texts are kept, '
+      'anything else left out, the version stored', () async {
+    final answer = sampleAnswer('formTemplateVersions');
+    final fields = fieldsOf(versionsOf(answer)[1]);
+    fields[0]['appearance'] = [5, 'month'];
+    fields[1]['appearance'] = 5;
+    fields[2]['appearance'] = 'week';
+    fields[3]['appearance'] = '["year", true]';
+
+    final outcome = await sync(answer);
+
+    expect(outcome.state, SyncProgressState.SUCCEEDED);
+    expect(await stored(), both);
+    final version = await (database.select(database.formTemplateVersions)
+          ..where((row) => row.id.equals('Ver0000002b')))
+        .getSingle();
+    expect([
+      for (final field in version.fields.take(4))
+        (field as FieldTemplate).appearance.unlockView,
+    ], [
+      ['month'],
+      <String>[],
+      ['week'],
+      ['year'],
+    ]);
+  });
+
   test('a rule\'s assigned value survives the stored version', () async {
     final answer = sampleAnswer('formTemplateVersions');
     final field = fieldsOf(versionsOf(answer)[1])[3];

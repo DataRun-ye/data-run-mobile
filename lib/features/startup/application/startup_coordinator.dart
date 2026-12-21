@@ -19,7 +19,8 @@ import 'package:stacked_services/stacked_services.dart';
 /// Google Play is asked for an update first, before the session opens
 /// ([AppUpdateCheck.startOnce]): a fault in opening it, repeated on every
 /// start, could otherwise keep the person on the login screen with no way
-/// to the fix.
+/// to the fix. The start never waits on Play: the check is fired, not
+/// awaited, and one that throws is logged.
 class StartupCoordinator {
   StartupCoordinator({
     required AuthManager authManager,
@@ -43,7 +44,15 @@ class StartupCoordinator {
   final void Function() _checkForUpdate;
 
   Future<void> run() async {
-    _checkForUpdate();
+    // In a try of its own: a check that fails is logged, and the start goes
+    // on to the login or the home (in the session's try, a throw would send
+    // a signed-in person to the login).
+    try {
+      _checkForUpdate();
+    } catch (error, stackTrace) {
+      logError('The update check could not start',
+          source: error, stackTrace: stackTrace);
+    }
     try {
       await _authManager.initialize();
       await AppTelemetry.captureDevelopmentStartupCheck();

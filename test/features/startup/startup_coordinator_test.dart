@@ -11,12 +11,14 @@ import 'package:datarunmobile/core/sync/sync_logger.dart';
 import 'package:datarunmobile/core/sync/sync_metadata_repository.dart';
 import 'package:datarunmobile/core/sync/sync_scheduler.dart';
 import 'package:datarunmobile/core/sync_manager/sync_manager.dart';
+import 'package:datarunmobile/core/update/app_update_check.dart';
 import 'package:datarunmobile/core/user_session/user_session.dart';
 import 'package:datarunmobile/datasource/abstract_datasource.dart';
 import 'package:datarunmobile/features/startup/application/startup_coordinator.dart';
 import 'package:drift/drift.dart' show Insertable;
 import 'package:flutter/material.dart'
     show ChangeNotifier, RouteTransitionsBuilder;
+import 'package:flutter/services.dart' show MethodChannel, PlatformException;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:stacked_services/stacked_services.dart';
@@ -59,7 +61,10 @@ void main() {
             DateTime.now().subtract(ago).millisecondsSinceEpoch),
       ]);
 
-  Future<void> start({Future<bool>? online, bool signedIn = true}) async {
+  Future<void> start(
+      {Future<bool>? online,
+      bool signedIn = true,
+      void Function()? checkForUpdate}) async {
     await StartupCoordinator(
       authManager: _Auth(signedIn),
       syncScheduler: SyncScheduler(
@@ -69,6 +74,7 @@ void main() {
       ),
       navigationService: navigation,
       sessionSync: () => sync,
+      checkForUpdate: checkForUpdate ?? () {},
     ).run();
     // The run behind the home, if any, goes on after the start.
     for (var turn = 0; turn < 20; turn++) {
@@ -190,6 +196,66 @@ void main() {
 
     expect(steps, ['update check', 'session']);
     expect(navigation.shown, isEmpty, reason: 'the session is still opening');
+  });
+
+  for (final signedIn in [true, false]) {
+    test(
+        'an update check that throws is logged and the start goes on: '
+        '${signedIn ? 'signed in, the home' : 'signed out, the login'}',
+        () async {
+      await lastSyncedAgo(const Duration(minutes: 5));
+      await start(
+          signedIn: signedIn,
+          checkForUpdate: () => throw StateError('Play is broken'));
+
+      expect(navigation.shown,
+          [signedIn ? Routes.homeWrapperPage : Routes.loginView]);
+    });
+  }
+
+  group(
+      'with Google Play asked for real (AppUpdateCheck.startOnce, on '
+      'Android)', () {
+    const channel = MethodChannel('de.ffuf.in_app_update/methods');
+
+    setUp(() {
+      TestWidgetsFlutterBinding.ensureInitialized();
+      AppUpdateCheck.resetForTest();
+      AppUpdateCheck.onAndroid = () => true;
+    });
+
+    tearDown(() {
+      AppUpdateCheck.onAndroid = AppUpdateCheck.platformIsAndroid;
+      AppUpdateCheck.resetForTest();
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(channel, null);
+    });
+
+    for (final (what, answer) in [
+      ('fails', () async => throw PlatformException(code: 'TASK_FAILURE')),
+      ('never answers', () => Completer<Object?>().future),
+    ]) {
+      for (final signedIn in [true, false]) {
+        test(
+            'Play that $what holds nothing: '
+            '${signedIn ? 'signed in, the home' : 'signed out, the login'}',
+            () async {
+          var asked = 0;
+          TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+              .setMockMethodCallHandler(channel, (call) {
+            asked++;
+            return answer();
+          });
+          await lastSyncedAgo(const Duration(minutes: 5));
+          await start(
+              signedIn: signedIn, checkForUpdate: AppUpdateCheck.startOnce);
+
+          expect(asked, 1, reason: 'Play was asked');
+          expect(navigation.shown,
+              [signedIn ? Routes.homeWrapperPage : Routes.loginView]);
+        });
+      }
+    }
   });
 }
 

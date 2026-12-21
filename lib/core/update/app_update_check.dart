@@ -70,6 +70,14 @@ class AppUpdateCheck extends StatefulWidget {
 
   static bool _checkedThisRun = false;
 
+  /// Whether the app runs on Android, where Google Play is asked. Tests
+  /// set it, to ask a stand-in Play on the host.
+  @visibleForTesting
+  static bool Function() onAndroid = platformIsAndroid;
+
+  @visibleForTesting
+  static bool platformIsAndroid() => Platform.isAndroid;
+
   /// The person declined a required update in this run. Kept for the run,
   /// not by one screen, so that a screen built again (the home after the
   /// login, or after logging out and in) stays stopped while Play is asked
@@ -90,7 +98,7 @@ class AppUpdateCheck extends StatefulWidget {
   /// calls it before a session opens; a wrapped screen calls it too, for
   /// a start that did not.
   static void startOnce() {
-    if (_checkedThisRun || !Platform.isAndroid) return;
+    if (_checkedThisRun || !onAndroid()) return;
     _checkedThisRun = true;
     unawaited(_check());
   }
@@ -160,7 +168,7 @@ class AppUpdateCheckState extends State<AppUpdateCheck> {
   void initState() {
     super.initState();
     AppUpdateCheck._answered.addListener(_onAnswer);
-    if (!AppUpdateCheck._checkedThisRun && Platform.isAndroid) {
+    if (!AppUpdateCheck._checkedThisRun && AppUpdateCheck.onAndroid()) {
       WidgetsBinding.instance
           .addPostFrameCallback((_) => AppUpdateCheck.startOnce());
     }

@@ -391,10 +391,23 @@ record's place joins it through the owner (`orgUnitJoin`, `recordJoins`,
   once, even one refused on its first send, never changes place on the
   phone; its place goes to the supervisor.
 - When the place changes, the entries added on this phone that only the
-  moved record or rows use go to the new place, and the upload defines them
-  there. A pick from the old place's list (or an entry not on the phone),
-  or an added entry another record, or a row staying behind, uses too,
-  blocks the change with its name and what to do. An entry already in the
+  moved record or rows use, and whose definition no send carried, go to
+  the new place, and the upload defines them there. A pick from the old
+  place's list (or an entry not on the phone), an added entry whose
+  definition a send carried, or an added entry another record, or a row
+  staying behind, uses too, blocks the change with its name and what to
+  do.
+- "A send carried its definition" is the entry's `definitionSentDate`
+  (schema 10), the entries' twin of the record's `lastSyncDate`: a send
+  writes it with the records' own date, in the transaction that marks them
+  uploading, before the request, for every entry of a record's own place
+  that its data holds (`RecordPlacement.dateDefinitionsSent`), and nothing
+  clears it. The server may then hold the entry in that place whatever
+  became of the record that carried it: edited away from it after it was
+  received, or deleted after a lost answer. A record never sent that picks
+  it would otherwise take it along and be refused E4119 at every send. It
+  is a fact apart from `addedOnPhone`, which keeps its meaning for the list
+  sync's keep rule (10). An entry already in the
   new place neither moves nor blocks. An added entry whose name the new
   place's list holds (the add flow's own name rule, `findSameName`, on
   the server's entries there) is asked about first, on one screen of only
@@ -516,18 +529,23 @@ Before changing ownership, state, persistence, sync, or storage, preserve and te
 `test/fixtures/database/app_6.1.2_schema_v7.sql` is a database written by app
 6.1.2's own code, with records in every state it produces;
 `test/dev/app_6_1_2_database_upgrade_test.dart` opens it with the current code.
-`test/dev/app_database_migration_test.dart` proves schema 3/4/5/6/7/8 to 9
+`test/dev/app_database_migration_test.dart` proves schema 3/4/5/6/7/8/9 to 10
 upgrades preserve active cached form/submission JSON and managed teams, remove
 only obsolete normalized repeat/data-value and data-element tables, and add the
-bounded Reference cache, the managed teams' uid and the list entries' marker
-(schema 9, `test/fixtures/database/schema_v8.sql` its source). Schema 7 as this branch
+bounded Reference cache, the managed teams' uid, the list entries' marker
+(schema 9, `test/fixtures/database/schema_v8.sql` its source) and the date a
+send first carried an entry's definition (schema 10,
+`test/fixtures/database/schema_v9.sql` its source; best effort, it dates an
+entry added on the phone that a record dated by a send holds, with the
+earliest such date, and cannot know one whose sending record was deleted, or
+edited away from it, before it). Schema 7 as this branch
 creates it (`test/fixtures/database/schema_v7.sql`, the same statements as
 6.1.2's) upgrades to exactly the schema a new install creates. Every upgrade
 step can run again: drift writes `user_version` after the whole upgrade, in
 a separate statement, so a start killed before it, or a downgrade that sets
 `user_version` back, leaves the steps' changes at the old version. Each step
 adds a column, table or index only if it is missing; the table drops use
-`IF EXISTS`. The tests upgrade schemas 3 to 7 on one file, set
+`IF EXISTS`. The tests upgrade schemas 3 to 9 on one file, set
 `user_version` back (to 1 as well, for the schema-2 and schema-3 steps) and
 open it again, to exactly the schema a new install creates, every row kept.
 

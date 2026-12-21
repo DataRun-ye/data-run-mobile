@@ -64,6 +64,24 @@ which entries it may take along, and a new record's place check which
 places have a list from the server. It is no sync state: nothing is sent or
 retried by it.
 
+Since 6.1.3 (schema 10) the row also carries `definitionSentDate`, nullable:
+when a send from this phone first carried, or may have carried, the entry's
+definition. A send writes it with its records' own date (`lastSyncDate`), in
+the transaction that marks them uploading, before the request
+(`DataInstancesDao.prepareUpload`, `RecordPlacement.dateDefinitionsSent`),
+for every entry of a record's own place that the record's data holds, read
+as the keep rule reads a record's use: every entry an upload defines, and at
+most a uid another field holds, or the entries of a record whose upload
+cannot be built. Nothing clears it: not an answer, a lost one, a list sync
+(which clears only `addedOnPhone`) or a move. It is a fact apart from
+`addedOnPhone`, whose meaning the keep rule relies on, and no sync state
+either. Only a change of place reads it: an added entry moves with a record
+only while it is null (09, "A Record's Place"). Schema 10 dates, best effort,
+the entries stored before it: an entry added on the phone that a record
+dated by a send holds takes the earliest such date. It cannot know an entry
+whose sending record was deleted, or edited away from it, before then, nor
+one a build before it moved: those stay null.
+
 Accepted (data review L6, 2026-12-21): an entry a phone added before
 schema 9 (6.1.2 or earlier) carries no marker either, so it counts as the
 server's although the server may not list it. The direction is safe: it
@@ -348,19 +366,20 @@ upload. The marker agrees: a listed entry loses it; one not listed that an
 unsent record uses keeps it; one nothing uses goes. An entry added on the
 phone that the server lists under another place takes the server's place
 instead of failing the sync; an unmarked one in another place still fails
-it. Under the move's rule (09) a moved record's own send never carried its
-entries, so this happens only when another record's send carried the entry
-and no record on the phone uses it any more (edited away, or deleted after
-an answer was lost), and a record never sent picked it and moved. That
-record is then refused E4119 until it moves back to the entry's place, which
-the move allows: an entry already in the target place neither blocks nor
-moves.
+it. Under the move's rule (09) neither a moved record's own send nor any
+other send carried the entries it takes along (`definitionSentDate`), so
+only what schema 10 could not date leads here: an entry a build before it
+moved, or one whose sending record was deleted, or edited away from it,
+before it. A record that uses the entry elsewhere is then refused E4119
+until it moves back to the entry's place, which the move allows: an entry
+already in the target place neither blocks nor moves.
 
 A record that never left the phone (no `lastSyncDate`, see 09, "A
 Record's Place") may move or split to another place with the entries added
-on the phone that only it uses. Its own send never carried those entries.
-The marker says only that no list sync has listed an entry yet, not that
-the server lacks it.
+on the phone that only it uses and whose definition no send carried. The
+marker says only that no list sync has listed an entry yet, not that the
+server lacks it; the date says that a send carried, or may have carried,
+its definition, and stays.
 
 An incoming UID already cached under another org unit is a typed
 synchronization conflict. The mobile preserves its existing row and fails that
@@ -677,7 +696,10 @@ No runtime behavior changes in this slice.
 - Shared outer answers are entered once.
 - Existing repeat `Save and add another` remains the rapid-entry flow.
 - The field stores only a UID, never a name or object.
-- The mobile catalog stores only UID, org unit, and display name.
+- The mobile catalog stores only UID, org unit, and display name; since
+  6.1.3, besides, the two local facts a change of place reads
+  (`addedOnPhone`, schema 9; `definitionSentDate`, schema 10), neither a
+  sync state.
 - No domain name appears in implementation ownership.
 - No source, pending, availability, run-marker, or workflow state is added.
 - New names follow the agreed four-part contract; imported names remain usable.

@@ -1,6 +1,8 @@
 import 'package:datarunmobile/database/app_database.dart';
 import 'package:datarunmobile/datasource/base_datasource.dart';
 import 'package:datarunmobile/datasource/metadata_datasource.dart';
+import 'package:datarunmobile/datasource/readers/activities_reader.dart';
+import 'package:datarunmobile/datasource/readers/row_reader.dart';
 import 'package:drift/drift.dart';
 
 class ActivityDatasource extends BaseDataSource<$ActivitiesTable, Activity>
@@ -18,13 +20,7 @@ class ActivityDatasource extends BaseDataSource<$ActivitiesTable, Activity>
   }
 
   @override
-  Activity fromApiJson(Map<String, dynamic> data,
-      {ValueSerializer? serializer}) {
-    final project =
-        data['project']?['uid'] ?? data['project']?['id']?.toString();
-    return Activity.fromJson({...data, 'project': project as String},
-        serializer: serializer);
-  }
+  Activity readRow(RowReader row) => ActivitiesReader.read(row);
 
   @override
   $ActivitiesTable get table => db.activities;

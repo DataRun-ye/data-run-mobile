@@ -372,7 +372,6 @@ class MessageLookup extends MessageLookupByLibrary {
     "enterYourUsername": MessageLookupByLibrary.simpleMessage(
       "من فضلك أدخل اسم المستخدم",
     ),
-    "entity": MessageLookupByLibrary.simpleMessage("الكيان"),
     "entryDay": MessageLookupByLibrary.simpleMessage("يوم الإدخال"),
     "error": MessageLookupByLibrary.simpleMessage("خطأ"),
     "errorOpeningForm": MessageLookupByLibrary.simpleMessage(
@@ -418,7 +417,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "formSummaryView": MessageLookupByLibrary.simpleMessage(
       "عرض خلاصة الاستمارة",
     ),
-    "formTemplates": MessageLookupByLibrary.simpleMessage("النماذج"),
+    "formTemplates": MessageLookupByLibrary.simpleMessage("الاستمارات"),
     "formTodayCount": m17,
     "forms": MessageLookupByLibrary.simpleMessage("استمارات"),
     "formsAssigned": MessageLookupByLibrary.simpleMessage("إستمارات"),
@@ -645,11 +644,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "orgUnitInputLabel": MessageLookupByLibrary.simpleMessage(
       "اختر اسم المكان",
     ),
-    "orgUnits": MessageLookupByLibrary.simpleMessage("وحدات تنظيمية"),
+    "orgUnits": MessageLookupByLibrary.simpleMessage("الأماكن"),
     "organization": MessageLookupByLibrary.simpleMessage("الوحدة التنظيمية"),
-    "orgunitFieldHint": MessageLookupByLibrary.simpleMessage(
-      "اختر وحدة تنظيمية",
-    ),
+    "orgunitFieldHint": MessageLookupByLibrary.simpleMessage("اختر المكان"),
     "otherActivitiesNotSent": MessageLookupByLibrary.simpleMessage(
       "سجلات غير مرسلة في نشاط آخر",
     ),
@@ -997,7 +994,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "syncFormData": MessageLookupByLibrary.simpleMessage(
       "مزامنة بيانات الاستمارة",
     ),
-    "syncNow": MessageLookupByLibrary.simpleMessage("التحديث الآن"),
+    "syncNow": MessageLookupByLibrary.simpleMessage("زامن الآن"),
     "syncProgressDashboard": MessageLookupByLibrary.simpleMessage(
       "مزامنة إعدادات المستخدم",
     ),
@@ -1063,9 +1060,6 @@ class MessageLookup extends MessageLookupByLibrary {
     "uploading": MessageLookupByLibrary.simpleMessage("جارٍ الإرسال"),
     "urlFieldHint": MessageLookupByLibrary.simpleMessage("أدخل رابط URL"),
     "user": MessageLookupByLibrary.simpleMessage("مستخدم"),
-    "userSavedInstances": MessageLookupByLibrary.simpleMessage(
-      "مدخلات المستخدم",
-    ),
     "userSettings": MessageLookupByLibrary.simpleMessage("الحساب"),
     "username": MessageLookupByLibrary.simpleMessage("اسم المستخدم"),
     "usernameFieldHint": MessageLookupByLibrary.simpleMessage(

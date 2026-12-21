@@ -965,7 +965,7 @@ abstract class AppLocalizations {
   /// No description provided for @syncNow.
   ///
   /// In en, this message translates to:
-  /// **'Sync Now'**
+  /// **'Sync now'**
   String get syncNow;
 
   /// No description provided for @syncSettings.
@@ -1213,12 +1213,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Managed'**
   String get managed;
-
-  /// No description provided for @entity.
-  ///
-  /// In en, this message translates to:
-  /// **'Entity'**
-  String get entity;
 
   /// No description provided for @forms.
   ///
@@ -1595,7 +1589,7 @@ abstract class AppLocalizations {
   /// No description provided for @orgunitFieldHint.
   ///
   /// In en, this message translates to:
-  /// **'Select an OrgUnit'**
+  /// **'Select a place'**
   String get orgunitFieldHint;
 
   /// No description provided for @dataFieldHint.
@@ -2021,7 +2015,7 @@ abstract class AppLocalizations {
   /// No description provided for @formTemplates.
   ///
   /// In en, this message translates to:
-  /// **'Form Templates'**
+  /// **'Forms'**
   String get formTemplates;
 
   /// No description provided for @dataSubmissions.
@@ -2063,7 +2057,7 @@ abstract class AppLocalizations {
   /// No description provided for @orgUnits.
   ///
   /// In en, this message translates to:
-  /// **'Organisation Units'**
+  /// **'Places'**
   String get orgUnits;
 
   /// No description provided for @downloaded.
@@ -2425,12 +2419,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'View'**
   String get view;
-
-  /// No description provided for @userSavedInstances.
-  ///
-  /// In en, this message translates to:
-  /// **'User Saved Instances'**
-  String get userSavedInstances;
 
   /// No description provided for @openSpeedDial.
   ///

@@ -40,6 +40,29 @@ void main() {
     });
   }
 
+  test(
+      'one word per thing, the UI glossary\'s (09-production-boundaries): no '
+      'text names a place, a form, records or the sync otherwise', () {
+    const strays = {
+      'ar': ['وحدات تنظيمية', 'وحدة تنظيمية', 'النماذج', 'مدخلات', 'الكيان',
+          'التحديث الآن'],
+      'en': ['Organisation Unit', 'Form Templates', 'Saved Instances',
+          'Entity', 'Sync Now'],
+    };
+    for (final MapEntry(key: language, value: words) in strays.entries) {
+      final texts = (jsonDecode(
+              File('lib/l10n/intl_$language.arb').readAsStringSync())
+          as Map<String, dynamic>);
+      expect({
+        for (final MapEntry(key: key, value: text) in texts.entries)
+          if (!key.startsWith('@') &&
+              text is String &&
+              words.any(text.contains))
+            key: text,
+      }, isEmpty, reason: language);
+    }
+  });
+
   test('the phone is «الهاتف»: no text calls it «الجهاز»', () {
     // The texts a build that is no phone shows (a desktop build, which
     // cannot scan or share a file).

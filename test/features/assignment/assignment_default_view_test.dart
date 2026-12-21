@@ -150,7 +150,7 @@ void main() {
       for (final header in [
         S.current.openNewForm,
         S.current.synced,
-        S.current.entity,
+        S.current.place,
         S.current.team,
       ]) {
         expectOnScreen(tester, find.text(header), phone);

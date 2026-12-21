@@ -1294,9 +1294,9 @@ class S {
     return Intl.message('No sync yet', name: 'noSyncYet', desc: '', args: []);
   }
 
-  /// `Sync Now`
+  /// `Sync now`
   String get syncNow {
-    return Intl.message('Sync Now', name: 'syncNow', desc: '', args: []);
+    return Intl.message('Sync now', name: 'syncNow', desc: '', args: []);
   }
 
   /// `Sync`
@@ -1567,11 +1567,6 @@ class S {
   /// `Managed`
   String get managed {
     return Intl.message('Managed', name: 'managed', desc: '', args: []);
-  }
-
-  /// `Entity`
-  String get entity {
-    return Intl.message('Entity', name: 'entity', desc: '', args: []);
   }
 
   /// `Forms`
@@ -2087,10 +2082,10 @@ class S {
     );
   }
 
-  /// `Select an OrgUnit`
+  /// `Select a place`
   String get orgunitFieldHint {
     return Intl.message(
-      'Select an OrgUnit',
+      'Select a place',
       name: 'orgunitFieldHint',
       desc: '',
       args: [],
@@ -2747,14 +2742,9 @@ class S {
     return Intl.message('Activities', name: 'activities', desc: '', args: []);
   }
 
-  /// `Form Templates`
+  /// `Forms`
   String get formTemplates {
-    return Intl.message(
-      'Form Templates',
-      name: 'formTemplates',
-      desc: '',
-      args: [],
-    );
+    return Intl.message('Forms', name: 'formTemplates', desc: '', args: []);
   }
 
   /// `Data Submissions`
@@ -2802,14 +2792,9 @@ class S {
     );
   }
 
-  /// `Organisation Units`
+  /// `Places`
   String get orgUnits {
-    return Intl.message(
-      'Organisation Units',
-      name: 'orgUnits',
-      desc: '',
-      args: [],
-    );
+    return Intl.message('Places', name: 'orgUnits', desc: '', args: []);
   }
 
   /// `Downloaded`
@@ -3275,16 +3260,6 @@ class S {
   /// `View`
   String get view {
     return Intl.message('View', name: 'view', desc: '', args: []);
-  }
-
-  /// `User Saved Instances`
-  String get userSavedInstances {
-    return Intl.message(
-      'User Saved Instances',
-      name: 'userSavedInstances',
-      desc: '',
-      args: [],
-    );
   }
 
   /// `Open Speed Dial`

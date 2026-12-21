@@ -155,6 +155,18 @@ void main() {
     await unmountRecordsScreen(tester);
   });
 
+  testWidgets('the table is titled «السجلات», the app\'s word for records',
+      (tester) async {
+    final form = (await tester.runAsync(store))!;
+    await open(tester, form);
+
+    expect(
+        find.descendant(
+            of: find.byType(AppBar), matching: find.text('السجلات')),
+        findsOneWidget);
+    await unmountRecordsScreen(tester);
+  });
+
   testWidgets('a double tap on «مشاركة» shares once', (tester) async {
     final form = (await tester.runAsync(store))!;
     await open(tester, form);

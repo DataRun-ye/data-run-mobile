@@ -74,7 +74,7 @@ class _AssignmentTableViewState extends ConsumerState<AssignmentTableView> {
         columns: [
           DataColumn2(label: Text(S.current.openNewForm), fixedWidth: 64),
           DataColumn2(label: Text(S.current.synced), size: ColumnSize.M),
-          DataColumn2(label: Text(S.current.entity), size: ColumnSize.L),
+          DataColumn2(label: Text(S.current.place), size: ColumnSize.L),
           DataColumn2(label: Text(S.current.team), size: ColumnSize.S),
         ],
         rowsPerPage: _rowsPerPage,

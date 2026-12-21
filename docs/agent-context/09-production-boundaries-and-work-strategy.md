@@ -160,6 +160,23 @@ Use the strict comment-out labels in `05-classification-reconciliation.md`. Reva
   («عنصر», «القائمة»), never a village or a house, and never «إدخال»,
   which means entering data; a test over both string files guards it,
   the organisation's own name excepted.
+- Since 6.1.3 the app has one UI glossary: one word per thing, on every
+  screen and in every message, in new code and texts too. A test over
+  the string files (`generic_wording_test`) guards the strays it
+  replaced.
+  - «المكان» / «الأماكن»: a place (an org unit), whatever its level;
+    never «وحدة تنظيمية» or «الكيان».
+  - «الاستمارة» / «الاستمارات»: a form; never «النموذج» on a screen.
+  - «سجل» / «السجلات»: a record, what a form makes; never «مدخلات».
+  - «عنصر» / «القائمة»: an entry of a place's list, and the list.
+  - «الهاتف»: the phone. Only a desktop build's own messages say «الجهاز»
+    (it cannot scan, or share a file).
+  - «المزامنة», and «زامن الآن» to start one; «مشاركة» to share.
+  - «الفريق» and its code: a team, never a person; «النشاط»: an
+    activity.
+  - Left as they are: «المهام» (assignments) on the sync screen, and
+    «النموذج» for a form's definition in three rare error messages about a
+    record's form version.
 - Since 6.1.3 the assignment list reads one row per assignment, its form
   counts added up by the database (`AssignmentsDao.allAssignments`; an
   assignment's own forms are read where shown), the table shows 20 rows a

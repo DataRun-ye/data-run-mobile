@@ -532,7 +532,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get noSyncYet => 'لم يحدث بعد';
 
   @override
-  String get syncNow => 'التحديث الآن';
+  String get syncNow => 'زامن الآن';
 
   @override
   String get syncSettings => 'المزامنة';
@@ -656,9 +656,6 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get managed => 'إدارة';
-
-  @override
-  String get entity => 'الكيان';
 
   @override
   String get forms => 'استمارات';
@@ -880,7 +877,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get trueOnlyFieldHint => 'قيمة صحيحة فقط';
 
   @override
-  String get orgunitFieldHint => 'اختر وحدة تنظيمية';
+  String get orgunitFieldHint => 'اختر المكان';
 
   @override
   String get dataFieldHint => 'اختر تاريخًا';
@@ -1132,7 +1129,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get activities => 'الأنشطة';
 
   @override
-  String get formTemplates => 'النماذج';
+  String get formTemplates => 'الاستمارات';
 
   @override
   String get dataSubmissions => 'بيانات مرسلة';
@@ -1153,7 +1150,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get dataElements => 'عناصر البيانات';
 
   @override
-  String get orgUnits => 'وحدات تنظيمية';
+  String get orgUnits => 'الأماكن';
 
   @override
   String get downloaded => 'حفظ';
@@ -1363,9 +1360,6 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get view => 'استعراض';
-
-  @override
-  String get userSavedInstances => 'مدخلات المستخدم';
 
   @override
   String get openSpeedDial => 'فتح الوصول السريع';

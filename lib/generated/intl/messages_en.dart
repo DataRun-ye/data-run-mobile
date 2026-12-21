@@ -370,7 +370,6 @@ class MessageLookup extends MessageLookupByLibrary {
     "enterYourUsername": MessageLookupByLibrary.simpleMessage(
       "Enter Your Username",
     ),
-    "entity": MessageLookupByLibrary.simpleMessage("Entity"),
     "entryDay": MessageLookupByLibrary.simpleMessage("Entry day"),
     "error": MessageLookupByLibrary.simpleMessage("Error"),
     "errorOpeningForm": MessageLookupByLibrary.simpleMessage(
@@ -422,7 +421,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "formSummaryView": MessageLookupByLibrary.simpleMessage(
       "Form Summary View",
     ),
-    "formTemplates": MessageLookupByLibrary.simpleMessage("Form Templates"),
+    "formTemplates": MessageLookupByLibrary.simpleMessage("Forms"),
     "formTodayCount": m17,
     "forms": MessageLookupByLibrary.simpleMessage("Forms"),
     "formsAssigned": MessageLookupByLibrary.simpleMessage("Forms"),
@@ -649,11 +648,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "orgUnitInputLabel": MessageLookupByLibrary.simpleMessage(
       "Select Org Unit",
     ),
-    "orgUnits": MessageLookupByLibrary.simpleMessage("Organisation Units"),
+    "orgUnits": MessageLookupByLibrary.simpleMessage("Places"),
     "organization": MessageLookupByLibrary.simpleMessage("Organization"),
-    "orgunitFieldHint": MessageLookupByLibrary.simpleMessage(
-      "Select an OrgUnit",
-    ),
+    "orgunitFieldHint": MessageLookupByLibrary.simpleMessage("Select a place"),
     "otherActivitiesNotSent": MessageLookupByLibrary.simpleMessage(
       "Records not sent in another activity",
     ),
@@ -1017,7 +1014,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "syncErrors": MessageLookupByLibrary.simpleMessage("Sync Errors"),
     "syncFailed": MessageLookupByLibrary.simpleMessage("Sync Failed"),
     "syncFormData": MessageLookupByLibrary.simpleMessage("Sync Form Data"),
-    "syncNow": MessageLookupByLibrary.simpleMessage("Sync Now"),
+    "syncNow": MessageLookupByLibrary.simpleMessage("Sync now"),
     "syncProgressDashboard": MessageLookupByLibrary.simpleMessage(
       "Sync Progress Dashboard",
     ),
@@ -1087,9 +1084,6 @@ class MessageLookup extends MessageLookupByLibrary {
     "uploading": MessageLookupByLibrary.simpleMessage("Sending"),
     "urlFieldHint": MessageLookupByLibrary.simpleMessage("Enter a URL"),
     "user": MessageLookupByLibrary.simpleMessage("user"),
-    "userSavedInstances": MessageLookupByLibrary.simpleMessage(
-      "User Saved Instances",
-    ),
     "userSettings": MessageLookupByLibrary.simpleMessage("Account"),
     "username": MessageLookupByLibrary.simpleMessage("Username"),
     "usernameFieldHint": MessageLookupByLibrary.simpleMessage(

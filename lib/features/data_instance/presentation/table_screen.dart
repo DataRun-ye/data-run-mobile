@@ -173,7 +173,7 @@ class TableScreen extends HookConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(S.of(context).userSavedInstances),
+        title: Text(S.of(context).records),
         // The filters open from the footer's one filter button; the bar
         // implies no drawer icon, whose meaning would change with the
         // selection.

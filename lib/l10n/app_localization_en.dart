@@ -530,7 +530,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get noSyncYet => 'No sync yet';
 
   @override
-  String get syncNow => 'Sync Now';
+  String get syncNow => 'Sync now';
 
   @override
   String get syncSettings => 'Sync';
@@ -655,9 +655,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get managed => 'Managed';
-
-  @override
-  String get entity => 'Entity';
 
   @override
   String get forms => 'Forms';
@@ -880,7 +877,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get trueOnlyFieldHint => 'fieldHintText';
 
   @override
-  String get orgunitFieldHint => 'Select an OrgUnit';
+  String get orgunitFieldHint => 'Select a place';
 
   @override
   String get dataFieldHint => 'Select a date';
@@ -1134,7 +1131,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get activities => 'Activities';
 
   @override
-  String get formTemplates => 'Form Templates';
+  String get formTemplates => 'Forms';
 
   @override
   String get dataSubmissions => 'Data Submissions';
@@ -1155,7 +1152,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get dataElements => 'Data Elements';
 
   @override
-  String get orgUnits => 'Organisation Units';
+  String get orgUnits => 'Places';
 
   @override
   String get downloaded => 'Downloaded';
@@ -1365,9 +1362,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get view => 'View';
-
-  @override
-  String get userSavedInstances => 'User Saved Instances';
 
   @override
   String get openSpeedDial => 'Open Speed Dial';

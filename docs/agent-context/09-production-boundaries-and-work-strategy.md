@@ -525,6 +525,10 @@ record's place joins it through the owner (`orgUnitJoin`, `recordJoins`,
   localized name (`nmcpYemen`) on the About card. The round illustration
   (`assets/launcher_icon/header_logo_white.png`) went; nothing else drew
   it. The launcher icon is unchanged.
+  Its «تدريب» row shows the icon, the word and the switch only; what
+  practice means («تدرّب دون التأثير…») slides in under the switch once
+  it is on, in the tertiary pair, and away once off (`PracticeSwitch`);
+  the switch carries it for a screen reader either way.
 - Since 6.1.3 a record's state reads the same on every screen: one icon,
   one colour and one word per state, from one table (`recordStateLook`,
   `StatusBadge`, `lib/commons/custom_widgets/status_badge.dart`), the

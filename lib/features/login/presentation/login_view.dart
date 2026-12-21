@@ -139,13 +139,7 @@ class _LoginViewState extends ConsumerState<LoginView> {
                             ),
                           ),
                           const SizedBox(height: 8),
-                          ReactiveSwitchListTile(
-                            formControlName: 'practice',
-                            contentPadding: EdgeInsets.zero,
-                            secondary: Icon(Icons.school, color: cs.primary),
-                            title: Text(S.of(context).practice),
-                            subtitle: Text(S.of(context).practiceHint),
-                          ),
+                          const PracticeSwitch(),
                           const SizedBox(height: 16),
                           Wrap(
                             spacing: 8,
@@ -172,6 +166,73 @@ class _LoginViewState extends ConsumerState<LoginView> {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// «تدريب»: its icon, its word and its switch; practice is the exception,
+/// so what it means («تدرّب دون التأثير…») slides in under the switch only
+/// once it is on, in the scheme's soft tertiary pair, and slides away when
+/// it is off, never in one jump. A screen reader hears it with the switch,
+/// on or off.
+class PracticeSwitch extends StatelessWidget {
+  const PracticeSwitch({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final s = S.of(context);
+    final cs = Theme.of(context).colorScheme;
+    return ReactiveValueListenableBuilder<bool>(
+      formControlName: 'practice',
+      builder: (context, control, _) {
+        final on = control.value ?? false;
+        return Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            ReactiveSwitchListTile(
+              formControlName: 'practice',
+              contentPadding: EdgeInsets.zero,
+              secondary: Icon(Icons.school, color: cs.primary),
+              // The explanation merges into the switch's one node.
+              title: Semantics(hint: s.practiceHint, child: Text(s.practice)),
+            ),
+            AnimatedSize(
+              duration: MediaQuery.disableAnimationsOf(context)
+                  ? Duration.zero
+                  : const Duration(milliseconds: 200),
+              curve: Curves.easeInOut,
+              alignment: AlignmentDirectional.topCenter,
+              child: !on
+                  ? const SizedBox(width: double.infinity)
+                  : ExcludeSemantics(
+                      child: Container(
+                        key: const ValueKey('practice-explained'),
+                        margin: const EdgeInsets.only(top: 4),
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(
+                          color: cs.tertiaryContainer,
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Icon(Icons.info_outline,
+                                color: cs.onTertiaryContainer),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Text(s.practiceHint,
+                                  style:
+                                      TextStyle(color: cs.onTertiaryContainer)),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+            ),
+          ],
+        );
+      },
     );
   }
 }

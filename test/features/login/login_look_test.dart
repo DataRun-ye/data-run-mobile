@@ -22,7 +22,9 @@ import '../../support/app_theme.dart';
 /// colour painted as a background.
 void main() {
   Future<void> openLogin(WidgetTester tester, Brightness brightness,
-      {Locale locale = const Locale('ar')}) async {
+      {Locale locale = const Locale('ar'), double textScale = 1.0}) async {
+    tester.platformDispatcher.textScaleFactorTestValue = textScale;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
     await appLocator.reset();
     SharedPreferences.setMockInitialValues({});
     final prefs = await SharedPreferences.getInstance();
@@ -127,6 +129,54 @@ void main() {
             reason: what);
       }
       expect(tester.takeException(), isNull);
+    });
+  }
+
+  for (final (brightness, scale) in [
+    (Brightness.light, 1.0),
+    (Brightness.dark, 1.0),
+    (Brightness.light, 2.0),
+  ]) {
+    testWidgets(
+        '«تدريب» shows its icon, its word and its switch; what practice '
+        'means slides in under it once on, in the tertiary pair, and away '
+        'once off; a screen reader hears it either way (${brightness.name}, '
+        'text $scale)', (tester) async {
+      final semantics = tester.ensureSemantics();
+      final cs = appTheme(brightness: brightness).colorScheme;
+      await openLogin(tester, brightness, textScale: scale);
+      final explained = find.byKey(const ValueKey('practice-explained'));
+      final hint = find.text(S.current.practiceHint);
+      final tile = find.byType(SwitchListTile);
+      expect(explained, findsNothing);
+      expect(hint, findsNothing, reason: 'practice is the exception');
+      expect(tester.getSemantics(tile).hint, S.current.practiceHint);
+
+      await tester.ensureVisible(tile);
+      await tester.pumpAndSettle();
+      final below = tester.getRect(find.text(S.current.login).last).top;
+      await tester.tap(find.byType(Switch));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+      final sliding = tester.getRect(find.text(S.current.login).last).top;
+      await tester.pumpAndSettle();
+      final open = tester.getRect(find.text(S.current.login).last).top;
+      expect(sliding, greaterThan(below), reason: 'it slides in');
+      expect(sliding, lessThan(open), reason: 'not in one jump');
+      expect(hint, findsOneWidget);
+      final box = tester.widget<Container>(explained);
+      expect((box.decoration! as BoxDecoration).color, cs.tertiaryContainer);
+      expect(drawn(tester, hint), cs.onTertiaryContainer);
+      expect(contrastRatio(drawn(tester, hint), cs.tertiaryContainer),
+          greaterThanOrEqualTo(4.5));
+      expect(tester.getSemantics(tile).hint, S.current.practiceHint);
+      expect(tester.takeException(), isNull);
+
+      await tester.tap(find.byType(Switch));
+      await tester.pumpAndSettle();
+      expect(hint, findsNothing);
+      expect(tester.getRect(find.text(S.current.login).last).top, below);
+      semantics.dispose();
     });
   }
 

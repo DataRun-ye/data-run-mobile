@@ -28,8 +28,13 @@ active code, tests, and its focused context map before acting.
 - A device smoke of the sync behind the home on a slow phone (background
   sync study, 2026-12-21, §8.2): time a team's run and a large
   supervisor's; scroll during a supervisor's run and watch for dropped
-  frames (its JSON is mapped on the UI isolate); save a form while the run
-  is in its assignments step; log out during a run.
+  frames (its JSON is mapped on the UI isolate), recording the stalls
+  against the laptop's (`test/data/assignment_sync_at_scale_test.dart`:
+  the assignments step of 2,516 places stalls the screen's isolate up to
+  79-119 ms there, from the grants' mapping and drift's batches; a change
+  doing that work in slices measured 27-29 ms and waits for a decision);
+  save a form while the run is in its assignments step; log out during a
+  run.
 
 ## Temporary In 6.1.3, Removed In The Next Release
 

@@ -88,10 +88,14 @@ class AppSettings {
   /// Off hides «مشاركة»: the summary's and the records table's.
   final bool share;
 
-  /// On, a sync due at start, or when the app returns to the foreground,
-  /// runs behind the screens. Off, a sync due at start opens the sync
-  /// screen and blocks, as before 6.1.3, and none starts by itself
-  /// otherwise. The session's first sync blocks either way.
+  /// On, a sync due at start, or when the app returns from the
+  /// background, runs behind the screens. Off, a sync due at start opens
+  /// the sync screen and blocks, and none starts by itself otherwise;
+  /// unlike 6.1.2, a run that did not complete is not due again before its
+  /// wait (`SyncScheduler.retryWait`), so a failing sync does not block
+  /// every start. The session's first sync not done blocks at start
+  /// (online) either way; on, it also runs behind the screens when the app
+  /// returns once its wait has passed.
   final bool backgroundSync;
 }
 

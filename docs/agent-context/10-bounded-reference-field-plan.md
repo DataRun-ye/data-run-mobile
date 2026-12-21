@@ -384,8 +384,12 @@ split, each while the run is on). One case keeps nothing: a record made
 while the run is on, with an entry the server no longer lists, sent and
 accepted before that place's replace. The entry is dropped on the phone
 while that sent record names it; it comes back when the server's list
-names it again. It needs a server deletion inside one run, and is
-pinned by the same test.
+names it again. It is pinned by the same test. It needs no server
+deletion: an entry added on the phone and left unused (its form
+discarded) drops the same way when a record made during the run picks
+it and is sent and accepted between the server building that place's
+list and the phone's replace (a window under a second); the next sync
+brings it back.
 
 Households added on the phone therefore stay available for their record's
 upload. The marker agrees: a listed entry loses it; one not listed that an

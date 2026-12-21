@@ -103,7 +103,7 @@ The app intentionally still uses several mechanisms, but current production resp
 8. `UserFormAccessesDatasource`
 9. `AssignmentDatasource`
 
-Evidence: `registerSessionSync` (same file), called by `AuthManager` after the datasources, registers the session's one `SyncManager` as a lazy singleton of the session's scope, disposed with it; it reads the datasources with `getAll(onlyInScope: <the session's scope>)`, so a sync built while a form's scope is on top still has them all (`test/core/sync/session_sync_test.dart`). Every trigger (the sync screen's controller, `SyncScheduler.startIfDue` at start and on return to the foreground) calls its `syncAll()`.
+Evidence: `registerSessionSync` (same file), called by `AuthManager` after the datasources, registers the session's one `SyncManager` as a lazy singleton of the session's scope, disposed with it; it reads the datasources with `getAll(onlyInScope: <the session's scope>)`, so a sync built while a form's scope is on top still has them all (`test/core/sync/session_sync_test.dart`). Every trigger (the sync screen's controller, `SyncScheduler.startIfDue` at start and on a return from the background) calls its `syncAll()`, or `retryFailed()` when only the resources that failed are due; the sync screen's retry calls `retryFailed()`.
 
 Why it matters: datasource registration order and type shape affect config fetching and offline tables. The manual raw `AbstractDatasource` list is now the sole registration path; its membership and order are covered by `test/dev/active_session_sync_registration_test.dart`.
 

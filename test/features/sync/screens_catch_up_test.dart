@@ -105,6 +105,8 @@ void main() {
 
     stores = () => activityGranted(testActivity, 'المسح');
     await run(tester);
+    expect(find.text('المسح', skipOffstage: false), findsNothing,
+        reason: 'covered, the home has not read again');
     navigator.pop();
     await tester.pumpAndSettle();
     await tester.runAsync(() => Future<void>.delayed(Duration.zero));

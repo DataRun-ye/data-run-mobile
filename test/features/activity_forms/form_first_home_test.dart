@@ -637,7 +637,7 @@ void main() {
             screen: const Size(360, 640),
             settle: false,
             overrides: [
-              isOnlineProvider.overrideWith((ref) => Stream.value(online)),
+              isOnlineNowProvider.overrideWith((ref) async => online),
             ]);
         await settle(tester);
         final s = S.current;
@@ -682,7 +682,7 @@ void main() {
             screen: const Size(360, 640),
             settle: false,
             overrides: [
-              isOnlineProvider.overrideWith((ref) => Stream.value(true)),
+              isOnlineNowProvider.overrideWith((ref) async => true),
             ]);
         await settle(tester);
       }

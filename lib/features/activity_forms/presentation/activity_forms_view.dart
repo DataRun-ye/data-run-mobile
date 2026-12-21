@@ -216,6 +216,10 @@ class _MissingFormsCard extends StatelessWidget {
 /// «زامن الآن»: the sync the drawer's «مزامنة إعدادات» starts, the sync
 /// screen in place of the current one; offline, it says to connect first
 /// and starts none. [tonal] on a card, as the card's «جديد».
+///
+/// It asks whether the phone reaches the server when it shows, and again
+/// at a tap when it did not then ([isOnlineNowProvider]): never every 3 s
+/// while it shows.
 class SyncNowButton extends ConsumerWidget {
   const SyncNowButton({super.key, this.tonal = false});
 
@@ -226,9 +230,18 @@ class SyncNowButton extends ConsumerWidget {
     final s = S.of(context);
     // Known only once the connection has been checked: until then a tap
     // starts the sync, which says itself when it cannot reach the server.
-    final online = ref.watch(isOnlineProvider).value;
-    void sync() {
-      if (online == false) {
+    final online = ref.watch(isOnlineNowProvider).value;
+    Future<void> sync() async {
+      var reachable = online;
+      if (reachable == false) {
+        // Offline when it showed: it may be back.
+        ref.invalidate(isOnlineNowProvider);
+        reachable = await ref
+            .read(isOnlineNowProvider.future)
+            .catchError((Object _) => false);
+      }
+      if (!context.mounted) return;
+      if (reachable == false) {
         ScaffoldMessenger.of(context)
             .showSnackBar(SnackBar(content: Text(s.noConnectionMessage)));
         return;

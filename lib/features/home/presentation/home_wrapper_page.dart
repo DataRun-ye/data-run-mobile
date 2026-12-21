@@ -163,7 +163,16 @@ class _HomeWrapperPageState extends State<HomeWrapperPage>
                         notSentIn(home.counts[activity.id]) > 0),
                   ),
         actions: [
-          if (current != null) PlacesListButton(activityId: current.id),
+          if (home != null && current != null)
+            PlacesListButton(
+              activityId: current.id,
+              // The activity's name gets the bar: at a large text size, or
+              // when the name would not fit beside the label, «الأماكن» is
+              // an icon.
+              compact: PlacesListButton.compactFor(
+                  context, current.displayLabel,
+                  switcher: home.activities.length > 1),
+            ),
         ],
       ),
       drawer: const AppDrawer(),

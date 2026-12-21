@@ -15,6 +15,7 @@ import 'package:datarunmobile/generated/l10n.dart';
 import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:stacked_services/stacked_services.dart';
@@ -500,6 +501,51 @@ void main() {
       expect(tester.takeException(), isNull);
       await unmountRecordsScreen(tester);
     });
+
+    for (final (name, scale, why) in [
+      ('المسح', 2.0, 'the text above 1.3'),
+      ('الحملة الوطنية الموسعة للتوزيع والمتابعة', 1.0,
+          'a name that does not fit beside the label'),
+    ]) {
+      testWidgets(
+          'at 360 dp, with $why, «الأماكن» is an icon named by its tooltip, '
+          'and the name takes the room', (tester) async {
+        await tester.runAsync(() async {
+          await store();
+          await (db.update(db.activities)
+                ..where((a) => a.id.equals(testActivity)))
+              .write(ActivitiesCompanion(name: Value(name)));
+        });
+        tester.platformDispatcher.textScaleFactorTestValue = scale;
+        addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+        await openHome(tester);
+
+        final places = find.byKey(const ValueKey('places-list'));
+        expect(find.descendant(of: find.byType(AppBar), matching: places),
+            findsOneWidget);
+        expect(tester.widget(places), isA<IconButton>());
+        expect(find.byTooltip(S.current.placesList), findsOneWidget);
+        expect(find.text(S.current.placesList), findsNothing,
+            reason: 'no label beside the name');
+        // The bar less the drawer's button, the icon and the spacing.
+        expect(
+            tester.getSize(find.byKey(const ValueKey('activity-name'))).width,
+            greaterThan(name == 'المسح' ? 0 : 200));
+        if (name == 'المسح') {
+          final paragraph = tester.renderObject<RenderParagraph>(find
+              .descendant(
+                  of: find.byKey(const ValueKey('activity-name')),
+                  matching: find.byType(RichText)));
+          expect(paragraph.didExceedMaxLines, isFalse,
+              reason: 'a short name shows whole at text 2.0');
+        }
+        await tester.tap(places);
+        await settle(tester);
+        await tester.pumpAndSettle();
+        expect(placeList, findsOneWidget);
+        await unmountRecordsScreen(tester);
+      });
+    }
   });
 
   group('the counts and the order', () {

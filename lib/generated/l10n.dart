@@ -4241,6 +4241,36 @@ class S {
     );
   }
 
+  /// `To keep it, set the answer back as it was, then save.`
+  String get hiddenDropKeepHow {
+    return Intl.message(
+      'To keep it, set the answer back as it was, then save.',
+      name: 'hiddenDropKeepHow',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Leave without saving`
+  String get hiddenDropLeave {
+    return Intl.message(
+      'Leave without saving',
+      name: 'hiddenDropLeave',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Leaving without saving keeps the record as last saved; your unsaved edits are lost.`
+  String get hiddenDropLeaveNote {
+    return Intl.message(
+      'Leaving without saving keeps the record as last saved; your unsaved edits are lost.',
+      name: 'hiddenDropLeaveNote',
+      desc: '',
+      args: [],
+    );
+  }
+
   /// `Select one record to move or split it.`
   String get placementOneRecord {
     return Intl.message(

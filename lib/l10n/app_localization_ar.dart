@@ -1769,6 +1769,16 @@ class AppLocalizationsAr extends AppLocalizations {
   String get hiddenDropDeleteAndSave => 'احذفها واحفظ';
 
   @override
+  String get hiddenDropKeepHow => 'لإبقائها، أعِد الإجابة كما كانت ثم احفظ.';
+
+  @override
+  String get hiddenDropLeave => 'اخرج دون حفظ';
+
+  @override
+  String get hiddenDropLeaveNote =>
+      'الخروج دون حفظ يُبقي السجل كما حُفظ آخر مرة، وتضيع تعديلاتك التي لم تُحفظ.';
+
+  @override
   String get placementOneRecord => 'حدد سجلًا واحدًا لنقله أو تقسيمه.';
 
   @override

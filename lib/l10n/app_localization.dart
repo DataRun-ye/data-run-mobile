@@ -3056,6 +3056,24 @@ abstract class AppLocalizations {
   /// **'Delete them and save'**
   String get hiddenDropDeleteAndSave;
 
+  /// No description provided for @hiddenDropKeepHow.
+  ///
+  /// In en, this message translates to:
+  /// **'To keep it, set the answer back as it was, then save.'**
+  String get hiddenDropKeepHow;
+
+  /// No description provided for @hiddenDropLeave.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave without saving'**
+  String get hiddenDropLeave;
+
+  /// No description provided for @hiddenDropLeaveNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Leaving without saving keeps the record as last saved; your unsaved edits are lost.'**
+  String get hiddenDropLeaveNote;
+
   /// No description provided for @placementOneRecord.
   ///
   /// In en, this message translates to:

@@ -1767,6 +1767,17 @@ class AppLocalizationsEn extends AppLocalizations {
   String get hiddenDropDeleteAndSave => 'Delete them and save';
 
   @override
+  String get hiddenDropKeepHow =>
+      'To keep it, set the answer back as it was, then save.';
+
+  @override
+  String get hiddenDropLeave => 'Leave without saving';
+
+  @override
+  String get hiddenDropLeaveNote =>
+      'Leaving without saving keeps the record as last saved; your unsaved edits are lost.';
+
+  @override
   String get placementOneRecord => 'Select one record to move or split it.';
 
   @override

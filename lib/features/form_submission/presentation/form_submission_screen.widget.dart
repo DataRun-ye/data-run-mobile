@@ -218,12 +218,20 @@ class _SubmissionTabScreenState extends ConsumerState<FormTabScreen> {
         : const Icon(Icons.arrow_back);
   }
 
-  Future<void> _saveAndShowBottomSheet(FormInstance formInstance) async {
-    // A save deletes what a rule hides; asked first. «متابعة التعديل»
-    // leaves the form open, unsaved.
-    if (!await saveFormAskingFirst(context, formInstance)) return;
-    if (context.mounted) {
-      return _showBottomSheet(formInstance);
+  /// Saves, then shows the completion sheet. A save deletes what a rule
+  /// hides, so it asks first: «متابعة التعديل» leaves the form open,
+  /// unsaved; on back ([leaving]) «اخرج دون حفظ» leaves it, the record as
+  /// last saved.
+  Future<void> _saveAndShowBottomSheet(FormInstance formInstance,
+      {bool leaving = false}) async {
+    switch (
+        await saveFormAskingFirst(context, formInstance, leaving: leaving)) {
+      case HiddenContentAnswer.save:
+        if (context.mounted) return _showBottomSheet(formInstance);
+      case HiddenContentAnswer.keepEditing:
+        return;
+      case HiddenContentAnswer.leaveUnsaved:
+        return _leaveForm();
     }
   }
 
@@ -234,7 +242,7 @@ class _SubmissionTabScreenState extends ConsumerState<FormTabScreen> {
       return;
     }
     if (formInstance.formSection.hasErrors || formInstance.form.dirty) {
-      await _saveAndShowBottomSheet(formInstance);
+      await _saveAndShowBottomSheet(formInstance, leaving: true);
     } else {
       await _leaveForm();
     }

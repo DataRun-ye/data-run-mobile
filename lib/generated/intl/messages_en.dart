@@ -436,6 +436,15 @@ class MessageLookup extends MessageLookupByLibrary {
     "hiddenDropKeepEditing": MessageLookupByLibrary.simpleMessage(
       "Keep editing",
     ),
+    "hiddenDropKeepHow": MessageLookupByLibrary.simpleMessage(
+      "To keep it, set the answer back as it was, then save.",
+    ),
+    "hiddenDropLeave": MessageLookupByLibrary.simpleMessage(
+      "Leave without saving",
+    ),
+    "hiddenDropLeaveNote": MessageLookupByLibrary.simpleMessage(
+      "Leaving without saving keeps the record as last saved; your unsaved edits are lost.",
+    ),
     "hiddenDropRows": m18,
     "hiddenDropTitle": MessageLookupByLibrary.simpleMessage(
       "Saving deletes hidden data",

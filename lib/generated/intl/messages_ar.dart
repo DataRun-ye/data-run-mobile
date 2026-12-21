@@ -430,6 +430,13 @@ class MessageLookup extends MessageLookupByLibrary {
     "hiddenDropKeepEditing": MessageLookupByLibrary.simpleMessage(
       "متابعة التعديل",
     ),
+    "hiddenDropKeepHow": MessageLookupByLibrary.simpleMessage(
+      "لإبقائها، أعِد الإجابة كما كانت ثم احفظ.",
+    ),
+    "hiddenDropLeave": MessageLookupByLibrary.simpleMessage("اخرج دون حفظ"),
+    "hiddenDropLeaveNote": MessageLookupByLibrary.simpleMessage(
+      "الخروج دون حفظ يُبقي السجل كما حُفظ آخر مرة، وتضيع تعديلاتك التي لم تُحفظ.",
+    ),
     "hiddenDropRows": m18,
     "hiddenDropTitle": MessageLookupByLibrary.simpleMessage(
       "الحفظ سيحذف بيانات مخفية",

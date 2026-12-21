@@ -1598,7 +1598,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get placeCheckNoList =>
-      'This phone has no list from the server for this place.';
+      'This phone has no list from the server for this place. If it should have one, sync first.';
 
   @override
   String get placeCheckStart => 'Start';
@@ -1628,7 +1628,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String recordEntriesGo(int count) {
-    return 'Entries added on this phone that only it uses go with it: $count.';
+    return 'List entries added on this phone that only it uses go with it: $count.';
   }
 
   @override
@@ -1655,16 +1655,16 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get placementNotOffered =>
-      'A record of this form cannot be added in that place.';
+      'A record of this form cannot be added in that place. Choose another place.';
 
   @override
   String placementListEntries(String names) {
-    return 'It holds entries from its place\'s list, which cannot go to another place: $names. Remove them from the record first, then choose them again from the new place\'s list.';
+    return 'It holds entries of its place\'s list, which cannot go to another place: $names. Remove them from the record, move the record, then open it and choose the matching ones from the new place\'s list.';
   }
 
   @override
   String placementSharedEntries(String names) {
-    return 'It holds entries added on this phone that another record, or what stays in this one, uses too: $names. An entry can be in one place only.';
+    return 'It holds list entries added on this phone that another record, or a row that stays in this one, uses too: $names. An entry is in one place only: remove it from one of them, or move what uses it along.';
   }
 
   @override

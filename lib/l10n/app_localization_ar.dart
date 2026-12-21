@@ -101,11 +101,11 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get submissionHouseholdNotInVillage =>
-      'لم يقبل السيرفر هذا السجل: فيه إدخال ليس من قائمة هذا المكان. زامن الإعدادات، ثم عدّل السجل واختره من القائمة، ثم اجعله نهائياً وأرسله من جديد.';
+      'لم يقبل السيرفر هذا السجل: فيه عنصر ليس من قائمة هذا المكان. زامن الإعدادات، ثم عدّل السجل واختره من القائمة، ثم اجعله نهائياً وأرسله من جديد.';
 
   @override
   String get submissionHouseholdUnknown =>
-      'لم يقبل السيرفر هذا السجل: فيه إدخال لا يعرفه السيرفر. عدّل السجل واختره من القائمة أو أضفه من جديد، ثم اجعله نهائياً وأرسله.';
+      'لم يقبل السيرفر هذا السجل: فيه عنصر قائمة لا يعرفه السيرفر. عدّل السجل واختره من القائمة أو أضفه من جديد، ثم اجعله نهائياً وأرسله.';
 
   @override
   String get submissionHouseholdDataFault =>
@@ -1314,7 +1314,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get notSentInvalidHousehold =>
-      'لم يُرسل هذا السجل: فيه إدخال من القائمة غير صالح. عدّل السجل واختره من القائمة من جديد، ثم اجعله نهائياً وأرسله من جديد.';
+      'لم يُرسل هذا السجل: فيه عنصر من القائمة غير صالح. عدّل السجل واختره من القائمة من جديد، ثم اجعله نهائياً وأرسله من جديد.';
 
   @override
   String get notSentAssignmentMissing =>
@@ -1326,11 +1326,11 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get refusedInvalidHousehold =>
-      'لم يقبل السيرفر هذا السجل: فيه إدخال من القائمة غير صالح. عدّل السجل واختره من القائمة من جديد، ثم اجعله نهائياً وأرسله من جديد.';
+      'لم يقبل السيرفر هذا السجل: فيه عنصر من القائمة غير صالح. عدّل السجل واختره من القائمة من جديد، ثم اجعله نهائياً وأرسله من جديد.';
 
   @override
   String get refusedHouseholdRepeated =>
-      'لم يقبل السيرفر هذا السجل: الإدخال نفسه من القائمة مكرر فيه. عدّل السجل واحذف التكرار، ثم اجعله نهائياً وأرسله من جديد.';
+      'لم يقبل السيرفر هذا السجل: العنصر نفسه من القائمة مكرر فيه. عدّل السجل واحذف التكرار، ثم اجعله نهائياً وأرسله من جديد.';
 
   @override
   String get refusedOtherForm =>
@@ -1594,7 +1594,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get placeCheckNoList =>
-      'لا توجد على هذا الهاتف قائمة من السيرفر لهذا المكان.';
+      'لا توجد على هذا الهاتف قائمة من السيرفر لهذا المكان. إن كانت له قائمة، زامن أولًا.';
 
   @override
   String get placeCheckStart => 'ابدأ';
@@ -1624,7 +1624,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String recordEntriesGo(int count) {
-    return 'الإدخالات التي أُضيفت على هذا الهاتف ولا يستعملها غيره تنتقل معه: $count.';
+    return 'عناصر القائمة التي أُضيفت على هذا الهاتف ولا يستعملها غيره تنتقل معه: $count.';
   }
 
   @override
@@ -1651,16 +1651,16 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get placementNotOffered =>
-      'لا يمكن إضافة سجل من هذه الاستمارة في ذلك المكان.';
+      'لا يمكن إضافة سجل من هذه الاستمارة في ذلك المكان. اختر مكانًا آخر.';
 
   @override
   String placementListEntries(String names) {
-    return 'فيه إدخالات من قائمة مكانه لا تنتقل إلى مكان آخر: $names. أزلها من السجل أولًا، ثم اخترها من قائمة المكان الجديد.';
+    return 'فيه عناصر من قائمة مكانه لا تنتقل إلى مكان آخر: $names. أزلها من السجل، ثم انقل السجل، ثم افتحه واختر ما يقابلها من قائمة المكان الجديد.';
   }
 
   @override
   String placementSharedEntries(String names) {
-    return 'فيه إدخالات أُضيفت على هذا الهاتف يستعملها سجل آخر أو ما يبقى في هذا السجل: $names. الإدخال يكون في مكان واحد فقط.';
+    return 'فيه عناصر قائمة أُضيفت على هذا الهاتف يستعملها سجل آخر أو صف يبقى في هذا السجل: $names. العنصر في مكان واحد فقط: أزله من أحدهما، أو انقل معه ما يستعمله.';
   }
 
   @override

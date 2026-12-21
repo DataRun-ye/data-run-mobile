@@ -3865,10 +3865,10 @@ class S {
     );
   }
 
-  /// `This phone has no list from the server for this place.`
+  /// `This phone has no list from the server for this place. If it should have one, sync first.`
   String get placeCheckNoList {
     return Intl.message(
-      'This phone has no list from the server for this place.',
+      'This phone has no list from the server for this place. If it should have one, sync first.',
       name: 'placeCheckNoList',
       desc: '',
       args: [],
@@ -3940,10 +3940,10 @@ class S {
     );
   }
 
-  /// `Entries added on this phone that only it uses go with it: {count}.`
+  /// `List entries added on this phone that only it uses go with it: {count}.`
   String recordEntriesGo(int count) {
     return Intl.message(
-      'Entries added on this phone that only it uses go with it: $count.',
+      'List entries added on this phone that only it uses go with it: $count.',
       name: 'recordEntriesGo',
       desc: '',
       args: [count],
@@ -4005,30 +4005,30 @@ class S {
     );
   }
 
-  /// `A record of this form cannot be added in that place.`
+  /// `A record of this form cannot be added in that place. Choose another place.`
   String get placementNotOffered {
     return Intl.message(
-      'A record of this form cannot be added in that place.',
+      'A record of this form cannot be added in that place. Choose another place.',
       name: 'placementNotOffered',
       desc: '',
       args: [],
     );
   }
 
-  /// `It holds entries from its place's list, which cannot go to another place: {names}. Remove them from the record first, then choose them again from the new place's list.`
+  /// `It holds entries of its place's list, which cannot go to another place: {names}. Remove them from the record, move the record, then open it and choose the matching ones from the new place's list.`
   String placementListEntries(String names) {
     return Intl.message(
-      'It holds entries from its place\'s list, which cannot go to another place: $names. Remove them from the record first, then choose them again from the new place\'s list.',
+      'It holds entries of its place\'s list, which cannot go to another place: $names. Remove them from the record, move the record, then open it and choose the matching ones from the new place\'s list.',
       name: 'placementListEntries',
       desc: '',
       args: [names],
     );
   }
 
-  /// `It holds entries added on this phone that another record, or what stays in this one, uses too: {names}. An entry can be in one place only.`
+  /// `It holds list entries added on this phone that another record, or a row that stays in this one, uses too: {names}. An entry is in one place only: remove it from one of them, or move what uses it along.`
   String placementSharedEntries(String names) {
     return Intl.message(
-      'It holds entries added on this phone that another record, or what stays in this one, uses too: $names. An entry can be in one place only.',
+      'It holds list entries added on this phone that another record, or a row that stays in this one, uses too: $names. An entry is in one place only: remove it from one of them, or move what uses it along.',
       name: 'placementSharedEntries',
       desc: '',
       args: [names],

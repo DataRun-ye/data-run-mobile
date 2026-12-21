@@ -6,7 +6,9 @@ import 'package:flutter_test/flutter_test.dart';
 /// The app's texts name no activity's own concepts: DataRun hosts many
 /// activities, and a place is not always a village (it can be a
 /// warehouse, a district, a governorate), nor a list entry a house. Each
-/// text a person reads says «المكان», «القائمة» or «إدخال» instead.
+/// text a person reads says «المكان», «القائمة» or «عنصر» instead. A
+/// record is «سجل»; «إدخال» means entering data («يوم الإدخال»), never a
+/// list entry.
 ///
 /// The two texts that name the organisation behind the app (the login
 /// header and the about page) are its name, not an activity's concept.
@@ -37,4 +39,47 @@ void main() {
       expect(found, isEmpty);
     });
   }
+
+  test('a list entry is never «إدخال»: the word means entering data', () {
+    // The texts where «إدخال» is entering a value, or the day it was
+    // entered.
+    const entering = {
+      'pleaseEnterAValidEmailAddress',
+      'enterAValidNumber',
+      'atLeastErrorItemMustBeProvided',
+      'fullNameIsRequired',
+      'pleaseUseLettersOnly',
+      'entryDay',
+    };
+    final texts = (jsonDecode(File('lib/l10n/intl_ar.arb').readAsStringSync())
+        as Map<String, dynamic>);
+    expect({
+      for (final MapEntry(key: key, value: text) in texts.entries)
+        if (!key.startsWith('@') &&
+            !entering.contains(key) &&
+            text is String &&
+            text.contains('إدخال'))
+          key: text,
+    }, isEmpty);
+  });
+
+  test(
+      'every message that blocks a change of a record\'s place names the next '
+      'step, in both languages', () {
+    final ar = (jsonDecode(File('lib/l10n/intl_ar.arb').readAsStringSync())
+        as Map<String, dynamic>);
+    final en = (jsonDecode(File('lib/l10n/intl_en.arb').readAsStringSync())
+        as Map<String, dynamic>);
+    for (final (key, arStep, enStep) in [
+      ('placementNotAllowed', 'اطلب من مشرفك', 'ask your supervisor'),
+      ('placementUnreadable', 'زامن', 'Sync'),
+      ('placementNotOffered', 'اختر مكانًا آخر', 'Choose another place'),
+      ('placementListEntries', 'ثم انقل السجل', 'move the record'),
+      ('placementSharedEntries', 'أزله من أحدهما', 'remove it from one'),
+      ('placeCheckNoList', 'زامن أولًا', 'sync first'),
+    ]) {
+      expect(ar[key], contains(arStep), reason: key);
+      expect(en[key], contains(enStep), reason: key);
+    }
+  });
 }

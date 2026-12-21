@@ -78,15 +78,15 @@ class MessageLookup extends MessageLookupByLibrary {
   static String m24(place) => "From: ${place}";
 
   static String m25(names) =>
-      "It holds entries from its place\'s list, which cannot go to another place: ${names}. Remove them from the record first, then choose them again from the new place\'s list.";
+      "It holds entries of its place\'s list, which cannot go to another place: ${names}. Remove them from the record, move the record, then open it and choose the matching ones from the new place\'s list.";
 
   static String m26(names) =>
-      "It holds entries added on this phone that another record, or what stays in this one, uses too: ${names}. An entry can be in one place only.";
+      "It holds list entries added on this phone that another record, or a row that stays in this one, uses too: ${names}. An entry is in one place only: remove it from one of them, or move what uses it along.";
 
   static String m27(error) => "receive timeout: ${error}";
 
   static String m28(count) =>
-      "Entries added on this phone that only it uses go with it: ${count}.";
+      "List entries added on this phone that only it uses go with it: ${count}.";
 
   static String m29(place) => "To: ${place}";
 
@@ -590,7 +590,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Choose another place",
     ),
     "placeCheckNoList": MessageLookupByLibrary.simpleMessage(
-      "This phone has no list from the server for this place.",
+      "This phone has no list from the server for this place. If it should have one, sync first.",
     ),
     "placeCheckNoOther": MessageLookupByLibrary.simpleMessage(
       "There is no other place where a record of this form can be added.",
@@ -612,7 +612,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "A record can be moved or split only before it is first sent. This one has been sent, or is being sent, and the server may have it: ask your supervisor to correct its place.",
     ),
     "placementNotOffered": MessageLookupByLibrary.simpleMessage(
-      "A record of this form cannot be added in that place.",
+      "A record of this form cannot be added in that place. Choose another place.",
     ),
     "placementOneRecord": MessageLookupByLibrary.simpleMessage(
       "Select one record to move or split it.",

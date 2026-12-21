@@ -407,6 +407,35 @@ void main() {
     });
   }
 
+  testWidgets(
+      'given the place read before the form opens, the bar shows on the '
+      'form\'s first frame: the form does not jump down under a finger',
+      (tester) async {
+    final line = (await tester.runAsync(() async {
+      await store();
+      return RecordPlacement(db).placeLineOf(assignmentId: 'a-east');
+    }))!;
+    await pumpRecordsScreen(
+      tester,
+      Scaffold(
+        body: Column(children: [
+          RecordPlaceBar(
+              database: db, assignmentId: 'a-east', initialLine: line),
+          const Expanded(child: TextField()),
+        ]),
+      ),
+      locale: const Locale('ar'),
+      screen: const Size(360, 640),
+      settle: false,
+    );
+    final bar = find.byKey(const ValueKey('record-place-bar'));
+    expect(bar, findsOneWidget, reason: 'on the first frame');
+    final field = tester.getTopLeft(find.byType(TextField));
+    await settle(tester);
+    expect(tester.getTopLeft(find.byType(TextField)), field,
+        reason: 'nothing moves once the place is read again');
+  });
+
   for (final brightness in Brightness.values) {
     testWidgets('the place bar reads 4.5:1 or more in the app\'s '
         '${brightness.name} theme', (tester) async {

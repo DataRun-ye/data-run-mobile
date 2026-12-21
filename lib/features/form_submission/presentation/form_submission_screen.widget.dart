@@ -5,6 +5,7 @@ import 'package:datarunmobile/core/logging/new_app_logging.dart';
 import 'package:datarunmobile/app/di/injection.dart';
 import 'package:datarunmobile/commons/custom_widgets/async_value.widget.dart';
 import 'package:datarunmobile/data/form_template_repository.dart';
+import 'package:datarunmobile/data/record_placement.dart';
 import 'package:datarunmobile/database/app_database.dart';
 import 'package:datarunmobile/features/form_submission/application/configure_form_completion_dialog.dart';
 import 'package:datarunmobile/features/form_submission/application/element/form_instance.dart';
@@ -170,6 +171,10 @@ class _SubmissionTabScreenState extends ConsumerState<FormTabScreen> {
                 RecordPlaceBar(
                   database: appLocator<AppDatabase>(),
                   assignmentId: assignmentId,
+                  // Read by the form flow before the form opened.
+                  initialLine: appLocator.isRegistered<PlaceLine>()
+                      ? appLocator<PlaceLine>()
+                      : null,
                 ),
               Expanded(
                 child: Stack(

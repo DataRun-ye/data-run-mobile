@@ -6,6 +6,7 @@ import 'package:datarunmobile/core/form/builder/form_element_control_builder.dar
 import 'package:datarunmobile/core/form/element_iterator/form_element_iterator.dart';
 import 'package:datarunmobile/core/logging/new_app_logging.dart';
 import 'package:datarunmobile/data/form_template_repository.dart';
+import 'package:datarunmobile/data/record_placement.dart';
 import 'package:datarunmobile/database/app_database.dart';
 import 'package:datarunmobile/features/form_submission/application/element/form_element.dart';
 import 'package:datarunmobile/features/form_submission/application/element/form_instance.dart';
@@ -78,6 +79,14 @@ class FormFlowBootstrapperController {
             ),
             dispose: (instance) => instance.dispose(),
           );
+
+          // The record's place, read while the form is built, so the form
+          // screen shows it on its first frame (RecordPlaceBar).
+          if (dataInstance.assignment case final assignment?) {
+            final line = await RecordPlacement(_db)
+                .placeLineOf(assignmentId: assignment);
+            if (line != null) getIt.registerSingleton<PlaceLine>(line);
+          }
         },
       );
 

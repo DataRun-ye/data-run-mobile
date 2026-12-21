@@ -24,10 +24,15 @@ class RecordPlaceBar extends StatefulWidget {
     super.key,
     required this.database,
     required this.assignmentId,
+    this.initialLine,
   });
 
   final AppDatabase database;
   final String assignmentId;
+
+  /// The place as read before the form opened: shown on the first frame,
+  /// so the form does not jump down when the place arrives.
+  final PlaceLine? initialLine;
 
   @override
   State<RecordPlaceBar> createState() => _RecordPlaceBarState();
@@ -84,8 +89,11 @@ class _RecordPlaceBarState extends State<RecordPlaceBar>
 
   @override
   Widget build(BuildContext context) {
+    final initial = widget.initialLine;
     return FutureBuilder<PlaceLine?>(
       future: _line,
+      initialData:
+          initial?.assignment == widget.assignmentId ? initial : null,
       builder: (context, snapshot) {
         final line = snapshot.data;
         if (line == null) return const SizedBox.shrink();

@@ -73,7 +73,7 @@ void main() {
         await tester.pump(const Duration(milliseconds: 100));
       }
 
-      final header = find.byType(UserAccountsDrawerHeader);
+      final header = find.byType(Drawer);
       expect(
           find.descendant(
               of: header, matching: find.textContaining('مستخدم تجريبي')),
@@ -90,6 +90,17 @@ void main() {
       expect(team.size.width + 0.5,
           greaterThanOrEqualTo(team.getMinIntrinsicWidth(double.infinity)),
           reason: 'the team whole');
+      // Nothing draws over the avatar: the name and the account line lie
+      // under it.
+      final avatar = tester.getRect(find.byType(CircleAvatar));
+      for (final line in [
+        find.descendant(
+            of: header, matching: find.textContaining('مستخدم تجريبي')),
+        find.descendant(of: header, matching: find.textContaining('الفريق 7')),
+      ]) {
+        expect(tester.getRect(line).overlaps(avatar), isFalse,
+            reason: 'at text $scale: ${tester.getRect(line)} over $avatar');
+      }
       expect(tester.takeException(), isNull);
       await unmountRecordsScreen(tester);
     });

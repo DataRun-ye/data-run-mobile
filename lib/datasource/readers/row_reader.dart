@@ -207,28 +207,7 @@ class RowReader {
     _unreadableValue(key, key, '${describeValue(value)}, not a list');
     return null;
   }
-
-  /// An enum value read by [parse], which answers null for a value it does
-  /// not know: an unknown or mistyped value is left out (null) and
-  /// reported, never thrown.
-  T? enumValue<T>(String key, T? Function(String value) parse) {
-    final value = json[key];
-    if (value == null) return null;
-    final parsed = value is String ? parse(value) : null;
-    if (parsed == null) {
-      _unreadableValue(
-          key,
-          key,
-          value is String
-              ? "unknown '${_short(value)}'"
-              : describeValue(value));
-    }
-    return parsed;
-  }
 }
-
-String _short(String value) =>
-    value.length <= 40 ? value : '${value.substring(0, 40)}…';
 
 /// The child rows one answer gave (a team's managed teams, a set's options,
 /// an assignment's grants, a form's versions): the [rows] read, and the

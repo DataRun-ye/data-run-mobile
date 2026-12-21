@@ -13,38 +13,27 @@ class DataFormTemplateDatasource
   @override
   String get resourceName => 'formTemplates';
 
-  /// The versions the last answer gave, for [persistExtraEntities].
-  ChildRows<FormTemplateVersion>? _versions;
-
   /// The versions (`formTemplateVersions`), read by
   /// [FormTemplateVersionsReader]. An answer without its list fails this
-  /// step, which keeps every stored version.
+  /// step, which keeps every stored version. They replace the stored
+  /// versions, but those a record uses, and those of a form one of whose
+  /// versions could not be read; an answer with no versions replaces none.
   @override
-  Future<List<CompanionInsert>> extractExtraEntities(
+  Future<ChildReplace<FormTemplateVersion>> readChildren(
       List<Map<String, dynamic>> raw, ReadLog log) async {
     final response = await apiClient.request(
         resourceName: '${FormTemplateVersionsReader.route}?paged=false',
         method: 'get');
-    final versions = _versions = await FormTemplateVersionsReader.read(
+    final versions = await FormTemplateVersionsReader.read(
         answerList(response.data, FormTemplateVersionsReader.listKey), log);
-    return [
-      for (final version in versions.rows)
-        CompanionInsert(db.formTemplateVersions, version),
-    ];
-  }
-
-  /// Replaces the stored versions with the answer's, but those a record
-  /// uses, and those of a form one of whose versions could not be read.
-  @override
-  Future<void> persistExtraEntities(List<CompanionInsert> extra) async {
-    final versions = _versions;
-    _versions = null;
-    if (versions == null || versions.rows.isEmpty) return;
-    await db.formTemplateVersionsDao.replaceKeepingVersionsInUse(
-      versions.rows,
-      keepTemplates: versions.keep,
-      keepAll: versions.keepAll,
-    );
+    return ChildReplace(versions, (versions) async {
+      if (versions.rows.isEmpty) return;
+      await db.formTemplateVersionsDao.replaceKeepingVersionsInUse(
+        versions.rows,
+        keepTemplates: versions.keep,
+        keepAll: versions.keepAll,
+      );
+    });
   }
 
   @override

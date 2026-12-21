@@ -54,7 +54,6 @@ abstract class BaseDataSource<T extends TableInfo<T, D>,
     NetworkHttpError? connectivityFailure;
     var fetchFailed = false;
     var databaseWriteFailed = false;
-    var extraFetchSucceeded = false;
     List<Map<String, dynamic>> rawJson = [];
     // 1) Fetch
     try {
@@ -121,29 +120,30 @@ abstract class BaseDataSource<T extends TableInfo<T, D>,
       rawJson = [];
     }
 
-    logger(message: 'fetching extra');
+    logger(message: 'reading the children');
 
-    // 2) Extract extras
-    List<CompanionInsert> extra = [];
-    if (!fetchFailed && (rawJson.isNotEmpty || fetchExtraWhenPrimaryEmpty)) {
+    // 2) Read the children: what replaces them exists only once they are
+    // read, so a step that failed replaces none.
+    ChildReplace<Object?>? children;
+    if (!fetchFailed && (rawJson.isNotEmpty || readChildrenWhenAnswerEmpty)) {
       try {
-        // A hook, let subclass extract any “auxiliary” entities
-        extra = await extractExtraEntities(rawJson, readLog);
-        extraFetchSucceeded = true;
-        logger(percentage: 40, message: extra.length.toString());
+        children = await readChildren(rawJson, readLog);
+        logger(
+            percentage: 40,
+            message: '${children?.children.rows.length ?? 0} children');
       } on RevokeTokenException {
         rethrow;
       } catch (e) {
-        logError('Extract extra entities error: `$resourcePath`', source: e);
+        logError('Reading the children failed: `$resourcePath`', source: e);
         syncErrors.add(SyncError(
             type: SyncStage.fetchExtra,
-            message: 'Extract extra entities error: $e'));
+            message: 'Reading the children failed: $e'));
         logger(
           syncProgressState: SyncProgressState.PARTIAL_ERROR,
-          message: 'Extract extra entities error: $e',
+          message: 'Reading the children failed: $e',
           completed: false,
         );
-        extra = [];
+        children = null;
       }
     }
 
@@ -191,10 +191,9 @@ abstract class BaseDataSource<T extends TableInfo<T, D>,
           }
         }
 
-        // let subclass write any extra tables it successfully fetched
-        if (extraFetchSucceeded) {
-          logger(message: 'persisting extra');
-          await persistExtraEntities(extra);
+        if (children != null) {
+          logger(message: 'replacing the children');
+          await children.run();
         }
 
         logger(percentage: 80, message: rawJson.length.toString());
@@ -282,24 +281,20 @@ abstract class BaseDataSource<T extends TableInfo<T, D>,
   @protected
   bool get emptyAnswerMeansNone => false;
 
-  /// Step 2: subclasses can override to return extra companion objects for other tables.
-  /// Hook2: subclasses override to pull out extra tables’ inserts.
-  /// E.g. TeamDS would pull out its `ManagedTeam` inserts here.
-  /// Now async
+  /// Step 2: the answer's child rows (a set's options, a team's managed
+  /// teams, an assignment's grants, a form's versions), read through their
+  /// reader from [raw] or from a route of their own, and how they replace
+  /// the stored ones ([replaceChildren]); none for a datasource without
+  /// children. The replace runs in the run's transaction; a read that
+  /// throws fails the step, and nothing replaces the stored children.
   @protected
-  Future<List<CompanionInsert>> extractExtraEntities(
-      List<Map<String, dynamic>> raw, ReadLog log) async {
-    return [];
-  }
+  Future<ChildReplace<Object?>?> readChildren(
+          List<Map<String, dynamic>> raw, ReadLog log) async =>
+      null;
 
+  /// Whether the children are read when the answer's list is empty.
   @protected
-  bool get fetchExtraWhenPrimaryEmpty => false;
-
-  /// Stores the child rows [extractExtraEntities] read, in the run's
-  /// transaction: a datasource with child rows replaces them
-  /// ([replaceChildren]).
-  @protected
-  Future<void> persistExtraEntities(List<CompanionInsert> extra) async {}
+  bool get readChildrenWhenAnswerEmpty => false;
 
   /// Replaces the rows of the child [table] with [children]' rows, inside
   /// the caller's transaction, but for the stored children of the parents
@@ -346,11 +341,17 @@ abstract class BaseDataSource<T extends TableInfo<T, D>,
       json['uid'] is String ? json['uid'] as String : null;
 }
 
-/// Helper for “extra” batch inserts
-@protected
-class CompanionInsert<T extends Table, D extends DataClass> {
-  CompanionInsert(this.table, this.entity);
+/// The replace of one child table by the child rows one answer gave
+/// ([BaseDataSource.readChildren]). It exists only once they are read, so
+/// no replace runs on children that were not read.
+class ChildReplace<R> {
+  ChildReplace(this.children, this._replace);
 
-  final TableInfo<T, D> table;
-  final Insertable<D> entity;
+  /// The child rows read, and the parents whose stored children stay.
+  final ChildRows<R> children;
+
+  final Future<void> Function(ChildRows<R> children) _replace;
+
+  /// Replaces the stored children, in the caller's transaction.
+  Future<void> run() => _replace(children);
 }

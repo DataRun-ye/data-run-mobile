@@ -174,7 +174,7 @@ Inactive or incomplete-looking:
 - `data_elements`: obsolete and removed in schema 6 after its write-only datasource was removed. Form rendering parses field metadata from cached template JSON; no runtime table read was found outside generated Drift code.
 - `repeat_instances` and `data_values`: obsolete normalized persistence tables, DAOs, datasources, and callers were removed. Schema migration 5 drops populated legacy tables while preserving active `data_instances.formData`; schema 3 and 4 upgrade fixtures cover the transition.
 - `metadata_submissions` table/datasource artifacts were removed. `lib/data/metadata_submission_update.provider.dart` remains reachable from reference-field UI but returns `[]`; classify that UI/data path as incomplete until a production form proves the field type is used.
-- The alternate `FormTemplateVersionDatasource` was removed. Versions are loaded through `DataFormTemplateDatasource.extractExtraEntities`.
+- The alternate `FormTemplateVersionDatasource` was removed. Versions are loaded through `DataFormTemplateDatasource.readChildren`.
 
 ## 8. Candidate duplicated services/functions
 

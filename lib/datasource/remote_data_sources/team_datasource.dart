@@ -11,25 +11,15 @@ class TeamDatasource extends BaseDataSource<$TeamsTable, Team>
   @override
   String get resourceName => 'teams';
 
-  /// The managed teams the last answer gave, for [persistExtraEntities].
-  ChildRows<ManagedTeam>? _managed;
-
-  /// The managed teams, read by [TeamsReader.managedTeams].
+  /// The managed teams, read by [TeamsReader.managedTeams], replaced by
+  /// managing team.
   @override
-  Future<List<CompanionInsert>> extractExtraEntities(
-      List<Map<String, dynamic>> raw, ReadLog log) async {
-    final managed = _managed = TeamsReader.managedTeams(raw, log);
-    return [
-      for (final team in managed.rows) CompanionInsert(db.managedTeams, team),
-    ];
-  }
-
-  @override
-  Future<void> persistExtraEntities(List<CompanionInsert> extra) async {
-    final managed = _managed ?? ChildRows<ManagedTeam>();
-    _managed = null;
-    await replaceChildren(db.managedTeams, (team) => team.managedBy, managed);
-  }
+  Future<ChildReplace<ManagedTeam>> readChildren(
+          List<Map<String, dynamic>> raw, ReadLog log) async =>
+      ChildReplace(
+          TeamsReader.managedTeams(raw, log),
+          (managed) => replaceChildren(
+              db.managedTeams, (team) => team.managedBy, managed));
 
   @override
   Team readRow(RowReader row) => TeamsReader.read(row);

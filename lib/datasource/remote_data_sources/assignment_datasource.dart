@@ -13,7 +13,7 @@ class AssignmentDatasource extends BaseDataSource<$AssignmentsTable, Assignment>
   String get resourceName => 'assignments';
 
   @override
-  bool get fetchExtraWhenPrimaryEmpty => true;
+  bool get readChildrenWhenAnswerEmpty => true;
 
   /// The server lists every assignment the user has, so a successful empty
   /// list means none: the old ones are disabled, as they are when the list
@@ -21,19 +21,17 @@ class AssignmentDatasource extends BaseDataSource<$AssignmentsTable, Assignment>
   @override
   bool get emptyAnswerMeansNone => true;
 
-  /// The grants the last answer gave, for [persistExtraEntities].
-  ChildRows<AssignmentForm>? _grants;
-
-  /// The grants (`assignments/forms`), read by [AssignmentFormsReader].
+  /// The grants (`assignments/forms`), read by [AssignmentFormsReader]:
+  /// replaced by assignment, but those of an assignment one of whose grants
+  /// could not be read, which stay as stored (all of them when a skipped
+  /// record named no assignment).
   @override
-  Future<List<CompanionInsert>> extractExtraEntities(
-      List<Map<String, dynamic>> raw, ReadLog log) async {
-    final grants = _grants = await _getGrants(log);
-    return [
-      for (final grant in grants.rows)
-        CompanionInsert(db.assignmentForms, grant),
-    ];
-  }
+  Future<ChildReplace<AssignmentForm>> readChildren(
+          List<Map<String, dynamic>> raw, ReadLog log) async =>
+      ChildReplace(
+          await _getGrants(log),
+          (grants) => replaceChildren(
+              db.assignmentForms, (grant) => grant.assignment, grants));
 
   @override
   Assignment readRow(RowReader row) => AssignmentsReader.read(row);
@@ -61,17 +59,6 @@ class AssignmentDatasource extends BaseDataSource<$AssignmentsTable, Assignment>
     // stored grant: it never reads as "no grants".
     return AssignmentFormsReader.read(
         answerList(response.data, AssignmentFormsReader.listKey), log);
-  }
-
-  /// Replaces the grants with the answer's, in the run's transaction: those
-  /// of an assignment one of whose grants could not be read stay as
-  /// stored (all of them when a skipped record named no assignment).
-  @override
-  Future<void> persistExtraEntities(List<CompanionInsert> extra) async {
-    final grants = _grants ?? ChildRows<AssignmentForm>();
-    _grants = null;
-    await replaceChildren(
-        db.assignmentForms, (grant) => grant.assignment, grants);
   }
 
   @override

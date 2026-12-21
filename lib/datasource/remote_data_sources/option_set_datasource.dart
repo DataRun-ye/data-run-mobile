@@ -11,27 +11,14 @@ class OptionSetDatasource
   @override
   String get resourceName => 'optionSets';
 
-  /// The options the last answer gave, for [persistExtraEntities].
-  ChildRows<DataOption>? _options;
-
-  /// The options, read by [OptionSetsReader.options].
+  /// The options, read by [OptionSetsReader.options], replaced by set.
   @override
-  Future<List<CompanionInsert>> extractExtraEntities(
-      List<Map<String, dynamic>> raw, ReadLog log) async {
-    final options = _options = OptionSetsReader.options(raw, log);
-    return [
-      for (final option in options.rows)
-        CompanionInsert(db.dataOptions, option),
-    ];
-  }
-
-  @override
-  Future<void> persistExtraEntities(List<CompanionInsert> extra) async {
-    final options = _options ?? ChildRows<DataOption>();
-    _options = null;
-    await replaceChildren(
-        db.dataOptions, (option) => option.optionSet, options);
-  }
+  Future<ChildReplace<DataOption>> readChildren(
+          List<Map<String, dynamic>> raw, ReadLog log) async =>
+      ChildReplace(
+          OptionSetsReader.options(raw, log),
+          (options) => replaceChildren(
+              db.dataOptions, (option) => option.optionSet, options));
 
   @override
   DataOptionSet readRow(RowReader row) => OptionSetsReader.read(row);

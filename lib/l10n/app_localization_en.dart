@@ -1777,6 +1777,17 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String recordsSelected(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count records selected',
+      one: '1 record selected',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get choosePlace => 'Choose the place';
 
   @override

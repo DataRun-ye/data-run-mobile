@@ -4248,6 +4248,18 @@ class S {
     );
   }
 
+  /// `{count, plural, =1{1 record selected} other{{count} records selected}}`
+  String recordsSelected(int count) {
+    return Intl.plural(
+      count,
+      one: '1 record selected',
+      other: '$count records selected',
+      name: 'recordsSelected',
+      desc: '',
+      args: [count],
+    );
+  }
+
   /// `Choose the place`
   String get choosePlace {
     return Intl.message(

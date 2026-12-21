@@ -128,74 +128,77 @@ class MessageLookup extends MessageLookupByLibrary {
 
   static String m43(place) => "نُقل السجل إلى ${place}.";
 
-  static String m44(name) =>
-      "${name} موجود في القائمة. هل تريد استخدامه بدلاً من إضافة اسم جديد؟";
+  static String m44(count) =>
+      "${Intl.plural(count, zero: 'لم يتم اختيار أي سجل', one: 'تم اختيار سجل واحد', two: 'تم اختيار سجلين', few: 'تم اختيار ${count} سجلات', many: 'تم اختيار ${count} سجلًا', other: 'تم اختيار ${count} سجل')}";
 
   static String m45(name) =>
+      "${name} موجود في القائمة. هل تريد استخدامه بدلاً من إضافة اسم جديد؟";
+
+  static String m46(name) =>
       "${name} موجود في القائمة ومختار مسبقًا في هذه الاستمارة. هل تريد إضافة اسم جديد بنفس الاسم؟";
 
-  static String m46(name, date) =>
+  static String m47(name, date) =>
       "تم تسجيل ${name} بتاريخ ${date} في استمارة أخرى. هل تريد تسجيله مرة أخرى؟";
 
-  static String m47(date) => "سُجّل بتاريخ ${date}";
+  static String m48(date) => "سُجّل بتاريخ ${date}";
 
-  static String m48(error) =>
+  static String m49(error) =>
       "الإتصال بالسيرفر يستغرق وقتًا طويلًا، حاول مرة أخرى: ${error}";
 
-  static String m49(error) => "خطأ في الخادم: ${error}.";
+  static String m50(error) => "خطأ في الخادم: ${error}.";
 
-  static String m50(error) => "انتهت صلاحية الجلسة: ${error}.";
+  static String m51(error) => "انتهت صلاحية الجلسة: ${error}.";
 
-  static String m51(chosen, total) => "${chosen} من ${total}";
+  static String m52(chosen, total) => "${chosen} من ${total}";
 
-  static String m52(place) => "أُنشئ سجل جديد في ${place}. السجلان مسودتان.";
+  static String m53(place) => "أُنشئ سجل جديد في ${place}. السجلان مسودتان.";
 
-  static String m53(count) =>
+  static String m54(count) =>
       "${Intl.plural(count, one: 'ومعه صف داخلي واحد', two: 'ومعه صفّان داخليان', few: 'ومعه ${count} صفوف داخلية', many: 'ومعه ${count} صفًا داخليًا', other: 'ومعه ${count} صف داخلي')}";
 
-  static String m54(fields) =>
+  static String m55(fields) =>
       "تُترك فارغة في السجل الجديد، فاملأها قبل جعله نهائيًا: ${fields}.";
 
-  static String m55(count) =>
+  static String m56(count) =>
       "${Intl.plural(count, one: 'يبقى صف واحد في هذا السجل.', two: 'يبقى صفّان في هذا السجل.', few: 'تبقى ${count} صفوف في هذا السجل.', many: 'يبقى ${count} صفًا في هذا السجل.', other: 'يبقى ${count} صف في هذا السجل.')}";
 
-  static String m56(index) => "الصف ${index}";
+  static String m57(index) => "الصف ${index}";
 
-  static String m57(count, place) =>
+  static String m58(count, place) =>
       "${Intl.plural(count, one: 'ينتقل صف واحد إلى سجل جديد في: ${place}.', two: 'ينتقل صفّان إلى سجل جديد في: ${place}.', few: 'تنتقل ${count} صفوف إلى سجل جديد في: ${place}.', many: 'ينتقل ${count} صفًا إلى سجل جديد في: ${place}.', other: 'ينتقل ${count} صف إلى سجل جديد في: ${place}.')}";
 
-  static String m58(error) =>
+  static String m59(error) =>
       "حدث خطأ أثناء محاولة الإرسال، حاول مرة أخرى:\n ${error}";
 
-  static String m59(states) => "الكل عدا ${states}";
+  static String m60(states) => "الكل عدا ${states}";
 
-  static String m60(count) =>
+  static String m61(count) =>
       "${count} من السجلات على نسخة أقدم من الاستمارة: بعض أعمدتها فارغة";
 
-  static String m61(groups) => "الإجمالي (${groups})";
+  static String m62(groups) => "الإجمالي (${groups})";
 
-  static String m62(count) => "تعذرت قراءة ${count} من السجلات";
+  static String m63(count) => "تعذرت قراءة ${count} من السجلات";
 
-  static String m63(error) =>
+  static String m64(error) =>
       "حدث خطأ أثناء مزامنة البيانات: ${error}. يرجى المحاولة مرة أخرى.";
 
-  static String m64(count) =>
+  static String m65(count) =>
       "${Intl.plural(count, zero: 'لا تتوفر استمارات نهائية للمزامنة', one: 'استمارة 1 للمزامنة', two: 'استمارتان للمزامنة', other: '${count} استمارات للمزامنة')}";
 
-  static String m65(error) => "خطأ عند محاولة الوصول لملفات التخزين: ${error}";
+  static String m66(error) => "خطأ عند محاولة الوصول لملفات التخزين: ${error}";
 
-  static String m66(error) => "خطأ في إسم المستخدم أو كلمة المرور: ${error}.";
+  static String m67(error) => "خطأ في إسم المستخدم أو كلمة المرور: ${error}.";
 
-  static String m67(error) =>
+  static String m68(error) =>
       "حدث خطأ غير متوقع: ${error}. يرجى المحاولة مرة أخرى.";
 
-  static String m68(error) => "يجب أن تكون القيمة أكبر من أو تساوي ${error}.";
+  static String m69(error) => "يجب أن تكون القيمة أكبر من أو تساوي ${error}.";
 
-  static String m69(error) => "يجب أن تكون القيمة أقل من أو تساوي ${error}.";
+  static String m70(error) => "يجب أن تكون القيمة أقل من أو تساوي ${error}.";
 
-  static String m70(weekNum) => "الإسبوع ${weekNum}";
+  static String m71(weekNum) => "الإسبوع ${weekNum}";
 
-  static String m71(count) =>
+  static String m72(count) =>
       "${Intl.plural(count, zero: '', one: 'سنة', two: 'سنتان', few: '${count} سنوات', many: '${count} سنة', other: '${count} سنة')}";
 
   final messages = _notInlinedMessages(_notInlinedMessages);
@@ -746,6 +749,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "recordMoved": m43,
     "recordSplit": MessageLookupByLibrary.simpleMessage("تقسيم السجل"),
     "records": MessageLookupByLibrary.simpleMessage("السجلات"),
+    "recordsSelected": m44,
     "referenceAddAnyway": MessageLookupByLibrary.simpleMessage(
       "إضافة على أي حال",
     ),
@@ -758,8 +762,8 @@ class MessageLookup extends MessageLookupByLibrary {
     "referenceConfigurationUnavailable": MessageLookupByLibrary.simpleMessage(
       "إعدادات المرجع غير متاحة",
     ),
-    "referenceExistsMessage": m44,
-    "referenceExistsSelectedMessage": m45,
+    "referenceExistsMessage": m45,
+    "referenceExistsSelectedMessage": m46,
     "referenceExistsTitle": MessageLookupByLibrary.simpleMessage(
       "موجود في القائمة",
     ),
@@ -770,11 +774,11 @@ class MessageLookup extends MessageLookupByLibrary {
     "referenceRecordAgain": MessageLookupByLibrary.simpleMessage(
       "تسجيل مرة أخرى",
     ),
-    "referenceRecordAgainMessage": m46,
+    "referenceRecordAgainMessage": m47,
     "referenceRecordAgainTitle": MessageLookupByLibrary.simpleMessage(
       "مسجّل مسبقًا",
     ),
-    "referenceRecordedOn": m47,
+    "referenceRecordedOn": m48,
     "referenceUidInvalid": MessageLookupByLibrary.simpleMessage(
       "المرجع المحدد غير صالح",
     ),
@@ -840,16 +844,16 @@ class MessageLookup extends MessageLookupByLibrary {
     "selectYear": MessageLookupByLibrary.simpleMessage("اختر السنة"),
     "selected": MessageLookupByLibrary.simpleMessage("عناصر محددة"),
     "send": MessageLookupByLibrary.simpleMessage("إرسال"),
-    "sendTimeout": m48,
+    "sendTimeout": m49,
     "sent": MessageLookupByLibrary.simpleMessage("مرسلة"),
     "serial": MessageLookupByLibrary.simpleMessage("التسلسلي"),
-    "serverError": m49,
+    "serverError": m50,
     "serverRetainedSubmissionsCannotBeDeleted":
         MessageLookupByLibrary.simpleMessage(
           "يتم الاحتفاظ بالسجلات التي أُرسلت إلى الخادم أو الجاري إرسالها على هذا الجهاز. لم يتم حذف أي سجل.",
         ),
     "serverUrl": MessageLookupByLibrary.simpleMessage("رابط السيرفر"),
-    "sessionExpired": m50,
+    "sessionExpired": m51,
     "settings": MessageLookupByLibrary.simpleMessage("إعدادات"),
     "sheetDone": MessageLookupByLibrary.simpleMessage("تم"),
     "showLess": MessageLookupByLibrary.simpleMessage("عرض أقل"),
@@ -865,13 +869,13 @@ class MessageLookup extends MessageLookupByLibrary {
     "splitChooseRows": MessageLookupByLibrary.simpleMessage(
       "اختر الصفوف التي تنتقل إلى سجل جديد في مكان آخر. يبقى الباقي في هذا السجل.",
     ),
-    "splitChosen": m51,
-    "splitDone": m52,
+    "splitChosen": m52,
+    "splitDone": m53,
     "splitDraftsNext": MessageLookupByLibrary.simpleMessage(
       "يصبح السجلان مسودتين: افتح كلًّا منهما واجعله نهائيًا ليُرسل.",
     ),
-    "splitInnerRows": m53,
-    "splitLeftEmpty": m54,
+    "splitInnerRows": m54,
+    "splitLeftEmpty": m55,
     "splitNoRows": MessageLookupByLibrary.simpleMessage(
       "لا توجد في هذا السجل صفوف يمكن تقسيمها.",
     ),
@@ -879,15 +883,15 @@ class MessageLookup extends MessageLookupByLibrary {
       "في هذا السجل صف واحد فقط، فلا يُقسَّم. لنقله كله إلى مكان آخر استعمل «نقل».",
     ),
     "splitOpenNew": MessageLookupByLibrary.simpleMessage("افتحه"),
-    "splitRest": m55,
-    "splitRow": m56,
-    "splitTo": m57,
+    "splitRest": m56,
+    "splitRow": m57,
+    "splitTo": m58,
     "startingSync": MessageLookupByLibrary.simpleMessage("بدء التحديث"),
     "status": MessageLookupByLibrary.simpleMessage("الحالة"),
     "submissionDeleteNotAllowed": MessageLookupByLibrary.simpleMessage(
       "لا يمكنك حذف هذا السجل من السيرفر. أبلغ مشرفك.",
     ),
-    "submissionError": m58,
+    "submissionError": m59,
     "submissionFormMissing": MessageLookupByLibrary.simpleMessage(
       "لا تحتوي هذه الاستمارة على النموذج أو إصدار النموذج. أعد فتح الاستمارة واحفظها مرة أخرى.",
     ),
@@ -937,7 +941,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "summary": MessageLookupByLibrary.simpleMessage("ملخص"),
     "summaryAction": MessageLookupByLibrary.simpleMessage("الملخص"),
     "summaryAddFilter": MessageLookupByLibrary.simpleMessage("إضافة تصفية"),
-    "summaryAllBut": m59,
+    "summaryAllBut": m60,
     "summaryAscending": MessageLookupByLibrary.simpleMessage("تصاعدي"),
     "summaryCannotAddHere": MessageLookupByLibrary.simpleMessage(
       "لا توجد هنا مهمة يمكن إضافة سجل جديد من هذه الاستمارة إليها",
@@ -954,7 +958,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "summaryNoRecords": MessageLookupByLibrary.simpleMessage("لا توجد سجلات"),
     "summaryOfRecords": MessageLookupByLibrary.simpleMessage("ملخص السجلات"),
-    "summaryOlderVersions": m60,
+    "summaryOlderVersions": m61,
     "summaryOneStateStays": MessageLookupByLibrary.simpleMessage(
       "تبقى حالة واحدة على الأقل.",
     ),
@@ -971,10 +975,10 @@ class MessageLookup extends MessageLookupByLibrary {
     "summaryThisPhoneOnlyDetail": MessageLookupByLibrary.simpleMessage(
       "يجمع الملخص السجلات المحفوظة على هذا الجهاز فقط. سجلات الأجهزة الأخرى لا تظهر هنا، حتى بعد إرسالها.",
     ),
-    "summaryTotal": m61,
-    "summaryUnreadable": m62,
+    "summaryTotal": m62,
+    "summaryUnreadable": m63,
     "switchActivity": MessageLookupByLibrary.simpleMessage("تغيير النشاط"),
-    "syncError": m63,
+    "syncError": m64,
     "syncErrors": MessageLookupByLibrary.simpleMessage("أخطاء المزامنة"),
     "syncFailed": MessageLookupByLibrary.simpleMessage("فشل مزامنة"),
     "syncFormData": MessageLookupByLibrary.simpleMessage(
@@ -985,7 +989,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "مزامنة إعدادات المستخدم",
     ),
     "syncSettings": MessageLookupByLibrary.simpleMessage("التحديث التلقائي"),
-    "syncSubmissions": m64,
+    "syncSubmissions": m65,
     "syncSummaryLoadError": MessageLookupByLibrary.simpleMessage(
       "خطأ في تحميل ملخص المزامنة",
     ),
@@ -996,7 +1000,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "syncingData": MessageLookupByLibrary.simpleMessage("مزامنة بيانات"),
     "syncingEvents": MessageLookupByLibrary.simpleMessage("مزامنة الإستمارات"),
-    "systemFilesAccessError": m65,
+    "systemFilesAccessError": m66,
     "tableAppearance": MessageLookupByLibrary.simpleMessage("المظهر"),
     "tableControl": MessageLookupByLibrary.simpleMessage("إعدادات جدول"),
     "team": MessageLookupByLibrary.simpleMessage("الفريق"),
@@ -1021,9 +1025,9 @@ class MessageLookup extends MessageLookupByLibrary {
       "تحويل بين قائمة/جدول",
     ),
     "trueOnlyFieldHint": MessageLookupByLibrary.simpleMessage("قيمة صحيحة فقط"),
-    "unauthorizedAccessToEndPoint": m66,
+    "unauthorizedAccessToEndPoint": m67,
     "undo": MessageLookupByLibrary.simpleMessage("تراجع"),
-    "unexpected": m67,
+    "unexpected": m68,
     "unitIntervalFieldHint": MessageLookupByLibrary.simpleMessage(
       "أدخل قيمة بين 0 و1",
     ),
@@ -1058,8 +1062,8 @@ class MessageLookup extends MessageLookupByLibrary {
       "يرجى تصحيح الأخطاء في النموذج قبل المتابعة.",
     ),
     "validationErrorMessage": MessageLookupByLibrary.simpleMessage("خطأ تحقق"),
-    "valueMustBeGreaterThanOrEqualToError": m68,
-    "valueMustBeLessThanOrEqualToError": m69,
+    "valueMustBeGreaterThanOrEqualToError": m69,
+    "valueMustBeLessThanOrEqualToError": m70,
     "version": MessageLookupByLibrary.simpleMessage("الإصدار"),
     "view": MessageLookupByLibrary.simpleMessage("استعراض"),
     "viewAvailableForms": MessageLookupByLibrary.simpleMessage(
@@ -1069,8 +1073,8 @@ class MessageLookup extends MessageLookupByLibrary {
     "viewErrors": MessageLookupByLibrary.simpleMessage("عرض الأخطاء"),
     "viewList": MessageLookupByLibrary.simpleMessage("عرض القائمة"),
     "warning": MessageLookupByLibrary.simpleMessage("تنبيه"),
-    "week": m70,
-    "year": m71,
+    "week": m71,
+    "year": m72,
     "years": MessageLookupByLibrary.simpleMessage("سنوات"),
     "yearsMonths": MessageLookupByLibrary.simpleMessage("أشهر/سنوات"),
     "yes": MessageLookupByLibrary.simpleMessage("نعم"),

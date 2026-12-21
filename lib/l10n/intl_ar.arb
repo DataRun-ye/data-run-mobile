@@ -689,6 +689,14 @@
       }
     }
   },
+  "recordsSelected": "{count, plural, =0{لم يتم اختيار أي سجل} =1{تم اختيار سجل واحد} =2{تم اختيار سجلين} few{تم اختيار {count} سجلات} many{تم اختيار {count} سجلًا} other{تم اختيار {count} سجل}}",
+  "@recordsSelected": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "choosePlace": "اختر المكان",
   "splitTo": "{count, plural, =1{ينتقل صف واحد إلى سجل جديد في: {place}.} =2{ينتقل صفّان إلى سجل جديد في: {place}.} few{تنتقل {count} صفوف إلى سجل جديد في: {place}.} many{ينتقل {count} صفًا إلى سجل جديد في: {place}.} other{ينتقل {count} صف إلى سجل جديد في: {place}.}}",
   "@splitTo": {

@@ -210,6 +210,43 @@ void main() {
     });
   }
 
+  testWidgets(
+      'the selection header counts the records in the app\'s words, «تم '
+      'اختيار سجل واحد» and «تم اختيار سجلين», never «عنصر»', (tester) async {
+    final form = (await tester.runAsync(() async {
+      final form = await store(entries: ['pEast000001']);
+      await db.into(db.dataInstances).insert(DataInstancesCompanion.insert(
+            id: 'rec00000002',
+            formTemplate: listForm,
+            templateVersion: testVersionId(listForm, 1),
+            assignment: const Value('a-east'),
+            syncState: InstanceSyncStatus.draft,
+            isToUpdate: false,
+            formData: const Value({
+              'main': {'workDay': '2026-05-02'}
+            }),
+          ));
+      return form;
+    }))!;
+    await openTable(tester, form);
+    final header = find.byKey(const ValueKey('records-header'));
+    bool says(String text) => find
+        .descendant(of: header, matching: find.text(text))
+        .evaluate()
+        .isNotEmpty;
+
+    await tester.tap(find.byType(Checkbox).at(1));
+    await wait(tester, rounds: 3);
+    expect(says('تم اختيار سجل واحد'), isTrue);
+    await tester.tap(find.byType(Checkbox).at(2));
+    await wait(tester, rounds: 3);
+    expect(says('تم اختيار سجلين'), isTrue);
+    expect(find.descendant(of: header, matching: find.textContaining('عنصر')),
+        findsNothing);
+    expect(tester.takeException(), isNull);
+    await unmountRecordsScreen(tester);
+  });
+
   for (final brightness in Brightness.values) {
     testWidgets(
         'the header\'s actions read 4.5:1 or more on the selection header in '

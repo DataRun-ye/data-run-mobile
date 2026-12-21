@@ -1788,6 +1788,21 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
+  String recordsSelected(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'تم اختيار $count سجل',
+      many: 'تم اختيار $count سجلًا',
+      few: 'تم اختيار $count سجلات',
+      two: 'تم اختيار سجلين',
+      one: 'تم اختيار سجل واحد',
+      zero: 'لم يتم اختيار أي سجل',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get choosePlace => 'اختر المكان';
 
   @override

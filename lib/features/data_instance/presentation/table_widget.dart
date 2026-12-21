@@ -11,6 +11,7 @@ import 'package:datarunmobile/features/data_instance/application/table_controlle
 import 'package:datarunmobile/features/data_instance/presentation/paginated_table_source.dart';
 import 'package:datarunmobile/features/data_instance/presentation/submission_failure_dialog.dart';
 import 'package:datarunmobile/features/data_instance/presentation/table_columns_build_extension.dart';
+import 'package:datarunmobile/generated/l10n.dart';
 import 'package:fast_immutable_collections/fast_immutable_collections.dart';
 import 'package:flutter/foundation.dart' show setEquals;
 import 'package:flutter/gestures.dart';
@@ -233,10 +234,17 @@ class _PaginatedItemsTableState extends ConsumerState<PaginatedItemsTable>
     final compact = tableAppearance.compact;
     final minTableWidth = (columns.length * (compact ? 100.0 : 130.0));
 
-    return PaginatedDataTable2(
+    final selected = ref
+        .watch(tableControllerProvider(
+          formId: widget.templateModel.id,
+          assignmentId: widget.assignmentId,
+        ))
+        .length;
+    final header = widget.header;
+    final table = PaginatedDataTable2(
       dragStartBehavior: DragStartBehavior.down,
-      header: widget.header,
-      actions: widget.actions,
+      // The header is the table's own ([_Header]): the package's names the
+      // selected rows «عنصر», this app's word for list entries.
       controller: _paginator,
       source: _source,
       columns: columns,
@@ -269,6 +277,74 @@ class _PaginatedItemsTableState extends ConsumerState<PaginatedItemsTable>
       dataRowHeight: compact ? 40 : 55,
       wrapInCard: false,
       renderEmptyRowsInTheEnd: false,
+    );
+    if (header == null && widget.actions == null) return table;
+    return Column(
+      children: [
+        _Header(
+          selected: selected,
+          margin: compact ? 8 : 16,
+          actions: widget.actions ?? const [],
+          child: header,
+        ),
+        Expanded(child: table),
+      ],
+    );
+  }
+}
+
+/// The table's header, as the package laid it out: [child] while no record
+/// is selected; then how many are, in the app's words («تم اختيار سجل
+/// واحد»), on the theme's selected-header shade. [actions] follow either.
+class _Header extends StatelessWidget {
+  const _Header({
+    required this.selected,
+    required this.margin,
+    required this.actions,
+    this.child,
+  });
+
+  final int selected;
+  final double margin;
+  final List<Widget> actions;
+  final Widget? child;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final cs = theme.colorScheme;
+    final any = selected > 0;
+    return Semantics(
+      container: true,
+      child: Container(
+        key: const ValueKey('records-header'),
+        height: 64,
+        color: any ? theme.secondaryHeaderColor : null,
+        padding: EdgeInsetsDirectional.only(start: margin, end: 14),
+        child: DefaultTextStyle(
+          style: any
+              ? theme.textTheme.titleMedium!.copyWith(color: cs.onSurface)
+              : theme.textTheme.titleLarge!
+                  .copyWith(fontWeight: FontWeight.w400),
+          child: Row(
+            children: [
+              Expanded(
+                child: any
+                    ? Text(S.of(context).recordsSelected(selected),
+                        key: const ValueKey('records-selected'),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis)
+                    : child ?? const SizedBox.shrink(),
+              ),
+              for (final action in actions)
+                Padding(
+                  padding: const EdgeInsetsDirectional.only(start: 8),
+                  child: action,
+                ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

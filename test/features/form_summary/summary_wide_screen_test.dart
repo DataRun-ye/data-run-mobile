@@ -386,7 +386,7 @@ void main() {
       expect(tester.takeException(), isNull, reason: reason);
       final widths = dataWidths(tester);
       for (final width in widths) {
-        expect(width, lessThanOrEqualTo(summaryColumnMaxGrowth + 0.01),
+        expect(width, lessThanOrEqualTo(summaryColumnWidthCap + 0.01),
             reason: reason);
       }
       // The rest after the last column, none between the pinned column and
@@ -424,7 +424,7 @@ void main() {
           'label\'s edge; ${after.toStringAsFixed(0)} dp after the last '
           'column');
       for (final (k, distance) in distances.indexed) {
-        expect(distance, lessThanOrEqualTo((k + 1) * summaryColumnMaxGrowth),
+        expect(distance, lessThanOrEqualTo((k + 1) * summaryColumnWidthCap),
             reason: '$reason: value ${k + 1}');
       }
       await unmountRecordsScreen(tester);

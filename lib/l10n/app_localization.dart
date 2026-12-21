@@ -2816,7 +2816,7 @@ abstract class AppLocalizations {
   /// **'Confirm the place'**
   String get placeCheckTitle;
 
-  /// Before a new record of a form with a list field is made in a place with no list from the server: the place, its code, its parents and, when needed, its team.
+  /// Before a new record of a form with a list field is made in a place with no list from the server: the place, its code and its parents. Never the team: a team does not tell places apart here.
   ///
   /// In en, this message translates to:
   /// **'You are recording in: {place}. Is that right?'**

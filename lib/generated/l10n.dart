@@ -3850,7 +3850,7 @@ class S {
     return Intl.message(
       'You are recording in: $place. Is that right?',
       name: 'placeCheckRecordingIn',
-      desc: 'Before a new record of a form with a list field is made in a place with no list from the server: the place, its code, its parents and, when needed, its team.',
+      desc: 'Before a new record of a form with a list field is made in a place with no list from the server: the place, its code and its parents. Never the team: a team does not tell places apart here.',
       args: [place],
     );
   }

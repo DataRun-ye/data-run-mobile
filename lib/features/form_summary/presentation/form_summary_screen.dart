@@ -1830,13 +1830,15 @@ class _TextWidths {
 }
 
 /// The widest a data column grows on a wide screen: twice its content
-/// [minimum], at most [summaryColumnMaxGrowth] dp, never narrower than its
+/// [minimum], at most [summaryColumnWidthCap] dp, never narrower than its
 /// content.
 double summaryColumnMaxWidth(double minimum) => math.max(
-    minimum, math.min(summaryColumnMaxGrowth, 2 * minimum));
+    minimum, math.min(summaryColumnWidthCap, 2 * minimum));
 
-/// The cap, in dp, on how wide a data column grows past its content.
-const summaryColumnMaxGrowth = 200.0;
+/// The cap, in dp, on a data column's whole width on a wide screen; a
+/// column whose content is wider keeps its content's width
+/// ([summaryColumnMaxWidth]).
+const summaryColumnWidthCap = 200.0;
 
 /// The data columns' widths in [room]: their [minimums] when they do not
 /// all fit, so the table scrolls sideways; else the rest shared, first

@@ -24,9 +24,7 @@ class LoginViewSubmitButton extends ConsumerWidget {
     return AsyncValueWidget(
       value: isOnlineAsync,
       valueBuilder: (bool isOnline) => FilledButton(
-        child: isOnline
-            ? Text(label)
-            : Text(S.of(context).noConnection),
+        child: isOnline ? Text(label) : Text(S.of(context).noConnection),
         onPressed: isOnline && formIsValid ? onPressed : null,
       ),
     );

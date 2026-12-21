@@ -57,12 +57,15 @@ class _LoginViewState extends ConsumerState<LoginView> {
           // declined stops it, as it stops the home; a downloaded one is
           // offered here.
           child: AppUpdateCheck(
+            // The brand's container fading to the page's surface, in either
+            // theme (the strong primary against its "on" colour glared in
+            // the dark one).
             child: Container(
               decoration: BoxDecoration(
                 gradient: LinearGradient(
                   begin: Alignment.topRight,
                   end: Alignment.bottomLeft,
-                  colors: [cs.primary, cs.onPrimary],
+                  colors: [cs.primaryContainer, cs.surface],
                 ),
               ),
               child: Center(
@@ -175,23 +178,27 @@ class _LoginViewState extends ConsumerState<LoginView> {
 
 /// Tells the user why the login screen appeared: the practice session ended
 /// with its day, so the next login is real unless Practice is switched on.
+/// In the theme's tertiary container and its paired colour.
 class PracticeDayEndedNotice extends StatelessWidget {
   const PracticeDayEndedNotice({super.key});
 
   @override
   Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: Colors.deepOrange.withValues(alpha: 0.1),
-        border: Border.all(color: Colors.deepOrange),
+        color: cs.tertiaryContainer,
         borderRadius: BorderRadius.circular(8),
       ),
       child: Row(
         children: [
-          const Icon(Icons.school, color: Colors.deepOrange),
+          Icon(Icons.school, color: cs.onTertiaryContainer),
           const SizedBox(width: 12),
-          Expanded(child: Text(S.of(context).practiceDayEnded)),
+          Expanded(
+            child: Text(S.of(context).practiceDayEnded,
+                style: TextStyle(color: cs.onTertiaryContainer)),
+          ),
         ],
       ),
     );

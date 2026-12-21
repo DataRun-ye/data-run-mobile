@@ -16,20 +16,17 @@ class LoginViewHeader extends StatelessWidget {
       onlineBuilder: (BuildContext, WidgetRef) => Container(
         padding: const EdgeInsets.only(top: 20, bottom: 20),
         alignment: Alignment.center,
+        // The brand's band: its container, the name in the paired colour
+        // (it was the "on" colour painted as a background: white in the
+        // light theme, black in the dark one).
         decoration: BoxDecoration(
-            gradient: LinearGradient(
-                begin: Alignment.topRight,
-                end: Alignment.bottomLeft,
-                colors: [
-                  cs.onPrimaryContainer,
-                  cs.onPrimaryContainer,
-                ]),
-            boxShadow: const [
+            color: cs.primaryContainer,
+            boxShadow: [
               BoxShadow(
                   offset: Offset.zero,
                   spreadRadius: 0,
                   blurRadius: .5,
-                  color: Colors.black)
+                  color: cs.shadow)
             ],
             borderRadius: const BorderRadius.only(
                 bottomLeft: Radius.circular(30),
@@ -49,7 +46,7 @@ class LoginViewHeader extends StatelessWidget {
               style: TextStyle(
                 fontSize: 16,
                 fontWeight: FontWeight.bold,
-                color: cs.primary.withValues(alpha: 0.9),
+                color: cs.onPrimaryContainer,
               ),
             ),
             const SizedBox(height: 16),

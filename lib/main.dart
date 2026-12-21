@@ -143,7 +143,23 @@ class App extends ConsumerWidget {
     );
 
     return base.copyWith(
-      iconTheme: base.iconTheme.copyWith(color: cs.outlineVariant),
+      // Icons outside a component: the scheme's colour for icons on its
+      // surfaces.
+      iconTheme: base.iconTheme.copyWith(color: cs.onSurfaceVariant),
+      // An icon button paints its icon in the icon theme's colour, over its
+      // own variant's, whenever that colour is not Flutter's default
+      // (IconButton.themeStyleOf): a filled or tonal button's icon took the
+      // icon theme's and read 1.0:1 to 2.3:1 on its fill. A theme colour
+      // that resolves to none hands each variant back its own: onPrimary
+      // on a filled button, onSecondaryContainer on a tonal one,
+      // onSurfaceVariant on a plain one. A bar still sets its own.
+      iconButtonTheme: const IconButtonThemeData(
+        style: ButtonStyle(
+          foregroundColor: WidgetStatePropertyAll<Color?>(null),
+          iconColor: WidgetStatePropertyAll<Color?>(null),
+          overlayColor: WidgetStatePropertyAll<Color?>(null),
+        ),
+      ),
       visualDensity: VisualDensity.adaptivePlatformDensity,
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
@@ -151,9 +167,13 @@ class App extends ConsumerWidget {
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
         ),
       ),
+      // On the bar: a tab not selected reads 4.5:1 or more (at 0.5 it read
+      // 4.2:1), and the selected one's indicator 3:1 or more (the scheme's
+      // primary vanished on the light theme's primary bar).
       tabBarTheme: base.tabBarTheme.copyWith(
-        labelColor: barFg.withValues(alpha: 0.8),
-        unselectedLabelColor: barFg.withValues(alpha: 0.5),
+        labelColor: barFg,
+        unselectedLabelColor: barFg.withValues(alpha: 0.7),
+        indicatorColor: barFg,
       ),
       appBarTheme: base.appBarTheme.copyWith(
         backgroundColor: barBg,

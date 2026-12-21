@@ -450,7 +450,7 @@ Future<void> _shareTheRecords(
       '${localizations.searchFieldLabel}: $search',
   ];
   final at = DateTime.now();
-  final activity = scope.activities.join('، ');
+  final activity = scope.activities.join(s.listSeparator);
   if (!context.mounted) return;
   await shareRecordExport(
       context,

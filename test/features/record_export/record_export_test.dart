@@ -1,6 +1,8 @@
 import 'dart:convert';
 
 import 'package:datarunmobile/features/record_export/record_export.dart';
+import 'package:datarunmobile/generated/l10n.dart';
+import 'package:flutter/widgets.dart' show Locale;
 import 'package:flutter_test/flutter_test.dart';
 
 /// The exports' CSV: a file Excel opens with its Arabic intact, that says
@@ -61,4 +63,20 @@ void main() {
     expect(exportFileName('x', at), endsWith('.csv'));
     expect(exportFileName('x', at), matches(RegExp(r'^x_[0-9]+\.csv$')));
   });
+
+  for (final (language, separator) in [('en', ', '), ('ar', '، ')]) {
+    test(
+        'the header joins the teams with the language\'s list separator: '
+        '"$separator" in $language', () async {
+      await S.load(Locale(language));
+      final header = exportHeader(
+        form: 'Visit',
+        activity: 'Round one',
+        teams: ['Team 7', 'Team 9'],
+        at: DateTime(2026, 12, 21, 8, 30),
+        filters: 'All',
+      );
+      expect(header[2], [S.current.teams, 'Team 7${separator}Team 9']);
+    });
+  }
 }

@@ -76,7 +76,7 @@ List<List<String>> exportHeader({
   return [
     [s.shareForm, form],
     [s.activity, activity],
-    [s.teams, teams.join('، ')],
+    [s.teams, teams.join(s.listSeparator)],
     if (grouping != null) [s.groupBy, grouping],
     [s.summaryFilter, filters],
     [s.sharedAt, exportTime(at)],

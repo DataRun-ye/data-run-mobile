@@ -26,6 +26,7 @@ import '../../support/app_theme.dart';
 import '../../support/placement_forms.dart';
 import '../../support/records_harness.dart';
 import '../../support/summary_forms.dart';
+import '../../support/sheet_heading.dart';
 
 /// The form-first home (the owner's decision (b), 2026-12-21, and the
 /// coordinator's design of the same day): the home is the current
@@ -517,6 +518,7 @@ void main() {
 
       final sheet = find.byType(ChoiceSheet<String>);
       expect(sheet, findsOneWidget);
+      expectSheetHeading(tester, s.switchActivity);
       for (final (name, unsent) in [
         ('الجولة الثانية', s.formNotSentCount(1)),
         ('المسح', s.formNotSentCount(1)),

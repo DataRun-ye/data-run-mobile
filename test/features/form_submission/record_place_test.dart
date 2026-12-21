@@ -15,6 +15,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../support/app_theme.dart';
 import '../../support/placement_forms.dart';
 import '../../support/records_harness.dart';
+import '../../support/sheet_heading.dart';
 
 /// Wrong-place prevention: the form screen names the record's place, and a
 /// new record of a form with a list field, in a place with no list from the
@@ -225,6 +226,7 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('place-check-another')));
     await settle(tester);
 
+    expectSheetHeading(tester, S.current.choosePlace, subtitle: 'Visits');
     final sheet = find.byType(ChoiceSheet<String>);
     final lines = find.descendant(of: sheet, matching: find.byType(ListTile));
     // North only: not East itself, not the view-only West, not the

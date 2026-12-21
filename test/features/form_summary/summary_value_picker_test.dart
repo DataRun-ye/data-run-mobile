@@ -16,6 +16,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../support/records_harness.dart';
 import '../../support/summary_controls.dart';
 import '../../support/summary_forms.dart';
+import '../../support/sheet_heading.dart';
 
 /// The summary's value sheet searches a key's values by name or code, and
 /// stays fast and lazy at 2,000 villages.
@@ -124,8 +125,14 @@ void main() {
     await openSummaryControls(tester);
     await tapInSummaryControls(
         tester, find.byKey(const ValueKey('summary-add-filter')));
+    await tester.pumpAndSettle();
+    // The fields, under what they are for; then the field's values, under
+    // its name.
+    expectSheetHeading(tester, S.current.summaryAddFilter);
     await tester.tap(find.text(S.current.place).last);
     await tester.pumpAndSettle();
+    expectSheetHeading(tester, S.current.place,
+        subtitle: S.current.summaryAddFilter);
 
     final sheet = find.byType(ChoiceSheet<String>);
     final lines = find.descendant(of: sheet, matching: find.byType(ListTile));

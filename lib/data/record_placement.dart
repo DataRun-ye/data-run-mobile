@@ -167,6 +167,18 @@ class RecordPlacement {
     }
   }
 
+  /// The form [formId] as a person reads it, its label in the app's
+  /// language, or its name; null when it is not on the phone. A place
+  /// picker names it under «اختر المكان».
+  Future<String?> formLabelOf(String formId) async {
+    final form = await (_database.select(_database.formTemplates)
+          ..where((row) => row.id.equals(formId)))
+        .getSingleOrNull();
+    return form == null
+        ? null
+        : getItemLocalString(form.label, defaultString: form.name);
+  }
+
   /// The place of a record on [assignmentId] as the person reads it: its
   /// code, its name and its parents, whatever its level. Null when the
   /// assignment is not on the phone.

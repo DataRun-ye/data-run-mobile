@@ -17,6 +17,7 @@ import 'package:stacked_services/stacked_services.dart';
 
 import '../../support/placement_forms.dart';
 import '../../support/records_harness.dart';
+import '../../support/sheet_heading.dart';
 
 /// Splitting rows of a record into a new record in another place, from the
 /// records table, tap by tap.
@@ -158,6 +159,7 @@ void main() {
       await tester.tap(choosePlace);
       await wait(tester);
       await tester.pumpAndSettle();
+      expectSheetHeading(tester, S.current.choosePlace, subtitle: 'Visits');
       await tester.tap(find
           .descendant(
               of: find.byType(ChoiceSheet<String>),

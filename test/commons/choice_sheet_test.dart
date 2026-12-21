@@ -8,8 +8,9 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../support/real_fonts.dart';
 
-/// A choice sheet is as tall as its lines, at the person's text size: a
-/// short sheet shows its last line whole, with nothing to scroll (N5).
+/// A choice sheet is as tall as its heading and its lines, at the person's
+/// text size: a short sheet shows its last line whole, with nothing to
+/// scroll (N5); a long one is 70 % of the screen, its heading included.
 ///
 /// In real fonts and the app's theme, right to left. Every label here is
 /// invented.
@@ -41,8 +42,8 @@ void main() {
         builder: (context) => Scaffold(
           body: Center(
             child: TextButton(
-              onPressed: () =>
-                  showChoiceSheet(context, choices, searchable: searchable),
+              onPressed: () => showChoiceSheet(context, choices,
+                  title: 'اختر خيارًا', searchable: searchable),
               child: const Text('open'),
             ),
           ),
@@ -90,8 +91,20 @@ void main() {
               subtitle: subtitled ? 'فريق ${i + 7}' : null,
             ),
         ]);
-        expectWhole(tester, count,
-            'text $scale, $count lines${subtitled ? ' with a second' : ''}');
+        // Whole, or (six lines under the heading at text 2.0) the sheet at
+        // its most and scrolling: never a short list that hides a line.
+        final list = find.descendant(
+            of: find.byWidgetPredicate((w) => w is ChoiceSheet),
+            matching: find.byType(ListView));
+        final heading = tester
+            .getSize(find.byKey(const ValueKey('choice-sheet-heading')))
+            .height;
+        if (tester.getSize(list).height + heading < phone.height * 0.7 - 1) {
+          expectWhole(tester, count,
+              'text $scale, $count lines${subtitled ? ' with a second' : ''}');
+        } else {
+          expect(scale, 2.0, reason: 'only a large text size fills it');
+        }
         await tester.tapAt(const Offset(180, 20));
         await tester.pumpAndSettle();
       }
@@ -118,6 +131,9 @@ void main() {
             of: find.byWidgetPredicate((w) => w is ChoiceSheet),
             matching: find.byType(ListView));
         final atMost = (phone.height * 0.7) -
+            tester
+                .getSize(find.byKey(const ValueKey('choice-sheet-heading')))
+                .height -
             (count == 1
                 ? tester
                         .getSize(
@@ -144,7 +160,11 @@ void main() {
       final list = find.descendant(
           of: find.byWidgetPredicate((w) => w is ChoiceSheet),
           matching: find.byType(ListView));
-      expect(tester.getSize(list).height, closeTo(phone.height * 0.7, 0.5));
+      final heading = tester
+          .getSize(find.byKey(const ValueKey('choice-sheet-heading')))
+          .height;
+      expect(tester.getSize(list).height + heading,
+          closeTo(phone.height * 0.7, 1));
       expect(
           tester
               .state<ScrollableState>(

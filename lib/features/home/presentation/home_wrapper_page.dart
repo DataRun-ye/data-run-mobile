@@ -133,7 +133,8 @@ class _HomeWrapperPageState extends State<HomeWrapperPage>
 
   Future<void> _switchActivity(_Home home) async {
     final s = S.of(context);
-    final chosen = await showChoiceSheet<String>(context, [
+    final chosen =
+        await showChoiceSheet<String>(context, title: s.switchActivity, [
       for (final activity in home.activities)
         SheetChoice(
           label: activity.displayLabel,

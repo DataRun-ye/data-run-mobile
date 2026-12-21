@@ -31,15 +31,16 @@ class SheetChoice<T> {
 }
 
 /// A modal sheet of [choices]; the chosen line's value, or null when the
-/// sheet is closed without a choice. A [searchable] sheet has a search
-/// field over its lines; a [title] (over its [subtitle]) heads it.
+/// sheet is closed without a choice. A [title] (over its [subtitle]) heads
+/// every sheet: what the choice is for. A [searchable] sheet has a search
+/// field over its lines.
 ///
 /// Only the lines on screen are built: a sheet can list thousands.
 Future<T?> showChoiceSheet<T>(
   BuildContext context,
   List<SheetChoice<T>> choices, {
+  required String title,
   bool searchable = false,
-  String? title,
   String? subtitle,
 }) =>
     showModalBottomSheet<T>(
@@ -57,14 +58,16 @@ class ChoiceSheet<T> extends StatefulWidget {
   const ChoiceSheet({
     super.key,
     required this.choices,
+    required this.title,
     this.searchable = false,
-    this.title,
     this.subtitle,
   });
 
   final List<SheetChoice<T>> choices;
   final bool searchable;
-  final String? title;
+
+  /// What the choice is for, heading the sheet.
+  final String title;
   final String? subtitle;
 
   @override
@@ -73,8 +76,10 @@ class ChoiceSheet<T> extends StatefulWidget {
 
 class _ChoiceSheetState<T> extends State<ChoiceSheet<T>> {
   /// The sheet is as tall as its lines, up to [_maxShare] of the screen
-  /// above the keyboard.
+  /// above the keyboard; with the keyboard up (a search being typed), up to
+  /// [_typingShare] of what the keyboard leaves.
   static const _maxShare = 0.7;
+  static const _typingShare = 0.9;
 
   /// Each line's search text, folded once ([SearchFolding]): spelling
   /// variants, diacritics, digits and spaces match as the app's other
@@ -188,24 +193,23 @@ class _ChoiceSheetState<T> extends State<ChoiceSheet<T>> {
             math.max(48.0, 24 + _textLine(context, theme.textTheme.bodyLarge))
         : 0.0;
     // The heading: its title and subtitle, wrapped, with their padding.
+    // With the keyboard up the lines need the room: the title alone, on
+    // one line.
+    final typing = media.viewInsets.bottom > 0;
+    final subtitle = typing ? null : widget.subtitle;
     final textWidth = media.size.width - 32;
-    final headingHeight = widget.title == null && widget.subtitle == null
-        ? 0.0
-        : 20 +
-            (widget.title == null
-                ? 0
-                : _textHeight(
-                    context, widget.title!, theme.textTheme.titleMedium,
-                    width: textWidth)) +
-            (widget.subtitle == null
-                ? 0
-                : _textHeight(
-                    context, widget.subtitle!, theme.textTheme.bodyMedium,
-                    width: textWidth));
+    final headingHeight = 20 +
+        _textHeight(context, widget.title, theme.textTheme.titleMedium,
+            width: textWidth, maxLines: typing ? 1 : null) +
+        (subtitle == null
+            ? 0
+            : _textHeight(context, subtitle, theme.textTheme.bodyMedium,
+                width: textWidth));
     // As tall as every line, so a search does not move the field.
     final height = math.min(
         allLines,
-        (media.size.height - media.viewInsets.bottom) * _maxShare -
+        (media.size.height - media.viewInsets.bottom) *
+                (typing ? _typingShare : _maxShare) -
             searchHeight -
             headingHeight);
     final count = shown?.length ?? choices.length;
@@ -240,31 +244,29 @@ class _ChoiceSheetState<T> extends State<ChoiceSheet<T>> {
               },
             ),
     );
-    final heading = widget.title == null && widget.subtitle == null
-        ? null
-        : Padding(
-            key: const ValueKey('choice-sheet-heading'),
-            padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                if (widget.title case final title?)
-                  Text(title, style: theme.textTheme.titleMedium),
-                if (widget.subtitle case final subtitle?)
-                  Text(subtitle,
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                          color: theme.colorScheme.onSurfaceVariant)),
-              ],
-            ),
-          );
+    final heading = Padding(
+      key: const ValueKey('choice-sheet-heading'),
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(widget.title,
+              style: theme.textTheme.titleMedium,
+              maxLines: typing ? 1 : null,
+              overflow: typing ? TextOverflow.ellipsis : null),
+          if (subtitle != null)
+            Text(subtitle,
+                style: theme.textTheme.bodyMedium
+                    ?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+        ],
+      ),
+    );
     if (!widget.searchable) {
-      return heading == null
-          ? list
-          : Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [heading, list],
-            );
+      return Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [heading, list],
+      );
     }
     return Padding(
       // Above the keyboard.
@@ -273,7 +275,7 @@ class _ChoiceSheetState<T> extends State<ChoiceSheet<T>> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          if (heading != null) heading,
+          heading,
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
             child: TextField(

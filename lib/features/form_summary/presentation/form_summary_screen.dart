@@ -1267,7 +1267,6 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
     final assignment = atOnce
         ? candidates.single.assignment
         : await pickAssignment(context, candidates,
-            title: S.of(context).choosePlace,
             subtitle: form == null
                 ? null
                 : getItemLocalString(form.label, defaultString: form.name));
@@ -1281,14 +1280,6 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
       parameters: {'formId': widget.formId, 'assignmentId': assignment},
     );
   }
-
-  Future<T?> _sheet<T>(List<(String, T, bool)> choices) => showChoiceSheet<T>(
-        context,
-        [
-          for (final (label, value, selected) in choices)
-            SheetChoice(label: label, value: value, selected: selected),
-        ],
-      );
 
   /// The «العرض والتصفية» sheet on the current choices. Each change applies
   /// as it is made, the summary updating behind the sheet; closing it, any
@@ -1314,17 +1305,28 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
         ),
       );
 
-  /// A key and one of its values, picked from two sheets: the keys, then
-  /// the key's values searched by name or code (a key can take thousands).
+  /// A key and one of its values, picked from two sheets: the keys, under
+  /// «إضافة تصفية», then the key's values under its name, searched by name
+  /// or code (a key can take thousands).
   Future<(String, String)?> _pickValueFilter(
       SummarySource source, IMap<String, String> current) async {
-    final key = await _sheet<SummaryKey>([
-      for (final key in source.keys)
-        (_keyLabel(key), key, current.containsKey(key.id)),
-    ]);
+    final s = S.of(context);
+    final key = await showChoiceSheet<SummaryKey>(
+      context,
+      title: s.summaryAddFilter,
+      [
+        for (final key in source.keys)
+          SheetChoice(
+              label: _keyLabel(key),
+              value: key,
+              selected: current.containsKey(key.id)),
+      ],
+    );
     if (key == null || !mounted) return null;
     final value = await showChoiceSheet<String>(
       context,
+      title: _keyLabel(key),
+      subtitle: s.summaryAddFilter,
       [
         for (final value in source.valuesOf(key))
           SheetChoice(

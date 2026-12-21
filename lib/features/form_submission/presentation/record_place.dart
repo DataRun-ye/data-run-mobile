@@ -201,8 +201,9 @@ Future<String?> confirmNewRecordPlace(
 
     final others =
         await placement.otherPlaces(assignmentId: assignmentId, formId: formId);
+    final formLabel = await placement.formLabelOf(formId);
     if (!context.mounted) return null;
-    final picked = await pickAssignment(context, others);
+    final picked = await pickAssignment(context, others, subtitle: formLabel);
     if (!context.mounted) return null;
     if (picked != null) return picked;
   }

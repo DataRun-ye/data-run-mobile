@@ -27,6 +27,7 @@ import '../../support/app_theme.dart';
 import '../../support/checkbox_paint.dart';
 import '../../support/placement_forms.dart';
 import '../../support/records_harness.dart';
+import '../../support/sheet_heading.dart';
 
 /// Moving a record to another place from the records table, tap by tap.
 /// Every place, name and value here is invented.
@@ -141,6 +142,7 @@ void main() {
           screen: screen, locale: locale, textScale: scale);
       await selectTheRecordAndMove(tester);
 
+      expectSheetHeading(tester, S.current.choosePlace, subtitle: 'Visits');
       final sheet = find.byType(ChoiceSheet<String>);
       final lines = find.descendant(of: sheet, matching: find.byType(ListTile));
       expect(lines, findsOneWidget, reason: 'North only, not East itself');

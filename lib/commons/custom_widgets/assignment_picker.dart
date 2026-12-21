@@ -10,15 +10,14 @@ import 'package:flutter/material.dart';
 /// person where the record goes: no question follows it. The chosen
 /// assignment's id, or null when the sheet is closed.
 ///
-/// [title] and [subtitle] head the sheet; the places in [today] (where a
-/// record was made today) carry a «اليوم» tag, which says why they come
-/// first.
+/// The sheet is titled «اختر المكان» over [subtitle], the form the record
+/// is of; the places in [today] (where a record was made today) carry a
+/// «اليوم» tag, which says why they come first.
 Future<String?> pickAssignment(
   BuildContext context,
   List<AddTarget> targets, {
+  required String? subtitle,
   String? current,
-  String? title,
-  String? subtitle,
   Set<String> today = const {},
 }) {
   final todayTag = S.of(context).today;
@@ -47,7 +46,7 @@ Future<String?> pickAssignment(
         ),
     ],
     searchable: true,
-    title: title,
+    title: S.of(context).choosePlace,
     subtitle: subtitle,
   );
 }

@@ -50,7 +50,7 @@ Future<void> _startNewRecord(
   final assignment = atOnce
       ? targets.single.assignment
       : await pickAssignment(context, targets,
-          title: S.of(context).choosePlace, subtitle: formLabel, today: today);
+          subtitle: formLabel, today: today);
   if (assignment == null) return;
   appLocator<NavigationService>().navigateToFormFlowBootstrapper(
     formId: formId,

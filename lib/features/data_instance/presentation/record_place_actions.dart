@@ -239,7 +239,9 @@ Future<bool> _moveRecord(
         SnackBar(content: Text(S.of(context).placeCheckNoOther)));
     return false;
   }
-  final target = await pickAssignment(context, targets);
+  final formLabel = await placement.formLabelOf(record.formTemplate);
+  if (!context.mounted) return false;
+  final target = await pickAssignment(context, targets, subtitle: formLabel);
   if (target == null || !context.mounted) return false;
 
   final (plan, from, line) = await _whileBusy(
@@ -546,7 +548,10 @@ class _SplitRecordScreenState extends State<SplitRecordScreen> {
           SnackBar(content: Text(S.of(context).placeCheckNoOther)));
       return false;
     }
-    final target = await pickAssignment(context, targets);
+    final formLabel =
+        await placement.formLabelOf(widget.record.formTemplate);
+    if (!mounted) return false;
+    final target = await pickAssignment(context, targets, subtitle: formLabel);
     if (target == null || !mounted) return false;
     final (plan, from, line) = await _whileBusy(
         context,

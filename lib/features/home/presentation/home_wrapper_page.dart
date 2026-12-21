@@ -7,7 +7,7 @@ import 'package:datarunmobile/core/settings/app_settings.dart';
 import 'package:datarunmobile/core/update/app_update_check.dart';
 import 'package:datarunmobile/database/app_database.dart';
 import 'package:datarunmobile/database/shared/activity_model.dart';
-import 'package:datarunmobile/features/activity/application/activity_list.provider.dart';
+import 'package:datarunmobile/features/activity_forms/application/activities.dart';
 import 'package:datarunmobile/features/activity_forms/application/activity_forms.dart';
 import 'package:datarunmobile/features/activity_forms/application/current_activity.dart';
 import 'package:datarunmobile/features/activity_forms/presentation/activity_forms_view.dart';
@@ -91,7 +91,7 @@ class _HomeWrapperPageState extends State<HomeWrapperPage>
 
   Future<_Home> _read() async {
     final enabled = [
-      for (final activity in await loadActivityList(_db))
+      for (final activity in await readActivities(_db))
         if (!activity.disabled) activity,
     ]..sort((a, b) => a.displayLabel.compareTo(b.displayLabel));
     final counts = await readRecordCounts(_db);

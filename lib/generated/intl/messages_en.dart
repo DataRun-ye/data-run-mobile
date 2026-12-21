@@ -377,7 +377,6 @@ class MessageLookup extends MessageLookupByLibrary {
       "Error Submitting form",
     ),
     "errorSummary": MessageLookupByLibrary.simpleMessage("Error Summary"),
-    "failed": MessageLookupByLibrary.simpleMessage("Failed"),
     "failureCount": MessageLookupByLibrary.simpleMessage("Failure Count"),
     "fetchUpdates": MessageLookupByLibrary.simpleMessage("Sync Configuration"),
     "fieldContainErrors": MessageLookupByLibrary.simpleMessage(
@@ -500,7 +499,6 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "lastName": MessageLookupByLibrary.simpleMessage("Last Name"),
     "lastSync": MessageLookupByLibrary.simpleMessage("Last sync time"),
-    "lastSyncStatus": MessageLookupByLibrary.simpleMessage("last sync status"),
     "lastThreeDays": MessageLookupByLibrary.simpleMessage("Last 3 Days"),
     "lastThreeMonths": MessageLookupByLibrary.simpleMessage("Last 3 Months"),
     "lastmodifiedDate": MessageLookupByLibrary.simpleMessage(

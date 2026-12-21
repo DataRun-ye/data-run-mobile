@@ -494,13 +494,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get done => 'Done';
 
   @override
-  String get failed => 'Failed';
-
-  @override
   String get lastConfigurationSyncTime => 'Sync Time';
-
-  @override
-  String get lastSyncStatus => 'last sync status';
 
   @override
   String get about => 'About';

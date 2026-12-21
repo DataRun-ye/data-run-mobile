@@ -379,7 +379,6 @@ class MessageLookup extends MessageLookupByLibrary {
       "خطأ وقت الإرسال",
     ),
     "errorSummary": MessageLookupByLibrary.simpleMessage("ملخص الأخطاء"),
-    "failed": MessageLookupByLibrary.simpleMessage("فشل"),
     "failureCount": MessageLookupByLibrary.simpleMessage("عدد الإخفاقات"),
     "fetchUpdates": MessageLookupByLibrary.simpleMessage("مزامنة إعدادات"),
     "fieldContainErrors": MessageLookupByLibrary.simpleMessage("يحوي أخطاء"),
@@ -494,9 +493,6 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "lastName": MessageLookupByLibrary.simpleMessage("اللقب"),
     "lastSync": MessageLookupByLibrary.simpleMessage("وقت آخر مزامنة"),
-    "lastSyncStatus": MessageLookupByLibrary.simpleMessage(
-      "حالة آخر عملية مزامنة",
-    ),
     "lastThreeDays": MessageLookupByLibrary.simpleMessage("آخر 3 أيام"),
     "lastThreeMonths": MessageLookupByLibrary.simpleMessage("آخر 3 أشهر"),
     "lastmodifiedDate": MessageLookupByLibrary.simpleMessage("تاريخ آخر تعديل"),

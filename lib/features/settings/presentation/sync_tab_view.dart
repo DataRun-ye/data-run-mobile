@@ -1,5 +1,6 @@
 import 'package:datarunmobile/core/sync/sync_metadata_repository.dart';
 import 'package:datarunmobile/app/di/injection.dart';
+import 'package:datarunmobile/features/home/presentation/drawer/app_drawer_sync_item.dart';
 import 'package:datarunmobile/generated/l10n.dart';
 import 'package:flutter/material.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
@@ -16,16 +17,15 @@ class SyncSettingTabView extends HookConsumerWidget {
         Text(S.of(context).syncSettings,
             style: Theme.of(context).textTheme.titleLarge),
 
+        // When the last sync completed, as the drawer says it: a sync that
+        // fails records nothing, so a status would keep reading "done".
         Card(
           child: ListTile(
-            leading: Icon(Icons.check_circle,
-                color: syncMetadataRepo.isInitialSyncDone
-                    ? Colors.green
-                    : Colors.red),
-            title: Text(S.of(context).lastSyncStatus),
-            subtitle: Text(syncMetadataRepo.isInitialSyncDone
-                ? S.of(context).done
-                : S.of(context).failed),
+            leading: Icon(Icons.sync,
+                color: Theme.of(context).colorScheme.onSurfaceVariant),
+            title: Text(S.of(context).lastSync),
+            subtitle: Text(
+                lastSyncText(context, syncMetadataRepo.lastSyncTime)),
           ),
         ),
 

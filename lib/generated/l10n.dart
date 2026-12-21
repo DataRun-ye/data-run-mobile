@@ -1199,26 +1199,11 @@ class S {
     return Intl.message('Done', name: 'done', desc: '', args: []);
   }
 
-  /// `Failed`
-  String get failed {
-    return Intl.message('Failed', name: 'failed', desc: '', args: []);
-  }
-
   /// `Sync Time`
   String get lastConfigurationSyncTime {
     return Intl.message(
       'Sync Time',
       name: 'lastConfigurationSyncTime',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `last sync status`
-  String get lastSyncStatus {
-    return Intl.message(
-      'last sync status',
-      name: 'lastSyncStatus',
       desc: '',
       args: [],
     );

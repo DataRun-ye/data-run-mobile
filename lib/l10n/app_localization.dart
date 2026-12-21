@@ -890,23 +890,11 @@ abstract class AppLocalizations {
   /// **'Done'**
   String get done;
 
-  /// No description provided for @failed.
-  ///
-  /// In en, this message translates to:
-  /// **'Failed'**
-  String get failed;
-
   /// No description provided for @lastConfigurationSyncTime.
   ///
   /// In en, this message translates to:
   /// **'Sync Time'**
   String get lastConfigurationSyncTime;
-
-  /// No description provided for @lastSyncStatus.
-  ///
-  /// In en, this message translates to:
-  /// **'last sync status'**
-  String get lastSyncStatus;
 
   /// No description provided for @about.
   ///

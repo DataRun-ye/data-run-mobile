@@ -16,11 +16,7 @@ class DrawerSyncItem extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final syncMetadataRepo = appLocator<SyncMetadataRepository>();
-    final lastSyncTime = syncMetadataRepo.lastSyncTime;
-    String lastSynced = lastSyncTime != null
-        ? timeago.format(lastSyncTime.toLocal(),
-            locale: Intl.getCurrentLocale())
-        : S.of(context).noSyncYet;
+    final lastSynced = lastSyncText(context, syncMetadataRepo.lastSyncTime);
 
     // ConnectivityBuilder(
     //   onlineBuilder: (BuildContext, WidgetRef) => ,
@@ -69,3 +65,11 @@ class DrawerSyncItem extends ConsumerWidget {
     );
   }
 }
+
+/// When the session's last sync completed, as time ago; or that there was
+/// none yet.
+String lastSyncText(BuildContext context, DateTime? lastSyncTime) =>
+    lastSyncTime != null
+        ? timeago.format(lastSyncTime.toLocal(),
+            locale: Intl.getCurrentLocale())
+        : S.of(context).noSyncYet;

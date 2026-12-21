@@ -496,13 +496,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get done => 'اكتمل';
 
   @override
-  String get failed => 'فشل';
-
-  @override
   String get lastConfigurationSyncTime => 'آخر مزامنة';
-
-  @override
-  String get lastSyncStatus => 'حالة آخر عملية مزامنة';
 
   @override
   String get about => 'عنا';

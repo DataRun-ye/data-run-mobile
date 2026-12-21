@@ -181,6 +181,7 @@ class SubmissionTableCell extends StatelessWidget {
       case ValueType.Image:
       case ValueType.GeoJson:
       case ValueType.Calculated:
+      case ValueType.Unknown:
         final value = (fieldValue.value?.toString().length ?? 0) > 100
             ? fieldValue.value.toString().trim().substring(0, 100)
             : fieldValue.value?.toString() ?? '';

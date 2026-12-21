@@ -4614,6 +4614,26 @@ class S {
       args: [],
     );
   }
+
+  /// `Unsupported field`
+  String get unsupportedField {
+    return Intl.message(
+      'Unsupported field',
+      name: 'unsupportedField',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `This version of the app cannot show this field; its value is kept. Update the app to show it.`
+  String get unsupportedFieldDetail {
+    return Intl.message(
+      'This version of the app cannot show this field; its value is kept. Update the app to show it.',
+      name: 'unsupportedFieldDetail',
+      desc: '',
+      args: [],
+    );
+  }
 }
 
 class AppLocalizationDelegate extends LocalizationsDelegate<S> {

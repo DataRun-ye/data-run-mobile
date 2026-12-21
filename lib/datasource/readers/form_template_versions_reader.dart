@@ -2,6 +2,7 @@ import 'package:datarunmobile/core/form/element_template/template.dart';
 import 'package:datarunmobile/core/sync/sync_slices.dart';
 import 'package:datarunmobile/database/app_database.dart';
 import 'package:datarunmobile/database/shared/form_option.dart';
+import 'package:datarunmobile/database/shared/value_type.dart';
 import 'package:datarunmobile/datasource/readers/read_log.dart';
 import 'package:datarunmobile/datasource/readers/row_reader.dart';
 
@@ -13,6 +14,9 @@ import 'package:datarunmobile/datasource/readers/row_reader.dart';
 /// number starts new records), `fields` (required) and `sections`, each
 /// element through the form engine's own parser (Template.fromJsonFactory,
 /// which reads what the engine uses), and `options`.
+///
+/// A field `type` this app does not know is read as ValueType.Unknown and
+/// reported: the form shows the field as unsupported and keeps its value.
 ///
 /// Not read: `releaseNotes`, `dataTemplate`, the dates; per element,
 /// `resourceType` and `scannedCodeProperties` (no feature reads them, and
@@ -40,6 +44,7 @@ abstract final class FormTemplateVersionsReader {
       try {
         final fields = _elements(row, 'fields', required: true);
         final sections = _elements(row, 'sections');
+        _reportUnknownTypes(row);
         versions.rows.add(FormTemplateVersion(
           id: row.text('uid'),
           template: row.text('templateUid'),
@@ -85,6 +90,21 @@ abstract final class FormTemplateVersionsReader {
     } on Object catch (error) {
       throw SkippedRow("$key '${json['name'] ?? json['id']}': "
           '${error.runtimeType}');
+    }
+  }
+
+  /// A field whose `type` this app does not know is read as
+  /// ValueType.Unknown (the form shows it as unsupported, its value
+  /// kept): reported, as an unknown value is.
+  static void _reportUnknownTypes(RowReader row) {
+    for (final field in row.json['fields'] as List) {
+      final type = (field as Map)['type'];
+      if (type is String && ValueType.getValueType(type) == null) {
+        row.log.droppedValue(route,
+            id: row.id,
+            field: "fields '${field['name'] ?? field['id']}'.type",
+            what: "unknown '$type', shown as unsupported");
+      }
     }
   }
 

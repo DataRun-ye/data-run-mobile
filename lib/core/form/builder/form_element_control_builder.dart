@@ -68,6 +68,11 @@ class FormElementControlBuilder {
   static AbstractControl<dynamic> createFieldFormControl(
       FormTemplateRepository formFlatTemplate, FieldTemplate elementTemplate,
       {initialValue}) {
+    // A field the form cannot build keeps its stored value as it is, with
+    // no validator: the person cannot change it, so it never blocks a save.
+    if (!elementTemplate.type.isSupportedField) {
+      return FormControl<Object?>(value: initialValue);
+    }
     final initValue = initialFieldValue(elementTemplate, initialValue);
     final validators = FieldValidators.getValidators(elementTemplate);
     switch (elementTemplate.type) {

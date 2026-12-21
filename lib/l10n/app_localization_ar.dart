@@ -2003,4 +2003,11 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get newRecordNowhere =>
       'لا يوجد مكان تضيف فيه سجلاً من هذه الاستمارة. زامن الإعدادات، وإن تكرر ذلك فأخبر مشرفك.';
+
+  @override
+  String get unsupportedField => 'حقل غير مدعوم';
+
+  @override
+  String get unsupportedFieldDetail =>
+      'لا يستطيع هذا الإصدار من التطبيق عرض هذا الحقل، وقيمته محفوظة. حدّث التطبيق لعرضه.';
 }

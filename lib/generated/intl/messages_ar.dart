@@ -1076,6 +1076,10 @@ class MessageLookup extends MessageLookupByLibrary {
     "unsavedChangesWarning": MessageLookupByLibrary.simpleMessage(
       "تغييرات غير محفوظة",
     ),
+    "unsupportedField": MessageLookupByLibrary.simpleMessage("حقل غير مدعوم"),
+    "unsupportedFieldDetail": MessageLookupByLibrary.simpleMessage(
+      "لا يستطيع هذا الإصدار من التطبيق عرض هذا الحقل، وقيمته محفوظة. حدّث التطبيق لعرضه.",
+    ),
     "unsupportedValueType": MessageLookupByLibrary.simpleMessage(
       "نوع غير مدعوم للقيمة",
     ),

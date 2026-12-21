@@ -106,6 +106,17 @@ class FormElementBuilder {
   static FieldInstance<dynamic> buildFieldInstance(FormGroup rootFormControl,
       FormTemplateRepository formFlatTemplate, FieldTemplate elementTemplate,
       {dynamic initialFormValue}) {
+    // A field the form cannot build is shown as unsupported, read-only and
+    // not mandatory; its control keeps the stored value as it is.
+    if (!elementTemplate.type.isSupportedField) {
+      return FieldInstance<Object?>(
+        form: rootFormControl,
+        initialValue: initialFormValue,
+        elementProperties:
+            FieldElementState<Object?>(readOnly: true, mandatory: false),
+        template: elementTemplate,
+      );
+    }
     final retainedValue = FormElementControlBuilder.initialFieldValue(
       elementTemplate,
       initialFormValue,

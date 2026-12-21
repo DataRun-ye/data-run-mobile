@@ -787,7 +787,8 @@ class RecordPlacement {
         ValueType.Image ||
         ValueType.GeoJson ||
         ValueType.Calculated ||
-        ValueType.ScannedCode =>
+        ValueType.ScannedCode ||
+        ValueType.Unknown =>
           false,
       };
 

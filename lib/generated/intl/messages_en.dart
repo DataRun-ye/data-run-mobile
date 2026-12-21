@@ -1103,6 +1103,12 @@ class MessageLookup extends MessageLookupByLibrary {
     "unsavedChangesWarning": MessageLookupByLibrary.simpleMessage(
       "Unsaved changes",
     ),
+    "unsupportedField": MessageLookupByLibrary.simpleMessage(
+      "Unsupported field",
+    ),
+    "unsupportedFieldDetail": MessageLookupByLibrary.simpleMessage(
+      "This version of the app cannot show this field; its value is kept. Update the app to show it.",
+    ),
     "unsupportedValueType": MessageLookupByLibrary.simpleMessage(
       "Unsupported value type",
     ),

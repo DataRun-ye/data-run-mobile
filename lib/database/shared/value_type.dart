@@ -61,7 +61,11 @@ enum ValueType {
   YesNo(TextValidator()),
   GeoJson(TextValidator()),
   Calculated(TextValidator()),
-  ScannedCode(TextValidator());
+  ScannedCode(TextValidator()),
+
+  /// A field type this app does not know (one a newer server added): the
+  /// form shows the field as unsupported and keeps its value.
+  Unknown(TextValidator());
 
   const ValueType(this._validator);
 
@@ -168,10 +172,46 @@ enum ValueType {
 
   bool get isCoordinate => this == Coordinate;
 
+  /// The field types the form can build and keep a typed value for: both
+  /// the control builder and the element builder know them. A field of
+  /// another type (Unknown included) is built as unsupported: its stored
+  /// value kept as it is, shown as «حقل غير مدعوم».
+  static const Set<ValueType> supportedFieldTypes = {
+    Text,
+    LongText,
+    Letter,
+    FullName,
+    OrganisationUnit,
+    Team,
+    Progress,
+    Age,
+    Date,
+    Time,
+    DateTime,
+    Calculated,
+    Integer,
+    IntegerPositive,
+    IntegerNegative,
+    IntegerZeroOrPositive,
+    Number,
+    Percentage,
+    Boolean,
+    TrueOnly,
+    YesNo,
+    SelectOne,
+    SelectMulti,
+    Reference,
+    ScannedCode,
+  };
+
+  bool get isSupportedField => supportedFieldTypes.contains(this);
+
   static ValueType? getValueType(String? valueType) {
     switch (valueType?.toLowerCase()) {
       case 'section':
         return ValueType.Section;
+      case 'unknown':
+        return ValueType.Unknown;
       case 'scannedcode':
         return ValueType.ScannedCode;
       case 'repeatablesection':

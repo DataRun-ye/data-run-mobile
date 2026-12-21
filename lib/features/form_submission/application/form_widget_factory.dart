@@ -13,6 +13,7 @@ import 'package:datarunmobile/features/form_submission/presentation/field/reacti
 import 'package:datarunmobile/features/form_submission/presentation/field/reactive_team_select_chip.widget.dart';
 import 'package:datarunmobile/features/form_submission/presentation/field/reactive_yes_no_choice_chips.widget.dart';
 import 'package:datarunmobile/features/form_submission/presentation/field/reference_search/q_reference_drop_down_search_field.widget.dart';
+import 'package:datarunmobile/features/form_submission/presentation/field/unsupported_field.widget.dart';
 import 'package:flutter/material.dart';
 //
 // /// Factory that instantiate form input fields based on a dynamic element tree
@@ -39,6 +40,10 @@ import 'package:flutter/material.dart';
 /// a Factory that is called by the [FieldWidget] to create the input widget based on ValueType of element
 class FieldFactory {
   static Widget fromType<T>(FieldInstance<T> element) {
+    // Built as unsupported (FormElementBuilder): no input, its value kept.
+    if (element.type?.isSupportedField != true) {
+      return UnsupportedField(label: element.label);
+    }
     switch (element.type) {
       case ValueType.Text:
       case ValueType.LongText:
@@ -95,7 +100,9 @@ class FieldFactory {
         return QReferenceDropDownSearchField(
             element: element as ReferenceFieldInstance);
       default:
-        return Text('Unsupported element type: ${element.type}');
+        // A type the form has no input for, or one this app does not know:
+        // shown as unsupported, its value kept.
+        return UnsupportedField(label: element.label);
     }
   }
 }

@@ -123,10 +123,11 @@ class FieldTemplate extends Template {
       : null;
 
   factory FieldTemplate.fromJson(Map<String, dynamic> json) {
-    final valueType = ValueType.getValueType(json['type']);
-    if (valueType == null) {
-      throw ArgumentError('Invalid value type: $valueType');
-    }
+    // A type this app does not know: the field is shown as unsupported and
+    // its value kept (FormElementBuilder), never thrown.
+    final valueType = ValueType.getValueType(
+            json['type'] is String ? json['type'] as String : null) ??
+        ValueType.Unknown;
 
     final valueTypeRendering =
         ValueTypeRenderingType.valueOf(json['valueTypeRendering']);

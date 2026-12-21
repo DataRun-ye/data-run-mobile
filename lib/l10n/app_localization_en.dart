@@ -1973,4 +1973,11 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get newRecordNowhere =>
       'There is no place to add a record of this form. Sync the settings; if it happens again, tell your supervisor.';
+
+  @override
+  String get unsupportedField => 'Unsupported field';
+
+  @override
+  String get unsupportedFieldDetail =>
+      'This version of the app cannot show this field; its value is kept. Update the app to show it.';
 }

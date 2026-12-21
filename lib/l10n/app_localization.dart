@@ -3295,6 +3295,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'There is no place to add a record of this form. Sync the settings; if it happens again, tell your supervisor.'**
   String get newRecordNowhere;
+
+  /// No description provided for @unsupportedField.
+  ///
+  /// In en, this message translates to:
+  /// **'Unsupported field'**
+  String get unsupportedField;
+
+  /// No description provided for @unsupportedFieldDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'This version of the app cannot show this field; its value is kept. Update the app to show it.'**
+  String get unsupportedFieldDetail;
 }
 
 class _AppLocalizationsDelegate

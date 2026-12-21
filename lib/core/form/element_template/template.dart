@@ -58,11 +58,10 @@ abstract class Template with EquatableMixin, TreeElement {
   @override
   List<Object?> get props => [id, path];
 
+  /// A section has no `type`; a field has one. A field's type this app
+  /// does not know is read as [ValueType.Unknown], never as a section.
   static Template fromJsonFactory(Map<String, dynamic> json) {
-    final type = json['type'] as String?;
-    final valueType = ValueType.getValueType(type);
-
-    return switch (valueType) {
+    return switch (json['type']) {
       null => SectionTemplate.fromJson(json),
       _ => FieldTemplate.fromJson(json),
     };

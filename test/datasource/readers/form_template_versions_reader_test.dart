@@ -139,4 +139,26 @@ void main() {
     expect(json.containsKey('resourceType'), isFalse);
     expect(json.containsKey('scannedCodeProperties'), isFalse);
   });
+
+  test(
+      'a field type the app does not know is stored as Unknown, the version '
+      'kept, and reported', () async {
+    final answer = sampleAnswer('formTemplateVersions');
+    fieldsOf(versionsOf(answer)[1])[4]['type'] = 'Entity';
+
+    final outcome = await sync(answer);
+
+    expect(outcome.state, SyncProgressState.SUCCEEDED);
+    expect(await stored(), both);
+    expect(outcome.log.summary(), contains("unknown 'Entity'"));
+    final version = await (database.select(database.formTemplateVersions)
+          ..where((row) => row.id.equals('Ver0000002b')))
+        .getSingle();
+    expect(
+        version.fields
+            .singleWhere((field) => field.name == 'district')
+            .type
+            ?.name,
+        'Unknown');
+  });
 }

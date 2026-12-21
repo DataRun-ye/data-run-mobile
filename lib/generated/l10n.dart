@@ -1564,11 +1564,6 @@ class S {
     return Intl.message('Reassigned', name: 'reassigned', desc: '', args: []);
   }
 
-  /// `Assigned`
-  String get assigned {
-    return Intl.message('Assigned', name: 'assigned', desc: '', args: []);
-  }
-
   /// `Managed`
   String get managed {
     return Intl.message('Managed', name: 'managed', desc: '', args: []);
@@ -1991,16 +1986,6 @@ class S {
     return Intl.message(
       'No more items.',
       name: 'noMoreItems',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Assignment List`
-  String get assignmentList {
-    return Intl.message(
-      'Assignment List',
-      name: 'assignmentList',
       desc: '',
       args: [],
     );

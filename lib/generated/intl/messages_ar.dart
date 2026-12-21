@@ -250,9 +250,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "appName": MessageLookupByLibrary.simpleMessage("Datarun"),
     "appVersion": MessageLookupByLibrary.simpleMessage("إصدار التطبيق"),
     "appearance": MessageLookupByLibrary.simpleMessage("المظهر"),
-    "assigned": MessageLookupByLibrary.simpleMessage("مهام"),
     "assignmentDetail": MessageLookupByLibrary.simpleMessage("تفاصيل المهمة"),
-    "assignmentList": MessageLookupByLibrary.simpleMessage("قائمة المهام"),
     "assignments": MessageLookupByLibrary.simpleMessage("المهام"),
     "authInvalidCredentials": MessageLookupByLibrary.simpleMessage(
       "كلمة المرور أو اسم المستخدم غير صحيح",

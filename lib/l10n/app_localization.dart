@@ -1208,12 +1208,6 @@ abstract class AppLocalizations {
   /// **'Reassigned'**
   String get reassigned;
 
-  /// No description provided for @assigned.
-  ///
-  /// In en, this message translates to:
-  /// **'Assigned'**
-  String get assigned;
-
   /// No description provided for @managed.
   ///
   /// In en, this message translates to:
@@ -1525,12 +1519,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'No more items.'**
   String get noMoreItems;
-
-  /// No description provided for @assignmentList.
-  ///
-  /// In en, this message translates to:
-  /// **'Assignment List'**
-  String get assignmentList;
 
   /// No description provided for @dateOfBirth.
   ///

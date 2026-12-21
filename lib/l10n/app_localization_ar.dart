@@ -655,9 +655,6 @@ class AppLocalizationsAr extends AppLocalizations {
   String get reassigned => 'إعادة تعيين فريق آخر';
 
   @override
-  String get assigned => 'مهام';
-
-  @override
   String get managed => 'إدارة';
 
   @override
@@ -874,9 +871,6 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get noMoreItems => 'لا توجد عناصر أخرى.';
-
-  @override
-  String get assignmentList => 'قائمة المهام';
 
   @override
   String get dateOfBirth => 'تاريخ الميلاد';

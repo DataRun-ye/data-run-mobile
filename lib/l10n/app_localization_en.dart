@@ -654,9 +654,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get reassigned => 'Reassigned';
 
   @override
-  String get assigned => 'Assigned';
-
-  @override
   String get managed => 'Managed';
 
   @override
@@ -868,9 +865,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get noMoreItems => 'No more items.';
-
-  @override
-  String get assignmentList => 'Assignment List';
 
   @override
   String get dateOfBirth => 'DOB';

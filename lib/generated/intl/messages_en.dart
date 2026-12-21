@@ -249,11 +249,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "appName": MessageLookupByLibrary.simpleMessage("Datarun"),
     "appVersion": MessageLookupByLibrary.simpleMessage("App Version"),
     "appearance": MessageLookupByLibrary.simpleMessage("Appearance"),
-    "assigned": MessageLookupByLibrary.simpleMessage("Assigned"),
     "assignmentDetail": MessageLookupByLibrary.simpleMessage(
       "Assignment Detail",
     ),
-    "assignmentList": MessageLookupByLibrary.simpleMessage("Assignment List"),
     "assignments": MessageLookupByLibrary.simpleMessage("Assignments"),
     "authInvalidCredentials": MessageLookupByLibrary.simpleMessage(
       "Invalid login credentials provided.",

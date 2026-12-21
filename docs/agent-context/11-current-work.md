@@ -31,9 +31,10 @@ active code, tests, and its focused context map before acting.
   frames (its JSON is mapped on the UI isolate), recording the stalls
   against the laptop's (`test/data/assignment_sync_at_scale_test.dart`:
   the assignments step of 2,516 places, done in slices since 1e33c91b,
-  stalls the screen's isolate at most 17-33 ms there, against 79-119 ms in
-  one piece); save a form while the run is in its assignments step; log
-  out during a run.
+  stalled the screen's isolate at most 27-33 ms there, against 58-86 ms in
+  one piece, in 1e33c91b's three runs; 9-10 ms on a first sync and 1-4 ms
+  unchanged when measured again for review C1); save a form while the run
+  is in its assignments step; log out during a run.
 - Recorded answers for the route readers' contract (required): the lab
   was down when the readers were written, so each route's sample answer
   (`test/fixtures/server_answers/`) was built from the server's code

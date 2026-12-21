@@ -742,15 +742,22 @@ A bounded slice is closed only when:
 8. Unresolved policy remains explicit instead of being implemented by assumption.
 
 A failing test lands in the same commit as its fix, with the failure it
-showed quoted in the message, so every commit passes (`AGENTS.md`). Four
-commits of `release/6.1.3`, older than that rule, land a test ahead of its
-fix and fail by design; `git bisect skip` them:
+showed quoted in the message, so every commit passes (`AGENTS.md`). Nine
+commits of `release/6.1.3` fail a test; `git bisect skip` them:
 
-- `c191479e`, `26e63ca2` and `405a0299`: two tests of `record_move_test`
-  (an entry another record's send carried, both routes) fail until
-  `b9b2087e`;
-- `074f74cb`: two tests of `record_split_rows_visibility_test` (the
-  Progress repeat and the number repeat) fail until `cd0df3e4`.
+- `c191479e`, `26e63ca2` and `405a0299` (older than the rule, a test
+  ahead of its fix): two tests of `record_move_test` (an entry another
+  record's send carried, both routes) fail until `b9b2087e`;
+- `074f74cb` (likewise): two tests of `record_split_rows_visibility_test`
+  (the Progress repeat and the number repeat) fail until `cd0df3e4`;
+- `eef63939`, `305295fe`, `595a987e`, `b8f34db8` and `64761287` (a run
+  too narrow): `record_split_test`'s "every value type of the form
+  engine is classified" fails, ValueType.Unknown unclassified, until
+  `33ef2e03`.
+
+Before each commit run the test files it touches and every test file that
+imports a library it changes; the full suite (about two minutes on the
+laptop, capped) settles it.
 
 Future agents should start here, then read only the focused map for the
 boundary being changed. Read `11-current-work.md` only for current priority and

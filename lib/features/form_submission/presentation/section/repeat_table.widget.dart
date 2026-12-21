@@ -101,6 +101,18 @@ class RepeatTableState extends ConsumerState<RepeatTable> {
     _paginator.goToRow(lastPageStart);
   }
 
+  /// Shows the page that holds [item], if the table still lists it.
+  void _showPageOf(RepeatItemInstance item) {
+    if (!mounted || !_paginator.isAttached) return;
+    final index =
+        _repeatInstance.elements.indexWhere((row) => identical(row, item));
+    if (index < 0) return;
+    final pageStart = index ~/ _rowsPerPage * _rowsPerPage;
+    if (pageStart != _paginator.currentRowIndex) {
+      _paginator.goToRow(pageStart);
+    }
+  }
+
   @override
   void initState() {
     super.initState();
@@ -350,6 +362,14 @@ class RepeatTableState extends ConsumerState<RepeatTable> {
         formWasDirtyBeforeEdit: wasDirtyBeforeEdit,
         formWasTouchedBeforeEdit: wasTouchedBeforeEdit,
       );
+      // A row added and saved shows, on whichever page holds it: else a
+      // row added to a full page lands on the next, unseen, and reads as
+      // not saved.
+      if (currentIsNew &&
+          (action == RepeatRowEditResult.saved ||
+              action == RepeatRowEditResult.savedAndAddAnother)) {
+        _showPageOf(currentItem);
+      }
       if (action != RepeatRowEditResult.savedAndAddAnother ||
           !context.mounted) {
         return;

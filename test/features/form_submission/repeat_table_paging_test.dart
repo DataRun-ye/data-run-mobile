@@ -262,6 +262,55 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  /// Taps the table's «+», which opens a new row's editor.
+  Future<void> add(WidgetTester tester) async {
+    final plus = inTable(find.byIcon(Icons.add));
+    await reveal(tester, plus);
+    await tester.tap(plus);
+    await settle(tester);
+  }
+
+  testWidgets(
+      'a 6th row added and saved shows: the table goes to page 2, with it',
+      (tester) async {
+    await openForm(tester, members: 5);
+    final l = words(tester);
+    expect(shown(tester), [1, 2, 3, 4, 5]);
+
+    await add(tester);
+    await saveRow(tester, 1006);
+
+    expect(count(tester), l.pageRowsInfoTitle(6, 6, 6, false));
+    expect(shown(tester), [6]);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets(
+      'rows added with «save and add another» show the page of the last '
+      'saved; a new row left unsaved leaves the page as it was',
+      (tester) async {
+    await openForm(tester, members: 9);
+    final l = words(tester);
+
+    await add(tester);
+    final field = find.byWidgetPredicate((widget) => widget is EditableText);
+    await tester.enterText(field.last, '1010');
+    await settle(tester);
+    await tester.tap(find.byTooltip(S.current.addNew));
+    await settle(tester);
+    await saveRow(tester, 1011);
+    expect(count(tester), l.pageRowsInfoTitle(11, 11, 11, false));
+    expect(shown(tester), [11]);
+
+    await tapPage(tester, l.firstPageTooltip);
+    await add(tester);
+    await tester.binding.handlePopRoute();
+    await settle(tester);
+    expect(count(tester), l.pageRowsInfoTitle(1, 5, 11, false));
+    expect(shown(tester), [1, 2, 3, 4, 5]);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets(
       'a row edited on page 2 is saved and the table stays on page 2, with '
       'the row\'s new value', (tester) async {

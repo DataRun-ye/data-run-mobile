@@ -550,14 +550,15 @@ class _SplitRecordScreenState extends State<SplitRecordScreen> {
       context,
       title: s.recordSplit,
       // Short lines: that it cannot be undone, what goes where, what
-      // stays, what to do next, what the new record holds.
+      // stays, what to do next, the values the new record leaves empty.
       lines: [
         s.splitCannotUndo,
         s.placementFrom(placeLineText(from)),
         s.splitTo(_chosen.length, placeLineText(line)),
         s.splitRest(_repeat.rows.length - _chosen.length),
         s.splitDraftsNext,
-        s.splitCopies,
+        if (plan.leftEmpty.isNotEmpty)
+          s.splitLeftEmpty(plan.leftEmpty.join(s.listSeparator)),
         ..._entryLines(s, plan, fromList),
       ],
       action: s.splitAction,

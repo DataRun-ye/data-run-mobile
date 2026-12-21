@@ -3074,17 +3074,17 @@ abstract class AppLocalizations {
   /// **'Both records become drafts: open each and make it final to send it.'**
   String get splitDraftsNext;
 
-  /// No description provided for @splitCopies.
-  ///
-  /// In en, this message translates to:
-  /// **'The new record gets a copy of this record\'s values outside the rows, list entries excepted, for you to edit.'**
-  String get splitCopies;
-
   /// No description provided for @splitOpenNew.
   ///
   /// In en, this message translates to:
   /// **'Open it'**
   String get splitOpenNew;
+
+  /// No description provided for @splitLeftEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Left empty in the new record, to fill before making it final: {fields}.'**
+  String splitLeftEmpty(String fields);
 
   /// No description provided for @splitAction.
   ///

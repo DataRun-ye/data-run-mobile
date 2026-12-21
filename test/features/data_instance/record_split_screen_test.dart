@@ -186,6 +186,9 @@ void main() {
       ]) {
         expect(lines, contains(line));
       }
+      final leftEmpty = S.current.splitLeftEmpty('').split(':').first;
+      expect(lines.where((line) => line!.contains(leftEmpty)), isEmpty,
+          reason: 'the work day is copied: nothing is left empty');
       await tester.ensureVisible(confirm);
       expect(isOnScreen(tester, confirm, screen), isTrue);
       expect(tester.takeException(), isNull);
@@ -249,6 +252,42 @@ void main() {
     final text = tester.getRect(find.descendant(
         of: row, matching: find.text('Added One · Count: 0')));
     expect((box.center.dx - text.center.dx).abs(), lessThan(720));
+    expect(tester.takeException(), isNull);
+    await unmountRecordsScreen(tester);
+  });
+
+  testWidgets(
+      'the confirmation names, in one line, the values the new record leaves '
+      'empty; none when it leaves none', (tester) async {
+    final form = (await tester.runAsync(() async {
+      final form = await store();
+      await (db.update(db.dataInstances)
+            ..where((r) => r.id.equals('rec00000001')))
+          .write(const DataInstancesCompanion(
+              formData: Value({
+        'main': {'workDay': '2026-05-01', 'owner': 'sEast000001'},
+        'visits': {
+          'rows': [
+            {'_id': 'row0', '_index': 1, 'entry': 'pEast000001', 'count': 0},
+            {'_id': 'row1', '_index': 2, 'count': 1},
+          ],
+        },
+      })));
+      return form;
+    }))!;
+    await openSplit(tester, form, textScale: 2.0);
+    await choose(tester, 'row0');
+    await tester.tap(choosePlace);
+    await wait(tester);
+    await tester.pumpAndSettle();
+    await tester.tap(find
+        .descendant(
+            of: find.byType(ChoiceSheet<String>),
+            matching: find.byType(ListTile))
+        .first);
+    await wait(tester);
+    await tester.pumpAndSettle();
+    expect(find.text(S.current.splitLeftEmpty('Owner')), findsOneWidget);
     expect(tester.takeException(), isNull);
     await unmountRecordsScreen(tester);
   });

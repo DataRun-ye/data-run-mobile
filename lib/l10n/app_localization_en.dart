@@ -1785,11 +1785,12 @@ class AppLocalizationsEn extends AppLocalizations {
       'Both records become drafts: open each and make it final to send it.';
 
   @override
-  String get splitCopies =>
-      'The new record gets a copy of this record\'s values outside the rows, list entries excepted, for you to edit.';
+  String get splitOpenNew => 'Open it';
 
   @override
-  String get splitOpenNew => 'Open it';
+  String splitLeftEmpty(String fields) {
+    return 'Left empty in the new record, to fill before making it final: $fields.';
+  }
 
   @override
   String get splitAction => 'Split';

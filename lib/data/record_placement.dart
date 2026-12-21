@@ -459,11 +459,13 @@ class RecordPlacement {
   /// checks again what [planSplit] checks. Returns the new record's id.
   ///
   /// - The new record (a new uid, the original's form version, a draft,
-  ///   the original's creation and start times) holds the rows, nested rows included, with their metadata made anew
-  ///   by [RepeatMetadataNormalizer] (`_id`, `_index`, `_parentId`,
-  ///   `_submissionUid`), and a copy of the original's values outside any
-  ///   repeat, for the person to edit; a list entry there is not copied:
-  ///   it is the original place's. Other repeats start empty.
+  ///   the original's creation and start times) holds the rows, nested
+  ///   rows included, with their metadata made anew by
+  ///   [RepeatMetadataNormalizer] (`_id`, `_index`, `_parentId`,
+  ///   `_submissionUid`). Outside the rows it takes the original's values
+  ///   that describe the occasion and leaves the others empty
+  ///   ([splitCopies]; [PlacementPlan.leftEmpty] names them). Other
+  ///   repeats start empty.
   /// - The original keeps every other row, as they were but numbered again
   ///   from 1 (`_index`), and becomes a draft, as any change to a record's
   ///   data makes it.
@@ -575,12 +577,14 @@ class RecordPlacement {
               }
             : row,
     ]);
+    final leftEmpty = <String>[];
     final newData = _copyForNew(
       data,
       source.template.elementTree,
       path: '',
       splitPath: repeatPath,
       rows: [for (final row in chosen) _withoutRowMetadata(row)],
+      leftEmpty: leftEmpty,
     );
     final List<ReferenceValueOccurrence> moving;
     try {
@@ -601,7 +605,7 @@ class RecordPlacement {
       toOrgUnit: toOrgUnit,
       usedByRest: _textValues(remaining),
     );
-    return _SplitParts(plan,
+    return _SplitParts(plan.withLeftEmpty(leftEmpty),
         source: source, remaining: remaining, newData: newData);
   }
 
@@ -654,35 +658,103 @@ class RecordPlacement {
     return copyAt(data, 0);
   }
 
-  /// The new record's data: [data]'s values outside any repeat, but a list
-  /// entry's; the repeat at [splitPath] holding [rows]; others empty.
+  /// Whether a split's new record takes a value of [type] from the
+  /// original, outside the rows it takes (the owner's decision of
+  /// 2026-12-21): what describes the occasion, a date or time, a choice
+  /// from an option set, a yes or no, is copied; each part's own counts
+  /// and identifiers (numbers, texts, list entries, team and place
+  /// pickers, coordinates, files, and any other type) are left empty. The
+  /// new record is a draft: a required field left empty is filled before it
+  /// can be made final. Every type is named, so a new one cannot pass
+  /// unclassified.
+  static bool splitCopies(ValueType type) => switch (type) {
+        ValueType.Date ||
+        ValueType.DateTime ||
+        ValueType.Time ||
+        ValueType.SelectOne ||
+        ValueType.SelectMulti ||
+        ValueType.Boolean ||
+        ValueType.TrueOnly ||
+        ValueType.YesNo =>
+          true,
+        ValueType.Progress ||
+        ValueType.Section ||
+        ValueType.RepeatableSection ||
+        ValueType.Attribute ||
+        ValueType.Text ||
+        ValueType.LongText ||
+        ValueType.Letter ||
+        ValueType.PhoneNumber ||
+        ValueType.Email ||
+        ValueType.Number ||
+        ValueType.UnitInterval ||
+        ValueType.Percentage ||
+        ValueType.Integer ||
+        ValueType.IntegerPositive ||
+        ValueType.IntegerNegative ||
+        ValueType.IntegerZeroOrPositive ||
+        ValueType.TrackerAssociate ||
+        ValueType.Username ||
+        ValueType.Coordinate ||
+        ValueType.OrganisationUnit ||
+        ValueType.Team ||
+        ValueType.Reference ||
+        ValueType.Age ||
+        ValueType.FullName ||
+        ValueType.URL ||
+        ValueType.FileResource ||
+        ValueType.Image ||
+        ValueType.GeoJson ||
+        ValueType.Calculated ||
+        ValueType.ScannedCode =>
+          false,
+      };
+
+  /// The new record's data: [data]'s field values outside any repeat that
+  /// [splitCopies] by type, the record's own keys at its top but those of
+  /// its identity and place ([_ownKeys]); the repeat at [splitPath] holding
+  /// [rows]; other repeats empty. A value no field of the form names is
+  /// left out. The labels of the fields that held a value and are left
+  /// empty go to [leftEmpty], in the form's order.
   static Map<String, dynamic> _copyForNew(
     Map<dynamic, dynamic> data,
     Iterable<Template> elements, {
     required String path,
     required String splitPath,
     required List<Map<String, dynamic>> rows,
+    required List<String> leftEmpty,
   }) {
-    final byName = {
-      for (final element in elements)
-        if (element.name != null) element.name!: element,
-    };
     final copy = <String, dynamic>{};
-    for (final MapEntry(:key, :value) in data.entries) {
-      final name = '$key';
-      if (path.isEmpty && _placeKeys.contains(name)) continue;
-      final element = byName[name];
-      final elementPath = path.isEmpty ? name : '$path.$name';
-      if (element is FieldTemplate && element.type == ValueType.Reference) {
-        continue;
+    if (path.isEmpty) {
+      for (final MapEntry(:key, :value) in data.entries) {
+        final name = '$key';
+        if (name.startsWith('_') && !_ownKeys.contains(name)) {
+          copy[name] = value;
+        }
       }
+    }
+    for (final element in elements) {
+      final name = element.name;
+      if (name == null || !data.containsKey(name)) continue;
+      final value = data[name];
+      final elementPath = path.isEmpty ? name : '$path.$name';
       if (element is SectionTemplate && element.repeatable) {
         copy[name] = elementPath == splitPath ? rows : <dynamic>[];
-      } else if (element is SectionTemplate && value is Map) {
-        copy[name] = _copyForNew(value, element.children,
-            path: elementPath, splitPath: splitPath, rows: rows);
-      } else {
-        copy[name] = value;
+      } else if (element is SectionTemplate) {
+        if (value is Map) {
+          copy[name] = _copyForNew(value, element.children,
+              path: elementPath,
+              splitPath: splitPath,
+              rows: rows,
+              leftEmpty: leftEmpty);
+        }
+      } else if (element is FieldTemplate) {
+        if (splitCopies(element.type)) {
+          copy[name] = value;
+        } else if (value != null && '$value'.trim().isNotEmpty) {
+          leftEmpty.add(getItemLocalString(element.label.unlock,
+              defaultString: name));
+        }
       }
     }
     if (path.isEmpty && _rowsAt(copy, splitPath) == null) {
@@ -719,10 +791,12 @@ class RecordPlacement {
                 if (!legacyPlaceKeys.contains(key)) key: value,
             };
 
-  /// Keys of a record's data that name its own identity or place; a new
-  /// record does not take them from the one it is split from.
-  static const _placeKeys = {
+  /// Keys of a record's data that name its own identity (its uid, an older
+  /// app's serial number) or place; a new record does not take them from
+  /// the one it is split from.
+  static const _ownKeys = {
     RepeatMetadataNormalizer.submissionUidKey,
+    '_serialNumber',
     ...legacyPlaceKeys,
   };
 
@@ -970,6 +1044,7 @@ class PlacementPlan {
     this.blocks = const [],
     this.movingEntries = const {},
     this.listMatches = const [],
+    this.leftEmpty = const [],
   });
 
   final String fromOrgUnit;
@@ -978,6 +1053,21 @@ class PlacementPlan {
 
   /// The entries added on this phone that go to the new place.
   final Set<String> movingEntries;
+
+  /// A split's: the labels of the fields outside the rows whose values the
+  /// new record leaves empty ([RecordPlacement.splitCopies]), in the
+  /// form's order.
+  final List<String> leftEmpty;
+
+  /// This plan, the new record leaving [labels] empty.
+  PlacementPlan withLeftEmpty(List<String> labels) => PlacementPlan(
+        fromOrgUnit: fromOrgUnit,
+        toOrgUnit: toOrgUnit,
+        blocks: blocks,
+        movingEntries: movingEntries,
+        listMatches: listMatches,
+        leftEmpty: labels,
+      );
 
   /// The [movingEntries] whose name the new place's list (its server
   /// entries on the phone) holds, by the add flow's own name rule

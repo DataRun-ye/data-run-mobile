@@ -4273,19 +4273,19 @@ class S {
     );
   }
 
-  /// `The new record gets a copy of this record's values outside the rows, list entries excepted, for you to edit.`
-  String get splitCopies {
-    return Intl.message(
-      'The new record gets a copy of this record\'s values outside the rows, list entries excepted, for you to edit.',
-      name: 'splitCopies',
-      desc: '',
-      args: [],
-    );
-  }
-
   /// `Open it`
   String get splitOpenNew {
     return Intl.message('Open it', name: 'splitOpenNew', desc: '', args: []);
+  }
+
+  /// `Left empty in the new record, to fill before making it final: {fields}.`
+  String splitLeftEmpty(String fields) {
+    return Intl.message(
+      'Left empty in the new record, to fill before making it final: $fields.',
+      name: 'splitLeftEmpty',
+      desc: '',
+      args: [fields],
+    );
   }
 
   /// `Split`

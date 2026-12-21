@@ -768,8 +768,15 @@
     }
   },
   "splitDraftsNext": "Both records become drafts: open each and make it final to send it.",
-  "splitCopies": "The new record gets a copy of this record's values outside the rows, list entries excepted, for you to edit.",
   "splitOpenNew": "Open it",
+  "splitLeftEmpty": "Left empty in the new record, to fill before making it final: {fields}.",
+  "@splitLeftEmpty": {
+    "placeholders": {
+      "fields": {
+        "type": "String"
+      }
+    }
+  },
   "splitAction": "Split",
   "splitDone": "A new record was made in {place}. Both records are drafts.",
   "@splitDone": {

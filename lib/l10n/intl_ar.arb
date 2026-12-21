@@ -677,8 +677,15 @@
     }
   },
   "splitDraftsNext": "يصبح السجلان مسودتين: افتح كلًّا منهما واجعله نهائيًا ليُرسل.",
-  "splitCopies": "يأخذ السجل الجديد نسخة من قيم هذا السجل خارج الصفوف، عدا عناصر القائمة، لتعدلها.",
   "splitOpenNew": "افتحه",
+  "splitLeftEmpty": "تُترك فارغة في السجل الجديد، فاملأها قبل جعله نهائيًا: {fields}.",
+  "@splitLeftEmpty": {
+    "placeholders": {
+      "fields": {
+        "type": "String"
+      }
+    }
+  },
   "splitAction": "تقسيم",
   "splitDone": "أُنشئ سجل جديد في {place}. السجلان مسودتان.",
   "@splitDone": {

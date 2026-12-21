@@ -1789,11 +1789,12 @@ class AppLocalizationsAr extends AppLocalizations {
       'يصبح السجلان مسودتين: افتح كلًّا منهما واجعله نهائيًا ليُرسل.';
 
   @override
-  String get splitCopies =>
-      'يأخذ السجل الجديد نسخة من قيم هذا السجل خارج الصفوف، عدا عناصر القائمة، لتعدلها.';
+  String get splitOpenNew => 'افتحه';
 
   @override
-  String get splitOpenNew => 'افتحه';
+  String splitLeftEmpty(String fields) {
+    return 'تُترك فارغة في السجل الجديد، فاملأها قبل جعله نهائيًا: $fields.';
+  }
 
   @override
   String get splitAction => 'تقسيم';

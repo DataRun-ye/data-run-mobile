@@ -356,11 +356,16 @@ assignment list's rule and the add grant).
   unchanged. Rows of its repeats (nested rows with them) can split into a
   new record (a new uid, the original's form version, a draft) on such an
   assignment: their metadata is made anew by `RepeatMetadataNormalizer`,
-  values outside the repeats are copied but list entries, and the original
+  outside the rows the new record takes the values that describe the
+  occasion (dates and times, choices from an option set, yes/no) and
+  leaves each part's counts and identifiers empty (numbers, texts, list
+  entries, team and place pickers, coordinates, files and every other
+  type; `RecordPlacement.splitCopies` names every type), and the original
   keeps the rest and becomes a draft, as any data change makes it. Its
   confirmation says, line by line, that a split cannot be undone, the
   place left and the new record's place, how many rows stay, that both
-  must be made final again, and what the new record holds; then the
+  must be made final again, and, in one line, the values the new record
+  leaves empty, to fill before it is made final; then the
   snackbar offers to open the new record («افتحه»).
 - "Never left the phone" is `lastSyncDate == null`, a draft or final
   record, not deleted, no `isToUpdate` (`RecordPlacement.canChangePlace`).

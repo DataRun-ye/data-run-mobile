@@ -1,6 +1,7 @@
 import 'package:datarunmobile/data/record_placement.dart';
 import 'package:datarunmobile/database/app_database.dart';
 import 'package:datarunmobile/database/shared/submission_status.dart';
+import 'package:datarunmobile/database/shared/value_type.dart';
 import 'package:datarunmobile/features/data_instance/application/reference_upload_payload_builder.dart';
 import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
@@ -323,6 +324,158 @@ void main() {
               ..where((e) => e.uid.equals('pEast000002')))
             .getSingleOrNull(),
         isNull);
+  });
+
+  test(
+      'what a split copies outside the rows is decided by type: every value '
+      'type of the form engine is classified, copied or left empty', () {
+    const copied = {
+      ValueType.Date,
+      ValueType.DateTime,
+      ValueType.Time,
+      ValueType.SelectOne,
+      ValueType.SelectMulti,
+      ValueType.Boolean,
+      ValueType.TrueOnly,
+      ValueType.YesNo,
+    };
+    const leftEmpty = {
+      ValueType.Progress,
+      ValueType.Section,
+      ValueType.RepeatableSection,
+      ValueType.Attribute,
+      ValueType.Text,
+      ValueType.LongText,
+      ValueType.Letter,
+      ValueType.PhoneNumber,
+      ValueType.Email,
+      ValueType.Number,
+      ValueType.UnitInterval,
+      ValueType.Percentage,
+      ValueType.Integer,
+      ValueType.IntegerPositive,
+      ValueType.IntegerNegative,
+      ValueType.IntegerZeroOrPositive,
+      ValueType.TrackerAssociate,
+      ValueType.Username,
+      ValueType.Coordinate,
+      ValueType.OrganisationUnit,
+      ValueType.Team,
+      ValueType.Reference,
+      ValueType.Age,
+      ValueType.FullName,
+      ValueType.URL,
+      ValueType.FileResource,
+      ValueType.Image,
+      ValueType.GeoJson,
+      ValueType.Calculated,
+      ValueType.ScannedCode,
+    };
+    // A new type fails here until it is classified.
+    expect({...copied, ...leftEmpty}, ValueType.values.toSet());
+    for (final type in ValueType.values) {
+      expect(RecordPlacement.splitCopies(type), copied.contains(type),
+          reason: type.name);
+    }
+  });
+
+  test(
+      'a split\'s new record takes the occasion (dates, times, choices, yes '
+      'or no) and leaves each part\'s counts and identifiers empty; the plan '
+      'names those left empty', () async {
+    await storeTestOptionSet(db, 'shifts', {'am': 'Morning', 'pm': 'Evening'});
+    await storeTestForm(db, 'form-kinds',
+        sections: [
+          testSection('main'),
+          testSection('main.rows', repeatable: true, label: 'Rows'),
+          testSection('main.others', repeatable: true, label: 'Others'),
+        ],
+        fields: [
+          testField('f01', 'day', 'Date', 'main', 'Day'),
+          testField('f02', 'at', 'Time', 'main', 'At'),
+          testField('f03', 'shift', 'SelectOne', 'main', 'Shift',
+              optionSet: 'shifts'),
+          testField('f04', 'done', 'YesNo', 'main', 'Done'),
+          testField('f05', 'checked', 'Boolean', 'main', 'Checked'),
+          testField('f06', 'total', 'IntegerZeroOrPositive', 'main', 'Total'),
+          testField('f07', 'voucher', 'Text', 'main', 'Voucher'),
+          testField('f08', 'where', 'Coordinate', 'main', 'Where'),
+          testField('f09', 'team', 'Team', 'main', 'Team'),
+          testField('f10', 'unit', 'OrganisationUnit', 'main', 'Unit'),
+          testField('f11', 'note', 'LongText', 'main', 'Note'),
+          testField('f12', 'qty', 'Integer', 'main.rows', 'Quantity'),
+          testField('f13', 'other', 'Text', 'main.others', 'Other'),
+        ]);
+    await grantForm(db, 'a-east', 'form-kinds');
+    await grantForm(db, 'a-north', 'form-kinds');
+    final occasion = {
+      'day': '2026-05-01',
+      'at': '08:30',
+      'shift': 'am',
+      'done': 'yes',
+      'checked': true,
+    };
+    await db.into(db.dataInstances).insert(DataInstancesCompanion.insert(
+          id: 'rec00000002',
+          formTemplate: 'form-kinds',
+          templateVersion: testVersionId('form-kinds', 1),
+          assignment: const Value('a-east'),
+          syncState: InstanceSyncStatus.draft,
+          isToUpdate: false,
+          formData: Value({
+            '_username': 'invented-user',
+            '_serialNumber': 'SN-17',
+            'main': {
+              ...occasion,
+              'total': 12,
+              'voucher': 'V-0042',
+              'where': '15.3,44.2',
+              'team': 'team-7',
+              'unit': 'ou-east',
+              'note': '',
+              'rows': [
+                {'_id': 'r1', '_index': 1, 'qty': 5},
+                {'_id': 'r2', '_index': 2, 'qty': 7},
+              ],
+              'others': [
+                {'_id': 'o1', '_index': 1, 'other': 'stays'},
+              ],
+            },
+          }),
+        ));
+    final plan = await placement.planSplit(
+      recordId: 'rec00000002',
+      repeatPath: 'main.rows',
+      rowKeys: {'r2'},
+      toAssignment: 'a-north',
+    );
+    expect(plan.leftEmpty,
+        ['Total', 'Voucher', 'Where', 'Team', 'Unit'],
+        reason: 'the values it held, left empty, in the form\'s order; an '
+            'empty note is no loss');
+
+    final newId = await placement.split(
+      recordId: 'rec00000002',
+      repeatPath: 'main.rows',
+      rowKeys: {'r2'},
+      toAssignment: 'a-north',
+    );
+    final made = (await stored(newId)).formData!;
+    final main = made['main'] as Map;
+    expect({
+      for (final key in occasion.keys) key: main[key],
+    }, occasion);
+    for (final key in ['total', 'voucher', 'where', 'team', 'unit', 'note']) {
+      expect(main.containsKey(key), isFalse, reason: key);
+    }
+    expect([for (final r in main['rows'] as List) (r as Map)['qty']], [7]);
+    expect(main['others'], isEmpty, reason: 'other repeats stay behind');
+    expect(made['_username'], 'invented-user');
+    expect(made.containsKey('_serialNumber'), isFalse,
+        reason: 'the original\'s identifier');
+    final original = (await stored('rec00000002')).formData!;
+    expect((original['main'] as Map)['voucher'], 'V-0042');
+    expect(original['_serialNumber'], 'SN-17');
   });
 
   test('a row with a pick from the place\'s list blocks, named', () async {

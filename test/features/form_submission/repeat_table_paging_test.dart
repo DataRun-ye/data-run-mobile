@@ -42,7 +42,7 @@ void main() {
 
   /// The form, its record holding [members] members, and the form screen's
   /// scope.
-  Future<void> store(int members) async {
+  Future<void> store(int members, {int values = 0}) async {
     await appLocator.reset();
     db = AppDatabase(executor: NativeDatabase.memory(), userId: 'paging-test');
     appLocator
@@ -51,7 +51,12 @@ void main() {
     final stored = {
       'main': {
         'members': [
-          for (var i = 1; i <= members; i++) {'_id': 'mem$i', 'age': 1000 + i},
+          for (var i = 1; i <= members; i++)
+            {
+              '_id': 'mem$i',
+              'age': 1000 + i,
+              for (var v = 1; v <= values; v++) 'note$v': 'Note $v of $i',
+            },
         ],
       },
     };
@@ -63,6 +68,8 @@ void main() {
     ], fields: [
       testField('day01', 'day', 'Text', 'main', 'Day'),
       testField('age01', 'age', 'Integer', 'main.members', 'Age'),
+      for (var v = 1; v <= values; v++)
+        testField('not0$v', 'note$v', 'Text', 'main.members', 'Note $v'),
     ]);
     await storeTestAssignment(db,
         assignment: 'a-1',
@@ -133,9 +140,10 @@ void main() {
   /// repeat's pager.
   Future<void> openForm(WidgetTester tester,
       {required int members,
+      int values = 0,
       double textScale = 2.0,
       Locale locale = const Locale('ar')}) async {
-    await tester.runAsync(() => store(members));
+    await tester.runAsync(() => store(members, values: values));
     tester.view.devicePixelRatio = 3;
     tester.view.physicalSize = const Size(360, 640) * 3;
     addTearDown(tester.view.reset);
@@ -384,6 +392,35 @@ void main() {
     (const Locale('ar'), true),
     (const Locale('en'), false),
   ]) {
+    for (final scale in [1.0, 2.0]) {
+      testWidgets(
+          'in ${locale.languageCode} at 360 dp and text $scale, a row of '
+          'four values: its checkbox, edit and delete at its start, on '
+          'screen without scrolling sideways', (tester) async {
+        await openForm(tester,
+            members: 3, values: 3, locale: locale, textScale: scale);
+        final screen = Rect.fromLTWH(0, 0, 360, 640);
+        final firstRow = [
+          inTable(find.byType(Checkbox)).at(1),
+          inTable(find.byIcon(Icons.edit)).first,
+          inTable(find.byIcon(Icons.delete)).first,
+        ];
+        await reveal(tester, firstRow.last);
+        for (final control in firstRow) {
+          final box = tester.getRect(control);
+          expect(
+              screen.contains(box.topLeft) && screen.contains(box.bottomRight),
+              isTrue,
+              reason: '$control at $box');
+        }
+        // At the row's start: before the number, in the text's direction.
+        final delete = tester.getCenter(firstRow.last).dx;
+        final number = tester.getCenter(inTable(find.text('#'))).dx;
+        expect(delete > number, rightToLeft);
+        expect(tester.takeException(), isNull);
+      });
+    }
+
     testWidgets(
         'in ${locale.languageCode} the table and its pager run with the '
         'text: the row\'s number at the ${rightToLeft ? 'right' : 'left'}, '

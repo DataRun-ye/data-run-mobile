@@ -99,11 +99,8 @@ class RepeatTableDataSource extends DataTableSource {
         onSelectChanged: editable
             ? (selected) => _setSelected(repeatItem, selected ?? false)
             : null,
+        // Edit and delete first, after the checkbox: the row's start.
         cells: [
-          DataCell(Text('${index + 1}')),
-          ...rowFieldsStates
-              .map((field) => DataCell(userFriendlyValue(field)))
-              .toList(),
           if (editable)
             DataCell(IconButton(
                 icon: const Icon(Icons.edit),
@@ -121,6 +118,10 @@ class RepeatTableDataSource extends DataTableSource {
                         onDelete?.call(repeatItem);
                       }
                     : null)),
+          DataCell(Text('${index + 1}')),
+          ...rowFieldsStates
+              .map((field) => DataCell(userFriendlyValue(field)))
+              .toList(),
         ]);
   }
 

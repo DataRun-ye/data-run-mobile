@@ -325,16 +325,11 @@ class RepeatTableState extends ConsumerState<RepeatTable> {
     required double numberWidth,
     required double Function(String heading) buttonWidth,
   }) {
+    // A row's edit and delete at its start, after its checkbox: on a
+    // narrow phone they show without scrolling sideways, whatever the
+    // number of values ([RepeatTableDataSource.getRow] lays the cells out
+    // in this order).
     return [
-      DataColumn2(label: const Text('#'), fixedWidth: numberWidth),
-      ...tableColumns
-          .asMap()
-          .entries
-          .map((e) => DataColumn2(
-              label: Text(
-                  '${getItemLocalString(e.value.label.unlock, defaultString: e.value.name)}'),
-              numeric: e.value.type.isNumeric))
-          .toList(),
       if (editMode)
         DataColumn2(
             fixedWidth: buttonWidth(S.of(context).edit),
@@ -349,6 +344,15 @@ class RepeatTableState extends ConsumerState<RepeatTable> {
               S.of(context).delete,
               softWrap: true,
             )),
+      DataColumn2(label: const Text('#'), fixedWidth: numberWidth),
+      ...tableColumns
+          .asMap()
+          .entries
+          .map((e) => DataColumn2(
+              label: Text(
+                  '${getItemLocalString(e.value.label.unlock, defaultString: e.value.name)}'),
+              numeric: e.value.type.isNumeric))
+          .toList(),
     ];
   }
 

@@ -6,6 +6,7 @@ import 'package:datarunmobile/core/form/element_template/section_template.entity
 import 'package:datarunmobile/core/form/element_template/template.dart';
 import 'package:datarunmobile/data/assignment_form_grants.dart';
 import 'package:datarunmobile/data/reference_entry_repository.dart';
+import 'package:datarunmobile/data/reference_uid.dart';
 import 'package:datarunmobile/database/app_database.dart';
 import 'package:datarunmobile/database/dao/assignments_dao.dart';
 import 'package:datarunmobile/database/extensions/form_template_version.extension.dart';
@@ -115,6 +116,54 @@ class RecordPlacement {
     }
     return orgUnits;
   }
+
+  /// Dates [at] as the send that first carried the definition of each list
+  /// entry an upload of [records] may define, unless an earlier send dated
+  /// it ([ReferenceEntry.definitionSentDate]). The send calls it in the
+  /// transaction that marks the records uploading, with their date, before
+  /// the request goes out (`DataInstancesDao.prepareUpload`): a request
+  /// that reaches the server unanswered, or is cut off, leaves its entries
+  /// dated.
+  ///
+  /// An upload defines an entry its record uses only in the record's own
+  /// place (`ReferenceUploadPayloadBuilder`). Here "uses" reads as the list
+  /// sync's keep rule reads it ([_textValues], of a uid's form), so every
+  /// entry an upload defines is dated. Dated as well, and so held as the
+  /// server's when a record changes place: an entry of the place whose uid
+  /// a field other than a list field holds (a uid is 11 random characters),
+  /// and the entries of a record whose upload cannot be built, which is
+  /// not sent.
+  Future<void> dateDefinitionsSent(Iterable<DataInstance> records,
+      {required DateTime at}) async {
+    final places = await orgUnitsOf({
+      for (final record in records)
+        if (record.assignment != null) record.assignment!,
+    });
+    final usedByPlace = <String, Set<String>>{};
+    for (final record in records) {
+      final place = places[record.assignment];
+      if (place == null) continue;
+      usedByPlace
+          .putIfAbsent(place, () => {})
+          .addAll(_textValues(record.formData).where(ReferenceUid.isValid));
+    }
+    final entries = _database.referenceEntries;
+    for (final MapEntry(key: place, value: uids) in usedByPlace.entries) {
+      final list = uids.toList(growable: false);
+      for (var start = 0; start < list.length; start += _maxLookupIds) {
+        final end = start + _maxLookupIds;
+        final chunk =
+            list.sublist(start, end > list.length ? list.length : end);
+        await (_database.update(entries)
+              ..where((row) =>
+                  row.uid.isIn(chunk) &
+                  row.orgUnitUid.equals(place) &
+                  row.definitionSentDate.isNull()))
+            .write(ReferenceEntriesCompanion(definitionSentDate: Value(at)));
+      }
+    }
+  }
+
   /// The place of a record on [assignmentId] as the person reads it: its
   /// name, its code and its parents, whatever its level. Null when the
   /// assignment is not on the phone.

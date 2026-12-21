@@ -32,6 +32,11 @@ class DataInstancesDao extends DatabaseAccessor<AppDatabase>
   /// only the records it marked are returned to be sent. A save made
   /// meanwhile keeps the state the person gave it; its edit goes with the
   /// next send.
+  ///
+  /// In the same transaction, before any request, the list entries the
+  /// marked records' upload may define take the mark's date, unless an
+  /// earlier send dated them (`RecordPlacement.dateDefinitionsSent`): from
+  /// then on the server may hold them where the records are.
   Future<List<DataInstance>> prepareUpload(Iterable<String> ids) {
     return transaction(() async {
       final submissions = await (select(dataInstances)
@@ -42,8 +47,12 @@ class DataInstancesDao extends DatabaseAccessor<AppDatabase>
         return const <DataInstance>[];
       }
 
-      final marked = await _markUploading(submissions);
-      return _persistRepeatMetadataBeforeUpload(marked);
+      final now = DateTime.now().toUtc();
+      final marked = await _markUploading(submissions, now);
+      final prepared = await _persistRepeatMetadataBeforeUpload(marked);
+      await RecordPlacement(attachedDatabase)
+          .dateDefinitionsSent(prepared, at: now);
+      return prepared;
     });
   }
 
@@ -289,12 +298,12 @@ class DataInstancesDao extends DatabaseAccessor<AppDatabase>
   }
 
   /// Marks each of [submissions] uploading if it is still ready to send, and
-  /// returns those it marked. The mark's date (`lastSyncDate`) is written
-  /// before the request goes out, and no later write clears it: it is how
-  /// the phone knows a record left it (`RecordPlacement.canChangePlace`).
+  /// returns those it marked. The mark's date (`lastSyncDate`, [now]) is
+  /// written before the request goes out, and no later write clears it: it
+  /// is how the phone knows a record left it
+  /// (`RecordPlacement.canChangePlace`).
   Future<List<DataInstance>> _markUploading(
-      List<DataInstance> submissions) async {
-    final now = DateTime.now().toUtc();
+      List<DataInstance> submissions, DateTime now) async {
     final marked = <DataInstance>[];
 
     for (final submission in submissions) {

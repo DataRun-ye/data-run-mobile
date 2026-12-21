@@ -6,10 +6,11 @@ import 'package:drift/drift.dart' show Value;
 /// user may fill.
 ///
 /// Read: `uid` and `name` (required; the name is the label's fallback),
-/// `versionUid` (required: the household lists' sync asks which current
-/// versions hold a Reference field), `label` (the form's name on every
-/// screen: its text values) and `description` (the form chooser's
-/// subtitle).
+/// `versionUid` (required, and stored; no feature reads it since the
+/// household lists' sync asks the newest stored version instead, as the
+/// form opens: dropping it from the contract is open, with the unread
+/// columns), `label` (the form's name on every screen: its text values)
+/// and `description` (the form chooser's subtitle).
 ///
 /// Not read: `versionNumber` (no reader: the screens show the stored
 /// version's own number; its column, still required, is stored 0),

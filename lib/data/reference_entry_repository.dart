@@ -14,11 +14,14 @@ class ReferenceEntryRepository {
   final AppDatabase _database;
 
   /// One scope per org unit whose assignment can add submissions to a form
-  /// whose current version has a Reference field.
+  /// whose newest stored version has a Reference field: the version the
+  /// form's new records use (FormTemplateListService), not the one the
+  /// form's row names, which the sync may have skipped (a version it could
+  /// not read keeps the form's stored ones).
   ///
-  /// Each distinct form version is decoded once. A user in many teams has
-  /// thousands of assignment-form rows over a handful of versions, and
-  /// decoding the version for every row took over a minute on a tablet.
+  /// Each such version is decoded once. A user in many teams has thousands
+  /// of assignment-form rows over a handful of versions, and decoding the
+  /// version for every row took over a minute on a tablet.
   Future<List<ReferenceCatalogScope>> findSyncScopes() async {
     final assignments = _database.assignments;
     final assignmentForms = _database.assignmentForms;
@@ -38,7 +41,7 @@ class ReferenceEntryRepository {
       ..addColumns([
         assignments.id,
         assignments.orgUnit,
-        formTemplates.versionUid,
+        assignmentForms.form,
       ])
       ..where(
         assignmentForms.canAddSubmissions.equals(true) &
@@ -47,24 +50,40 @@ class ReferenceEntryRepository {
       );
 
     final rows = await query.get();
-    final versionIds = {
-      for (final row in rows) row.read(formTemplates.versionUid),
+    final formIds = {
+      for (final row in rows) row.read(assignmentForms.form),
     }.whereType<String>().toSet();
-    if (versionIds.isEmpty) {
+    if (formIds.isEmpty) {
       return const [];
     }
-    final versions = await (_database.select(_database.formTemplateVersions)
-          ..where((version) => version.id.isIn(versionIds)))
+    // The newest stored version of each form, found by number without
+    // decoding any; then only those decoded.
+    final stored = _database.formTemplateVersions;
+    final numbered = await (_database.selectOnly(stored)
+          ..addColumns([stored.id, stored.template, stored.versionNumber])
+          ..where(stored.template.isIn(formIds)))
         .get();
-    final referenceVersions = {
+    final newest = <String, ({String id, int number})>{};
+    for (final row in numbered) {
+      final form = row.read(stored.template)!;
+      final number = row.read(stored.versionNumber)!;
+      if ((newest[form]?.number ?? -1) < number) {
+        newest[form] = (id: row.read(stored.id)!, number: number);
+      }
+    }
+    final versions = await (_database.select(stored)
+          ..where((version) =>
+              version.id.isIn([for (final v in newest.values) v.id])))
+        .get();
+    final referenceForms = {
       for (final version in versions)
         if (version.fields.any((field) => field.type == ValueType.Reference))
-          version.id,
+          version.template,
     };
 
     final scopesByOrgUnit = <String, ReferenceCatalogScope>{};
     for (final row in rows) {
-      if (!referenceVersions.contains(row.read(formTemplates.versionUid))) {
+      if (!referenceForms.contains(row.read(assignmentForms.form))) {
         continue;
       }
       final orgUnit = row.read(assignments.orgUnit)!;

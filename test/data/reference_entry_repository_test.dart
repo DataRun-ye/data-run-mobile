@@ -44,6 +44,39 @@ void main() {
     );
   });
 
+  test(
+      'a form whose current version is not stored (skipped by the sync) '
+      'keeps its places\' lists syncing, from its newest stored version',
+      () async {
+    await database.customStatement(
+        "UPDATE form_templates SET version_uid = 'version-2', "
+        "version_number = 2 WHERE id = 'form-1'");
+
+    final scopes = await repository.findSyncScopes();
+
+    expect([for (final scope in scopes) scope.orgUnitUid], ['org-1']);
+  });
+
+  test(
+      'the newest stored version decides, the one new records use, '
+      'whatever the form\'s row names', () async {
+    await database.into(database.formTemplateVersions).insert(
+          FormTemplateVersion(
+            id: 'version-2',
+            template: 'form-1',
+            versionNumber: 2,
+            fields: [
+              FieldTemplate(
+                  id: 'text-field', name: 'textField', type: ValueType.Text),
+            ],
+            sections: const [],
+            options: const [],
+          ),
+        );
+
+    expect(await repository.findSyncScopes(), isEmpty);
+  });
+
   test('does not discover ordinary, read-only, or disabled assignment work',
       () async {
     final version =

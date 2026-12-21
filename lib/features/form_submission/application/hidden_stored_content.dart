@@ -82,8 +82,11 @@ class HiddenStoredContent {
           case Section():
             final content =
                 found[key] ?? HiddenStoredContent._(element, isRepeat: false);
-            content.rows += inRow ? 1 : 0;
-            content._countRepeats(element, storedValue);
+            // A row counts when the section in it holds a stored repeat
+            // row: one holding only values loses no row, wherever it
+            // comes among the rows.
+            final held = content._countRepeats(element, storedValue);
+            if (inRow && held > 0) content.rows++;
             if (content._repeats.isNotEmpty) found[key] = content;
           default:
             break;
@@ -171,14 +174,16 @@ class HiddenStoredContent {
       };
 
   /// Adds the stored rows of each repeat inside [section] (in sections
-  /// inside it too) to [_repeats]; a repeat's own rows hold its nested
-  /// repeats.
-  void _countRepeats(FormElementInstance<dynamic> section, Object? stored) {
-    if (section is! Section || stored is! Map) return;
+  /// inside it too) to [_repeats], and returns how many it added; a
+  /// repeat's own rows hold its nested repeats.
+  int _countRepeats(FormElementInstance<dynamic> section, Object? stored) {
+    if (section is! Section || stored is! Map) return 0;
+    var added = 0;
     for (final MapEntry(key: name, value: child) in section.elements.entries) {
       final value = stored[name];
       if (child is RepeatSection) {
         if (value is List && value.isNotEmpty) {
+          added += value.length;
           _repeats.update(
               child.template.path,
               (repeat) =>
@@ -190,9 +195,10 @@ class HiddenStoredContent {
                   ));
         }
       } else {
-        _countRepeats(child, value);
+        added += _countRepeats(child, value);
       }
     }
+    return added;
   }
 
   /// Whether a stored value holds anything: a text not blank, a number, a

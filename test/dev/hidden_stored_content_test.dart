@@ -488,6 +488,104 @@ void main() {
     });
   });
 
+  group(
+      'a section in rows that a rule from outside them hides, holding a '
+      'repeat', () {
+    // In each visit, a detail section shown when the status is done, and
+    // in it a remark and a repeat of items.
+    Future<({FormInstance instance, Section root})> openNested(
+        List<Map<String, dynamic>> visits) async {
+      final model =
+          await storeTestForm(db, 'form-nested', label: 'Round', sections: [
+        testSection('main'),
+        testSection('visits', repeatable: true, order: 2, label: 'Visits'),
+        testSection('visits.detail', order: 3, label: 'Detail')
+          ..['rules'] = [
+            {
+              'field': 'detail',
+              'expression': "#{status} == 'DONE'",
+              'action': 'Show',
+            },
+          ],
+        testSection('visits.detail.items',
+            repeatable: true, order: 4, label: 'Items'),
+      ], fields: [
+        testField('sta01', 'status', 'Progress', 'main', 'Status'),
+        testField('whn01', 'when', 'Text', 'visits', 'When'),
+        testField('rmk01', 'remark', 'Text', 'visits.detail', 'Remark'),
+        testField('nam01', 'name', 'Text', 'visits.detail.items', 'Name'),
+      ]);
+      final stored = <String, dynamic>{
+        'main': {'status': 'DONE'},
+        'visits': visits,
+      };
+      await db
+          .into(db.dataInstances)
+          .insertOnConflictUpdate(DataInstancesCompanion.insert(
+            id: 'rec00000001',
+            formTemplate: 'form-nested',
+            templateVersion: testVersionId('form-nested', 1),
+            syncState: InstanceSyncStatus.draft,
+            isToUpdate: false,
+            formData: Value(stored),
+          ));
+      return _build(
+          FormTemplateRepository.inMemory(formTemplateModel: model), stored);
+    }
+
+    /// A visit whose detail holds a remark, and [items] items.
+    Map<String, dynamic> visit(String? id, int items) => {
+          if (id != null) '_id': id,
+          'when': 'day',
+          'detail': {
+            'remark': 'seen',
+            'items': [
+              for (var i = 0; i < items; i++)
+                {if (id != null) '_id': '$id-i$i', 'name': 'item $i'},
+            ],
+          },
+        };
+
+    /// Each listed element: its label, its rows and its repeats' rows.
+    Future<List<Object>> listed(FormInstance instance) async => [
+          for (final h in await instance.hiddenStoredContent())
+            [
+              h.label,
+              h.rows,
+              [
+                for (final r in h.repeats) [r.label, r.rows]
+              ],
+            ],
+        ];
+
+    for (final order in [
+      ['v0', 'v1', 'v2'],
+      ['v1', 'v0', 'v2'],
+      ['v0', 'v2', 'v1'],
+    ]) {
+      test(
+          'the rows counted are those whose section holds a stored row, not '
+          'only a value, whatever their order (${order.join(', ')})', () async {
+        final items = {'v0': 0, 'v1': 2, 'v2': 0};
+        final graph =
+            await openNested([for (final id in order) visit(id, items[id]!)]);
+        field<String>(graph.root, 'main.status')
+            .updateValue('NOT_STARTED', emitEvent: false);
+
+        expect(await listed(graph.instance), [
+          [
+            'Detail',
+            1,
+            [
+              ['Items', 2]
+            ]
+          ],
+        ]);
+        graph.instance.dispose();
+      });
+    }
+  });
+
   group('on the row status form\'s shape (rules in the rows)', () {
     Map<String, dynamic> row(String? id, String status) => {
           if (id != null) '_id': id,

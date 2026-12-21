@@ -759,6 +759,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get syncRunning => 'Syncing…';
 
   @override
+  String get syncStoppedByYou => 'You stopped the sync';
+
+  @override
+  String get syncInBackground => 'Continue in the background';
+
+  @override
+  String get syncStop => 'Stop';
+
+  @override
   String get lastSyncNotCompleted => 'The last sync did not complete';
 
   @override

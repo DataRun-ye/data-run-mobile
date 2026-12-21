@@ -73,7 +73,11 @@ class SyncManager extends Disposable {
   /// The run stops at its next step: the person cancelled it, or the
   /// session is ending (a logout, a practice day's end, a session revoked
   /// or expired), which waits for it.
-  bool get _cancelled => _cancelRequested || _operationTracker.isStopping;
+  bool get _cancelled =>
+      _cancelRequested || _disposing || _operationTracker.isStopping;
+
+  /// The session's end: its runs are cancelled, not stopped by the person.
+  bool _disposing = false;
   bool _disposed = false;
   bool _hasRun = false;
   final Map<String, SyncResourceStatus> _resourceStates = {};
@@ -256,6 +260,10 @@ class SyncManager extends Disposable {
   /// synced since its last failure, a retry's included.
   SyncRunOutcome _outcome({required bool complete}) {
     if (complete) return SyncRunOutcome.complete;
+    // The person's «إيقاف», unless the session ended meanwhile.
+    if (_cancelRequested && !_disposing && !_operationTracker.isStopping) {
+      return SyncRunOutcome.stopped;
+    }
     if (_cancelled) return SyncRunOutcome.cancelled;
     return _stored ? SyncRunOutcome.partial : SyncRunOutcome.failed;
   }
@@ -360,8 +368,9 @@ class SyncManager extends Disposable {
   }
 
   /// Stops the run at once: its request in flight is cancelled, and no
-  /// resource starts after it. The person asked to (the sync screen's
-  /// cancel); leaving the screen does not.
+  /// resource starts after it. The person asked to (the sync's «إيقاف»),
+  /// so the run ends as [SyncRunOutcome.stopped]; leaving the screen does
+  /// not stop it.
   void cancel() {
     _cancelRequested = true;
     _cancelRequests();
@@ -374,7 +383,8 @@ class SyncManager extends Disposable {
     if (_disposed) return;
     _disposed = true;
     _operationTracker.removeStoppingListener(_cancelRequests);
-    cancel();
+    _disposing = true;
+    _cancelRequests();
     await _activeRun;
     logDebug('dispose sync Manager');
     await _progressController.close();

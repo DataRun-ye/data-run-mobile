@@ -33,6 +33,7 @@ void main() {
   late SessionOperationTracker tracker;
   late SyncManager sync;
   late List<String> asked;
+  late SyncMetadataRepository metadata;
 
   setUp(() async {
     SharedPreferences.setMockInitialValues({});
@@ -46,7 +47,8 @@ void main() {
     sync = SyncManager(
       operationTracker: tracker,
       settings: _NoSettings(),
-      metadata: SyncMetadataRepository.forSession(prefs, () => session),
+      metadata: metadata =
+          SyncMetadataRepository.forSession(prefs, () => session),
       resources: [
         _Fetching('projects', client, asked),
         _Fetching('activities', client, asked),
@@ -87,6 +89,26 @@ void main() {
     expect(server.cancelled, 1);
     expect(asked, ['projects']);
     expect(sync.globalState.overallState, isNot(SyncProgressState.SUCCEEDED));
+  });
+
+  test(
+      'a run the person stops (the sync screen\'s «إيقاف») ends as stopped, '
+      'which the drawer tells apart; one a session\'s end cuts, as '
+      'cancelled', () async {
+    var run = sync.syncAll();
+    await untilAsked();
+    sync.cancel();
+    await run.timeout(const Duration(seconds: 2));
+    expect(metadata.lastRunOutcome?.name, 'stopped');
+    expect(metadata.lastRunCompleted, isFalse);
+
+    run = sync.syncAll();
+    for (var turn = 0; turn < 100 && server.requests < 2; turn++) {
+      await Future<void>.delayed(Duration.zero);
+    }
+    await tracker.stopAndWaitForIdle().timeout(const Duration(seconds: 2));
+    await run;
+    expect(metadata.lastRunOutcome?.name, 'cancelled');
   });
 
   test('a request outside the sync is not the sync\'s to cancel', () async {

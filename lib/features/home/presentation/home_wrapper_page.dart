@@ -18,6 +18,7 @@ import 'package:datarunmobile/features/data_instance/application/submission_tabl
 import 'package:datarunmobile/features/home/presentation/drawer/app_drawer.dart';
 import 'package:datarunmobile/features/home/presentation/phone_clock_warning.dart';
 import 'package:datarunmobile/features/home/presentation/phone_data_old.dart';
+import 'package:datarunmobile/features/sync/application/start_sync.dart';
 import 'package:datarunmobile/features/sync/presentation/sync_progress_line.dart';
 import 'package:datarunmobile/generated/l10n.dart';
 import 'package:flutter/material.dart';
@@ -189,8 +190,10 @@ class _HomeWrapperPageState extends State<HomeWrapperPage>
                         activity.id != current.id &&
                         notSentIn(home.counts[activity.id]) > 0),
                   ),
-        // A thin line while a sync runs behind the home.
-        bottom: SyncProgressLine(running: _sync.running),
+        // A thin line while a sync runs behind the home; a tap shows the
+        // run's details.
+        bottom: SyncProgressLine(
+            running: _sync.running, onTap: () => openSyncDetails(context)),
         actions: [
           if (home != null && current != null)
             PlacesListButton(

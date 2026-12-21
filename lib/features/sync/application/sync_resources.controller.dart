@@ -38,15 +38,22 @@ class SyncResourcesState {
 /// the run on. Only «إيقاف» stops it ([cancelSync]).
 class SyncResourcesController extends Notifier<SyncResourcesState> {
   late final SyncManager _manager;
-  late final NavigationService _navigationService;
+
+  /// Read when the screen leaves, not before: the details over the home
+  /// leave through the screen's own navigator.
+  NavigationService get _navigationService => appLocator<NavigationService>();
   StreamSubscription<SyncProgressEvent>? _progressSubscription;
   Timer? _completionNavigation;
   bool _completionHandled = false;
 
+  /// The screen shows the sync's details over the home (opened from its
+  /// line or the drawer's status), not the blocking first sync: the
+  /// person closes it, nothing leaves it for them.
+  bool details = false;
+
   @override
   SyncResourcesState build() {
     _manager = appLocator<SyncManager>();
-    _navigationService = appLocator<NavigationService>();
     _progressSubscription = _manager.progressStream.listen(_onProgress);
 
     ref.onDispose(() {
@@ -86,18 +93,22 @@ class SyncResourcesController extends Notifier<SyncResourcesState> {
     _navigationService.clearStackAndShow(Routes.homeWrapperPage);
   }
 
-  /// Stops the run after its in-flight resource, then home.
+  /// Stops the run at once (the person's «إيقاف»), then home.
   void cancelSync() {
-    _manager.cancel();
+    stopSync();
     leaveSync();
   }
+
+  /// Stops the run at once (the person's «إيقاف»): it ends as stopped.
+  void stopSync() => _manager.cancel();
 
   void _onProgress(SyncProgressEvent event) {
     final shown = SyncResourcesState.of(_manager);
     state = shown;
     final globalState = shown.globalState;
 
-    if (globalState == null ||
+    if (details ||
+        globalState == null ||
         !globalState.completed ||
         !globalState.overallState.isSuccess ||
         _completionHandled) {

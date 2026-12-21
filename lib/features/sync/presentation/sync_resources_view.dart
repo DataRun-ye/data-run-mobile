@@ -8,8 +8,16 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
+/// The sync screen. As the session's first sync (and a sync with the
+/// server's `backgroundSync` off) it blocks: it starts the run, and leaves
+/// for the home when done. As the sync's [details] (from the home's line
+/// or the drawer's status), over the home: it starts nothing and shows the
+/// run on, or the last; «متابعة في الخلفية» closes it, the run going on,
+/// and «إيقاف» stops the run.
 class SyncResourcesView extends ConsumerStatefulWidget {
-  const SyncResourcesView({super.key});
+  const SyncResourcesView({super.key, this.details = false});
+
+  final bool details;
 
   @override
   ConsumerState<SyncResourcesView> createState() => _SyncResourcesViewState();
@@ -19,6 +27,8 @@ class _SyncResourcesViewState extends ConsumerState<SyncResourcesView> {
   @override
   void initState() {
     super.initState();
+    ref.read(syncResourcesControllerProvider.notifier).details = widget.details;
+    if (widget.details) return;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) {
         ref.read(syncResourcesControllerProvider.notifier).triggerSync();
@@ -52,6 +62,68 @@ class _SyncResourcesViewState extends ConsumerState<SyncResourcesView> {
             : cs.primaryContainer;
       }),
     );
+
+    final controller = ref.read(syncResourcesControllerProvider.notifier);
+    final details = widget.details;
+    final running = global != null && !global.completed;
+    // From the details, back to the screen under them; the blocking
+    // screen leaves for the home.
+    void leave() =>
+        details ? Navigator.of(context).maybePop() : controller.leaveSync();
+    final quietButton = TextButton.styleFrom(
+        foregroundColor: foreground, iconColor: foreground);
+    List<Widget> buttons() => [
+          // After a failure the next step, «زامن الآن», is the one
+          // primary; «الرئيسة» steps back to a text button.
+          if (notCompleted)
+            ElevatedButton.icon(
+              style: overrideFocusColor,
+              onPressed: controller.retryFailed,
+              icon: const Icon(Icons.refresh),
+              label: Text(S.of(context).syncNow),
+            ),
+          if (running && details) ...[
+            // The details close, the run going on; «إيقاف» stops it.
+            ElevatedButton.icon(
+              key: const ValueKey('sync-in-background'),
+              style: overrideFocusColor,
+              onPressed: leave,
+              icon: const Icon(Icons.home),
+              label: Text(S.of(context).syncInBackground),
+            ),
+            TextButton.icon(
+              key: const ValueKey('sync-stop'),
+              style: quietButton,
+              onPressed: () {
+                controller.stopSync();
+                leave();
+              },
+              icon: const Icon(Icons.stop_circle_outlined),
+              label: Text(S.of(context).syncStop),
+            ),
+          ] else if (running)
+            // The blocking screen: home leaves the run on; cancel stops it.
+            ElevatedButton.icon(
+              style: overrideFocusColor,
+              onPressed: controller.cancelSync,
+              icon: const Icon(Icons.close),
+              label: Text(S.of(context).cancelSyncing),
+            )
+          else if (notCompleted)
+            TextButton.icon(
+              style: quietButton,
+              onPressed: leave,
+              icon: const Icon(Icons.home),
+              label: Text(S.of(context).home),
+            )
+          else
+            ElevatedButton.icon(
+              style: overrideFocusColor,
+              onPressed: leave,
+              icon: const Icon(Icons.home),
+              label: Text(S.of(context).home),
+            ),
+        ];
 
     return Scaffold(
       // appBar: AppBar(title: Text('Sync Status')),
@@ -114,53 +186,17 @@ class _SyncResourcesViewState extends ConsumerState<SyncResourcesView> {
                     alignment: WrapAlignment.center,
                     spacing: 8,
                     runSpacing: 8,
-                    children: [
-                      // After a failure the next step, «زامن الآن», is the
-                      // one primary; «الرئيسة» steps back to a text button.
-                      if (notCompleted)
-                        ElevatedButton.icon(
-                          style: overrideFocusColor,
-                          onPressed: ref
-                              .read(syncResourcesControllerProvider.notifier)
-                              .retryFailed,
-                          icon: const Icon(Icons.refresh),
-                          label: Text(S.of(context).syncNow),
-                        ),
-                      if (notCompleted)
-                        TextButton.icon(
-                          style: TextButton.styleFrom(
-                              foregroundColor: foreground,
-                              iconColor: foreground),
-                          onPressed: ref
-                              .read(syncResourcesControllerProvider.notifier)
-                              .leaveSync,
-                          icon: const Icon(Icons.home),
-                          label: Text(S.of(context).home),
-                        )
-                      else
-                        ElevatedButton.icon(
-                          style: overrideFocusColor,
-                          // Home leaves the run on; cancel stops it.
-                          onPressed: global.completed
-                              ? ref
-                                  .read(
-                                      syncResourcesControllerProvider.notifier)
-                                  .leaveSync
-                              : ref
-                                  .read(
-                                      syncResourcesControllerProvider.notifier)
-                                  .cancelSync,
-                          icon:
-                              Icon(global.completed ? Icons.home : Icons.close),
-                          label: Text(
-                            global.completed
-                                ? S.of(context).home
-                                : S.of(context).cancelSyncing,
-                          ),
-                        ),
-                    ],
+                    children: buttons(),
                   ),
                 ])),
+              // The details before any run this session: a way back.
+              if (global == null && details)
+                SliverToBoxAdapter(
+                  child: Padding(
+                    padding: const EdgeInsets.only(top: 24),
+                    child: Center(child: Wrap(children: buttons())),
+                  ),
+                ),
               // Each resource's row.
               SliverPadding(
                 padding: const EdgeInsets.all(12),

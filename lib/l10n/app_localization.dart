@@ -1358,6 +1358,24 @@ abstract class AppLocalizations {
   /// **'Syncing…'**
   String get syncRunning;
 
+  /// No description provided for @syncStoppedByYou.
+  ///
+  /// In en, this message translates to:
+  /// **'You stopped the sync'**
+  String get syncStoppedByYou;
+
+  /// No description provided for @syncInBackground.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue in the background'**
+  String get syncInBackground;
+
+  /// No description provided for @syncStop.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop'**
+  String get syncStop;
+
   /// No description provided for @lastSyncNotCompleted.
   ///
   /// In en, this message translates to:

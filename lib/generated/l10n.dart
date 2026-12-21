@@ -1757,6 +1757,31 @@ class S {
     return Intl.message('Syncing…', name: 'syncRunning', desc: '', args: []);
   }
 
+  /// `You stopped the sync`
+  String get syncStoppedByYou {
+    return Intl.message(
+      'You stopped the sync',
+      name: 'syncStoppedByYou',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Continue in the background`
+  String get syncInBackground {
+    return Intl.message(
+      'Continue in the background',
+      name: 'syncInBackground',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Stop`
+  String get syncStop {
+    return Intl.message('Stop', name: 'syncStop', desc: '', args: []);
+  }
+
   /// `The last sync did not complete`
   String get lastSyncNotCompleted {
     return Intl.message(

@@ -17,6 +17,7 @@ import 'package:datarunmobile/datasource/abstract_datasource.dart';
 import 'package:datarunmobile/di/injection.dart';
 import 'package:datarunmobile/features/activity_forms/application/current_activity.dart';
 import 'package:datarunmobile/features/home/presentation/home_wrapper_page.dart';
+import 'package:datarunmobile/features/sync/presentation/sync_resources_view.dart';
 import 'package:datarunmobile/generated/l10n.dart';
 import 'package:drift/drift.dart' show Insertable;
 import 'package:drift/native.dart';
@@ -53,7 +54,11 @@ void main() {
       operationTracker: SessionOperationTracker(),
       settings: _NoSettings(),
       metadata: metadata,
-      resources: [_Resource(() => gate.future)],
+      resources: [
+        _Resource(() => gate.future),
+        // A second: a stop during the first leaves it unrun.
+        _Resource(() async {}, name: 'activities'),
+      ],
     );
     appLocator
       ..unregister<SyncManager>()
@@ -130,6 +135,16 @@ void main() {
   }
 
   final line = find.byKey(const ValueKey('sync-progress-line'));
+
+  /// Lets screens and the drawer move: a progress line that runs never
+  /// settles, so a fixed number of frames.
+  Future<void> frames(WidgetTester tester) async {
+    for (var i = 0; i < 8; i++) {
+      await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 10)));
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+  }
 
   testWidgets(
       'a thin line under the home\'s bar while a run is on, and none after; '
@@ -234,6 +249,70 @@ void main() {
     });
   }
   testWidgets(
+      'the drawer\'s «زامن الآن» starts the run behind the home, as an '
+      'automatic one: the drawer closes, the line shows, the drawer says it '
+      'runs; no sync screen', (tester) async {
+    gate = Completer<void>();
+    await openHome(tester);
+    await openDrawer(tester);
+    await tester.tap(find.byKey(const ValueKey('drawer-sync-now')));
+    await frames(tester);
+
+    expect(find.byType(Drawer), findsNothing, reason: 'the drawer closed');
+    expect(sync.isRunning, isTrue);
+    expect(line, findsOneWidget);
+    expect(find.byType(SyncResourcesView), findsNothing);
+    await openDrawer(tester);
+    expect(
+        find.descendant(
+            of: find.byKey(const ValueKey('drawer-sync-status')),
+            matching: find.text(S.current.syncRunning)),
+        findsOneWidget);
+    await release(tester);
+    await unmountRecordsScreen(tester);
+  });
+
+  testWidgets(
+      'the drawer\'s status and the line open the sync\'s details: «متابعة '
+      'في الخلفية» closes them, the run going on; «إيقاف» stops it, and the '
+      'drawer then says «أوقفتَ المزامنة», not that it did not complete',
+      (tester) async {
+    await openHome(tester);
+    await holdRun(tester);
+    await openDrawer(tester);
+    await tester.tap(find.byKey(const ValueKey('drawer-sync-status')));
+    await frames(tester);
+
+    expect(find.byType(SyncResourcesView), findsOneWidget);
+    await tester.tap(find.text(S.current.syncInBackground));
+    await frames(tester);
+    expect(find.byType(SyncResourcesView), findsNothing);
+    expect(sync.isRunning, isTrue, reason: 'the run goes on');
+
+    await tester.tap(line);
+    await frames(tester);
+    expect(find.byType(SyncResourcesView), findsOneWidget);
+    await tester.tap(find.text(S.current.syncStop));
+    await frames(tester);
+    expect(find.byType(SyncResourcesView), findsNothing);
+    await release(tester);
+    expect(metadata.lastRunOutcome?.name, 'stopped');
+
+    await openDrawer(tester);
+    final status = find.byKey(const ValueKey('drawer-sync-status'));
+    expect(
+        find.descendant(
+            of: status, matching: find.text(S.current.syncStoppedByYou)),
+        findsOneWidget);
+    expect(
+        find.descendant(
+            of: status, matching: find.text(S.current.lastSyncNotCompleted)),
+        findsNothing);
+    expect(tester.takeException(), isNull);
+    await unmountRecordsScreen(tester);
+  });
+
+  testWidgets(
       'while the connection is being checked the drawer says neither online '
       'nor offline: a neutral icon, not «cloud off»', (tester) async {
     await tester.runAsync(loadRealFonts);
@@ -295,12 +374,13 @@ void main() {
 }
 
 class _Resource extends AbstractDatasource<dynamic> {
-  _Resource(this.wait);
+  _Resource(this.wait, {this.name = 'projects'});
 
   final Future<void> Function() wait;
+  final String name;
 
   @override
-  String get resourceName => 'projects';
+  String get resourceName => name;
 
   @override
   Future<List<Insertable<dynamic>>> syncWithRemote({
@@ -309,8 +389,8 @@ class _Resource extends AbstractDatasource<dynamic> {
     bool Function()? isCancelled,
   }) async {
     await wait();
-    progressCallback?.call(const SyncProgressEvent(
-      resourceName: 'projects',
+    progressCallback?.call(SyncProgressEvent(
+      resourceName: name,
       syncProgressState: SyncProgressState.SUCCEEDED,
       message: 'saved',
       percentage: 100,

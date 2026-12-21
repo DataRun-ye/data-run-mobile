@@ -1042,6 +1042,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "syncErrors": MessageLookupByLibrary.simpleMessage("Sync Errors"),
     "syncFailed": MessageLookupByLibrary.simpleMessage("Sync Failed"),
     "syncFormData": MessageLookupByLibrary.simpleMessage("Sync Form Data"),
+    "syncInBackground": MessageLookupByLibrary.simpleMessage(
+      "Continue in the background",
+    ),
     "syncNotCompleted": MessageLookupByLibrary.simpleMessage(
       "The sync did not complete",
     ),
@@ -1055,6 +1058,10 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "syncRunning": MessageLookupByLibrary.simpleMessage("Syncing…"),
     "syncSettings": MessageLookupByLibrary.simpleMessage("Sync"),
+    "syncStop": MessageLookupByLibrary.simpleMessage("Stop"),
+    "syncStoppedByYou": MessageLookupByLibrary.simpleMessage(
+      "You stopped the sync",
+    ),
     "syncSubmissions": m71,
     "syncSummaryLoadError": MessageLookupByLibrary.simpleMessage(
       "Sync Summary Load Error",

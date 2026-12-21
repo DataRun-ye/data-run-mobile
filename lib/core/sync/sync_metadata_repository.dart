@@ -22,8 +22,13 @@ enum SyncRunOutcome {
   /// Nothing stored: the server not reached, or every resource failed.
   failed,
 
-  /// Stopped by the sync screen's cancel or the session's end.
+  /// Cut by the session's end (a logout, a practice day's end, a revoked
+  /// session).
   cancelled,
+
+  /// Stopped by the person: the sync's «إيقاف». The drawer says so
+  /// («أوقفتَ المزامنة»), apart from a run that failed. Since 6.1.3.
+  stopped,
 }
 
 /// Whether a session's first sync is done and when its last sync ran.

@@ -761,6 +761,15 @@ class AppLocalizationsAr extends AppLocalizations {
   String get syncRunning => 'جارٍ المزامنة…';
 
   @override
+  String get syncStoppedByYou => 'أوقفتَ المزامنة';
+
+  @override
+  String get syncInBackground => 'متابعة في الخلفية';
+
+  @override
+  String get syncStop => 'إيقاف';
+
+  @override
   String get lastSyncNotCompleted => 'لم تكتمل آخر مزامنة';
 
   @override

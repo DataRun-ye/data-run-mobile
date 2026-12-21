@@ -1022,6 +1022,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "syncFormData": MessageLookupByLibrary.simpleMessage(
       "مزامنة بيانات الاستمارة",
     ),
+    "syncInBackground": MessageLookupByLibrary.simpleMessage(
+      "متابعة في الخلفية",
+    ),
     "syncNotCompleted": MessageLookupByLibrary.simpleMessage(
       "لم تكتمل المزامنة",
     ),
@@ -1035,6 +1038,8 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "syncRunning": MessageLookupByLibrary.simpleMessage("جارٍ المزامنة…"),
     "syncSettings": MessageLookupByLibrary.simpleMessage("المزامنة"),
+    "syncStop": MessageLookupByLibrary.simpleMessage("إيقاف"),
+    "syncStoppedByYou": MessageLookupByLibrary.simpleMessage("أوقفتَ المزامنة"),
     "syncSubmissions": m71,
     "syncSummaryLoadError": MessageLookupByLibrary.simpleMessage(
       "خطأ في تحميل ملخص المزامنة",

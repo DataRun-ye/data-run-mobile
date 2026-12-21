@@ -1,6 +1,6 @@
 # Current Work
 
-Updated: 2026-11-20
+Updated: 2026-12-21
 
 Purpose: hold only accepted current and queued work. This file is not a product,
 architecture, or code authority. Revalidate every item against production,
@@ -30,11 +30,24 @@ active code, tests, and its focused context map before acting.
   supervisor's; scroll during a supervisor's run and watch for dropped
   frames (its JSON is mapped on the UI isolate), recording the stalls
   against the laptop's (`test/data/assignment_sync_at_scale_test.dart`:
-  the assignments step of 2,516 places stalls the screen's isolate up to
-  79-119 ms there, from the grants' mapping and drift's batches; a change
-  doing that work in slices measured 27-29 ms and waits for a decision);
-  save a form while the run is in its assignments step; log out during a
-  run.
+  the assignments step of 2,516 places, done in slices since 1e33c91b,
+  stalls the screen's isolate at most 17-33 ms there, against 79-119 ms in
+  one piece); save a form while the run is in its assignments step; log
+  out during a run.
+- Recorded answers for the route readers' contract (required): the lab
+  was down when the readers were written, so each route's sample answer
+  (`test/fixtures/server_answers/`) was built from the server's code
+  (6.5.12), not recorded. Once staging is back, record one real answer
+  per route the app reads (projects, activities, ouLevels, orgUnits,
+  optionSets, formTemplates, formTemplateVersions, teams, formPermissions,
+  assignments and assignments/forms with `X-App-Version` 6.1.3, a field
+  user's and a supervisor's; one place's referenceEntries; myDetails,
+  authenticate, refresh), names and contacts replaced by invented ones,
+  as further samples beside the built ones (`_derivedFrom` naming the
+  server, the account kind and the date), and run the contract and
+  equivalence tests (`test/datasource/readers/`) against them. A
+  difference is a finding for the consumer contract (03, "The Consumer
+  Contract"), to settle before publishing, not a sample to adjust.
 
 ## Temporary In 6.1.3, Removed In The Next Release
 

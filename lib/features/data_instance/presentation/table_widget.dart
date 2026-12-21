@@ -51,8 +51,8 @@ class PaginatedItemsTable extends ConsumerStatefulWidget {
   final void Function(Set<String> places)? onPlaces;
   final Widget? header;
 
-  /// What the header offers beside it, and beside the count of the
-  /// selected records once some are.
+  /// What the header offers under the count of the selected records,
+  /// while some are.
   final List<Widget>? actions;
   final WidgetStateProperty<Color?>? disabledCellColor;
 
@@ -327,23 +327,27 @@ class _PaginatedItemsTableState extends ConsumerState<PaginatedItemsTable>
       wrapInCard: false,
       renderEmptyRowsInTheEnd: false,
     );
-    return Column(
-      children: [
-        if (header != null || widget.actions != null)
-          _Header(
-            selected: selected,
-            margin: compact ? 8 : 16,
-            actions: widget.actions ?? const [],
-            child: header,
+    return LayoutBuilder(
+      builder: (context, constraints) => Column(
+        children: [
+          if (header != null || widget.actions != null)
+            _Header(
+              selected: selected,
+              margin: compact ? 8 : 16,
+              actions: widget.actions ?? const [],
+              // The table keeps the rest: a header grown past this scrolls.
+              maxHeight: constraints.maxHeight * 0.45,
+              child: header,
+            ),
+          Expanded(child: table),
+          TablePager(
+            key: const ValueKey('records-pager'),
+            controller: _paginator,
+            choices: _rowsPerPageChoices,
+            startInset: _addRoom,
           ),
-        Expanded(child: table),
-        TablePager(
-          key: const ValueKey('records-pager'),
-          controller: _paginator,
-          choices: _rowsPerPageChoices,
-          startInset: _addRoom,
-        ),
-      ],
+        ],
+      ),
     );
   }
 
@@ -355,20 +359,23 @@ class _PaginatedItemsTableState extends ConsumerState<PaginatedItemsTable>
 
 /// The table's header, as the package laid it out: [child] while no record
 /// is selected; then how many are, in the app's words («تم اختيار سجل
-/// واحد»), on the theme's selected-header shade. [actions] follow either:
-/// beside it, or under it above text 1.3, as the heading's badges go
-/// under the form's name, so the count is never cut.
+/// واحد»), on the theme's selected-header shade, with [actions] under it.
 class _Header extends StatelessWidget {
   const _Header({
     required this.selected,
     required this.margin,
     required this.actions,
+    required this.maxHeight,
     this.child,
   });
 
   final int selected;
   final double margin;
   final List<Widget> actions;
+
+  /// The most it takes of the screen; past it its content scrolls (a large
+  /// text on a small phone), never the table's rows off the screen.
+  final double maxHeight;
   final Widget? child;
 
   @override
@@ -382,23 +389,26 @@ class _Header extends StatelessWidget {
         key: const ValueKey('records-header'),
         // The package's 64 dp row, taller when the form's name and its
         // badges take two lines (a large text size).
-        constraints: const BoxConstraints(minHeight: 64),
+        constraints:
+            BoxConstraints(minHeight: 64, maxHeight: math.max(64, maxHeight)),
         color: any ? theme.secondaryHeaderColor : null,
         padding: EdgeInsetsDirectional.only(
             start: margin, end: 14, top: 4, bottom: 4),
-        child: DefaultTextStyle(
-          style: any
-              ? theme.textTheme.titleMedium!.copyWith(color: cs.onSurface)
-              : theme.textTheme.titleLarge!
-                  .copyWith(fontWeight: FontWeight.w400),
-          child: _countAndActions(context, any),
+        child: SingleChildScrollView(
+          child: DefaultTextStyle(
+            style: any
+                ? theme.textTheme.titleMedium!.copyWith(color: cs.onSurface)
+                : theme.textTheme.titleLarge!
+                    .copyWith(fontWeight: FontWeight.w400),
+            child: _countAndActions(context, any),
+          ),
         ),
       ),
     );
   }
 
-  /// The count, or [child], and the actions: beside it, or under it
-  /// above text 1.3.
+  /// The count, or [child], and the actions under it, at its end, wrapping
+  /// onto more lines as the text grows, so none is cut or shrunk.
   Widget _countAndActions(BuildContext context, bool any) {
     final lead = any
         ? Text(S.of(context).recordsSelected(selected),
@@ -407,27 +417,17 @@ class _Header extends StatelessWidget {
             overflow: TextOverflow.ellipsis)
         : child ?? const SizedBox.shrink();
     if (actions.isEmpty) return Row(children: [Expanded(child: lead)]);
-    if (MediaQuery.textScalerOf(context).scale(1) > 1.3) {
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          lead,
-          Align(
-            alignment: AlignmentDirectional.centerEnd,
-            child: Row(mainAxisSize: MainAxisSize.min, children: actions),
-          ),
-        ],
-      );
-    }
-    return Row(
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
       children: [
-        Expanded(child: lead),
-        for (final action in actions)
-          Padding(
-            padding: const EdgeInsetsDirectional.only(start: 8),
-            child: action,
-          ),
+        lead,
+        Wrap(
+          alignment: WrapAlignment.end,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: 4,
+          children: actions,
+        ),
       ],
     );
   }

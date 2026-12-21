@@ -14,7 +14,6 @@ import 'package:datarunmobile/features/data_instance/application/table.providers
 import 'package:datarunmobile/features/data_instance/application/table_controller.provider.dart';
 import 'package:datarunmobile/features/data_instance/presentation/record_place_actions.dart';
 import 'package:datarunmobile/features/data_instance/presentation/table_widget.dart';
-import 'package:datarunmobile/features/data_instance/presentation/widgets/action_fab.dart';
 import 'package:datarunmobile/features/data_instance/presentation/widgets/filter_bar.dart';
 import 'package:datarunmobile/features/data_instance/presentation/widgets/filter_drawer.dart';
 import 'package:datarunmobile/database/shared/submission_status.dart';
@@ -84,10 +83,6 @@ class TableScreen extends HookConsumerWidget {
       formId: formId,
       assignmentId: assignmentId,
     ));
-    // The open dial lies in the app's overlay, above any screen pushed over
-    // the table, where it would catch the taps meant for that screen: a
-    // record action closes it first.
-    final dial = useValueNotifier(true);
     // The places of the records shown, from the table's last load: a title
     // that names a place stays only while every record shown is in it.
     final places = useState<Set<String>?>(null);
@@ -101,72 +96,132 @@ class TableScreen extends HookConsumerWidget {
           assignmentId: assignmentId,
         ).notifier)
         .clearSelection();
+    Future<void> deleteSelected() async {
+      final controller = ref.read(tableControllerProvider(
+        formId: formId,
+        assignmentId: assignmentId,
+      ).notifier);
+      final canDelete = await controller.canDeleteSelectedItems();
+      if (!context.mounted) return;
+      if (!canDelete) {
+        _showProtectedDeletionMessage(context);
+        return;
+      }
+
+      appLocator<ConfirmationService>().confirmAndExecute(
+          context: context,
+          title: S.of(context).confirm,
+          body: S.of(context).confirmDeleteItemsSelected(ref
+              .read(tableControllerProvider(
+                formId: formId,
+                assignmentId: assignmentId,
+              ))
+              .length),
+          confirmLabel: S.of(context).delete,
+          action: () async {
+            final result = await controller.deleteSelectedItems();
+            if (context.mounted &&
+                result ==
+                    LocalSubmissionDeletionResult.blockedByServerRetention) {
+              _showProtectedDeletionMessage(context);
+            }
+          });
+    }
+
+    Future<void> sendSelected() async {
+      final send = await ref
+          .read(tableControllerProvider(
+            formId: formId,
+            assignmentId: assignmentId,
+          ).notifier)
+          .syncSelectedFinalizedItems();
+      if (send == null) return;
+      // Drafts are never sent: say how many were left, and why.
+      if (send.draftsNotSent > 0 && context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text(S.of(context).draftsNotSent(send.draftsNotSent)),
+        ));
+      }
+      await send.upload;
+    }
+
+    // Selected records that are ready to send (final, not sent yet).
+    final ready = ref
+            .watch(selectedFinalizedItemProvider(
+              formId: formId,
+              assignmentId: assignmentId,
+            ))
+            .value ??
+        const ISet<String>.empty();
     // The record actions, labelled, in the table's selection header while
-    // records are selected. They act on one record; with more they stay,
-    // drawn unavailable, and a tap says why. The server's moveSplit off
-    // hides them.
+    // records are selected: send, move and split, delete, and cancel the
+    // selection. An action that cannot act on the selection stays, drawn
+    // unavailable, and a tap says why: move and split act on one record
+    // (the server's moveSplit off hides them); send only on records ready
+    // to send, and says how many selected drafts were not sent.
     List<Widget>? recordActions(BuildContext context) {
-      if (selected.isEmpty || !appSettings.moveSplit) return null;
+      if (selected.isEmpty) return null;
       final s = S.of(context);
+      final unavailable = TextButton.styleFrom(
+          foregroundColor: cs.onSurface.withValues(alpha: 0.38));
       final one = selected.length == 1;
-      Widget action(Key key, IconData icon, String label, String tooltip,
+      Widget placeAction(Key key, IconData icon, String label, String tooltip,
               Future<bool> Function() change) =>
           Tooltip(
             message: one ? tooltip : s.placementOneRecord,
             child: TextButton.icon(
               key: key,
-              style: one
-                  ? null
-                  : TextButton.styleFrom(
-                      foregroundColor: cs.onSurface.withValues(alpha: 0.38)),
+              style: one ? null : unavailable,
               onPressed: () async {
                 if (!one) {
                   ScaffoldMessenger.of(context).showSnackBar(
                       SnackBar(content: Text(s.placementOneRecord)));
                   return;
                 }
-                // The open dial lies in the app's overlay, above any screen
-                // pushed over the table.
-                dial.value = false;
                 if (await change()) clearSelection();
               },
               icon: Icon(icon),
               label: Text(label),
             ),
           );
-      // The header is one fixed row: the pair takes at most 60 % of it,
-      // the count of the selected records the rest, and shrinks only when
-      // its labels would not fit, never overflowing.
       return [
-        ConstrainedBox(
-          constraints:
-              BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width * 0.6),
-          child: FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                action(
-                  const ValueKey('record-move'),
-                  Icons.edit_location_alt_outlined,
-                  s.recordMoveAction,
-                  s.recordMove,
-                  () => moveRecordToAnotherPlace(context,
-                      database: appLocator<AppDatabase>(),
-                      recordId: selected.single),
-                ),
-                action(
-                  const ValueKey('record-split'),
-                  Icons.call_split,
-                  s.splitAction,
-                  s.recordSplit,
-                  () => splitRecordToAnotherPlace(context,
-                      database: appLocator<AppDatabase>(),
-                      recordId: selected.single),
-                ),
-              ],
-            ),
+        TextButton.icon(
+          key: const ValueKey('records-send'),
+          style: ready.isEmpty ? unavailable : null,
+          onPressed: sendSelected,
+          icon: const Icon(Icons.cloud_upload_outlined),
+          label: Text(s.send),
+        ),
+        if (appSettings.moveSplit) ...[
+          placeAction(
+            const ValueKey('record-move'),
+            Icons.edit_location_alt_outlined,
+            s.recordMoveAction,
+            s.recordMove,
+            () => moveRecordToAnotherPlace(context,
+                database: appLocator<AppDatabase>(), recordId: selected.single),
           ),
+          placeAction(
+            const ValueKey('record-split'),
+            Icons.call_split,
+            s.splitAction,
+            s.recordSplit,
+            () => splitRecordToAnotherPlace(context,
+                database: appLocator<AppDatabase>(), recordId: selected.single),
+          ),
+        ],
+        TextButton.icon(
+          key: const ValueKey('records-delete'),
+          style: TextButton.styleFrom(foregroundColor: cs.error),
+          onPressed: deleteSelected,
+          icon: const Icon(Icons.delete_outline),
+          label: Text(s.delete),
+        ),
+        TextButton.icon(
+          key: const ValueKey('records-cancel-selection'),
+          onPressed: clearSelection,
+          icon: const Icon(Icons.close),
+          label: Text(s.cancel),
         ),
       ];
     }
@@ -253,80 +308,38 @@ class TableScreen extends HookConsumerWidget {
           ),
         ],
       ),
-      floatingActionButton: ActionFAB(
-        formId: formId,
-        assignmentId: assignmentId,
-        openCloseDial: dial,
-        onAddNew: recordIds != null
-            ? (onAdd == null
-                ? null
-                : () {
-                    // A record added from here shows with the given ones.
-                    ref
-                        .read(dataInstanceFilterProvider(
-                          formId: formId,
-                          assignmentId: assignmentId,
-                          recordIds: recordIds,
-                        ).notifier)
-                        .showAddedSince(DateTime.now().toUtc());
-                    onAdd!(context);
-                  })
-            : canAdd == true
-                ? () => OneAtATime.newRecord.run(
-                    context,
-                    () async => appLocator<NavigationService>()
-                        .navigateToFormFlowBootstrapper(
-                            formId: formId, assignmentId: assignmentId))
-                : null,
-        onDelete: () async {
-          final controller = ref.read(tableControllerProvider(
-            formId: formId,
-            assignmentId: assignmentId,
-          ).notifier);
-          final canDelete = await controller.canDeleteSelectedItems();
-          if (!context.mounted) return;
-          if (!canDelete) {
-            _showProtectedDeletionMessage(context);
-            return;
-          }
-
-          appLocator<ConfirmationService>().confirmAndExecute(
-              context: context,
-              title: S.of(context).confirm,
-              body: S.of(context).confirmDeleteItemsSelected(ref
-                  .read(tableControllerProvider(
-                    formId: formId,
-                    assignmentId: assignmentId,
-                  ))
-                  .length),
-              confirmLabel: S.of(context).delete,
-              action: () async {
-                final result = await controller.deleteSelectedItems();
-                if (context.mounted &&
-                    result ==
-                        LocalSubmissionDeletionResult
-                            .blockedByServerRetention) {
-                  _showProtectedDeletionMessage(context);
-                }
-              });
-        },
-        onBulkSync: () async {
-          final send = await ref
-              .read(tableControllerProvider(
-                formId: formId,
-                assignmentId: assignmentId,
-              ).notifier)
-              .syncSelectedFinalizedItems();
-          if (send == null) return;
-          // Drafts are never sent: say how many were left, and why.
-          if (send.draftsNotSent > 0 && context.mounted) {
-            ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-              content: Text(S.of(context).draftsNotSent(send.draftsNotSent)),
-            ));
-          }
-          await send.upload;
-        },
-      ),
+      // A new record, while none is selected; the selected records' actions
+      // are labelled in the table's header.
+      floatingActionButton: selected.isNotEmpty
+          ? null
+          : FloatingActionButton(
+              key: const ValueKey('add'),
+              heroTag: 'records-add',
+              tooltip: S.of(context).newRecord,
+              onPressed: recordIds != null
+                  ? (onAdd == null
+                      ? null
+                      : () {
+                          // A record added from here shows with the given
+                          // ones.
+                          ref
+                              .read(dataInstanceFilterProvider(
+                                formId: formId,
+                                assignmentId: assignmentId,
+                                recordIds: recordIds,
+                              ).notifier)
+                              .showAddedSince(DateTime.now().toUtc());
+                          onAdd!(context);
+                        })
+                  : canAdd == true
+                      ? () => OneAtATime.newRecord.run(
+                          context,
+                          () async => appLocator<NavigationService>()
+                              .navigateToFormFlowBootstrapper(
+                                  formId: formId, assignmentId: assignmentId))
+                      : null,
+              child: const Icon(Icons.add),
+            ),
       floatingActionButtonLocation: FloatingActionButtonLocation.startDocked,
       persistentFooterButtons: [
         SingleChildScrollView(

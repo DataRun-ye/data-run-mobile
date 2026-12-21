@@ -178,7 +178,7 @@ void main() {
 
     // Only drafts are selected: the send shows as unavailable, and a tap on
     // it says why.
-    await tester.tap(find.byIcon(Icons.cloud_off));
+    await tester.tap(find.byKey(const ValueKey('records-send')));
     await settle();
 
     expect(find.text(S.current.draftsNotSent(2)), findsOneWidget);

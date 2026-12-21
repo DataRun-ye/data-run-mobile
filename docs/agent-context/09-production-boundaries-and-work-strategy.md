@@ -157,7 +157,7 @@ Use the strict comment-out labels in `05-classification-reconciliation.md`. Reva
   and edit columns are headed by icons named by their tooltips, the other
   headers wrap on two lines and the columns widen with the text, the
   form's name takes two lines over its state badges above text 1.3 (and
-  a selection's count over «نقل» and «تقسيم»), and its pager is the app's (`TablePager`, `lib/commons/custom_widgets/table_pager.dart`: the first and previous pages, the
+  a selection's count over its actions), and its pager is the app's (`TablePager`, `lib/commons/custom_widgets/table_pager.dart`: the first and previous pages, the
   rows shown, the next and last pages, and the rows a page as a choice,
   a new size showing the page that holds the first row shown; on one line when the widest count of the total fits beside the
   buttons, else the count on a line above them, so paging never moves
@@ -524,7 +524,14 @@ record's place joins it through the owner (`orgUnitJoin`, `recordJoins`,
   records table's selection header: «نقل» and «تقسيم», labelled, for one
   selected record; with more selected they stay, drawn unavailable, and a
   tap says to select one. The server's `moveSplit` setting off hides both
-  (on by default; `03-config-fetching.md`, "Server-Named Settings"). The
+  (on by default; `03-config-fetching.md`, "Server-Named Settings"). Every
+  action on selected records is a labelled button in that header, under
+  the count, wrapping as the text grows: «إرسال» (drawn unavailable when
+  none is ready to send, a tap saying how many drafts were not sent),
+  «نقل», «تقسيم», «حذف» (asks first) and «إلغاء» (clears the selection);
+  nothing floats over the table while records are selected, and the
+  floating "+" returns once none is. The header takes at most 45 % of the
+  table's height; past that it scrolls. The
   table's app bar implies no drawer icon: the
   footer's filter button is the one way to the filters. Its data and state are
   unchanged. Rows of its repeats (nested rows with them), each listed by

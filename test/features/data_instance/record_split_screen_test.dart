@@ -110,6 +110,9 @@ void main() {
     await wait(tester);
     await tester.tap(find.byType(Checkbox).last);
     await wait(tester, rounds: 3);
+    // The header scrolls when its actions outgrow it (the test font, text
+    // 2.0).
+    await tester.ensureVisible(find.byKey(const ValueKey('record-split')));
     await tester.tap(find.byKey(const ValueKey('record-split')));
     await wait(tester);
     await tester.pumpAndSettle();

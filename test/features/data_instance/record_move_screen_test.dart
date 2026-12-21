@@ -121,6 +121,9 @@ void main() {
     expect(moveAction, findsNothing, reason: 'offered once a record is ticked');
     await tester.tap(find.byType(Checkbox).last);
     await wait(tester, rounds: 3);
+    // The header scrolls when its actions outgrow it (the test font, text
+    // 2.0).
+    await tester.ensureVisible(moveAction);
     await tester.tap(moveAction);
     await wait(tester);
     await tester.pumpAndSettle();
@@ -490,6 +493,7 @@ void main() {
     expect(splitAction, findsOneWidget);
     expect(tester.takeException(), isNull);
     for (final action in [moveAction, splitAction]) {
+      await tester.ensureVisible(action);
       await tester.tap(action);
       await wait(tester, rounds: 2);
       expect(find.text(S.current.placementOneRecord), findsOneWidget);

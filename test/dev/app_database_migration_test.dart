@@ -743,6 +743,14 @@ Future<void> _expectCurrentSchemaAsNewInstall(AppDatabase database) async {
     isNot(anyOf(_resourcesDroppedIn11.map(contains).toList())),
     reason: 'the sync summaries of the resources no longer synced go',
   );
+  for (final MapEntry(key: table, value: columns)
+      in _columnsDroppedIn11.entries) {
+    final stored = await _columnNames(database, table);
+    for (final column in columns) {
+      expect(stored, isNot(contains(column)),
+          reason: 'schema 11 drops $table.$column');
+    }
+  }
   for (final table in database.allTables) {
     expect(
       await _columnShapes(database, table.actualTableName),
@@ -836,6 +844,19 @@ const _droppedIn11 = {
   'users',
 };
 const _resourcesDroppedIn11 = {'ouLevels', 'formPermissions', 'projects'};
+
+/// The columns schema 11 drops, by table: nothing reads them (C2). Their
+/// tables are rebuilt without them.
+const _columnsDroppedIn11 = {
+  'activities': {'project'},
+  'assignments': {
+    'instance_date',
+    'sync_state',
+    'status',
+    'completed_date',
+    'updated_at_client',
+  },
+};
 
 const _syntheticProductionRows = '''
 INSERT INTO org_units (id, translations, name, path, level)

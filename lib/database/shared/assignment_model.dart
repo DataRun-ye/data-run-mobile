@@ -10,7 +10,6 @@ class AssignmentModel with EquatableMixin {
     required this.team,
     this.status = AssignmentStatus.NOT_STARTED,
     this.startDay,
-    this.startDate,
     this.dueDate,
     this.rescheduledDate,
     this.formCount = 0,
@@ -26,7 +25,6 @@ class AssignmentModel with EquatableMixin {
   final IdentifiableModel orgUnit;
   final AssignmentStatus status;
   final int? startDay;
-  final DateTime? startDate;
   final DateTime? dueDate;
   final DateTime? rescheduledDate;
   /// The forms the assignment is granted.
@@ -48,7 +46,6 @@ class AssignmentModel with EquatableMixin {
         // scope,
         status,
         startDay,
-        startDate,
         dueDate,
         rescheduledDate,
         formCount,
@@ -65,7 +62,6 @@ class AssignmentModel with EquatableMixin {
     IdentifiableModel? orgUnit,
     AssignmentStatus? status,
     int? startDay,
-    DateTime? startDate,
     DateTime? dueDate,
     DateTime? rescheduledDate,
     int? formCount,
@@ -79,7 +75,6 @@ class AssignmentModel with EquatableMixin {
       orgUnit: orgUnit ?? this.orgUnit,
       status: status ?? this.status,
       startDay: startDay ?? this.startDay,
-      startDate: startDate ?? this.startDate,
       dueDate: dueDate ?? this.dueDate,
       rescheduledDate: rescheduledDate ?? this.rescheduledDate,
       formCount: formCount ?? this.formCount,

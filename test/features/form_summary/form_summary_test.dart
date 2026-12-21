@@ -101,7 +101,6 @@ void main() {
           activity: testActivity,
           team: 'team-own',
           orgUnit: 'ou-unknown',
-          syncState: InstanceSyncStatus.synced,
           disabled: const Value(false),
         ));
     for (final assignment in [

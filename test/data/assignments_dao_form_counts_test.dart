@@ -1,5 +1,4 @@
 import 'package:datarunmobile/database/app_database.dart';
-import 'package:datarunmobile/database/shared/submission_status.dart';
 import 'package:drift/drift.dart' hide isNull, isNotNull;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -43,7 +42,6 @@ void main() {
           activity: 'campaign',
           team: 'team-1',
           orgUnit: 'north',
-          syncState: InstanceSyncStatus.synced,
           disabled: const Value(false),
         ),
         AssignmentsCompanion.insert(
@@ -51,7 +49,6 @@ void main() {
           activity: 'campaign',
           team: 'team-1',
           orgUnit: 'south',
-          syncState: InstanceSyncStatus.synced,
           disabled: const Value(false),
         ),
         AssignmentsCompanion.insert(
@@ -59,7 +56,6 @@ void main() {
           activity: 'campaign',
           team: 'team-1',
           orgUnit: 'east',
-          syncState: InstanceSyncStatus.synced,
           disabled: const Value(true),
         ),
         AssignmentsCompanion.insert(
@@ -67,7 +63,6 @@ void main() {
           activity: 'other',
           team: 'team-1',
           orgUnit: 'east',
-          syncState: InstanceSyncStatus.synced,
           disabled: const Value(false),
         ),
       ]);

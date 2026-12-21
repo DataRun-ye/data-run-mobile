@@ -1,7 +1,6 @@
 import 'package:datarunmobile/core/form/element_template/template.dart';
 import 'package:datarunmobile/database/converters/converters.dart';
 import 'package:datarunmobile/database/dao/dao.dart';
-import 'package:datarunmobile/database/shared/assignment_status.dart';
 import 'package:datarunmobile/database/shared/form_option.dart';
 import 'package:datarunmobile/database/shared/submission_status.dart';
 import 'package:datarunmobile/database/shared/sync_error.dart';
@@ -113,6 +112,10 @@ class AppDatabase extends _$AppDatabase {
   Future<void> _dropUnusedStorage11(Migrator m) async {
     // The activities' project, and its foreign key to projects.
     await _rebuildWithoutDroppedColumns(m, activities);
+    // The assignments' instance date, sync state, status (and its index),
+    // completed date and client update time: the server sends none of
+    // them, or the phone wrote a constant, and nothing reads them.
+    await _rebuildWithoutDroppedColumns(m, assignments);
     for (final table in droppedTables11) {
       await m.deleteTable(table);
     }

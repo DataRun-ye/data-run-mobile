@@ -2,7 +2,6 @@ import 'package:datarunmobile/data/teams.provider.dart';
 import 'package:datarunmobile/database/app_database.dart';
 import 'package:datarunmobile/database/shared/assignment_model.dart';
 import 'package:datarunmobile/database/shared/d_identifiable_model.dart';
-import 'package:datarunmobile/database/shared/submission_status.dart';
 import 'package:datarunmobile/features/assignment/application/assignment_filter.provider.dart';
 import 'package:datarunmobile/features/assignment/application/assignment_model.provider.dart';
 import 'package:drift/drift.dart' hide isNull, isNotNull;
@@ -10,9 +9,9 @@ import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-/// The assignment list keeps one order: the database's, by date, village
-/// code and id. A search or a filter only leaves assignments out, so a row
-/// never moves while the person types (N1).
+/// The assignment list keeps one order: the database's, by village code
+/// and id. A search or a filter only leaves assignments out, so a row never
+/// moves while the person types (N1).
 ///
 /// Every activity, village and team here is invented.
 void main() {
@@ -89,16 +88,14 @@ void main() {
     setUp(() async {
       db = AppDatabase(executor: NativeDatabase.memory(), userId: 'test-user');
       await db.batch((batch) {
-        batch.insert(
-            db.activities,
-            ActivitiesCompanion.insert(
-                id: activity, name: 'Campaign'));
+        batch.insert(db.activities,
+            ActivitiesCompanion.insert(id: activity, name: 'Campaign'));
         batch.insertAll(db.teams, [
           for (final team in ['team-1', 'team-2'])
             TeamsCompanion.insert(id: team, activity: activity),
         ]);
         // Ids in one order, village codes in the other; a village without
-        // a code, a village of two teams, and two assignments with a date.
+        // a code, and a village of two teams.
         final codes = ['V30', 'V20', null, 'V10'];
         batch.insertAll(db.orgUnits, [
           for (final (i, code) in codes.indexed)
@@ -108,8 +105,6 @@ void main() {
                 code: Value(code),
                 path: 'ou$i',
                 level: 4),
-          OrgUnitsCompanion.insert(
-              id: 'ou-dated', name: 'Dated', path: 'ou-dated', level: 4),
         ]);
         batch.insertAll(db.assignments, [
           for (final (id, orgUnit, team) in [
@@ -124,17 +119,6 @@ void main() {
               activity: activity,
               team: team,
               orgUnit: orgUnit,
-              syncState: InstanceSyncStatus.synced,
-              disabled: const Value(false),
-            ),
-          for (final (id, day) in [('d-late', 9), ('d-early', 2)])
-            AssignmentsCompanion.insert(
-              id: id,
-              activity: activity,
-              team: 'team-1',
-              orgUnit: 'ou-dated',
-              syncState: InstanceSyncStatus.synced,
-              instanceDate: Value(DateTime.utc(2026, 12, day)),
               disabled: const Value(false),
             ),
         ]);
@@ -143,13 +127,11 @@ void main() {
 
     tearDown(() => db.close());
 
-    test('returns the assignments by date, then village code, then id',
-        () async {
+    test('returns the assignments by village code, then id', () async {
       final assignments =
           await db.assignmentsDao.allAssignments(activityId: activity);
 
-      expect([for (final a in assignments) a.id],
-          ['d-early', 'd-late', 'a3', 'a1', 'a4', 'a0', 'a2']);
+      expect([for (final a in assignments) a.id], ['a3', 'a1', 'a4', 'a0', 'a2']);
     });
   });
 }

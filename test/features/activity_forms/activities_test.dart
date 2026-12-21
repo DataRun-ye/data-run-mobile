@@ -1,5 +1,4 @@
 import 'package:datarunmobile/database/app_database.dart';
-import 'package:datarunmobile/database/shared/submission_status.dart';
 import 'package:datarunmobile/features/activity_forms/application/activities.dart';
 import 'package:drift/drift.dart'
     show QueryExecutor, QueryInterceptor, Value, ApplyInterceptor;
@@ -47,7 +46,6 @@ void main() {
             activity: 'activity-1',
             team: team,
             orgUnit: 'place-$id',
-            syncState: InstanceSyncStatus.synced,
           ));
     }
   });

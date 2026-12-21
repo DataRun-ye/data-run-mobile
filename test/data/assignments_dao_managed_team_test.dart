@@ -1,5 +1,4 @@
 import 'package:datarunmobile/database/app_database.dart';
-import 'package:datarunmobile/database/shared/submission_status.dart';
 import 'package:drift/drift.dart' hide isNull, isNotNull;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -50,7 +49,6 @@ void main() {
           activity: 'itn',
           team: 'supervisor',
           orgUnit: 'warehouse',
-          syncState: InstanceSyncStatus.synced,
           disabled: const Value(false),
         ),
         AssignmentsCompanion.insert(
@@ -58,7 +56,6 @@ void main() {
           activity: 'itn',
           team: _team573Uid,
           orgUnit: 'village',
-          syncState: InstanceSyncStatus.synced,
           disabled: const Value(false),
         ),
       ]);
@@ -73,7 +70,6 @@ void main() {
           activity: 'itn',
           team: _team573Uid,
           orgUnit: 'missing-village',
-          syncState: InstanceSyncStatus.synced,
           disabled: const Value(false),
         ));
 

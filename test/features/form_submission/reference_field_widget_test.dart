@@ -335,8 +335,8 @@ Future<void> _insertAssignment(AppDatabase database) async {
     INSERT INTO teams (id, activity)
     VALUES ('team-1', 'activity-1');
     INSERT INTO assignments
-      (id, activity, team, org_unit, sync_state, disabled)
+      (id, activity, team, org_unit, disabled)
     VALUES
-      ('assignment-1', 'activity-1', 'team-1', 'org-1', 'synced', 0);
+      ('assignment-1', 'activity-1', 'team-1', 'org-1', 0);
   ''');
 }

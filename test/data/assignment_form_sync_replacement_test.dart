@@ -89,9 +89,9 @@ void main() {
   test('an answer listing assignments disables only the others', () async {
     await database.customStatement('''
       INSERT INTO assignments
-        (id, activity, team, org_unit, sync_state, disabled)
+        (id, activity, team, org_unit, disabled)
       VALUES
-        ('assignment-2', 'activity-1', 'team-1', 'org-1', 'synced', 0);
+        ('assignment-2', 'activity-1', 'team-1', 'org-1', 0);
     ''');
     appLocator.registerSingleton<HttpClient<dynamic>>(
       _AssignmentHttpClient(assignments: [_assignmentJson('assignment-2')]),
@@ -160,9 +160,9 @@ Future<void> _seedStaleAccess(AppDatabase database) {
     INSERT INTO teams (id, activity)
     VALUES ('team-1', 'activity-1');
     INSERT INTO assignments
-      (id, activity, team, org_unit, sync_state, disabled)
+      (id, activity, team, org_unit, disabled)
     VALUES
-      ('assignment-1', 'activity-1', 'team-1', 'org-1', 'synced', 0);
+      ('assignment-1', 'activity-1', 'team-1', 'org-1', 0);
     INSERT INTO form_templates
       (id, version_uid, version_number, name)
     VALUES ('form-1', 'version-1', 1, 'Form');

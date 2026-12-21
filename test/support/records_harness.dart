@@ -157,7 +157,6 @@ Future<void> storeTestAssignment(
         activity: activity,
         team: team,
         orgUnit: orgUnit,
-        syncState: InstanceSyncStatus.synced,
         disabled: Value(disabled),
       ));
 }

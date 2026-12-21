@@ -19,22 +19,20 @@ class AssignmentsDao extends DatabaseAccessor<AppDatabase>
   static Expression<bool> listedWhere($AssignmentsTable assignments) =>
       assignments.disabled.equals(true).not();
 
-  /// The list's one fixed order, so it holds still as it is searched:
-  /// oldest instance date first, then by place code and id.
+  /// The list's one fixed order, so it holds still as it is searched: by
+  /// place code, then id.
   static List<OrderingTerm> listOrder(
           $AssignmentsTable assignments, $OrgUnitsTable orgUnits) =>
       [
-        OrderingTerm(
-            expression: assignments.instanceDate, nulls: NullsOrder.last),
         OrderingTerm(expression: orgUnits.code, nulls: NullsOrder.last),
         OrderingTerm(expression: assignments.id),
       ];
 
-  /// The enabled assignments, of [activityId] when given, oldest instance
-  /// date first, then by village code and id: one row each, with its
-  /// village, team and activity, how many forms it is granted, how many of
-  /// those are stored on the phone, and how many of those its grant lets
-  /// the person add a record of ([grantAllowsAdding]).
+  /// The enabled assignments, of [activityId] when given, by village code,
+  /// then id: one row each, with its village, team and activity, how many
+  /// forms it is granted, how many of those are stored on the phone, and
+  /// how many of those its grant lets the person add a record of
+  /// ([grantAllowsAdding]).
   ///
   /// One statement returns one row per assignment; the counts are added up
   /// by the database. The list reads no grant row itself: an activity of
@@ -65,7 +63,6 @@ class AssignmentsDao extends DatabaseAccessor<AppDatabase>
         assignments.id,
         assignments.orgUnit,
         assignments.team,
-        assignments.instanceDate,
         orgUnits.code,
         orgUnits.name,
         activities.id,
@@ -118,7 +115,6 @@ class AssignmentsDao extends DatabaseAccessor<AppDatabase>
           code: teamCode,
           name: teamCode ?? '',
         ),
-        startDate: row.read(assignments.instanceDate),
         formCount: row.read(granted) ?? 0,
         availableFormCount: row.read(stored) ?? 0,
         addableFormCount: row.read(addable) ?? 0,

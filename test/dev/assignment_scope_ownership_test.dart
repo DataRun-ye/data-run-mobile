@@ -2,7 +2,6 @@ import 'package:datarunmobile/core/sync_manager/sync_manager.dart';
 import 'package:datarunmobile/database/app_database.dart';
 import 'package:datarunmobile/database/shared/assignment_model.dart';
 import 'package:datarunmobile/database/shared/d_identifiable_model.dart';
-import 'package:datarunmobile/database/shared/submission_status.dart';
 import 'package:datarunmobile/di/injection.dart';
 import 'package:datarunmobile/features/assignment/application/assignment_filter.provider.dart';
 import 'package:datarunmobile/features/assignment/application/assignment_model.provider.dart';
@@ -78,7 +77,6 @@ void main() {
           activity: 'activity-a',
           team: 'team-a',
           orgUnit: 'org-unit-a',
-          syncState: InstanceSyncStatus.synced,
           disabled: const Value(false),
         ),
         AssignmentsCompanion.insert(
@@ -86,7 +84,6 @@ void main() {
           activity: 'activity-b',
           team: 'team-b',
           orgUnit: 'org-unit-b',
-          syncState: InstanceSyncStatus.synced,
           disabled: const Value(false),
         ),
       ]);

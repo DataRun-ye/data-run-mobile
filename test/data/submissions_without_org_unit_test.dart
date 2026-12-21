@@ -35,7 +35,6 @@ void main() {
             activity: 'itn',
             team: 'team-573',
             orgUnit: 'village-not-synced',
-            syncState: InstanceSyncStatus.synced,
             disabled: const Value(false),
           ));
       batch.insert(

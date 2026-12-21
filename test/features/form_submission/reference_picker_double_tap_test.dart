@@ -35,8 +35,8 @@ void main() {
       INSERT INTO activities (id, translations, name)
       VALUES ('activity-1', '{}', 'Activity');
       INSERT INTO teams (id, activity) VALUES ('team-1', 'activity-1');
-      INSERT INTO assignments (id, activity, team, org_unit, sync_state, disabled)
-      VALUES ('assignment-1', 'activity-1', 'team-1', 'org-1', 'synced', 0);
+      INSERT INTO assignments (id, activity, team, org_unit, disabled)
+      VALUES ('assignment-1', 'activity-1', 'team-1', 'org-1', 0);
     ''');
     final repository = formRepositoryFromJson({
       'uid': 'reference-form-v1',

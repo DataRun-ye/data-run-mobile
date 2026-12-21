@@ -2,7 +2,6 @@ import 'package:datarunmobile/data/assignment_form_grants.dart';
 import 'package:datarunmobile/data/record_placement.dart';
 import 'package:datarunmobile/data/teams.provider.dart';
 import 'package:datarunmobile/database/app_database.dart';
-import 'package:datarunmobile/database/shared/submission_status.dart';
 import 'package:datarunmobile/di/injection.dart';
 import 'package:datarunmobile/features/form_summary/application/add_targets.dart';
 import 'package:datarunmobile/features/form_summary/application/form_summary.dart';
@@ -140,7 +139,6 @@ void main() {
             activity: testActivity,
             team: 'team-own',
             orgUnit: 'ou-$a',
-            syncState: InstanceSyncStatus.synced,
             disabled: const Value(false),
           ),
       ]);

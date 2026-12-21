@@ -1,5 +1,4 @@
 import 'package:datarunmobile/database/app_database.dart';
-import 'package:datarunmobile/database/shared/submission_status.dart';
 import 'package:datarunmobile/di/injection.dart';
 import 'package:datarunmobile/data/teams.provider.dart';
 import 'package:drift/drift.dart' show Value;
@@ -38,7 +37,6 @@ void main() {
             activity: activity,
             team: team,
             orgUnit: 'village-$id',
-            syncState: InstanceSyncStatus.synced,
           ),
       ]);
       batch.insertAll(db.managedTeams, [

@@ -774,7 +774,6 @@ void main() {
               activity: testActivity,
               team: 'team-own',
               orgUnit: 'ou-$a',
-              syncState: InstanceSyncStatus.synced,
               disabled: const Value(false),
             ),
         ]);

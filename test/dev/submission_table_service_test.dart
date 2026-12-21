@@ -185,7 +185,6 @@ Future<void> _seedSubmissionTable(AppDatabase db) async {
         activity: 'activity-1',
         team: 'team-1',
         orgUnit: 'org-unit-1',
-        syncState: InstanceSyncStatus.synced,
       ),
     );
     batch.insert(

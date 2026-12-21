@@ -106,7 +106,6 @@ void main() {
               activity: activity,
               team: 'team-1',
               orgUnit: 'ou-$id',
-              syncState: InstanceSyncStatus.synced,
             ));
       }
       await record('s1', 'a-1', InstanceSyncStatus.synced);

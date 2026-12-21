@@ -2021,36 +2021,6 @@ class $AssignmentsTable extends Assignments
       requiredDuringInsert: true,
       defaultConstraints:
           GeneratedColumn.constraintIsAlways('REFERENCES org_units (id)'));
-  static const VerificationMeta _instanceDateMeta =
-      const VerificationMeta('instanceDate');
-  @override
-  late final GeneratedColumn<DateTime> instanceDate = GeneratedColumn<DateTime>(
-      'instance_date', aliasedName, true,
-      type: DriftSqlType.dateTime, requiredDuringInsert: false);
-  @override
-  late final GeneratedColumnWithTypeConverter<InstanceSyncStatus, String>
-      syncState = GeneratedColumn<String>('sync_state', aliasedName, false,
-              type: DriftSqlType.string, requiredDuringInsert: true)
-          .withConverter<InstanceSyncStatus>(
-              $AssignmentsTable.$convertersyncState);
-  @override
-  late final GeneratedColumnWithTypeConverter<AssignmentStatus?, String>
-      status = GeneratedColumn<String>('status', aliasedName, true,
-              type: DriftSqlType.string, requiredDuringInsert: false)
-          .withConverter<AssignmentStatus?>(
-              $AssignmentsTable.$converterstatusn);
-  static const VerificationMeta _completedDateMeta =
-      const VerificationMeta('completedDate');
-  @override
-  late final GeneratedColumn<DateTime> completedDate =
-      GeneratedColumn<DateTime>('completed_date', aliasedName, true,
-          type: DriftSqlType.dateTime, requiredDuringInsert: false);
-  static const VerificationMeta _updatedAtClientMeta =
-      const VerificationMeta('updatedAtClient');
-  @override
-  late final GeneratedColumn<DateTime> updatedAtClient =
-      GeneratedColumn<DateTime>('updated_at_client', aliasedName, true,
-          type: DriftSqlType.dateTime, requiredDuringInsert: false);
   static const VerificationMeta _disabledMeta =
       const VerificationMeta('disabled');
   @override
@@ -2061,20 +2031,8 @@ class $AssignmentsTable extends Assignments
       defaultConstraints:
           GeneratedColumn.constraintIsAlways('CHECK ("disabled" IN (0, 1))'));
   @override
-  List<GeneratedColumn> get $columns => [
-        id,
-        lastModifiedDate,
-        createdDate,
-        activity,
-        team,
-        orgUnit,
-        instanceDate,
-        syncState,
-        status,
-        completedDate,
-        updatedAtClient,
-        disabled
-      ];
+  List<GeneratedColumn> get $columns =>
+      [id, lastModifiedDate, createdDate, activity, team, orgUnit, disabled];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
@@ -2120,24 +2078,6 @@ class $AssignmentsTable extends Assignments
     } else if (isInserting) {
       context.missing(_orgUnitMeta);
     }
-    if (data.containsKey('instance_date')) {
-      context.handle(
-          _instanceDateMeta,
-          instanceDate.isAcceptableOrUnknown(
-              data['instance_date']!, _instanceDateMeta));
-    }
-    if (data.containsKey('completed_date')) {
-      context.handle(
-          _completedDateMeta,
-          completedDate.isAcceptableOrUnknown(
-              data['completed_date']!, _completedDateMeta));
-    }
-    if (data.containsKey('updated_at_client')) {
-      context.handle(
-          _updatedAtClientMeta,
-          updatedAtClient.isAcceptableOrUnknown(
-              data['updated_at_client']!, _updatedAtClientMeta));
-    }
     if (data.containsKey('disabled')) {
       context.handle(_disabledMeta,
           disabled.isAcceptableOrUnknown(data['disabled']!, _disabledMeta));
@@ -2163,18 +2103,6 @@ class $AssignmentsTable extends Assignments
           .read(DriftSqlType.string, data['${effectivePrefix}team'])!,
       orgUnit: attachedDatabase.typeMapping
           .read(DriftSqlType.string, data['${effectivePrefix}org_unit'])!,
-      instanceDate: attachedDatabase.typeMapping
-          .read(DriftSqlType.dateTime, data['${effectivePrefix}instance_date']),
-      syncState: $AssignmentsTable.$convertersyncState.fromSql(attachedDatabase
-          .typeMapping
-          .read(DriftSqlType.string, data['${effectivePrefix}sync_state'])!),
-      status: $AssignmentsTable.$converterstatusn.fromSql(attachedDatabase
-          .typeMapping
-          .read(DriftSqlType.string, data['${effectivePrefix}status'])),
-      completedDate: attachedDatabase.typeMapping.read(
-          DriftSqlType.dateTime, data['${effectivePrefix}completed_date']),
-      updatedAtClient: attachedDatabase.typeMapping.read(
-          DriftSqlType.dateTime, data['${effectivePrefix}updated_at_client']),
       disabled: attachedDatabase.typeMapping
           .read(DriftSqlType.bool, data['${effectivePrefix}disabled']),
     );
@@ -2184,13 +2112,6 @@ class $AssignmentsTable extends Assignments
   $AssignmentsTable createAlias(String alias) {
     return $AssignmentsTable(attachedDatabase, alias);
   }
-
-  static JsonTypeConverter2<InstanceSyncStatus, String, String>
-      $convertersyncState = const EnumNameConverter(InstanceSyncStatus.values);
-  static JsonTypeConverter2<AssignmentStatus, String, String> $converterstatus =
-      const EnumNameConverter(AssignmentStatus.values);
-  static JsonTypeConverter2<AssignmentStatus?, String?, String?>
-      $converterstatusn = JsonTypeConverter2.asNullable($converterstatus);
 }
 
 class Assignment extends DataClass implements Insertable<Assignment> {
@@ -2200,11 +2121,6 @@ class Assignment extends DataClass implements Insertable<Assignment> {
   final String activity;
   final String team;
   final String orgUnit;
-  final DateTime? instanceDate;
-  final InstanceSyncStatus syncState;
-  final AssignmentStatus? status;
-  final DateTime? completedDate;
-  final DateTime? updatedAtClient;
   final bool? disabled;
   const Assignment(
       {required this.id,
@@ -2213,11 +2129,6 @@ class Assignment extends DataClass implements Insertable<Assignment> {
       required this.activity,
       required this.team,
       required this.orgUnit,
-      this.instanceDate,
-      required this.syncState,
-      this.status,
-      this.completedDate,
-      this.updatedAtClient,
       this.disabled});
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -2232,23 +2143,6 @@ class Assignment extends DataClass implements Insertable<Assignment> {
     map['activity'] = Variable<String>(activity);
     map['team'] = Variable<String>(team);
     map['org_unit'] = Variable<String>(orgUnit);
-    if (!nullToAbsent || instanceDate != null) {
-      map['instance_date'] = Variable<DateTime>(instanceDate);
-    }
-    {
-      map['sync_state'] = Variable<String>(
-          $AssignmentsTable.$convertersyncState.toSql(syncState));
-    }
-    if (!nullToAbsent || status != null) {
-      map['status'] =
-          Variable<String>($AssignmentsTable.$converterstatusn.toSql(status));
-    }
-    if (!nullToAbsent || completedDate != null) {
-      map['completed_date'] = Variable<DateTime>(completedDate);
-    }
-    if (!nullToAbsent || updatedAtClient != null) {
-      map['updated_at_client'] = Variable<DateTime>(updatedAtClient);
-    }
     if (!nullToAbsent || disabled != null) {
       map['disabled'] = Variable<bool>(disabled);
     }
@@ -2267,18 +2161,6 @@ class Assignment extends DataClass implements Insertable<Assignment> {
       activity: Value(activity),
       team: Value(team),
       orgUnit: Value(orgUnit),
-      instanceDate: instanceDate == null && nullToAbsent
-          ? const Value.absent()
-          : Value(instanceDate),
-      syncState: Value(syncState),
-      status:
-          status == null && nullToAbsent ? const Value.absent() : Value(status),
-      completedDate: completedDate == null && nullToAbsent
-          ? const Value.absent()
-          : Value(completedDate),
-      updatedAtClient: updatedAtClient == null && nullToAbsent
-          ? const Value.absent()
-          : Value(updatedAtClient),
       disabled: disabled == null && nullToAbsent
           ? const Value.absent()
           : Value(disabled),
@@ -2296,13 +2178,6 @@ class Assignment extends DataClass implements Insertable<Assignment> {
       activity: serializer.fromJson<String>(json['activity']),
       team: serializer.fromJson<String>(json['team']),
       orgUnit: serializer.fromJson<String>(json['orgUnit']),
-      instanceDate: serializer.fromJson<DateTime?>(json['instanceDate']),
-      syncState: $AssignmentsTable.$convertersyncState
-          .fromJson(serializer.fromJson<String>(json['syncState'])),
-      status: $AssignmentsTable.$converterstatusn
-          .fromJson(serializer.fromJson<String?>(json['status'])),
-      completedDate: serializer.fromJson<DateTime?>(json['completedDate']),
-      updatedAtClient: serializer.fromJson<DateTime?>(json['updatedAtClient']),
       disabled: serializer.fromJson<bool?>(json['disabled']),
     );
   }
@@ -2316,13 +2191,6 @@ class Assignment extends DataClass implements Insertable<Assignment> {
       'activity': serializer.toJson<String>(activity),
       'team': serializer.toJson<String>(team),
       'orgUnit': serializer.toJson<String>(orgUnit),
-      'instanceDate': serializer.toJson<DateTime?>(instanceDate),
-      'syncState': serializer.toJson<String>(
-          $AssignmentsTable.$convertersyncState.toJson(syncState)),
-      'status': serializer
-          .toJson<String?>($AssignmentsTable.$converterstatusn.toJson(status)),
-      'completedDate': serializer.toJson<DateTime?>(completedDate),
-      'updatedAtClient': serializer.toJson<DateTime?>(updatedAtClient),
       'disabled': serializer.toJson<bool?>(disabled),
     };
   }
@@ -2334,11 +2202,6 @@ class Assignment extends DataClass implements Insertable<Assignment> {
           String? activity,
           String? team,
           String? orgUnit,
-          Value<DateTime?> instanceDate = const Value.absent(),
-          InstanceSyncStatus? syncState,
-          Value<AssignmentStatus?> status = const Value.absent(),
-          Value<DateTime?> completedDate = const Value.absent(),
-          Value<DateTime?> updatedAtClient = const Value.absent(),
           Value<bool?> disabled = const Value.absent()}) =>
       Assignment(
         id: id ?? this.id,
@@ -2349,15 +2212,6 @@ class Assignment extends DataClass implements Insertable<Assignment> {
         activity: activity ?? this.activity,
         team: team ?? this.team,
         orgUnit: orgUnit ?? this.orgUnit,
-        instanceDate:
-            instanceDate.present ? instanceDate.value : this.instanceDate,
-        syncState: syncState ?? this.syncState,
-        status: status.present ? status.value : this.status,
-        completedDate:
-            completedDate.present ? completedDate.value : this.completedDate,
-        updatedAtClient: updatedAtClient.present
-            ? updatedAtClient.value
-            : this.updatedAtClient,
         disabled: disabled.present ? disabled.value : this.disabled,
       );
   Assignment copyWithCompanion(AssignmentsCompanion data) {
@@ -2371,17 +2225,6 @@ class Assignment extends DataClass implements Insertable<Assignment> {
       activity: data.activity.present ? data.activity.value : this.activity,
       team: data.team.present ? data.team.value : this.team,
       orgUnit: data.orgUnit.present ? data.orgUnit.value : this.orgUnit,
-      instanceDate: data.instanceDate.present
-          ? data.instanceDate.value
-          : this.instanceDate,
-      syncState: data.syncState.present ? data.syncState.value : this.syncState,
-      status: data.status.present ? data.status.value : this.status,
-      completedDate: data.completedDate.present
-          ? data.completedDate.value
-          : this.completedDate,
-      updatedAtClient: data.updatedAtClient.present
-          ? data.updatedAtClient.value
-          : this.updatedAtClient,
       disabled: data.disabled.present ? data.disabled.value : this.disabled,
     );
   }
@@ -2395,11 +2238,6 @@ class Assignment extends DataClass implements Insertable<Assignment> {
           ..write('activity: $activity, ')
           ..write('team: $team, ')
           ..write('orgUnit: $orgUnit, ')
-          ..write('instanceDate: $instanceDate, ')
-          ..write('syncState: $syncState, ')
-          ..write('status: $status, ')
-          ..write('completedDate: $completedDate, ')
-          ..write('updatedAtClient: $updatedAtClient, ')
           ..write('disabled: $disabled')
           ..write(')'))
         .toString();
@@ -2407,18 +2245,7 @@ class Assignment extends DataClass implements Insertable<Assignment> {
 
   @override
   int get hashCode => Object.hash(
-      id,
-      lastModifiedDate,
-      createdDate,
-      activity,
-      team,
-      orgUnit,
-      instanceDate,
-      syncState,
-      status,
-      completedDate,
-      updatedAtClient,
-      disabled);
+      id, lastModifiedDate, createdDate, activity, team, orgUnit, disabled);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -2429,11 +2256,6 @@ class Assignment extends DataClass implements Insertable<Assignment> {
           other.activity == this.activity &&
           other.team == this.team &&
           other.orgUnit == this.orgUnit &&
-          other.instanceDate == this.instanceDate &&
-          other.syncState == this.syncState &&
-          other.status == this.status &&
-          other.completedDate == this.completedDate &&
-          other.updatedAtClient == this.updatedAtClient &&
           other.disabled == this.disabled);
 }
 
@@ -2444,11 +2266,6 @@ class AssignmentsCompanion extends UpdateCompanion<Assignment> {
   final Value<String> activity;
   final Value<String> team;
   final Value<String> orgUnit;
-  final Value<DateTime?> instanceDate;
-  final Value<InstanceSyncStatus> syncState;
-  final Value<AssignmentStatus?> status;
-  final Value<DateTime?> completedDate;
-  final Value<DateTime?> updatedAtClient;
   final Value<bool?> disabled;
   final Value<int> rowid;
   const AssignmentsCompanion({
@@ -2458,11 +2275,6 @@ class AssignmentsCompanion extends UpdateCompanion<Assignment> {
     this.activity = const Value.absent(),
     this.team = const Value.absent(),
     this.orgUnit = const Value.absent(),
-    this.instanceDate = const Value.absent(),
-    this.syncState = const Value.absent(),
-    this.status = const Value.absent(),
-    this.completedDate = const Value.absent(),
-    this.updatedAtClient = const Value.absent(),
     this.disabled = const Value.absent(),
     this.rowid = const Value.absent(),
   });
@@ -2473,18 +2285,12 @@ class AssignmentsCompanion extends UpdateCompanion<Assignment> {
     required String activity,
     required String team,
     required String orgUnit,
-    this.instanceDate = const Value.absent(),
-    required InstanceSyncStatus syncState,
-    this.status = const Value.absent(),
-    this.completedDate = const Value.absent(),
-    this.updatedAtClient = const Value.absent(),
     this.disabled = const Value.absent(),
     this.rowid = const Value.absent(),
   })  : id = Value(id),
         activity = Value(activity),
         team = Value(team),
-        orgUnit = Value(orgUnit),
-        syncState = Value(syncState);
+        orgUnit = Value(orgUnit);
   static Insertable<Assignment> custom({
     Expression<String>? id,
     Expression<DateTime>? lastModifiedDate,
@@ -2492,11 +2298,6 @@ class AssignmentsCompanion extends UpdateCompanion<Assignment> {
     Expression<String>? activity,
     Expression<String>? team,
     Expression<String>? orgUnit,
-    Expression<DateTime>? instanceDate,
-    Expression<String>? syncState,
-    Expression<String>? status,
-    Expression<DateTime>? completedDate,
-    Expression<DateTime>? updatedAtClient,
     Expression<bool>? disabled,
     Expression<int>? rowid,
   }) {
@@ -2507,11 +2308,6 @@ class AssignmentsCompanion extends UpdateCompanion<Assignment> {
       if (activity != null) 'activity': activity,
       if (team != null) 'team': team,
       if (orgUnit != null) 'org_unit': orgUnit,
-      if (instanceDate != null) 'instance_date': instanceDate,
-      if (syncState != null) 'sync_state': syncState,
-      if (status != null) 'status': status,
-      if (completedDate != null) 'completed_date': completedDate,
-      if (updatedAtClient != null) 'updated_at_client': updatedAtClient,
       if (disabled != null) 'disabled': disabled,
       if (rowid != null) 'rowid': rowid,
     });
@@ -2524,11 +2320,6 @@ class AssignmentsCompanion extends UpdateCompanion<Assignment> {
       Value<String>? activity,
       Value<String>? team,
       Value<String>? orgUnit,
-      Value<DateTime?>? instanceDate,
-      Value<InstanceSyncStatus>? syncState,
-      Value<AssignmentStatus?>? status,
-      Value<DateTime?>? completedDate,
-      Value<DateTime?>? updatedAtClient,
       Value<bool?>? disabled,
       Value<int>? rowid}) {
     return AssignmentsCompanion(
@@ -2538,11 +2329,6 @@ class AssignmentsCompanion extends UpdateCompanion<Assignment> {
       activity: activity ?? this.activity,
       team: team ?? this.team,
       orgUnit: orgUnit ?? this.orgUnit,
-      instanceDate: instanceDate ?? this.instanceDate,
-      syncState: syncState ?? this.syncState,
-      status: status ?? this.status,
-      completedDate: completedDate ?? this.completedDate,
-      updatedAtClient: updatedAtClient ?? this.updatedAtClient,
       disabled: disabled ?? this.disabled,
       rowid: rowid ?? this.rowid,
     );
@@ -2569,23 +2355,6 @@ class AssignmentsCompanion extends UpdateCompanion<Assignment> {
     if (orgUnit.present) {
       map['org_unit'] = Variable<String>(orgUnit.value);
     }
-    if (instanceDate.present) {
-      map['instance_date'] = Variable<DateTime>(instanceDate.value);
-    }
-    if (syncState.present) {
-      map['sync_state'] = Variable<String>(
-          $AssignmentsTable.$convertersyncState.toSql(syncState.value));
-    }
-    if (status.present) {
-      map['status'] = Variable<String>(
-          $AssignmentsTable.$converterstatusn.toSql(status.value));
-    }
-    if (completedDate.present) {
-      map['completed_date'] = Variable<DateTime>(completedDate.value);
-    }
-    if (updatedAtClient.present) {
-      map['updated_at_client'] = Variable<DateTime>(updatedAtClient.value);
-    }
     if (disabled.present) {
       map['disabled'] = Variable<bool>(disabled.value);
     }
@@ -2604,11 +2373,6 @@ class AssignmentsCompanion extends UpdateCompanion<Assignment> {
           ..write('activity: $activity, ')
           ..write('team: $team, ')
           ..write('orgUnit: $orgUnit, ')
-          ..write('instanceDate: $instanceDate, ')
-          ..write('syncState: $syncState, ')
-          ..write('status: $status, ')
-          ..write('completedDate: $completedDate, ')
-          ..write('updatedAtClient: $updatedAtClient, ')
           ..write('disabled: $disabled, ')
           ..write('rowid: $rowid')
           ..write(')'))
@@ -6481,8 +6245,6 @@ abstract class _$AppDatabase extends GeneratedDatabase {
       'CREATE INDEX team_disabled_idx ON teams (disabled)');
   late final Index managedTeamCodIdx = Index('managed_team_cod_idx',
       'CREATE INDEX managed_team_cod_idx ON managed_teams (code)');
-  late final Index assignmentStatusIdx = Index('assignment_status_idx',
-      'CREATE INDEX assignment_status_idx ON assignments (status)');
   late final Index templateVersionNumberIdx = Index(
       'template_version_number_idx',
       'CREATE INDEX template_version_number_idx ON form_template_versions (version_number)');
@@ -6536,7 +6298,6 @@ abstract class _$AppDatabase extends GeneratedDatabase {
         teamCodIdx,
         teamDisabledIdx,
         managedTeamCodIdx,
-        assignmentStatusIdx,
         templateVersionNumberIdx,
         templateVersionTemplateIdx,
         optionSetNameIdx,
@@ -8356,11 +8117,6 @@ typedef $$AssignmentsTableCreateCompanionBuilder = AssignmentsCompanion
   required String activity,
   required String team,
   required String orgUnit,
-  Value<DateTime?> instanceDate,
-  required InstanceSyncStatus syncState,
-  Value<AssignmentStatus?> status,
-  Value<DateTime?> completedDate,
-  Value<DateTime?> updatedAtClient,
   Value<bool?> disabled,
   Value<int> rowid,
 });
@@ -8372,11 +8128,6 @@ typedef $$AssignmentsTableUpdateCompanionBuilder = AssignmentsCompanion
   Value<String> activity,
   Value<String> team,
   Value<String> orgUnit,
-  Value<DateTime?> instanceDate,
-  Value<InstanceSyncStatus> syncState,
-  Value<AssignmentStatus?> status,
-  Value<DateTime?> completedDate,
-  Value<DateTime?> updatedAtClient,
   Value<bool?> disabled,
   Value<int> rowid,
 });
@@ -8480,26 +8231,6 @@ class $$AssignmentsTableFilterComposer
 
   ColumnFilters<DateTime> get createdDate => $composableBuilder(
       column: $table.createdDate, builder: (column) => ColumnFilters(column));
-
-  ColumnFilters<DateTime> get instanceDate => $composableBuilder(
-      column: $table.instanceDate, builder: (column) => ColumnFilters(column));
-
-  ColumnWithTypeConverterFilters<InstanceSyncStatus, InstanceSyncStatus, String>
-      get syncState => $composableBuilder(
-          column: $table.syncState,
-          builder: (column) => ColumnWithTypeConverterFilters(column));
-
-  ColumnWithTypeConverterFilters<AssignmentStatus?, AssignmentStatus, String>
-      get status => $composableBuilder(
-          column: $table.status,
-          builder: (column) => ColumnWithTypeConverterFilters(column));
-
-  ColumnFilters<DateTime> get completedDate => $composableBuilder(
-      column: $table.completedDate, builder: (column) => ColumnFilters(column));
-
-  ColumnFilters<DateTime> get updatedAtClient => $composableBuilder(
-      column: $table.updatedAtClient,
-      builder: (column) => ColumnFilters(column));
 
   ColumnFilters<bool> get disabled => $composableBuilder(
       column: $table.disabled, builder: (column) => ColumnFilters(column));
@@ -8626,24 +8357,6 @@ class $$AssignmentsTableOrderingComposer
   ColumnOrderings<DateTime> get createdDate => $composableBuilder(
       column: $table.createdDate, builder: (column) => ColumnOrderings(column));
 
-  ColumnOrderings<DateTime> get instanceDate => $composableBuilder(
-      column: $table.instanceDate,
-      builder: (column) => ColumnOrderings(column));
-
-  ColumnOrderings<String> get syncState => $composableBuilder(
-      column: $table.syncState, builder: (column) => ColumnOrderings(column));
-
-  ColumnOrderings<String> get status => $composableBuilder(
-      column: $table.status, builder: (column) => ColumnOrderings(column));
-
-  ColumnOrderings<DateTime> get completedDate => $composableBuilder(
-      column: $table.completedDate,
-      builder: (column) => ColumnOrderings(column));
-
-  ColumnOrderings<DateTime> get updatedAtClient => $composableBuilder(
-      column: $table.updatedAtClient,
-      builder: (column) => ColumnOrderings(column));
-
   ColumnOrderings<bool> get disabled => $composableBuilder(
       column: $table.disabled, builder: (column) => ColumnOrderings(column));
 
@@ -8725,21 +8438,6 @@ class $$AssignmentsTableAnnotationComposer
 
   GeneratedColumn<DateTime> get createdDate => $composableBuilder(
       column: $table.createdDate, builder: (column) => column);
-
-  GeneratedColumn<DateTime> get instanceDate => $composableBuilder(
-      column: $table.instanceDate, builder: (column) => column);
-
-  GeneratedColumnWithTypeConverter<InstanceSyncStatus, String> get syncState =>
-      $composableBuilder(column: $table.syncState, builder: (column) => column);
-
-  GeneratedColumnWithTypeConverter<AssignmentStatus?, String> get status =>
-      $composableBuilder(column: $table.status, builder: (column) => column);
-
-  GeneratedColumn<DateTime> get completedDate => $composableBuilder(
-      column: $table.completedDate, builder: (column) => column);
-
-  GeneratedColumn<DateTime> get updatedAtClient => $composableBuilder(
-      column: $table.updatedAtClient, builder: (column) => column);
 
   GeneratedColumn<bool> get disabled =>
       $composableBuilder(column: $table.disabled, builder: (column) => column);
@@ -8881,11 +8579,6 @@ class $$AssignmentsTableTableManager extends RootTableManager<
             Value<String> activity = const Value.absent(),
             Value<String> team = const Value.absent(),
             Value<String> orgUnit = const Value.absent(),
-            Value<DateTime?> instanceDate = const Value.absent(),
-            Value<InstanceSyncStatus> syncState = const Value.absent(),
-            Value<AssignmentStatus?> status = const Value.absent(),
-            Value<DateTime?> completedDate = const Value.absent(),
-            Value<DateTime?> updatedAtClient = const Value.absent(),
             Value<bool?> disabled = const Value.absent(),
             Value<int> rowid = const Value.absent(),
           }) =>
@@ -8896,11 +8589,6 @@ class $$AssignmentsTableTableManager extends RootTableManager<
             activity: activity,
             team: team,
             orgUnit: orgUnit,
-            instanceDate: instanceDate,
-            syncState: syncState,
-            status: status,
-            completedDate: completedDate,
-            updatedAtClient: updatedAtClient,
             disabled: disabled,
             rowid: rowid,
           ),
@@ -8911,11 +8599,6 @@ class $$AssignmentsTableTableManager extends RootTableManager<
             required String activity,
             required String team,
             required String orgUnit,
-            Value<DateTime?> instanceDate = const Value.absent(),
-            required InstanceSyncStatus syncState,
-            Value<AssignmentStatus?> status = const Value.absent(),
-            Value<DateTime?> completedDate = const Value.absent(),
-            Value<DateTime?> updatedAtClient = const Value.absent(),
             Value<bool?> disabled = const Value.absent(),
             Value<int> rowid = const Value.absent(),
           }) =>
@@ -8926,11 +8609,6 @@ class $$AssignmentsTableTableManager extends RootTableManager<
             activity: activity,
             team: team,
             orgUnit: orgUnit,
-            instanceDate: instanceDate,
-            syncState: syncState,
-            status: status,
-            completedDate: completedDate,
-            updatedAtClient: updatedAtClient,
             disabled: disabled,
             rowid: rowid,
           ),

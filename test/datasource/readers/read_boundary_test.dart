@@ -38,8 +38,8 @@ void main() {
     await database.customStatement('''
       INSERT INTO teams (id, code, activity, disabled)
         VALUES ('team-1', '1', 'activity-1', 0);
-      INSERT INTO assignments (id, activity, team, org_unit, sync_state, disabled)
-        VALUES ('assignment-1', 'activity-1', 'team-1', 'org-1', 'synced', 0);
+      INSERT INTO assignments (id, activity, team, org_unit, disabled)
+        VALUES ('assignment-1', 'activity-1', 'team-1', 'org-1', 0);
     ''');
     appLocator.registerSingleton<AppDatabase>(database);
     warnings = [];

@@ -156,8 +156,8 @@ void main() {
 
   test(
       'assignments and their grants: id, activity, team, orgUnit, '
-      'instanceDate, disabled; the grants\' assignment, form, '
-      'canAddSubmissions, canEditSubmissions', () async {
+      'disabled; the grants\' assignment, form, canAddSubmissions, '
+      'canEditSubmissions', () async {
     final answer = sampleAnswer('assignments');
     final grants = sampleAnswer('assignmentForms');
     await syncNow(AssignmentDatasource.new, {
@@ -169,7 +169,7 @@ void main() {
     await storeBefore((db) => db.assignmentForms,
         LegacyReaders.assignmentForms(itemsOf(grants, 'assignments')));
     await expectSameColumns((db) => db.assignments,
-        {'id', 'activity', 'team', 'orgUnit', 'instanceDate', 'disabled'});
+        {'id', 'activity', 'team', 'orgUnit', 'disabled'});
     await expectSameColumns((db) => db.assignmentForms,
         {'assignment', 'form', 'canAddSubmissions', 'canEditSubmissions'});
   });
@@ -351,7 +351,7 @@ void main() {
       await storeBefore(
           (db) => db.assignmentForms, LegacyReaders.assignmentForms(records));
       await expectSameColumns((db) => db.assignments,
-          {'id', 'activity', 'team', 'orgUnit', 'instanceDate', 'disabled'});
+          {'id', 'activity', 'team', 'orgUnit', 'disabled'});
       await expectSameColumns((db) => db.assignmentForms,
           {'assignment', 'form', 'canAddSubmissions', 'canEditSubmissions'});
     });

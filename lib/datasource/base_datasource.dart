@@ -7,7 +7,6 @@ import 'package:datarunmobile/core/sync/model/sync_progress_event.dart';
 import 'package:datarunmobile/core/sync/sync_logger.dart';
 import 'package:datarunmobile/core/sync/sync_slices.dart';
 import 'package:datarunmobile/database/app_database.dart';
-import 'package:datarunmobile/database/converters/custom_serializer.dart';
 import 'package:datarunmobile/database/dao/sync_summaries_dao.dart';
 import 'package:datarunmobile/database/shared/sync_error.dart';
 import 'package:datarunmobile/datasource/abstract_datasource.dart';
@@ -296,11 +295,11 @@ abstract class BaseDataSource<T extends TableInfo<T, D>,
   @protected
   bool get fetchExtraWhenPrimaryEmpty => false;
 
+  /// Stores the child rows [extractExtraEntities] read, in the run's
+  /// transaction: a datasource with child rows replaces them
+  /// ([replaceChildren]).
   @protected
-  Future<void> persistExtraEntities(List<CompanionInsert> extra) async {
-    if (extra.isEmpty) return;
-    await replaceExtraRows(extra.first.table, extra);
-  }
+  Future<void> persistExtraEntities(List<CompanionInsert> extra) async {}
 
   /// Replaces the rows of the child [table] with [children]' rows, inside
   /// the caller's transaction, but for the stored children of the parents
@@ -325,43 +324,11 @@ abstract class BaseDataSource<T extends TableInfo<T, D>,
     }
   }
 
-  /// Replaces every row of [table] with [extra], inside the caller's
-  /// transaction: the delete, then the rows in batches of [syncSliceSize].
-  @protected
-  Future<void> replaceExtraRows(
-    TableInfo<Table, dynamic> table,
-    List<CompanionInsert> extra,
-  ) async {
-    await db.batch((batch) => batch.deleteAll(table));
-    for (final slice in extra.slices(syncSliceSize)) {
-      await db.batch((batch) {
-        for (final item in slice) {
-          batch.insertAllOnConflictUpdate(item.table, [item.entity]);
-        }
-      });
-    }
-  }
-
   /// Reads one row of the answer through [row], or throws (a [SkippedRow],
   /// or any error) for a row it cannot read: the row is then skipped and
   /// its stored copy kept.
   @protected
-  D readRow(RowReader row) => mapRemoteItem(row.json);
-
-  /// Maps one JSON item to its Drift row.
-  @protected
-  D mapRemoteItem(Map<String, dynamic> json) {
-    // default just calls your existing fromApiJson
-    final withFlags = {
-      ...json,
-      'id': idOf(json),
-      'dirty': false,
-      'isToUpdate': true,
-      'label': json['label'] ?? <String, dynamic>{},
-      'translations': (json['translations'] as List?) ?? [],
-    };
-    return fromApiJson(withFlags, serializer: CustomSerializer());
-  }
+  D readRow(RowReader row);
 
   /// Hook4: disable (soft‑delete) any rows not in [liveIds].
   /// disables any authoritative enabled items, if they are no longer in current sync scope
@@ -377,14 +344,6 @@ abstract class BaseDataSource<T extends TableInfo<T, D>,
   @protected
   String? idOf(Map<String, dynamic> json) =>
       json['uid'] is String ? json['uid'] as String : null;
-
-  /// Builds the row from [mapRemoteItem]'s map, for a datasource whose
-  /// route has no reader yet; one with a reader overrides [readRow].
-  D fromApiJson(
-    Map<String, dynamic> data, {
-    ValueSerializer? serializer,
-  }) =>
-      throw UnsupportedError('$resourceName is read by its reader');
 }
 
 /// Helper for “extra” batch inserts

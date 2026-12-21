@@ -234,7 +234,7 @@ void main() {
     // 6.1.2's team sync stores a managed team under the server's internal
     // id, and the assignments name it by its uid. The fixture's activity and
     // village carry translations '{}', which the assignment list cannot read;
-    // a sync stores a list (BaseDataSource.mapRemoteItem).
+    // a sync stores a list (the route readers store an empty one).
     await db.close();
     db = _open612(extraRows: '''
       UPDATE activities SET translations = '[]';

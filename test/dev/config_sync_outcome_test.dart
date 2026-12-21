@@ -5,8 +5,9 @@ import 'package:datarunmobile/core/exception/http_errors.dart';
 import 'package:datarunmobile/database/app_database.dart';
 import 'package:datarunmobile/database/shared/sync_error.dart';
 import 'package:datarunmobile/datasource/base_datasource.dart';
+import 'package:datarunmobile/datasource/readers/projects_reader.dart';
+import 'package:datarunmobile/datasource/readers/row_reader.dart';
 import 'package:dio/dio.dart';
-import 'package:drift/drift.dart';
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -133,16 +134,8 @@ class _OutcomeDatasource extends BaseDataSource<$ProjectsTable, Project> {
   }
 
   @override
-  Project mapRemoteItem(Map<String, dynamic> json) {
-    if (failMapping) throw FormatException('invalid project', json);
-    return super.mapRemoteItem(json);
-  }
-
-  @override
-  Project fromApiJson(
-    Map<String, dynamic> data, {
-    ValueSerializer? serializer,
-  }) {
-    return Project.fromJson(data, serializer: serializer);
+  Project readRow(RowReader row) {
+    if (failMapping) throw FormatException('invalid project', row.json);
+    return ProjectsReader.read(row);
   }
 }

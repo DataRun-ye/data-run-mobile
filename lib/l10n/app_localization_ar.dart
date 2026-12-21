@@ -1695,7 +1695,12 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String placementSharedEntries(String names) {
-    return 'فيه عناصر قائمة أُضيفت على هذا الهاتف يستعملها سجل آخر أو صف يبقى في هذا السجل: $names. العنصر في مكان واحد فقط: أزله من أحدهما، أو انقل معه ما يستعمله.';
+    return 'فيه عناصر قائمة أُضيفت على هذا الهاتف يستعملها سجل آخر: $names. العنصر في مكان واحد فقط: أزله من أحدهما.';
+  }
+
+  @override
+  String placementSharedEntriesRows(String names) {
+    return 'فيه عناصر قائمة أُضيفت على هذا الهاتف يستعملها صف يبقى في هذا السجل: $names. العنصر في مكان واحد فقط: خذ معه الصفوف التي تستعمله، أو أزله من أحدهما.';
   }
 
   @override

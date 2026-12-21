@@ -1101,7 +1101,9 @@ class RecordPlacement {
   /// - an entry added on this phone in the old place, whose definition no
   ///   send carried ([ReferenceEntry.definitionSentDate]), goes with it,
   ///   unless another record on the phone uses it, or [usedByRest] (what
-  ///   stays behind of a split record) holds it: an entry is in one place;
+  ///   stays behind of a split record) holds it: an entry is in one place
+  ///   (two blocks: another record's, and the staying rows',
+  ///   [PlacementBlock.stayingRows], whose remedies differ);
   /// - any other entry cannot go to another place: the old place's list, an
   ///   added one whose definition a send carried (the server may hold it in
   ///   the old place, as if listed there, whatever record carried it: one
@@ -1132,6 +1134,7 @@ class RecordPlacement {
     final fromList = <String>[];
     var notOnPhone = 0;
     final shared = <String>[];
+    final sharedWithRows = <String>[];
     for (final uid in list) {
       final entry = entries[uid];
       if (entry == null) {
@@ -1145,9 +1148,11 @@ class RecordPlacement {
           entry.definitionSentDate != null ||
           entry.orgUnitUid != fromOrgUnit) {
         fromList.add(name);
-      } else if (usedByRest.contains(uid) ||
-          (usedBy[uid] ?? const {}).any((record) => record != recordId)) {
+      } else if ((usedBy[uid] ?? const {})
+          .any((record) => record != recordId)) {
         shared.add(name);
+      } else if (usedByRest.contains(uid)) {
+        sharedWithRows.add(name);
       } else {
         moving.add(uid);
       }
@@ -1172,6 +1177,9 @@ class RecordPlacement {
               names: fromList, notOnPhone: notOnPhone),
         if (shared.isNotEmpty)
           PlacementBlock(PlacementBlockKind.sharedEntries, names: shared),
+        if (sharedWithRows.isNotEmpty)
+          PlacementBlock(PlacementBlockKind.sharedEntries,
+              names: sharedWithRows, stayingRows: true),
       ],
     );
   }
@@ -1216,7 +1224,8 @@ enum PlacementBlockKind {
   placeListEntries,
 
   /// It holds entries added on this phone that another record, or what
-  /// stays of a split record, uses too: an entry is in one place.
+  /// stays of a split record ([PlacementBlock.stayingRows]), uses too: an
+  /// entry is in one place.
   sharedEntries,
 
   /// A split takes some rows, never none nor all.
@@ -1235,7 +1244,7 @@ enum PlacementBlockKind {
 
 class PlacementBlock {
   const PlacementBlock(this.kind,
-      {this.names = const [], this.notOnPhone = 0});
+      {this.names = const [], this.notOnPhone = 0, this.stayingRows = false});
 
   final PlacementBlockKind kind;
 
@@ -1247,6 +1256,12 @@ class PlacementBlock {
   /// How many of the entries that block it are not on the phone: they have
   /// no name to give, and an id tells the person nothing.
   final int notOnPhone;
+
+  /// For [PlacementBlockKind.sharedEntries] of a split: only rows that stay
+  /// in the record use the entries, so taking those rows along clears the
+  /// block too. Otherwise another record uses them, whose own move this
+  /// record blocks alike: only removing them from one of the two does.
+  final bool stayingRows;
 }
 
 /// What a move or a split does, or what blocks it.

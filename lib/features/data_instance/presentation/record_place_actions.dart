@@ -29,7 +29,11 @@ String placementBlockText(PlacementBlock block) {
     PlacementBlockKind.unreadable => s.placementUnreadable,
     PlacementBlockKind.notOffered => s.placementNotOffered,
     PlacementBlockKind.placeListEntries => s.placementListEntries(names()),
-    PlacementBlockKind.sharedEntries => s.placementSharedEntries(names()),
+    // Taking rows along helps only when rows staying in the record use the
+    // entries; another record's move this one blocks alike.
+    PlacementBlockKind.sharedEntries => block.stayingRows
+        ? s.placementSharedEntriesRows(names())
+        : s.placementSharedEntries(names()),
     PlacementBlockKind.rowsChoice => s.placementRowsChoice,
     PlacementBlockKind.listChanged => s.placementListChanged,
     PlacementBlockKind.rowsVisibility => s.placementRowsVisibility(names()),

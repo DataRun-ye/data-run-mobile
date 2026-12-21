@@ -161,13 +161,27 @@ void main() {
 
   test(
       'an entry added on this phone that another record uses, sent or not, '
-      'blocks the move', () async {
+      'blocks the move; the block says only what a move can do: remove it '
+      'from one of them (the other record\'s move is blocked alike)',
+      () async {
+    await S.load(const Locale('en'));
     await record('rec00000001', ['pEast000001']);
     await record('rec00000002', ['pEast000001']);
     var plan = await placement.planMove(
         recordId: 'rec00000001', toAssignment: 'a-north');
     expect(plan.blocks.single.kind, PlacementBlockKind.sharedEntries);
     expect(plan.blocks.single.names, ['Name of pEast000001']);
+    final text = placementBlockText(plan.blocks.single);
+    expect(text, contains('remove it from one of them'));
+    expect(text, isNot(contains('along')),
+        reason: 'moving the other record first is blocked by this one');
+    expect(
+        (await placement.planMove(
+                recordId: 'rec00000002', toAssignment: 'a-north'))
+            .blocks
+            .single
+            .kind,
+        PlacementBlockKind.sharedEntries);
 
     await record('rec00000003', ['pEast000002']);
     await record('sent0000001', ['pEast000002'],

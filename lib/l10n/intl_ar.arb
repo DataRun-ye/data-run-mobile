@@ -607,8 +607,16 @@
       }
     }
   },
-  "placementSharedEntries": "فيه عناصر قائمة أُضيفت على هذا الهاتف يستعملها سجل آخر أو صف يبقى في هذا السجل: {names}. العنصر في مكان واحد فقط: أزله من أحدهما، أو انقل معه ما يستعمله.",
+  "placementSharedEntries": "فيه عناصر قائمة أُضيفت على هذا الهاتف يستعملها سجل آخر: {names}. العنصر في مكان واحد فقط: أزله من أحدهما.",
   "@placementSharedEntries": {
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "placementSharedEntriesRows": "فيه عناصر قائمة أُضيفت على هذا الهاتف يستعملها صف يبقى في هذا السجل: {names}. العنصر في مكان واحد فقط: خذ معه الصفوف التي تستعمله، أو أزله من أحدهما.",
+  "@placementSharedEntriesRows": {
     "placeholders": {
       "names": {
         "type": "String"

@@ -76,6 +76,11 @@ void main() {
       ('placementNotOffered', 'اختر مكانًا آخر', 'Choose another place'),
       ('placementListEntries', 'ثم انقل السجل', 'move the record'),
       ('placementSharedEntries', 'أزله من أحدهما', 'remove it from one'),
+      (
+        'placementSharedEntriesRows',
+        'خذ معه الصفوف التي تستعمله',
+        'take the rows that use it along',
+      ),
       ('placeCheckNoList', 'زامن أولًا', 'sync first'),
       ('placementListChanged', 'حاول مرة أخرى', 'Try again'),
       ('placementRowsVisibility', 'انقل السجل كله', 'Move the whole record'),

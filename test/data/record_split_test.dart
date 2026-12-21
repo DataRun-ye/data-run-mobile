@@ -3,8 +3,11 @@ import 'package:datarunmobile/database/app_database.dart';
 import 'package:datarunmobile/database/shared/submission_status.dart';
 import 'package:datarunmobile/database/shared/value_type.dart';
 import 'package:datarunmobile/features/data_instance/application/reference_upload_payload_builder.dart';
+import 'package:datarunmobile/features/data_instance/presentation/record_place_actions.dart';
+import 'package:datarunmobile/generated/l10n.dart';
 import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
+import 'package:flutter/widgets.dart' show Locale;
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/placement_forms.dart';
@@ -525,7 +528,10 @@ void main() {
     expect(await placeOf('pEast000003'), 'ou-east');
   });
 
-  test('an added entry that a row staying behind uses too blocks', () async {
+  test(
+      'an added entry that a row staying behind uses too blocks; the block '
+      'offers to take those rows along, or to remove it from one', () async {
+    await S.load(const Locale('en'));
     await store(rows: [
       row('rowA', 1, 'pEast000001', 1),
       row('rowB', 2, 'sEast000001', 2, members: [
@@ -540,6 +546,46 @@ void main() {
     );
     expect(plan.blocks.single.kind, PlacementBlockKind.sharedEntries);
     expect(plan.blocks.single.names, ['Name of pEast000001']);
+    final text = placementBlockText(plan.blocks.single);
+    expect(text, contains('a row staying in this record'));
+    expect(text, contains('take the rows that use it along'));
+    expect(text, contains('remove it from one of them'));
+  });
+
+  test(
+      'an added entry another record uses blocks a split as it blocks a '
+      'move: taking rows along cannot help, so the block does not offer it',
+      () async {
+    await S.load(const Locale('en'));
+    await store(rows: [
+      row('rowA', 1, 'pEast000001', 1),
+      row('rowB', 2, 'sEast000001', 2),
+    ]);
+    await db.into(db.dataInstances).insert(DataInstancesCompanion.insert(
+          id: 'rec00000002',
+          formTemplate: listForm,
+          templateVersion: testVersionId(listForm, 1),
+          assignment: const Value('a-east'),
+          syncState: InstanceSyncStatus.draft,
+          isToUpdate: false,
+          formData: const Value({
+            'visits': {
+              'rows': [
+                {'_id': 'other1', 'entry': 'pEast000001', 'count': 1},
+              ],
+            },
+          }),
+        ));
+    final plan = await placement.planSplit(
+      recordId: 'rec00000001',
+      repeatPath: listRows,
+      rowKeys: {'rowA'},
+      toAssignment: 'a-north',
+    );
+    expect(plan.blocks.single.kind, PlacementBlockKind.sharedEntries);
+    final text = placementBlockText(plan.blocks.single);
+    expect(text, contains('another record uses too'));
+    expect(text, isNot(contains('along')));
   });
 
   test('some rows, never none nor all', () async {

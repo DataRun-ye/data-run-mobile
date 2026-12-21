@@ -2987,8 +2987,14 @@ abstract class AppLocalizations {
   /// No description provided for @placementSharedEntries.
   ///
   /// In en, this message translates to:
-  /// **'It holds list entries added on this phone that another record, or a row that stays in this one, uses too: {names}. An entry is in one place only: remove it from one of them, or move what uses it along.'**
+  /// **'It holds list entries added on this phone that another record uses too: {names}. An entry is in one place only: remove it from one of them.'**
   String placementSharedEntries(String names);
+
+  /// No description provided for @placementSharedEntriesRows.
+  ///
+  /// In en, this message translates to:
+  /// **'It holds list entries added on this phone that a row staying in this record uses too: {names}. An entry is in one place only: take the rows that use it along, or remove it from one of them.'**
+  String placementSharedEntriesRows(String names);
 
   /// No description provided for @placementEntriesNotOnPhone.
   ///

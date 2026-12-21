@@ -288,7 +288,7 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
   /// fit on one line beside the three, the search and the ⓘ go into one
   /// overflow menu (⋮), and the «العرض والتصفية» button, with its badge,
   /// stays. A name longer still wraps on two lines when two fit the bar,
-  /// else fades; the whole name shows on long-press ([_BarTitle]).
+  /// else is cut at its end; the whole name shows on long-press ([_BarTitle]).
   PreferredSizeWidget _bar(BuildContext context, String formLabel) {
     final s = S.of(context);
     final localizations = MaterialLocalizations.of(context);
@@ -1792,7 +1792,7 @@ const _barTitleMaxScale = 1.34;
 /// The summary bar's title: the form's [name] on one line, in the bar's
 /// style, when it fits; else on two lines in the smaller title style when
 /// two fit the bar's height (cut at the end of the second if longer);
-/// else on one line that fades. A long-press shows [whole].
+/// else on one line, cut at its end. A long-press shows [whole].
 class _BarTitle extends StatelessWidget {
   const _BarTitle({required this.name, required this.whole});
 
@@ -1840,12 +1840,14 @@ class _BarTitle extends StatelessWidget {
           ));
         }
       }
+      // A name that does not fit is cut at its end, as the two lines are:
+      // laid out at the title's width, its start shows. (A fade lays the
+      // line out whole and clips it, which in Arabic cut off its start.)
       return title(Text(
         name,
         key: const ValueKey('summary-title'),
         maxLines: 1,
-        softWrap: false,
-        overflow: TextOverflow.fade,
+        overflow: TextOverflow.ellipsis,
         textAlign: TextAlign.center,
       ));
     });

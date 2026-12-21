@@ -887,8 +887,9 @@ void main() {
   testWidgets(
       'under a back button on a 360 dp phone, the form\'s name gets the '
       'width it needs: the search and the ⓘ go into one menu before it is '
-      'cut; a long name wraps on two lines when they fit the bar, else '
-      'fades, whole on long-press (F4)', (tester) async {
+      'cut; a long name wraps on two lines when they fit the bar, else is '
+      'cut at its end, its start shown, whole on long-press (F4)',
+      (tester) async {
     const names = [
       'الرش بالمبيد',
       'استمارة التوزيع',
@@ -960,7 +961,7 @@ void main() {
       // ignore: avoid_print
       print('$reason: title ${tester.getSize(title).width.toStringAsFixed(0)}'
           ' dp, needs ${oneLine.toStringAsFixed(0)}'
-          ' on one line; $lines line(s); ${whole ? 'whole' : 'fades'}; '
+          ' on one line; $lines line(s); ${whole ? 'whole' : 'cut'}; '
           '${collapsed ? 'search and ⓘ in the menu' : 'three icons'}');
 
       // The filter button and its badge always stay in the bar.
@@ -987,6 +988,15 @@ void main() {
       if (!collapsed) {
         expect(lines, 1, reason: reason);
         expect(whole, isTrue, reason: reason);
+      }
+      // A name cut on one line shows its start: only its end is cut.
+      if (lines == 1 && !whole) {
+        final start = paragraph
+            .getOffsetForCaret(const TextPosition(offset: 0), Rect.zero)
+            .dx;
+        expect(start, inInclusiveRange(-0.5, paragraph.size.width + 0.5),
+            reason: '$reason: its start at $start, the title '
+                '${paragraph.size.width} wide');
       }
       // Two lines only when they fit the bar.
       expect(lines, lessThanOrEqualTo(2), reason: reason);

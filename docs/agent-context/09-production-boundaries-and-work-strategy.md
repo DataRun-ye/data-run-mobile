@@ -225,8 +225,8 @@ Use the strict comment-out labels in `05-classification-reconciliation.md`. Reva
     when it does not fit on one line beside the three icons (in the bar's
     style, at the bar's text scale, clamped at 1.34), the search goes into
     the menu too; a longer name wraps on two lines of the smaller title
-    style when two fit the bar, else fades; a long-press shows «ملخص · »
-    and the whole name. The button is the app's one filter button
+    style when two fit the bar, else is cut at its end on one line, its
+    start always shown; a long-press shows «ملخص · » and the whole name. The button is the app's one filter button
     (`FilterButton`: `Icons.filter_list`, a badge drawn without text
     scaling); its badge counts the filters that leave records out (the
     states and each value filter). It opens one sheet in two titled

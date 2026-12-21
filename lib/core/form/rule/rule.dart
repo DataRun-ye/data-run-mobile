@@ -71,7 +71,9 @@ class Rule with EquatableMixin {
       'action': action?.name,
       'ruleAction': ruleAction.toJson(),
       'message': message != null ? jsonEncode(message?.unlock) : null,
-      'assignedValue': assignedValue,
+      // Rule.fromJson reads the action's value from here, not from
+      // 'ruleAction': the stored version must carry it.
+      'assignedValue': ruleAction.assignedValue,
       'filterInfo': filterInfo != null ? filterInfo!.toJson() : null,
     };
   }

@@ -190,6 +190,27 @@ void main() {
     expect(outcome.log.isEmpty, isTrue, reason: outcome.log.summary());
   });
 
+  test('a rule\'s assigned value survives the stored version', () async {
+    final answer = sampleAnswer('formTemplateVersions');
+    final field = fieldsOf(versionsOf(answer)[1])[3];
+    field['rules'] = [
+      {
+        'expression': '#{visit_date} != null',
+        'action': 'Assign',
+        'assignedValue': 3,
+      },
+    ];
+
+    await sync(answer);
+
+    final version = await (database.select(database.formTemplateVersions)
+          ..where((row) => row.id.equals('Ver0000002b')))
+        .getSingle();
+    final stored = version.fields
+        .singleWhere((element) => element.name == field['name']);
+    expect(stored.rules!.single.ruleAction.assignedValue, 3);
+  });
+
   test(
       'a field\'s attributeType, no longer read, in another type skips '
       'nothing', () async {

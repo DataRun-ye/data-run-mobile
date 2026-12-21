@@ -1,6 +1,7 @@
 import 'package:datarunmobile/app/di/injection.dart';
 import 'package:datarunmobile/core/auth/auth_manager.dart';
 import 'package:datarunmobile/core/sync/sync_scheduler.dart';
+import 'package:datarunmobile/core/sync_manager/sync_manager.dart';
 import 'package:datarunmobile/features/common_ui_element/common/ui_helpers.dart';
 import 'package:datarunmobile/features/startup/application/startup_coordinator.dart';
 import 'package:datarunmobile/generated/l10n.dart';
@@ -20,6 +21,7 @@ class _SplashViewState extends State<SplashView> {
     authManager: appLocator<AuthManager>(),
     syncScheduler: appLocator<SyncScheduler>(),
     navigationService: appLocator<NavigationService>(),
+    sessionSync: () => appLocator<SyncManager>(),
   );
 
   @override

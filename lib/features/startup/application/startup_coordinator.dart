@@ -1,22 +1,35 @@
+import 'dart:async';
+
 import 'package:datarunmobile/app/stacked/app.router.dart';
 import 'package:datarunmobile/commons/errors_management/d_exception_reporter.dart';
 import 'package:datarunmobile/core/auth/auth_manager.dart';
+import 'package:datarunmobile/core/logging/new_app_logging.dart';
 import 'package:datarunmobile/core/sync/sync_scheduler.dart';
+import 'package:datarunmobile/core/sync_manager/sync_manager.dart';
 import 'package:datarunmobile/core/telemetry/app_telemetry.dart';
 import 'package:stacked_services/stacked_services.dart';
 
+/// Where the app opens. Signed in, the session's first sync blocks, on the
+/// sync screen, until it completes (online; offline the home); a sync due
+/// later runs behind the home, which shows at once
+/// ([SyncScheduler.startIfDue]).
 class StartupCoordinator {
   StartupCoordinator({
     required AuthManager authManager,
     required SyncScheduler syncScheduler,
     required NavigationService navigationService,
+    required SyncManager Function() sessionSync,
   })  : _authManager = authManager,
         _syncScheduler = syncScheduler,
-        _navigationService = navigationService;
+        _navigationService = navigationService,
+        _sessionSync = sessionSync;
 
   final AuthManager _authManager;
   final SyncScheduler _syncScheduler;
   final NavigationService _navigationService;
+
+  /// The signed-in session's sync, read once a session is open.
+  final SyncManager Function() _sessionSync;
 
   Future<void> run() async {
     try {
@@ -24,10 +37,21 @@ class StartupCoordinator {
       await AppTelemetry.captureDevelopmentStartupCheck();
       if (!_authManager.isAuthenticated()) {
         _navigationService.replaceWithLoginView();
-      } else if (await _syncScheduler.shouldSync()) {
-        _navigationService.replaceWithSyncResourcesView();
+      } else if (!_syncScheduler.firstSyncDone) {
+        if (await _syncScheduler.shouldSync()) {
+          _navigationService.replaceWithSyncResourcesView();
+        } else {
+          _navigationService.replaceWithHomeWrapperPage();
+        }
       } else {
         _navigationService.replaceWithHomeWrapperPage();
+        unawaited(_syncScheduler
+            .startIfDue(_sessionSync())
+            .catchError((Object error, StackTrace stackTrace) {
+          logError('Could not start a sync behind the home',
+              source: error, stackTrace: stackTrace);
+          return false;
+        }));
       }
     } catch (error) {
       _navigationService.replaceWithLoginView();

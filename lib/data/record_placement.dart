@@ -651,6 +651,7 @@ class RecordPlacement {
       splitPath: repeatPath,
       rows: [for (final row in chosen) _withoutRowMetadata(row)],
       keep: read.fields,
+      hiddenThere: _hiddenInNew(source.template, data, keep: read.fields),
       leftEmpty: leftEmpty,
     );
     final List<ReferenceValueOccurrence> moving;
@@ -778,12 +779,13 @@ class RecordPlacement {
       };
 
   /// The new record's data: [data]'s field values outside any repeat that
-  /// [splitCopies] by type, or whose path is in [keep] (what the rows read,
-  /// [_readOutsideRows]), the record's own keys at its top but those of
-  /// its identity and place ([_ownKeys]); the repeat at [splitPath] holding
-  /// [rows]; other repeats empty. A value no field of the form names is
-  /// left out. The labels of the fields that held a value and are left
-  /// empty go to [leftEmpty], in the form's order.
+  /// [splitCopies] by type, unless the new record would hide them
+  /// ([hiddenThere], [_hiddenInNew]), or whose path is in [keep] (what the
+  /// rows read, [_readOutsideRows]), the record's own keys at its top but
+  /// those of its identity and place ([_ownKeys]); the repeat at
+  /// [splitPath] holding [rows]; other repeats empty. A value no field of
+  /// the form names is left out. The labels of the fields that held a value
+  /// and are left empty go to [leftEmpty], in the form's order.
   static Map<String, dynamic> _copyForNew(
     Map<dynamic, dynamic> data,
     Iterable<Template> elements, {
@@ -791,6 +793,7 @@ class RecordPlacement {
     required String splitPath,
     required List<Map<String, dynamic>> rows,
     required Set<String> keep,
+    required Set<String> hiddenThere,
     required List<String> leftEmpty,
   }) {
     final copy = <String, dynamic>{};
@@ -816,10 +819,12 @@ class RecordPlacement {
               splitPath: splitPath,
               rows: rows,
               keep: keep,
+              hiddenThere: hiddenThere,
               leftEmpty: leftEmpty);
         }
       } else if (element is FieldTemplate) {
-        if (splitCopies(element.type) || keep.contains(elementPath)) {
+        if (keep.contains(elementPath) ||
+            (splitCopies(element.type) && !hiddenThere.contains(elementPath))) {
           copy[name] = value;
         } else if (value != null && '$value'.trim().isNotEmpty) {
           leftEmpty.add(getItemLocalString(element.label.unlock,
@@ -831,6 +836,66 @@ class RecordPlacement {
       return _withRows(copy, splitPath, rows);
     }
     return copy;
+  }
+
+  /// The fields outside every repeat that [splitCopies] by type, holding a
+  /// value in [data], that a split's new record would hide: a Show or Hide
+  /// rule of theirs, or of a section holding them, reads what the new
+  /// record does not hold as the original does (a field left empty that
+  /// held a value, one of these, an element in a repeat, whose rows differ,
+  /// or a section). Copied,
+  /// such a value would be stored hidden, unseen, and the new record's
+  /// first save would ask about it; it is left empty instead, and named.
+  /// What the rows read ([keep]) is copied whatever its type, and so is
+  /// what it reads.
+  static Set<String> _hiddenInNew(
+      FormTemplateModel template, Map<dynamic, dynamic> data,
+      {required Set<String> keep}) {
+    final form = _FormIndex(template.elementTree);
+    bool holds(Object? value) => value != null && '$value'.trim().isNotEmpty;
+    bool copied(_FormNode node) =>
+        keep.contains(node.path) ||
+        splitCopies((node.element as FieldTemplate).type);
+    final candidates = [
+      for (final node in form.inOrder)
+        if (node.element is FieldTemplate &&
+            !node.inRepeat &&
+            !keep.contains(node.path) &&
+            splitCopies((node.element as FieldTemplate).type) &&
+            holds(_valueAt(data, node.path)))
+          node,
+    ];
+    final hidden = <String>{};
+    // What the new record holds otherwise than the original. A field
+    // outside every repeat is the same one however the engine finds it.
+    bool differs(_FormNode target) {
+      if (target.inRepeat || target.element is! FieldTemplate) return true;
+      if (hidden.contains(target.path)) return true;
+      return !copied(target) && holds(_valueAt(data, target.path));
+    }
+
+    for (var changed = true; changed;) {
+      changed = false;
+      for (final node in candidates) {
+        if (hidden.contains(node.path)) continue;
+        final readsChanged = [node, ...node.ancestors].any((reader) => reader
+            .element.visibilityDependencies
+            .map((name) => form.resolve(reader, name))
+            .any((resolved) => resolved != null && differs(resolved.$1)));
+        if (readsChanged) changed = hidden.add(node.path);
+      }
+    }
+    return hidden;
+  }
+
+  /// The value at [path], names from the root, in [data].
+  static Object? _valueAt(Map<dynamic, dynamic> data, String path) {
+    Object? value = data;
+    for (final name in path.split('.')) {
+      if (value is! Map) return null;
+      value = value[name];
+    }
+    return value;
   }
 
   /// What the rows of the repeat at [repeatPath] read outside themselves,

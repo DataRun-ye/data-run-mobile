@@ -19,6 +19,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:reactive_forms/reactive_forms.dart';
 
 import '../support/placement_forms.dart';
+import '../support/real_form_shapes.dart';
 import '../support/records_harness.dart';
 
 /// A split's new record shows its rows as the original did: the values the
@@ -336,6 +337,77 @@ void main() {
     final moved = await openAndBack(model, 'rec00000001', rows);
     expect(moved.shown, isTrue);
     expect(rowValues(moved.saved, rows), was);
+  });
+
+  group('on the status form\'s shape', () {
+    test(
+        'a choice the type rule copies, shown only by a number the split '
+        'leaves empty, is left empty too and named, and so is a choice it '
+        'shows in turn: the new record holds nothing it hides, so its first '
+        'save asks nothing', () async {
+      final model = await storeStatusForm(db, moreFields: [
+        testField('fldAbs00001', 'absent', 'IntegerZeroOrPositive', 'main',
+            'Absent'),
+        testField('fldAbr00001', 'absence_reason', 'SelectOne', 'main',
+            'Absence reason',
+            optionSet: 'osAbr000001')
+          ..['rules'] = [showWhen('absence_reason', '#{absent} > 0')],
+        testField('fldAbd00001', 'absence_detail', 'SelectOne', 'main',
+            'Absence detail',
+            optionSet: 'osAbd000001')
+          ..['rules'] = [
+            showWhen('absence_detail', "#{absence_reason} == 'travel'"),
+          ],
+      ]);
+      for (final assignment in ['a-east', 'a-north']) {
+        await grantForm(db, assignment, statusForm);
+      }
+      for (var i = 1; i <= 3; i++) {
+        await storeEntry(db, 'pUnit${'$i'.padLeft(6, '0')}', 'ou-east',
+            addedOnPhone: true);
+      }
+      final data = statusRecord('IN_PROGRESS', units: 3);
+      (data['main'] as Map)
+        ..['absent'] = 2
+        ..['absence_reason'] = 'travel'
+        ..['absence_detail'] = 'far';
+      await db.into(db.dataInstances).insert(DataInstancesCompanion.insert(
+            id: 'rec00000001',
+            formTemplate: statusForm,
+            templateVersion: testVersionId(statusForm, 1),
+            assignment: const Value('a-east'),
+            syncState: InstanceSyncStatus.finalized,
+            isToUpdate: false,
+            formData: Value(data),
+          ));
+
+      final plan = await placement.planSplit(
+          recordId: 'rec00000001',
+          repeatPath: statusUnits,
+          rowKeys: {'unit3'},
+          toAssignment: 'a-north');
+      expect(plan.allowed, isTrue);
+      expect(plan.leftEmpty, ['Absent', 'Absence reason', 'Absence detail']);
+      final newId = await placement.split(
+          recordId: 'rec00000001',
+          repeatPath: statusUnits,
+          rowKeys: {'unit3'},
+          toAssignment: 'a-north');
+
+      final made = (await stored(newId)).formData!;
+      expect(made['main'], {'workday': 'day1', 'status': 'IN_PROGRESS'});
+      final graph = _buildFormInstance(
+          repository: FormTemplateRepository.inMemory(formTemplateModel: model),
+          submissionId: newId,
+          initialValue: made);
+      expect([
+        for (final h in await graph.instance.hiddenStoredContent()) h.label,
+      ], isEmpty, reason: 'the person never saw a hidden value to be asked');
+      graph.instance.dispose();
+      expect(((await stored('rec00000001')).formData!['main'] as Map),
+          containsPair('absence_reason', 'travel'),
+          reason: 'the original keeps it');
+    });
   });
 }
 

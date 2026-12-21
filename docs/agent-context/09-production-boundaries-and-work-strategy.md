@@ -388,7 +388,12 @@ record's place joins it through the owner (`orgUnitJoin`, `recordJoins`,
   element of another repeat, a section, or a name the engine finds only by
   searching the whole form (its answer depends on the rows that exist)
   cannot be split (`rowsVisibility`, which says to move the whole record or
-  ask the supervisor). Its
+  ask the supervisor). A value its type copies is left empty when the new
+  record would hide it: a Show or Hide rule of its own, or of a section
+  holding it, reads a value the new record does not hold as the original
+  does (`RecordPlacement._hiddenInNew`); copied, it would be stored
+  hidden and unseen, and the new record's first save would ask about it.
+  Its
   confirmation says, line by line, that a split cannot be undone, the
   place left and the new record's place, how many rows stay, that both
   must be made final again, and, in one line, the values the new record

@@ -112,7 +112,7 @@ Future<FormTemplateModel> storeStatusForm(AppDatabase db,
 /// A status form record's data: [status], the completion when done, and
 /// [units] rows in the place information when in progress or done.
 Map<String, dynamic> statusRecord(String status, {int units = 0}) => {
-      'main': {'workday': 'day1', 'status': status},
+      'main': <String, dynamic>{'workday': 'day1', 'status': status},
       if (status == 'DONE') 'completion_details': {'completion': 'FULL'},
       if (status == 'IN_PROGRESS' || status == 'DONE')
         statusDetails: {

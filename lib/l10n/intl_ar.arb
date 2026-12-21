@@ -481,6 +481,7 @@
   "summaryResizeColumn": "اسحب لتغيير عرض العمود؛ انقر مرتين لملاءمته",
   "nothingMatches": "لا شيء يطابق البحث",
   "summaryCannotAddHere": "لا توجد هنا مهمة يمكن إضافة سجل جديد من هذه الاستمارة إليها",
+  "summaryRowNoMatch": "لا سجل هنا يطابق التصفية أو البحث. لسجل جديد اضغط +.",
   "summarySearchTotals": "بحث: الإجمالي يجمع الصفوف المطابقة فقط",
   "recordId": "رقم السجل",
   "lastSendAttempt": "آخر محاولة إرسال",

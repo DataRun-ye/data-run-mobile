@@ -2654,6 +2654,12 @@ abstract class AppLocalizations {
   /// **'No assignment here can take a new record of this form'**
   String get summaryCannotAddHere;
 
+  /// No description provided for @summaryRowNoMatch.
+  ///
+  /// In en, this message translates to:
+  /// **'No record here matches the filter or the search. To add a record, tap +.'**
+  String get summaryRowNoMatch;
+
   /// No description provided for @summarySearchTotals.
   ///
   /// In en, this message translates to:

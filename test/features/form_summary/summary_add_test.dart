@@ -287,6 +287,53 @@ void main() {
   });
 
   testWidgets(
+      'under a filter or a search, a row with no record kept starts nothing: '
+      'a tap says no record there matches, a place holding records or none',
+      (tester) async {
+    final form = (await tester.runAsync(storeWithEmptyPlaces))!;
+    await openSummary(tester, form);
+    final noMatch = find.text(S.current.summaryRowNoMatch);
+
+    Future<void> tapRow(String label) async {
+      await tester.tap(find.text(label).first);
+      await settle(tester, rounds: 3);
+      await tester.pump(const Duration(milliseconds: 400));
+    }
+
+    // Every record here is sent: with «تم الإرسال» left out, North's one
+    // record is filtered out and its row reads 0.
+    await openSummaryControls(tester);
+    await toggleSummaryState(tester, InstanceSyncStatus.synced);
+    await closeSummaryControls(tester);
+    for (final place in ['0412 الشمال', '0418 الغرب']) {
+      await tapRow(place);
+      expect(noMatch, findsOneWidget, reason: place);
+      expect(find.byType(TableScreen), findsNothing, reason: place);
+      expect(find.byType(ChoiceSheet<String>), findsNothing, reason: place);
+      expect(navigation.opened, isEmpty,
+          reason: '$place: no record is started under a filter');
+      ScaffoldMessenger.of(tester.element(find.byType(FormSummaryScreen)))
+          .removeCurrentSnackBar();
+      await tester.pump(const Duration(milliseconds: 400));
+    }
+
+    // A search alone, the states all kept again.
+    await openSummaryControls(tester);
+    await tester.tap(find.byKey(const ValueKey('summary-sheet-reset')));
+    await summaryFrames(tester);
+    await tapSummaryBarAction(tester, 'summary-search-open');
+    await tester.enterText(
+        find.byKey(const ValueKey('summary-search')), 'الغرب');
+    await summaryFrames(tester);
+    await tapRow('0418 الغرب');
+    expect(noMatch, findsOneWidget, reason: 'under a search');
+    expect(navigation.opened, isEmpty);
+
+    expect(tester.takeException(), isNull);
+    await unmountRecordsScreen(tester);
+  });
+
+  testWidgets(
       'an empty place row held by two teams: a tap offers both, by place and '
       'team; the pick starts without asking again', (tester) async {
     final form = (await tester.runAsync(storeWithEmptyPlaces))!;

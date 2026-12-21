@@ -1506,6 +1506,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'No assignment here can take a new record of this form';
 
   @override
+  String get summaryRowNoMatch =>
+      'No record here matches the filter or the search. To add a record, tap +.';
+
+  @override
   String get summarySearchTotals =>
       'Searched: the totals add up the rows found only';
 

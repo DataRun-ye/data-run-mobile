@@ -989,6 +989,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "summaryResizeColumn": MessageLookupByLibrary.simpleMessage(
       "Drag to resize the column; double-tap to fit it",
     ),
+    "summaryRowNoMatch": MessageLookupByLibrary.simpleMessage(
+      "No record here matches the filter or the search. To add a record, tap +.",
+    ),
     "summarySearchTotals": MessageLookupByLibrary.simpleMessage(
       "Searched: the totals add up the rows found only",
     ),

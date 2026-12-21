@@ -3620,6 +3620,16 @@ class S {
     );
   }
 
+  /// `No record here matches the filter or the search. To add a record, tap +.`
+  String get summaryRowNoMatch {
+    return Intl.message(
+      'No record here matches the filter or the search. To add a record, tap +.',
+      name: 'summaryRowNoMatch',
+      desc: '',
+      args: [],
+    );
+  }
+
   /// `Searched: the totals add up the rows found only`
   String get summarySearchTotals {
     return Intl.message(

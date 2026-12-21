@@ -969,6 +969,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "summaryResizeColumn": MessageLookupByLibrary.simpleMessage(
       "اسحب لتغيير عرض العمود؛ انقر مرتين لملاءمته",
     ),
+    "summaryRowNoMatch": MessageLookupByLibrary.simpleMessage(
+      "لا سجل هنا يطابق التصفية أو البحث. لسجل جديد اضغط +.",
+    ),
     "summarySearchTotals": MessageLookupByLibrary.simpleMessage(
       "بحث: الإجمالي يجمع الصفوف المطابقة فقط",
     ),

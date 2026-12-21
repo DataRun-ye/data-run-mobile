@@ -1507,6 +1507,10 @@ class AppLocalizationsAr extends AppLocalizations {
       'لا توجد هنا مهمة يمكن إضافة سجل جديد من هذه الاستمارة إليها';
 
   @override
+  String get summaryRowNoMatch =>
+      'لا سجل هنا يطابق التصفية أو البحث. لسجل جديد اضغط +.';
+
+  @override
   String get summarySearchTotals => 'بحث: الإجمالي يجمع الصفوف المطابقة فقط';
 
   @override

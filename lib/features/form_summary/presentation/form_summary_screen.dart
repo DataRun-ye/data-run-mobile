@@ -491,6 +491,16 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
   int get _hidingFilters =>
       (_choices.states.isEmpty ? 0 : 1) + _choices.keyValues.length;
 
+  /// A filter or a search narrows what the rows count: a row's 0 then
+  /// says only that no record kept is there.
+  bool get _narrowed =>
+      _hidingFilters > 0 ||
+      SearchFolding.queryTerms(_choices.search).isNotEmpty;
+
+  void _sayNoRecordMatches() => ScaffoldMessenger.of(context)
+    ..removeCurrentSnackBar()
+    ..showSnackBar(SnackBar(content: Text(S.of(context).summaryRowNoMatch)));
+
   void _setSearch(String text) => setState(() {
         _choices = _choices.copyWith(search: text);
         _page = 0;
@@ -907,12 +917,16 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
         decoration: totals ? totalsDecoration : null,
         // A row opens its records; a form's empty place, which has none,
         // starts a record there (the totals row of no record does
-        // nothing: the bar's "+" adds anywhere).
+        // nothing: the bar's "+" adds anywhere). Under a filter or a
+        // search a row without a record kept may hold records left out:
+        // its 0 says nothing of the place, and a tap says so.
         onTap: !row.isEmpty
             ? () => _open(source, row, title, groupBy, totals: totals)
             : totals
                 ? null
-                : () => _add(context, row, groupBy, totals: false),
+                : _narrowed
+                    ? _sayNoRecordMatches
+                    : () => _add(context, row, groupBy, totals: false),
         cells: [
           for (final column in columns)
             DataCell(column.id == SummaryColumn.group

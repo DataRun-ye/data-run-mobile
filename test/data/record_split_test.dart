@@ -107,8 +107,12 @@ void main() {
     expect(repeats.single.label, 'Rows');
     expect([for (final r in repeats.single.rows) r.key],
         ['rowA', 'rowB', 'rowC']);
-    expect([for (final r in repeats.single.rows) r.text],
-        ['Name of pEast000001 · 1', 'Listed One · 2', 'Name of pEast000003 · 3']);
+    // The list entry first, by its name; the other values by their label.
+    expect([for (final r in repeats.single.rows) r.text], [
+      'Name of pEast000001 · Count: 1',
+      'Listed One · Count: 2',
+      'Name of pEast000003 · Count: 3',
+    ]);
     expect([for (final r in repeats.single.rows) r.innerRows], [2, 0, 0]);
   });
 

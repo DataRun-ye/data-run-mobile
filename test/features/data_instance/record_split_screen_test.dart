@@ -145,7 +145,8 @@ void main() {
       final form = (await tester.runAsync(store))!;
       await openSplit(tester, form,
           screen: screen, locale: locale, textScale: scale);
-      expect(find.text('Added One · 0', skipOffstage: false), findsOneWidget);
+      expect(find.text('Added One · Count: 0', skipOffstage: false),
+          findsOneWidget);
       expect(tester.widget<FilledButton>(choosePlace).onPressed, isNull,
           reason: 'no row chosen yet');
 
@@ -211,6 +212,30 @@ void main() {
       await unmountRecordsScreen(tester);
     });
   }
+
+  testWidgets(
+      'a row with no values is named once by its number, not twice',
+      (tester) async {
+    final form = (await tester.runAsync(() async {
+      final form = await store();
+      await (db.update(db.dataInstances)
+            ..where((r) => r.id.equals('rec00000001')))
+          .write(const DataInstancesCompanion(
+              formData: Value({
+        'visits': {
+          'rows': [
+            {'_id': 'row0', '_index': 1},
+            {'_id': 'row1', '_index': 2, 'count': 5},
+          ],
+        },
+      })));
+      return form;
+    }))!;
+    await openSplit(tester, form);
+    expect(find.text(S.current.splitRow(1)), findsOneWidget);
+    expect(find.text('Count: 5'), findsOneWidget);
+    await unmountRecordsScreen(tester);
+  });
 
   testWidgets(
       'every row chosen: the place cannot be chosen, and the screen says '

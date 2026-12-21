@@ -422,11 +422,14 @@ class _SplitRecordScreenState extends State<SplitRecordScreen> {
             value: _chosen.contains(row.key),
             onChanged: (on) => setState(() =>
                 on == true ? _chosen.add(row.key) : _chosen.remove(row.key)),
+            // A row with no values is named by its number once.
             title: Text(row.text.isEmpty ? s.splitRow(row.index) : row.text),
-            subtitle: Text([
-              s.splitRow(row.index),
-              if (row.innerRows > 0) s.splitInnerRows(row.innerRows),
-            ].join(' ')),
+            subtitle: row.text.isEmpty && row.innerRows == 0
+                ? null
+                : Text([
+                    if (row.text.isNotEmpty) s.splitRow(row.index),
+                    if (row.innerRows > 0) s.splitInnerRows(row.innerRows),
+                  ].join(' ')),
           );
         },
       ),

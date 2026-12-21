@@ -715,29 +715,35 @@ class RecordPlacement {
         _ => const {},
       };
 
-  /// A row as a short line: up to three of its own field values, in the
-  /// form's order, a list entry by its name and a choice by its label.
+  /// A row as a short line: up to three of its own field values, its list
+  /// entries first, by name (what tells rows apart), then the others in
+  /// the form's order, each after its field's label, a choice by its
+  /// label.
   static String _rowText(Map<dynamic, dynamic> row, SectionTemplate section,
       FormTemplateModel template, Map<String, String> entryNames) {
-    final parts = <String>[];
+    final entries = <String>[];
+    final others = <String>[];
     for (final field in section.children.whereType<FieldTemplate>()) {
       final value = row[field.name];
       if (value == null || '$value'.trim().isEmpty) continue;
       if (field.type == ValueType.Reference) {
-        parts.add(entryNames['$value'] ?? '$value');
-      } else if (field.optionSet != null) {
-        final option = template.options
-            .where((o) => o.optionSet == field.optionSet && o.code == '$value')
-            .firstOrNull;
-        parts.add(option == null
-            ? '$value'
-            : getItemLocalString(option.label, defaultString: option.name));
-      } else {
-        parts.add('$value');
+        entries.add(entryNames['$value'] ?? '$value');
+        continue;
       }
-      if (parts.length == 3) break;
+      final option = field.optionSet == null
+          ? null
+          : template.options
+              .where((o) =>
+                  o.optionSet == field.optionSet && o.code == '$value')
+              .firstOrNull;
+      final shown = option == null
+          ? '$value'
+          : getItemLocalString(option.label, defaultString: option.name);
+      final label = getItemLocalString(field.label.unlock,
+          defaultString: field.name ?? '');
+      others.add(label.isEmpty ? shown : '$label: $shown');
     }
-    return parts.join(' · ');
+    return [...entries, ...others].take(3).join(' · ');
   }
 
   /// Null when [toAssignment] is one of the record's [placementTargets];

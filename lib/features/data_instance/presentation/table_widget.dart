@@ -6,6 +6,7 @@ import 'package:data_table_2/data_table_2.dart';
 import 'package:datarunmobile/app/di/injection.dart';
 import 'package:datarunmobile/app/stacked/app.router.dart';
 import 'package:datarunmobile/commons/custom_widgets/reload_when_shown.dart';
+import 'package:datarunmobile/commons/custom_widgets/table_pager.dart';
 import 'package:datarunmobile/core/sync_manager/sync_manager.dart';
 import 'package:datarunmobile/features/data_instance/application/submission_table_service.dart';
 import 'package:datarunmobile/features/data_instance/application/table.providers.dart';
@@ -288,7 +289,7 @@ class _PaginatedItemsTableState extends ConsumerState<PaginatedItemsTable>
       availableRowsPerPage: _rowsPerPageChoices,
       // The table's own pager scrolled sideways at a large text size, its
       // rows-per-page choice off screen: the table's pager is the app's
-      // ([_Pager]).
+      // ([TablePager]).
       hidePaginator: true,
       headingRowHeight: math.max(56, (2 * headingLine + 8).ceilToDouble()),
       onRowsPerPageChanged: (newSize) {
@@ -333,91 +334,20 @@ class _PaginatedItemsTableState extends ConsumerState<PaginatedItemsTable>
             child: header,
           ),
         Expanded(child: table),
-        _Pager(controller: _paginator, choices: _rowsPerPageChoices),
+        TablePager(
+          key: const ValueKey('records-pager'),
+          controller: _paginator,
+          choices: _rowsPerPageChoices,
+          startInset: _addRoom,
+        ),
       ],
     );
   }
 
   static const _rowsPerPageChoices = [10, 20, 30, 60];
-}
-
-/// The table's pager, the summary's pattern: «1 إلى 10 من إجمالي 24», the
-/// rows a page (a choice named by its tooltip), and the previous and next
-/// pages. The text takes what the buttons leave, on two lines at most; it
-/// keeps clear of the screen's docked "+" at the start.
-class _Pager extends StatelessWidget {
-  const _Pager({required this.controller, required this.choices});
-
-  final PaginatorController controller;
-  final List<int> choices;
 
   /// The docked "+" (56 dp and its margin) at the footer's start.
   static const _addRoom = 72.0;
-
-  @override
-  Widget build(BuildContext context) => ListenableBuilder(
-        listenable: controller,
-        builder: (context, _) {
-          if (!controller.isAttached) return const SizedBox.shrink();
-          final localizations = MaterialLocalizations.of(context);
-          final total = controller.rowCount;
-          final first = controller.currentRowIndex;
-          final perPage = controller.rowsPerPage;
-          final last = math.min(first + perPage, total);
-          final style = Theme.of(context).textTheme.bodySmall;
-          return Padding(
-            key: const ValueKey('records-pager'),
-            padding: const EdgeInsetsDirectional.only(start: _addRoom, end: 4),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.end,
-              children: [
-                Flexible(
-                  child: Text(
-                    localizations.pageRowsInfoTitle(
-                        total == 0 ? 0 : first + 1, last, total, false),
-                    style: style,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    textAlign: TextAlign.end,
-                  ),
-                ),
-                // Apart from the count, so «4» and «10» never read as one.
-                const SizedBox(width: 16),
-                PopupMenuButton<int>(
-                  tooltip: localizations.rowsPerPageTitle,
-                  initialValue: perPage,
-                  onSelected: controller.setRowsPerPage,
-                  itemBuilder: (context) => [
-                    for (final choice in choices)
-                      PopupMenuItem(value: choice, child: Text('$choice')),
-                  ],
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(
-                        minHeight: kMinInteractiveDimension),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text('$perPage', style: style),
-                        const Icon(Icons.arrow_drop_down),
-                      ],
-                    ),
-                  ),
-                ),
-                IconButton(
-                  tooltip: localizations.previousPageTooltip,
-                  icon: const Icon(Icons.chevron_left),
-                  onPressed: first > 0 ? controller.goToPreviousPage : null,
-                ),
-                IconButton(
-                  tooltip: localizations.nextPageTooltip,
-                  icon: const Icon(Icons.chevron_right),
-                  onPressed: last < total ? controller.goToNextPage : null,
-                ),
-              ],
-            ),
-          );
-        },
-      );
 }
 
 /// The table's header, as the package laid it out: [child] while no record

@@ -157,7 +157,7 @@ Use the strict comment-out labels in `05-classification-reconciliation.md`. Reva
   and edit columns are headed by icons named by their tooltips, the other
   headers wrap on two lines and the columns widen with the text, the
   form's name takes two lines over its state badges above text 1.3 (and
-  a selection's count over «نقل» and «تقسيم»), and its pager is the app's (`_Pager`: the rows shown, the rows a page as a
+  a selection's count over «نقل» and «تقسيم»), and its pager is the app's (`TablePager`, `lib/commons/custom_widgets/table_pager.dart`: the rows shown, the rows a page as a
   choice, the previous and next pages), not the package's, which
   scrolled sideways.
 - Since 6.1.3 the screens that filter records speak one language: the

@@ -155,23 +155,28 @@ class _SubmissionTabScreenState extends ConsumerState<FormTabScreen> {
             ],
           ),
         ),
-        floatingActionButton: FadeTransition(
-          opacity: hideFabAnimController,
-          child: ScaleTransition(
-            scale: hideFabAnimController,
-            child: FloatingActionButton(
-              tooltip: S.of(context).saveAndCheck,
-              child: getFloatIcon(),
-              onPressed: () async {
-                if (widget.enabled) {
-                  await _saveAndShowBottomSheet(formInstance);
-                } else {
-                  await _leaveForm();
-                }
-              },
-            ),
-          ),
-        ),
+        // With the keyboard up the field being typed in sits just above
+        // it, where the save floats: the save steps aside (the scaffold
+        // scales it out) and comes back with the keyboard down.
+        floatingActionButton: MediaQuery.viewInsetsOf(context).bottom > 0
+            ? null
+            : FadeTransition(
+                opacity: hideFabAnimController,
+                child: ScaleTransition(
+                  scale: hideFabAnimController,
+                  child: FloatingActionButton(
+                    tooltip: S.of(context).saveAndCheck,
+                    child: getFloatIcon(),
+                    onPressed: () async {
+                      if (widget.enabled) {
+                        await _saveAndShowBottomSheet(formInstance);
+                      } else {
+                        await _leaveForm();
+                      }
+                    },
+                  ),
+                ),
+              ),
         // It floats where it was docked: over the form's end, which scrolls
         // clear of it.
         floatingActionButtonLocation: FloatingActionButtonLocation.centerFloat,

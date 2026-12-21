@@ -204,4 +204,33 @@ void main() {
       expect(tester.takeException(), isNull);
     });
   }
+
+  testWidgets(
+      'with the keyboard up the floating save never covers the field being '
+      'typed in', (tester) async {
+    await openForm(tester);
+    final last =
+        find.byWidgetPredicate((widget) => widget is EditableText).last;
+    tester.view.viewInsets = const FakeViewPadding(bottom: 640 * 3 * 0.4);
+    addTearDown(tester.view.resetViewInsets);
+    await tester.ensureVisible(last);
+    await tester.showKeyboard(last);
+    await settle(tester);
+
+    final field = tester.getRect(last);
+    final save = find.byType(FloatingActionButton);
+    if (save.evaluate().isNotEmpty) {
+      final button = tester.getRect(save);
+      final shows = tester
+              .widget<FadeTransition>(find
+                  .ancestor(of: save, matching: find.byType(FadeTransition))
+                  .first)
+              .opacity
+              .value >
+          0;
+      expect(shows && button.overlaps(field), isFalse,
+          reason: 'the save at $button, the field at $field');
+    }
+    expect(tester.takeException(), isNull);
+  });
 }

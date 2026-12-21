@@ -94,6 +94,32 @@ void main() {
   });
 
   testWidgets(
+      'the server\'s home at "places", stored by a run behind the home, '
+      'applies when the home is next created: the place list never opens '
+      'over the person\'s work', (tester) async {
+    await tester.runAsync(() => activityGranted(testActivity, 'المسح'));
+    await pumpRecordsScreen(tester, const HomeWrapperPage(),
+        locale: const Locale('ar'), screen: const Size(360, 640));
+    expect(find.text('المسح'), findsOneWidget);
+
+    stores = () => keepTestSettings({'home': 'places'});
+    await run(tester);
+    await tester.pumpAndSettle();
+
+    expect(find.byType(AssignmentScreen), findsNothing);
+    expect(find.text('Visits'), findsOneWidget, reason: 'still the forms');
+
+    // The home created again (the next start, or after the sync screen):
+    // the setting applies.
+    await tester.pumpWidget(const SizedBox());
+    await pumpRecordsScreen(tester, const HomeWrapperPage(),
+        locale: const Locale('ar'), screen: const Size(360, 640));
+    await tester.pumpAndSettle();
+    expect(find.byType(AssignmentScreen), findsOneWidget);
+    await unmountRecordsScreen(tester);
+  });
+
+  testWidgets(
       'the home under another screen reads again once it shows, not before',
       (tester) async {
     await pumpRecordsScreen(tester, const HomeWrapperPage(),

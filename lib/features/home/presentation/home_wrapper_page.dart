@@ -31,7 +31,10 @@ import 'package:flutter/material.dart';
 /// stored anything ([SyncManager.configurationChanged]), once it shows.
 ///
 /// The server's `home` setting at "places" opens the current activity's
-/// place list over the home, as the app opened an activity before 6.1.3.
+/// place list over the home, as the app opened an activity before 6.1.3:
+/// when the home is created, and when the person switches activity; never
+/// on a later read (a setting a sync behind the home stored applies when
+/// the home is next created, not over the person's work).
 class HomeWrapperPage extends StatefulWidget {
   const HomeWrapperPage({super.key});
 
@@ -48,8 +51,9 @@ class _HomeWrapperPageState extends State<HomeWrapperPage>
   bool _loading = false;
   bool _stale = false;
 
-  /// The place list was opened over the home for the "places" setting.
-  bool _placesOpened = false;
+  /// The "places" setting was applied for the current activity: at the
+  /// home's first read, or the first after a switch. Later reads leave it.
+  bool _placesDecided = false;
 
   AppDatabase get _db => appLocator<AppDatabase>();
 
@@ -124,16 +128,13 @@ class _HomeWrapperPageState extends State<HomeWrapperPage>
   }
 
   /// With the server's `home` at "places", the current activity's place
-  /// list opens over the home once, as the app opened an activity before.
+  /// list opens over the home, once: at the first read that finds an
+  /// activity, as the app opened an activity before.
   void _openPlacesIfSet() {
     final current = _home?.current;
-    if (_placesOpened ||
-        current == null ||
-        appSettings.home != HomeLayout.places ||
-        !mounted) {
-      return;
-    }
-    _placesOpened = true;
+    if (_placesDecided || current == null || !mounted) return;
+    _placesDecided = true;
+    if (appSettings.home != HomeLayout.places) return;
     openPlacesList(context, current.id);
   }
 
@@ -163,7 +164,7 @@ class _HomeWrapperPageState extends State<HomeWrapperPage>
     ]);
     if (chosen == null || chosen == home.current?.id || !mounted) return;
     await _kept.keep(chosen);
-    _placesOpened = false;
+    _placesDecided = false;
     await _reload();
   }
 

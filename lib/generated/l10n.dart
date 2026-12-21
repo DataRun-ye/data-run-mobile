@@ -4281,6 +4281,26 @@ class S {
     );
   }
 
+  /// `Could not check before saving`
+  String get hiddenCheckFailedTitle {
+    return Intl.message(
+      'Could not check before saving',
+      name: 'hiddenCheckFailedTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Nothing was saved: what saving would delete from this record could not be told. Leave without saving, then open the record again; if it happens again, ask your supervisor.`
+  String get hiddenCheckFailedBody {
+    return Intl.message(
+      'Nothing was saved: what saving would delete from this record could not be told. Leave without saving, then open the record again; if it happens again, ask your supervisor.',
+      name: 'hiddenCheckFailedBody',
+      desc: '',
+      args: [],
+    );
+  }
+
   /// `Select one record to move or split it.`
   String get placementOneRecord {
     return Intl.message(

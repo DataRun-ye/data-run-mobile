@@ -64,6 +64,9 @@ class HiddenStoredContent {
       if (element.hidden) {
         if (!_holds(storedValue)) return;
         final isRepeat = element is RepeatSection;
+        // A repeat stored as anything but a list (old or broken data)
+        // holds no row to name.
+        if (isRepeat && storedValue is! List) return;
         // One per element of the form: its rows share its template.
         final key = element.template.path ?? element.template.id;
         final content = found.putIfAbsent(

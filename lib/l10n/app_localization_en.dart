@@ -1783,6 +1783,13 @@ class AppLocalizationsEn extends AppLocalizations {
       'Leaving without saving keeps the record as last saved; your unsaved edits are lost.';
 
   @override
+  String get hiddenCheckFailedTitle => 'Could not check before saving';
+
+  @override
+  String get hiddenCheckFailedBody =>
+      'Nothing was saved: what saving would delete from this record could not be told. Leave without saving, then open the record again; if it happens again, ask your supervisor.';
+
+  @override
   String get placementOneRecord => 'Select one record to move or split it.';
 
   @override

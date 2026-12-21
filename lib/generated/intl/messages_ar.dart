@@ -422,6 +422,12 @@ class MessageLookup extends MessageLookupByLibrary {
     "genericError": MessageLookupByLibrary.simpleMessage("خطأ غير محدد"),
     "groupBy": MessageLookupByLibrary.simpleMessage("تجميع حسب"),
     "gtin": MessageLookupByLibrary.simpleMessage("الرقم التجاري"),
+    "hiddenCheckFailedBody": MessageLookupByLibrary.simpleMessage(
+      "لم يُحفظ شيء: تعذّر معرفة ما سيحذفه الحفظ من هذا السجل. اخرج دون حفظ ثم افتح السجل مرة أخرى، وإن تكرر ذلك فاطلب من مشرفك.",
+    ),
+    "hiddenCheckFailedTitle": MessageLookupByLibrary.simpleMessage(
+      "تعذّر التحقق قبل الحفظ",
+    ),
     "hiddenDropBecause": m16,
     "hiddenDropDeleteAndSave": MessageLookupByLibrary.simpleMessage(
       "احذفها واحفظ",

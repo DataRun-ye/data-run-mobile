@@ -763,6 +763,8 @@
   "hiddenDropKeepHow": "To keep it, set the answer back as it was, then save.",
   "hiddenDropLeave": "Leave without saving",
   "hiddenDropLeaveNote": "Leaving without saving keeps the record as last saved; your unsaved edits are lost.",
+  "hiddenCheckFailedTitle": "Could not check before saving",
+  "hiddenCheckFailedBody": "Nothing was saved: what saving would delete from this record could not be told. Leave without saving, then open the record again; if it happens again, ask your supervisor.",
   "placementOneRecord": "Select one record to move or split it.",
   "recordSplit": "Split the record",
   "splitChooseRows": "Choose the rows that go to a new record in another place. The rest stays in this record.",

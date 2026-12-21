@@ -1791,6 +1791,13 @@ class AppLocalizationsAr extends AppLocalizations {
       'الخروج دون حفظ يُبقي السجل كما حُفظ آخر مرة، وتضيع تعديلاتك التي لم تُحفظ.';
 
   @override
+  String get hiddenCheckFailedTitle => 'تعذّر التحقق قبل الحفظ';
+
+  @override
+  String get hiddenCheckFailedBody =>
+      'لم يُحفظ شيء: تعذّر معرفة ما سيحذفه الحفظ من هذا السجل. اخرج دون حفظ ثم افتح السجل مرة أخرى، وإن تكرر ذلك فاطلب من مشرفك.';
+
+  @override
   String get placementOneRecord => 'حدد سجلًا واحدًا لنقله أو تقسيمه.';
 
   @override

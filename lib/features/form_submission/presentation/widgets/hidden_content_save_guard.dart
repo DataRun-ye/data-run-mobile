@@ -1,3 +1,4 @@
+import 'package:datarunmobile/core/logging/new_app_logging.dart';
 import 'package:datarunmobile/database/app_database.dart';
 import 'package:datarunmobile/features/form_submission/application/element/form_instance.dart';
 import 'package:datarunmobile/features/form_submission/application/hidden_stored_content.dart';
@@ -14,8 +15,9 @@ enum HiddenContentAnswer {
   /// written; the form or the row stays open as it was.
   keepEditing,
 
-  /// «اخرج دون حفظ», offered on the form screen's back only: nothing is
-  /// written and the form closes; the record stays as last saved.
+  /// «اخرج دون حفظ», offered on the form screen's back, and on its save
+  /// button when the question cannot be computed: nothing is written and
+  /// the form closes; the record stays as last saved.
   leaveUnsaved,
 }
 
@@ -26,11 +28,32 @@ enum HiddenContentAnswer {
 /// the record as stored: read once, for the question and the save that
 /// follows at once. With [leaving] (the form screen's back) it also offers
 /// to leave without saving.
+///
+/// When the question cannot be computed (the record cannot be read back,
+/// or holds what the form cannot walk), nothing is saved: the person is
+/// told so ([HiddenContentCheckFailedDialog]), and, on the form screen
+/// ([formScreen]), offered to leave without saving; never a button that
+/// does nothing.
 Future<({HiddenContentAnswer answer, DataInstance? stored})> _ask(
     BuildContext context, FormInstance formInstance,
-    {bool leaving = false}) async {
-  final stored = await formInstance.readStored();
-  final hidden = formInstance.hiddenContentIn(stored);
+    {bool leaving = false, bool formScreen = false}) async {
+  final DataInstance? stored;
+  final List<HiddenStoredContent> hidden;
+  try {
+    stored = await formInstance.readStored();
+    hidden = formInstance.hiddenContentIn(stored);
+  } catch (error, stackTrace) {
+    logError('A save could not tell what it would delete; nothing was saved',
+        data: {'error': '$error'}, stackTrace: stackTrace);
+    if (!context.mounted) {
+      return (answer: HiddenContentAnswer.keepEditing, stored: null);
+    }
+    final answer = await showDialog<HiddenContentAnswer>(
+      context: context,
+      builder: (_) => HiddenContentCheckFailedDialog(leaving: formScreen),
+    );
+    return (answer: answer ?? HiddenContentAnswer.keepEditing, stored: null);
+  }
   if (hidden.isEmpty) return (answer: HiddenContentAnswer.save, stored: stored);
   if (!context.mounted) {
     return (answer: HiddenContentAnswer.keepEditing, stored: null);
@@ -68,7 +91,7 @@ Future<HiddenContentAnswer> saveFormAskingFirst(
     BuildContext context, FormInstance formInstance,
     {bool leaving = false}) async {
   final (:answer, :stored) =
-      await _ask(context, formInstance, leaving: leaving);
+      await _ask(context, formInstance, leaving: leaving, formScreen: true);
   if (answer == HiddenContentAnswer.save) {
     await formInstance.saveFormData(stored: stored);
   }
@@ -160,6 +183,45 @@ class HiddenContentSaveDialog extends StatelessWidget {
           onPressed: () => Navigator.of(context).pop(HiddenContentAnswer.save),
           child: Text(s.hiddenDropDeleteAndSave),
         ),
+        FilledButton(
+          key: const ValueKey('hidden-content-keep-editing'),
+          autofocus: true,
+          onPressed: () =>
+              Navigator.of(context).pop(HiddenContentAnswer.keepEditing),
+          child: Text(s.hiddenDropKeepEditing),
+        ),
+      ],
+    );
+  }
+}
+
+/// Says that a save could not tell what it would delete, so saved nothing,
+/// and what to do. «متابعة التعديل» is the default; with [leaving] (the
+/// form screen), «اخرج دون حفظ» too.
+class HiddenContentCheckFailedDialog extends StatelessWidget {
+  const HiddenContentCheckFailedDialog({super.key, this.leaving = false});
+
+  final bool leaving;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = S.of(context);
+    final colors = Theme.of(context).colorScheme;
+    return AlertDialog(
+      key: const ValueKey('hidden-content-check-failed'),
+      scrollable: true,
+      icon: Icon(Icons.error_outline, color: colors.error),
+      title: Text(s.hiddenCheckFailedTitle),
+      content: Text(s.hiddenCheckFailedBody),
+      actionsOverflowDirection: VerticalDirection.up,
+      actions: [
+        if (leaving)
+          TextButton(
+            key: const ValueKey('hidden-content-leave'),
+            onPressed: () =>
+                Navigator.of(context).pop(HiddenContentAnswer.leaveUnsaved),
+            child: Text(s.hiddenDropLeave),
+          ),
         FilledButton(
           key: const ValueKey('hidden-content-keep-editing'),
           autofocus: true,

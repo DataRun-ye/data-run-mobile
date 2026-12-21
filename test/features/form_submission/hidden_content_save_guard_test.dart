@@ -375,6 +375,51 @@ void main() {
       expect(stored['main'], {'status': 'DONE'});
     });
 
+    for (final (way, leave) in [
+      ('the save button', false),
+      ('back', true),
+    ]) {
+      testWidgets(
+          'when the question cannot be computed, $way says so and offers to '
+          'leave without saving: never a dead button, nothing written',
+          (tester) async {
+        graph.instance.dispose();
+        graph = _build(repository, {
+          'main': {'status': 'DONE'},
+          'rows': [
+            for (var i = 0; i < 3; i++) {'_id': 'row$i', 'count': i + 1},
+          ],
+        }, checkFails: true);
+        await openForm(tester);
+        editHidingTheRows();
+        if (leave) {
+          await back(tester);
+        } else {
+          await tester.tap(find.byType(FloatingActionButton));
+          await settle(tester);
+        }
+        final failed =
+            find.byKey(const ValueKey('hidden-content-check-failed'));
+        expect(failed, findsOneWidget);
+        expect(find.text(S.current.hiddenCheckFailedTitle), findsOneWidget);
+        expect(find.text(S.current.hiddenCheckFailedBody), findsOneWidget);
+        await tester.tap(keepEditing);
+        await settle(tester);
+        expect(screen, findsOneWidget, reason: '«متابعة التعديل» stays');
+        if (leave) {
+          await back(tester);
+        } else {
+          await tester.tap(find.byType(FloatingActionButton));
+          await settle(tester);
+        }
+        await tester.tap(leaveUnsaved);
+        await settle(tester);
+        expect(screen, findsNothing, reason: 'the form is left');
+        expect((await storedData(tester))['rows'] as List, hasLength(3),
+            reason: 'nothing written');
+      });
+    }
+
     testWidgets('the save button asks with two answers: no leaving from a save',
         (tester) async {
       await openForm(tester);
@@ -427,13 +472,18 @@ void main() {
 
   for (final brightness in Brightness.values) {
     testWidgets(
-        'back\'s question reads 4.5:1 or more, every text and answer as '
-        'painted, in every seed of the app\'s ${brightness.name} theme',
-        (tester) async {
+        'back\'s question, and the one that says the check failed, read '
+        '4.5:1 or more, every text and answer as painted, in every seed of '
+        'the app\'s ${brightness.name} theme', (tester) async {
       hideTheRows();
       final hidden =
           (await tester.runAsync(graph.instance.hiddenStoredContent))!;
-      for (final seed in ColorSeed.values) {
+      for (final (seed, shown) in [
+        for (final seed in ColorSeed.values) ...[
+          (seed, HiddenContentSaveDialog(hidden: hidden, leaving: true)),
+          (seed, const HiddenContentCheckFailedDialog(leaving: true)),
+        ],
+      ]) {
         await tester.pumpWidget(MaterialApp(
           locale: const Locale('ar'),
           theme: appTheme(brightness: brightness, seed: seed),
@@ -444,12 +494,11 @@ void main() {
             GlobalWidgetsLocalizations.delegate,
           ],
           supportedLocales: S.delegate.supportedLocales,
-          home: Scaffold(
-              body: HiddenContentSaveDialog(hidden: hidden, leaving: true)),
+          home: Scaffold(body: shown),
         ));
         await tester.pumpAndSettle();
-        final texts =
-            find.descendant(of: dialog, matching: find.byType(RichText));
+        final texts = find.descendant(
+            of: find.byWidget(shown), matching: find.byType(RichText));
         expect(texts, findsWidgets);
         for (final element in texts.evaluate()) {
           final paragraph = element.renderObject! as RenderParagraph;
@@ -497,7 +546,8 @@ void main() {
 }
 
 ({FormInstance instance, Section root}) _build(
-    FormTemplateRepository repository, Map<String, Object?> initialValue) {
+    FormTemplateRepository repository, Map<String, Object?> initialValue,
+    {bool checkFails = false}) {
   final form = FormGroup(
     FormElementControlBuilder.formDataControls(repository, initialValue),
   );
@@ -513,7 +563,7 @@ void main() {
     ..bindControlReferences()
     ..resolveDependencies()
     ..evaluate(emitEvent: false);
-  final instance = FormInstance(
+  final instance = (checkFails ? _CheckFails.new : FormInstance.new)(
     submissionId: 'rec00000001',
     entryStarted: DateTime(2026),
     enabled: true,
@@ -562,4 +612,24 @@ class _RecordReads extends QueryInterceptor {
     }
     return executor.runSelect(statement, args);
   }
+}
+
+/// A form whose record cannot be read back for the save's question: the
+/// question cannot be computed.
+class _CheckFails extends FormInstance {
+  _CheckFails({
+    required super.form,
+    required super.formFlatTemplate,
+    required super.formMetadata,
+    required super.entryStarted,
+    required super.fieldKeysRegistery,
+    required super.submissionId,
+    super.initialValue,
+    required super.rootSection,
+    required super.enabled,
+  });
+
+  @override
+  Future<DataInstance?> readStored() =>
+      Future.error(StateError('the record cannot be read'));
 }

@@ -198,6 +198,31 @@ void main() {
     graph.instance.dispose();
   });
 
+  test(
+      'a repeat stored as something other than a list (old or broken data) '
+      'counts no row: the question is told, nothing listed for it, no '
+      'error', () async {
+    for (final broken in <Object>[
+      {'row0': {'count': 1}},
+      'not rows',
+      7,
+    ]) {
+      final graph = await open(data('DONE', rows: [(1, null)]));
+      // The record as stored, under the form: as no app writes it.
+      await (db.update(db.dataInstances)
+            ..where((r) => r.id.equals('rec00000001')))
+          .write(DataInstancesCompanion(formData: Value({
+        'main': {'status': 'DONE'},
+        'rows': broken,
+      })));
+      field<String>(graph.root, 'main.status')
+          .updateValue('NOT_STARTED', emitEvent: false);
+      expect(await graph.instance.hiddenStoredContent(), isEmpty,
+          reason: '$broken');
+      graph.instance.dispose();
+    }
+  });
+
   group('on the status form\'s shape (the rule on the section that holds '
       'the repeat)', () {
     late FormTemplateModel status;

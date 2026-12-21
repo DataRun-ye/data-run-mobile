@@ -3080,6 +3080,18 @@ abstract class AppLocalizations {
   /// **'Leaving without saving keeps the record as last saved; your unsaved edits are lost.'**
   String get hiddenDropLeaveNote;
 
+  /// No description provided for @hiddenCheckFailedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not check before saving'**
+  String get hiddenCheckFailedTitle;
+
+  /// No description provided for @hiddenCheckFailedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing was saved: what saving would delete from this record could not be told. Leave without saving, then open the record again; if it happens again, ask your supervisor.'**
+  String get hiddenCheckFailedBody;
+
   /// No description provided for @placementOneRecord.
   ///
   /// In en, this message translates to:

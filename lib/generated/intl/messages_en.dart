@@ -428,6 +428,12 @@ class MessageLookup extends MessageLookupByLibrary {
     "genericError": MessageLookupByLibrary.simpleMessage("Generic Error"),
     "groupBy": MessageLookupByLibrary.simpleMessage("Group by"),
     "gtin": MessageLookupByLibrary.simpleMessage("GTIN"),
+    "hiddenCheckFailedBody": MessageLookupByLibrary.simpleMessage(
+      "Nothing was saved: what saving would delete from this record could not be told. Leave without saving, then open the record again; if it happens again, ask your supervisor.",
+    ),
+    "hiddenCheckFailedTitle": MessageLookupByLibrary.simpleMessage(
+      "Could not check before saving",
+    ),
     "hiddenDropBecause": m16,
     "hiddenDropDeleteAndSave": MessageLookupByLibrary.simpleMessage(
       "Delete them and save",

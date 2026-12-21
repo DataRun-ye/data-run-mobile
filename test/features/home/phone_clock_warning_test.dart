@@ -1,4 +1,5 @@
 import 'package:datarunmobile/core/http/server_clock.dart';
+import 'package:datarunmobile/core/settings/app_settings.dart';
 import 'package:datarunmobile/core/sync/model/sync_progress_event.dart';
 import 'package:datarunmobile/core/sync_manager/sync_progress_global_state.dart';
 import 'package:datarunmobile/core/util/contrast.dart';
@@ -166,6 +167,54 @@ void main() {
     await unmountRecordsScreen(tester);
   });
 
+  Future<void> leaveAndReturn(WidgetTester tester) async {
+    for (final state in const [
+      AppLifecycleState.inactive,
+      AppLifecycleState.hidden,
+      AppLifecycleState.paused,
+      AppLifecycleState.hidden,
+      AppLifecycleState.inactive,
+      AppLifecycleState.resumed,
+    ]) {
+      tester.binding.handleAppLifecycleStateChanged(state);
+      await tester.pump();
+    }
+    for (var i = 0; i < 4; i++) {
+      await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+      await tester.pump();
+    }
+  }
+
+  testWidgets(
+      'the person corrects the clock in the phone\'s settings and returns: '
+      'the warning asks the server again, whose answer clears it',
+      (tester) async {
+    final server = _Server(
+        () => ServerClock.instance.skew.value = const Duration(seconds: 2));
+    appLocator.registerSingleton<AppSettingsReader>(server);
+    ServerClock.instance.skew.value = const Duration(days: 2);
+    await openHome(tester);
+    expect(warning, findsOneWidget);
+
+    await leaveAndReturn(tester);
+
+    expect(server.asked, 1);
+    expect(warning, findsNothing);
+    await unmountRecordsScreen(tester);
+  });
+
+  testWidgets('the clock right, returning asks the server nothing',
+      (tester) async {
+    final server = _Server(() {});
+    appLocator.registerSingleton<AppSettingsReader>(server);
+    await openHome(tester);
+
+    await leaveAndReturn(tester);
+
+    expect(server.asked, 0);
+    await unmountRecordsScreen(tester);
+  });
+
   testWidgets('the sync screen no longer says it', (tester) async {
     ServerClock.instance.skew.value = const Duration(days: 2);
     await pumpRecordsScreen(tester, const SyncResourcesView(),
@@ -198,4 +247,22 @@ class _Completed extends SyncResourcesController {
 
   @override
   Future<void> triggerSync() async {}
+}
+
+/// The server's settings read, whose answer (as any) records the server's
+/// time: [answer] stands for that.
+class _Server implements AppSettingsReader {
+  _Server(this.answer);
+
+  final void Function() answer;
+  var asked = 0;
+
+  @override
+  Future<void> refresh() async {
+    asked++;
+    answer();
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }

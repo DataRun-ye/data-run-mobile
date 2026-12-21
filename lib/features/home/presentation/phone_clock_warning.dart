@@ -1,4 +1,9 @@
+import 'dart:async';
+
+import 'package:datarunmobile/app/di/injection.dart';
 import 'package:datarunmobile/core/http/server_clock.dart';
+import 'package:datarunmobile/core/logging/new_app_logging.dart';
+import 'package:datarunmobile/core/settings/app_settings.dart';
 import 'package:datarunmobile/core/util/date_helper.dart';
 import 'package:datarunmobile/generated/l10n.dart';
 import 'package:flutter/material.dart';
@@ -9,15 +14,50 @@ import 'package:flutter/material.dart';
 /// take "today" and entry times from the phone, so it would record wrong
 /// dates. What is wrong, the next step, then the two times; nothing while
 /// the clock is right.
-class PhoneClockWarning extends StatelessWidget {
+///
+/// The person corrects the clock in the phone's settings and comes back:
+/// while it shows, the app's return asks the server once more (its
+/// settings read, the first request of every sync, [AppSettingsReader]),
+/// whose answer clears it, or keeps it.
+class PhoneClockWarning extends StatefulWidget {
   const PhoneClockWarning({super.key, this.clock});
 
   /// The server's clock; [ServerClock.instance] unless a test gives one.
   final ServerClock? clock;
 
   @override
+  State<PhoneClockWarning> createState() => _PhoneClockWarningState();
+}
+
+class _PhoneClockWarningState extends State<PhoneClockWarning> {
+  late final AppLifecycleListener _lifecycle;
+
+  ServerClock get _clock => widget.clock ?? ServerClock.instance;
+
+  @override
+  void initState() {
+    super.initState();
+    _lifecycle = AppLifecycleListener(onResume: _askServerAgain);
+  }
+
+  void _askServerAgain() {
+    if (!_clock.isWrong) return;
+    unawaited(appLocator<AppSettingsReader>()
+        .refresh()
+        .catchError((Object error, StackTrace stackTrace) {
+      logInfo('The server was not asked its time again', source: error);
+    }));
+  }
+
+  @override
+  void dispose() {
+    _lifecycle.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final clock = this.clock ?? ServerClock.instance;
+    final clock = _clock;
     return ValueListenableBuilder<Duration?>(
       valueListenable: clock.skew,
       builder: (context, _, __) {

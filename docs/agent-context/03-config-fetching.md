@@ -118,7 +118,11 @@ today's servers answer 404, which the app reads as "no settings"):
 **On the phone:**
 
 - Read first in every sync run (`SyncManager`, for a whole sync and for a
-  retry of failed resources), before any resource. It is no resource: no
+  retry of failed resources), before any resource. Also read when the app
+  returns to the foreground while the home's phone clock warning shows
+  (`PhoneClockWarning`): its answer, as any server answer, records the
+  server's time, so a clock the person has just corrected clears the
+  warning. It is no resource: no
   sync-screen row and no progress; it fails a sync only where a resource
   would have failed it too (no connection). A cancel during the read stops
   the run before any resource, as a cancel between resources does.

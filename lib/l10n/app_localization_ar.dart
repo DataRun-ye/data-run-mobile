@@ -1586,6 +1586,13 @@ class AppLocalizationsAr extends AppLocalizations {
   String get openingForm => 'جارٍ فتح الاستمارة…';
 
   @override
+  String get openingFormFailed =>
+      'تعذّر فتح الاستمارة. ارجع، ثم حاول مرة أخرى.';
+
+  @override
+  String get goBack => 'رجوع';
+
+  @override
   String get placeCheckTitle => 'تأكيد المكان';
 
   @override

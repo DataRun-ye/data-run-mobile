@@ -537,6 +537,74 @@ void main() {
     });
   }
 
+  for (final (screen, scale, brightness) in [
+    (const Size(360, 640), 1.0, Brightness.light),
+    (const Size(360, 640), 2.0, Brightness.dark),
+  ]) {
+    testWidgets(
+        'when the form cannot be opened, the flow stops its progress, says '
+        'so and what to do, and offers «رجوع», which leaves '
+        '(${screen.width.toInt()} dp, text $scale, ${brightness.name})',
+        (tester) async {
+      await tester.runAsync(store);
+      tester.platformDispatcher.textScaleFactorTestValue = scale;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await pumpRecordsScreen(
+        tester,
+        Builder(
+          builder: (context) => Scaffold(
+            body: Center(
+              child: FilledButton(
+                onPressed: () => Navigator.of(context).push(MaterialPageRoute(
+                    builder: (_) => const FormFlowBootstrapper(
+                        submissionId: 'nothing0001'))),
+                child: const Text('open'),
+              ),
+            ),
+          ),
+        ),
+        locale: const Locale('ar'),
+        screen: screen,
+        theme: appTheme(brightness: brightness),
+        settle: false,
+      );
+      await tester.tap(find.text('open'));
+      for (var i = 0; i < 8; i++) {
+        await tester.runAsync(
+            () => Future<void>.delayed(const Duration(milliseconds: 20)));
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+      final flow = find.byType(FormFlowBootstrapper);
+      expect(flow, findsOneWidget);
+      expect(
+          find.descendant(
+              of: flow, matching: find.byType(CircularProgressIndicator)),
+          findsNothing,
+          reason: 'no progress spins for what will not come');
+      expect(find.text(S.current.openingFormFailed), findsOneWidget);
+      expect(tester.takeException(), isNull, reason: 'no overflow');
+      // Readable as painted on the page: its words 4.5:1, its icon 3:1.
+      final page = Theme.of(tester.element(flow)).scaffoldBackgroundColor;
+      for (final paragraph in tester.renderObjectList<RenderParagraph>(
+          find.descendant(
+              of: find.descendant(of: flow, matching: find.byType(Column)),
+              matching: find.byType(RichText)))) {
+        if (paragraph.text.toPlainText() == S.current.goBack) continue;
+        expect(contrastRatio(paragraph.text.style!.color!, page),
+            greaterThanOrEqualTo(4.5),
+            reason: paragraph.text.toPlainText());
+      }
+      final icon = tester.widget<Icon>(
+          find.descendant(of: flow, matching: find.byIcon(Icons.error_outline)));
+      expect(contrastRatio(icon.color!, page), greaterThanOrEqualTo(3));
+      final back = find.byKey(const ValueKey('form-flow-back'));
+      expect(isOnScreen(tester, back, screen), isTrue);
+      await tester.tap(back);
+      await tester.pumpAndSettle();
+      expect(flow, findsNothing, reason: '«رجوع» leaves');
+    });
+  }
+
   testWidgets(
       'the form flow: backing out makes no record; «ابدأ» makes it on the '
       'place shown', (tester) async {

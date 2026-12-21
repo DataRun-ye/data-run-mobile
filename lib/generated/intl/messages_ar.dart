@@ -420,6 +420,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "generalErrorTitle": MessageLookupByLibrary.simpleMessage("حدث خطأ ما"),
     "genericError": MessageLookupByLibrary.simpleMessage("خطأ غير محدد"),
+    "goBack": MessageLookupByLibrary.simpleMessage("رجوع"),
     "groupBy": MessageLookupByLibrary.simpleMessage("تجميع حسب"),
     "gtin": MessageLookupByLibrary.simpleMessage("الرقم التجاري"),
     "hiddenCheckFailedBody": MessageLookupByLibrary.simpleMessage(
@@ -618,6 +619,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "openSettings": MessageLookupByLibrary.simpleMessage("فتح الإعدادات"),
     "openSpeedDial": MessageLookupByLibrary.simpleMessage("فتح الوصول السريع"),
     "openingForm": MessageLookupByLibrary.simpleMessage("جارٍ فتح الاستمارة…"),
+    "openingFormFailed": MessageLookupByLibrary.simpleMessage(
+      "تعذّر فتح الاستمارة. ارجع، ثم حاول مرة أخرى.",
+    ),
     "optionSets": MessageLookupByLibrary.simpleMessage("مجموعات الاختيار"),
     "options": MessageLookupByLibrary.simpleMessage("خيارات"),
     "orgUnitDialogTitle": MessageLookupByLibrary.simpleMessage(

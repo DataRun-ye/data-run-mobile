@@ -89,4 +89,24 @@ void main() {
       expect(en[key], contains(enStep), reason: key);
     }
   });
+
+  test(
+      'a form that cannot open, or a save that cannot check what it would '
+      'delete, names the next step, in both languages', () {
+    final ar = (jsonDecode(File('lib/l10n/intl_ar.arb').readAsStringSync())
+        as Map<String, dynamic>);
+    final en = (jsonDecode(File('lib/l10n/intl_en.arb').readAsStringSync())
+        as Map<String, dynamic>);
+    for (final (key, arStep, enStep) in [
+      ('openingFormFailed', 'ارجع، ثم حاول مرة أخرى', 'Go back, then try'),
+      (
+        'hiddenCheckFailedBody',
+        'اخرج دون حفظ ثم افتح السجل',
+        'Leave without saving, then open',
+      ),
+    ]) {
+      expect(ar[key], contains(arStep), reason: key);
+      expect(en[key], contains(enStep), reason: key);
+    }
+  });
 }

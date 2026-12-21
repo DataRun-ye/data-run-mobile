@@ -2810,6 +2810,18 @@ abstract class AppLocalizations {
   /// **'Opening the form…'**
   String get openingForm;
 
+  /// No description provided for @openingFormFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The form could not be opened. Go back, then try again.'**
+  String get openingFormFailed;
+
+  /// No description provided for @goBack.
+  ///
+  /// In en, this message translates to:
+  /// **'Back'**
+  String get goBack;
+
   /// No description provided for @placeCheckTitle.
   ///
   /// In en, this message translates to:

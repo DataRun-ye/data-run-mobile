@@ -79,27 +79,41 @@ class _FormFlowBootstrapperState extends State<FormFlowBootstrapper> {
   Widget build(BuildContext context) {
     // What is true while the place is asked about and the form is built:
     // the form is opening. No draft exists yet, and no session is checked
-    // here.
+    // here. When it fails, the progress stops: what went wrong, what to
+    // do, and «رجوع».
+    final error = _error;
+    final s = S.of(context);
+    final theme = Theme.of(context);
     return Scaffold(
       body: SafeArea(
         child: Center(
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 24),
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
             child: Column(
               mainAxisSize: MainAxisSize.min,
-              children: [
-                const CircularProgressIndicator(),
-                const SizedBox(height: 16),
-                Text(
-                  S.of(context).openingForm,
-                  textAlign: TextAlign.center,
-                ),
-                if (_error != null) ...[
-                  const SizedBox(height: 8),
-                  Text(ErrorMessage.getMessage(_error),
-                      textAlign: TextAlign.center),
-                ],
-              ],
+              children: error == null
+                  ? [
+                      const CircularProgressIndicator(),
+                      const SizedBox(height: 16),
+                      Text(s.openingForm, textAlign: TextAlign.center),
+                    ]
+                  : [
+                      Icon(Icons.error_outline,
+                          size: 40, color: theme.colorScheme.error),
+                      const SizedBox(height: 16),
+                      Text(s.openingFormFailed,
+                          textAlign: TextAlign.center,
+                          style: theme.textTheme.titleMedium),
+                      const SizedBox(height: 8),
+                      Text(ErrorMessage.getMessage(error),
+                          textAlign: TextAlign.center),
+                      const SizedBox(height: 24),
+                      FilledButton(
+                        key: const ValueKey('form-flow-back'),
+                        onPressed: () => Navigator.of(context).maybePop(),
+                        child: Text(s.goBack),
+                      ),
+                    ],
             ),
           ),
         ),

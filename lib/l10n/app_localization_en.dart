@@ -1586,6 +1586,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get openingForm => 'Opening the form…';
 
   @override
+  String get openingFormFailed =>
+      'The form could not be opened. Go back, then try again.';
+
+  @override
+  String get goBack => 'Back';
+
+  @override
   String get placeCheckTitle => 'Confirm the place';
 
   @override

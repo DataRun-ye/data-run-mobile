@@ -426,6 +426,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Something went wrong",
     ),
     "genericError": MessageLookupByLibrary.simpleMessage("Generic Error"),
+    "goBack": MessageLookupByLibrary.simpleMessage("Back"),
     "groupBy": MessageLookupByLibrary.simpleMessage("Group by"),
     "gtin": MessageLookupByLibrary.simpleMessage("GTIN"),
     "hiddenCheckFailedBody": MessageLookupByLibrary.simpleMessage(
@@ -620,6 +621,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "openSettings": MessageLookupByLibrary.simpleMessage("Open settings"),
     "openSpeedDial": MessageLookupByLibrary.simpleMessage("Open Speed Dial"),
     "openingForm": MessageLookupByLibrary.simpleMessage("Opening the form…"),
+    "openingFormFailed": MessageLookupByLibrary.simpleMessage(
+      "The form could not be opened. Go back, then try again.",
+    ),
     "optionSets": MessageLookupByLibrary.simpleMessage("Option Sets"),
     "options": MessageLookupByLibrary.simpleMessage("Options"),
     "orgUnitDialogTitle": MessageLookupByLibrary.simpleMessage(

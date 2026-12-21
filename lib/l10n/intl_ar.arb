@@ -507,6 +507,8 @@
   "summaryThisPhoneOnlyDetail": "يجمع الملخص السجلات المحفوظة على هذا الجهاز فقط. سجلات الأجهزة الأخرى لا تظهر هنا، حتى بعد إرسالها.",
   "listSeparator": "، ",
   "openingForm": "جارٍ فتح الاستمارة…",
+  "openingFormFailed": "تعذّر فتح الاستمارة. ارجع، ثم حاول مرة أخرى.",
+  "goBack": "رجوع",
   "placeCheckTitle": "تأكيد المكان",
   "placeCheckRecordingIn": "أنت تسجّل في: {place}. صحيح؟",
   "@placeCheckRecordingIn": {

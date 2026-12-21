@@ -598,6 +598,8 @@
     "description": "Between the items of a list in running text: the parents of a place, the names in a message."
   },
   "openingForm": "Opening the form…",
+  "openingFormFailed": "The form could not be opened. Go back, then try again.",
+  "goBack": "Back",
   "placeCheckTitle": "Confirm the place",
   "placeCheckRecordingIn": "You are recording in: {place}. Is that right?",
   "@placeCheckRecordingIn": {

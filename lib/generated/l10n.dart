@@ -3835,6 +3835,21 @@ class S {
     );
   }
 
+  /// `The form could not be opened. Go back, then try again.`
+  String get openingFormFailed {
+    return Intl.message(
+      'The form could not be opened. Go back, then try again.',
+      name: 'openingFormFailed',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Back`
+  String get goBack {
+    return Intl.message('Back', name: 'goBack', desc: '', args: []);
+  }
+
   /// `Confirm the place`
   String get placeCheckTitle {
     return Intl.message(

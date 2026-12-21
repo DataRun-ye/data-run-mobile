@@ -395,7 +395,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get appearance => 'المظهر';
 
   @override
-  String get userSettings => 'إعدادات المستخدم';
+  String get userSettings => 'الحساب';
 
   @override
   String get toggleBrightness => 'تبديل الإضاءة';
@@ -535,7 +535,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get syncNow => 'التحديث الآن';
 
   @override
-  String get syncSettings => 'التحديث التلقائي';
+  String get syncSettings => 'المزامنة';
 
   @override
   String get saveAndEditNext => 'حفظ ثم التالي';

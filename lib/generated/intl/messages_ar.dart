@@ -998,7 +998,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "syncProgressDashboard": MessageLookupByLibrary.simpleMessage(
       "مزامنة إعدادات المستخدم",
     ),
-    "syncSettings": MessageLookupByLibrary.simpleMessage("التحديث التلقائي"),
+    "syncSettings": MessageLookupByLibrary.simpleMessage("المزامنة"),
     "syncSubmissions": m65,
     "syncSummaryLoadError": MessageLookupByLibrary.simpleMessage(
       "خطأ في تحميل ملخص المزامنة",
@@ -1063,7 +1063,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "userSavedInstances": MessageLookupByLibrary.simpleMessage(
       "مدخلات المستخدم",
     ),
-    "userSettings": MessageLookupByLibrary.simpleMessage("إعدادات المستخدم"),
+    "userSettings": MessageLookupByLibrary.simpleMessage("الحساب"),
     "username": MessageLookupByLibrary.simpleMessage("اسم المستخدم"),
     "usernameFieldHint": MessageLookupByLibrary.simpleMessage(
       "أدخل اسم مستخدم",

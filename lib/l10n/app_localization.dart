@@ -695,7 +695,7 @@ abstract class AppLocalizations {
   /// No description provided for @userSettings.
   ///
   /// In en, this message translates to:
-  /// **'User Settings'**
+  /// **'Account'**
   String get userSettings;
 
   /// No description provided for @toggleBrightness.
@@ -971,7 +971,7 @@ abstract class AppLocalizations {
   /// No description provided for @syncSettings.
   ///
   /// In en, this message translates to:
-  /// **'Sync Settings'**
+  /// **'Sync'**
   String get syncSettings;
 
   /// No description provided for @saveAndEditNext.

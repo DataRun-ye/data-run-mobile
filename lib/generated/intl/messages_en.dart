@@ -1018,7 +1018,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "syncProgressDashboard": MessageLookupByLibrary.simpleMessage(
       "Sync Progress Dashboard",
     ),
-    "syncSettings": MessageLookupByLibrary.simpleMessage("Sync Settings"),
+    "syncSettings": MessageLookupByLibrary.simpleMessage("Sync"),
     "syncSubmissions": m65,
     "syncSummaryLoadError": MessageLookupByLibrary.simpleMessage(
       "Sync Summary Load Error",
@@ -1087,7 +1087,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "userSavedInstances": MessageLookupByLibrary.simpleMessage(
       "User Saved Instances",
     ),
-    "userSettings": MessageLookupByLibrary.simpleMessage("User Settings"),
+    "userSettings": MessageLookupByLibrary.simpleMessage("Account"),
     "username": MessageLookupByLibrary.simpleMessage("Username"),
     "usernameFieldHint": MessageLookupByLibrary.simpleMessage(
       "Select a Username",

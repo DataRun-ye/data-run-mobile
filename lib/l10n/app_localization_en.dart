@@ -391,7 +391,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get appearance => 'Appearance';
 
   @override
-  String get userSettings => 'User Settings';
+  String get userSettings => 'Account';
 
   @override
   String get toggleBrightness => 'Toggle Brightness';
@@ -533,7 +533,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get syncNow => 'Sync Now';
 
   @override
-  String get syncSettings => 'Sync Settings';
+  String get syncSettings => 'Sync';
 
   @override
   String get saveAndEditNext => 'Save and Edit Next';

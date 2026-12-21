@@ -924,14 +924,9 @@ class S {
     return Intl.message('Appearance', name: 'appearance', desc: '', args: []);
   }
 
-  /// `User Settings`
+  /// `Account`
   String get userSettings {
-    return Intl.message(
-      'User Settings',
-      name: 'userSettings',
-      desc: '',
-      args: [],
-    );
+    return Intl.message('Account', name: 'userSettings', desc: '', args: []);
   }
 
   /// `Toggle Brightness`
@@ -1304,14 +1299,9 @@ class S {
     return Intl.message('Sync Now', name: 'syncNow', desc: '', args: []);
   }
 
-  /// `Sync Settings`
+  /// `Sync`
   String get syncSettings {
-    return Intl.message(
-      'Sync Settings',
-      name: 'syncSettings',
-      desc: '',
-      args: [],
-    );
+    return Intl.message('Sync', name: 'syncSettings', desc: '', args: []);
   }
 
   /// `Save and Edit Next`

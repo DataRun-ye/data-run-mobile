@@ -7,13 +7,7 @@ void main() {
   const real = UserSession(
     id: 'user-1',
     username: 'field-user',
-    activated: true,
-    authorities: ['ROLE_USER'],
-    activityUIDs: ['activity-1'],
     userTeamsUIDs: ['team-1'],
-    managedTeamsUIDs: [],
-    userGroupsUIDs: [],
-    userFormsUIDs: ['form-1'],
   );
   final practice = real.asPractice(DateTime(2026, 11, 19, 8));
 

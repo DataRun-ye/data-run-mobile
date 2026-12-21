@@ -282,13 +282,7 @@ void main() {
 const _session = UserSession(
   id: 'user-1',
   username: 'trainee',
-  activated: true,
-  authorities: [],
-  activityUIDs: [],
   userTeamsUIDs: [],
-  managedTeamsUIDs: [],
-  userGroupsUIDs: [],
-  userFormsUIDs: [],
 );
 
 class _FakeAuthManager extends ChangeNotifier implements AuthManager {

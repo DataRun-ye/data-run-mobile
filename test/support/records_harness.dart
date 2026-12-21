@@ -278,13 +278,7 @@ class _UnusedSettings implements AppSettingsReader {
 const testSession = UserSession(
   id: 'user-1',
   username: 'test-user',
-  activated: true,
-  authorities: ['ROLE_USER'],
-  activityUIDs: [testActivity],
   userTeamsUIDs: ['team-1'],
-  managedTeamsUIDs: [],
-  userGroupsUIDs: [],
-  userFormsUIDs: [],
 );
 
 /// Keeps [answer] as the server's settings answer ([AppSettingsStore]) for

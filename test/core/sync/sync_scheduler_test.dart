@@ -21,13 +21,7 @@ void main() {
   const session = UserSession(
     id: 'user-1',
     username: 'field-user',
-    activated: true,
-    authorities: ['ROLE_USER'],
-    activityUIDs: [],
     userTeamsUIDs: [],
-    managedTeamsUIDs: [],
-    userGroupsUIDs: [],
-    userFormsUIDs: [],
   );
 
   late SharedPreferences prefs;

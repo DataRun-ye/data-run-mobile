@@ -25,13 +25,7 @@ void main() {
     id: 'user-1',
     username: '700000001',
     firstName: 'مستخدم تجريبي',
-    activated: true,
-    authorities: ['ROLE_USER'],
-    activityUIDs: [testActivity],
     userTeamsUIDs: ['team-own'],
-    managedTeamsUIDs: [],
-    userGroupsUIDs: [],
-    userFormsUIDs: [],
   );
 
   setUp(() async {

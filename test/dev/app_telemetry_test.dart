@@ -64,13 +64,5 @@ UserSession _userSession({String? firstName = 'Sensitive name'}) => UserSession(
       id: 'user-uid',
       username: 'collector',
       firstName: firstName,
-      email: 'sensitive@example.org',
-      langKey: 'ar',
-      activated: true,
-      authorities: [],
-      activityUIDs: ['activity'],
       userTeamsUIDs: ['team'],
-      managedTeamsUIDs: [],
-      userGroupsUIDs: [],
-      userFormsUIDs: [],
     );

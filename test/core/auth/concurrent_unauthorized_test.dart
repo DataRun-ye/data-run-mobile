@@ -150,13 +150,7 @@ void main() {
 const _userSession = UserSession(
   id: 'user-id',
   username: 'test-user',
-  activated: true,
-  authorities: [],
-  activityUIDs: [],
   userTeamsUIDs: [],
-  managedTeamsUIDs: [],
-  userGroupsUIDs: [],
-  userFormsUIDs: [],
 );
 
 String _jwtExpiringAt(DateTime expiration) {

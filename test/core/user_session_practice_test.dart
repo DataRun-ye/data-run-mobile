@@ -5,13 +5,7 @@ void main() {
   const session = UserSession(
     id: 'user-1',
     username: 'field-user',
-    activated: true,
-    authorities: ['ROLE_USER'],
-    activityUIDs: ['activity-1'],
     userTeamsUIDs: ['team-1'],
-    managedTeamsUIDs: [],
-    userGroupsUIDs: [],
-    userFormsUIDs: ['form-1'],
   );
 
   test('a real session keeps its data under the username', () {

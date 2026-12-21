@@ -15,7 +15,7 @@ import 'package:datarunmobile/datasource/readers/row_reader.dart';
 /// Not read: `lastName`, `email`, `langKey`, `activated`, `imageUrl`,
 /// `authorities` (whose shape the old reader cast strictly), the counts,
 /// `activityUIDs`, `managedTeamsUIDs`, `userGroupsUIDs`, `userFormsUIDs`:
-/// no feature reads them.
+/// no feature reads them, and the session no longer has them.
 abstract final class MyDetailsReader {
   static const route = 'myDetails';
 
@@ -32,12 +32,6 @@ abstract final class MyDetailsReader {
         firstName: row.optionalText('firstName'),
         mobile: row.optionalText('mobile'),
         userTeamsUIDs: _texts(row, 'userTeamsUIDs'),
-        activated: true,
-        authorities: const [],
-        activityUIDs: const [],
-        managedTeamsUIDs: const [],
-        userGroupsUIDs: const [],
-        userFormsUIDs: const [],
       );
     } on SkippedRow catch (skipped) {
       throw FormatException('The profile has ${skipped.reason}');

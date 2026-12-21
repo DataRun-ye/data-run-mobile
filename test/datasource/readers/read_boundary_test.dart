@@ -134,13 +134,7 @@ void main() {
     const session = UserSession(
       id: 'user-1',
       username: 'field-user',
-      activated: true,
-      authorities: [],
-      activityUIDs: [],
       userTeamsUIDs: [],
-      managedTeamsUIDs: [],
-      userGroupsUIDs: [],
-      userFormsUIDs: [],
     );
     final logs = <ReadLog?>[];
     final sync = SyncManager(

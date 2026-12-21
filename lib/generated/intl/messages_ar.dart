@@ -669,7 +669,6 @@ class MessageLookup extends MessageLookupByLibrary {
     "otherActivitiesNotSent": MessageLookupByLibrary.simpleMessage(
       "سجلات غير مرسلة في نشاط آخر",
     ),
-    "ouLevels": MessageLookupByLibrary.simpleMessage("مستويات إدارية"),
     "password": MessageLookupByLibrary.simpleMessage("كلمة المرور"),
     "percentageFieldHint": MessageLookupByLibrary.simpleMessage(
       "أدخل نسبة مئوية",

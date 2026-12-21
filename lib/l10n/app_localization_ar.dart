@@ -1292,9 +1292,6 @@ class AppLocalizationsAr extends AppLocalizations {
   String get generalErrorTitle => 'حدث خطأ ما';
 
   @override
-  String get ouLevels => 'مستويات إدارية';
-
-  @override
   String submissionError(Object error) {
     return 'حدث خطأ أثناء محاولة الإرسال، حاول مرة أخرى:\n $error';
   }

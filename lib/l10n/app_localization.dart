@@ -2252,12 +2252,6 @@ abstract class AppLocalizations {
   /// **'Something went wrong'**
   String get generalErrorTitle;
 
-  /// No description provided for @ouLevels.
-  ///
-  /// In en, this message translates to:
-  /// **'OU Levels'**
-  String get ouLevels;
-
   /// No description provided for @submissionError.
   ///
   /// In en, this message translates to:

@@ -1288,9 +1288,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get generalErrorTitle => 'Something went wrong';
 
   @override
-  String get ouLevels => 'OU Levels';
-
-  @override
   String submissionError(Object error) {
     return 'An Error Was Encountered during for submission:\n $error';
   }

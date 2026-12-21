@@ -37,9 +37,6 @@ abstract final class LegacyReaders {
         serializer: _serializer);
   }
 
-  static OuLevel ouLevel(Map<String, dynamic> json) =>
-      OuLevel.fromJson(_withFlags(json), serializer: _serializer);
-
   static OrgUnit orgUnit(Map<String, dynamic> json) {
     final data = _withFlags(json);
     final parent = data['parent']?['uid'] ?? data['parent']?['id']?.toString();

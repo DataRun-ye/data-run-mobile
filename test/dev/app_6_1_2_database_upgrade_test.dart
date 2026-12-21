@@ -30,7 +30,8 @@ const _changeRefused = 'E4127: This record was already received. Your '
 /// entry added on the phone (schema 9), which entries 6.1.2 stored do not
 /// carry: they count as the server's, and the date a send first carried an
 /// entry's definition (schema 10), which only a marked entry takes from the
-/// records stored: none of 6.1.2's.
+/// records stored: none of 6.1.2's; schema 11 drops what the app stored and
+/// nothing read.
 void main() {
   late AppDatabase db;
 
@@ -46,14 +47,14 @@ void main() {
           row.id: row.syncState,
       };
 
-  test('opens the 6.1.2 database at schema 10, every record readable',
+  test('opens the 6.1.2 database at schema 11, every record readable',
       () async {
     final version = await db
         .customSelect('PRAGMA user_version;')
         .map((row) => row.read<int>('user_version'))
         .getSingle();
-    expect(version, 10);
-    expect(db.schemaVersion, 10);
+    expect(version, 11);
+    expect(db.schemaVersion, 11);
     for (final entry in await db.select(db.referenceEntries).get()) {
       expect(entry.addedOnPhone, isNull, reason: entry.uid);
       expect(entry.definitionSentDate, isNull, reason: entry.uid);
@@ -111,7 +112,7 @@ void main() {
             .customSelect('PRAGMA user_version;')
             .map((row) => row.read<int>('user_version'))
             .getSingle(),
-        10);
+        11);
     expect(recordsRead, 0);
   });
 

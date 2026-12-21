@@ -676,7 +676,6 @@ class MessageLookup extends MessageLookupByLibrary {
     "otherActivitiesNotSent": MessageLookupByLibrary.simpleMessage(
       "Records not sent in another activity",
     ),
-    "ouLevels": MessageLookupByLibrary.simpleMessage("OU Levels"),
     "password": MessageLookupByLibrary.simpleMessage("password"),
     "percentageFieldHint": MessageLookupByLibrary.simpleMessage(
       "Enter a Percentage",

@@ -434,7 +434,6 @@
   "noConnectionMessage": "يرجى التأكد من اتصال بالإنترنت والمحاولة مرة أخرى",
   "generalErrorMessage": "The application has encountered an unknown error, Please try again later.",
   "generalErrorTitle": "حدث خطأ ما",
-  "ouLevels": "مستويات إدارية",
   "formPermissions": "صلاحيات وصول",
   "submissionError": "حدث خطأ أثناء محاولة الإرسال، حاول مرة أخرى:\n {error}",
   "errorSubmittingForm": "خطأ وقت الإرسال",

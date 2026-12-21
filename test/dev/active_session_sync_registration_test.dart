@@ -45,7 +45,6 @@ void main() {
       unorderedEquals({
         'projects',
         'activities',
-        'ouLevels',
         'orgUnits',
         'optionSets',
         'formTemplates',

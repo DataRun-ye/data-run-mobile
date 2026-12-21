@@ -8,7 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   for (final sourceVersion in [3, 4, 5, 6]) {
-    test('schema $sourceVersion migrates to 10 without losing cached work',
+    test('schema $sourceVersion migrates to 11 without losing cached work',
         () async {
       final database = _openProductionDatabase(sourceVersion: sourceVersion);
       addTearDown(database.close);
@@ -18,7 +18,7 @@ void main() {
           .map((row) => row.read<int>('user_version'))
           .getSingle();
 
-      expect(version, 10);
+      expect(version, 11);
 
       final actualTables = await _tableNames(database);
       for (final table in database.allTables) {
@@ -84,7 +84,7 @@ void main() {
     });
   }
 
-  test('schema 7, as this branch creates it, migrates to 10', () async {
+  test('schema 7, as this branch creates it, migrates to 11', () async {
     final schema =
         File('test/fixtures/database/schema_v7.sql').readAsStringSync();
     final database = AppDatabase(
@@ -105,7 +105,7 @@ void main() {
   // A start killed between the two leaves the uid column at version 7; so
   // does a downgrade to 6.1.2, which sets user_version back to 7 and keeps
   // the column. The next start runs the step again.
-  test('schema 7 with the uid column already added migrates to 10', () async {
+  test('schema 7 with the uid column already added migrates to 11', () async {
     final schema =
         File('test/fixtures/database/schema_v7.sql').readAsStringSync();
     final database = AppDatabase(
@@ -179,7 +179,7 @@ void main() {
   test('every upgrade step runs twice on one database file',
       () => _expectUpgradeRunsTwice(3, setBackTo: 1));
 
-  test("schema 8 migrates to 10: a stored entry counts as the server's",
+  test("schema 8 migrates to 11: a stored entry counts as the server's",
       () async {
     final database = AppDatabase(
       executor: NativeDatabase.memory(setup: _schema8Setup()),
@@ -199,7 +199,7 @@ void main() {
   // drift writes user_version = 9 after the step, in a separate statement.
   // A start killed between the two, or a downgrade that sets user_version
   // back to 8, leaves the column at version 8 with its markers.
-  test('schema 8 with the marker column already added migrates to 10',
+  test('schema 8 with the marker column already added migrates to 11',
       () async {
     final database = AppDatabase(
       executor: NativeDatabase.memory(setup: (rawDatabase) {
@@ -258,7 +258,7 @@ void main() {
   });
 
   test(
-      'schema 9 migrates to 10: an entry added on this phone that a record '
+      'schema 9 migrates to 11: an entry added on this phone that a record '
       'a send dated holds takes the earliest such date; every other entry '
       'stays without one', () async {
     final database = AppDatabase(
@@ -359,22 +359,26 @@ void main() {
   // Every value the stored rows hold in a column the current schema keeps
   // survives the upgrade, row for row, from every database the app may
   // find: each schema's own, and the one app 6.1.2 wrote.
+  // Each upgrade also runs a second time on the upgraded file, set back to
+  // its old version, as a start killed before drift writes the new version
+  // leaves it.
   for (final sourceVersion in [3, 4, 5, 6, 7, 8, 9, 10]) {
     test(
         'the upgrade from schema $sourceVersion keeps every value of the '
-        'columns it keeps',
-        () => _expectUpgradeKeepsValues(_setupFor(sourceVersion)));
+        'columns it keeps, run once or twice',
+        () => _expectUpgradeKeepsValues(_setupFor(sourceVersion),
+            setBackTo: sourceVersion));
   }
 
   test(
       "the upgrade of app 6.1.2's database keeps every value of the columns "
-      'it keeps', () {
+      'it keeps, run once or twice', () {
     final dump = File('test/fixtures/database/app_6.1.2_schema_v7.sql')
         .readAsStringSync();
     return _expectUpgradeKeepsValues((rawDatabase) {
       rawDatabase.execute(dump);
       rawDatabase.execute('PRAGMA user_version = 7;');
-    });
+    }, setBackTo: 7);
   });
 
   test('schema 3 upgrade preserves populated unowned party tables', () async {
@@ -400,14 +404,14 @@ void main() {
       variables: [const Variable('legacy-party-set')],
     ).getSingle();
 
-    expect(version, 10);
+    expect(version, 11);
     expect(partySet.read<String>('name'), 'Preserved');
   });
 }
 
-/// Upgrades a database at [sourceVersion] to 10 and stores what the syncs
+/// Upgrades a database at [sourceVersion] to 11 and stores what the syncs
 /// store, sets user_version back to [setBackTo] with every change kept, and
-/// opens it again: it opens at 10, every table as a new install creates it,
+/// opens it again: it opens at 11, every table as a new install creates it,
 /// every row kept.
 Future<void> _expectUpgradeRunsTwice(
   int sourceVersion, {
@@ -580,8 +584,14 @@ DatabaseSetup _schema10Setup() {
 
 /// Opens the database [setup] writes, which upgrades it, and expects every
 /// value its rows held, in every column of a table the current schema still
-/// has, the column kept too, to be there after the upgrade, row for row.
-Future<void> _expectUpgradeKeepsValues(DatabaseSetup setup) async {
+/// has, the column kept too, to be there after the upgrade, row for row
+/// (but the sync summaries of the resources schema 11 no longer syncs);
+/// then sets it back to [setBackTo] with every change kept and opens it
+/// again, which runs the steps again: the same values.
+Future<void> _expectUpgradeKeepsValues(
+  DatabaseSetup setup, {
+  required int setBackTo,
+}) async {
   final created =
       AppDatabase(executor: NativeDatabase.memory(), userId: 'created');
   addTearDown(created.close);
@@ -592,9 +602,12 @@ Future<void> _expectUpgradeKeepsValues(DatabaseSetup setup) async {
       },
   };
 
+  final directory = Directory.systemTemp.createTempSync('upgrade_values_');
+  addTearDown(() => directory.deleteSync(recursive: true));
+  final file = File('${directory.path}/app.sqlite');
   final before = <String, List<String>>{};
-  final database = AppDatabase(
-    executor: NativeDatabase.memory(setup: (rawDatabase) {
+  final first = AppDatabase(
+    executor: NativeDatabase(file, setup: (rawDatabase) {
       setup(rawDatabase);
       for (final MapEntry(key: table, value: columns) in kept.entries) {
         final stored = {
@@ -602,18 +615,39 @@ Future<void> _expectUpgradeKeepsValues(DatabaseSetup setup) async {
             row['name'] as String,
         }.intersection(columns);
         if (stored.isEmpty) continue;
+        // The sync summaries of the resources no longer synced go.
         final rows = rawDatabase.select(
             'SELECT ${stored.map((name) => '"$name"').join(', ')} '
-            'FROM "$table";');
+            'FROM "$table"'
+            '${table == 'sync_summaries' ? " WHERE entity NOT IN "
+                "(${_resourcesDroppedIn11.map((name) => "'$name'").join(', ')})" : ''};');
         before[table] = _sortedRows(rows.map(Map<String, Object?>.of));
       }
     }),
     userId: 'migration-test-user',
   );
-  addTearDown(database.close);
-
-  await _expectCurrentSchemaAsNewInstall(database);
+  await _expectCurrentSchemaAsNewInstall(first);
   expect(before, isNotEmpty);
+  await _expectValues(first, before);
+  await first.close();
+
+  final second = AppDatabase(
+    executor: NativeDatabase(file, setup: (rawDatabase) {
+      rawDatabase.execute('PRAGMA user_version = $setBackTo;');
+    }),
+    userId: 'migration-test-user',
+  );
+  addTearDown(second.close);
+  await _expectCurrentSchemaAsNewInstall(second);
+  await _expectValues(second, before);
+}
+
+/// Every row of [before] (by table, each row's values by column, as JSON)
+/// is in [database], with those values.
+Future<void> _expectValues(
+  AppDatabase database,
+  Map<String, List<String>> before,
+) async {
   for (final MapEntry(key: table, value: rows) in before.entries) {
     final columns = (jsonDecode(rows.isEmpty ? '{}' : rows.first) as Map)
         .keys
@@ -685,7 +719,8 @@ Future<Set<String>> _columnShapes(
   };
 }
 
-/// The database opens at version 10, every table as a new install creates it.
+/// The database opens at version 11, every table as a new install creates it,
+/// and holds nothing schema 11 drops.
 Future<void> _expectCurrentSchemaAsNewInstall(AppDatabase database) async {
   final created =
       AppDatabase(executor: NativeDatabase.memory(), userId: 'created');
@@ -695,7 +730,19 @@ Future<void> _expectCurrentSchemaAsNewInstall(AppDatabase database) async {
       .customSelect('PRAGMA user_version;')
       .map((row) => row.read<int>('user_version'))
       .getSingle();
-  expect(version, 10);
+  expect(version, 11);
+  final tables = await _tableNames(database);
+  for (final dropped in _droppedIn11) {
+    expect(tables, isNot(contains(dropped)), reason: 'schema 11 drops it');
+  }
+  expect(
+    await database
+        .customSelect('SELECT entity FROM sync_summaries;')
+        .map((row) => row.read<String>('entity'))
+        .get(),
+    isNot(anyOf(_resourcesDroppedIn11.map(contains).toList())),
+    reason: 'the sync summaries of the resources no longer synced go',
+  );
   for (final table in database.allTables) {
     expect(
       await _columnShapes(database, table.actualTableName),
@@ -754,6 +801,12 @@ Future<List<String>> _indexColumns(
       .get();
   return rows.map((row) => row.read<String>('name')).toList();
 }
+
+/// The tables schema 11 drops, and the resources whose sync summaries go
+/// with them: the app no longer syncs or reads them (C2). Written out, not
+/// read from AppDatabase, so a name left out there fails here.
+const _droppedIn11 = {'ou_levels'};
+const _resourcesDroppedIn11 = {'ouLevels'};
 
 const _syntheticProductionRows = '''
 INSERT INTO org_units (id, translations, name, path, level)

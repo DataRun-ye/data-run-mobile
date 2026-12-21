@@ -15,7 +15,6 @@ part 'app_database.g.dart';
 @DriftDatabase(tables: [
   Users,
   OrgUnits,
-  OuLevels,
   Projects,
   Activities,
   Teams,
@@ -44,7 +43,7 @@ class AppDatabase extends _$AppDatabase {
   final String userId;
 
   @override
-  int get schemaVersion => 10;
+  int get schemaVersion => 11;
 
   // Every step can run again. drift writes the new user_version after the
   // whole upgrade, in a separate statement; a start killed before it, or a
@@ -95,8 +94,29 @@ class AppDatabase extends _$AppDatabase {
                 referenceEntries.definitionSentDate as GeneratedColumn);
             await _dateDefinitionsSentBefore10();
           }
+          if (from < 11) {
+            await _dropUnusedStorage11(m);
+          }
         },
       );
+
+  /// The tables of the resources the app no longer syncs, which nothing
+  /// read, that schema 11 drops (C2), with the resources' sync summaries.
+  static const droppedTables11 = ['ou_levels'];
+  static const droppedResources11 = ['ouLevels'];
+
+  /// Schema 11: what the app stored and nothing read goes (C2). Every part
+  /// can run again: a dropped table is dropped if it exists.
+  Future<void> _dropUnusedStorage11(Migrator m) async {
+    for (final table in droppedTables11) {
+      await m.deleteTable(table);
+    }
+    await customStatement(
+      'DELETE FROM sync_summaries WHERE entity IN '
+      '(${droppedResources11.map((_) => '?').join(', ')});',
+      droppedResources11,
+    );
+  }
 
   /// Schema 10's best effort for the entries stored before it, which no
   /// send dated: an entry added on this phone that a record dated by a send

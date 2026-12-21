@@ -9,7 +9,6 @@ import 'package:datarunmobile/datasource/remote_data_sources/assignment_datasour
 import 'package:datarunmobile/datasource/remote_data_sources/form_template_datasource.dart';
 import 'package:datarunmobile/datasource/remote_data_sources/option_set_datasource.dart';
 import 'package:datarunmobile/datasource/remote_data_sources/org_unit_datasource.dart';
-import 'package:datarunmobile/datasource/remote_data_sources/ou_level_datasource.dart';
 import 'package:datarunmobile/datasource/remote_data_sources/project_datasource.dart';
 import 'package:datarunmobile/datasource/remote_data_sources/team_datasource.dart';
 import 'package:datarunmobile/datasource/remote_data_sources/user_form_permission_datasource.dart';
@@ -24,8 +23,8 @@ import 'route_harness.dart';
 /// same values in every column a feature uses, from the route's sample
 /// answer (test/fixtures/server_answers). The columns are those a feature
 /// reads (03-config-fetching.md, "The Consumer Contract"); a column no
-/// feature reads may differ. For projects, ouLevels and formPermissions no
-/// feature reads any: the same rows are stored, by their keys.
+/// feature reads may differ. For projects and formPermissions no feature
+/// reads any: the same rows are stored, by their keys.
 ///
 /// Then a second sync over stored rows (group "a second sync"): over what
 /// the old readers stored, a changed answer leaves every column a feature
@@ -89,14 +88,6 @@ void main() {
     await storeBefore((db) => db.activities,
         itemsOf(answer, 'activities').map(LegacyReaders.activity));
     await expectSameColumns((db) => db.activities, {'id', 'name', 'disabled'});
-  });
-
-  test('ouLevels: the same rows', () async {
-    final answer = sampleAnswer('ouLevels');
-    await syncNow(OuLevelDatasource.new, {'ouLevels': answer});
-    await storeBefore((db) => db.ouLevels,
-        itemsOf(answer, 'ouLevels').map(LegacyReaders.ouLevel));
-    await expectSameColumns((db) => db.ouLevels, {'id'});
   });
 
   test('orgUnits: id, name, code, label, path, level, parent', () async {
@@ -356,24 +347,20 @@ void main() {
     });
 
     test(
-        'formPermissions, projects, ouLevels: the same rows; their unread '
-        'columns hold placeholders', () async {
+        'formPermissions, projects: the same rows; their unread columns '
+        'hold placeholders', () async {
       final permissions = sampleAnswer('formPermissions');
       final projects = sampleAnswer('projects');
-      final levels = sampleAnswer('ouLevels');
       await storeNow(
           (db) => db.userFormPermissions,
           itemsOf(permissions, 'formPermissions')
               .map(LegacyReaders.formPermission));
       await storeNow((db) => db.projects,
           itemsOf(projects, 'projects').map(LegacyReaders.project));
-      await storeNow((db) => db.ouLevels,
-          itemsOf(levels, 'ouLevels').map(LegacyReaders.ouLevel));
 
       await syncNow(
           UserFormAccessesDatasource.new, {'formPermissions': permissions});
       await syncNow(ProjectDatasource.new, {'projects': projects});
-      await syncNow(OuLevelDatasource.new, {'ouLevels': levels});
 
       await storeBefore(
           (db) => db.userFormPermissions,
@@ -385,10 +372,6 @@ void main() {
               (db) => db.userFormPermissions, (row) => row.permissions),
           [isEmpty, isEmpty]);
       expect(await column((db) => db.projects, (row) => row.name), ['', '']);
-      expect(
-          await column(
-              (db) => db.ouLevels, (row) => '${row.name} ${row.level}'),
-          [' 0', ' 0']);
     });
 
     test(

@@ -3086,11 +3086,6 @@ class S {
     );
   }
 
-  /// `OU Levels`
-  String get ouLevels {
-    return Intl.message('OU Levels', name: 'ouLevels', desc: '', args: []);
-  }
-
   /// `An Error Was Encountered during for submission:\n {error}`
   String submissionError(Object error) {
     return Intl.message(

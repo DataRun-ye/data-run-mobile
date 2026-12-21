@@ -83,5 +83,42 @@ void main() {
         'OSet000002b 1 refused Refused to answer true',
       ]);
     });
+
+    // A set always has options on the server (OptionSet.options is
+    // @Size(min = 1), EAGER): none sent is a broken answer (a collection
+    // made LAZY writes null), never a set emptied.
+    for (final (what, reason, change) in [
+      ('empty', 'options is empty', (Map<String, dynamic> set) {
+        set['options'] = <Object?>[];
+      }),
+      ('null', 'options is missing', (Map<String, dynamic> set) {
+        set['options'] = null;
+      }),
+      ('absent', 'options is missing', (Map<String, dynamic> set) {
+        set.remove('options');
+      }),
+    ]) {
+      test(
+          'a set whose options are $what keeps its stored options, '
+          'reported; the others are replaced', () async {
+        await sync(sampleAnswer('optionSets'));
+        final answer = sampleAnswer('optionSets');
+        final sets = itemsOf(answer, 'optionSets');
+        change(sets.first);
+        optionsOf(sets[1]).first['name'] = 'Refused to answer';
+
+        final outcome = await sync(answer);
+
+        expect(outcome.state, SyncProgressState.SUCCEEDED);
+        expect(await options(), [
+          'OSet000001a 1 yes Yes false',
+          'OSet000001a 2 no No false',
+          'OSet000002b 1 refused Refused to answer true',
+        ]);
+        expect(outcome.log.skippedRows, 1);
+        expect(outcome.log.summary(),
+            contains('optionSets.options OSet000001a: skipped, $reason'));
+      });
+    }
   });
 }

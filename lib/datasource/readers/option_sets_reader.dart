@@ -5,11 +5,13 @@ import 'package:datarunmobile/datasource/readers/row_reader.dart';
 /// `GET optionSets?paged=false`, list `optionSets`: the choices of every
 /// select field, each set with its `options` in their order.
 ///
-/// Read, per set: `uid` (required) and `deletedAt` (a deleted set's
-/// options are not offered). Per option: `id` (the server's internal id,
-/// the key the form's own option list is merged on), `code` (what a record
-/// saves) and `name` (the label's fallback), all required; `label` (its
-/// text values); its place in the list (the order); and the set's
+/// Read, per set: `uid` (required), `deletedAt` (a deleted set's options
+/// are not offered) and `options` (a set without any, as an empty list,
+/// null or no list, keeps its stored options and is reported: the server's
+/// sets always have one or more). Per option: `id` (the server's internal
+/// id, the key the form's own option list is merged on), `code` (what a
+/// record saves) and `name` (the label's fallback), all required; `label`
+/// (its text values); its place in the list (the order); and the set's
 /// `deletedAt`, as before.
 ///
 /// Not read: the set's `name` (no feature reads it; its column, still
@@ -26,7 +28,8 @@ abstract final class OptionSetsReader {
       );
 
   /// The options of [sets], the answer's items. An option, or a set, that
-  /// cannot be read leaves its set's stored options in place.
+  /// cannot be read leaves its set's stored options in place, as does a
+  /// set sent with no options.
   static ChildRows<DataOption> options(
       List<Map<String, dynamic>> sets, ReadLog log) {
     final options = ChildRows<DataOption>();
@@ -44,13 +47,19 @@ abstract final class OptionSetsReader {
       final deletedAt = json['deletedAt'] is String
           ? DateTime.tryParse(json['deletedAt'] as String)
           : null;
+      // A set always has options on the server (`OptionSet.options`,
+      // @Size(min = 1)): none sent, as an empty list, null or no list, is a
+      // broken answer, never a set emptied, so its stored options stay.
+      // They leave only when the set's options are replaced, or with the
+      // set (a deleted set's options are not offered).
       final items = json['options'];
-      if (items is! List) {
-        if (items != null) {
-          log.skippedRow('$route.options',
-              id: optionSet, reason: 'options is ${describeValue(items)}');
-          options.keepChildrenOf(optionSet);
-        }
+      if (items is! List || items.isEmpty) {
+        log.skippedRow('$route.options',
+            id: optionSet,
+            reason: items is List
+                ? 'options is empty'
+                : 'options is ${describeValue(items)}');
+        options.keepChildrenOf(optionSet);
         continue;
       }
       for (var index = 0; index < items.length; index++) {

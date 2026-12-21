@@ -312,7 +312,6 @@ class MessageLookup extends MessageLookupByLibrary {
     "done": MessageLookupByLibrary.simpleMessage("اكتمل"),
     "downloaded": MessageLookupByLibrary.simpleMessage("حفظ"),
     "draft": MessageLookupByLibrary.simpleMessage("مسودة"),
-    "draftDataInstance": MessageLookupByLibrary.simpleMessage("تسويد نسخة"),
     "draftsNotSent": m11,
     "dueDate": MessageLookupByLibrary.simpleMessage("تاريخ الاستحقاق"),
     "dueDay": MessageLookupByLibrary.simpleMessage("يوم الاستحقاق"),
@@ -404,9 +403,6 @@ class MessageLookup extends MessageLookupByLibrary {
     "imageFieldHint": MessageLookupByLibrary.simpleMessage("اختر صورة"),
     "in_progress": MessageLookupByLibrary.simpleMessage("قيد التنفيذ"),
     "includeDeleted": MessageLookupByLibrary.simpleMessage("تضمين المحذوف"),
-    "initializingDataInstance": MessageLookupByLibrary.simpleMessage(
-      "تهيئة النسخة",
-    ),
     "integerFieldHint": MessageLookupByLibrary.simpleMessage(
       "أدخل عددًا صحيحًا",
     ),
@@ -551,6 +547,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "openNewForm": MessageLookupByLibrary.simpleMessage("استمارة جديدة"),
     "openSettings": MessageLookupByLibrary.simpleMessage("فتح الإعدادات"),
     "openSpeedDial": MessageLookupByLibrary.simpleMessage("فتح الوصول السريع"),
+    "openingForm": MessageLookupByLibrary.simpleMessage("جارٍ فتح الاستمارة…"),
     "optionSets": MessageLookupByLibrary.simpleMessage("مجموعات الاختيار"),
     "options": MessageLookupByLibrary.simpleMessage("خيارات"),
     "orgUnitDialogTitle": MessageLookupByLibrary.simpleMessage(

@@ -8,6 +8,7 @@ import 'package:datarunmobile/features/form_submission/presentation/record_place
 import 'package:datarunmobile/generated/l10n.dart';
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -457,6 +458,40 @@ void main() {
             greaterThanOrEqualTo(4.5),
             reason: text.data);
       }
+    });
+  }
+
+  for (final brightness in Brightness.values) {
+    testWidgets(
+        'behind the question the flow says it opens the form, readable '
+        '(4.5:1) in the app\'s ${brightness.name} theme, and claims no draft',
+        (tester) async {
+      await tester.runAsync(store);
+      await pumpRecordsScreen(
+        tester,
+        const FormFlowBootstrapper(formId: listForm, assignmentId: 'a-east'),
+        locale: const Locale('ar'),
+        screen: const Size(360, 640),
+        theme: appTheme(brightness: brightness),
+        settle: false,
+      );
+      for (var i = 0; i < 6; i++) {
+        await tester.runAsync(
+            () => Future<void>.delayed(const Duration(milliseconds: 20)));
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+      expect(dialog, findsOneWidget);
+      final flow = find.byType(FormFlowBootstrapper);
+      final texts = tester.widgetList<Text>(find.descendant(
+          of: find.descendant(of: flow, matching: find.byType(Scaffold)),
+          matching: find.byType(Text)));
+      expect(texts.map((t) => t.data), [S.current.openingForm]);
+      final background =
+          Theme.of(tester.element(flow)).scaffoldBackgroundColor;
+      final shown = tester.renderObject<RenderParagraph>(find.descendant(
+          of: flow, matching: find.text(S.current.openingForm)));
+      expect(contrastRatio(shown.text.style!.color!, background),
+          greaterThanOrEqualTo(4.5));
     });
   }
 

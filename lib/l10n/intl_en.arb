@@ -528,8 +528,6 @@
   "created": "Created",
   "modified": "Modified",
   "demoLogin": "Demo Login",
-  "draftDataInstance": "Draft Data Instance",
-  "initializingDataInstance": "Initializing Data Instance",
   "all": "All",
   "addAnItem": "Add an Item",
   "includeDeleted": "Include deleted",
@@ -599,6 +597,7 @@
   "@listSeparator": {
     "description": "Between the items of a list in running text: the parents of a place, the names in a message."
   },
+  "openingForm": "Opening the form…",
   "placeCheckTitle": "Confirm the place",
   "placeCheckRecordingIn": "You are recording in: {place}. Is that right?",
   "@placeCheckRecordingIn": {

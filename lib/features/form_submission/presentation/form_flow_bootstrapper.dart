@@ -2,7 +2,6 @@ import 'package:datarunmobile/app/di/injection.dart';
 import 'package:datarunmobile/commons/errors_management/d_error_localization.dart';
 import 'package:datarunmobile/database/app_database.dart';
 import 'package:datarunmobile/features/form_submission/application/form_flow_bootstrapper_controller.dart';
-import 'package:datarunmobile/features/common_ui_element/common/ui_helpers.dart';
 import 'package:datarunmobile/features/form_submission/presentation/record_place.dart';
 import 'package:datarunmobile/generated/l10n.dart';
 import 'package:flutter/material.dart';
@@ -78,42 +77,30 @@ class _FormFlowBootstrapperState extends State<FormFlowBootstrapper> {
 
   @override
   Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
-    final message = widget.submissionId == null
-        ? S.of(context).draftDataInstance
-        : S.of(context).initializingDataInstance;
+    // What is true while the place is asked about and the form is built:
+    // the form is opening. No draft exists yet, and no session is checked
+    // here.
     return Scaffold(
       body: SafeArea(
         child: Center(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                '${message}...',
-                overflow: TextOverflow.ellipsis,
-              ),
-              if (_error != null) Text(ErrorMessage.getMessage(_error)),
-              const SizedBox(
-                width: 2,
-              ),
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(S.of(context).checkingSession,
-                      style: TextStyle(fontSize: 16, color: cs.surfaceDim)),
-                  horizontalSpaceSmall,
-                  SizedBox(
-                    width: 16,
-                    height: 16,
-                    child: CircularProgressIndicator(
-                      valueColor: AlwaysStoppedAnimation<Color>(
-                          Colors.orangeAccent[400]!),
-                      strokeWidth: 6,
-                    ),
-                  )
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const CircularProgressIndicator(),
+                const SizedBox(height: 16),
+                Text(
+                  S.of(context).openingForm,
+                  textAlign: TextAlign.center,
+                ),
+                if (_error != null) ...[
+                  const SizedBox(height: 8),
+                  Text(ErrorMessage.getMessage(_error),
+                      textAlign: TextAlign.center),
                 ],
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),

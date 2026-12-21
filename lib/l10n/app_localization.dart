@@ -2456,18 +2456,6 @@ abstract class AppLocalizations {
   /// **'Demo Login'**
   String get demoLogin;
 
-  /// No description provided for @draftDataInstance.
-  ///
-  /// In en, this message translates to:
-  /// **'Draft Data Instance'**
-  String get draftDataInstance;
-
-  /// No description provided for @initializingDataInstance.
-  ///
-  /// In en, this message translates to:
-  /// **'Initializing Data Instance'**
-  String get initializingDataInstance;
-
   /// No description provided for @all.
   ///
   /// In en, this message translates to:
@@ -2815,6 +2803,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **', '**
   String get listSeparator;
+
+  /// No description provided for @openingForm.
+  ///
+  /// In en, this message translates to:
+  /// **'Opening the form…'**
+  String get openingForm;
 
   /// No description provided for @placeCheckTitle.
   ///

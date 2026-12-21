@@ -312,9 +312,6 @@ class MessageLookup extends MessageLookupByLibrary {
     "done": MessageLookupByLibrary.simpleMessage("Done"),
     "downloaded": MessageLookupByLibrary.simpleMessage("Downloaded"),
     "draft": MessageLookupByLibrary.simpleMessage("Draft"),
-    "draftDataInstance": MessageLookupByLibrary.simpleMessage(
-      "Draft Data Instance",
-    ),
     "draftsNotSent": m11,
     "dueDate": MessageLookupByLibrary.simpleMessage("dueDate"),
     "dueDay": MessageLookupByLibrary.simpleMessage("dueDay"),
@@ -410,9 +407,6 @@ class MessageLookup extends MessageLookupByLibrary {
     "imageFieldHint": MessageLookupByLibrary.simpleMessage("Select an Image"),
     "in_progress": MessageLookupByLibrary.simpleMessage("In Progress"),
     "includeDeleted": MessageLookupByLibrary.simpleMessage("Include deleted"),
-    "initializingDataInstance": MessageLookupByLibrary.simpleMessage(
-      "Initializing Data Instance",
-    ),
     "integerFieldHint": MessageLookupByLibrary.simpleMessage(
       "Enter an integer",
     ),
@@ -553,6 +547,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "openNewForm": MessageLookupByLibrary.simpleMessage("New"),
     "openSettings": MessageLookupByLibrary.simpleMessage("Open settings"),
     "openSpeedDial": MessageLookupByLibrary.simpleMessage("Open Speed Dial"),
+    "openingForm": MessageLookupByLibrary.simpleMessage("Opening the form…"),
     "optionSets": MessageLookupByLibrary.simpleMessage("Option Sets"),
     "options": MessageLookupByLibrary.simpleMessage("Options"),
     "orgUnitDialogTitle": MessageLookupByLibrary.simpleMessage(

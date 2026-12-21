@@ -3342,26 +3342,6 @@ class S {
     return Intl.message('Demo Login', name: 'demoLogin', desc: '', args: []);
   }
 
-  /// `Draft Data Instance`
-  String get draftDataInstance {
-    return Intl.message(
-      'Draft Data Instance',
-      name: 'draftDataInstance',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Initializing Data Instance`
-  String get initializingDataInstance {
-    return Intl.message(
-      'Initializing Data Instance',
-      name: 'initializingDataInstance',
-      desc: '',
-      args: [],
-    );
-  }
-
   /// `All`
   String get all {
     return Intl.message('All', name: 'all', desc: '', args: []);
@@ -3841,6 +3821,16 @@ class S {
       ', ',
       name: 'listSeparator',
       desc: 'Between the items of a list in running text: the parents of a place, the names in a message.',
+      args: [],
+    );
+  }
+
+  /// `Opening the form…`
+  String get openingForm {
+    return Intl.message(
+      'Opening the form…',
+      name: 'openingForm',
+      desc: '',
       args: [],
     );
   }

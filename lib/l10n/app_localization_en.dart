@@ -1382,12 +1382,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get demoLogin => 'Demo Login';
 
   @override
-  String get draftDataInstance => 'Draft Data Instance';
-
-  @override
-  String get initializingDataInstance => 'Initializing Data Instance';
-
-  @override
   String get all => 'All';
 
   @override
@@ -1587,6 +1581,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get listSeparator => ', ';
+
+  @override
+  String get openingForm => 'Opening the form…';
 
   @override
   String get placeCheckTitle => 'Confirm the place';

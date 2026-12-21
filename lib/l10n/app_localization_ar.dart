@@ -1378,12 +1378,6 @@ class AppLocalizationsAr extends AppLocalizations {
   String get demoLogin => 'Demo Login';
 
   @override
-  String get draftDataInstance => 'تسويد نسخة';
-
-  @override
-  String get initializingDataInstance => 'تهيئة النسخة';
-
-  @override
   String get all => 'الكل';
 
   @override
@@ -1583,6 +1577,9 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get listSeparator => '، ';
+
+  @override
+  String get openingForm => 'جارٍ فتح الاستمارة…';
 
   @override
   String get placeCheckTitle => 'تأكيد المكان';

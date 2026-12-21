@@ -134,9 +134,9 @@ Use the strict comment-out labels in `05-classification-reconciliation.md`. Reva
   `showInSummary`, the only name the server emits; a repeated field's value is
   aggregated per record by type (numbers sum, text joins, a date takes the
   earliest, a yes/no shows the rows that hold yes out of the rows, as
-  "3 / 5"), and a nested repeat's inner rows count as rows. A stored field
-  without `showInSummary` falls back to the deprecated `mainField`, and the
-  phone writes only `showInSummary`. 6.0.0 to 6.1.2 read only `mainField`
+  "3 / 5"), and a nested repeat's inner rows count as rows. The phone
+  reads and writes only `showInSummary` (the `mainField` fallback went in
+  305295fe: no answer or stored version reached it). 6.0.0 to 6.1.2 read only `mainField`
   and stored every field with `showInSummary: false`, so no field columns
   showed. The columns come from the form's latest stored version and appear
   after the next configuration sync, which stores again every version the

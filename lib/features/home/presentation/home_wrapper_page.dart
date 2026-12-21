@@ -5,6 +5,7 @@ import 'package:datarunmobile/commons/custom_widgets/choice_sheet.dart';
 import 'package:datarunmobile/commons/custom_widgets/reload_when_shown.dart';
 import 'package:datarunmobile/core/settings/app_settings.dart';
 import 'package:datarunmobile/core/update/app_update_check.dart';
+import 'package:datarunmobile/core/util/contrast.dart';
 import 'package:datarunmobile/database/app_database.dart';
 import 'package:datarunmobile/database/shared/activity_model.dart';
 import 'package:datarunmobile/features/activity_forms/application/activities.dart';
@@ -248,7 +249,11 @@ class _ActivityTitle extends StatelessWidget {
                 Badge(
                   key: const ValueKey('activity-switch-badge'),
                   isLabelVisible: notSentElsewhere,
-                  backgroundColor: cs.error,
+                  // The error hue, as dark or light as the bar needs: the
+                  // theme's error is the light bar's own shade.
+                  backgroundColor: legibleOn(cs.error,
+                      AppBarTheme.of(context).backgroundColor ?? cs.primary,
+                      ratio: 3),
                   smallSize: 8,
                   child: const Icon(Icons.arrow_drop_down),
                 ),

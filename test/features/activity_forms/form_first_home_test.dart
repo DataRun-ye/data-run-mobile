@@ -358,6 +358,29 @@ void main() {
     });
   }
 
+  for (final brightness in Brightness.values) {
+    testWidgets(
+        'in the app\'s ${brightness.name} theme the ▾\'s badge reads 3:1 or '
+        'more on the bar', (tester) async {
+      await tester.runAsync(() => store(twoActivities: true));
+      await pumpRecordsScreen(tester, const HomeWrapperPage(),
+          locale: const Locale('ar'),
+          screen: const Size(360, 640),
+          settle: false,
+          theme: appTheme(brightness: brightness));
+      await settle(tester);
+      final theme = Theme.of(tester.element(find.byType(HomeWrapperPage)));
+      final bar = theme.appBarTheme.backgroundColor!;
+      final badge = tester
+          .widget<Badge>(find.byKey(const ValueKey('activity-switch-badge')));
+
+      expect(badge.isLabelVisible, isTrue);
+      expect(contrastRatio(badge.backgroundColor!, bar),
+          greaterThanOrEqualTo(3));
+      await unmountRecordsScreen(tester);
+    });
+  }
+
   group('several activities', () {
     testWidgets(
         'the title carries a ▾ whose sheet lists them with their unsent '

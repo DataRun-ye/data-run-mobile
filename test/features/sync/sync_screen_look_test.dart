@@ -1,5 +1,6 @@
 import 'package:datarunmobile/core/sync/model/sync_progress_event.dart';
 import 'package:datarunmobile/core/sync_manager/sync_progress_global_state.dart';
+import 'package:datarunmobile/core/sync_manager/sync_resource_status.dart';
 import 'package:datarunmobile/core/util/contrast.dart';
 import 'package:datarunmobile/features/sync/application/sync_resources.controller.dart';
 import 'package:datarunmobile/features/sync/presentation/sync_resources_view.dart';
@@ -97,24 +98,20 @@ SyncResourcesState _state({required bool completed}) {
     failedResources: completed ? 1 : 0,
     completed: completed,
   );
-  var state = const SyncResourcesState();
-  for (final (name, ok) in [
-    ('orgUnits', true),
-    ('formTemplates', !completed)
-  ]) {
-    state = state.apply(
-        SyncProgressEvent(
-          resourceName: name,
-          syncProgressState:
-              ok ? SyncProgressState.SUCCEEDED : SyncProgressState.FAILED,
-          message: ok ? 'saved' : 'failed',
-          percentage: 100,
-          completed: true,
-          resources: 3,
-        ),
-        global);
-  }
-  return state;
+  return SyncResourcesState(globalState: global, resourceStates: {
+    for (final (name, ok) in [
+      ('orgUnits', true),
+      ('formTemplates', !completed)
+    ])
+      name: SyncResourceStatus(
+        name: name,
+        state: ok ? SyncProgressState.SUCCEEDED : SyncProgressState.FAILED,
+        message: ok ? 'saved' : 'failed',
+        percentage: 100,
+        completed: true,
+        syncedResources: 3,
+      ),
+  });
 }
 
 class _Shown extends SyncResourcesController {

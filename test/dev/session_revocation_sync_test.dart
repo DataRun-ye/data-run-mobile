@@ -7,6 +7,7 @@ import 'package:datarunmobile/core/sync/model/sync_config.dart';
 import 'package:datarunmobile/core/sync/model/sync_progress_event.dart';
 import 'package:datarunmobile/core/sync/sync_logger.dart';
 import 'package:datarunmobile/core/settings/app_settings.dart';
+import 'package:datarunmobile/core/sync/sync_metadata_repository.dart';
 import 'package:datarunmobile/core/sync_manager/sync_manager.dart';
 import 'package:datarunmobile/datasource/abstract_datasource.dart';
 import 'package:dio/dio.dart' hide ProgressCallback;
@@ -31,6 +32,7 @@ void main() {
     final later = _FakeDatasource(resourceName: 'later');
     final manager = SyncManager(
       operationTracker: operationTracker,
+      metadata: _NoRecord(),
       settings: _NoSettings(),
       resources: [rejected, later],
     );
@@ -54,6 +56,7 @@ void main() {
     final second = _FakeDatasource(resourceName: 'second');
     final manager = SyncManager(
       operationTracker: SessionOperationTracker(),
+      metadata: _NoRecord(),
       settings: AppSettingsReader(
           _RevokingServer(), AppSettingsStore.forSession(prefs, () => null)),
       resources: [first, second],
@@ -93,6 +96,7 @@ void main() {
     );
     final manager = SyncManager(
       operationTracker: operationTracker,
+      metadata: _NoRecord(),
       settings: _NoSettings(),
       resources: [first, finalResource],
     );
@@ -138,6 +142,7 @@ void main() {
     );
     final manager = SyncManager(
       operationTracker: operationTracker,
+      metadata: _NoRecord(),
       settings: _NoSettings(),
       resources: [failed, succeeded],
     );
@@ -186,6 +191,7 @@ void main() {
     );
     final manager = SyncManager(
       operationTracker: operationTracker,
+      metadata: _NoRecord(),
       settings: _NoSettings(),
       resources: [failsOnce, alwaysSucceeds],
     );
@@ -221,6 +227,7 @@ void main() {
     final later = _FakeDatasource(resourceName: 'later');
     final manager = SyncManager(
       operationTracker: operationTracker,
+      metadata: _NoRecord(),
       settings: _NoSettings(),
       resources: [first, later],
     );
@@ -248,6 +255,7 @@ void main() {
     final later = _FakeDatasource(resourceName: 'later');
     final manager = SyncManager(
       operationTracker: operationTracker,
+      metadata: _NoRecord(),
       settings: _NoSettings(),
       resources: [unavailable, later],
     );
@@ -322,6 +330,15 @@ class _RevokingServer extends HttpClient<dynamic> {
   }) async =>
       throw RevokeTokenException(
           requestOptions: RequestOptions(path: '/api/v1/$resourceName'));
+}
+
+/// A run whose success is recorded nowhere: that is not what this tests.
+class _NoRecord implements SyncMetadataRepository {
+  @override
+  Future<void> recordSuccessfulSync() async {}
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
 /// A run without the server's settings: they are not what this tests.

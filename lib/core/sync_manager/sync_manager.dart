@@ -5,34 +5,48 @@ import 'package:datarunmobile/core/auth/session_operation_tracker.dart';
 import 'package:datarunmobile/core/exception/http_errors.dart';
 import 'package:datarunmobile/core/settings/app_settings.dart';
 import 'package:datarunmobile/core/sync/model/sync_progress_event.dart';
+import 'package:datarunmobile/core/sync/sync_metadata_repository.dart';
+import 'package:datarunmobile/core/sync_manager/sync_resource_status.dart';
 import 'package:datarunmobile/datasource/abstract_datasource.dart';
 import 'package:datarunmobile/core/sync_manager/sync_progress_global_state.dart';
 import 'package:fast_immutable_collections/fast_immutable_collections.dart';
 import 'package:get_it/get_it.dart';
 
-/// A sync run of the session's configuration [resources], in their order.
+/// The session's sync: one per session (`registerSessionSync`), which every
+/// trigger starts and every screen observes. It runs the session's
+/// configuration [resources], in their order, one run at a time: a second
+/// trigger during a run joins it. It records a run that completes in
+/// [SyncMetadataRepository]; no screen does.
 ///
-/// It takes its resources from the one who builds it, the session's scope
-/// (`registerSessionSync`), never from whatever scope is on top when it is
-/// built: an open form pushes its own scope, which holds none.
+/// It takes its resources from the one who builds it, the session's scope,
+/// never from whatever scope is on top when it is built: an open form
+/// pushes its own scope, which holds none.
 class SyncManager extends Disposable {
   SyncManager({
     required SessionOperationTracker operationTracker,
     required AppSettingsReader settings,
+    required SyncMetadataRepository metadata,
     required Iterable<AbstractDatasource<dynamic>> resources,
   })  : _operationTracker = operationTracker,
         _settings = settings,
+        _metadata = metadata,
         _remoteDataSourcesMap = IMap.fromIterable(
           resources,
           keyMapper: (resource) => resource.resourceName,
           valueMapper: (resource) => resource,
-        );
+        ) {
+    globalState =
+        SyncProgressGlobalState.initial(totalResources: totalResources);
+  }
 
   final IMap<String, AbstractDatasource<dynamic>> _remoteDataSourcesMap;
   final SessionOperationTracker _operationTracker;
 
   /// The server's settings, read first in every run ([AppSettingsReader]).
   final AppSettingsReader _settings;
+
+  /// Where a run that completes is recorded, for the session.
+  final SyncMetadataRepository _metadata;
 
   int get totalResources => _remoteDataSourcesMap.length;
   int get retryableResourceCount => _retryableResources.length;
@@ -42,6 +56,19 @@ class SyncManager extends Disposable {
   Future<void>? _activeRun;
   bool _cancelRequested = false;
   bool _disposed = false;
+  bool _hasRun = false;
+  final Map<String, SyncResourceStatus> _resourceStates = {};
+
+  /// Whether a run is on now.
+  bool get isRunning => _activeRun != null;
+
+  /// Whether a run started in this session: [globalState] is its state.
+  bool get hasRun => _hasRun;
+
+  /// Each resource's latest status in the current run, or the last; a
+  /// retry keeps those of the resources it does not run.
+  Map<String, SyncResourceStatus> get resourceStates =>
+      Map.unmodifiable(_resourceStates);
 
   /// A stream controller for progress events.
   final StreamController<SyncProgressEvent> _progressController =
@@ -50,6 +77,7 @@ class SyncManager extends Disposable {
   /// Expose the progress stream so the UI can subscribe.
   Stream<SyncProgressEvent> get progressStream => _progressController.stream;
 
+  /// The state of the current run, or the last.
   late SyncProgressGlobalState globalState;
 
   /// Sync a specific entity type T with granular progress.
@@ -85,6 +113,7 @@ class SyncManager extends Disposable {
         failedResources: _failedResources,
         syncedItems: event.resources,
       );
+      _resourceStates[event.resourceName] = SyncResourceStatus.fromEvent(event);
       _progressController.add(event);
     }
 
@@ -116,8 +145,11 @@ class SyncManager extends Disposable {
     }
   }
 
+  /// Runs every resource; during a run, joins it.
   Future<void> syncAll() {
+    if (_activeRun case final run?) return run;
     _retryableResources.clear();
+    _resourceStates.clear();
     return _startRun(_remoteDataSourcesMap.keys.toList());
   }
 
@@ -133,7 +165,12 @@ class SyncManager extends Disposable {
     if (resources.isEmpty) return Future.value();
 
     late final Future<void> run;
-    run = _operationTracker.track(() => _syncResources(resources)).whenComplete(
+    run = _operationTracker.track(() async {
+      await _syncResources(resources);
+      if (globalState.completed && globalState.overallState.isSuccess) {
+        await _metadata.recordSuccessfulSync();
+      }
+    }).whenComplete(
       () {
         if (identical(_activeRun, run)) {
           _activeRun = null;
@@ -146,6 +183,7 @@ class SyncManager extends Disposable {
 
   Future<void> _syncResources(List<String> resources) async {
     _cancelRequested = false;
+    _hasRun = true;
     _retryableResources.removeAll(resources);
     globalState =
         SyncProgressGlobalState.initial(totalResources: resources.length);
@@ -223,16 +261,20 @@ class SyncManager extends Disposable {
         completedResources: _completedResources,
         failedResources: _failedResources,
       );
-      _progressController.add(SyncProgressEvent(
+      final event = SyncProgressEvent(
         resourceName: resourceName,
         syncProgressState: SyncProgressState.CANCELLED,
         message: reason,
         percentage: 100,
         completed: true,
-      ));
+      );
+      _resourceStates[resourceName] = SyncResourceStatus.fromEvent(event);
+      _progressController.add(event);
     }
   }
 
+  /// Stops the run after its in-flight resource: the person asked to
+  /// (the sync screen's cancel). Leaving the screen does not.
   void cancel() {
     _cancelRequested = true;
   }

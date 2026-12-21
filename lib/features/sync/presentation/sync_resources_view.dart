@@ -90,9 +90,14 @@ class _SyncResourcesViewState extends ConsumerState<SyncResourcesView> {
                       ),
                     ElevatedButton.icon(
                       style: overrideFocusColor,
-                      onPressed: ref
-                          .read(syncResourcesControllerProvider.notifier)
-                          .leaveSync,
+                      // Home leaves the run on; cancel stops it.
+                      onPressed: global.completed
+                          ? ref
+                              .read(syncResourcesControllerProvider.notifier)
+                              .leaveSync
+                          : ref
+                              .read(syncResourcesControllerProvider.notifier)
+                              .cancelSync,
                       icon: Icon(global.completed ? Icons.home : Icons.close),
                       label: Text(
                         global.completed

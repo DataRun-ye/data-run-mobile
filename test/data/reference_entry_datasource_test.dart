@@ -3,6 +3,7 @@ import 'package:datarunmobile/core/auth/session_operation_tracker.dart';
 import 'package:datarunmobile/core/http/http_client.dart';
 import 'package:datarunmobile/core/sync/model/sync_progress_event.dart';
 import 'package:datarunmobile/core/settings/app_settings.dart';
+import 'package:datarunmobile/core/sync/sync_metadata_repository.dart';
 import 'package:datarunmobile/core/sync_manager/sync_manager.dart';
 import 'package:datarunmobile/database/app_database.dart';
 import 'package:datarunmobile/data/reference_entry_repository.dart';
@@ -415,6 +416,7 @@ void main() {
     }
     manager = SyncManager(
       operationTracker: SessionOperationTracker(),
+      metadata: _NoRecord(),
       settings: _NoSettings(),
       resources: [
         ReferenceEntryDatasource(
@@ -644,6 +646,15 @@ class _VillagesHttpClient extends HttpClient<dynamic> {
       _inFlight--;
     }
   }
+}
+
+/// A run whose success is recorded nowhere: that is not what this tests.
+class _NoRecord implements SyncMetadataRepository {
+  @override
+  Future<void> recordSuccessfulSync() async {}
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
 /// A run without the server's settings: they are not what this tests.

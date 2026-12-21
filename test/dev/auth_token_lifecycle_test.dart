@@ -23,6 +23,7 @@ import 'package:datarunmobile/core/http/http_client.dart';
 import 'package:datarunmobile/core/network/reactive_connectivity_service.dart';
 import 'package:datarunmobile/core/secure_storage/storage_service.dart';
 import 'package:datarunmobile/core/settings/app_settings.dart';
+import 'package:datarunmobile/core/sync/sync_metadata_repository.dart';
 import 'package:datarunmobile/core/sync_manager/sync_manager.dart';
 import 'package:datarunmobile/core/user/cache_keys.dart';
 import 'package:datarunmobile/core/user_session/session_storage.dart';
@@ -183,7 +184,9 @@ void main() {
       )
       ..registerSingleton<HttpClient<dynamic>>(_HeldUploadClient())
       ..registerSingleton<AppSettingsReader>(AppSettingsReader(
-          _HeldUploadClient(), AppSettingsStore(preferences)));
+          _HeldUploadClient(), AppSettingsStore(preferences)))
+      ..registerSingleton<SyncMetadataRepository>(
+          SyncMetadataRepository(preferences));
     final authManager = createAuthManager(authApi: _LoginAuthApi());
     await authManager.login(username: 'test-user', password: 'password');
     await openFormScope('submission-1', (_) async {});

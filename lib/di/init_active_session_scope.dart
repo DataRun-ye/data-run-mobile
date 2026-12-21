@@ -1,6 +1,7 @@
 import 'package:datarunmobile/core/auth/session_operation_tracker.dart';
 import 'package:datarunmobile/core/http/http_client.dart';
 import 'package:datarunmobile/core/settings/app_settings.dart';
+import 'package:datarunmobile/core/sync/sync_metadata_repository.dart';
 import 'package:datarunmobile/core/sync_manager/sync_manager.dart';
 import 'package:datarunmobile/database/app_database.dart';
 import 'package:datarunmobile/datasource/abstract_datasource.dart';
@@ -42,8 +43,10 @@ GetIt registerUserConfigurationDatasources(GetIt getIt) {
   return getIt;
 }
 
-/// Registers the session's sync in [getIt]'s current scope, the session's,
-/// after its resources ([registerUserConfigurationDatasources]).
+/// Registers the session's one sync in [getIt]'s current scope, the
+/// session's, after its resources ([registerUserConfigurationDatasources]).
+/// Every trigger starts it and every screen observes it; it goes with the
+/// scope, once the session's operations are over.
 ///
 /// The sync reads its resources from this scope by its name: a sync built
 /// while a form is open, whose scope is then on top and holds none, still
@@ -53,13 +56,15 @@ void registerSessionSync(
   required SessionOperationTracker operationTracker,
 }) {
   final sessionScope = getIt.currentScopeName;
-  getIt.registerFactory<SyncManager>(
+  getIt.registerLazySingleton<SyncManager>(
     () => SyncManager(
       operationTracker: operationTracker,
       settings: getIt<AppSettingsReader>(),
+      metadata: getIt<SyncMetadataRepository>(),
       resources: getIt.getAll<AbstractDatasource<dynamic>>(
         onlyInScope: sessionScope,
       ),
     ),
+    dispose: (sync) => sync.onDispose(),
   );
 }

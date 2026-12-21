@@ -7,6 +7,7 @@ import 'package:datarunmobile/core/settings/app_settings.dart';
 import 'package:datarunmobile/core/sync/model/sync_config.dart';
 import 'package:datarunmobile/core/sync/model/sync_progress_event.dart';
 import 'package:datarunmobile/core/sync/sync_logger.dart';
+import 'package:datarunmobile/core/sync/sync_metadata_repository.dart';
 import 'package:datarunmobile/core/sync_manager/sync_manager.dart';
 import 'package:datarunmobile/core/user_session/user_session.dart';
 import 'package:datarunmobile/datasource/abstract_datasource.dart';
@@ -44,6 +45,7 @@ void main() {
 
   SyncManager managerReading(AppSettingsReader settings) => SyncManager(
         operationTracker: SessionOperationTracker(),
+        metadata: _NoRecord(),
         settings: settings,
         resources: [
           for (final name in ['first', 'second']) _Resource(name, requests),
@@ -177,6 +179,15 @@ class _Resource implements AbstractDatasource<dynamic> {
     ));
     return const [];
   }
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+/// A run whose success is recorded nowhere: that is not what this tests.
+class _NoRecord implements SyncMetadataRepository {
+  @override
+  Future<void> recordSuccessfulSync() async {}
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);

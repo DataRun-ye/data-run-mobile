@@ -23,7 +23,9 @@ class EditRowScreen extends StatefulWidget {
 
   final String? title;
 
-  final Future<void> Function() onSave;
+  /// Saves the row; returns whether it saved. The screen closes only
+  /// then: a save the person stopped leaves the row open, as it was.
+  final Future<bool> Function() onSave;
   final void Function(Object error, StackTrace stackTrace) onSaveError;
 
   final RepeatItemInstance item;
@@ -197,8 +199,8 @@ class _EditRowScreenState extends State<EditRowScreen> {
     }
     setState(() => _isSaving = true);
     try {
-      await widget.onSave();
-      if (mounted) {
+      final saved = await widget.onSave();
+      if (saved && mounted) {
         _requestPop(action);
       }
     } catch (error, stackTrace) {

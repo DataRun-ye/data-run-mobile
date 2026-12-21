@@ -19,6 +19,7 @@ import 'package:datarunmobile/features/form_submission/presentation/hooks/scroll
 import 'package:datarunmobile/features/form_submission/presentation/widgets/bottom_sheet.widget.dart';
 import 'package:datarunmobile/features/form_submission/presentation/widgets/form_completion_dialog.dart';
 import 'package:datarunmobile/features/form_submission/presentation/widgets/form_metadata_inherit_widget.dart';
+import 'package:datarunmobile/features/form_submission/presentation/widgets/hidden_content_save_guard.dart';
 import 'package:datarunmobile/generated/l10n.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
@@ -218,7 +219,9 @@ class _SubmissionTabScreenState extends ConsumerState<FormTabScreen> {
   }
 
   Future<void> _saveAndShowBottomSheet(FormInstance formInstance) async {
-    await _onSaveForm();
+    // A save deletes what a rule hides; asked first. «متابعة التعديل»
+    // leaves the form open, unsaved.
+    if (!await saveFormAskingFirst(context, formInstance)) return;
     if (context.mounted) {
       return _showBottomSheet(formInstance);
     }
@@ -235,15 +238,6 @@ class _SubmissionTabScreenState extends ConsumerState<FormTabScreen> {
     } else {
       await _leaveForm();
     }
-  }
-
-  /// Save the form
-  Future<void> _onSaveForm() async {
-    // ref
-    //     .read(formInstanceProvider(submissionId: widget.submissionId))
-    //     .requireValue
-    //     .saveFormData();
-    await appLocator<FormInstance>().saveFormData();
   }
 
   Future<void> _showBottomSheet(FormInstance formInstance) async {

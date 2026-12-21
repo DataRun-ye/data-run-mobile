@@ -119,6 +119,7 @@ Use the strict comment-out labels in `05-classification-reconciliation.md`. Reva
 - Form submissions persist as one whole `data_instances.formData` JSON object.
 - Normalized repeat/data-value persistence is obsolete and must not be recreated.
 - Temporary hide/show retains active editing values and identity. Hidden elements are excluded from validation and save projection; after save/reopen, omitted hidden data is gone.
+- Since 6.1.3 a save asks first when it would delete content the record holds as stored that a rule now hides (`FormInstance.hiddenStoredContent`): a repeat's stored rows, a field's non-empty value, by label, with the rows and the fields whose answers hide it. «متابعة التعديل», the default, writes nothing and leaves the form or the row editor open; «احذفها واحفظ» saves the projection, as before. Both saves ask: the form screen's (its save button, and back with errors or edits; `saveFormAskingFirst`) and the row editor's (`confirmSaveDeletingHidden`; a row of a row saves with its row). Nothing is asked when nothing would be deleted. The semantics are unchanged: hidden values are not saved.
 - A field shown again regains required, type, choice, and rule validation.
 - `validationRule` is authoritative when present. Legacy `Error` actions remain compatibility behavior only for cached forms without `validationRule`.
 - `reactive_forms` controls own values and validity. Element state owns presentation/rule projection only.

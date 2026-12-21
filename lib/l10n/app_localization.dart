@@ -3014,6 +3014,48 @@ abstract class AppLocalizations {
   /// **'Whether these rows show depends on {names}, which a new record cannot take: there they could be hidden, and lost when it is saved. Move the whole record if all its rows belong to the other place; otherwise ask your supervisor.'**
   String placementRowsVisibility(String names);
 
+  /// No description provided for @hiddenDropTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Saving deletes hidden data'**
+  String get hiddenDropTitle;
+
+  /// No description provided for @hiddenDropIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'An answer now hides the following, which this record holds. Saving now deletes it:'**
+  String get hiddenDropIntro;
+
+  /// No description provided for @hiddenDropRows.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 row} other{{count} rows}}'**
+  String hiddenDropRows(int count);
+
+  /// No description provided for @hiddenDropInRows.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{in 1 row} other{in {count} rows}}'**
+  String hiddenDropInRows(int count);
+
+  /// No description provided for @hiddenDropBecause.
+  ///
+  /// In en, this message translates to:
+  /// **'hidden by the answer to {names}'**
+  String hiddenDropBecause(String names);
+
+  /// No description provided for @hiddenDropKeepEditing.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep editing'**
+  String get hiddenDropKeepEditing;
+
+  /// No description provided for @hiddenDropDeleteAndSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete them and save'**
+  String get hiddenDropDeleteAndSave;
+
   /// No description provided for @placementOneRecord.
   ///
   /// In en, this message translates to:

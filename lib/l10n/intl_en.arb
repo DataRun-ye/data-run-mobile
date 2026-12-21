@@ -724,6 +724,34 @@
       }
     }
   },
+  "hiddenDropTitle": "Saving deletes hidden data",
+  "hiddenDropIntro": "An answer now hides the following, which this record holds. Saving now deletes it:",
+  "hiddenDropRows": "{count, plural, =1{1 row} other{{count} rows}}",
+  "@hiddenDropRows": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "hiddenDropInRows": "{count, plural, =1{in 1 row} other{in {count} rows}}",
+  "@hiddenDropInRows": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "hiddenDropBecause": "hidden by the answer to {names}",
+  "@hiddenDropBecause": {
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "hiddenDropKeepEditing": "Keep editing",
+  "hiddenDropDeleteAndSave": "Delete them and save",
   "placementOneRecord": "Select one record to move or split it.",
   "recordSplit": "Split the record",
   "splitChooseRows": "Choose the rows that go to a new record in another place. The rest stays in this record.",

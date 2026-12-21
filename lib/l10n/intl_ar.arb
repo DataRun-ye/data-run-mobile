@@ -633,6 +633,34 @@
       }
     }
   },
+  "hiddenDropTitle": "الحفظ سيحذف بيانات مخفية",
+  "hiddenDropIntro": "إجابةٌ تُخفي الآن ما يلي، وهو محفوظ في هذا السجل. الحفظ الآن يحذفه:",
+  "hiddenDropRows": "{count, plural, =1{صف واحد} =2{صفّان} few{{count} صفوف} other{{count} صفًا}}",
+  "@hiddenDropRows": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "hiddenDropInRows": "{count, plural, =1{في صف واحد} =2{في صفّين} few{في {count} صفوف} other{في {count} صفًا}}",
+  "@hiddenDropInRows": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "hiddenDropBecause": "بسبب إجابة: {names}",
+  "@hiddenDropBecause": {
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "hiddenDropKeepEditing": "متابعة التعديل",
+  "hiddenDropDeleteAndSave": "احذفها واحفظ",
   "placementOneRecord": "حدد سجلًا واحدًا لنقله أو تقسيمه.",
   "recordSplit": "تقسيم السجل",
   "splitChooseRows": "اختر الصفوف التي تنتقل إلى سجل جديد في مكان آخر. يبقى الباقي في هذا السجل.",

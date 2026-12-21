@@ -1727,6 +1727,46 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get hiddenDropTitle => 'Saving deletes hidden data';
+
+  @override
+  String get hiddenDropIntro =>
+      'An answer now hides the following, which this record holds. Saving now deletes it:';
+
+  @override
+  String hiddenDropRows(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count rows',
+      one: '1 row',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String hiddenDropInRows(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'in $count rows',
+      one: 'in 1 row',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String hiddenDropBecause(String names) {
+    return 'hidden by the answer to $names';
+  }
+
+  @override
+  String get hiddenDropKeepEditing => 'Keep editing';
+
+  @override
+  String get hiddenDropDeleteAndSave => 'Delete them and save';
+
+  @override
   String get placementOneRecord => 'Select one record to move or split it.';
 
   @override

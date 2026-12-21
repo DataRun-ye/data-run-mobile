@@ -1725,6 +1725,50 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
+  String get hiddenDropTitle => 'الحفظ سيحذف بيانات مخفية';
+
+  @override
+  String get hiddenDropIntro =>
+      'إجابةٌ تُخفي الآن ما يلي، وهو محفوظ في هذا السجل. الحفظ الآن يحذفه:';
+
+  @override
+  String hiddenDropRows(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count صفًا',
+      few: '$count صفوف',
+      two: 'صفّان',
+      one: 'صف واحد',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String hiddenDropInRows(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'في $count صفًا',
+      few: 'في $count صفوف',
+      two: 'في صفّين',
+      one: 'في صف واحد',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String hiddenDropBecause(String names) {
+    return 'بسبب إجابة: $names';
+  }
+
+  @override
+  String get hiddenDropKeepEditing => 'متابعة التعديل';
+
+  @override
+  String get hiddenDropDeleteAndSave => 'احذفها واحفظ';
+
+  @override
   String get placementOneRecord => 'حدد سجلًا واحدًا لنقله أو تقسيمه.';
 
   @override

@@ -4167,6 +4167,80 @@ class S {
     );
   }
 
+  /// `Saving deletes hidden data`
+  String get hiddenDropTitle {
+    return Intl.message(
+      'Saving deletes hidden data',
+      name: 'hiddenDropTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `An answer now hides the following, which this record holds. Saving now deletes it:`
+  String get hiddenDropIntro {
+    return Intl.message(
+      'An answer now hides the following, which this record holds. Saving now deletes it:',
+      name: 'hiddenDropIntro',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `{count, plural, =1{1 row} other{{count} rows}}`
+  String hiddenDropRows(int count) {
+    return Intl.plural(
+      count,
+      one: '1 row',
+      other: '$count rows',
+      name: 'hiddenDropRows',
+      desc: '',
+      args: [count],
+    );
+  }
+
+  /// `{count, plural, =1{in 1 row} other{in {count} rows}}`
+  String hiddenDropInRows(int count) {
+    return Intl.plural(
+      count,
+      one: 'in 1 row',
+      other: 'in $count rows',
+      name: 'hiddenDropInRows',
+      desc: '',
+      args: [count],
+    );
+  }
+
+  /// `hidden by the answer to {names}`
+  String hiddenDropBecause(String names) {
+    return Intl.message(
+      'hidden by the answer to $names',
+      name: 'hiddenDropBecause',
+      desc: '',
+      args: [names],
+    );
+  }
+
+  /// `Keep editing`
+  String get hiddenDropKeepEditing {
+    return Intl.message(
+      'Keep editing',
+      name: 'hiddenDropKeepEditing',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Delete them and save`
+  String get hiddenDropDeleteAndSave {
+    return Intl.message(
+      'Delete them and save',
+      name: 'hiddenDropDeleteAndSave',
+      desc: '',
+      args: [],
+    );
+  }
+
   /// `Select one record to move or split it.`
   String get placementOneRecord {
     return Intl.message(

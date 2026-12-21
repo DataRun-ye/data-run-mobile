@@ -11,6 +11,7 @@ import 'package:datarunmobile/features/form_submission/presentation/section/repe
 import 'package:datarunmobile/features/form_submission/presentation/section/repeat_row_edit_result.dart';
 import 'package:datarunmobile/features/form_submission/presentation/section/repeat_row_edit_session_scope.dart';
 import 'package:datarunmobile/features/form_submission/presentation/widgets/form_metadata_inherit_widget.dart';
+import 'package:datarunmobile/features/form_submission/presentation/widgets/hidden_content_save_guard.dart';
 import 'package:datarunmobile/generated/l10n.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
@@ -307,10 +308,17 @@ class RepeatTableState extends ConsumerState<RepeatTable> {
               item: repeatItem,
               session: session,
               onSave: () async {
+                // A save of the record deletes what a rule hides; asked
+                // first. A row of a row saves with its row, later.
+                if (enclosingSession == null &&
+                    !await confirmSaveDeletingHidden(context, formInstance)) {
+                  return false;
+                }
                 await session.save(
                   enclosingSession: enclosingSession,
                 );
                 _dataSource.replaceItems(_repeatInstance.elements);
+                return true;
               },
               onSaveError: (error, stackTrace) {
                 DExceptionReporter.instance.report(

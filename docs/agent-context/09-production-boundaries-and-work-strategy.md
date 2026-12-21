@@ -275,6 +275,10 @@ Use the strict comment-out labels in `05-classification-reconciliation.md`. Reva
     offers the form there: it is part of the form's work. No other place
     shows empty, nor another place under a filter on a place, nor any
     under a filter on a team. Places holding records stay rows as before.
+    Since the form-first home, places with records come before the empty
+    ones for every sort and either direction, each part sorted the same
+    way (`sortSummaryRows`): at 2,000 places the few with records no
+    longer hide among pages of empty rows.
     The form's places are read once while the summary is open, in one
     statement of one row per assignment. The rows show 50 a page under the
     pinned totals row; only the page's rows are built, and they are built

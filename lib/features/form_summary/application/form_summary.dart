@@ -559,9 +559,11 @@ Object? combineValues(SummaryValueKind kind, Iterable<Object?> values) {
   }
 }
 
-/// [rows] sorted by [column]. A form's empty place and a row with
-/// no value in the column come last either way; equal rows keep the group
-/// order.
+/// [rows] sorted by [column]. The places with records come first, then the
+/// form's empty places, each part sorted the same way: at 2,000 places the
+/// few with records would otherwise hide among pages of empty ones. A row
+/// with no value in the column comes last of its part either way; equal
+/// rows keep the group order.
 List<SummaryRow> sortSummaryRows(
   List<SummaryRow> rows,
   SummaryColumn column, {
@@ -570,9 +572,12 @@ List<SummaryRow> sortSummaryRows(
   final sign = ascending ? 1 : -1;
   int byGroup(SummaryRow a, SummaryRow b) =>
       GroupValue.compare(a.group, b.group);
+  List<SummaryRow> withRecordsFirst(int Function(SummaryRow, SummaryRow) by) =>
+      rows.sorted((a, b) =>
+          a.isEmpty != b.isEmpty ? (a.isEmpty ? 1 : -1) : by(a, b));
 
   if (column == SummaryColumn.group) {
-    return rows.sorted((a, b) {
+    return withRecordsFirst((a, b) {
       if (a.group.isNone != b.group.isNone) return a.group.isNone ? 1 : -1;
       return sign * byGroup(a, b);
     });
@@ -606,7 +611,7 @@ List<SummaryRow> sortSummaryRows(
     }
   }
 
-  return rows.sorted((a, b) {
+  return withRecordsFirst((a, b) {
     final va = valueOf(a);
     final vb = valueOf(b);
     if (va == null || vb == null) {

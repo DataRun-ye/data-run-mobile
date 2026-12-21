@@ -428,6 +428,46 @@ void main() {
       expect(summary.rows.expand((row) => row.recordIds), ['r2']);
     });
 
+    test(
+        'places with records come before the form\'s empty places, for '
+        'every column and either way', () {
+      const north = GroupValue(id: 'ou-north', label: '0412 North');
+      const south = GroupValue(id: 'ou-south', label: '0413 South');
+      const east = GroupValue(id: 'ou-east', label: '0415 East');
+      const west = GroupValue(id: 'ou-west', label: '0418 West');
+      final rows = [
+        const SummaryRow(group: north),
+        const SummaryRow(
+            group: south, records: 2, notSent: 2, rows: {'p': 3}),
+        const SummaryRow(group: east),
+        const SummaryRow(group: west, records: 1, refused: 1),
+      ];
+      for (final column in [
+        SummaryColumn.group,
+        SummaryColumn.records,
+        SummaryColumn.notSent,
+        SummaryColumn.refused,
+        SummaryColumn.rows('p'),
+      ]) {
+        for (final ascending in [true, false]) {
+          final sorted = [
+            for (final row in sortSummaryRows(rows, column,
+                ascending: ascending))
+              row.group.id,
+          ];
+          expect(sorted.take(2), unorderedEquals(['ou-south', 'ou-west']),
+              reason: '$column ascending $ascending: $sorted');
+          expect(sorted.skip(2), unorderedEquals(['ou-north', 'ou-east']),
+              reason: '$column ascending $ascending: $sorted');
+        }
+      }
+      expect(
+          sortSummaryRows(rows, SummaryColumn.group, ascending: true)
+              .map((row) => row.group.id),
+          ['ou-south', 'ou-west', 'ou-north', 'ou-east'],
+          reason: 'each part by its label');
+    });
+
     test('sorts by any column, and back', () async {
       final source = await sourceOf(form);
       final summary = source.build(groupBy: source.keys.first);
@@ -446,7 +486,8 @@ void main() {
       expect(
           sortSummaryRows(summary.rows, SummaryColumn.group, ascending: false)
               .map((row) => row.group.label),
-          ['0415 East', '0413 South', '0412 North']);
+          ['0413 South', '0412 North', '0415 East'],
+          reason: 'East, the form\'s place without a record, after them');
     });
   });
 

@@ -167,7 +167,8 @@ void main() {
   testWidgets(
       'every record filtered out: the group rows and the totals row alike '
       'count 0 records, 0 rows and 0 by state, and "—" for every value; '
-      'sorted by records, the empty rows come first ascending', (tester) async {
+      'sorted by records, the place with a record comes before the empty one '
+      'ascending too', (tester) async {
     final form = (await tester.runAsync(() async {
       await storeTestTeam(db, 'team-own', code: '7');
       final form = await storeHouseholdForm(db);
@@ -219,10 +220,11 @@ void main() {
       };
     }
 
-    // Sorted by records, ascending: South's 0 before North's 1.
+    // Sorted by records, ascending: North's 1 still before South's empty
+    // row; places with records come first either way.
     await tester.tap(find.text(s.records));
     await settle(tester, rounds: 2);
-    expect(cells().keys.skip(1), ['0413 الجنوب', '0412 الشمال']);
+    expect(cells().keys.skip(1), ['0412 الشمال', '0413 الجنوب']);
 
     // Only refused records kept: there are none.
     await openSummaryControls(tester);

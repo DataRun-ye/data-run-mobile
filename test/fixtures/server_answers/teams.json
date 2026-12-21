@@ -1,0 +1,125 @@
+{
+  "_derivedFrom": [
+    "data-run-api v6.5.12 (.claude/worktrees/v1-safety, read 2026-12-21): src/main/java/org/nmcpye/datarun/web/rest/postgres/team/TeamResource.java:33-55",
+    "src/main/java/org/nmcpye/datarun/jpa/team/Team.java:47-111 (activity nested in full; users EAGER with contact fields; managedTeams EAGER: id, uid, code, name, disabled, translations, displayName)",
+    "src/main/java/org/nmcpye/datarun/jpa/user/User.java:41-97 (a member)",
+    "src/main/java/org/nmcpye/datarun/web/rest/common/PagedResponse.java:8-121 and DynamicFieldSerializer.java:20-36 (the wrapper; paged=false: page 0, totalPages 1, size n)",
+    "src/main/java/org/nmcpye/datarun/jpa/common/JpaIdentifiableObject.java:34-66 (id ULID, audit fields), TranslatableIdentifiable.java:34-151 (translations, displayName, label {ar,en} omitted when translations are empty); config/JacksonConfiguration.java:23 (nulls omitted)"
+  ],
+  "paged": false,
+  "page": 0,
+  "totalPages": 1,
+  "totalElements": 2,
+  "size": 2,
+  "teams": [
+    {
+      "id": "01JF00000000000000000TM001",
+      "uid": "Tm00000001a",
+      "code": "1",
+      "name": "Supervisor 1",
+      "disabled": false,
+      "activity": {
+        "id": "01JF00000000000000000ACT01",
+        "uid": "Act0000001a",
+        "code": "ITN",
+        "name": "ITN campaign 2026",
+        "startDate": "2026-11-23T00:00:00Z",
+        "disabled": false,
+        "label": {
+          "ar": "حملة الناموسيات",
+          "en": "ITN campaign 2026"
+        },
+        "displayName": "ITN campaign 2026",
+        "createdBy": "admin",
+        "createdDate": "2026-11-20T05:00:00Z",
+        "lastModifiedBy": "admin",
+        "lastModifiedDate": "2026-11-21T06:30:00.123456Z"
+      },
+      "users": [
+        {
+          "id": "01JF00000000000000000USR01",
+          "uid": "Usr0000001a",
+          "mobile": "700000001",
+          "login": "field-user",
+          "firstName": "Field",
+          "activated": true,
+          "langKey": "ar",
+          "createdBy": "admin",
+          "createdDate": "2026-11-20T05:00:00Z",
+          "lastModifiedDate": "2026-11-21T06:30:00Z"
+        }
+      ],
+      "managedTeams": [
+        {
+          "id": "01JF00000000000000000TM012",
+          "uid": "Tm00000012b",
+          "code": "12",
+          "name": "Team 12",
+          "disabled": false,
+          "translations": [],
+          "displayName": "Team 12"
+        },
+        {
+          "id": "01JF00000000000000000TM013",
+          "uid": "Tm00000013c",
+          "code": "13",
+          "name": "Team 13",
+          "disabled": false,
+          "translations": [],
+          "displayName": "Team 13"
+        }
+      ],
+      "managedByTeams": null,
+      "assignments": null,
+      "formPermissions": [
+        {
+          "form": "Frm0000001a",
+          "permissions": [
+            "ADD_SUBMISSIONS",
+            "EDIT_SUBMISSIONS"
+          ]
+        }
+      ],
+      "translations": [],
+      "displayName": "Supervisor 1",
+      "createdBy": "admin",
+      "createdDate": "2026-11-20T05:00:00Z",
+      "lastModifiedBy": "admin",
+      "lastModifiedDate": "2026-11-21T06:30:00.123456Z"
+    },
+    {
+      "id": "01JF00000000000000000TM014",
+      "uid": "Tm00000014d",
+      "code": "14",
+      "name": "Team 14",
+      "disabled": true,
+      "activity": {
+        "id": "01JF00000000000000000ACT01",
+        "uid": "Act0000001a",
+        "code": "ITN",
+        "name": "ITN campaign 2026",
+        "startDate": "2026-11-23T00:00:00Z",
+        "disabled": true,
+        "label": {
+          "ar": "حملة الناموسيات",
+          "en": "ITN campaign 2026"
+        },
+        "displayName": "ITN campaign 2026",
+        "createdBy": "admin",
+        "createdDate": "2026-11-20T05:00:00Z",
+        "lastModifiedBy": "admin",
+        "lastModifiedDate": "2026-11-21T06:30:00.123456Z"
+      },
+      "users": [],
+      "managedTeams": [],
+      "managedByTeams": null,
+      "assignments": null,
+      "translations": [],
+      "displayName": "Team 14",
+      "createdBy": "admin",
+      "createdDate": "2026-11-20T05:00:00Z",
+      "lastModifiedBy": "admin",
+      "lastModifiedDate": "2026-11-21T06:30:00.123456Z"
+    }
+  ]
+}

@@ -1,0 +1,55 @@
+{
+  "_derivedFrom": [
+    "data-run-api v6.5.12 (.claude/worktrees/v1-safety, read 2026-12-21): src/main/java/org/nmcpye/datarun/web/rest/postgres/orgunit/OuLevelResource.java:20-41",
+    "src/main/java/org/nmcpye/datarun/jpa/oulevel/OuLevel.java:30-48",
+    "src/main/java/org/nmcpye/datarun/web/rest/common/PagedResponse.java:8-121 and DynamicFieldSerializer.java:20-36 (the wrapper; paged=false: page 0, totalPages 1, size n)",
+    "src/main/java/org/nmcpye/datarun/jpa/common/JpaIdentifiableObject.java:34-66 (id ULID, audit fields), TranslatableIdentifiable.java:34-151 (translations, displayName, label {ar,en} omitted when translations are empty); config/JacksonConfiguration.java:23 (nulls omitted)"
+  ],
+  "paged": false,
+  "page": 0,
+  "totalPages": 1,
+  "totalElements": 2,
+  "size": 2,
+  "ouLevels": [
+    {
+      "id": "01JF00000000000000000LVL01",
+      "uid": "Lvl0000001a",
+      "code": "GOV",
+      "name": "Governorate",
+      "level": 1,
+      "translations": [],
+      "displayName": "Governorate",
+      "createdBy": "admin",
+      "createdDate": "2026-11-20T05:00:00Z",
+      "lastModifiedBy": "admin",
+      "lastModifiedDate": "2026-11-21T06:30:00.123456Z"
+    },
+    {
+      "id": "01JF00000000000000000LVL02",
+      "uid": "Lvl0000002b",
+      "name": "Village",
+      "level": 2,
+      "translations": [
+        {
+          "locale": "ar",
+          "property": "name",
+          "value": "قرية"
+        },
+        {
+          "locale": "en",
+          "property": "name",
+          "value": "Village"
+        }
+      ],
+      "label": {
+        "ar": "قرية",
+        "en": "Village"
+      },
+      "displayName": "Village",
+      "createdBy": "admin",
+      "createdDate": "2026-11-20T05:00:00Z",
+      "lastModifiedBy": "admin",
+      "lastModifiedDate": "2026-11-21T06:30:00.123456Z"
+    }
+  ]
+}

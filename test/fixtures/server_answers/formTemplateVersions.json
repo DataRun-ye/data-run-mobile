@@ -1,0 +1,292 @@
+{
+  "_derivedFrom": [
+    "data-run-api v6.5.12 (.claude/worktrees/v1-safety, read 2026-12-21): src/main/java/org/nmcpye/datarun/web/rest/v1/formtemplate/TemplateVersionResource.java:19-39",
+    "src/main/java/org/nmcpye/datarun/jpa/datatemplate/TemplateVersion.java:44-116 (no translations or label; code and name ignored; dataTemplate left out here: its shape is not settled by a golden)",
+    "src/main/java/org/nmcpye/datarun/datatemplateelement/FormDataElementConf.java:24-134 and AbstractElement.java:21-40 (field elements; readOnly always false; nulls omitted)",
+    "src/main/java/org/nmcpye/datarun/datatemplateelement/FormSectionConf.java:13-20 (sections: id = name, no type)",
+    "src/main/java/org/nmcpye/datarun/datatemplateelement/enumeration/ValueType.java:8-46, ReferenceType.java:6-12, RuleAction.java:6-25",
+    "src/main/java/org/nmcpye/datarun/web/rest/common/PagedResponse.java:8-121 and DynamicFieldSerializer.java:20-36 (the wrapper; paged=false: page 0, totalPages 1, size n)"
+  ],
+  "paged": false,
+  "page": 0,
+  "totalPages": 1,
+  "totalElements": 2,
+  "size": 2,
+  "formTemplateVersions": [
+    {
+      "id": "01JF00000000000000000VER01",
+      "uid": "Ver0000001a",
+      "versionNumber": 1,
+      "fields": [
+        {
+          "id": "Fld000001aa",
+          "type": "Date",
+          "mandatory": true,
+          "showInSummary": false,
+          "readOnly": false,
+          "valueTypeRendering": "DEFAULT",
+          "aggregationType": "DEFAULT",
+          "isMeasure": true,
+          "isDimension": false,
+          "parent": "main",
+          "name": "visit_date",
+          "path": "main.Fld000001aa",
+          "code": "visit_date",
+          "order": 1,
+          "label": {
+            "ar": "visit_date",
+            "en": "visit_date"
+          },
+          "rules": []
+        }
+      ],
+      "sections": [
+        {
+          "id": "main",
+          "repeatable": false,
+          "name": "main",
+          "path": "main",
+          "order": 1,
+          "label": {
+            "ar": "main",
+            "en": "main"
+          },
+          "rules": []
+        }
+      ],
+      "options": [],
+      "templateUid": "Frm0000001a",
+      "createdBy": "admin",
+      "createdDate": "2026-11-20T05:00:00Z",
+      "lastModifiedBy": "admin",
+      "lastModifiedDate": "2026-11-21T06:30:00.123456Z"
+    },
+    {
+      "id": "01JF00000000000000000VER02",
+      "uid": "Ver0000002b",
+      "versionNumber": 2,
+      "releaseNotes": "progress added",
+      "fields": [
+        {
+          "id": "Fld000001aa",
+          "type": "Date",
+          "mandatory": true,
+          "showInSummary": true,
+          "readOnly": false,
+          "valueTypeRendering": "DEFAULT",
+          "aggregationType": "DEFAULT",
+          "isMeasure": true,
+          "isDimension": false,
+          "parent": "main",
+          "name": "visit_date",
+          "path": "main.Fld000001aa",
+          "code": "visit_date",
+          "order": 1,
+          "label": {
+            "ar": "visit_date",
+            "en": "visit_date"
+          },
+          "rules": []
+        },
+        {
+          "id": "Fld000002bb",
+          "type": "Reference",
+          "mandatory": true,
+          "showInSummary": false,
+          "readOnly": false,
+          "valueTypeRendering": "DEFAULT",
+          "aggregationType": "DEFAULT",
+          "isMeasure": true,
+          "isDimension": false,
+          "parent": "main",
+          "name": "household",
+          "path": "main.Fld000002bb",
+          "code": "household",
+          "order": 2,
+          "label": {
+            "ar": "household",
+            "en": "household"
+          },
+          "rules": []
+        },
+        {
+          "id": "Fld000003cc",
+          "type": "Progress",
+          "mandatory": false,
+          "showInSummary": false,
+          "readOnly": false,
+          "valueTypeRendering": "DEFAULT",
+          "aggregationType": "DEFAULT",
+          "isMeasure": true,
+          "isDimension": false,
+          "parent": "main",
+          "name": "status",
+          "path": "main.Fld000003cc",
+          "code": "status",
+          "order": 3,
+          "label": {
+            "ar": "status",
+            "en": "status"
+          },
+          "rules": [
+            {
+              "expression": "#{status} == 'DONE'",
+              "action": "Show"
+            }
+          ]
+        },
+        {
+          "id": "Fld000004dd",
+          "type": "IntegerPositive",
+          "mandatory": true,
+          "showInSummary": false,
+          "readOnly": false,
+          "valueTypeRendering": "DEFAULT",
+          "aggregationType": "DEFAULT",
+          "isMeasure": true,
+          "isDimension": false,
+          "parent": "completion_details",
+          "name": "nets",
+          "path": "completion_details.Fld000004dd",
+          "code": "nets",
+          "order": 1,
+          "label": {
+            "ar": "nets",
+            "en": "nets"
+          },
+          "rules": [],
+          "validationRule": {
+            "expression": "#{nets} <= 6",
+            "validationMessage": {
+              "ar": "ستة أو أقل",
+              "en": "six or fewer"
+            }
+          }
+        },
+        {
+          "id": "Fld000005ee",
+          "type": "OrganisationUnit",
+          "mandatory": false,
+          "showInSummary": false,
+          "readOnly": false,
+          "valueTypeRendering": "DEFAULT",
+          "aggregationType": "DEFAULT",
+          "isMeasure": true,
+          "isDimension": false,
+          "parent": "main",
+          "name": "district",
+          "path": "main.Fld000005ee",
+          "code": "district",
+          "order": 4,
+          "label": {
+            "ar": "district",
+            "en": "district"
+          },
+          "rules": [],
+          "resourceType": "OrgUnit"
+        },
+        {
+          "id": "Fld000006ff",
+          "type": "SelectOne",
+          "mandatory": false,
+          "showInSummary": false,
+          "readOnly": false,
+          "valueTypeRendering": "DEFAULT",
+          "aggregationType": "DEFAULT",
+          "isMeasure": true,
+          "isDimension": false,
+          "parent": "members",
+          "name": "answer",
+          "path": "members.Fld000006ff",
+          "code": "answer",
+          "order": 1,
+          "label": {
+            "ar": "answer",
+            "en": "answer"
+          },
+          "rules": [],
+          "optionSet": "OSet000001a",
+          "properties": {
+            "aggregation": "none"
+          }
+        },
+        {
+          "id": "Fld000007gg",
+          "type": "ScannedCode",
+          "mandatory": false,
+          "showInSummary": false,
+          "readOnly": false,
+          "valueTypeRendering": "DEFAULT",
+          "aggregationType": "DEFAULT",
+          "isMeasure": true,
+          "isDimension": false,
+          "parent": "main",
+          "name": "card",
+          "path": "main.Fld000007gg",
+          "code": "card",
+          "order": 5,
+          "label": {
+            "ar": "card",
+            "en": "card"
+          },
+          "rules": [],
+          "gs1Enabled": false,
+          "scannedCodeProperties": {
+            "allowedItemTypes": [],
+            "gtin": [],
+            "productionDate": {}
+          }
+        }
+      ],
+      "sections": [
+        {
+          "id": "main",
+          "repeatable": false,
+          "name": "main",
+          "path": "main",
+          "order": 1,
+          "label": {
+            "ar": "main",
+            "en": "main"
+          },
+          "rules": []
+        },
+        {
+          "id": "completion_details",
+          "repeatable": false,
+          "name": "completion_details",
+          "path": "completion_details",
+          "order": 2,
+          "label": {
+            "ar": "completion_details",
+            "en": "completion_details"
+          },
+          "rules": [
+            {
+              "expression": "#{status} != 'DONE'",
+              "action": "Hide"
+            }
+          ]
+        },
+        {
+          "id": "members",
+          "repeatable": true,
+          "name": "members",
+          "path": "members",
+          "order": 3,
+          "label": {
+            "ar": "members",
+            "en": "members"
+          },
+          "rules": []
+        }
+      ],
+      "options": [],
+      "templateUid": "Frm0000001a",
+      "createdBy": "admin",
+      "createdDate": "2026-11-20T05:00:00Z",
+      "lastModifiedBy": "admin",
+      "lastModifiedDate": "2026-11-21T06:30:00.123456Z"
+    }
+  ]
+}

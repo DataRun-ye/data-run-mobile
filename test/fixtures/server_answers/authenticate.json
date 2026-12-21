@@ -1,0 +1,9 @@
+{
+  "_derivedFrom": [
+    "data-run-api v6.5.12 (.claude/worktrees/v1-safety, read 2026-12-21): src/main/java/org/nmcpye/datarun/web/rest/v1/authenticate/AuthenticateResource.java:28-64 (also the header Authorization: Bearer <jwt>)",
+    "src/main/java/org/nmcpye/datarun/web/rest/postgres/authenticate/jwt/TokenRefreshResponse.java:14-15",
+    "src/main/java/org/nmcpye/datarun/jpa/userrefreshtoken/service/TokenService.java:55-88 (the JWT; the refresh token a random UUID)"
+  ],
+  "accessToken": "eyJhbGciOiJIUzUxMiJ9.eyJzdWIiOiJmaWVsZC11c2VyIn0.c2lnbmF0dXJl",
+  "refreshToken": "3f0c5a52-6a8f-4f0e-9f3b-2d8e7f1b6c11"
+}

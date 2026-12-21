@@ -1,0 +1,25 @@
+{
+  "_derivedFrom": [
+    "data-run-api v6.5.12 (.claude/worktrees/v1-safety, read 2026-12-21): src/main/java/org/nmcpye/datarun/web/rest/v1/referenceentry/ReferenceEntryResource.java:16-35, ReferenceEntryV1ServiceImpl.java:31-91 (paged, size clamped to 500, sorted by uid)",
+    "src/main/java/org/nmcpye/datarun/web/rest/v1/referenceentry/ReferenceEntryV1Dto.java:15-17",
+    "src/test/resources/golden/a2/R2.json (recorded)",
+    "src/test/java/org/nmcpye/datarun/characterization/a2/A2PhoneContract.java:160-202"
+  ],
+  "page": 0,
+  "paged": true,
+  "size": 500,
+  "totalElements": 2,
+  "totalPages": 1,
+  "referenceEntries": [
+    {
+      "name": "House One",
+      "orgUnitUid": "Ou00000001a",
+      "uid": "a2HouseV1aa"
+    },
+    {
+      "name": "House Two",
+      "orgUnitUid": "Ou00000001a",
+      "uid": "a2HouseV1bb"
+    }
+  ]
+}

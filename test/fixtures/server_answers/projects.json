@@ -1,0 +1,60 @@
+{
+  "_derivedFrom": [
+    "data-run-api v6.5.12 (.claude/worktrees/v1-safety, read 2026-12-21): src/main/java/org/nmcpye/datarun/web/rest/postgres/project/ProjectResource.java:22-44",
+    "src/main/java/org/nmcpye/datarun/jpa/project/Project.java:38-65",
+    "src/main/java/org/nmcpye/datarun/web/rest/common/PagedResponse.java:8-121 and DynamicFieldSerializer.java:20-36 (the wrapper; paged=false: page 0, totalPages 1, size n)",
+    "src/main/java/org/nmcpye/datarun/jpa/common/JpaIdentifiableObject.java:34-66 (id ULID, audit fields), TranslatableIdentifiable.java:34-151 (translations, displayName, label {ar,en} omitted when translations are empty); config/JacksonConfiguration.java:23 (nulls omitted)"
+  ],
+  "paged": false,
+  "page": 0,
+  "totalPages": 1,
+  "totalElements": 2,
+  "size": 2,
+  "projects": [
+    {
+      "id": "01JF00000000000000000PRJ01",
+      "uid": "Prj0000001a",
+      "code": "MAL",
+      "name": "Malaria",
+      "disabled": false,
+      "activities": null,
+      "translations": [],
+      "displayName": "Malaria",
+      "createdBy": "admin",
+      "createdDate": "2026-11-20T05:00:00Z",
+      "lastModifiedBy": "admin",
+      "lastModifiedDate": "2026-11-21T06:30:00.123456Z"
+    },
+    {
+      "id": "01JF00000000000000000PRJ02",
+      "uid": "Prj0000002b",
+      "name": "Campaigns",
+      "disabled": false,
+      "activities": null,
+      "properties": {
+        "note": "x"
+      },
+      "translations": [
+        {
+          "locale": "ar",
+          "property": "name",
+          "value": "حملات"
+        },
+        {
+          "locale": "en",
+          "property": "name",
+          "value": "Campaigns"
+        }
+      ],
+      "label": {
+        "ar": "حملات",
+        "en": "Campaigns"
+      },
+      "displayName": "Campaigns",
+      "createdBy": "admin",
+      "createdDate": "2026-11-20T05:00:00Z",
+      "lastModifiedBy": "admin",
+      "lastModifiedDate": "2026-11-21T06:30:00.123456Z"
+    }
+  ]
+}

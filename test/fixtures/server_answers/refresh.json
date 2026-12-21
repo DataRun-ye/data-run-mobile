@@ -1,0 +1,8 @@
+{
+  "_derivedFrom": [
+    "data-run-api v6.5.12 (.claude/worktrees/v1-safety, read 2026-12-21): src/main/java/org/nmcpye/datarun/web/rest/v1/authenticate/RefreshTokenResource.java:23-38",
+    "src/main/java/org/nmcpye/datarun/web/rest/postgres/authenticate/jwt/TokenRefreshResponse.java:14-15 (the refresh token rotates on every refresh)"
+  ],
+  "accessToken": "eyJhbGciOiJIUzUxMiJ9.eyJzdWIiOiJmaWVsZC11c2VyIiwiYSI6Mn0.c2lnbmF0dXJlMg",
+  "refreshToken": "9b1f2c7e-0d4a-4c3b-8e6f-5a7d9c2b1e33"
+}

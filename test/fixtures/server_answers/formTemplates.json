@@ -1,0 +1,58 @@
+{
+  "_derivedFrom": [
+    "data-run-api v6.5.12 (.claude/worktrees/v1-safety, read 2026-12-21): src/main/java/org/nmcpye/datarun/web/rest/v1/formtemplate/FormTemplateResource.java:20-34",
+    "src/main/java/org/nmcpye/datarun/jpa/datatemplate/DataTemplate.java:26-70 (no id: getId ignored; no disabled field; deleted always)",
+    "src/main/java/org/nmcpye/datarun/web/rest/common/PagedResponse.java:8-121 and DynamicFieldSerializer.java:20-36 (the wrapper; paged=false: page 0, totalPages 1, size n)",
+    "src/main/java/org/nmcpye/datarun/jpa/common/JpaIdentifiableObject.java:34-66 (id ULID, audit fields), TranslatableIdentifiable.java:34-151 (translations, displayName, label {ar,en} omitted when translations are empty); config/JacksonConfiguration.java:23 (nulls omitted)"
+  ],
+  "paged": false,
+  "page": 0,
+  "totalPages": 1,
+  "totalElements": 2,
+  "size": 2,
+  "formTemplates": [
+    {
+      "uid": "Frm0000001a",
+      "code": "itn_distribution",
+      "name": "itn_distribution",
+      "versionUid": "Ver0000002b",
+      "versionNumber": 2,
+      "deleted": false,
+      "description": "Household visit",
+      "translations": [
+        {
+          "locale": "ar",
+          "property": "name",
+          "value": "توزيع الناموسيات"
+        },
+        {
+          "locale": "en",
+          "property": "name",
+          "value": "ITN distribution"
+        }
+      ],
+      "label": {
+        "ar": "توزيع الناموسيات",
+        "en": "ITN distribution"
+      },
+      "displayName": "itn_distribution",
+      "createdBy": "admin",
+      "createdDate": "2026-11-20T05:00:00Z",
+      "lastModifiedBy": "admin",
+      "lastModifiedDate": "2026-11-21T06:30:00.123456Z"
+    },
+    {
+      "uid": "Frm0000002b",
+      "name": "stock_receipt",
+      "versionUid": "Ver0000003c",
+      "versionNumber": 1,
+      "deleted": false,
+      "translations": [],
+      "displayName": "stock_receipt",
+      "createdBy": "admin",
+      "createdDate": "2026-11-20T05:00:00Z",
+      "lastModifiedBy": "admin",
+      "lastModifiedDate": "2026-11-21T06:30:00.123456Z"
+    }
+  ]
+}

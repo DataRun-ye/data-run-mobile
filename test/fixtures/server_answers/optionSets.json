@@ -1,0 +1,124 @@
+{
+  "_derivedFrom": [
+    "data-run-api v6.5.12 (.claude/worktrees/v1-safety, read 2026-12-21): src/main/java/org/nmcpye/datarun/web/rest/postgres/optionset/OptionSetResource.java:20-38",
+    "src/main/java/org/nmcpye/datarun/jpa/option/OptionSet.java:40-90 (options EAGER, sorted by sort_order, written as TranslatableIdentifiable: no sortOrder, deletedAt or deleted per option; the array order is the only order)",
+    "src/main/java/org/nmcpye/datarun/web/rest/common/PagedResponse.java:8-121 and DynamicFieldSerializer.java:20-36 (the wrapper; paged=false: page 0, totalPages 1, size n)",
+    "src/main/java/org/nmcpye/datarun/jpa/common/JpaIdentifiableObject.java:34-66 (id ULID, audit fields), TranslatableIdentifiable.java:34-151 (translations, displayName, label {ar,en} omitted when translations are empty); config/JacksonConfiguration.java:23 (nulls omitted)"
+  ],
+  "paged": false,
+  "page": 0,
+  "totalPages": 1,
+  "totalElements": 2,
+  "size": 2,
+  "optionSets": [
+    {
+      "id": "01JF00000000000000000OS001",
+      "uid": "OSet000001a",
+      "code": "yes_no",
+      "name": "Yes / no",
+      "options": [
+        {
+          "id": "01JF0000000000000000OPT000",
+          "uid": "Opt000001ya",
+          "code": "yes",
+          "name": "Yes",
+          "displayName": "Yes",
+          "label": {
+            "ar": "نعم",
+            "en": "Yes"
+          },
+          "translations": [
+            {
+              "locale": "ar",
+              "property": "name",
+              "value": "نعم"
+            },
+            {
+              "locale": "en",
+              "property": "name",
+              "value": "Yes"
+            }
+          ],
+          "createdBy": "admin",
+          "createdDate": "2026-11-20T05:00:00Z",
+          "lastModifiedDate": "2026-11-21T06:30:00Z"
+        },
+        {
+          "id": "01JF0000000000000000OPT000",
+          "uid": "Opt000002no",
+          "code": "no",
+          "name": "No",
+          "displayName": "No",
+          "label": {
+            "ar": "لا",
+            "en": "No"
+          },
+          "translations": [
+            {
+              "locale": "ar",
+              "property": "name",
+              "value": "لا"
+            },
+            {
+              "locale": "en",
+              "property": "name",
+              "value": "No"
+            }
+          ],
+          "createdBy": "admin",
+          "createdDate": "2026-11-20T05:00:00Z",
+          "lastModifiedDate": "2026-11-21T06:30:00Z"
+        }
+      ],
+      "deleted": false,
+      "translations": [],
+      "displayName": "Yes / no",
+      "createdBy": "admin",
+      "createdDate": "2026-11-20T05:00:00Z",
+      "lastModifiedBy": "admin",
+      "lastModifiedDate": "2026-11-21T06:30:00.123456Z"
+    },
+    {
+      "id": "01JF00000000000000000OS002",
+      "uid": "OSet000002b",
+      "name": "Old reasons",
+      "options": [
+        {
+          "id": "01JF0000000000000000OPT000",
+          "uid": "Opt000003re",
+          "code": "refused",
+          "name": "Refused",
+          "displayName": "Refused",
+          "label": {
+            "ar": "رفض",
+            "en": "Refused"
+          },
+          "translations": [
+            {
+              "locale": "ar",
+              "property": "name",
+              "value": "رفض"
+            },
+            {
+              "locale": "en",
+              "property": "name",
+              "value": "Refused"
+            }
+          ],
+          "createdBy": "admin",
+          "createdDate": "2026-11-20T05:00:00Z",
+          "lastModifiedDate": "2026-11-21T06:30:00Z"
+        }
+      ],
+      "deletedAt": "2026-10-01T08:00:00Z",
+      "deleted": true,
+      "properties": {},
+      "translations": [],
+      "displayName": "Old reasons",
+      "createdBy": "admin",
+      "createdDate": "2026-11-20T05:00:00Z",
+      "lastModifiedBy": "admin",
+      "lastModifiedDate": "2026-11-21T06:30:00.123456Z"
+    }
+  ]
+}

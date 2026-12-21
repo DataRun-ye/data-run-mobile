@@ -1,0 +1,33 @@
+{
+  "_derivedFrom": [
+    "data-run-api v6.5.12 (.claude/worktrees/v1-safety, read 2026-12-21): src/main/java/org/nmcpye/datarun/web/rest/v1/account/AccountResourceV1.java:21-42",
+    "src/main/java/org/nmcpye/datarun/web/rest/v1/account/CurrentUserProfileV1.java:17-55 (id is the uid; username, no login; userGroupsUIDs always []; assignmentCount, orgUnitCount never set)",
+    "src/main/java/org/nmcpye/datarun/security/CurrentUserDetailsService.java:66, AuthoritiesConstants.java:8-10"
+  ],
+  "id": "Usr0000001a",
+  "username": "field-user",
+  "firstName": "Field",
+  "lastName": "User",
+  "mobile": "700000001",
+  "langKey": "ar",
+  "activated": true,
+  "authorities": [
+    {
+      "authority": "ROLE_USER"
+    }
+  ],
+  "activityUIDs": [
+    "Act0000001a"
+  ],
+  "userTeamsUIDs": [
+    "Tm00000001a"
+  ],
+  "managedTeamsUIDs": [
+    "Tm00000012b",
+    "Tm00000013c"
+  ],
+  "userFormsUIDs": [
+    "Frm0000001a"
+  ],
+  "userGroupsUIDs": []
+}

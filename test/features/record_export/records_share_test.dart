@@ -146,6 +146,22 @@ void main() {
     await unmountRecordsScreen(tester);
   });
 
+  testWidgets('a double tap on «مشاركة» shares once', (tester) async {
+    final form = (await tester.runAsync(store))!;
+    await open(tester, form);
+    final share = find.byKey(const ValueKey('records-share'));
+    if (share.evaluate().isEmpty) {
+      await tester.tap(find.byKey(const ValueKey('records-more')));
+      await settle(tester, rounds: 3);
+    }
+    await tester.tap(share);
+    await tester.tap(share, warnIfMissed: false);
+    await settle(tester);
+    await tester.pumpAndSettle();
+    expect(sharer.shared, hasLength(1));
+    await unmountRecordsScreen(tester);
+  });
+
   testWidgets('the server\'s share setting off hides «مشاركة»', (tester) async {
     final form = (await tester.runAsync(() async {
       final form = await store();

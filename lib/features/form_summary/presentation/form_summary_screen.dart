@@ -12,6 +12,7 @@ import 'package:datarunmobile/core/data_instance/form_data_aggregator.dart';
 import 'package:datarunmobile/core/form/element_template/get_item_local_string.dart';
 import 'package:datarunmobile/core/util/date_helper.dart';
 import 'package:datarunmobile/core/util/number_display.dart';
+import 'package:datarunmobile/core/util/one_at_a_time.dart';
 import 'package:datarunmobile/core/util/search_folding.dart';
 import 'package:datarunmobile/features/common_ui_element/common/ui_helpers.dart';
 import 'package:datarunmobile/data/record_placement.dart';
@@ -367,8 +368,11 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
   /// in its columns, the states counted one column each, with its
   /// grouping, filters and search applied, every page; and a short text
   /// of its totals. A cell the screen leaves blank ([summaryNoValue]) is
-  /// blank, a 0 is 0.
-  Future<void> _share(String formLabel) async {
+  /// blank, a 0 is 0. One share at a time ([OneAtATime.share]).
+  Future<void> _share(String formLabel) =>
+      OneAtATime.share.run(context, () => _shareShown(formLabel));
+
+  Future<void> _shareShown(String formLabel) async {
     final source = _source;
     if (source == null) return;
     final s = S.of(context);
@@ -1270,8 +1274,13 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
   /// team, searched by name or code, the records' first ([addCandidates],
   /// [addOpensAtOnce]). The assignments are read
   /// when asked for, by the assignment list's rule: opening the summary
-  /// reads none.
+  /// reads none. One start at a time ([OneAtATime.newRecord]), as the "+".
   Future<void> _add(BuildContext context, SummaryRow row, SummaryKey groupBy,
+          {required bool totals}) =>
+      OneAtATime.newRecord
+          .run(context, () => _addAt(context, row, groupBy, totals: totals));
+
+  Future<void> _addAt(BuildContext context, SummaryRow row, SummaryKey groupBy,
       {required bool totals}) async {
     final targets = await readAddTargets(appLocator<AppDatabase>(),
         activityId: widget.activityId, formId: widget.formId);

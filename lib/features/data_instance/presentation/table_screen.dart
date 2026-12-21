@@ -5,6 +5,7 @@ import 'package:datarunmobile/commons/custom_widgets/async_value.widget.dart';
 import 'package:datarunmobile/core/common/confirmation_service.dart';
 import 'package:datarunmobile/commons/custom_widgets/day_band_label.dart';
 import 'package:datarunmobile/core/settings/app_settings.dart';
+import 'package:datarunmobile/core/util/one_at_a_time.dart';
 import 'package:datarunmobile/data/assignment_form_grants.dart';
 import 'package:datarunmobile/database/app_database.dart';
 import 'package:datarunmobile/features/common_ui_element/common/app_colors.dart';
@@ -261,11 +262,11 @@ class TableScreen extends HookConsumerWidget {
                     onAdd!(context);
                   })
             : canAdd == true
-                ? () {
-                    appLocator<NavigationService>()
+                ? () => OneAtATime.newRecord.run(
+                    context,
+                    () async => appLocator<NavigationService>()
                         .navigateToFormFlowBootstrapper(
-                            formId: formId, assignmentId: assignmentId);
-                  }
+                            formId: formId, assignmentId: assignmentId))
                 : null,
         onDelete: () async {
           final controller = ref.read(tableControllerProvider(
@@ -368,8 +369,24 @@ class _ShareAction extends StatelessWidget {
 /// the record's id, its place, the day it was made on the phone, its state
 /// and when the phone last tried to send it, the evidence a dispute needs
 /// (the server's record settles it, found by the id). The short text gives
-/// their number by state.
+/// their number by state. One share at a time ([OneAtATime.share]).
 Future<void> _shareRecords(
+  BuildContext context,
+  WidgetRef ref, {
+  required String formId,
+  String? assignmentId,
+  ISet<String>? recordIds,
+  String? title,
+}) =>
+    OneAtATime.share.run(
+        context,
+        () => _shareTheRecords(context, ref,
+            formId: formId,
+            assignmentId: assignmentId,
+            recordIds: recordIds,
+            title: title));
+
+Future<void> _shareTheRecords(
   BuildContext context,
   WidgetRef ref, {
   required String formId,

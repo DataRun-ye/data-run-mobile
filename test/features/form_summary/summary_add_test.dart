@@ -334,6 +334,42 @@ void main() {
   });
 
   testWidgets(
+      'a double tap on the summary\'s "+", on an empty row or on a records '
+      'table\'s "+" opens one place picker, none left behind it',
+      (tester) async {
+    final form = (await tester.runAsync(storeWithEmptyPlaces))!;
+    await openSummary(tester, form, screen: const Size(360, 1000));
+    final sheet = find.byType(ChoiceSheet<String>);
+
+    Future<void> twice(Finder target, {required String pick}) async {
+      await tester.tap(target.first);
+      await tester.tap(target.first);
+      await settle(tester, rounds: 3);
+      await tester.pumpAndSettle();
+      expect(sheet, findsOneWidget, reason: '$target');
+      await tester
+          .tap(find.descendant(of: sheet, matching: find.text(pick)).first);
+      await settle(tester, rounds: 3);
+      await tester.pumpAndSettle();
+      expect(sheet, findsNothing,
+          reason: '$target: no second picker behind the first');
+    }
+
+    await twice(find.byKey(const ValueKey('summary-add')),
+        pick: '0418 الغرب');
+    expect(navigation.opened, [(householdForm, 'a-west')]);
+    // Hill: an empty row two teams hold.
+    await twice(find.text('0419 التل'), pick: '0419 التل');
+    expect(navigation.opened, hasLength(2));
+    // East's records, two teams.
+    await openRow(tester, '0415 الشرق');
+    await twice(addFinder(), pick: '0415 الشرق');
+    expect(navigation.opened, hasLength(3));
+    expect(tester.takeException(), isNull);
+    await unmountRecordsScreen(tester);
+  });
+
+  testWidgets(
       'an empty place row held by two teams: a tap offers both, by place and '
       'team; the pick starts without asking again', (tester) async {
     final form = (await tester.runAsync(storeWithEmptyPlaces))!;

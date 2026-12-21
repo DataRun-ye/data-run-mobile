@@ -271,6 +271,40 @@ void main() {
     });
 
     testWidgets(
+        'a double tap on «جديد» opens one place picker, none left behind it; '
+        'with one place, the form once', (tester) async {
+      await tester.runAsync(store);
+      await openHome(tester);
+      final add = find.byKey(const ValueKey('form-card-add'));
+      final sheet = find.byType(ChoiceSheet<String>);
+
+      // Two taps, no frame between them.
+      await tester.tap(add);
+      await tester.tap(add);
+      await settle(tester);
+      await tester.pumpAndSettle();
+      expect(sheet, findsOneWidget);
+      await tester
+          .tap(find.descendant(of: sheet, matching: find.text('0413 الجنوب')));
+      await settle(tester);
+      await tester.pumpAndSettle();
+      expect(sheet, findsNothing, reason: 'no second picker behind the first');
+      expect(navigation.opened, [(householdForm, 'a-south')]);
+
+      // One place: no picker, the form once.
+      await tester.runAsync(() => (db.delete(db.assignmentForms)
+            ..where((g) => g.assignment.isNotIn(['a-north'])))
+          .go());
+      await tester.tap(add);
+      await tester.tap(add);
+      await settle(tester);
+      await tester.pumpAndSettle();
+      expect(navigation.opened,
+          [(householdForm, 'a-south'), (householdForm, 'a-north')]);
+      await unmountRecordsScreen(tester);
+    });
+
+    testWidgets(
         '"+" with one place opens the form at once, and the place question '
         'may follow', (tester) async {
       await tester.runAsync(() async {

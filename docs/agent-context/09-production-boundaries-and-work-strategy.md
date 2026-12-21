@@ -517,6 +517,14 @@ record's place joins it through the owner (`orgUnitJoin`, `recordJoins`,
   الأماكن», the summary row's group when it is not a place, the day and
   the states filtered. The form screen's title and the home's activity
   (with one activity) are whole on long-press too.
+- Since 6.1.3's UI pass 2 the login's header names the system, not the
+  programme: the Datarun mark (`assets/images/datarun_mark_white.png`, a
+  white mark drawn tinted with the band's paired colour, 3:1 or more on
+  it in either theme) over «Datarun», in Latin letters in every language
+  (`appName`, `lib/core/app_identity.dart`). The programme keeps its
+  localized name (`nmcpYemen`) on the About card. The round illustration
+  (`assets/launcher_icon/header_logo_white.png`) went; nothing else drew
+  it. The launcher icon is unchanged.
 - Since 6.1.3 a record's state reads the same on every screen: one icon,
   one colour and one word per state, from one table (`recordStateLook`,
   `StatusBadge`, `lib/commons/custom_widgets/status_badge.dart`), the

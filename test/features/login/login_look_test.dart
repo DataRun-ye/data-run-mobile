@@ -1,4 +1,5 @@
 import 'package:datarunmobile/app/di/injection.dart';
+import 'package:datarunmobile/core/app_identity.dart';
 import 'package:datarunmobile/core/auth/auth_manager.dart';
 import 'package:datarunmobile/core/network/if_online_abstract.provider.dart';
 import 'package:datarunmobile/core/sync/sync_metadata_repository.dart';
@@ -20,7 +21,8 @@ import '../../support/app_theme.dart';
 /// background with its paired colour, never a fixed colour nor an "on"
 /// colour painted as a background.
 void main() {
-  Future<void> openLogin(WidgetTester tester, Brightness brightness) async {
+  Future<void> openLogin(WidgetTester tester, Brightness brightness,
+      {Locale locale = const Locale('ar')}) async {
     await appLocator.reset();
     SharedPreferences.setMockInitialValues({});
     final prefs = await SharedPreferences.getInstance();
@@ -36,7 +38,7 @@ void main() {
     await tester.pumpWidget(ProviderScope(
       overrides: [isOnlineProvider.overrideWith((ref) => Stream.value(true))],
       child: MaterialApp(
-        locale: const Locale('ar'),
+        locale: locale,
         theme: appTheme(brightness: brightness),
         localizationsDelegates: const [
           S.delegate,
@@ -90,10 +92,21 @@ void main() {
           [cs.primaryContainer, cs.surface],
           reason: 'the page: the brand\'s container fading to the surface');
 
-      final title = find.text(S.current.nmcpYemen);
+      // The system's name and mark, not the programme's.
+      final title = find.text(appName);
       expect(paintedUnder(tester, title), cs.primaryContainer,
           reason: 'the header band');
       expect(drawn(tester, title), cs.onPrimaryContainer);
+      expect(find.text(S.current.nmcpYemen), findsNothing);
+      final mark = find.byKey(const ValueKey('login-mark'));
+      final image = tester.widget<Image>(mark);
+      expect((image.image as AssetImage).assetName, appMarkAsset);
+      expect(image.color, cs.onPrimaryContainer,
+          reason: 'the white mark tinted with the band\'s paired colour');
+      expect(contrastRatio(image.color!, paintedUnder(tester, mark)),
+          greaterThanOrEqualTo(3),
+          reason: 'a graphic, 3:1 or more on the band');
+      expect(tester.getSize(mark).height, inInclusiveRange(72, 96));
 
       final notice = find.text(S.current.practiceDayEnded);
       expect(paintedUnder(tester, notice), cs.tertiaryContainer,
@@ -116,6 +129,16 @@ void main() {
       expect(tester.takeException(), isNull);
     });
   }
+
+  testWidgets(
+      'in English the header writes «Datarun» too: one name, never '
+      'localized', (tester) async {
+    await openLogin(tester, Brightness.light, locale: const Locale('en'));
+    expect(find.text(appName), findsOneWidget);
+    expect(appName, 'Datarun');
+    expect(find.text(S.current.nmcpYemen), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
 }
 
 class _PracticeEnded extends ChangeNotifier implements AuthManager {

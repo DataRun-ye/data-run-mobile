@@ -1,7 +1,6 @@
-import 'package:datarunmobile/di/app_environment.dart';
 import 'package:datarunmobile/commons/custom_widgets/connectivity_builder.dart';
 import 'package:datarunmobile/commons/custom_widgets/exception_indicators/no_connection_indicator.dart';
-import 'package:datarunmobile/generated/l10n.dart';
+import 'package:datarunmobile/core/app_identity.dart';
 import 'package:flutter/material.dart';
 
 class LoginViewHeader extends StatelessWidget {
@@ -31,18 +30,24 @@ class LoginViewHeader extends StatelessWidget {
             borderRadius: const BorderRadius.only(
                 bottomLeft: Radius.circular(30),
                 bottomRight: Radius.circular(30))),
+        // The system: its mark over its name, «Datarun» in every
+        // language, both in the band's paired colour (the white mark
+        // tinted with it: 3:1 or more on the band in either theme).
         child: Column(
           mainAxisAlignment: MainAxisAlignment.start,
           children: [
             Image.asset(
-              'assets/launcher_icon/header_logo_white.png',
-              height: 80,
-              width: 80,
+              appMarkAsset,
+              key: const ValueKey('login-mark'),
+              height: 88,
+              color: cs.onPrimaryContainer,
+              colorBlendMode: BlendMode.srcIn,
+              // The name under it says it.
+              excludeFromSemantics: true,
             ),
+            const SizedBox(height: 4),
             Text(
-              AppEnvironment.isDev
-                  ? S.of(context).datarun
-                  : S.of(context).nmcpYemen,
+              appName,
               style: TextStyle(
                 fontSize: 16,
                 fontWeight: FontWeight.bold,

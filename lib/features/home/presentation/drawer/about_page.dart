@@ -1,3 +1,4 @@
+import 'package:datarunmobile/core/app_identity.dart';
 import 'package:datarunmobile/data/app_about_info.provider.dart';
 import 'package:datarunmobile/generated/l10n.dart';
 import 'package:flutter/material.dart';
@@ -30,7 +31,7 @@ class AboutPage extends ConsumerWidget {
         Card(
           child: ListTile(
             leading: const Icon(Icons.info_outline),
-            title: Text('Datarun — ${s.nmcpYemen}'),
+            title: Text('$appName — ${s.nmcpYemen}'),
             // The version kept left to right in an Arabic line.
             subtitle: Text('${s.appVersion}: '
                 '\u2066${appAbout.version} (${appAbout.buildNumber})\u2069'),

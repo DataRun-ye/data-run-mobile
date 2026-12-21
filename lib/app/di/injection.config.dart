@@ -28,7 +28,6 @@ import 'package:datarunmobile/core/form/ui/factories/hint_provider_impl.dart'
     as _i1066;
 import 'package:datarunmobile/core/http/default_http_adapter.dart' as _i832;
 import 'package:datarunmobile/core/http/http_client.dart' as _i680;
-import 'package:datarunmobile/core/network/network_util.dart' as _i537;
 import 'package:datarunmobile/core/network/reactive_connectivity_service.dart'
     as _i658;
 import 'package:datarunmobile/core/secure_storage/storage_service.dart'
@@ -123,10 +122,6 @@ Future<_i174.GetIt> setupGlobalDependencies(
       ));
   gh.factory<_i361.Dio>(
       () => thirdPartyServicesModule.dio(gh<_i656.AuthInterceptor>()));
-  gh.lazySingleton<_i537.NetworkUtil>(
-    () => _i537.NetworkUtil(dio: gh<_i361.Dio>()),
-    dispose: (i) => i.dispose(),
-  );
   gh.factory<_i680.HttpClient<dynamic>>(
       () => _i832.DefaultHttpAdapter(gh<_i361.Dio>()));
   gh.factory<_i559.AppSettingsReader>(() => _i559.AppSettingsReader(

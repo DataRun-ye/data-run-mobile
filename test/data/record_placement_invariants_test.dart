@@ -49,9 +49,11 @@ void main() {
     for (final MapEntry(key: path, value: least) in _least.entries) {
       expect(_paths[path] ?? 0, greaterThanOrEqualTo(least), reason: path);
     }
-    // A record whose form version is gone is record_move_test's.
-    for (final kind in PlacementBlockKind.values
-        .where((kind) => kind != PlacementBlockKind.unreadable)) {
+    // A record whose form version is gone, and a list that changes between
+    // the choice and the change, are record_move_test's.
+    for (final kind in PlacementBlockKind.values.where((kind) =>
+        kind != PlacementBlockKind.unreadable &&
+        kind != PlacementBlockKind.listChanged)) {
       expect(_paths['blocked: ${kind.name}'] ?? 0, greaterThanOrEqualTo(3),
           reason: kind.name);
     }

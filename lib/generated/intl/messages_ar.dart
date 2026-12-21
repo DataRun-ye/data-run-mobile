@@ -601,6 +601,9 @@ class MessageLookup extends MessageLookupByLibrary {
       "لم يتغير شيء. حاول مرة أخرى.",
     ),
     "placementFrom": m25,
+    "placementListChanged": MessageLookupByLibrary.simpleMessage(
+      "تغيّرت قائمة المكان الجديد للتو، فلم يتغير شيء. حاول مرة أخرى.",
+    ),
     "placementListEntries": m26,
     "placementNotAllowed": MessageLookupByLibrary.simpleMessage(
       "يمكن نقل السجل أو تقسيمه قبل أول إرسال له فقط. هذا السجل أُرسل أو يُرسل الآن، وقد يكون عند السيرفر: اطلب من مشرفك تصحيح مكانه.",

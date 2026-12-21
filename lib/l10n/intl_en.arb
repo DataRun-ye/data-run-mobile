@@ -677,6 +677,7 @@
       }
     }
   },
+  "placementListChanged": "The new place's list just changed, so nothing was changed. Try again.",
   "placementRowsChoice": "Choose at least one row, and leave at least one.",
   "placementOneRecord": "Select one record to move or split it.",
   "recordSplit": "Split the record",

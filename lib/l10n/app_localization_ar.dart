@@ -1677,6 +1677,10 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
+  String get placementListChanged =>
+      'تغيّرت قائمة المكان الجديد للتو، فلم يتغير شيء. حاول مرة أخرى.';
+
+  @override
   String get placementRowsChoice =>
       'اختر صفًا واحدًا على الأقل، واترك صفًا واحدًا على الأقل.';
 

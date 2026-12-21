@@ -2942,6 +2942,12 @@ abstract class AppLocalizations {
   /// **'{count, plural, =1{1 entry not on this phone} other{{count} entries not on this phone}}'**
   String placementEntriesNotOnPhone(int count);
 
+  /// No description provided for @placementListChanged.
+  ///
+  /// In en, this message translates to:
+  /// **'The new place\'s list just changed, so nothing was changed. Try again.'**
+  String get placementListChanged;
+
   /// No description provided for @placementRowsChoice.
   ///
   /// In en, this message translates to:

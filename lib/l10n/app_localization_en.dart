@@ -1679,6 +1679,10 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get placementListChanged =>
+      'The new place\'s list just changed, so nothing was changed. Try again.';
+
+  @override
   String get placementRowsChoice =>
       'Choose at least one row, and leave at least one.';
 

@@ -289,6 +289,42 @@ void main() {
     expect(rows.last, row('rowC', 2, 'sEast000001', 3));
   });
 
+  test(
+      'rows split to a place whose list holds an added entry\'s name: from the '
+      'list, the new record points at it, nested rows too, and the added '
+      'entry is gone; the original keeps its own', () async {
+    await storeEntry(db, 'sNorth00001', 'ou-north',
+        name: 'Name of pEast000002');
+    await store();
+    final plan = await placement.planSplit(
+      recordId: 'rec00000001',
+      repeatPath: listRows,
+      rowKeys: {'rowA'},
+      toAssignment: 'a-north',
+    );
+    expect([for (final m in plan.listMatches) (m.added.uid, m.listed.uid)],
+        [('pEast000002', 'sNorth00001')]);
+
+    final newId = await placement.split(
+      recordId: 'rec00000001',
+      repeatPath: listRows,
+      rowKeys: {'rowA'},
+      toAssignment: 'a-north',
+      fromList: {'pEast000002'},
+    );
+    final made = (await stored(newId)).formData!;
+    final a = ((made['visits'] as Map)['rows'] as List).single as Map;
+    expect(a['entry'], 'pEast000001', reason: 'kept new: no match');
+    expect([for (final m in a['members'] as List) (m as Map)['member']],
+        ['sNorth00001', null]);
+    expect(await placeOf('pEast000001'), 'ou-north');
+    expect(
+        await (db.select(db.referenceEntries)
+              ..where((e) => e.uid.equals('pEast000002')))
+            .getSingleOrNull(),
+        isNull);
+  });
+
   test('a row with a pick from the place\'s list blocks, named', () async {
     await store();
     final plan = await placement.planSplit(

@@ -279,14 +279,17 @@ class RecordPlacement {
   Future<PlacementPlan> move({
     required String recordId,
     required String toAssignment,
+    Set<String> fromList = const {},
   }) =>
       _database.transaction(() async {
         final plan =
             await planMove(recordId: recordId, toAssignment: toAssignment);
         if (!plan.allowed) throw PlacementBlocked(plan.blocks);
+        final replaced = _listChoices(plan, fromList);
         final now = Value(DateTime.now().toUtc());
         final record = (await _database.dataInstancesDao.getById(recordId))!;
-        final data = _withoutLegacyPlace(record.formData);
+        final data = _withoutLegacyPlace(
+            _replacingEntries(record.formData, replaced));
         await (_database.update(_database.dataInstances)
               ..where((row) => row.id.equals(recordId)))
             .write(DataInstancesCompanion(
@@ -297,18 +300,68 @@ class RecordPlacement {
           lastModifiedDate: now,
           updatedAtClient: now,
         ));
-        await _moveEntries(plan);
+        await _moveEntries(plan, replaced);
         return plan;
       });
 
-  Future<void> _moveEntries(PlacementPlan plan) async {
+  /// The list entry each of [fromList] gives way to, by the added entry's
+  /// uid: only [plan]'s matches, read again in the change's transaction.
+  /// Throws [PlacementBlocked] when one is no longer a match.
+  static Map<String, String> _listChoices(
+      PlacementPlan plan, Set<String> fromList) {
+    final matched = {
+      for (final match in plan.listMatches)
+        match.added.uid: match.listed.uid,
+    };
+    if (!matched.keys.toSet().containsAll(fromList)) {
+      throw const PlacementBlocked(
+          [PlacementBlock(PlacementBlockKind.listChanged)]);
+    }
+    return {for (final uid in fromList) uid: matched[uid]!};
+  }
+
+  /// [data] with each text value that is a key of [replaced] (an added
+  /// entry's uid) the list entry's uid, at any depth: a list value is read
+  /// as the keep rule reads it ([ReferenceEntryRepository
+  /// .findRecordsUsing]).
+  static Map<String, dynamic>? _replacingEntries(
+      Map<String, dynamic>? data, Map<String, String> replaced) {
+    if (data == null || replaced.isEmpty) return data;
+    Object? walk(Object? value) => switch (value) {
+          String() => replaced[value] ?? value,
+          List() => [for (final item in value) walk(item)],
+          Map() => {
+              for (final MapEntry(:key, :value) in value.entries)
+                '$key': walk(value),
+            },
+          _ => value,
+        };
+    return walk(data) as Map<String, dynamic>;
+  }
+
+  /// The plan's added entries go to the new place, but those [replaced]
+  /// by the new place's list, which are deleted: nothing else uses them
+  /// ([PlacementBlockKind.sharedEntries]).
+  Future<void> _moveEntries(PlacementPlan plan,
+      [Map<String, String> replaced = const {}]) async {
     if (!plan.placeChanges || plan.movingEntries.isEmpty) return;
-    await (_database.update(_database.referenceEntries)
-          ..where((row) =>
-              row.uid.isIn(plan.movingEntries) &
-              row.addedOnPhone.equals(true) &
-              row.orgUnitUid.equals(plan.fromOrgUnit)))
-        .write(ReferenceEntriesCompanion(orgUnitUid: Value(plan.toOrgUnit)));
+    final going = plan.movingEntries.difference(replaced.keys.toSet());
+    if (going.isNotEmpty) {
+      await (_database.update(_database.referenceEntries)
+            ..where((row) =>
+                row.uid.isIn(going) &
+                row.addedOnPhone.equals(true) &
+                row.orgUnitUid.equals(plan.fromOrgUnit)))
+          .write(ReferenceEntriesCompanion(orgUnitUid: Value(plan.toOrgUnit)));
+    }
+    if (replaced.isNotEmpty) {
+      await (_database.delete(_database.referenceEntries)
+            ..where((row) =>
+                row.uid.isIn(replaced.keys) &
+                row.addedOnPhone.equals(true) &
+                row.orgUnitUid.equals(plan.fromOrgUnit)))
+          .go();
+    }
   }
 
   /// The record, its form version and place, and the list entries it uses;
@@ -424,6 +477,7 @@ class RecordPlacement {
     required String repeatPath,
     required Set<String> rowKeys,
     required String toAssignment,
+    Set<String> fromList = const {},
   }) =>
       _database.transaction(() async {
         final parts = await _splitParts(
@@ -433,6 +487,7 @@ class RecordPlacement {
           toAssignment: toAssignment,
         );
         if (!parts.plan.allowed) throw PlacementBlocked(parts.plan.blocks);
+        final replaced = _listChoices(parts.plan, fromList);
         var newId = CodeGenerator.generateUid();
         while (await _database.dataInstancesDao.getById(newId) != null) {
           newId = CodeGenerator.generateUid();
@@ -455,7 +510,7 @@ class RecordPlacement {
                 lastModifiedDate: Value(now),
                 updatedAtClient: Value(now),
                 formData: Value(RepeatMetadataNormalizer.normalizeFormData(
-                  parts.newData!,
+                  _replacingEntries(parts.newData, replaced)!,
                   submissionUid: newId,
                 )),
               ),
@@ -468,7 +523,7 @@ class RecordPlacement {
           lastModifiedDate: Value(now),
           updatedAtClient: Value(now),
         ));
-        await _moveEntries(parts.plan);
+        await _moveEntries(parts.plan, replaced);
         return newId;
       });
 
@@ -818,10 +873,20 @@ class RecordPlacement {
         moving.add(uid);
       }
     }
+    final matches = <ListMatch>[];
+    for (final uid in moving) {
+      final added = entries[uid]!;
+      final listed = await repository.findSameName(
+          orgUnitUid: toOrgUnit,
+          displayName: added.displayName,
+          serverOnly: true);
+      if (listed != null) matches.add(ListMatch(added: added, listed: listed));
+    }
     return PlacementPlan(
       fromOrgUnit: fromOrgUnit,
       toOrgUnit: toOrgUnit,
       movingEntries: moving,
+      listMatches: matches,
       blocks: [
         if (fromList.isNotEmpty || notOnPhone > 0)
           PlacementBlock(PlacementBlockKind.placeListEntries,
@@ -876,6 +941,10 @@ enum PlacementBlockKind {
 
   /// A split takes some rows, never none nor all.
   rowsChoice,
+
+  /// An entry the person chose to take from the new place's list is no
+  /// longer there (a list sync ran between the choice and the change).
+  listChanged,
 }
 
 class PlacementBlock {
@@ -900,6 +969,7 @@ class PlacementPlan {
     required this.toOrgUnit,
     this.blocks = const [],
     this.movingEntries = const {},
+    this.listMatches = const [],
   });
 
   final String fromOrgUnit;
@@ -909,9 +979,25 @@ class PlacementPlan {
   /// The entries added on this phone that go to the new place.
   final Set<String> movingEntries;
 
+  /// The [movingEntries] whose name the new place's list (its server
+  /// entries on the phone) holds, by the add flow's own name rule
+  /// ([ReferenceEntryRepository.findSameName]): each can go as it is, a
+  /// new entry there, or give way to the list's ([RecordPlacement.move]'s
+  /// and [RecordPlacement.split]'s `fromList`).
+  final List<ListMatch> listMatches;
+
   bool get allowed => blocks.isEmpty;
 
   bool get placeChanges => fromOrgUnit != toOrgUnit;
+}
+
+/// An entry added on this phone that a change of place carries, and the
+/// new place's list entry of the same name.
+class ListMatch {
+  const ListMatch({required this.added, required this.listed});
+
+  final ReferenceEntry added;
+  final ReferenceEntry listed;
 }
 
 class PlacementBlocked implements Exception {

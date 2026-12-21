@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:datarunmobile/core/exception/failure_snapshot.dart';
 import 'package:datarunmobile/data/record_placement.dart';
 import 'package:datarunmobile/data/reference_entry_repository.dart';
@@ -482,6 +484,148 @@ void main() {
           recordId: 'rec00000002', toAssignment: 'a-north');
       expect(plan.blocks.single.kind, PlacementBlockKind.placeListEntries);
       expect(plan.blocks.single.names, ['Name of sEast000001']);
+    });
+  });
+
+  group('moved entries against the new place\'s list', () {
+    /// North's list holds «Name of pEast000001» under another uid, as the
+    /// same household entered on the server; and a phone-added entry of
+    /// North with East's second name, which is no list entry.
+    setUp(() async {
+      await storeEntry(db, 'sNorth00001', 'ou-north',
+          name: 'name of  PEAST000001');
+      await storeEntry(db, 'pNorth00002', 'ou-north',
+          name: 'Name of pEast000002', addedOnPhone: true);
+    });
+
+    Future<void> nested(String id, String row, String member) =>
+        db.into(db.dataInstances).insert(DataInstancesCompanion.insert(
+              id: id,
+              formTemplate: listForm,
+              templateVersion: testVersionId(listForm, 1),
+              assignment: const Value('a-east'),
+              syncState: InstanceSyncStatus.finalized,
+              isToUpdate: false,
+              formData: Value({
+                'visits': {
+                  'rows': [
+                    {
+                      '_id': 'row0',
+                      'entry': row,
+                      'members': [
+                        {'_id': 'mem0', 'member': member, 'age': 30},
+                      ],
+                    },
+                  ],
+                },
+              }),
+            ));
+
+    test(
+        'a moving entry whose name the new place\'s list holds is a match, '
+        'by the add flow\'s own name rule; an entry added on the phone '
+        'there is no list', () async {
+      await record('rec00000001', ['pEast000001', 'pEast000002']);
+      final plan = await placement.planMove(
+          recordId: 'rec00000001', toAssignment: 'a-north');
+      expect(plan.allowed, isTrue);
+      expect(plan.movingEntries, {'pEast000001', 'pEast000002'});
+      expect([
+        for (final m in plan.listMatches) (m.added.uid, m.listed.uid),
+      ], [
+        ('pEast000001', 'sNorth00001'),
+      ]);
+    });
+
+    test('no match: none listed; a place without a list: none', () async {
+      await record('rec00000001', ['pEast000002']);
+      expect(
+          (await placement.planMove(
+                  recordId: 'rec00000001', toAssignment: 'a-north'))
+              .listMatches,
+          isEmpty);
+      await (db.delete(db.referenceEntries)
+            ..where((e) => e.uid.equals('sNorth00001')))
+          .go();
+      await record('rec00000002', ['pEast000001']);
+      expect(
+          (await placement.planMove(
+                  recordId: 'rec00000002', toAssignment: 'a-north'))
+              .listMatches,
+          isEmpty);
+    });
+
+    test(
+        'from the list: the record points at the list\'s entry, in rows and '
+        'nested rows alike, and the entry added on the phone is gone',
+        () async {
+      await nested('rec00000001', 'pEast000001', 'pEast000001');
+      await placement.move(
+          recordId: 'rec00000001',
+          toAssignment: 'a-north',
+          fromList: {'pEast000001'});
+      final data = (await stored('rec00000001')).formData!;
+      final row = ((data['visits'] as Map)['rows'] as List).single as Map;
+      expect(row['entry'], 'sNorth00001');
+      expect(((row['members'] as List).single as Map)['member'], 'sNorth00001');
+      expect(jsonEncode(data), isNot(contains('pEast000001')));
+      expect(
+          await (db.select(db.referenceEntries)
+                ..where((e) => e.uid.equals('pEast000001')))
+              .getSingleOrNull(),
+          isNull);
+      expect((await entry('sNorth00001')).addedOnPhone, isNull);
+    });
+
+    test(
+        'mixed: one from the list, one kept new; the upload defines the new '
+        'one and sends the list\'s uid for the other', () async {
+      await storeEntry(db, 'sNorth00003', 'ou-north',
+          name: 'Name of pEast000003');
+      await storeEntry(db, 'pEast000003', 'ou-east', addedOnPhone: true);
+      await record('rec00000001', ['pEast000001', 'pEast000003']);
+      final plan = await placement.planMove(
+          recordId: 'rec00000001', toAssignment: 'a-north');
+      expect(plan.listMatches.map((m) => m.added.uid).toSet(),
+          {'pEast000001', 'pEast000003'});
+
+      await placement.move(
+          recordId: 'rec00000001',
+          toAssignment: 'a-north',
+          fromList: {'pEast000001'});
+
+      expect((await entry('pEast000003')).orgUnitUid, 'ou-north');
+      expect((await entry('pEast000003')).addedOnPhone, isTrue);
+      final payload = (await ReferenceUploadPayloadBuilder(db)
+              .build([await stored('rec00000001')]))
+          .payloads['rec00000001']!;
+      final rows = ((payload['formData'] as Map)['visits'] as Map)['rows'];
+      expect([for (final r in rows as List) (r as Map)['entry']],
+          ['sNorth00001', 'pEast000003']);
+      final defined = {
+        for (final d in payload['referenceDefinitions'] as List)
+          (d as Map)['uid'],
+      };
+      expect(defined, contains('pEast000003'));
+      expect(defined, isNot(contains('pEast000001')));
+    });
+
+    test(
+        'a choice the list no longer holds, at the move, blocks it and '
+        'writes nothing', () async {
+      await record('rec00000001', ['pEast000001']);
+      await (db.delete(db.referenceEntries)
+            ..where((e) => e.uid.equals('sNorth00001')))
+          .go();
+      await expectLater(
+          placement.move(
+              recordId: 'rec00000001',
+              toAssignment: 'a-north',
+              fromList: {'pEast000001'}),
+          throwsA(isA<PlacementBlocked>().having((b) => b.blocks.single.kind,
+              'kind', PlacementBlockKind.listChanged)));
+      expect((await stored('rec00000001')).assignment, 'a-east');
+      expect((await entry('pEast000001')).orgUnitUid, 'ou-east');
     });
   });
 

@@ -607,6 +607,9 @@ class MessageLookup extends MessageLookupByLibrary {
       "Nothing was changed. Try again.",
     ),
     "placementFrom": m25,
+    "placementListChanged": MessageLookupByLibrary.simpleMessage(
+      "The new place\'s list just changed, so nothing was changed. Try again.",
+    ),
     "placementListEntries": m26,
     "placementNotAllowed": MessageLookupByLibrary.simpleMessage(
       "A record can be moved or split only before it is first sent. This one has been sent, or is being sent, and the server may have it: ask your supervisor to correct its place.",

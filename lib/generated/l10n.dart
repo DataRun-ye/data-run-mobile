@@ -4047,6 +4047,16 @@ class S {
     );
   }
 
+  /// `The new place's list just changed, so nothing was changed. Try again.`
+  String get placementListChanged {
+    return Intl.message(
+      'The new place\'s list just changed, so nothing was changed. Try again.',
+      name: 'placementListChanged',
+      desc: '',
+      args: [],
+    );
+  }
+
   /// `Choose at least one row, and leave at least one.`
   String get placementRowsChoice {
     return Intl.message(

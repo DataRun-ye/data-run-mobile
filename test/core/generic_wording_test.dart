@@ -77,6 +77,7 @@ void main() {
       ('placementListEntries', 'ثم انقل السجل', 'move the record'),
       ('placementSharedEntries', 'أزله من أحدهما', 'remove it from one'),
       ('placeCheckNoList', 'زامن أولًا', 'sync first'),
+      ('placementListChanged', 'حاول مرة أخرى', 'Try again'),
     ]) {
       expect(ar[key], contains(arStep), reason: key);
       expect(en[key], contains(enStep), reason: key);

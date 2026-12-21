@@ -67,9 +67,8 @@ Active evidence:
 - `lib/features/form_submission/application/form_flow_bootstrapper_controller.dart` pushes a GetIt scope for the submission and registers `FormTemplateRepository` plus `FormInstance`.
 - `lib/features/form_submission/application/form_flow_bootstrapper_controller.dart` loads template data through `FormTemplateRepository.create(versionUid: dataInstance.templateVersion)`.
 - `lib/data/form_template_repository.dart` loads `FormTemplateModel`, options, and option sets.
-- `lib/data/form_template_list_service.dart` fetches form templates through `formTemplateVersionsDao.selectFormTemplatesWithRefs(...)`.
-- `lib/data/form_template_list_service.dart` loads a specific/latest `FormTemplateVersion` with `fields`, `sections`, and merged options.
-- `lib/database/tables/form_template_versions.table.dart` stores `fields`, `sections`, and `options` as converted text columns. This is the active "form JSON all at once" source.
+- `lib/data/form_template_list_service.dart` (`getTemplateByVersionOrLatest`) loads a specific or the latest `FormTemplateVersion`, with its form, through drift's managers; it is the only reader that opens a form. (`FormTemplateVersionsDao.selectFormTemplatesWithRefs` had no caller since `2eceade4` and its SQL failed, `no such column: lv.c1`, review C2; removed.)
+- `lib/database/tables/form_template_versions.table.dart` stores `fields` and `sections` as converted text columns (a version's own `options` column went in schema 11). This is the active "form JSON all at once" source.
 - `lib/features/form_submission/application/form_flow_bootstrapper_controller.dart` builds the root `FormGroup`.
 - `lib/core/form/builder/form_element_control_builder.dart` creates repeat sections as `FormArray` instances with one map control per stored row, not an eager field-control subtree per row.
 - `lib/features/form_submission/application/form_flow_bootstrapper_controller.dart` builds all form element instances.

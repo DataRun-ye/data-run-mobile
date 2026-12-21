@@ -1,9 +1,11 @@
 import 'package:datarunmobile/database/app_database.dart';
+import 'package:datarunmobile/database/shared/activity_model.dart';
 import 'package:datarunmobile/features/activity_forms/application/activities.dart';
 import 'package:drift/drift.dart'
     show QueryExecutor, QueryInterceptor, Value, ApplyInterceptor;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:intl/intl.dart';
 
 /// The home's activities: each named, and nothing else. A team line and
 /// counts of teams and assignments served no decision (98.7 % of users hold
@@ -72,6 +74,34 @@ void main() {
         isEmpty,
         reason: 'no team or assignment is read to list the activities');
   });
+
+  for (final locale in ['ar', 'en']) {
+    test(
+        'in $locale, a label blank in the person\'s language, or only spaces, '
+        'names the activity by its name, never by nothing', () {
+      final before = Intl.defaultLocale;
+      Intl.defaultLocale = locale;
+      addTearDown(() => Intl.defaultLocale = before);
+      for (final label in [
+        {locale: ''},
+        {locale: '   '},
+        {'ar': '', 'en': ''},
+      ]) {
+        expect(
+            ActivityModel(id: 'activity-1', name: 'Survey', label: label)
+                .displayLabel,
+            'Survey',
+            reason: '$label');
+      }
+      expect(
+          ActivityModel(
+              id: 'activity-1',
+              name: 'Survey',
+              label: {locale: 'Round one'}).displayLabel,
+          'Round one',
+          reason: 'a label in the person\'s language is shown');
+    });
+  }
 }
 
 /// Every statement the database ran.

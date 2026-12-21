@@ -433,7 +433,8 @@ screen (`lib/features/home/presentation/home_wrapper_page.dart`,
 - The bar's title is the current activity's name, on one line with an
   ellipsis; an activity is named as a form is, by its label in the
   person's language, else by its name (`displayLabel`; read again since
-  UI pass 2), here, in the sheet below and in a share's header. With one
+  UI pass 2; a label blank or only spaces is its name since the review
+  fixes), here, in the sheet below and in a share's header. With one
   enabled activity (98.7 % of users) it is plain text, whole on
   long-press.
   With several, a ▾ follows it: a tap opens a sheet of the enabled

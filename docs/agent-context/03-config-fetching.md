@@ -250,8 +250,12 @@ only that:
   `itemTitle`, `children`, `rules`, `label`, `properties`;
 - per rule: `expression`, `action`, `assignedValue` (an Assign rule's
   value, a text on the server, given its field's input type when the
-  rule applies, as a `defaultValue` is; a value that cannot be one, or a
-  rule on a section, is left out and logged; no value clears the field),
+  rule applies, as a `defaultValue` is; a value the field cannot hold is
+  left out and logged, the field keeping its answer: no number, NaN or
+  Infinity, a code none of a choice's options holds, a date that does not
+  parse; a multiple choice and a list entry take none until the server
+  defines their format (server to-do 20); a rule on a section is left
+  out; no value clears the field),
   `message` (an Error rule's text); per validation rule:
   `expression`, `validationMessage`.
 

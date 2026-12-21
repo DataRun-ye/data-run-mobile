@@ -38,8 +38,9 @@ void main() {
   /// The form's elements as the phone stores them and reads them back
   /// (Template.toJsonFactory, the database's JSON, fromJsonFactory).
   Map<String, Object?> stored(Map<String, Object?> element) =>
-      jsonDecode(jsonEncode(Template.toJsonFactory(Template.fromJsonFactory(
-          Map<String, dynamic>.from(element))))) as Map<String, Object?>;
+      jsonDecode(jsonEncode(Template.toJsonFactory(
+              Template.fromJsonFactory(Map<String, dynamic>.from(element)))))
+          as Map<String, Object?>;
 
   /// Builds a record of the form's [fields] from [initialValue], then
   /// answers `trigger` with 'go' and returns the record's values.
@@ -90,14 +91,16 @@ void main() {
 
   test(
       'an Assign rule\'s text value is given its field\'s type: a whole '
-      'number, a decimal, a yes/no, a choice list, a text', () {
+      'number, a decimal, a yes/no, a choice of the field\'s options, a date, '
+      'a text', () {
     final values = applyRules([
       assigned('count', 'Integer', '3'),
       assigned('weight', 'Number', '2.5'),
       assigned('share', 'Percentage', '12'),
       assigned('consent', 'Boolean', 'true'),
       assigned('agreed', 'YesNo', 'false'),
-      assigned('parts', 'SelectMulti', 'b', optionSet: 'os-parts'),
+      assigned('kind', 'SelectOne', 'b', optionSet: 'os-parts'),
+      assigned('day', 'Date', '2026-05-02'),
       assigned('note', 'Text', '3'),
     ]);
 
@@ -108,32 +111,54 @@ void main() {
       'share': 12.0,
       'consent': true,
       'agreed': false,
-      'parts': ['b'],
+      'kind': 'b',
+      'day': '2026-05-02',
       'note': '3',
     });
   });
 
   test(
-      'a value that cannot be its field\'s type is left out: the field '
-      'keeps its answer; no value clears it', () {
+      'a value its field cannot hold is left out, the field keeping its '
+      'answer: no number, NaN or Infinity, a code none of its options holds, '
+      'a date that does not parse; a multiple choice and a list entry take '
+      'none until the server defines their format', () {
     final values = applyRules([
       assigned('count', 'Integer', 'many'),
       assigned('weight', 'Number', '2,5'),
+      assigned('ratio', 'Number', 'NaN'),
+      assigned('share', 'Percentage', 'Infinity'),
       assigned('consent', 'Boolean', 'maybe'),
-      assigned('note', 'Text', null),
+      assigned('kind', 'SelectOne', 'zzz', optionSet: 'os-parts'),
+      assigned('day', 'Date', 'not a date'),
+      assigned('parts', 'SelectMulti', 'b', optionSet: 'os-parts'),
+      assigned('both', 'SelectMulti', 'a,b', optionSet: 'os-parts'),
+      assigned('owner', 'Reference', 'entry-1'),
     ], initialValue: {
       'count': 7,
       'weight': 1.5,
+      'ratio': 0.5,
+      'share': 40.0,
       'consent': false,
-      'note': 'kept until cleared',
+      'kind': 'a',
+      'day': '2026-01-01',
+      'parts': ['c'],
+      'both': ['a'],
+      'owner': 'entry-0',
     });
 
     expect(values, {
       'trigger': 'go',
       'count': 7,
       'weight': 1.5,
+      'ratio': 0.5,
+      'share': 40.0,
       'consent': false,
-      'note': null,
+      'kind': 'a',
+      'day': '2026-01-01',
+      'parts': ['c'],
+      'both': ['a'],
+      'owner': 'entry-0',
     });
+    expect(jsonEncode(values), isNotEmpty, reason: 'no NaN to save');
   });
 }

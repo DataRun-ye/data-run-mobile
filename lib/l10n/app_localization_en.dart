@@ -756,6 +756,18 @@ class AppLocalizationsEn extends AppLocalizations {
   String get lastSyncNotCompleted => 'The last sync did not complete';
 
   @override
+  String get phoneClockWrongTitle => 'The phone\'s date or time is wrong';
+
+  @override
+  String phoneClockWrongTimes(String phoneTime, String serverTime) {
+    return 'The phone shows $phoneTime, the server $serverTime.';
+  }
+
+  @override
+  String get phoneClockWrongStep =>
+      'Correct it in the phone settings, otherwise forms record wrong dates.';
+
+  @override
   String get to_post => 'Last Sync';
 
   @override
@@ -985,11 +997,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get dateAfterToday => 'The date cannot be after today';
-
-  @override
-  String phoneClockWrong(String phoneTime, String serverTime) {
-    return 'The phone\'s date or time is wrong: the phone shows $phoneTime, the server $serverTime. Correct it in the phone settings, otherwise forms record wrong dates.';
-  }
 
   @override
   String get formSetupErrorTitle =>

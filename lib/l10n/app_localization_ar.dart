@@ -757,6 +757,18 @@ class AppLocalizationsAr extends AppLocalizations {
   String get lastSyncNotCompleted => 'لم تكتمل آخر مزامنة';
 
   @override
+  String get phoneClockWrongTitle => 'تاريخ أو وقت الهاتف غير صحيح';
+
+  @override
+  String phoneClockWrongTimes(String phoneTime, String serverTime) {
+    return 'الهاتف يعرض $phoneTime والخادم $serverTime.';
+  }
+
+  @override
+  String get phoneClockWrongStep =>
+      'صحّحه من إعدادات الهاتف، وإلا ستُسجَّل تواريخ خاطئة في الاستمارات.';
+
+  @override
   String get to_post => 'نهائية';
 
   @override
@@ -983,11 +995,6 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get dateAfterToday => 'لا يمكن أن يكون التاريخ بعد اليوم';
-
-  @override
-  String phoneClockWrong(String phoneTime, String serverTime) {
-    return 'تاريخ أو وقت الهاتف غير صحيح: الهاتف يعرض $phoneTime والخادم $serverTime. صحّحه من إعدادات الهاتف، وإلا ستُسجَّل تواريخ خاطئة في الاستمارات.';
-  }
 
   @override
   String get formSetupErrorTitle =>

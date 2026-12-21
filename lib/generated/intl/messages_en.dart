@@ -93,7 +93,7 @@ class MessageLookup extends MessageLookupByLibrary {
   static String m30(year) => "Of ${year}";
 
   static String m31(phoneTime, serverTime) =>
-      "The phone\'s date or time is wrong: the phone shows ${phoneTime}, the server ${serverTime}. Correct it in the phone settings, otherwise forms record wrong dates.";
+      "The phone shows ${phoneTime}, the server ${serverTime}.";
 
   static String m32(place) => "You are recording in: ${place}. Is that right?";
 
@@ -671,7 +671,13 @@ class MessageLookup extends MessageLookupByLibrary {
     "personInformation": MessageLookupByLibrary.simpleMessage(
       "Person Information",
     ),
-    "phoneClockWrong": m31,
+    "phoneClockWrongStep": MessageLookupByLibrary.simpleMessage(
+      "Correct it in the phone settings, otherwise forms record wrong dates.",
+    ),
+    "phoneClockWrongTimes": m31,
+    "phoneClockWrongTitle": MessageLookupByLibrary.simpleMessage(
+      "The phone\'s date or time is wrong",
+    ),
     "phoneNumberFieldHint": MessageLookupByLibrary.simpleMessage(
       "Enter a phone number",
     ),

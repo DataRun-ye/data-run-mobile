@@ -94,7 +94,7 @@ class MessageLookup extends MessageLookupByLibrary {
   static String m30(year) => "من عام ${year}";
 
   static String m31(phoneTime, serverTime) =>
-      "تاريخ أو وقت الهاتف غير صحيح: الهاتف يعرض ${phoneTime} والخادم ${serverTime}. صحّحه من إعدادات الهاتف، وإلا ستُسجَّل تواريخ خاطئة في الاستمارات.";
+      "الهاتف يعرض ${phoneTime} والخادم ${serverTime}.";
 
   static String m32(place) => "أنت تسجّل في: ${place}. صحيح؟";
 
@@ -663,7 +663,13 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "permissionDenied": MessageLookupByLibrary.simpleMessage("تم رفض الإذن"),
     "personInformation": MessageLookupByLibrary.simpleMessage("معلومات الشخص"),
-    "phoneClockWrong": m31,
+    "phoneClockWrongStep": MessageLookupByLibrary.simpleMessage(
+      "صحّحه من إعدادات الهاتف، وإلا ستُسجَّل تواريخ خاطئة في الاستمارات.",
+    ),
+    "phoneClockWrongTimes": m31,
+    "phoneClockWrongTitle": MessageLookupByLibrary.simpleMessage(
+      "تاريخ أو وقت الهاتف غير صحيح",
+    ),
     "phoneNumberFieldHint": MessageLookupByLibrary.simpleMessage(
       "أدخل رقم هاتف",
     ),

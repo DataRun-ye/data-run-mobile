@@ -16,6 +16,7 @@ import 'package:datarunmobile/features/activity_forms/presentation/activity_form
 import 'package:datarunmobile/features/activity_forms/presentation/places_list_button.dart';
 import 'package:datarunmobile/features/data_instance/application/submission_table_service.dart';
 import 'package:datarunmobile/features/home/presentation/drawer/app_drawer.dart';
+import 'package:datarunmobile/features/home/presentation/phone_clock_warning.dart';
 import 'package:datarunmobile/features/sync/presentation/sync_progress_line.dart';
 import 'package:datarunmobile/generated/l10n.dart';
 import 'package:flutter/material.dart';
@@ -204,33 +205,54 @@ class _HomeWrapperPageState extends State<HomeWrapperPage>
       drawer: const AppDrawer(),
       body: SafeArea(
         child: AppUpdateCheck(
-          // A message that names a step offers it: read again, or sync.
-          child: _error != null
-              ? HomeMessage(
-                  icon: Icons.error_outline,
-                  text: s.activityFormsCouldNotLoad,
-                  action: FilledButton.icon(
-                    onPressed: _retry,
-                    icon: const Icon(Icons.refresh),
-                    label: Text(s.retry),
-                  ),
-                )
-              : home == null
-                  ? const Center(child: CircularProgressIndicator())
-                  : current == null
-                      ? HomeMessage(
-                          icon: Icons.inbox_outlined,
-                          text: s.noActivitiesYet,
-                          action: const SyncNowButton(),
-                        )
-                      : ActivityFormsView(
-                          key: ValueKey('activity-forms-${current.id}'),
-                          activityId: current.id,
-                          cards: home.cards,
-                        ),
+          // The phone's clock first, when it is wrong: at most 40 % of the
+          // screen, its own text scrolling beyond. Then what the home
+          // shows.
+          child: LayoutBuilder(
+            builder: (context, constraints) => Column(
+              children: [
+                ConstrainedBox(
+                  constraints:
+                      BoxConstraints(maxHeight: constraints.maxHeight * 0.4),
+                  child:
+                      const SingleChildScrollView(child: PhoneClockWarning()),
+                ),
+                Expanded(child: _content(home, current)),
+              ],
+            ),
+          ),
         ),
       ),
     );
+  }
+
+  /// What the home shows under the bar. A message that names a step
+  /// offers it: read again, or sync.
+  Widget _content(_Home? home, ActivityModel? current) {
+    final s = S.of(context);
+    return _error != null
+        ? HomeMessage(
+            icon: Icons.error_outline,
+            text: s.activityFormsCouldNotLoad,
+            action: FilledButton.icon(
+              onPressed: _retry,
+              icon: const Icon(Icons.refresh),
+              label: Text(s.retry),
+            ),
+          )
+        : home == null
+            ? const Center(child: CircularProgressIndicator())
+            : current == null
+                ? HomeMessage(
+                    icon: Icons.inbox_outlined,
+                    text: s.noActivitiesYet,
+                    action: const SyncNowButton(),
+                  )
+                : ActivityFormsView(
+                    key: ValueKey('activity-forms-${current.id}'),
+                    activityId: current.id,
+                    cards: home.cards,
+                  );
   }
 }
 

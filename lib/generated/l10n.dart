@@ -1757,6 +1757,36 @@ class S {
     );
   }
 
+  /// `The phone's date or time is wrong`
+  String get phoneClockWrongTitle {
+    return Intl.message(
+      'The phone\'s date or time is wrong',
+      name: 'phoneClockWrongTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `The phone shows {phoneTime}, the server {serverTime}.`
+  String phoneClockWrongTimes(String phoneTime, String serverTime) {
+    return Intl.message(
+      'The phone shows $phoneTime, the server $serverTime.',
+      name: 'phoneClockWrongTimes',
+      desc: '',
+      args: [phoneTime, serverTime],
+    );
+  }
+
+  /// `Correct it in the phone settings, otherwise forms record wrong dates.`
+  String get phoneClockWrongStep {
+    return Intl.message(
+      'Correct it in the phone settings, otherwise forms record wrong dates.',
+      name: 'phoneClockWrongStep',
+      desc: '',
+      args: [],
+    );
+  }
+
   /// `Last Sync`
   String get to_post {
     return Intl.message('Last Sync', name: 'to_post', desc: '', args: []);
@@ -2379,16 +2409,6 @@ class S {
       name: 'dateAfterToday',
       desc: '',
       args: [],
-    );
-  }
-
-  /// `The phone's date or time is wrong: the phone shows {phoneTime}, the server {serverTime}. Correct it in the phone settings, otherwise forms record wrong dates.`
-  String phoneClockWrong(String phoneTime, String serverTime) {
-    return Intl.message(
-      'The phone\'s date or time is wrong: the phone shows $phoneTime, the server $serverTime. Correct it in the phone settings, otherwise forms record wrong dates.',
-      name: 'phoneClockWrong',
-      desc: '',
-      args: [phoneTime, serverTime],
     );
   }
 

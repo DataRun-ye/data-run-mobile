@@ -1352,6 +1352,24 @@ abstract class AppLocalizations {
   /// **'The last sync did not complete'**
   String get lastSyncNotCompleted;
 
+  /// No description provided for @phoneClockWrongTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'The phone\'s date or time is wrong'**
+  String get phoneClockWrongTitle;
+
+  /// No description provided for @phoneClockWrongTimes.
+  ///
+  /// In en, this message translates to:
+  /// **'The phone shows {phoneTime}, the server {serverTime}.'**
+  String phoneClockWrongTimes(String phoneTime, String serverTime);
+
+  /// No description provided for @phoneClockWrongStep.
+  ///
+  /// In en, this message translates to:
+  /// **'Correct it in the phone settings, otherwise forms record wrong dates.'**
+  String get phoneClockWrongStep;
+
   /// No description provided for @to_post.
   ///
   /// In en, this message translates to:
@@ -1777,12 +1795,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The date cannot be after today'**
   String get dateAfterToday;
-
-  /// No description provided for @phoneClockWrong.
-  ///
-  /// In en, this message translates to:
-  /// **'The phone\'s date or time is wrong: the phone shows {phoneTime}, the server {serverTime}. Correct it in the phone settings, otherwise forms record wrong dates.'**
-  String phoneClockWrong(String phoneTime, String serverTime);
 
   /// No description provided for @formSetupErrorTitle.
   ///

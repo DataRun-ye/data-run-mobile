@@ -293,6 +293,19 @@
   "lastSync": "Last sync time",
   "syncRunning": "Syncing…",
   "lastSyncNotCompleted": "The last sync did not complete",
+  "phoneClockWrongTitle": "The phone's date or time is wrong",
+  "phoneClockWrongTimes": "The phone shows {phoneTime}, the server {serverTime}.",
+  "@phoneClockWrongTimes": {
+    "placeholders": {
+      "phoneTime": {
+        "type": "String"
+      },
+      "serverTime": {
+        "type": "String"
+      }
+    }
+  },
+  "phoneClockWrongStep": "Correct it in the phone settings, otherwise forms record wrong dates.",
   "to_post": "Last Sync",
   "to_update": "Last Sync",
   "synced": "Sync",
@@ -395,17 +408,6 @@
   "leavePracticeConfirmBody": "Everything recorded in practice will be deleted from this phone and cannot be recovered. Your real work is not affected.",
   "practiceDayEnded": "Practice ends at midnight. Log in to work for real, or switch on Practice to practise again.",
   "dateAfterToday": "The date cannot be after today",
-  "phoneClockWrong": "The phone's date or time is wrong: the phone shows {phoneTime}, the server {serverTime}. Correct it in the phone settings, otherwise forms record wrong dates.",
-  "@phoneClockWrong": {
-    "placeholders": {
-      "phoneTime": {
-        "type": "String"
-      },
-      "serverTime": {
-        "type": "String"
-      }
-    }
-  },
   "formSetupErrorTitle": "This form has a setup error: some checks or conditions will not work. Report it to your supervisor.",
   "formSetupUnknownFields": "{element} uses fields that do not exist: {names}",
   "@formSetupUnknownFields": {

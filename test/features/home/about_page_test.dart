@@ -134,6 +134,25 @@ void main() {
       expect(tester.widget<Text>(find.text(phone)).textDirection,
           TextDirection.ltr);
       expect(laidOut(tester, find.text(phone), phone), phone);
+      // The email and the phone start where their titles start: at the
+      // right in Arabic, at the left in English.
+      for (final (title, value) in [(programme, email), (developer, phone)]) {
+        double edge(String text) {
+          final paragraph =
+              tester.renderObject<RenderParagraph>(find.text(text));
+          final boxes = paragraph.getBoxesForSelection(TextSelection(
+              baseOffset: 0,
+              extentOffset: paragraph.text.toPlainText().length));
+          final origin = paragraph.localToGlobal(Offset.zero).dx;
+          return locale.languageCode == 'ar'
+              ? origin +
+                  boxes.map((b) => b.right).reduce((a, b) => a > b ? a : b)
+              : origin +
+                  boxes.map((b) => b.left).reduce((a, b) => a < b ? a : b);
+        }
+
+        expect(edge(value), closeTo(edge(title), 1), reason: value);
+      }
 
       expect(find.byIcon(Icons.copy), findsNothing);
       expect(find.byType(IconButton), findsNothing);

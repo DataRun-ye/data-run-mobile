@@ -72,7 +72,13 @@ class _CopyOnTapCard extends StatelessWidget {
       child: ListTile(
         leading: Icon(icon),
         title: Text(title),
-        subtitle: Text(value, textDirection: TextDirection.ltr),
+        // Left to right, at the line's start as the title is (an LTR text
+        // starts at the left of a right-to-left line otherwise).
+        subtitle: Text(value,
+            textDirection: TextDirection.ltr,
+            textAlign: Directionality.of(context) == TextDirection.rtl
+                ? TextAlign.right
+                : TextAlign.left),
         onTap: () => _copy(context),
       ),
     );

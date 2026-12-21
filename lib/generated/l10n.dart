@@ -1742,6 +1742,21 @@ class S {
     return Intl.message('Last sync time', name: 'lastSync', desc: '', args: []);
   }
 
+  /// `Syncing…`
+  String get syncRunning {
+    return Intl.message('Syncing…', name: 'syncRunning', desc: '', args: []);
+  }
+
+  /// `The last sync did not complete`
+  String get lastSyncNotCompleted {
+    return Intl.message(
+      'The last sync did not complete',
+      name: 'lastSyncNotCompleted',
+      desc: '',
+      args: [],
+    );
+  }
+
   /// `Last Sync`
   String get to_post {
     return Intl.message('Last Sync', name: 'to_post', desc: '', args: []);

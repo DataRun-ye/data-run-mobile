@@ -1,8 +1,8 @@
 import 'package:datarunmobile/app/di/injection.dart';
 import 'package:datarunmobile/app/stacked/app.router.dart';
-import 'package:datarunmobile/commons/custom_widgets/async_value.widget.dart';
 import 'package:datarunmobile/core/network/if_online_abstract.provider.dart';
 import 'package:datarunmobile/core/sync/sync_metadata_repository.dart';
+import 'package:datarunmobile/core/sync_manager/sync_manager.dart';
 import 'package:datarunmobile/generated/l10n.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -10,58 +10,72 @@ import 'package:intl/intl.dart';
 import 'package:stacked_services/stacked_services.dart';
 import 'package:timeago/timeago.dart' as timeago;
 
+/// The drawer's sync: a tap opens the sync screen (online), which shows
+/// the session's sync and starts one when none is on. Its lines follow the
+/// session's last run, not its first: a run on («جارٍ المزامنة…»), or one
+/// that did not complete («لم تكتمل آخر مزامنة»); then when the last one
+/// that completed ran; and «غير متصل» offline.
 class DrawerSyncItem extends ConsumerWidget {
   const DrawerSyncItem({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final syncMetadataRepo = appLocator<SyncMetadataRepository>();
-    final lastSynced = lastSyncText(context, syncMetadataRepo.lastSyncTime);
+    final sync = appLocator<SyncManager>();
+    final metadata = appLocator<SyncMetadataRepository>();
+    // Known only once the connection has been checked: until then the
+    // item says neither, and opens nothing.
+    final connected = ref.watch(isOnlineProvider).value;
+    final online = connected == true;
 
-    // ConnectivityBuilder(
-    //   onlineBuilder: (BuildContext, WidgetRef) => ,
-    //   offlineBuilder: (BuildContext, WidgetRef) => NoConnectionIndicator(),
-    // );
-    final isOnlineAsync = ref.watch(isOnlineProvider);
-
-    return AsyncValueWidget(
-      value: isOnlineAsync,
-      valueBuilder: (bool isOnline) => ListTile(
-        isThreeLine: true,
-        style: ListTileStyle.drawer,
-        leading: const Icon(Icons.sync),
-        title: Text(S.of(context).fetchUpdates),
-        subtitle: Text(
-          '${S.of(context).lastSync}:\n '
-          '$lastSynced',
-          softWrap: true,
-        ),
-        trailing: isOnline
-            ? Icon(Icons.check_circle,
-                color: syncMetadataRepo.isInitialSyncDone
-                    ? Colors.green
-                    : Colors.red)
-            : const Icon(Icons.cloud_off, color: Colors.grey),
-        onTap: isOnline
-            ? () {
-                appLocator<NavigationService>().back();
-                appLocator<NavigationService>().replaceWithSyncResourcesView();
-              }
-            : null,
-      ),
-      loadingBuilder: () => ListTile(
-        isThreeLine: true,
-        style: ListTileStyle.drawer,
-        leading: const Icon(Icons.sync),
-        title: Text(S.of(context).fetchUpdates),
-        subtitle: Text(
-          '${S.of(context).lastSync}:\n '
-          '$lastSynced',
-          softWrap: true,
-        ),
-        trailing: const Icon(Icons.cloud_off, color: Colors.grey),
-        onTap: null,
-      ),
+    return ValueListenableBuilder<bool>(
+      valueListenable: sync.running,
+      builder: (context, running, _) {
+        final s = S.of(context);
+        final theme = Theme.of(context);
+        final cs = theme.colorScheme;
+        final notCompleted = !running && !metadata.lastRunCompleted;
+        final quiet =
+            theme.textTheme.bodyMedium?.copyWith(color: cs.onSurfaceVariant);
+        return ListTile(
+          key: const ValueKey('drawer-sync'),
+          style: ListTileStyle.drawer,
+          leading: const Icon(Icons.sync),
+          title: Text(s.fetchUpdates),
+          subtitle: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              if (running)
+                Text(s.syncRunning, style: quiet)
+              else if (notCompleted)
+                Text(s.lastSyncNotCompleted,
+                    style:
+                        theme.textTheme.bodyMedium?.copyWith(color: cs.error)),
+              Text(
+                  '${s.lastSync}: ${lastSyncText(context, metadata.lastSyncTime)}',
+                  style: quiet),
+              if (connected == false) Text(s.noInternetAccess, style: quiet),
+            ],
+          ),
+          trailing: running
+              ? const SizedBox.square(
+                  dimension: 20,
+                  child: CircularProgressIndicator(strokeWidth: 2))
+              : Icon(
+                  notCompleted
+                      ? Icons.error_outline
+                      : online
+                          ? Icons.check_circle_outline
+                          : Icons.cloud_off,
+                  color: notCompleted ? cs.error : cs.onSurfaceVariant),
+          onTap: online
+              ? () {
+                  appLocator<NavigationService>().back();
+                  appLocator<NavigationService>()
+                      .replaceWithSyncResourcesView();
+                }
+              : null,
+        );
+      },
     );
   }
 }

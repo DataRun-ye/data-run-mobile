@@ -750,6 +750,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get lastSync => 'Last sync time';
 
   @override
+  String get syncRunning => 'Syncing…';
+
+  @override
+  String get lastSyncNotCompleted => 'The last sync did not complete';
+
+  @override
   String get to_post => 'Last Sync';
 
   @override

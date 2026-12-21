@@ -10,6 +10,7 @@ import 'package:datarunmobile/core/sync_manager/sync_resource_status.dart';
 import 'package:datarunmobile/datasource/abstract_datasource.dart';
 import 'package:datarunmobile/core/sync_manager/sync_progress_global_state.dart';
 import 'package:fast_immutable_collections/fast_immutable_collections.dart';
+import 'package:flutter/foundation.dart';
 import 'package:get_it/get_it.dart';
 
 /// The session's sync: one per session (`registerSessionSync`), which every
@@ -66,6 +67,12 @@ class SyncManager extends Disposable {
 
   /// Whether a run is on now.
   bool get isRunning => _activeRun != null;
+
+  final ValueNotifier<bool> _running = ValueNotifier(false);
+
+  /// Whether a run is on, for the screens that show it as it changes (the
+  /// home's line, the drawer).
+  ValueListenable<bool> get running => _running;
 
   /// Whether a run started in this session: [globalState] is its state.
   bool get hasRun => _hasRun;
@@ -204,10 +211,12 @@ class SyncManager extends Disposable {
       () {
         if (identical(_activeRun, run)) {
           _activeRun = null;
+          if (!_disposed) _running.value = false;
         }
       },
     );
     _activeRun = run;
+    _running.value = true;
     return run;
   }
 
@@ -320,5 +329,6 @@ class SyncManager extends Disposable {
     logDebug('dispose sync Manager');
     await _progressController.close();
     await _configurationChanged.close();
+    _running.dispose();
   }
 }

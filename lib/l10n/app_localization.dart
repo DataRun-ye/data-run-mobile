@@ -1340,6 +1340,18 @@ abstract class AppLocalizations {
   /// **'Last sync time'**
   String get lastSync;
 
+  /// No description provided for @syncRunning.
+  ///
+  /// In en, this message translates to:
+  /// **'Syncing…'**
+  String get syncRunning;
+
+  /// No description provided for @lastSyncNotCompleted.
+  ///
+  /// In en, this message translates to:
+  /// **'The last sync did not complete'**
+  String get lastSyncNotCompleted;
+
   /// No description provided for @to_post.
   ///
   /// In en, this message translates to:

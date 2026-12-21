@@ -497,6 +497,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "lastName": MessageLookupByLibrary.simpleMessage("اللقب"),
     "lastSendAttempt": MessageLookupByLibrary.simpleMessage("آخر محاولة إرسال"),
     "lastSync": MessageLookupByLibrary.simpleMessage("وقت آخر مزامنة"),
+    "lastSyncNotCompleted": MessageLookupByLibrary.simpleMessage(
+      "لم تكتمل آخر مزامنة",
+    ),
     "lastThreeDays": MessageLookupByLibrary.simpleMessage("آخر 3 أيام"),
     "lastThreeMonths": MessageLookupByLibrary.simpleMessage("آخر 3 أشهر"),
     "lastmodifiedDate": MessageLookupByLibrary.simpleMessage("تاريخ آخر تعديل"),
@@ -999,6 +1002,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "syncProgressDashboard": MessageLookupByLibrary.simpleMessage(
       "مزامنة إعدادات المستخدم",
     ),
+    "syncRunning": MessageLookupByLibrary.simpleMessage("جارٍ المزامنة…"),
     "syncSettings": MessageLookupByLibrary.simpleMessage("المزامنة"),
     "syncSubmissions": m65,
     "syncSummaryLoadError": MessageLookupByLibrary.simpleMessage(

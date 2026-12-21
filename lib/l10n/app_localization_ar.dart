@@ -751,6 +751,12 @@ class AppLocalizationsAr extends AppLocalizations {
   String get lastSync => 'وقت آخر مزامنة';
 
   @override
+  String get syncRunning => 'جارٍ المزامنة…';
+
+  @override
+  String get lastSyncNotCompleted => 'لم تكتمل آخر مزامنة';
+
+  @override
   String get to_post => 'نهائية';
 
   @override

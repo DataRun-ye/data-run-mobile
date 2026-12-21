@@ -291,6 +291,8 @@
   "selectForm": "Select Form",
   "reported": "Reported",
   "lastSync": "Last sync time",
+  "syncRunning": "Syncing…",
+  "lastSyncNotCompleted": "The last sync did not complete",
   "to_post": "Last Sync",
   "to_update": "Last Sync",
   "synced": "Sync",

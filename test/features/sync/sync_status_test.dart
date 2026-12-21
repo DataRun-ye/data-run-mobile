@@ -1,0 +1,280 @@
+import 'dart:async';
+
+import 'package:datarunmobile/core/auth/auth_manager.dart';
+import 'package:datarunmobile/core/auth/session_operation_tracker.dart';
+import 'package:datarunmobile/core/network/if_online_abstract.provider.dart';
+import 'package:datarunmobile/core/settings/app_settings.dart';
+import 'package:datarunmobile/core/sync/model/sync_config.dart';
+import 'package:datarunmobile/core/sync/model/sync_progress_event.dart';
+import 'package:datarunmobile/core/sync/sync_logger.dart';
+import 'package:datarunmobile/core/sync/sync_metadata_repository.dart';
+import 'package:datarunmobile/core/sync_manager/sync_manager.dart';
+import 'package:datarunmobile/core/user_session/user_session.dart';
+import 'package:datarunmobile/core/util/contrast.dart';
+import 'package:datarunmobile/data/app_about_info.provider.dart';
+import 'package:datarunmobile/database/app_database.dart';
+import 'package:datarunmobile/datasource/abstract_datasource.dart';
+import 'package:datarunmobile/di/injection.dart';
+import 'package:datarunmobile/features/activity_forms/application/current_activity.dart';
+import 'package:datarunmobile/features/home/presentation/home_wrapper_page.dart';
+import 'package:datarunmobile/generated/l10n.dart';
+import 'package:drift/drift.dart' show Insertable;
+import 'package:drift/native.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show RenderParagraph;
+import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../../support/app_theme.dart';
+import '../../support/real_fonts.dart';
+import '../../support/records_harness.dart';
+
+/// How the home and the drawer show the session's sync, now that it runs
+/// behind the home: a thin line under the home's bar while a run is on;
+/// in the drawer, the last run's outcome, not the first's. Every name is
+/// invented.
+void main() {
+  late AppDatabase db;
+  late SharedPreferences prefs;
+  late SyncMetadataRepository metadata;
+  late SyncManager sync;
+  late Completer<void> gate;
+
+  setUp(() async {
+    await appLocator.reset();
+    SharedPreferences.setMockInitialValues({});
+    db = AppDatabase(executor: NativeDatabase.memory(), userId: 'test-user');
+    await registerRecordsServices(db);
+    prefs = await SharedPreferences.getInstance();
+    metadata = SyncMetadataRepository.forSession(prefs, () => testSession);
+    gate = Completer<void>()..complete();
+    sync = SyncManager(
+      operationTracker: SessionOperationTracker(),
+      settings: _NoSettings(),
+      metadata: metadata,
+      resources: [_Resource(() => gate.future)],
+    );
+    appLocator
+      ..unregister<SyncManager>()
+      ..registerSingleton<SyncManager>(sync)
+      ..registerSingleton<SyncMetadataRepository>(metadata)
+      ..registerSingleton<AuthManager>(_SignedIn(testSession))
+      ..registerSingleton<CurrentActivityStore>(
+          CurrentActivityStore.forSession(prefs, () => testSession));
+  });
+
+  tearDown(() async {
+    if (!gate.isCompleted) gate.complete();
+    await db.close();
+    await appLocator.reset();
+  });
+
+  /// Starts a run that holds until [release].
+  Future<void> holdRun(WidgetTester tester) async {
+    gate = Completer<void>();
+    unawaited(sync.syncAll());
+    await tester.pump();
+  }
+
+  Future<void> release(WidgetTester tester) async {
+    gate.complete();
+    await tester.runAsync(() async {
+      while (sync.isRunning) {
+        await Future<void>.delayed(Duration.zero);
+      }
+    });
+    await tester.pump();
+  }
+
+  /// A run that ends without completing: the server cannot be reached.
+  Future<void> runThatFails() async {
+    await metadata.recordAttempt();
+  }
+
+  final overrides = [
+    isOnlineProvider.overrideWith((ref) => Stream.value(true)),
+    appAboutInfoProvider.overrideWith((ref) async => AppAbout(
+        appName: 'Datarun',
+        packageName: 'org.example.datarun',
+        version: '6.1.3',
+        buildNumber: '60')),
+  ];
+
+  Future<void> openHome(WidgetTester tester,
+      {Brightness brightness = Brightness.light, double scale = 1}) async {
+    await tester.runAsync(loadRealFonts);
+    tester.platformDispatcher.textScaleFactorTestValue = scale;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await pumpRecordsScreen(tester, const HomeWrapperPage(),
+        locale: const Locale('ar'),
+        screen: const Size(360, 640),
+        theme: withRealFonts(appTheme(brightness: brightness)),
+        settle: false,
+        overrides: overrides);
+    for (var i = 0; i < 4; i++) {
+      await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 20)));
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+  }
+
+  Future<void> openDrawer(WidgetTester tester) async {
+    await tester.tap(find.byType(DrawerButton));
+    for (var i = 0; i < 6; i++) {
+      await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 20)));
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+  }
+
+  final line = find.byKey(const ValueKey('sync-progress-line'));
+
+  testWidgets(
+      'a thin line under the home\'s bar while a run is on, and none after; '
+      'the bar keeps its height', (tester) async {
+    await openHome(tester);
+    final idle = tester.getSize(find.byType(AppBar));
+    expect(line, findsNothing);
+
+    await holdRun(tester);
+    expect(line, findsOneWidget);
+    expect(tester.getSize(find.byType(AppBar)), idle, reason: 'no jump');
+    expect(tester.getSemantics(line).label, S.current.syncRunning);
+
+    await release(tester);
+    expect(line, findsNothing);
+    expect(tester.getSize(find.byType(AppBar)), idle);
+    await unmountRecordsScreen(tester);
+  });
+
+  for (final brightness in Brightness.values) {
+    testWidgets(
+        'the ${brightness.name} theme: the line reads 3:1 or more on the bar',
+        (tester) async {
+      await openHome(tester, brightness: brightness);
+      await holdRun(tester);
+
+      final bar = appTheme(brightness: brightness).appBarTheme;
+      final indicator = tester.widget<LinearProgressIndicator>(line);
+      expect(contrastRatio(indicator.color!, bar.backgroundColor!),
+          greaterThanOrEqualTo(3));
+      await release(tester);
+      await unmountRecordsScreen(tester);
+    });
+  }
+
+  testWidgets('the drawer says a run is on, while it is', (tester) async {
+    await openHome(tester);
+    await holdRun(tester);
+    await openDrawer(tester);
+
+    final item = find.byKey(const ValueKey('drawer-sync'));
+    expect(
+        find.descendant(of: item, matching: find.text(S.current.syncRunning)),
+        findsOneWidget);
+    expect(
+        find.descendant(
+            of: item, matching: find.byType(CircularProgressIndicator)),
+        findsOneWidget);
+    await release(tester);
+    expect(
+        find.descendant(of: item, matching: find.text(S.current.syncRunning)),
+        findsNothing);
+    await unmountRecordsScreen(tester);
+  });
+
+  for (final (brightness, scale) in [
+    (Brightness.light, 1.0),
+    (Brightness.dark, 1.0),
+    (Brightness.light, 2.0),
+  ]) {
+    testWidgets(
+        'the drawer follows the last run, not the first: a run that did not '
+        'complete says so, whole and legible (${brightness.name}, text '
+        '$scale)', (tester) async {
+      // The first sync completed long ago; the last run failed.
+      await tester.runAsync(() async {
+        await metadata.recordSuccessfulSync();
+        await prefs.setInt(
+            '${SyncMetadataRepository.LAST_SYNC_TIME}:${testSession.localId}',
+            DateTime.now()
+                .subtract(const Duration(hours: 30))
+                .millisecondsSinceEpoch);
+        await runThatFails();
+      });
+      await openHome(tester, brightness: brightness, scale: scale);
+      await openDrawer(tester);
+
+      final item = find.byKey(const ValueKey('drawer-sync'));
+      final notCompleted = find.descendant(
+          of: item, matching: find.text(S.current.lastSyncNotCompleted));
+      expect(notCompleted, findsOneWidget);
+      expect(
+          find.descendant(of: item, matching: find.byIcon(Icons.error_outline)),
+          findsOneWidget);
+      final cs = appTheme(brightness: brightness).colorScheme;
+      final paragraph = tester.renderObject<RenderParagraph>(notCompleted);
+      expect(paragraph.didExceedMaxLines, isFalse);
+      final drawer = tester.widget<Material>(find
+          .descendant(of: find.byType(Drawer), matching: find.byType(Material))
+          .first);
+      expect(
+          contrastRatio(paragraph.text.style!.color!,
+              drawer.color ?? cs.surfaceContainerLow),
+          greaterThanOrEqualTo(4.5));
+      expect(tester.takeException(), isNull);
+
+      // A run that completes: the drawer says no more that one did not.
+      await tester.runAsync(sync.syncAll);
+      await tester.pump();
+      expect(notCompleted, findsNothing);
+      await unmountRecordsScreen(tester);
+    });
+  }
+}
+
+class _Resource extends AbstractDatasource<dynamic> {
+  _Resource(this.wait);
+
+  final Future<void> Function() wait;
+
+  @override
+  String get resourceName => 'projects';
+
+  @override
+  Future<List<Insertable<dynamic>>> syncWithRemote({
+    SyncConfig? options,
+    ProgressCallback? progressCallback,
+    bool Function()? isCancelled,
+  }) async {
+    await wait();
+    progressCallback?.call(const SyncProgressEvent(
+      resourceName: 'projects',
+      syncProgressState: SyncProgressState.SUCCEEDED,
+      message: 'saved',
+      percentage: 100,
+      completed: true,
+    ));
+    return const [];
+  }
+}
+
+class _NoSettings implements AppSettingsReader {
+  @override
+  Future<void> refresh() async {}
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+class _SignedIn extends ChangeNotifier implements AuthManager {
+  _SignedIn(this.session);
+
+  final UserSession session;
+
+  @override
+  UserSession? get activeUserSession => session;
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}

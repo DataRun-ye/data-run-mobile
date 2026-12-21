@@ -71,6 +71,17 @@ class SyncMetadataRepository {
     return millis == null ? null : DateTime.fromMillisecondsSinceEpoch(millis);
   }
 
+  /// Whether the session's last sync run completed: false when one started
+  /// after the last that completed (it failed, was cancelled, or was cut
+  /// off, or it runs now). True before any run, and for a sync recorded
+  /// before 6.1.3, which kept no start.
+  bool get lastRunCompleted {
+    final attempt = lastAttemptTime;
+    if (attempt == null) return true;
+    final completed = lastSyncTime;
+    return completed != null && !completed.isBefore(attempt);
+  }
+
   /// Forgets a session's sync state, so the app keeps syncing it on start until
   /// a sync completes. A new practice session begins this way: what an earlier
   /// practice day recorded says nothing about the data this one will download.

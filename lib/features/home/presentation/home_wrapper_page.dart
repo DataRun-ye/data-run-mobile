@@ -16,6 +16,7 @@ import 'package:datarunmobile/features/activity_forms/presentation/activity_form
 import 'package:datarunmobile/features/activity_forms/presentation/places_list_button.dart';
 import 'package:datarunmobile/features/data_instance/application/submission_table_service.dart';
 import 'package:datarunmobile/features/home/presentation/drawer/app_drawer.dart';
+import 'package:datarunmobile/features/sync/presentation/sync_progress_line.dart';
 import 'package:datarunmobile/generated/l10n.dart';
 import 'package:flutter/material.dart';
 
@@ -51,6 +52,10 @@ class _HomeWrapperPageState extends State<HomeWrapperPage>
 
   AppDatabase get _db => appLocator<AppDatabase>();
 
+  /// The session's sync, read once: the home outlives it by a few frames
+  /// at a session's end.
+  final SyncManager _sync = appLocator<SyncManager>();
+
   CurrentActivityStore get _kept => appLocator<CurrentActivityStore>();
 
   @override
@@ -64,9 +69,8 @@ class _HomeWrapperPageState extends State<HomeWrapperPage>
         .listen((_) => reloadWhenShown(_reload));
     // What a sync run stored (an activity, a form, a place, a grant): once
     // the home shows.
-    _configuration = appLocator<SyncManager>()
-        .configurationChanged
-        .listen((_) => reloadWhenShown(_reload));
+    _configuration =
+        _sync.configurationChanged.listen((_) => reloadWhenShown(_reload));
   }
 
   @override
@@ -182,6 +186,8 @@ class _HomeWrapperPageState extends State<HomeWrapperPage>
                         activity.id != current.id &&
                         notSentIn(home.counts[activity.id]) > 0),
                   ),
+        // A thin line while a sync runs behind the home.
+        bottom: SyncProgressLine(running: _sync.running),
         actions: [
           if (home != null && current != null)
             PlacesListButton(

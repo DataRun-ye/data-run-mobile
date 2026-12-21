@@ -253,6 +253,8 @@
   "selectForm": "اختر استمارة",
   "reported": "مرسل",
   "lastSync": "وقت آخر مزامنة",
+  "syncRunning": "جارٍ المزامنة…",
+  "lastSyncNotCompleted": "لم تكتمل آخر مزامنة",
   "to_post": "نهائية",
   "to_update": "مسودة",
   "synced": "مزامنة",

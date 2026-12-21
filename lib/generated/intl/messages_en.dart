@@ -505,6 +505,9 @@ class MessageLookup extends MessageLookupByLibrary {
       "Last send attempt",
     ),
     "lastSync": MessageLookupByLibrary.simpleMessage("Last sync time"),
+    "lastSyncNotCompleted": MessageLookupByLibrary.simpleMessage(
+      "The last sync did not complete",
+    ),
     "lastThreeDays": MessageLookupByLibrary.simpleMessage("Last 3 Days"),
     "lastThreeMonths": MessageLookupByLibrary.simpleMessage("Last 3 Months"),
     "lastmodifiedDate": MessageLookupByLibrary.simpleMessage(
@@ -1019,6 +1022,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "syncProgressDashboard": MessageLookupByLibrary.simpleMessage(
       "Sync Progress Dashboard",
     ),
+    "syncRunning": MessageLookupByLibrary.simpleMessage("Syncing…"),
     "syncSettings": MessageLookupByLibrary.simpleMessage("Sync"),
     "syncSubmissions": m65,
     "syncSummaryLoadError": MessageLookupByLibrary.simpleMessage(

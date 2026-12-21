@@ -101,33 +101,38 @@ class _FormCard extends StatelessWidget {
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: theme.textTheme.titleMedium),
-              const SizedBox(height: 8),
-              Wrap(
-                spacing: 8,
-                runSpacing: 4,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                children: [
-                  Text(s.formTodayCount(counts.today),
-                      key: const ValueKey('form-card-today'),
-                      style: theme.textTheme.bodyMedium
-                          ?.copyWith(color: cs.onSurfaceVariant)),
-                  if (counts.notSent > 0)
-                    DecoratedBox(
-                      key: const ValueKey('form-card-not-sent'),
-                      decoration: BoxDecoration(
-                        color: cs.secondaryContainer,
-                        borderRadius: BorderRadius.circular(8),
+              // Each count only when there is something to count, as the
+              // unsent one: «اليوم 0» on every card said nothing.
+              if (counts.today > 0 || counts.notSent > 0) ...[
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 4,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    if (counts.today > 0)
+                      Text(s.formTodayCount(counts.today),
+                          key: const ValueKey('form-card-today'),
+                          style: theme.textTheme.bodyMedium
+                              ?.copyWith(color: cs.onSurfaceVariant)),
+                    if (counts.notSent > 0)
+                      DecoratedBox(
+                        key: const ValueKey('form-card-not-sent'),
+                        decoration: BoxDecoration(
+                          color: cs.secondaryContainer,
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 8, vertical: 2),
+                          child: Text(s.formNotSentCount(counts.notSent),
+                              style: theme.textTheme.bodyMedium
+                                  ?.copyWith(color: cs.onSecondaryContainer)),
+                        ),
                       ),
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 8, vertical: 2),
-                        child: Text(s.formNotSentCount(counts.notSent),
-                            style: theme.textTheme.bodyMedium
-                                ?.copyWith(color: cs.onSecondaryContainer)),
-                      ),
-                    ),
-                ],
-              ),
+                  ],
+                ),
+              ],
               const SizedBox(height: 4),
               // Two labelled actions at the card's end: the summary, which
               // a tap anywhere on the card also opens, and «جديد», the

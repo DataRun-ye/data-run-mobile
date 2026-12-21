@@ -271,6 +271,36 @@ void main() {
     });
 
     testWidgets(
+        'a card counts today\'s records only when there are some: no «اليوم '
+        '0»', (tester) async {
+      await tester.runAsync(() async {
+        await store();
+        // North's record of today made the day before.
+        await (db.update(db.dataInstances)
+              ..where((r) => r.id.equals('r-today')))
+            .write(DataInstancesCompanion(
+                createdDate: Value(DateTime.utc(2026, 5, 2))));
+      });
+      await openHome(tester);
+
+      final household = card(householdForm);
+      expect(household, findsOneWidget, reason: 'it holds records');
+      expect(
+          find.descendant(
+              of: household,
+              matching: find.byKey(const ValueKey('form-card-today'))),
+          findsNothing);
+      expect(find.text(S.current.formTodayCount(0)), findsNothing);
+      expect(
+          find.descendant(
+              of: household,
+              matching: find.text(S.current.formNotSentCount(1))),
+          findsOneWidget,
+          reason: 'the unsent count stays');
+      await unmountRecordsScreen(tester);
+    });
+
+    testWidgets(
         'a double tap on «جديد» opens one place picker, none left behind it; '
         'with one place, the form once', (tester) async {
       await tester.runAsync(store);

@@ -245,6 +245,8 @@
   "resources": "Resources",
   "team": "Team",
   "not_started": "Not Started",
+  "planned": "Not Started",
+  "expired": "Expired",
   "in_progress": "In Progress",
   "cancelled": "Cancelled",
   "completed": "Completed",

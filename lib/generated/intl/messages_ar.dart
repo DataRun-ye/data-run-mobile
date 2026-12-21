@@ -397,6 +397,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "خطأ وقت الإرسال",
     ),
     "errorSummary": MessageLookupByLibrary.simpleMessage("ملخص الأخطاء"),
+    "expired": MessageLookupByLibrary.simpleMessage("انتهى وقته"),
     "failureCount": MessageLookupByLibrary.simpleMessage("عدد الإخفاقات"),
     "fetchUpdates": MessageLookupByLibrary.simpleMessage("مزامنة إعدادات"),
     "fieldContainErrors": MessageLookupByLibrary.simpleMessage("يحوي أخطاء"),
@@ -731,6 +732,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "تعذرت قراءة هذا السجل أو نسخة استمارته أو مكانه على هذا الهاتف. زامن ثم حاول مرة أخرى.",
     ),
     "placesList": MessageLookupByLibrary.simpleMessage("الأماكن"),
+    "planned": MessageLookupByLibrary.simpleMessage("لم يبدأ"),
     "pleaseEnterAValidEmailAddress": MessageLookupByLibrary.simpleMessage(
       "يرجى إدخال عنوان بريد إلكتروني صالح.",
     ),

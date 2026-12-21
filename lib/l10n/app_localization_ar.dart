@@ -638,6 +638,12 @@ class AppLocalizationsAr extends AppLocalizations {
   String get not_started => 'لم يبدأ';
 
   @override
+  String get planned => 'لم يبدأ';
+
+  @override
+  String get expired => 'انتهى وقته';
+
+  @override
   String get in_progress => 'قيد التنفيذ';
 
   @override

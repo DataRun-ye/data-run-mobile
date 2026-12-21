@@ -636,6 +636,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get not_started => 'Not Started';
 
   @override
+  String get planned => 'Not Started';
+
+  @override
+  String get expired => 'Expired';
+
+  @override
   String get in_progress => 'In Progress';
 
   @override

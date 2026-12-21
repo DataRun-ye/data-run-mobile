@@ -1534,6 +1534,16 @@ class S {
     return Intl.message('Not Started', name: 'not_started', desc: '', args: []);
   }
 
+  /// `Not Started`
+  String get planned {
+    return Intl.message('Not Started', name: 'planned', desc: '', args: []);
+  }
+
+  /// `Expired`
+  String get expired {
+    return Intl.message('Expired', name: 'expired', desc: '', args: []);
+  }
+
   /// `In Progress`
   String get in_progress {
     return Intl.message('In Progress', name: 'in_progress', desc: '', args: []);

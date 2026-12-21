@@ -207,6 +207,8 @@
   "resources": "الموارد",
   "team": "الفريق",
   "not_started": "لم يبدأ",
+  "planned": "لم يبدأ",
+  "expired": "انتهى وقته",
   "in_progress": "قيد التنفيذ",
   "cancelled": "ملغى",
   "completed": "مكتمل",

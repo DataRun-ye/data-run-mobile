@@ -393,6 +393,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Error Submitting form",
     ),
     "errorSummary": MessageLookupByLibrary.simpleMessage("Error Summary"),
+    "expired": MessageLookupByLibrary.simpleMessage("Expired"),
     "failureCount": MessageLookupByLibrary.simpleMessage("Failure Count"),
     "fetchUpdates": MessageLookupByLibrary.simpleMessage("Sync Configuration"),
     "fieldContainErrors": MessageLookupByLibrary.simpleMessage(
@@ -741,6 +742,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "This record, its form version or its place cannot be read on this phone. Sync, then try again.",
     ),
     "placesList": MessageLookupByLibrary.simpleMessage("Places"),
+    "planned": MessageLookupByLibrary.simpleMessage("Not Started"),
     "pleaseEnterAValidEmailAddress": MessageLookupByLibrary.simpleMessage(
       "enter a valid email address.",
     ),

@@ -1172,6 +1172,18 @@ abstract class AppLocalizations {
   /// **'Not Started'**
   String get not_started;
 
+  /// No description provided for @planned.
+  ///
+  /// In en, this message translates to:
+  /// **'Not Started'**
+  String get planned;
+
+  /// No description provided for @expired.
+  ///
+  /// In en, this message translates to:
+  /// **'Expired'**
+  String get expired;
+
   /// No description provided for @in_progress.
   ///
   /// In en, this message translates to:

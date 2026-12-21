@@ -3,6 +3,7 @@ import 'package:datarunmobile/database/app_database.dart';
 import 'package:datarunmobile/datasource/abstract_datasource.dart';
 import 'package:datarunmobile/datasource/readers/read_log.dart';
 import 'package:datarunmobile/datasource/readers/reference_entries_reader.dart';
+import 'package:datarunmobile/datasource/readers/session_readers.dart';
 import 'package:datarunmobile/datasource/remote_data_sources/activity_datasource.dart';
 import 'package:datarunmobile/datasource/remote_data_sources/assignment_datasource.dart';
 import 'package:datarunmobile/datasource/remote_data_sources/form_template_datasource.dart';
@@ -201,5 +202,34 @@ void main() {
         itemsOf(page, 'referenceEntries').map(LegacyReaders.referenceEntry);
     expect(columnsOf(now, {'uid', 'orgUnitUid', 'displayName'}),
         columnsOf(before, {'uid', 'orgUnitUid', 'displayName'}));
+  });
+
+  test('myDetails: id, username, firstName, mobile, userTeamsUIDs', () {
+    final answer = sampleAnswer('myDetails');
+    final now = MyDetailsReader.read(answer, ReadLog());
+    final before = LegacyReaders.myDetails(answer);
+    expect(
+      [now.id, now.username, now.firstName, now.mobile, now.userTeamsUIDs],
+      [
+        before.id,
+        before.username,
+        before.firstName,
+        before.mobile,
+        before.userTeamsUIDs,
+      ],
+    );
+  });
+
+  test('authenticate and refresh: accessToken, refreshToken', () {
+    for (final name in ['authenticate', 'refresh']) {
+      final answer = sampleAnswer(name);
+      final now = SessionTokensReader.read(answer);
+      final login = LegacyReaders.authenticate(answer);
+      final refresh = LegacyReaders.refresh(answer);
+      expect([now.accessToken, now.refreshToken],
+          [login.accessToken, login.refreshToken]);
+      expect([now.accessToken, now.refreshToken],
+          [refresh.accessToken, refresh.refreshToken]);
+    }
   });
 }

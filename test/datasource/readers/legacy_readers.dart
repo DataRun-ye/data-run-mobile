@@ -178,9 +178,11 @@ abstract final class LegacyReaders {
     });
   }
 
-  /// AuthApi.login.
-  static AuthResponse authenticate(Map<String, dynamic> data) =>
-      AuthResponse.fromJson(data);
+  /// AuthApi.login, through AuthResponse.fromJson.
+  static AuthResponse authenticate(Map<String, dynamic> map) => AuthResponse(
+        accessToken: map['accessToken'] as String,
+        refreshToken: map['refreshToken'] as String,
+      );
 
   /// AuthApi.refreshToken.
   static TokenPair refresh(Map<String, dynamic> data) => (

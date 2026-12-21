@@ -475,42 +475,65 @@ void main() {
     await unmountRecordsScreen(tester);
   });
 
-  testWidgets(
-      'two selected: «نقل» stays, drawn unavailable; a tap says to select '
-      'one record', (tester) async {
-    final form = (await tester.runAsync(() async {
-      final form = await store(entries: ['pEast000001']);
-      await db.into(db.dataInstances).insert(DataInstancesCompanion.insert(
-            id: 'rec00000002',
-            formTemplate: listForm,
-            templateVersion: testVersionId(listForm, 1),
-            assignment: const Value('a-east'),
-            syncState: InstanceSyncStatus.draft,
-            isToUpdate: false,
-            formData: const Value({
-              'main': {'workDay': '2026-05-02'}
-            }),
-          ));
-      return form;
-    }))!;
-    await openTable(tester, form, textScale: 2.0);
-    await tester.tap(find.byType(Checkbox).at(1));
-    await tester.tap(find.byType(Checkbox).at(2));
-    await wait(tester, rounds: 3);
-    expect(moveAction, findsOneWidget);
-    expect(tester.takeException(), isNull);
-    for (final action in [moveAction]) {
-      await tester.ensureVisible(action);
-      await tester.tap(action);
-      await wait(tester, rounds: 2);
-      expect(find.text(S.current.placementOneRecord), findsOneWidget);
-      expect(find.byType(ChoiceSheet<String>), findsNothing);
-      ScaffoldMessenger.of(tester.element(find.byType(TableScreen)))
-          .removeCurrentSnackBar();
-      await tester.pumpAndSettle();
-    }
-    await unmountRecordsScreen(tester);
-  });
+  for (final brightness in Brightness.values) {
+    testWidgets(
+        'two selected: «نقل» stays, drawn unavailable yet read 4.5:1, lighter '
+        'than an action that acts, in the ${brightness.name} theme; a tap says '
+        'to select one record', (tester) async {
+      final form = (await tester.runAsync(() async {
+        final form = await store(entries: ['pEast000001']);
+        await db.into(db.dataInstances).insert(DataInstancesCompanion.insert(
+              id: 'rec00000002',
+              formTemplate: listForm,
+              templateVersion: testVersionId(listForm, 1),
+              assignment: const Value('a-east'),
+              syncState: InstanceSyncStatus.draft,
+              isToUpdate: false,
+              formData: const Value({
+                'main': {'workDay': '2026-05-02'}
+              }),
+            ));
+        return form;
+      }))!;
+      await openTable(tester, form,
+          textScale: 2.0, theme: appTheme(brightness: brightness));
+      await tester.tap(find.byType(Checkbox).at(1));
+      await tester.tap(find.byType(Checkbox).at(2));
+      await wait(tester, rounds: 3);
+      expect(moveAction, findsOneWidget);
+      expect(tester.takeException(), isNull);
+      // Unavailable, yet read: 4.5:1 or more on the header, plainly lighter
+      // than an action that acts («إلغاء»).
+      final theme = Theme.of(tester.element(find.byType(TableScreen)));
+      // As painted: a colour with alpha over the header.
+      Color colorOf(String label) => Color.alphaBlend(
+          tester
+              .renderObject<RenderParagraph>(find.descendant(
+                  of: find.byType(TextButton), matching: find.text(label)))
+              .text
+              .style!
+              .color!,
+          theme.secondaryHeaderColor);
+      final header = theme.secondaryHeaderColor;
+      final unavailable =
+          contrastRatio(colorOf(S.current.recordMoveAction), header);
+      expect(unavailable, greaterThanOrEqualTo(4.5));
+      expect(unavailable,
+          lessThan(contrastRatio(colorOf(S.current.cancel), header) - 2),
+          reason: 'it reads as unavailable');
+      for (final action in [moveAction]) {
+        await tester.ensureVisible(action);
+        await tester.tap(action);
+        await wait(tester, rounds: 2);
+        expect(find.text(S.current.placementOneRecord), findsOneWidget);
+        expect(find.byType(ChoiceSheet<String>), findsNothing);
+        ScaffoldMessenger.of(tester.element(find.byType(TableScreen)))
+            .removeCurrentSnackBar();
+        await tester.pumpAndSettle();
+      }
+      await unmountRecordsScreen(tester);
+    });
+  }
 
   group('a moved entry whose name the new place\'s list holds', () {
     final matchScreen = find.byKey(const ValueKey('list-matches'));

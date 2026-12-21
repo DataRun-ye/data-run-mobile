@@ -7,6 +7,7 @@ import 'package:datarunmobile/commons/custom_widgets/day_band_label.dart';
 import 'package:datarunmobile/commons/custom_widgets/screen_title.dart';
 import 'package:datarunmobile/commons/custom_widgets/status_badge.dart';
 import 'package:datarunmobile/core/settings/app_settings.dart';
+import 'package:datarunmobile/core/util/contrast.dart';
 import 'package:datarunmobile/core/util/one_at_a_time.dart';
 import 'package:datarunmobile/core/util/place_label.dart';
 import 'package:datarunmobile/data/record_placement.dart';
@@ -194,12 +195,17 @@ class TableScreen extends HookConsumerWidget {
     // cannot act on the selection stays, drawn unavailable, and a tap says
     // why: move acts on one record (the server's moveSplit off hides it);
     // send only on records ready to send, and says how many selected
-    // drafts were not sent.
+    // drafts were not sent. Unavailable reads muted, not faded: the
+    // scheme's outline grey, as dark or light as 4.5:1 on the header needs
+    // and no more, plainly lighter than the actions that act; the disabled
+    // 38 % read about 2:1 and its reason went unread.
     List<Widget>? recordActions(BuildContext context) {
       if (selected.isEmpty) return null;
       final s = S.of(context);
       final unavailable = TextButton.styleFrom(
-          foregroundColor: cs.onSurface.withValues(alpha: 0.38));
+          foregroundColor: legibleOn(
+              cs.outline, Theme.of(context).secondaryHeaderColor,
+              ratio: 4.6));
       final one = selected.length == 1;
       Widget placeAction(Key key, IconData icon, String label, String tooltip,
               Future<bool> Function() change) =>

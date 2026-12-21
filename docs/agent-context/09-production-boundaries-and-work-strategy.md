@@ -582,7 +582,10 @@ record's place joins it through the owner (`orgUnitJoin`, `recordJoins`,
   action on selected records is a labelled button in that header, under
   the count, wrapping as the text grows: «إرسال» (drawn unavailable when
   none is ready to send, a tap saying how many drafts were not sent),
-  «نقل», «حذف» (asks first) and «إلغاء» (clears the selection);
+  «نقل», «حذف» (asks first) and «إلغاء» (clears the selection). An
+  action drawn unavailable is muted, not faded: the scheme's outline grey
+  at 4.5:1 on the header, plainly lighter than one that acts (since UI
+  pass 2; the disabled 38 % read 2.3:1 to 3:1);
   nothing floats over the table while records are selected, and the
   floating "+" returns once none is. The header takes at most 45 % of the
   table's height; past that it scrolls. The

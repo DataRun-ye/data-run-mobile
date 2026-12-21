@@ -135,6 +135,22 @@ void main() {
       expect(perPage, findsOneWidget);
       expect(isOnScreen(tester, perPage, const Size(360, 720)), isTrue);
       expect(S.current.records, 'السجلات');
+
+      // One record ticked: the count and both actions, whole.
+      await tester.tap(find.byType(Checkbox).at(1));
+      await settle(tester);
+      final count = find.descendant(
+          of: header, matching: find.text(S.current.recordsSelected(1)));
+      expect(count, findsOneWidget);
+      expect(cut(tester, count), isEmpty, reason: 'the count selected');
+      for (final action in ['record-move', 'record-split']) {
+        expect(
+            isOnScreen(
+                tester, find.byKey(ValueKey(action)), const Size(360, 720)),
+            isTrue,
+            reason: action);
+      }
+      expect(tester.takeException(), isNull);
       await unmountRecordsScreen(tester);
     });
   }

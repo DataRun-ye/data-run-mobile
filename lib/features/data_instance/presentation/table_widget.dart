@@ -399,7 +399,9 @@ class _Pager extends StatelessWidget {
 
 /// The table's header, as the package laid it out: [child] while no record
 /// is selected; then how many are, in the app's words («تم اختيار سجل
-/// واحد»), on the theme's selected-header shade. [actions] follow either.
+/// واحد»), on the theme's selected-header shade. [actions] follow either:
+/// beside it, or under it above text 1.3, as the heading's badges go
+/// under the form's name, so the count is never cut.
 class _Header extends StatelessWidget {
   const _Header({
     required this.selected,
@@ -433,25 +435,44 @@ class _Header extends StatelessWidget {
               ? theme.textTheme.titleMedium!.copyWith(color: cs.onSurface)
               : theme.textTheme.titleLarge!
                   .copyWith(fontWeight: FontWeight.w400),
-          child: Row(
-            children: [
-              Expanded(
-                child: any
-                    ? Text(S.of(context).recordsSelected(selected),
-                        key: const ValueKey('records-selected'),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis)
-                    : child ?? const SizedBox.shrink(),
-              ),
-              for (final action in actions)
-                Padding(
-                  padding: const EdgeInsetsDirectional.only(start: 8),
-                  child: action,
-                ),
-            ],
-          ),
+          child: _countAndActions(context, any),
         ),
       ),
+    );
+  }
+
+  /// The count, or [child], and the actions: beside it, or under it
+  /// above text 1.3.
+  Widget _countAndActions(BuildContext context, bool any) {
+    final lead = any
+        ? Text(S.of(context).recordsSelected(selected),
+            key: const ValueKey('records-selected'),
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis)
+        : child ?? const SizedBox.shrink();
+    if (actions.isEmpty) return Row(children: [Expanded(child: lead)]);
+    if (MediaQuery.textScalerOf(context).scale(1) > 1.3) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          lead,
+          Align(
+            alignment: AlignmentDirectional.centerEnd,
+            child: Row(mainAxisSize: MainAxisSize.min, children: actions),
+          ),
+        ],
+      );
+    }
+    return Row(
+      children: [
+        Expanded(child: lead),
+        for (final action in actions)
+          Padding(
+            padding: const EdgeInsetsDirectional.only(start: 8),
+            child: action,
+          ),
+      ],
     );
   }
 }

@@ -6,12 +6,14 @@ import 'package:data_table_2/data_table_2.dart';
 import 'package:datarunmobile/app/di/injection.dart';
 import 'package:datarunmobile/app/stacked/app.router.dart';
 import 'package:datarunmobile/commons/custom_widgets/reload_when_shown.dart';
+import 'package:datarunmobile/core/sync_manager/sync_manager.dart';
 import 'package:datarunmobile/features/data_instance/application/submission_table_service.dart';
 import 'package:datarunmobile/features/data_instance/application/table.providers.dart';
 import 'package:datarunmobile/features/data_instance/application/table_controller.provider.dart';
 import 'package:datarunmobile/features/data_instance/presentation/paginated_table_source.dart';
 import 'package:datarunmobile/features/data_instance/presentation/submission_failure_dialog.dart';
 import 'package:datarunmobile/features/data_instance/presentation/table_columns_build_extension.dart';
+import 'package:datarunmobile/features/form/application/form_provider.dart';
 import 'package:datarunmobile/generated/l10n.dart';
 import 'package:fast_immutable_collections/fast_immutable_collections.dart';
 import 'package:flutter/foundation.dart' show setEquals;
@@ -69,6 +71,7 @@ class _PaginatedItemsTableState extends ConsumerState<PaginatedItemsTable>
   bool get _showOrgUnit =>
       _places == null ? widget.showOrgUnit : _places!.length > 1;
   StreamSubscription<void>? _recordChanges;
+  StreamSubscription<void>? _configuration;
 
   // Track the last‐seen values
   int? _lastFirstRow;
@@ -138,9 +141,28 @@ class _PaginatedItemsTableState extends ConsumerState<PaginatedItemsTable>
     _recordChanges = appLocator<SubmissionTableService>()
         .watchRecordChanges()
         .listen((_) => reloadWhenShown(() => _reloadCurrentPage(force: true)));
+    // What a sync run stored: the form's latest version (its columns and
+    // cells, didUpdateWidget) and the places' names, read again once the
+    // table shows.
+    _configuration = appLocator<SyncManager>()
+        .configurationChanged
+        .listen((_) => reloadWhenShown(() {
+              ref.invalidate(
+                  formTemplateProvider(formId: widget.templateModel.id));
+              _reloadCurrentPage(force: true);
+            }));
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) _reloadCurrentPage(force: true);
     });
+  }
+
+  @override
+  void didUpdateWidget(PaginatedItemsTable oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    // A new version of the form: its cells follow its columns.
+    if (oldWidget.templateModel.versionUid != widget.templateModel.versionUid) {
+      _source.templateModel = widget.templateModel;
+    }
   }
 
   void _maybeLoadPage() {
@@ -220,6 +242,7 @@ class _PaginatedItemsTableState extends ConsumerState<PaginatedItemsTable>
     // logDebug('4.**********************        dispose');
     _loadGeneration++;
     _recordChanges?.cancel();
+    _configuration?.cancel();
     _paginator.removeListener(_maybeLoadPage);
     _paginator.dispose();
     _source.dispose();

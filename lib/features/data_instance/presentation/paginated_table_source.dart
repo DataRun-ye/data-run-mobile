@@ -6,18 +6,28 @@ import 'package:flutter/material.dart';
 
 class PaginatedTableSource extends DataTableSource {
   PaginatedTableSource({
-    required this.templateModel,
+    required FormTemplateModel templateModel,
     this.disabledCellColor,
     this.onEdit,
     this.assignmentId,
     this.showOrgUnit = false,
     this.onFailedSyncClicked,
     this.onSelectedItem,
-  });
+  }) : _templateModel = templateModel;
 
   List<SubmissionSummary> _data = [];
-  final FormTemplateModel templateModel;
+
+  /// The form's latest version, whose fields are the cells; a new one (a
+  /// sync run stored it) takes its place, and the rows are built again.
+  FormTemplateModel get templateModel => _templateModel;
+  FormTemplateModel _templateModel;
+  set templateModel(FormTemplateModel model) {
+    _templateModel = model;
+    notifyListeners();
+  }
+
   final String? assignmentId;
+
   /// A cell names each record's place: the records shown span places.
   bool showOrgUnit;
   final Function(SubmissionSummary submission)? onEdit;

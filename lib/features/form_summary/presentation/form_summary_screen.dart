@@ -28,6 +28,7 @@ import 'package:datarunmobile/features/activity_forms/application/activity_forms
 import 'package:datarunmobile/features/activity_forms/presentation/start_new_record.dart';
 import 'package:datarunmobile/features/record_export/record_export.dart';
 import 'package:datarunmobile/features/record_export/this_phone_menu.dart';
+import 'package:datarunmobile/core/sync_manager/sync_manager.dart';
 import 'package:datarunmobile/features/form/application/form_provider.dart';
 import 'package:datarunmobile/features/form_submission/presentation/widgets/status_icon.dart';
 import 'package:datarunmobile/app/stacked/app.router.dart';
@@ -74,6 +75,7 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
   final _vertical = ScrollController();
   final _horizontal = ScrollController();
   StreamSubscription<void>? _changes;
+  StreamSubscription<void>? _configuration;
 
   FormTemplateModel? _form;
   SummarySource? _source;
@@ -162,11 +164,26 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
     _changes = appLocator<SubmissionTableService>()
         .watchRecordChanges()
         .listen((_) => reloadWhenShown(_reload));
+    // What a sync run stored (a place granted or taken away, a new version
+    // of the form): read again once the summary shows.
+    _configuration = appLocator<SyncManager>()
+        .configurationChanged
+        .listen((_) => reloadWhenShown(_readConfigurationAgain));
+  }
+
+  /// The form's places and its latest version, read again after a sync
+  /// run: a place taken away no longer shows, empty, with its "+"; a new
+  /// one shows.
+  void _readConfigurationAgain() {
+    _formPlaces = null;
+    ref.invalidate(formTemplateProvider(formId: widget.formId));
+    _reload();
   }
 
   @override
   void dispose() {
     _changes?.cancel();
+    _configuration?.cancel();
     _vertical.dispose();
     _horizontal.dispose();
     _searchText.dispose();

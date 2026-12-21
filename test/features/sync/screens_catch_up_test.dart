@@ -9,7 +9,11 @@ import 'package:datarunmobile/database/app_database.dart';
 import 'package:datarunmobile/datasource/abstract_datasource.dart';
 import 'package:datarunmobile/di/injection.dart';
 import 'package:datarunmobile/features/activity_forms/application/current_activity.dart';
+import 'package:datarunmobile/database/shared/form_template_model.dart';
 import 'package:datarunmobile/features/assignment/presentation/assignment_screen.dart';
+import 'package:datarunmobile/features/data_instance/presentation/table_screen.dart';
+import 'package:datarunmobile/features/form/application/form_provider.dart';
+import 'package:datarunmobile/features/form_summary/presentation/form_summary_screen.dart';
 import 'package:datarunmobile/features/home/presentation/home_wrapper_page.dart';
 import 'package:datarunmobile/generated/l10n.dart';
 import 'package:drift/drift.dart' show Insertable, Value;
@@ -172,6 +176,98 @@ void main() {
     expect(find.textContaining('0126'), findsOneWidget, reason: 'still page 2');
     expect(find.textContaining('0100'), findsNothing,
         reason: 'not back to page 1');
+    await unmountRecordsScreen(tester);
+  });
+
+  /// The database, the summary pass's isolate and the frames.
+  Future<void> settleSlow(WidgetTester tester) async {
+    for (var i = 0; i < 8; i++) {
+      await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 50)));
+      await tester.pump(const Duration(milliseconds: 20));
+    }
+  }
+
+  Future<FormTemplateModel> visitsForm({int version = 1}) =>
+      storeTestForm(db, 'form-1', label: 'Visits', version: version, sections: [
+        testSection('main')
+      ], fields: [
+        testField('cnt01', 'count', 'Integer', 'main', 'Count'),
+        if (version > 1)
+          testField('nte01', 'note', 'Text', 'main', 'Visit note'),
+      ]);
+
+  testWidgets(
+      'after a run that grants the form at another place, the summary shows '
+      'that place, once it shows', (tester) async {
+    final form = (await tester.runAsync(() async {
+      await db.into(db.activities).insert(ActivitiesCompanion.insert(
+          id: testActivity, name: 'المسح', project: 'project-1'));
+      final form = await visitsForm();
+      for (final (assignment, code) in [('a-1', '0401'), ('a-2', '0402')]) {
+        await storeTestAssignment(db,
+            assignment: assignment,
+            orgUnit: 'ou-$assignment',
+            orgUnitName: 'Village $code',
+            orgUnitCode: code);
+      }
+      await grantTestForm(db, 'form-1', ['a-1']);
+      return form;
+    }))!;
+    await pumpRecordsScreen(
+        tester, FormSummaryScreen(activityId: testActivity, formId: form.id),
+        locale: const Locale('en'),
+        screen: const Size(360, 640),
+        overrides: [
+          formTemplateProvider(formId: form.id)
+              .overrideWith((ref) async => form),
+        ],
+        settle: false);
+    await settleSlow(tester);
+    expect(find.textContaining('0401'), findsOneWidget);
+    expect(find.textContaining('0402'), findsNothing);
+
+    stores = () => grantTestForm(db, 'form-1', ['a-2']);
+    await run(tester);
+    await settleSlow(tester);
+
+    expect(find.textContaining('0402'), findsOneWidget);
+    await unmountRecordsScreen(tester);
+  });
+
+  testWidgets(
+      'after a run that stores a new version of the form, the records table '
+      'shows its columns, once it shows', (tester) async {
+    var latest = (await tester.runAsync(() async {
+      await storeTestAssignment(db, assignment: 'a-1', orgUnit: 'ou-1');
+      final form = await visitsForm();
+      await storeTestRecord(db,
+          id: 'rec00000001',
+          formId: 'form-1',
+          assignment: 'a-1',
+          data: const {
+            'main': {'count': 4}
+          });
+      return form;
+    }))!;
+    await pumpRecordsScreen(
+        tester, const TableScreen(formId: 'form-1', assignmentId: 'a-1'),
+        overrides: [
+          formTemplateProvider(formId: 'form-1')
+              .overrideWith((ref) async => latest),
+        ],
+        settle: false);
+    await settleSlow(tester);
+    expect(find.text('Count'), findsOneWidget);
+    expect(find.text('Visit note'), findsNothing);
+
+    stores = () async => latest = await visitsForm(version: 2);
+    await run(tester);
+    await settleSlow(tester);
+
+    expect(find.text('Visit note'), findsOneWidget);
+    expect(find.text('4'), findsOneWidget, reason: 'the record still shows');
+    expect(tester.takeException(), isNull);
     await unmountRecordsScreen(tester);
   });
 }

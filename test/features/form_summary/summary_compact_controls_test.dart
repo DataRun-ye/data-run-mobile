@@ -179,8 +179,9 @@ void main() {
       expect(find.text(S.current.summaryThisPhoneOnly), findsNothing);
       expect(find.byKey(const ValueKey('summary-search')), findsNothing);
       final rect = tableRect(tester);
-      expect(rect.top, closeTo(tester.getRect(appBar).bottom, 0.5),
-          reason: 'the table starts under the bar at text $scale');
+      expect(rect.top, closeTo(tester.getRect(appBar).bottom + 10, 0.5),
+          reason: 'the table starts the app\'s small step (10 dp) under the '
+              'bar at text $scale');
       expect(rect.bottom, closeTo(phone.height, 0.5),
           reason: 'and ends at the screen\'s foot');
       // ignore: avoid_print

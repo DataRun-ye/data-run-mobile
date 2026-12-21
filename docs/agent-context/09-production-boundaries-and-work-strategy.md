@@ -268,9 +268,16 @@ Use the strict comment-out labels in `05-classification-reconciliation.md`. Reva
     shows empty, nor another place under a filter on a place, nor any
     under a filter on a team. Places holding records stay rows as before.
     The form's places are read once while the summary is open, in one
-    statement of one row per assignment. The rows show 50 a page under the pinned totals row;
-    only the page's rows are built, and they are built again only when a
-    choice or the records change.
+    statement of one row per assignment. The rows show 50 a page under the
+    pinned totals row; only the page's rows are built, and they are built
+    again only when a choice or the records change.
+  - The summary's search opens on demand in its bar. The table keeps the
+    app's small step (10 dp) under the bar or the line above it; while the
+    search has the keyboard, the active-filters line and the search's
+    notice slide away (`AnimatedSize`) and slide back when it leaves, the
+    table with them, never in one jump. It is the app's only search that
+    opens on demand: the place list's sits in its bar, and a choice
+    sheet's shows from the start.
   - A tap on a row opens the records table on exactly the records the row
     counted (`SubmissionsFilter.recordIds`), named by the row's group, with
     a place column («المكان») when they span places, and no state badges.

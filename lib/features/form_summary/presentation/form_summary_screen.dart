@@ -14,6 +14,7 @@ import 'package:datarunmobile/core/form/element_template/get_item_local_string.d
 import 'package:datarunmobile/core/util/date_helper.dart';
 import 'package:datarunmobile/core/util/number_display.dart';
 import 'package:datarunmobile/core/util/search_folding.dart';
+import 'package:datarunmobile/features/common_ui_element/common/ui_helpers.dart';
 import 'package:datarunmobile/data/record_placement.dart';
 import 'package:datarunmobile/database/app_database.dart';
 import 'package:datarunmobile/database/shared/form_template_model.dart';
@@ -436,10 +437,26 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
       children: [
         // Typing a search, the keyboard takes half a small phone: the line
         // and the search's notice step aside for the rows, and the badge
-        // still counts what is left out.
-        if (!_searchFocus.hasFocus)
-          if (_activeLine(context, source, groupBy) case final line?) line,
-        _notices(context, source, summary),
+        // still counts what is left out. They slide away and back, the
+        // table moving with them, never in one jump.
+        AnimatedSize(
+          key: const ValueKey('summary-above-table'),
+          duration: const Duration(milliseconds: 200),
+          curve: Curves.easeInOut,
+          alignment: AlignmentDirectional.topCenter,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (!_searchFocus.hasFocus)
+                if (_activeLine(context, source, groupBy) case final line?)
+                  line,
+              _notices(context, source, summary),
+            ],
+          ),
+        ),
+        // The table keeps the app's small step under what is above it,
+        // the bar's search included.
+        verticalSpaceSmall,
         Expanded(
           child: _table(context, source, groupBy, summary, pageRows, formLabel),
         ),

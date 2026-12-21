@@ -52,7 +52,9 @@ class HiddenStoredContent {
   /// [stored], the record's data as stored, because a rule hides them: a
   /// hidden repeat's stored rows, and a hidden section's, the stored rows
   /// of each repeat inside it (at any depth). Rows are matched to their
-  /// stored rows by id ([_StoredRows]). A hidden field's value is not
+  /// stored rows by id, and by position where the stored ids cannot say
+  /// (none, or one stored twice: [_StoredRows]), so such content is listed,
+  /// never deleted unasked. A hidden field's value is not
   /// listed: a save drops it silently, as it did before the question; only
   /// rows are costly to lose. Content that nothing hides, or that no
   /// element of the form names, is not listed.
@@ -136,9 +138,10 @@ class HiddenStoredContent {
           final storedRows = _StoredRows(storedValue);
           for (final (position, item) in element.elements.indexed) {
             if (position >= rows.length) break;
+            // Asked for every row, in order, as the matcher needs.
+            final storedRow = storedRows.of(item, position);
             final rowValue = rows[position];
             if (identical(item, row) || rowValue is! Map) continue;
-            final storedRow = storedRows.of(item, position);
             final storedMap = storedRow is Map ? storedRow : const {};
             for (final MapEntry(key: childName, value: child)
                 in item.elements.entries) {
@@ -214,31 +217,59 @@ class HiddenStoredContent {
 }
 
 /// A repeat's stored rows, indexed by id once, so a walk of its rows reads
-/// each stored row once, however many there are.
+/// each stored row once, however many there are. [of] is asked for each
+/// row of the repeat in order, first to last.
 class _StoredRows {
   _StoredRows(Object? stored) : _rows = stored is List ? stored : const [] {
-    for (final row in _rows) {
-      if (row is Map) {
-        final id = RepeatMetadataNormalizer.readRepeatRowId(row);
-        if (id != null) _byId.putIfAbsent(id, () => row);
-      }
+    for (final (position, row) in _rows.indexed) {
+      final id =
+          row is Map ? RepeatMetadataNormalizer.readRepeatRowId(row) : null;
+      _ids.add(id);
+      if (id != null) (_byId[id] ??= []).add(position);
     }
   }
 
   final List<dynamic> _rows;
-  final _byId = <String, Map<dynamic, dynamic>>{};
 
-  /// The stored row [row] holds: the one of its id. A row with no id is
-  /// matched by its [position] only to a stored row with no id either (an
-  /// older app's, never saved since); so a new row, its id made or not,
-  /// holds nothing stored, whatever was deleted before it.
+  /// Each stored row's id, by position; null for a row stored without one.
+  final List<String?> _ids = [];
+
+  /// The positions of the stored rows of each id, in order: an id stored
+  /// twice (broken data) names two rows.
+  final _byId = <String, List<int>>{};
+
+  /// How many rows of each id were matched so far.
+  final _taken = <String, int>{};
+
+  /// The positions of the stored rows matched so far.
+  final _matched = <int>{};
+
+  /// The stored row [row] holds: the one of its id; for an id stored more
+  /// than once, the first not yet matched, so the rows sharing it match
+  /// their stored rows in order.
+  ///
+  /// A row its id does not match (it has none, or a projection made it
+  /// since) holds the stored row at its [position] only when no id names
+  /// that row surely: one stored without an id (an older app's, never saved
+  /// since) or with an id stored twice, not matched yet. Where the rows
+  /// have ids, a new row, its id made or not, holds nothing stored,
+  /// whatever was deleted before it; where they do not, the question lists
+  /// too much rather than a save deleting rows unasked.
   Object? of(RepeatItemInstance row, int position) {
     final id = row.uid;
-    if (id != null) return _byId[id];
-    if (position >= _rows.length) return null;
-    final stored = _rows[position];
-    final storedId =
-        stored is Map ? RepeatMetadataNormalizer.readRepeatRowId(stored) : null;
-    return storedId == null ? stored : null;
+    if (id != null) {
+      final positions = _byId[id];
+      final taken = _taken[id] ?? 0;
+      if (positions != null && taken < positions.length) {
+        _taken[id] = taken + 1;
+        _matched.add(positions[taken]);
+        return _rows[positions[taken]];
+      }
+    }
+    if (position >= _rows.length || _matched.contains(position)) return null;
+    final storedId = _ids[position];
+    if (storedId != null && _byId[storedId]!.length == 1) return null;
+    _matched.add(position);
+    return _rows[position];
   }
 }

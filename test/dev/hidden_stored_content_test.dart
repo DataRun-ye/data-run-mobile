@@ -584,6 +584,51 @@ void main() {
         graph.instance.dispose();
       });
     }
+
+    test(
+        'two stored rows sharing an id: the second\'s hidden rows are listed '
+        'too, not dropped unasked', () async {
+      final graph = await openNested([visit('v1', 1), visit('v1', 2)]);
+      field<String>(graph.root, 'main.status')
+          .updateValue('NOT_STARTED', emitEvent: false);
+
+      expect(await listed(graph.instance), [
+        [
+          'Detail',
+          2,
+          [
+            ['Items', 3]
+          ]
+        ],
+      ]);
+      graph.instance.dispose();
+    });
+
+    test(
+        'rows an older app stored without ids: their hidden rows are listed, '
+        'before and after a projection gives the rows ids', () async {
+      final graph = await openNested([visit(null, 0), visit(null, 2)]);
+      field<String>(graph.root, 'main.status')
+          .updateValue('NOT_STARTED', emitEvent: false);
+      const expected = [
+        [
+          'Detail',
+          1,
+          [
+            ['Items', 2]
+          ]
+        ],
+      ];
+      expect(await listed(graph.instance), expected,
+          reason: 'before any projection');
+
+      graph.instance.formSection.value; // a save's projection makes ids
+      final visits = graph.root.element('visits') as RepeatSection;
+      expect(visits.elements.map((row) => row.uid), everyElement(isNotNull));
+      expect(await listed(graph.instance), expected,
+          reason: 'after the rows have ids');
+      graph.instance.dispose();
+    });
   });
 
   group('on the row status form\'s shape (rules in the rows)', () {

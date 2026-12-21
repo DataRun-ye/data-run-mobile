@@ -287,6 +287,99 @@ void main() {
       graph.instance.dispose();
     });
   });
+
+  group('on the row status form\'s shape (rules in the rows)', () {
+    Map<String, dynamic> row(String? id, String status) => {
+          if (id != null) '_id': id,
+          'number': 1,
+          'kind': 'kind1',
+          'row_status': status,
+          if (status == 'done') ...{
+            'people': 4,
+            'wall': 'wall1',
+            'rooms': 3,
+            'rooms_done': 3,
+          },
+        };
+
+    Future<({FormInstance instance, Section root})> openRows(
+        List<Map<String, dynamic>> rows) async {
+      final model = await storeRowStatusForm(db);
+      final stored = <String, dynamic>{
+        'main': {'work_date': '2026-12-01T08:00:00', 'report_type': 'details'},
+        rowStatusRows: rows,
+      };
+      await db.into(db.dataInstances).insertOnConflictUpdate(
+          DataInstancesCompanion.insert(
+            id: 'rec00000001',
+            formTemplate: rowStatusForm,
+            templateVersion: testVersionId(rowStatusForm, 1),
+            syncState: InstanceSyncStatus.draft,
+            isToUpdate: false,
+            formData: Value(stored),
+          ));
+      return _build(
+          FormTemplateRepository.inMemory(formTemplateModel: model), stored);
+    }
+
+    /// Adds a row whose status hides its work fields, as the row editor
+    /// does.
+    void addNotDone(FormInstance instance, RepeatSection rows) {
+      final added = instance.onAddRepeatedItem(rows);
+      instance.materializeRepeatItem(added);
+      (added.element('row_status') as FieldInstance<String>)
+          .updateValue('not_done', emitEvent: false);
+      instance.dematerializeRepeatItem(added);
+    }
+
+    test(
+        'a stored row deleted and a new row added whose status hides its '
+        'work fields: the new row holds nothing stored, so nothing is '
+        'listed, before and after its id is made', () async {
+      final graph = await openRows([row('r1', 'done'), row('r2', 'done')]);
+      final rows = graph.root.element(rowStatusRows) as RepeatSection;
+      graph.instance.removeRepeatedItems([rows.elements.first], rows);
+      addNotDone(graph.instance, rows);
+
+      Future<List<(String, int)>> listed() async => [
+            for (final h in await graph.instance.hiddenStoredContent())
+              (h.label, h.rows),
+          ];
+      expect(await listed(), isEmpty, reason: 'the new row has no id yet');
+      graph.instance.formSection.value; // a save's projection makes its id
+      expect(rows.elements.last.uid, isNotNull);
+      expect(await listed(), isEmpty, reason: 'its id matches no stored row');
+
+      await graph.instance.saveFormData();
+      final saved = (await (db.select(db.dataInstances)
+                ..where((r) => r.id.equals('rec00000001')))
+              .getSingle())
+          .formData!;
+      expect((saved[rowStatusRows] as List).first, containsPair('people', 4),
+          reason: 'r2 keeps its values');
+      graph.instance.dispose();
+    });
+
+    test(
+        'rows stored without ids (an older app\'s) still match by position: '
+        'a status changed to hide the work fields lists them', () async {
+      final graph = await openRows([row(null, 'done'), row(null, 'done')]);
+      expect(await graph.instance.hiddenStoredContent(), isEmpty);
+      field<String>(graph.root, '$rowStatusRows.0.row_status')
+          .updateValue('not_done', emitEvent: false);
+
+      expect([
+        for (final h in await graph.instance.hiddenStoredContent())
+          (h.label, h.rows),
+      ], [
+        ('People', 1),
+        ('Wall', 1),
+        ('Rooms', 1),
+        ('Rooms done', 1),
+      ]);
+      graph.instance.dispose();
+    });
+  });
 }
 
 ({FormInstance instance, Section root}) _build(

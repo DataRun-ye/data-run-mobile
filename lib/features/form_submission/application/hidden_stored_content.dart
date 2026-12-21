@@ -52,7 +52,7 @@ class HiddenStoredContent {
   /// data as stored: each element hidden now (its section showing) that
   /// holds a value there; a repeat's stored rows, a field's non-empty value,
   /// a section's values, with the stored rows of each repeat inside it.
-  /// Rows are matched to their stored rows by id, else by position. Content
+  /// Rows are matched to their stored rows by id ([_storedRow]). Content
   /// that nothing hides, or that no element of the form names, is not
   /// listed.
   static List<HiddenStoredContent> of(
@@ -122,6 +122,10 @@ class HiddenStoredContent {
     }
   }
 
+  /// The stored row [row] holds: the one of its id. A row with no id is
+  /// matched by its [position] only to a stored row with no id either (an
+  /// older app's, never saved since); so a new row, its id made or not,
+  /// holds nothing stored, whatever was deleted before it.
   static Object? _storedRow(
       List<dynamic> storedRows, RepeatItemInstance row, int position) {
     final id = row.uid;
@@ -132,8 +136,13 @@ class HiddenStoredContent {
           return stored;
         }
       }
+      return null;
     }
-    return position < storedRows.length ? storedRows[position] : null;
+    if (position >= storedRows.length) return null;
+    final stored = storedRows[position];
+    final storedId =
+        stored is Map ? RepeatMetadataNormalizer.readRepeatRowId(stored) : null;
+    return storedId == null ? stored : null;
   }
 
   /// Whether a stored value holds anything: a text not blank, a number, a

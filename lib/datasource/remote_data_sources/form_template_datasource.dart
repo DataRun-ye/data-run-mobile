@@ -2,7 +2,9 @@ import 'package:datarunmobile/database/app_database.dart';
 import 'package:datarunmobile/database/converters/converters.dart';
 import 'package:datarunmobile/datasource/base_datasource.dart';
 import 'package:datarunmobile/datasource/metadata_datasource.dart';
+import 'package:datarunmobile/datasource/readers/form_templates_reader.dart';
 import 'package:datarunmobile/datasource/readers/read_log.dart';
+import 'package:datarunmobile/datasource/readers/row_reader.dart';
 import 'package:drift/drift.dart';
 
 class DataFormTemplateDatasource
@@ -30,13 +32,7 @@ class DataFormTemplateDatasource
   }
 
   @override
-  FormTemplate mapRemoteItem(Map<String, dynamic> json) {
-    final base = super.mapRemoteItem(json);
-    final bool disabled = json['disabled'] == true;
-    return base.copyWith(
-      disabled: Value(disabled),
-    );
-  }
+  FormTemplate readRow(RowReader row) => FormTemplatesReader.read(row);
 
   Future<List<FormTemplateVersion>> _getFormVersions() async {
     final formVersionResourceName = 'formTemplateVersions';
@@ -65,16 +61,6 @@ class DataFormTemplateDatasource
         .write(RawValuesInsertable({
       'disabled': Variable<bool>(true),
     }));
-  }
-
-  @override
-  FormTemplate fromApiJson(Map<String, dynamic> data,
-      {ValueSerializer? serializer}) {
-    final bool disabled = (data['disabled'] ?? data['deleted']) == true;
-    return FormTemplate.fromJson({
-      ...data,
-      'disabled': disabled,
-    }, serializer: serializer);
   }
 
   @override

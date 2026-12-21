@@ -1,0 +1,28 @@
+import 'package:datarunmobile/database/app_database.dart';
+import 'package:datarunmobile/datasource/readers/row_reader.dart';
+
+/// `GET formTemplates?paged=false`, list `formTemplates`: the forms the
+/// user may fill.
+///
+/// Read: `uid` and `name` (required; the name is the label's fallback),
+/// `versionUid` (required: the household lists' sync asks which current
+/// versions hold a Reference field), `label` (the form's name on every
+/// screen: its text values) and `description` (the form chooser's
+/// subtitle).
+///
+/// Not read: `versionNumber` (no reader: the screens show the stored
+/// version's own number; its column, still required, is stored 0),
+/// `deleted`, `deletedAt` (a listed form is stored enabled, as before;
+/// the server sends no `disabled`), `code`, `displayName`, translations
+/// and dates.
+abstract final class FormTemplatesReader {
+  static FormTemplate read(RowReader row) => FormTemplate(
+        id: row.text('uid'),
+        versionUid: row.text('versionUid'),
+        versionNumber: 0,
+        name: row.text('name'),
+        label: row.labels('label'),
+        description: row.optionalText('description'),
+        disabled: false,
+      );
+}

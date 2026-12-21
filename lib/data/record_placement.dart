@@ -1566,13 +1566,25 @@ JoinedSelectStatement<HasResultSet, dynamic> selectAddTargets(
     RecordPlacement.orgUnitJoin(assignments, orgUnits, useColumns: false),
     ...joins,
   ])
-    ..where(assignments.activity.equals(activityId) &
-        AssignmentsDao.listedWhere(assignments) &
-        grantAllowsAddingWhere(grants) &
+    ..where(addGrantWhere(assignments, grants, activityId: activityId) &
         existsQuery(db.selectOnly(forms)
           ..addColumns([forms.id])
           ..where(forms.id.equals(formId))));
 }
+
+/// The add rule's condition on an assignment and its grant of a form, the
+/// form aside: the assignment is listed ([AssignmentsDao.listedWhere]:
+/// enabled), in [activityId], and the grant can add a record
+/// ([grantAllowsAddingWhere], as the server decides). [selectAddTargets]
+/// adds the form, and that the form is stored on the phone.
+Expression<bool> addGrantWhere(
+  $AssignmentsTable assignments,
+  $AssignmentFormsTable grants, {
+  required String activityId,
+}) =>
+    assignments.activity.equals(activityId) &
+    AssignmentsDao.listedWhere(assignments) &
+    grantAllowsAddingWhere(grants);
 
 /// The assignments of [activityId] on which a new record of [formId] can
 /// be made ([selectAddTargets]), in the assignment list's order, each with

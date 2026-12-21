@@ -1,0 +1,191 @@
+/// The boundary between the server's answers and the phone's stores: one
+/// reader per route, each reading only the fields a feature uses
+/// (03-config-fetching.md, "The Consumer Contract"). For every route:
+///
+/// - a key the reader does not read is ignored, whatever it holds;
+/// - an enum value the reader does not know becomes its explicit unknown,
+///   or is left out, and is reported; it never throws;
+/// - a row missing a field a feature needs, or holding it in another type,
+///   is skipped ([SkippedRow]) and reported, and its stored copy is kept;
+/// - an answer without its list fails the route ([answerList]): nothing
+///   stored changes.
+///
+/// What was dropped is reported once per run ([ReadLog]).
+library;
+
+import 'package:datarunmobile/datasource/readers/read_log.dart';
+
+/// A row the reader cannot read: a field a feature needs is missing or of
+/// another type. The row is skipped; its stored copy stays.
+class SkippedRow implements Exception {
+  const SkippedRow(this.reason);
+
+  final String reason;
+
+  @override
+  String toString() => reason;
+}
+
+/// The list [key] of a list answer (`{..., key: [...]}`).
+///
+/// Throws a [FormatException] when the answer has none, or holds something
+/// else under [key]: the route then fails, and nothing stored changes. An
+/// answer without its list never reads as "none".
+List<Object?> answerList(Object? answer, String key) {
+  if (answer is Map) {
+    final list = answer[key];
+    if (list is List) return list;
+  }
+  throw FormatException('The answer has no $key list');
+}
+
+/// One object of an answer, read field by field. A required field missing
+/// or of another type skips the row ([SkippedRow]); an optional one is left
+/// out and reported to [log].
+class RowReader {
+  RowReader(this.route, Map<Object?, Object?> json, this.log, {String? id})
+      : json = json.cast<String, Object?>(),
+        _id = id;
+
+  /// The route, for the log.
+  final String route;
+
+  final Map<String, Object?> json;
+
+  final ReadLog log;
+
+  final String? _id;
+
+  /// The row's uid, when it has one, for the log.
+  String? get id =>
+      _id ?? (json['uid'] is String ? json['uid'] as String : null);
+
+  Never _skip(String key, Object? value) => throw SkippedRow(
+      value == null ? 'no $key' : '$key is ${describeValue(value)}');
+
+  void _drop(String key, String what) =>
+      log.droppedValue(route, id: id, field: key, what: what);
+
+  /// A non-empty text a feature needs.
+  String text(String key) {
+    final value = json[key];
+    if (value is String && value.isNotEmpty) return value;
+    _skip(key, value is String ? null : value);
+  }
+
+  /// An optional text; another type is left out.
+  String? optionalText(String key) {
+    final value = json[key];
+    if (value == null || value is String) return value as String?;
+    _drop(key, '${describeValue(value)}, not text');
+    return null;
+  }
+
+  /// A whole number a feature needs (`3` or `3.0`).
+  int integer(String key) {
+    final value = json[key];
+    if (value is int) return value;
+    if (value is num && value == value.roundToDouble()) return value.toInt();
+    _skip(key, value);
+  }
+
+  /// An optional boolean; another type is left out.
+  bool? optionalFlag(String key) {
+    final value = json[key];
+    if (value == null || value is bool) return value as bool?;
+    _drop(key, '${describeValue(value)}, not a boolean');
+    return null;
+  }
+
+  /// An optional time; one that does not parse is left out.
+  DateTime? optionalTime(String key) {
+    final value = json[key];
+    if (value == null) return null;
+    final time = value is String ? DateTime.tryParse(value) : null;
+    if (time == null) _drop(key, '${describeValue(value)}, not a time');
+    return time;
+  }
+
+  /// The `uid` of the object under [key], which a feature needs.
+  String nestedUid(String key) {
+    final value = json[key];
+    if (value is! Map) _skip(key, value);
+    final uid = value['uid'];
+    if (uid is String && uid.isNotEmpty) return uid;
+    _skip('$key.uid', uid);
+  }
+
+  /// The `uid` of an optional object under [key]: none when the object is
+  /// absent; an object without one is left out (never its internal `id`).
+  String? optionalNestedUid(String key) {
+    final value = json[key];
+    if (value == null) return null;
+    if (value is Map) {
+      final uid = value['uid'];
+      if (uid is String && uid.isNotEmpty) return uid;
+      _drop('$key.uid', describeValue(uid));
+      return null;
+    }
+    _drop(key, '${describeValue(value)}, not an object');
+    return null;
+  }
+
+  /// The object under [key], read with this row's route and log, or none.
+  RowReader? object(String key) {
+    final value = json[key];
+    if (value == null) return null;
+    if (value is Map) return RowReader(route, value, log, id: id);
+    _drop(key, '${describeValue(value)}, not an object');
+    return null;
+  }
+
+  /// A label map (`{"ar": "...", "en": "..."}`): its text values; another
+  /// value, or a label that is no map, is left out.
+  Map<String, String> labels(String key) {
+    final value = json[key];
+    if (value == null) return {};
+    if (value is! Map) {
+      _drop(key, '${describeValue(value)}, not an object');
+      return {};
+    }
+    final labels = <String, String>{};
+    for (final entry in value.entries) {
+      final locale = entry.key;
+      final text = entry.value;
+      if (locale is String && text is String) {
+        labels[locale] = text;
+      } else if (text != null) {
+        _drop('$key.$locale', '${describeValue(text)}, not text');
+      }
+    }
+    return labels;
+  }
+
+  /// An optional list; another type is left out.
+  List<Object?>? optionalList(String key) {
+    final value = json[key];
+    if (value == null || value is List) return value as List<Object?>?;
+    _drop(key, '${describeValue(value)}, not a list');
+    return null;
+  }
+
+  /// An enum value read by [parse], which answers null for a value it does
+  /// not know: an unknown or mistyped value is left out (null) and
+  /// reported, never thrown.
+  T? enumValue<T>(String key, T? Function(String value) parse) {
+    final value = json[key];
+    if (value == null) return null;
+    final parsed = value is String ? parse(value) : null;
+    if (parsed == null) {
+      _drop(
+          key,
+          value is String
+              ? "unknown '${_short(value)}'"
+              : describeValue(value));
+    }
+    return parsed;
+  }
+}
+
+String _short(String value) =>
+    value.length <= 40 ? value : '${value.substring(0, 40)}…';

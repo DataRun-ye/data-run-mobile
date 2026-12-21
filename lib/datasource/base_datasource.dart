@@ -11,6 +11,8 @@ import 'package:datarunmobile/database/converters/custom_serializer.dart';
 import 'package:datarunmobile/database/dao/sync_summaries_dao.dart';
 import 'package:datarunmobile/database/shared/sync_error.dart';
 import 'package:datarunmobile/datasource/abstract_datasource.dart';
+import 'package:datarunmobile/datasource/readers/read_log.dart';
+import 'package:datarunmobile/datasource/readers/row_reader.dart';
 import 'package:datarunmobile/di/injection.dart';
 import 'package:dio/dio.dart' hide ProgressCallback;
 import 'package:drift/drift.dart';
@@ -41,7 +43,14 @@ abstract class BaseDataSource<T extends TableInfo<T, D>,
   }) async {
     final SyncLogger logger = SyncLogger(
         progressCallback: progressCallback, resourceName: resourceName);
+    // What the reader drops is reported once: at the run's end when the run
+    // keeps the log, else at this resource's end.
+    final readLog = options?.readLog ?? ReadLog();
     final syncErrors = <SyncError>[];
+    final skipped = <SyncError>[];
+    // A row skipped without an id may be any stored row: nothing is
+    // disabled this run.
+    var skippedWithoutId = false;
     RevokeTokenException? sessionExpired;
     NetworkHttpError? connectivityFailure;
     var fetchFailed = false;
@@ -50,9 +59,20 @@ abstract class BaseDataSource<T extends TableInfo<T, D>,
     List<Map<String, dynamic>> rawJson = [];
     // 1) Fetch
     try {
-      // Fetch raw JSON
-      rawJson = await getOnlineRaw(options: options);
-      logger(percentage: 20, message: 'fetched ${rawJson.length} items');
+      // Fetch the answer's list; an item that is no object is skipped.
+      final items = await getOnlineRaw(options: options);
+      for (final item in items) {
+        if (item is Map) {
+          rawJson.add(item.cast<String, dynamic>());
+        } else {
+          skippedWithoutId = true;
+          readLog.skippedRow(resourceName,
+              reason: '${describeValue(item)}, not an object');
+          skipped.add(SyncError(
+              type: SyncStage.mapping, message: 'An item is no object'));
+        }
+      }
+      logger(percentage: 20, message: 'fetched ${items.length} items');
     } on RevokeTokenException catch (e) {
       sessionExpired = e;
       fetchFailed = true;
@@ -130,31 +150,33 @@ abstract class BaseDataSource<T extends TableInfo<T, D>,
 
     logger(message: 'identifiers');
 
-    // 3) Map & collect IDs
-    // Map JSON → your D objects, and collect the server’s “live” IDs, in
-    // slices, the screen let draw between them; one progress event once
-    // all are mapped.
+    // 3) Read each row, and collect the server’s “live” IDs, in slices, the
+    // screen let draw between them; one progress event once all are read.
+    // A row the reader skips is reported, and its stored copy kept: its id
+    // counts as live, so nothing disables it. It fails nothing: the rest of
+    // the answer is stored and the resource succeeds.
     final mapped = <D>[];
     final liveIds = <String>[];
     for (var index = 0; index < rawJson.length; index++) {
       if (index > 0 && index % syncSliceSize == 0) await yieldToScreen();
       final item = rawJson[index];
+      final id = idOf(item);
       try {
-        final entity = mapRemoteItem(item);
+        final entity = readRow(RowReader(resourceName, item, readLog));
         mapped.add(entity);
-        liveIds.add(extractId(item) as String);
+        liveIds.add(id!);
       } catch (e) {
-        logError('Mapping error: `$resourcePath`, for uid=`${item['uid']}`',
-            source: e);
-        syncErrors.add(SyncError(
+        final reason = e is SkippedRow ? e.reason : '$e';
+        readLog.skippedRow(resourceName, id: id, reason: reason);
+        skipped.add(SyncError(
             type: SyncStage.mapping,
-            message: 'Mapping error for uid=${item['uid']}: $e',
-            extra: {'uid': item['uid']}));
-        logger(
-          syncProgressState: SyncProgressState.PARTIAL_ERROR,
-          message: 'Mapping error for uid=${item['uid']}: $e',
-          completed: false,
-        );
+            message: 'Skipped ${id ?? 'a row without an id'}: $reason',
+            extra: {'uid': id}));
+        if (id == null) {
+          skippedWithoutId = true;
+        } else {
+          liveIds.add(id);
+        }
       }
     }
     logger(percentage: 60, message: '${liveIds.length} mapped');
@@ -180,10 +202,12 @@ abstract class BaseDataSource<T extends TableInfo<T, D>,
 
         // Only an answer that arrived disables anything: a failed fetch
         // leaves every row as it was. An empty answer disables every row
-        // only where it means "none" ([emptyAnswerMeansNone]).
+        // only where it means "none" ([emptyAnswerMeansNone]). A row skipped
+        // without an id may be any stored row: then nothing is disabled.
         final answered =
             syncErrors.where((e) => e.type == SyncStage.fetch).isEmpty;
         if (answered &&
+            !skippedWithoutId &&
             (liveIds.isNotEmpty || (rawJson.isEmpty && emptyAnswerMeansNone))) {
           logger(message: 'disable stale items (${liveIds.length} live)');
 
@@ -214,9 +238,10 @@ abstract class BaseDataSource<T extends TableInfo<T, D>,
       entity: resourceName,
       lastSync: DateTime.now(),
       successCount: mapped.length,
-      failureCount: syncErrors.length,
-      errors: syncErrors,
+      failureCount: syncErrors.length + skipped.length,
+      errors: [...syncErrors, ...skipped],
     ));
+    if (options?.readLog == null) readLog.report();
 
     logger(
       percentage: 100,
@@ -238,9 +263,10 @@ abstract class BaseDataSource<T extends TableInfo<T, D>,
     return mapped;
   }
 
-  /// Step 1: fetch the raw JSON list—subclasses only override if they must page, add headers, etc.
+  /// Step 1: fetch the answer's list ([answerList]): an answer without it
+  /// fails the fetch, which changes nothing.
   @protected
-  Future<List<Map<String, dynamic>>> getOnlineRaw({
+  Future<List<Object?>> getOnlineRaw({
     SyncConfig? options,
     Map<String, dynamic>? params,
   }) async {
@@ -248,17 +274,12 @@ abstract class BaseDataSource<T extends TableInfo<T, D>,
       resourceName: resourcePath,
       method: 'get',
     );
-    final raw = response.data?[resourceName];
-    if (raw == null && emptyAnswerMeansNone) {
-      throw FormatException('The answer has no $resourceName list');
-    }
-    return (raw as List? ?? []).cast<Map<String, dynamic>>();
+    return answerList(response.data, resourceName);
   }
 
   /// Whether a successful answer with no items means the user now has none,
-  /// so [disableStale] disables every stored row. The answer must then carry
-  /// its list: one without it fails the fetch, which changes nothing, rather
-  /// than reading as "none".
+  /// so [disableStale] disables every stored row. Every answer must carry
+  /// its list ([answerList]): one without it never reads as "none".
   @protected
   bool get emptyAnswerMeansNone => false;
 
@@ -298,13 +319,19 @@ abstract class BaseDataSource<T extends TableInfo<T, D>,
     }
   }
 
-  /// Step 3a: map one JSON item → to Drift entity.
+  /// Reads one row of the answer through [row], or throws (a [SkippedRow],
+  /// or any error) for a row it cannot read: the row is then skipped and
+  /// its stored copy kept.
+  @protected
+  D readRow(RowReader row) => mapRemoteItem(row.json);
+
+  /// Maps one JSON item to its Drift row.
   @protected
   D mapRemoteItem(Map<String, dynamic> json) {
     // default just calls your existing fromApiJson
     final withFlags = {
       ...json,
-      'id': extractId(json),
+      'id': idOf(json),
       'dirty': false,
       'isToUpdate': true,
       'label': json['label'] ?? <String, dynamic>{},
@@ -322,9 +349,11 @@ abstract class BaseDataSource<T extends TableInfo<T, D>,
     // override in entities with disabling requirements
   }
 
-  /// extract item ID (must match the PK column).
+  /// The id of one item of the answer (it matches the PK column), or null
+  /// when it has none: then a skipped item names no stored row.
   @protected
-  dynamic extractId(Map<String, dynamic> json) => json['uid'];
+  String? idOf(Map<String, dynamic> json) =>
+      json['uid'] is String ? json['uid'] as String : null;
 
   D fromApiJson(
     Map<String, dynamic> data, {

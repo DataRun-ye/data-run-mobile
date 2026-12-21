@@ -5,10 +5,12 @@ import 'package:datarunmobile/core/auth/session_operation_tracker.dart';
 import 'package:datarunmobile/core/exception/http_errors.dart';
 import 'package:datarunmobile/core/http/request_cancellation.dart';
 import 'package:datarunmobile/core/settings/app_settings.dart';
+import 'package:datarunmobile/core/sync/model/sync_config.dart';
 import 'package:datarunmobile/core/sync/model/sync_progress_event.dart';
 import 'package:datarunmobile/core/sync/sync_metadata_repository.dart';
 import 'package:datarunmobile/core/sync_manager/sync_resource_status.dart';
 import 'package:datarunmobile/datasource/abstract_datasource.dart';
+import 'package:datarunmobile/datasource/readers/read_log.dart';
 import 'package:datarunmobile/core/sync_manager/sync_progress_global_state.dart';
 import 'package:dio/dio.dart' show CancelToken;
 import 'package:fast_immutable_collections/fast_immutable_collections.dart';
@@ -111,6 +113,9 @@ class SyncManager extends Disposable {
   /// Whether the current run stored anything yet.
   bool _stored = false;
 
+  /// What the readers dropped in the current run, or the last.
+  ReadLog? _readLog;
+
   /// The state of the current run, or the last.
   late SyncProgressGlobalState globalState;
 
@@ -157,6 +162,7 @@ class SyncManager extends Disposable {
 
     try {
       await remoteSource?.syncWithRemote(
+        options: SyncConfig(readLog: _readLog),
         progressCallback: recordProgress,
         isCancelled: () => _cancelled,
       );
@@ -212,6 +218,7 @@ class SyncManager extends Disposable {
     late final Future<void> run;
     run = _operationTracker.track(() async {
       _stored = false;
+      final readLog = _readLog = ReadLog();
       try {
         await RequestCancellation.run(
             requests, () => _syncResources(resources));
@@ -225,6 +232,8 @@ class SyncManager extends Disposable {
         );
         await _metadata.recordRunEnd(_outcome(complete: complete));
       } finally {
+        // What the readers dropped in this run, reported once.
+        readLog.report();
         if (_stored && !_configurationChanged.isClosed) {
           _configurationChanged.add(null);
         }

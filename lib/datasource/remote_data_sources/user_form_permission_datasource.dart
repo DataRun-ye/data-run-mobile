@@ -11,9 +11,13 @@ class UserFormAccessesDatasource
 
   String get resourcePath => resourceName;
 
-  /// no op, userFormPermission's id ={team, form}, this will be ignored
+  /// A row's key is its team and form; nothing disables rows here.
   @override
-  dynamic extractId(Map<String, dynamic> json) => '';
+  String? idOf(Map<String, dynamic> json) {
+    final team = json['team'];
+    final form = json['form'];
+    return team is String && form is String ? '$team/$form' : null;
+  }
 
   @override
   UserFormPermission fromApiJson(Map<String, dynamic> data,

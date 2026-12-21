@@ -56,7 +56,9 @@ void main() {
     expect(summary.errors?.single.type, SyncStage.fetch);
   });
 
-  test('mapping errors finish as partial instead of successful', () async {
+  test(
+      'a row the reader cannot read is skipped and recorded, and fails '
+      'nothing (readers/row_reader.dart)', () async {
     final events = <SyncProgressEvent>[];
     final datasource = _OutcomeDatasource(
       fetch: () async => [
@@ -67,7 +69,7 @@ void main() {
 
     await datasource.syncWithRemote(progressCallback: events.add);
 
-    expect(events.last.syncProgressState, SyncProgressState.PARTIAL_ERROR);
+    expect(events.last.syncProgressState, SyncProgressState.SUCCEEDED);
     expect(events.last.completed, isTrue);
     final summary = await (database.select(database.syncSummaries)
           ..where((row) => row.entity.equals('outcomes')))
@@ -113,7 +115,7 @@ class _OutcomeDatasource extends BaseDataSource<$ProjectsTable, Project> {
     this.failMapping = false,
   });
 
-  final Future<List<Map<String, dynamic>>> Function() fetch;
+  final Future<List<Object?>> Function() fetch;
   final bool failMapping;
 
   @override
@@ -123,7 +125,7 @@ class _OutcomeDatasource extends BaseDataSource<$ProjectsTable, Project> {
   $ProjectsTable get table => db.projects;
 
   @override
-  Future<List<Map<String, dynamic>>> getOnlineRaw({
+  Future<List<Object?>> getOnlineRaw({
     SyncConfig? options,
     Map<String, dynamic>? params,
   }) {

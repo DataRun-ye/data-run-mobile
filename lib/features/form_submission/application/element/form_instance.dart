@@ -15,6 +15,7 @@ import 'package:datarunmobile/features/form_submission/application/element/form_
 import 'package:datarunmobile/features/form_submission/application/element/form_metadata.dart';
 import 'package:datarunmobile/features/form_submission/application/field_context_registry.dart';
 import 'package:datarunmobile/features/form_submission/application/form_reference_check.dart';
+import 'package:datarunmobile/features/form_submission/application/hidden_stored_content.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:reactive_forms/reactive_forms.dart';
@@ -118,6 +119,17 @@ class FormInstance {
   }
 
   // String? get submissionUid => formMetadata.submission;
+
+  /// What [saveFormData] would delete now from this record as stored,
+  /// because a rule hides it ([HiddenStoredContent]). The save keeps only
+  /// what shows, which is the form's meaning; the form screen's save and
+  /// the row editor's ask first when this is not empty.
+  Future<List<HiddenStoredContent>> hiddenStoredContent() async {
+    final stored = (await _db.dataInstancesDao.getById(submissionId))?.formData;
+    return stored == null
+        ? const []
+        : HiddenStoredContent.of(_formSection, stored);
+  }
 
   Future<void> saveFormData() async {
     final totalWatch = Stopwatch()..start();

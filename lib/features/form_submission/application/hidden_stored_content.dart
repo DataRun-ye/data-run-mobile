@@ -1,0 +1,111 @@
+import 'package:datarunmobile/core/data_instance/repeat_metadata_normalizer.dart';
+import 'package:datarunmobile/core/form/element_template/get_item_local_string.dart';
+import 'package:datarunmobile/core/form/rule/rule_parse_extension.dart';
+import 'package:datarunmobile/features/form_submission/application/element/form_element.dart';
+
+/// Content a record holds as stored that a save now would delete, because
+/// a rule hides it: the save keeps only what shows
+/// (`FormInstance.saveFormData`), which is the form's meaning. One per
+/// element of the form, in the form's order, its rows counted together.
+class HiddenStoredContent {
+  HiddenStoredContent._(this.element, {required this.isRepeat});
+
+  /// The hidden element (the first of its rows, for one in rows).
+  final FormElementInstance<dynamic> element;
+
+  /// It is a repeat, whose stored rows go.
+  final bool isRepeat;
+
+  /// For a repeat, its stored rows that go; for another element, the
+  /// stored rows of the repeat holding it in which its value goes, 0 when no
+  /// repeat holds it.
+  int rows = 0;
+
+  /// The element's label, as the form names it.
+  String get label => getItemLocalString(element.template.label.unlockView,
+      defaultString: element.name ?? '');
+
+  /// The labels of the fields whose values hide it: those its Show and Hide
+  /// rules read.
+  List<String> get hiddenBy {
+    final names = element.template.visibilityDependencies.toSet();
+    return [
+      for (final dependency in element.resolvedDependencies)
+        if (names.contains(dependency.name))
+          getItemLocalString(dependency.template.label.unlockView,
+              defaultString: dependency.name ?? ''),
+    ];
+  }
+
+  /// What saving [root]'s value would delete from [stored], the record's
+  /// data as stored: each element hidden now (its section showing) that
+  /// holds a value there; a repeat's stored rows, a field's non-empty value,
+  /// a section's values. Rows are matched to their stored rows by id, else
+  /// by position. Content that nothing hides, or that no element of the
+  /// form names, is not listed.
+  static List<HiddenStoredContent> of(
+      Section root, Map<String, dynamic> stored) {
+    final found = <String, HiddenStoredContent>{};
+
+    void walk(FormElementInstance<dynamic> element, Object? storedValue,
+        {required bool inRow}) {
+      if (element.hidden) {
+        if (!_holds(storedValue)) return;
+        final isRepeat = element is RepeatSection;
+        // One per element of the form: its rows share its template.
+        final key = element.template.path ?? element.template.id;
+        final content = found.putIfAbsent(
+            key, () => HiddenStoredContent._(element, isRepeat: isRepeat));
+        content.rows += isRepeat
+            ? (storedValue as List).length
+            : inRow
+                ? 1
+                : 0;
+        return;
+      }
+      switch (element) {
+        case RepeatSection():
+          final storedRows = storedValue is List ? storedValue : const [];
+          for (final (position, row) in element.elements.indexed) {
+            walk(row, _storedRow(storedRows, row, position), inRow: true);
+          }
+        case Section():
+          final map = storedValue is Map ? storedValue : const {};
+          for (final MapEntry(key: name, value: child)
+              in element.elements.entries) {
+            walk(child, map[name], inRow: inRow);
+          }
+        default:
+          break;
+      }
+    }
+
+    walk(root, stored, inRow: false);
+    return found.values.toList(growable: false);
+  }
+
+  static Object? _storedRow(
+      List<dynamic> storedRows, RepeatItemInstance row, int position) {
+    final id = row.uid;
+    if (id != null) {
+      for (final stored in storedRows) {
+        if (stored is Map &&
+            RepeatMetadataNormalizer.readRepeatRowId(stored) == id) {
+          return stored;
+        }
+      }
+    }
+    return position < storedRows.length ? storedRows[position] : null;
+  }
+
+  /// Whether a stored value holds anything: a text not blank, a number, a
+  /// yes or no, a row, a section holding any of these.
+  static bool _holds(Object? value) => switch (value) {
+        null => false,
+        String() => value.trim().isNotEmpty,
+        List() => value.isNotEmpty,
+        Map() => value.entries.any((entry) =>
+            !'${entry.key}'.startsWith('_') && _holds(entry.value)),
+        _ => true,
+      };
+}

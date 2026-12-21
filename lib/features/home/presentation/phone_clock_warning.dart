@@ -15,6 +15,8 @@ import 'package:flutter/material.dart';
 /// dates. What is wrong, the next step, then the two times; nothing while
 /// the clock is right.
 ///
+/// The home bounds its height; past it, its text scrolls inside the card.
+///
 /// The person corrects the clock in the phone's settings and comes back:
 /// while it shows, the app's return asks the server once more (its
 /// settings read, the first request of every sync, [AppSettingsReader]),
@@ -31,6 +33,9 @@ class PhoneClockWarning extends StatefulWidget {
 
 class _PhoneClockWarningState extends State<PhoneClockWarning> {
   late final AppLifecycleListener _lifecycle;
+
+  /// Its own: the home's forms scroll too.
+  final _scroll = ScrollController();
 
   ServerClock get _clock => widget.clock ?? ServerClock.instance;
 
@@ -52,6 +57,7 @@ class _PhoneClockWarningState extends State<PhoneClockWarning> {
   @override
   void dispose() {
     _lifecycle.dispose();
+    _scroll.dispose();
     super.dispose();
   }
 
@@ -74,36 +80,44 @@ class _PhoneClockWarningState extends State<PhoneClockWarning> {
           key: const ValueKey('phone-clock-warning'),
           margin: const EdgeInsets.fromLTRB(8, 8, 8, 0),
           color: cs.errorContainer,
-          child: Padding(
-            padding: const EdgeInsetsDirectional.fromSTEB(16, 12, 16, 12),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Icon(Icons.schedule, color: on),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(s.phoneClockWrongTitle,
-                          style:
-                              theme.textTheme.titleSmall?.copyWith(color: on)),
-                      const SizedBox(height: 4),
-                      Text(s.phoneClockWrongStep,
-                          style:
-                              theme.textTheme.bodyMedium?.copyWith(color: on)),
-                      const SizedBox(height: 4),
-                      Text(
-                          s.phoneClockWrongTimes(
-                            format.format(DateTime.now()),
-                            format.format(serverNow),
-                          ),
-                          style:
-                              theme.textTheme.bodySmall?.copyWith(color: on)),
-                    ],
+          clipBehavior: Clip.antiAlias,
+          // Within the height the home gives it, the card keeps its shape
+          // and its text scrolls, the scrollbar saying so.
+          child: Scrollbar(
+            controller: _scroll,
+            thumbVisibility: true,
+            child: SingleChildScrollView(
+              controller: _scroll,
+              padding: const EdgeInsetsDirectional.fromSTEB(16, 12, 16, 12),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Icon(Icons.schedule, color: on),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(s.phoneClockWrongTitle,
+                            style: theme.textTheme.titleSmall
+                                ?.copyWith(color: on)),
+                        const SizedBox(height: 4),
+                        Text(s.phoneClockWrongStep,
+                            style: theme.textTheme.bodyMedium
+                                ?.copyWith(color: on)),
+                        const SizedBox(height: 4),
+                        Text(
+                            s.phoneClockWrongTimes(
+                              _time(format.format(DateTime.now())),
+                              _time(format.format(serverNow)),
+                            ),
+                            style:
+                                theme.textTheme.bodySmall?.copyWith(color: on)),
+                      ],
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         );
@@ -111,3 +125,10 @@ class _PhoneClockWarningState extends State<PhoneClockWarning> {
     );
   }
 }
+
+/// A date and time as one left-to-right unit in a right-to-left sentence
+/// (an isolate), its date and time on one line: without, the server's
+/// «2026-12-19 09:18» read «19-12-2026» at a line's end, its time wrapped
+/// alone to the next.
+String _time(String formatted) =>
+    '\u2066${formatted.replaceAll(' ', '\u00A0')}\u2069';

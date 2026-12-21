@@ -88,6 +88,22 @@ void main() {
     await unmountRecordsScreen(tester);
   });
 
+  testWidgets(
+      'each time is one left-to-right unit in the Arabic sentence, its date '
+      'and time together', (tester) async {
+    ServerClock.instance.skew.value = const Duration(days: 2);
+    await openHome(tester);
+
+    final times = tester.widget<Text>(find.textContaining('الخادم')).data!;
+    final isolated = RegExp('\u2066([^\u2069]*)\u2069').allMatches(times);
+    expect(isolated, hasLength(2), reason: times);
+    for (final time in isolated) {
+      expect(
+          time.group(1), matches(RegExp(r'^\d{4}-\d\d-\d\d\u00A0\d\d:\d\d$')));
+    }
+    await unmountRecordsScreen(tester);
+  });
+
   testWidgets('a clock within the hour: no warning', (tester) async {
     ServerClock.instance.skew.value = const Duration(minutes: 20);
     await openHome(tester);
@@ -134,8 +150,7 @@ void main() {
         expect(contrastRatio(paragraph.text.style!.color!, cs.errorContainer),
             greaterThanOrEqualTo(4.5));
       }
-      final area = tester.getSize(find.ancestor(
-          of: warning, matching: find.byType(SingleChildScrollView)));
+      final area = tester.getSize(warning);
       final bar = tester.getSize(find.byType(AppBar)).height;
       expect(area.height, lessThanOrEqualTo((640 - bar) * 0.4));
       expect(find.text('زيارة المتابعة'), findsOneWidget);
@@ -150,14 +165,13 @@ void main() {
     ServerClock.instance.skew.value = const Duration(days: 2);
     await openHome(tester, scale: 2, screen: const Size(360, 480));
 
-    final area = tester.getSize(find.ancestor(
-        of: warning, matching: find.byType(SingleChildScrollView)));
+    final area = tester.getSize(warning);
     final bar = tester.getSize(find.byType(AppBar)).height;
     expect(area.height, lessThanOrEqualTo((480 - bar) * 0.4));
     expect(find.text(S.current.phoneClockWrongTitle).hitTestable(),
         findsOneWidget);
     await tester.drag(
-        find.ancestor(
+        find.descendant(
             of: warning, matching: find.byType(SingleChildScrollView)),
         const Offset(0, -300));
     await tester.pump();

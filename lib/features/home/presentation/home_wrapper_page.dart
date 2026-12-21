@@ -206,16 +206,15 @@ class _HomeWrapperPageState extends State<HomeWrapperPage>
       body: SafeArea(
         child: AppUpdateCheck(
           // The phone's clock first, when it is wrong: at most 40 % of the
-          // screen, its own text scrolling beyond. Then what the home
-          // shows.
+          // screen, its text scrolling inside it beyond. Then what the
+          // home shows.
           child: LayoutBuilder(
             builder: (context, constraints) => Column(
               children: [
                 ConstrainedBox(
                   constraints:
                       BoxConstraints(maxHeight: constraints.maxHeight * 0.4),
-                  child:
-                      const SingleChildScrollView(child: PhoneClockWarning()),
+                  child: const PhoneClockWarning(),
                 ),
                 Expanded(child: _content(home, current)),
               ],

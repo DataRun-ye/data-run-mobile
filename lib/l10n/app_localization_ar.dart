@@ -1504,6 +1504,9 @@ class AppLocalizationsAr extends AppLocalizations {
   String get place => 'المكان';
 
   @override
+  String get allPlaces => 'كل الأماكن';
+
+  @override
   String get summary => 'ملخص';
 
   @override

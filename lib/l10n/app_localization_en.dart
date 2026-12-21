@@ -1496,6 +1496,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get place => 'Place';
 
   @override
+  String get allPlaces => 'All places';
+
+  @override
   String get summary => 'Summary';
 
   @override

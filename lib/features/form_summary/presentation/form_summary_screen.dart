@@ -9,12 +9,14 @@ import 'package:datarunmobile/commons/custom_widgets/choice_sheet.dart';
 import 'package:datarunmobile/commons/custom_widgets/filter_button.dart';
 import 'package:datarunmobile/commons/custom_widgets/place_label.dart';
 import 'package:datarunmobile/commons/custom_widgets/reload_when_shown.dart';
+import 'package:datarunmobile/commons/custom_widgets/screen_title.dart';
 import 'package:datarunmobile/commons/custom_widgets/status_badge.dart';
 import 'package:datarunmobile/core/data_instance/form_data_aggregator.dart';
 import 'package:datarunmobile/core/form/element_template/get_item_local_string.dart';
 import 'package:datarunmobile/core/util/date_helper.dart';
 import 'package:datarunmobile/core/util/number_display.dart';
 import 'package:datarunmobile/core/util/one_at_a_time.dart';
+import 'package:datarunmobile/core/util/place_label.dart';
 import 'package:datarunmobile/core/util/search_folding.dart';
 import 'package:datarunmobile/features/common_ui_element/common/ui_helpers.dart';
 import 'package:datarunmobile/database/app_database.dart';
@@ -288,8 +290,8 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
   /// The name gets the width it needs before the icons: when it does not
   /// fit on one line beside the three, the search and the ⓘ go into one
   /// overflow menu (⋮), and the «العرض والتصفية» button, with its badge,
-  /// stays. A name longer still wraps on two lines when two fit the bar,
-  /// else is cut at its end; the whole name shows on long-press ([_BarTitle]).
+  /// stays. Under the name, what the summary covers ([_titleContext]); each
+  /// line cut at its end, both whole on long-press ([ScreenTitle]).
   PreferredSizeWidget _bar(BuildContext context, String formLabel) {
     final s = S.of(context);
     final localizations = MaterialLocalizations.of(context);
@@ -318,7 +320,16 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
               textInputAction: TextInputAction.search,
               onChanged: _setSearch,
             )
-          : _BarTitle(name: formLabel, whole: '${s.summary} · $formLabel'),
+          : switch (_titleContext(source)) {
+              final about => ScreenTitle(
+                  title: formLabel,
+                  subtitle: about,
+                  tooltip: [
+                    '${s.summary} · $formLabel',
+                    if (about != null) about,
+                  ].join('\n'),
+                ),
+            },
       actions: [
         if (!_searching && !collapsed)
           IconButton(
@@ -368,6 +379,37 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
   }
 
   void _openSearch() => setState(() => _searching = true);
+
+  /// What the summary covers, under its title: the place a filter keeps,
+  /// else «كل الأماكن»; the day a filter keeps; the states kept; each other
+  /// value filter. Null before the records are read.
+  String? _titleContext(SummarySource? source) {
+    if (source == null) return null;
+    final s = S.of(context);
+    final keyValues = _choices.keyValues;
+    String? kept(SummaryKey key) => switch (keyValues[key.id]) {
+          final valueId? when source.keyOf(key.id) != null =>
+            _shownValue(_valueOf(source, source.keyOf(key.id)!, valueId)),
+          _ => null,
+        };
+    return [
+      kept(SummaryKey.orgUnit) ?? s.allPlaces,
+      if (kept(SummaryKey.entryDay) case final day?) day,
+      if (_choices.states.isNotEmpty) _statesLabel(_choices.states),
+      for (final MapEntry(key: keyId, value: valueId) in keyValues.entries)
+        if (keyId != SummaryKey.orgUnit.id && keyId != SummaryKey.entryDay.id)
+          if (source.keyOf(keyId) case final key?)
+            '${_keyLabel(key)}: ${_shownValue(_valueOf(source, key, valueId))}',
+    ].join(' · ');
+  }
+
+  /// [value] in a line of text a screen shows: a place by its name, then
+  /// its code; any other value by its label.
+  String _shownValue(GroupValue value) => switch (value.placeName) {
+        final name? when !value.isNone =>
+          placeShownOf(name: name, code: value.code),
+        _ => _valueLabel(value),
+      };
 
   /// Shares what the summary shows ([RecordExport]): its rows and totals,
   /// in its columns, the states counted one column each, with its
@@ -473,9 +515,8 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
   bool _barCollapses(BuildContext context, String name) {
     if (name.isEmpty) return false;
     final theme = Theme.of(context);
-    final style = theme.appBarTheme.titleTextStyle ??
-        theme.textTheme.titleLarge ??
-        const TextStyle();
+    // The title's style over its context line ([ScreenTitle]).
+    final style = theme.textTheme.titleMedium ?? const TextStyle();
     final back = ModalRoute.of(context)?.impliesAppBarDismissal ?? false;
     final room = MediaQuery.sizeOf(context).width -
         (back ? kToolbarHeight : 0) -
@@ -1794,71 +1835,6 @@ class _StateCounts extends StatelessWidget {
 /// The largest text scale the app bar draws its title at (Flutter's
 /// `_kMaxTitleTextScaleFactor`).
 const _barTitleMaxScale = 1.34;
-
-/// The summary bar's title: the form's [name] on one line, in the bar's
-/// style, when it fits; else on two lines in the smaller title style when
-/// two fit the bar's height (cut at the end of the second if longer);
-/// else on one line, cut at its end. A long-press shows [whole].
-class _BarTitle extends StatelessWidget {
-  const _BarTitle({required this.name, required this.whole});
-
-  final String name;
-  final String whole;
-
-  @override
-  Widget build(BuildContext context) {
-    return LayoutBuilder(builder: (context, constraints) {
-      // The bar draws its title in its own style, at its own text scale,
-      // around this widget.
-      final barStyle = DefaultTextStyle.of(context).style;
-      final smaller = Theme.of(context)
-          .textTheme
-          .titleMedium
-          ?.copyWith(color: barStyle.color);
-      final barHeight = AppBarTheme.of(context).toolbarHeight ?? kToolbarHeight;
-      ({int lines, double height}) laidOut(TextStyle style) {
-        final painter = TextPainter(
-          text: TextSpan(text: name, style: style),
-          textDirection: Directionality.of(context),
-          textScaler: MediaQuery.textScalerOf(context),
-          locale: Localizations.maybeLocaleOf(context),
-        )..layout(maxWidth: constraints.maxWidth);
-        final metrics = painter.computeLineMetrics();
-        painter.dispose();
-        return (
-          lines: metrics.length,
-          height: metrics.isEmpty ? 0.0 : metrics.first.height,
-        );
-      }
-
-      Widget title(Text text) => Tooltip(message: whole, child: text);
-      if (laidOut(barStyle).lines > 1 && smaller != null) {
-        final two = laidOut(smaller);
-        if (2 * two.height <= barHeight + 0.5) {
-          return title(Text(
-            name,
-            key: const ValueKey('summary-title'),
-            style: smaller,
-            maxLines: 2,
-            softWrap: true,
-            overflow: TextOverflow.ellipsis,
-            textAlign: TextAlign.center,
-          ));
-        }
-      }
-      // A name that does not fit is cut at its end, as the two lines are:
-      // laid out at the title's width, its start shows. (A fade lays the
-      // line out whole and clips it, which in Arabic cut off its start.)
-      return title(Text(
-        name,
-        key: const ValueKey('summary-title'),
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-        textAlign: TextAlign.center,
-      ));
-    });
-  }
-}
 
 /// The handle on the group column's header edge: dragged by a finger or a
 /// mouse, it resizes the column; a double tap fits the column to its labels

@@ -4,9 +4,12 @@ import 'package:datarunmobile/app/stacked/app.router.dart';
 import 'package:datarunmobile/commons/custom_widgets/async_value.widget.dart';
 import 'package:datarunmobile/core/common/confirmation_service.dart';
 import 'package:datarunmobile/commons/custom_widgets/day_band_label.dart';
+import 'package:datarunmobile/commons/custom_widgets/screen_title.dart';
 import 'package:datarunmobile/commons/custom_widgets/status_badge.dart';
 import 'package:datarunmobile/core/settings/app_settings.dart';
 import 'package:datarunmobile/core/util/one_at_a_time.dart';
+import 'package:datarunmobile/core/util/place_label.dart';
+import 'package:datarunmobile/data/record_placement.dart';
 import 'package:datarunmobile/data/assignment_form_grants.dart';
 import 'package:datarunmobile/database/app_database.dart';
 import 'package:datarunmobile/features/common_ui_element/common/app_colors.dart';
@@ -48,8 +51,9 @@ class TableScreen extends HookConsumerWidget {
   /// Only these records, when given: the records behind a summary row.
   final ISet<String>? recordIds;
 
-  /// What the records have in common, named in the header after the form:
-  /// the summary row's group.
+  /// What the records have in common: the summary row's group, in plain
+  /// text (a share writes it). Under the form's name, unless it is a place
+  /// ([titlePlace]), which the place's own line names.
   final String? title;
 
   /// The place [title] names, when it names one: the summary row of a
@@ -83,13 +87,44 @@ class TableScreen extends HookConsumerWidget {
       formId: formId,
       assignmentId: assignmentId,
     ));
-    // The places of the records shown, from the table's last load: a title
-    // that names a place stays only while every record shown is in it.
+    // The places of the records shown, from the table's last load: the
+    // heading names the one place they are in, or says they span places.
     final places = useState<Set<String>?>(null);
     final shownPlaces = places.value;
-    final titleHolds = titlePlace == null ||
-        shownPlaces == null ||
-        shownPlaces.every((place) => place == titlePlace);
+    final db = appLocator<AppDatabase>();
+    // The place named under the form: the assignment's, else the one
+    // place every record shown is in.
+    final onePlace = assignment == null && shownPlaces?.length == 1
+        ? shownPlaces!.single
+        : null;
+    final place = useFuture(useMemoized(
+      () => assignment != null
+          ? RecordPlacement(db).placeLineOf(assignmentId: assignment).then(
+              (line) => line == null
+                  ? null
+                  : placeShownOf(name: line.displayName, code: line.code))
+          : onePlace != null
+              ? _placeShown(db, onePlace)
+              : Future<String?>.value(),
+      [assignment, onePlace],
+    )).data;
+    final filter = ref.watch(dataInstanceFilterProvider(
+      formId: formId,
+      assignmentId: assignmentId,
+      recordIds: recordIds,
+    ));
+    // What the records shown are: their place, or every place; the summary
+    // row's group when not a place; the day and the states filtered.
+    final about = [
+      if (assignment == null && (shownPlaces?.length ?? 0) > 1)
+        S.of(context).allPlaces
+      else if (place != null)
+        place,
+      if (title != null && titlePlace == null) title!,
+      if (filter.dateFilterBand case final band?) dayBandLabel(band),
+      for (final state in InstanceSyncStatus.displayOrder)
+        if (filter.syncStates.contains(state)) recordStateWord(state),
+    ].join(' · ');
     void clearSelection() => ref
         .read(tableControllerProvider(
           formId: formId,
@@ -278,9 +313,8 @@ class TableScreen extends HookConsumerWidget {
                       onPlaces: (shown) => places.value = shown,
                       actions: recordActions(context),
                       header: _TableHeading(
-                        name: title == null || !titleHolds
-                            ? formLabel
-                            : '$formLabel · $title',
+                        name: formLabel,
+                        about: about,
                         // The badges count the form's records in the
                         // place; given records are counted where they
                         // were chosen.
@@ -347,35 +381,56 @@ class TableScreen extends HookConsumerWidget {
   }
 }
 
-/// The table's heading: the form's name, then its records' state badges
-/// beside it; at a text size above 1.3 the badges go under the name,
-/// which takes two lines, so neither is cut.
+/// The table's heading: the form's name over what the records shown are
+/// ([about]: their place, or «كل الأماكن», the day, the states), each line
+/// cut at its end and both whole on long-press ([ScreenTitle]); then the
+/// records' state badges beside them, or under them at a text size above
+/// 1.3, so neither is squeezed.
 class _TableHeading extends StatelessWidget {
-  const _TableHeading({required this.name, this.badges});
+  const _TableHeading({required this.name, required this.about, this.badges});
 
   final String name;
+  final String about;
   final Widget? badges;
 
   @override
   Widget build(BuildContext context) {
     final badges = this.badges;
+    final title = ScreenTitle(
+      key: const ValueKey('records-title'),
+      title: name,
+      subtitle: about,
+      tooltip: [
+        '${S.of(context).records} · $name',
+        if (about.isNotEmpty) about,
+      ].join('\n'),
+    );
     if (MediaQuery.textScalerOf(context).scale(1) > 1.3) {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
         children: [
-          Text(name, maxLines: 2, overflow: TextOverflow.ellipsis),
+          title,
           if (badges != null) badges,
         ],
       );
     }
     return Row(
       children: [
-        Expanded(child: Text(name, overflow: TextOverflow.ellipsis)),
+        Expanded(child: title),
         if (badges != null) badges,
       ],
     );
   }
+}
+
+/// The org unit [id] in a line of text: its name, then its code; its id
+/// when it is not on the phone.
+Future<String?> _placeShown(AppDatabase db, String id) async {
+  final place = await (db.select(db.orgUnits)..where((o) => o.id.equals(id)))
+      .getSingleOrNull();
+  return placeShownOf(
+      name: placeNameOf(name: place?.name, id: id), code: place?.code);
 }
 
 /// Shares the records the table keeps, every page, one line each ([RecordExport]):

@@ -247,6 +247,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "ageFieldHint": MessageLookupByLibrary.simpleMessage("Enter an Age"),
     "ageHours": m1,
     "all": MessageLookupByLibrary.simpleMessage("All"),
+    "allPlaces": MessageLookupByLibrary.simpleMessage("All places"),
     "allSubmissions": MessageLookupByLibrary.simpleMessage("All Submissions"),
     "allocatedResources": MessageLookupByLibrary.simpleMessage(
       "Allocated Resources",

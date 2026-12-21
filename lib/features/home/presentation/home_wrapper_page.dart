@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:datarunmobile/app/di/injection.dart';
 import 'package:datarunmobile/commons/custom_widgets/choice_sheet.dart';
 import 'package:datarunmobile/commons/custom_widgets/reload_when_shown.dart';
+import 'package:datarunmobile/commons/custom_widgets/screen_title.dart';
 import 'package:datarunmobile/core/settings/app_settings.dart';
 import 'package:datarunmobile/core/sync_manager/sync_manager.dart';
 import 'package:datarunmobile/core/update/app_update_check.dart';
@@ -299,9 +300,9 @@ class _Home {
 }
 
 /// The current activity's name, the bar's title: on one line, cut with an
-/// ellipsis (the sheet shows it whole). With several activities, a ▾ after
-/// it opens their sheet ([onSwitch]); its badge says another activity holds
-/// records not sent.
+/// ellipsis, whole on long-press ([ScreenTitle]). With several activities,
+/// a ▾ after it opens their sheet ([onSwitch]), which shows each whole; its
+/// badge says another activity holds records not sent.
 class _ActivityTitle extends StatelessWidget {
   const _ActivityTitle({
     required this.name,
@@ -315,12 +316,16 @@ class _ActivityTitle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final onSwitch = this.onSwitch;
+    // One activity: its name cut at its end, whole on long-press.
+    if (onSwitch == null) {
+      return ScreenTitle(key: const ValueKey('activity-name'), title: name);
+    }
+    // Several: the sheet the ▾ opens shows each whole.
     final text = Text(name,
         key: const ValueKey('activity-name'),
         maxLines: 1,
         overflow: TextOverflow.ellipsis);
-    final onSwitch = this.onSwitch;
-    if (onSwitch == null) return text;
     final s = S.of(context);
     final cs = Theme.of(context).colorScheme;
     return Tooltip(

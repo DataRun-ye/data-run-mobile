@@ -112,7 +112,9 @@ void main() {
       await tester.pump(const Duration(milliseconds: 20));
     }
 
-    expect(find.text('Distribution · Day one'), findsOneWidget);
+    // The form's name over what the records are: every place, the day.
+    expect(find.text('Distribution'), findsOneWidget);
+    expect(find.text('${S.current.allPlaces} · Day one'), findsOneWidget);
     // The place column, named generically; each place by its name, its
     // code after it.
     expect(find.text('Place'), findsOneWidget);
@@ -165,7 +167,9 @@ void main() {
       settle: false,
     );
     await wait(tester);
-    expect(find.text('Distribution · 0412 North'), findsOneWidget);
+    // The place under the form's name: its name, then its code.
+    expect(find.text('Distribution'), findsOneWidget);
+    expect(find.text('North 0412'), findsOneWidget);
     expect(find.text('Place'), findsNothing);
 
     await moveTo(tester, 'r2', 'a-south');
@@ -174,13 +178,14 @@ void main() {
     expect(findPlace('South', code: '0413'), findsOneWidget);
     expect(findPlace('North', code: '0412'), findsOneWidget,
         reason: 'in the place column');
-    expect(find.textContaining('0412 North'), findsNothing,
+    expect(find.textContaining('North 0412'), findsNothing,
         reason: 'not in the title');
     expect(find.text('Distribution'), findsOneWidget);
+    expect(find.text(S.current.allPlaces), findsOneWidget);
 
     await moveTo(tester, 'r2', 'a-north');
     expect(find.text('Place'), findsNothing);
-    expect(find.text('Distribution · 0412 North'), findsOneWidget);
+    expect(find.text('North 0412'), findsOneWidget);
     expect(tester.takeException(), isNull);
     await unmountRecordsScreen(tester);
   });
@@ -214,7 +219,8 @@ void main() {
     await wait(tester);
     await moveTo(tester, 'r2', 'a-south');
     expect(find.text(S.current.place), findsOneWidget);
-    expect(find.textContaining('· 0412 North'), findsNothing);
+    expect(find.textContaining('North 0412'), findsNothing);
+    expect(find.text(S.current.allPlaces), findsOneWidget);
     expect(tester.takeException(), isNull);
     await unmountRecordsScreen(tester);
   });
@@ -243,7 +249,8 @@ void main() {
     expect(find.text('Place'), findsNothing);
     await moveTo(tester, 'r2', 'a-south');
     expect(find.text('Place'), findsOneWidget);
-    expect(find.text('Distribution · Day one'), findsOneWidget);
+    expect(find.text('Distribution'), findsOneWidget);
+    expect(find.text('${S.current.allPlaces} · Day one'), findsOneWidget);
     await unmountRecordsScreen(tester);
   });
 

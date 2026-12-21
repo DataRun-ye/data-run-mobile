@@ -3554,6 +3554,11 @@ class S {
     return Intl.message('Place', name: 'place', desc: '', args: []);
   }
 
+  /// `All places`
+  String get allPlaces {
+    return Intl.message('All places', name: 'allPlaces', desc: '', args: []);
+  }
+
   /// `Summary`
   String get summary {
     return Intl.message('Summary', name: 'summary', desc: '', args: []);

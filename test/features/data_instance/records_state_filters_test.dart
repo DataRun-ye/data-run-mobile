@@ -94,6 +94,9 @@ void main() {
             of: find.byType(Chip), matching: find.text(S.current.draft)),
         findsOneWidget,
         reason: 'the footer names the state kept');
+    // The heading: the form's name over the place and the state kept.
+    expect(find.text('Distribution'), findsOneWidget);
+    expect(find.text('الشمال · ${S.current.draft}'), findsOneWidget);
     expect(tester.takeException(), isNull);
     await unmountRecordsScreen(tester);
   });

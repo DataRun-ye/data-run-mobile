@@ -514,6 +514,7 @@
   "pleaseUseLettersOnly": "مسموح إدخال حروف فقط",
   "pleaseEnterAtLeastFourNameParts": "ادخل الإسم الرباعي على الأقل",
   "place": "المكان",
+  "allPlaces": "كل الأماكن",
   "summary": "ملخص",
   "groupBy": "تجميع حسب",
   "entryDay": "يوم الإدخال",

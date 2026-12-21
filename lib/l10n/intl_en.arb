@@ -602,6 +602,7 @@
   "pleaseUseLettersOnly": "please use letters only",
   "pleaseEnterAtLeastFourNameParts": "please enter at least four name parts",
   "place": "Place",
+  "allPlaces": "All places",
   "summary": "Summary",
   "groupBy": "Group by",
   "entryDay": "Entry day",

@@ -2600,6 +2600,12 @@ abstract class AppLocalizations {
   /// **'Place'**
   String get place;
 
+  /// No description provided for @allPlaces.
+  ///
+  /// In en, this message translates to:
+  /// **'All places'**
+  String get allPlaces;
+
   /// No description provided for @summary.
   ///
   /// In en, this message translates to:

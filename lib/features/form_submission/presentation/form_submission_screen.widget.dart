@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:datarunmobile/commons/custom_widgets/screen_title.dart';
 import 'package:datarunmobile/core/form/element_template/get_item_local_string.dart';
 import 'package:datarunmobile/core/logging/new_app_logging.dart';
 import 'package:datarunmobile/app/di/injection.dart';
@@ -129,10 +130,12 @@ class _SubmissionTabScreenState extends ConsumerState<FormTabScreen> {
       child: Scaffold(
         key: _scaffoldKey,
         appBar: AppBar(
-            title: Text(getItemLocalString(
-                appLocator<FormTemplateRepository>().template.label,
-                defaultString:
-                    appLocator<FormTemplateRepository>().template.name))),
+            // The form's name, cut at its end, whole on long-press.
+            title: ScreenTitle(
+                title: getItemLocalString(
+                    appLocator<FormTemplateRepository>().template.label,
+                    defaultString:
+                        appLocator<FormTemplateRepository>().template.name))),
         body: SafeArea(
           child: Column(
             children: [

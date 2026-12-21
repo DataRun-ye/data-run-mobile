@@ -157,8 +157,8 @@ Use the strict comment-out labels in `05-classification-reconciliation.md`. Reva
 - Since 6.1.3 the records table holds at 360 dp and text 2.0: its state
   and edit columns are headed by icons named by their tooltips, the other
   headers wrap on two lines and the columns widen with the text, the
-  form's name takes two lines over its state badges above text 1.3 (and
-  a selection's count over its actions), and its pager is the app's (`TablePager`, `lib/commons/custom_widgets/table_pager.dart`: the first and previous pages, the
+  heading's title goes over its state badges above text 1.3 (and a
+  selection's count over its actions), and its pager is the app's (`TablePager`, `lib/commons/custom_widgets/table_pager.dart`: the first and previous pages, the
   rows shown, the next and last pages, and the rows a page as a choice,
   a new size showing the page that holds the first row shown; on one line when the widest count of the total fits beside the
   buttons, else the count on a line above them, so paging never moves
@@ -222,15 +222,17 @@ Use the strict comment-out labels in `05-classification-reconciliation.md`. Reva
   - It shows this phone's records only, and says so («سجلات هذا الهاتف
     فقط», with an explanation) from its bar: the phone holds no other
     team's records (push-only sync).
-  - Its bar's title is the form's name; it holds a search icon, one
+  - Its bar's title is the form's name over what the summary covers (the
+    place a filter keeps, else «كل الأماكن»; the day a filter keeps; the
+    states kept; each other value filter); it holds a search icon, one
     «العرض والتصفية» button and a menu (⋮) of «مشاركة» (below) and the
     note «سجلات هذا الهاتف فقط»; with the server's `share` setting off,
     the note is an ⓘ on the bar instead. The name gets the width it needs:
-    when it does not fit on one line beside the three icons (in the bar's
-    style, at the bar's text scale, clamped at 1.34), the search goes into
-    the menu too; a longer name wraps on two lines of the smaller title
-    style when two fit the bar, else is cut at its end on one line, its
-    start always shown; a long-press shows «ملخص · » and the whole name. The button is the app's one filter button
+    when it does not fit on one line beside the three icons (in the
+    smaller title style, at the bar's text scale, clamped at 1.34), the
+    search goes into the menu too; a longer name is cut at its end on one
+    line, its start always shown; a long-press shows «ملخص · », the whole
+    name and the context. The button is the app's one filter button
     (`FilterButton`: `Icons.filter_list`, a badge drawn without text
     scaling); its badge counts the filters that leave records out (the
     states and each value filter). It opens one sheet in two titled
@@ -497,6 +499,16 @@ record's place joins it through the owner (`orgUnitJoin`, `recordJoins`,
 - The form screen names the record's place under its title, whatever its
   level: name, code and parents, the nearest first, as an address reads
   (`RecordPlaceBar`, `placeParentsText`).
+- Since 6.1.3 a title says what it is about, and is never cut without a
+  way to read it whole (`ScreenTitle`,
+  `lib/commons/custom_widgets/screen_title.dart`): the title over its
+  context, each on one line cut at its end, both whole on long-press (a
+  hover on a desktop); in an app bar both lines fit the bar at every text
+  size. The summary's bar and the records table's heading are the form's
+  name over what they show: the place (its name, then its code) or «كل
+  الأماكن», the summary row's group when it is not a place, the day and
+  the states filtered. The form screen's title and the home's activity
+  (with one activity) are whole on long-press too.
 - Since 6.1.3 a record's state reads the same on every screen: one icon,
   one colour and one word per state, from one table (`recordStateLook`,
   `StatusBadge`, `lib/commons/custom_widgets/status_badge.dart`), the

@@ -189,6 +189,12 @@ void main() {
             of: summaryActiveLine,
             matching: find.textContaining('\u2066${code(1234)}\u2069')),
         findsOneWidget);
+    // The bar names it under the form's name: its name, then its code.
+    expect(
+        tester
+            .widget<Text>(find.byKey(const ValueKey('screen-subtitle')))
+            .data,
+        endsWith(' ${code(1234)}'));
     final table = tester.widget<DataTable2>(find.byType(DataTable2));
     // The totals count that village's one record.
     final records = table.rows.first.cells[1].child as Center;

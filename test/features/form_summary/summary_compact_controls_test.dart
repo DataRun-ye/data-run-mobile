@@ -887,9 +887,9 @@ void main() {
   testWidgets(
       'under a back button on a 360 dp phone, the form\'s name gets the '
       'width it needs: the search and the ⓘ go into one menu before it is '
-      'cut; a long name wraps on two lines when they fit the bar, else is '
-      'cut at its end, its start shown, whole on long-press (F4)',
-      (tester) async {
+      'cut; a longer name is cut at its end, its start shown, and what the '
+      'summary covers («كل الأماكن») shows under it, both whole on '
+      'long-press (F4, UI pass 2)', (tester) async {
     const names = [
       'الرش بالمبيد',
       'استمارة التوزيع',
@@ -912,8 +912,7 @@ void main() {
     }))!;
     final shapes = <(String, double, int), (int, bool, bool)>{};
     // Each name where it shows something: the short ones whole beside the
-    // icons at 1.0, the medium one pushing them into the menu at 1.3, the
-    // short one doing so at 2.0 by 1 dp; the long one at every size.
+    // icons, and the long one cut once the icons gave way, at every size.
     for (final (locale, scale, i) in const [
       (Locale('ar'), 1.0, 0),
       (Locale('ar'), 1.0, 1),
@@ -944,7 +943,13 @@ void main() {
       expect(tester.takeException(), isNull, reason: reason);
       expect(find.byType(BackButton), findsOneWidget, reason: reason);
 
-      final title = find.byKey(const ValueKey('summary-title'));
+      final title = find.byKey(const ValueKey('screen-title'));
+      final about = find.byKey(const ValueKey('screen-subtitle'));
+      expect(tester.widget<Text>(about).data, S.current.allPlaces,
+          reason: reason);
+      expect(tester.getRect(about).bottom,
+          lessThanOrEqualTo(tester.getRect(find.byType(AppBar)).bottom),
+          reason: '$reason: the context inside the bar');
       final paragraph = tester.renderObject<RenderParagraph>(
           find.descendant(of: title, matching: find.byType(RichText)));
       final line = paragraph.getMaxIntrinsicHeight(double.infinity);
@@ -998,8 +1003,8 @@ void main() {
             reason: '$reason: its start at $start, the title '
                 '${paragraph.size.width} wide');
       }
-      // Two lines only when they fit the bar.
-      expect(lines, lessThanOrEqualTo(2), reason: reason);
+      // One line, over the context's.
+      expect(lines, 1, reason: reason);
       expect(paragraph.size.height, lessThanOrEqualTo(bar.height + 0.5),
           reason: '$reason: inside the bar');
       // The whole name on long-press.
@@ -1014,14 +1019,21 @@ void main() {
       shapes[(locale.languageCode, scale, i)] = (lines, whole, collapsed);
       await unmountRecordsScreen(tester);
     }
-    // At text 1.0 the two short names are whole beside the three icons,
-    // and the long one wraps on two lines.
-    expect(shapes[('ar', 1.0, 0)], (1, true, false));
+    // In the smaller title style over its context line, the two short
+    // names are whole beside the three icons at every size; the long one
+    // pushes the search and the ⓘ into the menu, then is cut at its end.
+    for (final scale in [1.0, 2.0]) {
+      expect(shapes[('ar', scale, 0)], (1, true, false), reason: '$scale');
+    }
     expect(shapes[('ar', 1.0, 1)], (1, true, false));
-    expect(shapes[('ar', 1.0, 2)]!.$1, 2);
-    expect(shapes[('en', 1.0, 2)]!.$1, 2);
-    // The medium name is whole once the icons gave way.
-    expect(shapes[('ar', 1.3, 1)], (1, true, true));
-    expect(shapes[('ar', 2.0, 0)], (1, true, true));
+    expect(shapes[('ar', 1.3, 1)], (1, true, false));
+    for (final shape in [
+      ('ar', 1.0, 2),
+      ('ar', 1.3, 2),
+      ('ar', 2.0, 2),
+      ('en', 1.0, 2),
+    ]) {
+      expect(shapes[shape], (1, false, true), reason: '$shape');
+    }
   });
 }

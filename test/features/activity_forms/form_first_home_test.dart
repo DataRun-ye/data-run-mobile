@@ -1,3 +1,4 @@
+import 'package:datarunmobile/commons/custom_widgets/screen_title.dart';
 import 'package:datarunmobile/app/stacked/app.router.dart';
 import 'package:datarunmobile/commons/custom_widgets/choice_sheet.dart';
 import 'package:datarunmobile/core/network/if_online_abstract.provider.dart';
@@ -152,7 +153,10 @@ void main() {
 
   final switcher = find.byKey(const ValueKey('activity-switch'));
   String title(WidgetTester tester) =>
-      tester.widget<Text>(find.byKey(const ValueKey('activity-name'))).data!;
+      switch (tester.widget(find.byKey(const ValueKey('activity-name')))) {
+        ScreenTitle(:final title) => title,
+        final widget => (widget as Text).data!,
+      };
   Finder card(String form) => find.byKey(ValueKey('form-card-$form'));
   final placeList = find.byType(AssignmentScreen, skipOffstage: false);
 

@@ -85,6 +85,47 @@ void main() {
       ]);
     });
 
+    // A team's managed teams are EAGER on the server, so a team that
+    // manages none is sent with `[]`; null or no key is a broken answer (a
+    // collection made LAZY writes null).
+    for (final (what, change) in [
+      ('null', (Map<String, dynamic> team) => team['managedTeams'] = null),
+      ('absent', (Map<String, dynamic> team) => team.remove('managedTeams')),
+    ]) {
+      test(
+          'a team whose managed teams are $what keeps its stored ones, '
+          'reported', () async {
+        await sync(sampleAnswer('teams'));
+        final answer = sampleAnswer('teams');
+        change(itemsOf(answer, 'teams').first);
+
+        final outcome = await sync(answer);
+
+        expect(outcome.state, SyncProgressState.SUCCEEDED);
+        expect(await managed(), [
+          'Tm00000001a 01JF00000000000000000TM012 Tm00000012b 12',
+          'Tm00000001a 01JF00000000000000000TM013 Tm00000013c 13',
+        ]);
+        expect(outcome.log.skippedRows, 1);
+        expect(
+            outcome.log.summary(),
+            contains('teams.managedTeams Tm00000001a: skipped, '
+                'managedTeams is missing'));
+      });
+    }
+
+    test('a team whose managed teams are [] now manages none', () async {
+      await sync(sampleAnswer('teams'));
+      final answer = sampleAnswer('teams');
+      itemsOf(answer, 'teams').first['managedTeams'] = <Object?>[];
+
+      final outcome = await sync(answer);
+
+      expect(outcome.state, SyncProgressState.SUCCEEDED);
+      expect(await managed(), isEmpty);
+      expect(outcome.log.isEmpty, isTrue, reason: outcome.log.summary());
+    });
+
     test('a managed team without its uid is stored with none', () async {
       final answer = sampleAnswer('teams');
       ((itemsOf(answer, 'teams').first['managedTeams'] as List).first

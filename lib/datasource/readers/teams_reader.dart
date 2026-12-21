@@ -7,9 +7,10 @@ import 'package:datarunmobile/datasource/readers/row_reader.dart';
 ///
 /// Read, per team: `uid` and `activity.uid` (required); `code` (the team's
 /// name on every screen); `disabled` and `activity.disabled` (either
-/// disables the team; absent, neither does). Per managed team: `id` (the
-/// server's internal id, which a Team field saves; required), `uid` (what
-/// assignments name) and `code`.
+/// disables the team; absent, neither does); `managedTeams` (`[]`: the team
+/// manages none; null or no key keeps its stored ones and is reported).
+/// Per managed team: `id` (the server's internal id, which a Team field
+/// saves; required), `uid` (what assignments name) and `code`.
 ///
 /// Not read: the members (`users`, with their contact details), `name`,
 /// `description`, `formPermissions`, `properties`, the translations and
@@ -46,9 +47,14 @@ abstract final class TeamsReader {
         managed.keepChildrenOf(team.id);
         continue;
       }
-      final items = team.optionalList('managedTeams');
-      if (items == null) {
-        if (json['managedTeams'] != null) managed.keepChildrenOf(managedBy);
+      // The server's managed teams are EAGER: a team that manages none is
+      // sent with `[]`, which replaces its stored ones with none. Null, no
+      // key, or something else is a broken answer: they stay as stored.
+      final items = json['managedTeams'];
+      if (items is! List) {
+        log.skippedRow('$route.managedTeams',
+            id: managedBy, reason: 'managedTeams is ${describeValue(items)}');
+        managed.keepChildrenOf(managedBy);
         continue;
       }
       for (final item in items) {

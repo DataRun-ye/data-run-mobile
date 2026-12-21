@@ -1,6 +1,7 @@
 import 'package:datarunmobile/app/di/injection.dart';
 import 'package:datarunmobile/core/auth/auth_manager.dart';
 import 'package:datarunmobile/core/auth/session_operation_tracker.dart';
+import 'package:datarunmobile/core/http/server_clock.dart';
 import 'package:datarunmobile/core/network/reactive_connectivity_service.dart';
 import 'package:datarunmobile/core/settings/app_settings.dart';
 import 'package:datarunmobile/core/sync/model/sync_config.dart';
@@ -11,9 +12,12 @@ import 'package:datarunmobile/core/sync/sync_scheduler.dart';
 import 'package:datarunmobile/core/sync_manager/sync_manager.dart';
 import 'package:datarunmobile/core/user_session/user_session.dart';
 import 'package:datarunmobile/datasource/abstract_datasource.dart';
+import 'package:datarunmobile/features/home/presentation/phone_clock_warning.dart';
 import 'package:datarunmobile/features/sync/presentation/sync_when_resumed.dart';
+import 'package:datarunmobile/generated/l10n.dart';
 import 'package:drift/drift.dart' show Insertable;
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -36,20 +40,26 @@ void main() {
   late List<String> synced;
   late SyncManager sync;
 
+  /// The server's settings read, the first request of every run; its
+  /// answer, as any, records the server's time ([_Server.answer]).
+  late _Server server;
+
   Future<void> setUpSession({required bool signedIn}) async {
     await appLocator.reset();
     SharedPreferences.setMockInitialValues({});
     prefs = await SharedPreferences.getInstance();
     final metadata = SyncMetadataRepository.forSession(prefs, () => session);
     synced = [];
+    server = _Server();
     sync = SyncManager(
       operationTracker: SessionOperationTracker(),
-      settings: _NoSettings(),
+      settings: server,
       metadata: metadata,
       resources: [_Resource('projects', synced)],
     );
     appLocator
       ..registerSingleton<AuthManager>(_Auth(signedIn))
+      ..registerSingleton<AppSettingsReader>(server)
       ..registerSingleton<SyncManager>(sync)
       ..registerSingleton<SyncScheduler>(SyncScheduler(
         metadataRepo: metadata,
@@ -59,6 +69,7 @@ void main() {
   }
 
   tearDown(() async {
+    ServerClock.instance.skew.value = null;
     await sync.onDispose();
     await appLocator.reset();
   });
@@ -69,18 +80,9 @@ void main() {
             DateTime.now().subtract(ago).millisecondsSinceEpoch),
       ]);
 
-  Future<void> leaveAndReturn(WidgetTester tester) async {
-    await tester.pumpWidget(
-        const SyncWhenResumed(child: SizedBox(key: ValueKey('screen'))));
-    // The app goes to the background and comes back, as Android reports it.
-    for (final state in const [
-      AppLifecycleState.inactive,
-      AppLifecycleState.hidden,
-      AppLifecycleState.paused,
-      AppLifecycleState.hidden,
-      AppLifecycleState.inactive,
-      AppLifecycleState.resumed,
-    ]) {
+  Future<void> report(
+      WidgetTester tester, List<AppLifecycleState> states) async {
+    for (final state in states) {
       tester.binding.handleAppLifecycleStateChanged(state);
       await tester.pump();
     }
@@ -91,6 +93,28 @@ void main() {
     });
     await tester.pump();
   }
+
+  Future<void> leaveAndReturn(WidgetTester tester, {Widget? screen}) async {
+    await tester.pumpWidget(SyncWhenResumed(
+        child: screen ?? const SizedBox(key: ValueKey('screen'))));
+    // The app goes to the background and comes back, as Android reports it.
+    await report(tester, const [
+      AppLifecycleState.inactive,
+      AppLifecycleState.hidden,
+      AppLifecycleState.paused,
+      AppLifecycleState.hidden,
+      AppLifecycleState.inactive,
+      AppLifecycleState.resumed,
+    ]);
+  }
+
+  /// The notification shade pulled and let go, a permission prompt, the
+  /// share sheet, Play's update dialog: Android reports a loss of focus and
+  /// its return, and the app never left the screen.
+  Future<void> focusLostAndBack(WidgetTester tester) => report(tester, const [
+        AppLifecycleState.inactive,
+        AppLifecycleState.resumed,
+      ]);
 
   testWidgets('the app back in the foreground, a sync due: one run behind it',
       (tester) async {
@@ -125,6 +149,72 @@ void main() {
     await leaveAndReturn(tester);
 
     expect(synced, isEmpty);
+  });
+
+  testWidgets(
+      'a return of focus alone (the notification shade, a dialog) is no '
+      'return: no run, and nothing asked', (tester) async {
+    await tester.runAsync(() => setUpSession(signedIn: true));
+    await tester.runAsync(() => lastSyncedAgo(const Duration(hours: 25)));
+    await tester.pumpWidget(
+        const SyncWhenResumed(child: SizedBox(key: ValueKey('screen'))));
+    ServerClock.instance.skew.value = const Duration(days: 2);
+
+    await focusLostAndBack(tester);
+
+    expect(synced, isEmpty);
+    expect(server.asked, 0);
+  });
+
+  testWidgets(
+      'the phone clock wrong and no sync due: the return asks the server its '
+      'time once, whose answer clears the warning', (tester) async {
+    await tester.runAsync(() => setUpSession(signedIn: true));
+    await tester.runAsync(() => lastSyncedAgo(const Duration(hours: 2)));
+    ServerClock.instance.skew.value = const Duration(days: 2);
+    // The person corrected the clock in the phone's settings meanwhile.
+    server.answer =
+        () => ServerClock.instance.skew.value = const Duration(seconds: 2);
+
+    await leaveAndReturn(tester);
+
+    expect(synced, isEmpty);
+    expect(server.asked, 1);
+    expect(ServerClock.instance.isWrong, isFalse);
+  });
+
+  testWidgets('the phone clock right and no sync due: the return asks nothing',
+      (tester) async {
+    await tester.runAsync(() => setUpSession(signedIn: true));
+    await tester.runAsync(() => lastSyncedAgo(const Duration(hours: 2)));
+
+    await leaveAndReturn(tester);
+
+    expect(server.asked, 0);
+  });
+
+  testWidgets(
+      'the phone clock wrong, the home\'s warning on, and a sync due: one '
+      'request, the run\'s settings read', (tester) async {
+    await tester.runAsync(() => setUpSession(signedIn: true));
+    await tester.runAsync(() => lastSyncedAgo(const Duration(hours: 25)));
+    ServerClock.instance.skew.value = const Duration(days: 2);
+
+    await leaveAndReturn(tester,
+        screen: MaterialApp(
+          locale: const Locale('ar'),
+          localizationsDelegates: const [
+            S.delegate,
+            GlobalMaterialLocalizations.delegate,
+            GlobalWidgetsLocalizations.delegate,
+            GlobalCupertinoLocalizations.delegate,
+          ],
+          supportedLocales: S.delegate.supportedLocales,
+          home: const Scaffold(body: PhoneClockWarning()),
+        ));
+
+    expect(synced, ['projects']);
+    expect(server.asked, 1);
   });
 
   testWidgets('the app back in the foreground, signed out: none',
@@ -163,9 +253,15 @@ class _Resource extends AbstractDatasource<dynamic> {
   }
 }
 
-class _NoSettings implements AppSettingsReader {
+class _Server implements AppSettingsReader {
+  var asked = 0;
+  void Function() answer = () {};
+
   @override
-  Future<void> refresh() async {}
+  Future<void> refresh() async {
+    asked++;
+    answer();
+  }
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);

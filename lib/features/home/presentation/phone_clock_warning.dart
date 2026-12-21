@@ -1,9 +1,4 @@
-import 'dart:async';
-
-import 'package:datarunmobile/app/di/injection.dart';
 import 'package:datarunmobile/core/http/server_clock.dart';
-import 'package:datarunmobile/core/logging/new_app_logging.dart';
-import 'package:datarunmobile/core/settings/app_settings.dart';
 import 'package:datarunmobile/core/util/date_helper.dart';
 import 'package:datarunmobile/generated/l10n.dart';
 import 'package:flutter/material.dart';
@@ -18,9 +13,10 @@ import 'package:flutter/material.dart';
 /// The home bounds its height; past it, its text scrolls inside the card.
 ///
 /// The person corrects the clock in the phone's settings and comes back:
-/// while it shows, the app's return asks the server once more (its
-/// settings read, the first request of every sync, [AppSettingsReader]),
-/// whose answer clears it, or keeps it.
+/// while it is wrong, the app's return from the background asks the server
+/// once more (`SyncWhenResumed`: its settings read, the first request of
+/// every sync, alone or the due run's), whose answer clears it, or keeps
+/// it.
 class PhoneClockWarning extends StatefulWidget {
   const PhoneClockWarning({super.key, this.clock});
 
@@ -32,31 +28,13 @@ class PhoneClockWarning extends StatefulWidget {
 }
 
 class _PhoneClockWarningState extends State<PhoneClockWarning> {
-  late final AppLifecycleListener _lifecycle;
-
   /// Its own: the home's forms scroll too.
   final _scroll = ScrollController();
 
   ServerClock get _clock => widget.clock ?? ServerClock.instance;
 
   @override
-  void initState() {
-    super.initState();
-    _lifecycle = AppLifecycleListener(onResume: _askServerAgain);
-  }
-
-  void _askServerAgain() {
-    if (!_clock.isWrong) return;
-    unawaited(appLocator<AppSettingsReader>()
-        .refresh()
-        .catchError((Object error, StackTrace stackTrace) {
-      logInfo('The server was not asked its time again', source: error);
-    }));
-  }
-
-  @override
   void dispose() {
-    _lifecycle.dispose();
     _scroll.dispose();
     super.dispose();
   }

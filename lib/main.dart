@@ -9,6 +9,7 @@ import 'package:datarunmobile/core/user_session/app_locale_policy.dart';
 import 'package:datarunmobile/core/user_session/preference.provider.dart';
 import 'package:datarunmobile/features/common_ui_element/common/app_colors.dart';
 import 'package:datarunmobile/features/home/presentation/practice_bar.dart';
+import 'package:datarunmobile/features/sync/presentation/sync_when_resumed.dart';
 import 'package:datarunmobile/generated/l10n.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart'
@@ -98,7 +99,7 @@ class App extends ConsumerWidget {
       initialRoute: Routes.splashView,
       builder: (context, child) => PracticeBar(
         navigatorKey: StackedService.navigatorKey,
-        child: child ?? const SizedBox.shrink(),
+        child: SyncWhenResumed(child: child ?? const SizedBox.shrink()),
       ),
     );
   }

@@ -57,8 +57,9 @@ void main() {
             '${row.managedBy} ${row.id} ${row.uid} ${row.code}',
         ]..sort();
 
-    test('a team of a disabled activity is disabled; the others are not',
-        () async {
+    test(
+        'a team disabled itself, or in a disabled activity, is disabled; '
+        'the other is not', () async {
       await sync(sampleAnswer('teams'));
 
       expect(await enabled(database), ['Tm00000001a']);

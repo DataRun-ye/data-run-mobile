@@ -4,13 +4,14 @@
     "src/main/java/org/nmcpye/datarun/jpa/team/Team.java:47-111 (activity nested in full; users EAGER with contact fields; managedTeams EAGER: id, uid, code, name, disabled, translations, displayName)",
     "src/main/java/org/nmcpye/datarun/jpa/user/User.java:41-97 (a member)",
     "src/main/java/org/nmcpye/datarun/web/rest/common/PagedResponse.java:8-121 and DynamicFieldSerializer.java:20-36 (the wrapper; paged=false: page 0, totalPages 1, size n)",
-    "src/main/java/org/nmcpye/datarun/jpa/common/JpaIdentifiableObject.java:34-66 (id ULID, audit fields), TranslatableIdentifiable.java:34-151 (translations, displayName, label {ar,en} omitted when translations are empty); config/JacksonConfiguration.java:23 (nulls omitted)"
+    "src/main/java/org/nmcpye/datarun/jpa/common/JpaIdentifiableObject.java:34-66 (id ULID, audit fields), TranslatableIdentifiable.java:34-151 (translations, displayName, label {ar,en} omitted when translations are empty); config/JacksonConfiguration.java:23 (nulls omitted)",
+    "test cases (not the server's): Team 14 is enabled in the disabled activity Act0000002b, Team 16 disabled in the enabled Act0000001a, so each of the two disabled flags is tested alone"
   ],
   "paged": false,
   "page": 0,
   "totalPages": 1,
-  "totalElements": 2,
-  "size": 2,
+  "totalElements": 3,
+  "size": 3,
   "teams": [
     {
       "id": "01JF00000000000000000TM001",
@@ -92,6 +93,34 @@
       "uid": "Tm00000014d",
       "code": "14",
       "name": "Team 14",
+      "disabled": false,
+      "activity": {
+        "id": "01JF00000000000000000ACT02",
+        "uid": "Act0000002b",
+        "name": "Malaria units",
+        "disabled": true,
+        "displayName": "Malaria units",
+        "createdBy": "admin",
+        "createdDate": "2026-11-20T05:00:00Z",
+        "lastModifiedBy": "admin",
+        "lastModifiedDate": "2026-11-21T06:30:00.123456Z"
+      },
+      "users": [],
+      "managedTeams": [],
+      "managedByTeams": null,
+      "assignments": null,
+      "translations": [],
+      "displayName": "Team 14",
+      "createdBy": "admin",
+      "createdDate": "2026-11-20T05:00:00Z",
+      "lastModifiedBy": "admin",
+      "lastModifiedDate": "2026-11-21T06:30:00.123456Z"
+    },
+    {
+      "id": "01JF00000000000000000TM016",
+      "uid": "Tm00000016f",
+      "code": "16",
+      "name": "Team 16",
       "disabled": true,
       "activity": {
         "id": "01JF00000000000000000ACT01",
@@ -99,7 +128,7 @@
         "code": "ITN",
         "name": "ITN campaign 2026",
         "startDate": "2026-11-23T00:00:00Z",
-        "disabled": true,
+        "disabled": false,
         "label": {
           "ar": "حملة الناموسيات",
           "en": "ITN campaign 2026"
@@ -115,7 +144,7 @@
       "managedByTeams": null,
       "assignments": null,
       "translations": [],
-      "displayName": "Team 14",
+      "displayName": "Team 16",
       "createdBy": "admin",
       "createdDate": "2026-11-20T05:00:00Z",
       "lastModifiedBy": "admin",

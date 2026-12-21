@@ -253,7 +253,14 @@ on `referenceVersion=1` exactly; free-text refusals).
   above.
 - `route_readers_equivalence_test.dart`: for each route, the readers before
   this contract (frozen in `legacy_readers.dart`, as at 899bbb9f) and the
-  route readers store the same values in every column a feature reads.
+  route readers store the same values in every column a feature reads;
+  then a second sync, over what the old readers stored, of a changed
+  answer (values changed, optional keys absent, child lists `[]`, `null`
+  or absent) leaves every such column as a first store of that answer
+  would, but the stored copies the contract keeps on purpose, and the
+  unread columns' placeholders.
+- `optional_values_test.dart`: per route, an optional key absent (cleared)
+  and present but unreadable (kept), over stored rows.
 
 ## Entity Fetch And Storage Map
 

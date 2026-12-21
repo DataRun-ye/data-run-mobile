@@ -226,42 +226,6 @@ class RepeatTableState extends ConsumerState<RepeatTable> {
                 selected ?? false,
               )
           : null,
-      // The table draws its actions' icons at 54 % (IconTheme
-      // opacity): each icon here is drawn whole, in its button's own
-      // colour, as every other button's.
-      actions: [
-        if (_dataSource.editable && _dataSource.selectedRowCount > 0)
-          IconButton(
-            tooltip: S.of(context).deleteSelected(_dataSource.selectedRowCount),
-            onPressed: () => _confirmAndDelete(_dataSource.selectedItems),
-            icon: const _Whole(Icon(Icons.delete_sweep, color: Colors.red)),
-          ),
-        ElevatedButton(
-          onPressed: _dataSource.editable
-              ? () async {
-                  final formWasDirty = formInstance.form.dirty;
-                  final formWasTouched = formInstance.form.touched;
-                  final repeatItem =
-                      formInstance.onAddRepeatedItem(_repeatInstance);
-                  _dataSource.replaceItems(_repeatInstance.elements);
-
-                  await _showEditPanel(
-                    context,
-                    formInstance,
-                    repeatItem,
-                    isNew: true,
-                    formWasDirtyBeforeEdit: formWasDirty,
-                    formWasTouchedBeforeEdit: formWasTouched,
-                  );
-                }
-              : null,
-          child: const _Whole(Icon(Icons.add)),
-        ),
-      ],
-      header: Text(
-        '${_repeatInstance.label}',
-        softWrap: true,
-      ),
       rowsPerPage: _rowsPerPage,
       availableRowsPerPage: _rowsPerPageChoices,
       onRowsPerPageChanged: (rows) {
@@ -280,6 +244,54 @@ class RepeatTableState extends ConsumerState<RepeatTable> {
       datarowCheckboxTheme: theme.checkboxTheme,
     );
 
+    // The pinned band above names the repeat: the table has no title of
+    // its own, only its actions, labelled, at its end.
+    final s = S.of(context);
+    final selected = _dataSource.selectedRowCount;
+    final actions = Padding(
+      padding: const EdgeInsetsDirectional.fromSTEB(16, 8, 16, 4),
+      child: Wrap(
+        alignment: WrapAlignment.end,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        spacing: 8,
+        runSpacing: 4,
+        children: [
+          if (_dataSource.editable && selected > 0)
+            TextButton.icon(
+              key: const ValueKey('repeat-delete-selected'),
+              style: TextButton.styleFrom(
+                  foregroundColor: theme.colorScheme.error),
+              onPressed: () => _confirmAndDelete(_dataSource.selectedItems),
+              icon: const Icon(Icons.delete_sweep),
+              label: Text('${s.delete} ($selected)'),
+            ),
+          ElevatedButton.icon(
+            key: const ValueKey('repeat-add'),
+            onPressed: _dataSource.editable
+                ? () async {
+                    final formWasDirty = formInstance.form.dirty;
+                    final formWasTouched = formInstance.form.touched;
+                    final repeatItem =
+                        formInstance.onAddRepeatedItem(_repeatInstance);
+                    _dataSource.replaceItems(_repeatInstance.elements);
+
+                    await _showEditPanel(
+                      context,
+                      formInstance,
+                      repeatItem,
+                      isNew: true,
+                      formWasDirtyBeforeEdit: formWasDirty,
+                      formWasTouchedBeforeEdit: formWasTouched,
+                    );
+                  }
+                : null,
+            icon: const Icon(Icons.add),
+            label: Text(s.addNew),
+          ),
+        ],
+      ),
+    );
+
     return Opacity(
       opacity: _dataSource.editable ? 1 : 0.5,
       child: Padding(
@@ -288,11 +300,11 @@ class RepeatTableState extends ConsumerState<RepeatTable> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              // A page's rows show whole: the package's header (64 dp),
-              // the headings and the rows a page, and the bottom border.
+              actions,
+              // A page's rows show whole: the headings, the rows a page and
+              // the bottom border.
               SizedBox(
-                height:
-                    64 + headingRowHeight + _rowsPerPage * dataRowHeight + 2,
+                height: headingRowHeight + _rowsPerPage * dataRowHeight + 2,
                 child: table,
               ),
               TablePager(
@@ -451,15 +463,4 @@ class RepeatTableState extends ConsumerState<RepeatTable> {
     }
     return action;
   }
-}
-
-/// [icon] at its whole opacity, whatever the table around it sets.
-class _Whole extends StatelessWidget {
-  const _Whole(this.icon);
-
-  final Widget icon;
-
-  @override
-  Widget build(BuildContext context) =>
-      IconTheme.merge(data: const IconThemeData(opacity: 1), child: icon);
 }

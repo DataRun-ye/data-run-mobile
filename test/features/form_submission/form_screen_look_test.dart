@@ -236,6 +236,53 @@ void main() {
     });
   }
 
+  for (final brightness in Brightness.values) {
+    testWidgets(
+        'in the ${brightness.name} theme a repeat\'s table has no title of '
+        'its own, its pinned band names it; its actions are labelled, «جديد» '
+        'and, with rows selected, «حذف» with their number, 4.5:1 or more on '
+        'the card', (tester) async {
+      await openForm(tester, brightness: brightness);
+      await tester.scrollUntilVisible(find.byType(PaginatedDataTable2), 200,
+          scrollable: find.byType(Scrollable).first);
+      await settle(tester);
+
+      expect(find.text('Its members'), findsOneWidget, reason: 'the band');
+      // What each label is painted on: its button's colour, or the card's.
+      double contrast(Finder text) {
+        Color? back;
+        tester.element(text).visitAncestorElements((element) {
+          final color = switch (element.widget) {
+            Material(:final color?) => color,
+            ColoredBox(:final color) => color,
+            _ => null,
+          };
+          if (color == null || color.a == 0) return true;
+          back = color;
+          return false;
+        });
+        final fore =
+            tester.renderObject<RenderParagraph>(text).text.style!.color!;
+        return contrastRatio(fore, back!);
+      }
+
+      final add = find.text(S.current.addNew);
+      expect(add, findsOneWidget);
+      expect(contrast(add), greaterThanOrEqualTo(4.5), reason: '«جديد»');
+
+      await tester.tap(find
+          .descendant(
+              of: find.byType(PaginatedDataTable2),
+              matching: find.byType(Checkbox))
+          .last);
+      await settle(tester);
+      final delete = find.text('${S.current.delete} (1)');
+      expect(delete, findsOneWidget);
+      expect(contrast(delete), greaterThanOrEqualTo(4.5), reason: '«حذف»');
+      expect(tester.takeException(), isNull);
+    });
+  }
+
   testWidgets(
       'a repeat\'s table lists only its rows: a page with fewer keeps its '
       'height, with no blank row and no checkbox but the heading\'s',

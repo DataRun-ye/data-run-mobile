@@ -264,7 +264,7 @@ void main() {
 
   /// Taps the table's «+», which opens a new row's editor.
   Future<void> add(WidgetTester tester) async {
-    final plus = inTable(find.byIcon(Icons.add));
+    final plus = find.byKey(const ValueKey('repeat-add'));
     await reveal(tester, plus);
     await tester.tap(plus);
     await settle(tester);

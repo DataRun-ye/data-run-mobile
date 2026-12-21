@@ -165,12 +165,17 @@ class RepeatTableDataSource extends DataTableSource {
         );
         break;
       case ValueType.Progress:
+        // A value this app does not know (a newer form's status) shows as
+        // its text, without a badge: it never throws.
+        final status = AssignmentStatus.getType(field.value?.toString());
         cellContent = field.value != null
             ? Row(
                 children: [
-                  buildStatusBadge(AssignmentStatus.getType(field.value)!),
-                  const SizedBox(width: 4),
-                  Text(field.value ?? ''),
+                  if (status != null) ...[
+                    buildStatusBadge(status),
+                    const SizedBox(width: 4),
+                  ],
+                  Text('${field.value}'),
                 ],
               )
             : Text('${field.value ?? '-'}');

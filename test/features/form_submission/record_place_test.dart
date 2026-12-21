@@ -127,7 +127,7 @@ void main() {
     expect(dialog, findsOneWidget);
     expect(
         find.text(S.current.placeCheckRecordingIn(
-            'Place 0415 (0415) — Hill Governorate › River District')),
+            'Place 0415 (0415) — River District، Hill Governorate')),
         findsOneWidget);
     expect(find.text(S.current.placeCheckNoList), findsOneWidget);
     expect(find.text('ابدأ'), findsOneWidget);
@@ -345,7 +345,8 @@ void main() {
     (const Size(1920, 1080), 1.0, const Locale('ar')),
   ]) {
     testWidgets(
-        'the place bar names the place, its code and its parents at '
+        'the place bar names the place, its code and its parents, the '
+        'nearest first, at '
         '${screen.width.toInt()}x${screen.height.toInt()}, text $scale, '
         '${locale.languageCode}', (tester) async {
       await tester.runAsync(store);
@@ -371,7 +372,10 @@ void main() {
           findsOneWidget);
       expect(
           find.descendant(
-              of: bar, matching: find.text('Hill Governorate › River District')),
+              of: bar,
+              matching: find.text(locale.languageCode == 'ar'
+                  ? 'River District، Hill Governorate'
+                  : 'River District, Hill Governorate')),
           findsOneWidget);
       expect(tester.takeException(), isNull);
       // With the keyboard up the bar stays whole above the field.

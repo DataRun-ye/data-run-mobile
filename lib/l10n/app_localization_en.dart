@@ -1586,6 +1586,9 @@ class AppLocalizationsEn extends AppLocalizations {
       'The summary adds up the records stored on this phone only. Records made on other phones do not show here, even after they are sent.';
 
   @override
+  String get listSeparator => ', ';
+
+  @override
   String get placeCheckTitle => 'Confirm the place';
 
   @override

@@ -3835,6 +3835,16 @@ class S {
     );
   }
 
+  /// `, `
+  String get listSeparator {
+    return Intl.message(
+      ', ',
+      name: 'listSeparator',
+      desc: 'Between the items of a list in running text: the parents of a place, the names in a message.',
+      args: [],
+    );
+  }
+
   /// `Confirm the place`
   String get placeCheckTitle {
     return Intl.message(

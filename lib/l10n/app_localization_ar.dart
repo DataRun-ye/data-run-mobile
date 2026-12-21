@@ -1582,6 +1582,9 @@ class AppLocalizationsAr extends AppLocalizations {
       'يجمع الملخص السجلات المحفوظة على هذا الجهاز فقط. سجلات الأجهزة الأخرى لا تظهر هنا، حتى بعد إرسالها.';
 
   @override
+  String get listSeparator => '، ';
+
+  @override
   String get placeCheckTitle => 'تأكيد المكان';
 
   @override

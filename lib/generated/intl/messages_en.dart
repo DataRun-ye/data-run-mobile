@@ -450,6 +450,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Deletes the practice data from this phone",
     ),
     "level": MessageLookupByLibrary.simpleMessage("Level"),
+    "listSeparator": MessageLookupByLibrary.simpleMessage(", "),
     "loadMore": MessageLookupByLibrary.simpleMessage("Load More"),
     "loading": MessageLookupByLibrary.simpleMessage("Loading ..."),
     "logOut": MessageLookupByLibrary.simpleMessage("Log out?"),

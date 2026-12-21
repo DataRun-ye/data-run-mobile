@@ -2810,6 +2810,12 @@ abstract class AppLocalizations {
   /// **'The summary adds up the records stored on this phone only. Records made on other phones do not show here, even after they are sent.'**
   String get summaryThisPhoneOnlyDetail;
 
+  /// Between the items of a list in running text: the parents of a place, the names in a message.
+  ///
+  /// In en, this message translates to:
+  /// **', '**
+  String get listSeparator;
+
   /// No description provided for @placeCheckTitle.
   ///
   /// In en, this message translates to:

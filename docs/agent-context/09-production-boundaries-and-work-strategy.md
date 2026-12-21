@@ -323,7 +323,8 @@ holds where a new record of a form may be made (`readAddTargets`: the
 assignment list's rule and the add grant).
 
 - The form screen names the record's place under its title, whatever its
-  level: name, code and parents, root first (`RecordPlaceBar`).
+  level: name, code and parents, the nearest first, as an address reads
+  (`RecordPlaceBar`, `placeParentsText`).
 - A new record is made only after one question naming its place when all
   of these hold (`newRecordNeedsPlaceCheck`, and the caller for the last):
   the form's latest version has a list field; the place has no entry from

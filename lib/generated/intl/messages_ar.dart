@@ -444,6 +444,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "يحذف بيانات التدريب من هذا الجهاز",
     ),
     "level": MessageLookupByLibrary.simpleMessage("المستوى"),
+    "listSeparator": MessageLookupByLibrary.simpleMessage("، "),
     "loadMore": MessageLookupByLibrary.simpleMessage("تحميل المزيد"),
     "loading": MessageLookupByLibrary.simpleMessage("تحميل ..."),
     "logOut": MessageLookupByLibrary.simpleMessage("تسجيل الخروج؟"),

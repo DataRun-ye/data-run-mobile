@@ -595,6 +595,10 @@
   "summaryDescending": "Descending",
   "summaryAddFilter": "Add a filter",
   "summaryThisPhoneOnlyDetail": "The summary adds up the records stored on this phone only. Records made on other phones do not show here, even after they are sent.",
+  "listSeparator": ", ",
+  "@listSeparator": {
+    "description": "Between the items of a list in running text: the parents of a place, the names in a message."
+  },
   "placeCheckTitle": "Confirm the place",
   "placeCheckRecordingIn": "You are recording in: {place}. Is that right?",
   "@placeCheckRecordingIn": {

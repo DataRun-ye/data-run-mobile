@@ -4,16 +4,21 @@ import 'package:datarunmobile/database/app_database.dart';
 import 'package:datarunmobile/generated/l10n.dart';
 import 'package:flutter/material.dart';
 
-/// A place as one line of text: its name and code, then its parents, root
-/// first.
+/// A place as one line of text: its name and code, then its parents.
 String placeLineText(PlaceLine line) => [
       line.nameAndCode,
-      if (line.parents.isNotEmpty) ' — ${line.parents.join(' › ')}',
+      if (line.parents.isNotEmpty) ' — ${placeParentsText(line)}',
     ].join();
 
+/// A place's parents as an address reads them: the nearest first, which
+/// tells two places of one name apart, the root (which every place on the
+/// phone shares) last, where a line cut short drops it.
+String placeParentsText(PlaceLine line) =>
+    line.parents.reversed.join(S.current.listSeparator);
+
 /// The record's place on the form screen, whatever its level: its name and
-/// code, then its parents. Nothing while it is read, and nothing for a
-/// record without a place on the phone.
+/// code, then its parents, the nearest first. Nothing while it is read,
+/// and nothing for a record without a place on the phone.
 class RecordPlaceBar extends StatefulWidget {
   const RecordPlaceBar({
     super.key,
@@ -86,7 +91,7 @@ class _RecordPlaceBarState extends State<RecordPlaceBar> {
                           ),
                           if (line.parents.isNotEmpty)
                             Text(
-                              line.parents.join(' › '),
+                              placeParentsText(line),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: theme.textTheme.bodySmall?.copyWith(

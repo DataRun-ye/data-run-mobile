@@ -156,13 +156,16 @@ class RepeatTableState extends ConsumerState<RepeatTable> {
                     selected ?? false,
                   )
               : null,
+          // The table draws its actions' icons at 54 % (IconTheme
+          // opacity): each icon here is drawn whole, in its button's own
+          // colour, as every other button's.
           actions: [
             if (_dataSource.editable && _dataSource.selectedRowCount > 0)
               IconButton(
                 tooltip:
                     S.of(context).deleteSelected(_dataSource.selectedRowCount),
                 onPressed: () => _confirmAndDelete(_dataSource.selectedItems),
-                icon: const Icon(Icons.delete_sweep, color: Colors.red),
+                icon: const _Whole(Icon(Icons.delete_sweep, color: Colors.red)),
               ),
             ElevatedButton(
               onPressed: _dataSource.editable
@@ -183,7 +186,7 @@ class RepeatTableState extends ConsumerState<RepeatTable> {
                       );
                     }
                   : null,
-              child: const Icon(Icons.add),
+              child: const _Whole(Icon(Icons.add)),
             ),
           ],
           header: Text(
@@ -342,4 +345,15 @@ class RepeatTableState extends ConsumerState<RepeatTable> {
     }
     return action;
   }
+}
+
+/// [icon] at its whole opacity, whatever the table around it sets.
+class _Whole extends StatelessWidget {
+  const _Whole(this.icon);
+
+  final Widget icon;
+
+  @override
+  Widget build(BuildContext context) =>
+      IconTheme.merge(data: const IconThemeData(opacity: 1), child: icon);
 }

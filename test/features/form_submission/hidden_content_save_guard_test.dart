@@ -337,6 +337,28 @@ void main() {
       await settle(tester);
     }
 
+    for (final brightness in Brightness.values) {
+      testWidgets(
+          'a repeat table\'s "+" paints its icon whole, in its button\'s own '
+          'colour, not at the table\'s 54 % (${brightness.name})',
+          (tester) async {
+        await openForm(tester, brightness: brightness);
+        final cs = appTheme(brightness: brightness).colorScheme;
+        final add = find.descendant(
+            of: find.byType(ElevatedButton), matching: find.byIcon(Icons.add));
+        expect(add, findsOneWidget);
+        final icon = tester
+            .widget<RichText>(
+                find.descendant(of: add, matching: find.byType(RichText)))
+            .text
+            .style!
+            .color!;
+        expect(icon.a, 1.0, reason: 'drawn whole');
+        expect(icon, cs.onPrimary, reason: 'its button\'s "on" colour');
+        expect(contrastRatio(icon, cs.primary), greaterThanOrEqualTo(4.5));
+      });
+    }
+
     testWidgets(
         'opens on the form\'s fields: no tab bar, and no «الرئيسة» tab, '
         'which showed only a placeholder', (tester) async {

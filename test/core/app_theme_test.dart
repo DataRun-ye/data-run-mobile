@@ -221,6 +221,20 @@ void main() {
   }
 
   testWidgets(
+      'the bar\'s drawer icon is drawn in the bar\'s colour, as its actions, '
+      'one weight on one bar', (tester) async {
+    for (final brightness in Brightness.values) {
+      for (final seed in ColorSeed.values) {
+        await _pumpGallery(
+            tester, appTheme(brightness: brightness, seed: seed));
+        expect(_foreground(tester, find.byIcon(Icons.segment)),
+            _foreground(tester, find.byKey(const ValueKey('bar-action'))),
+            reason: '${brightness.name} ${seed.name}');
+      }
+    }
+  });
+
+  testWidgets(
       'a filled and a tonal icon button paint their icon in their own "on" '
       'colour, and plain icons in onSurfaceVariant', (tester) async {
     for (final brightness in Brightness.values) {

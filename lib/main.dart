@@ -179,7 +179,8 @@ class App extends ConsumerWidget {
         backgroundColor: barBg,
         foregroundColor: barFg,
         centerTitle: true,
-        iconTheme: IconThemeData(color: barFg.withValues(alpha: 0.6)),
+        // The drawer and back icons as the actions: one weight on one bar.
+        iconTheme: IconThemeData(color: barFg),
         actionsIconTheme: IconThemeData(color: barFg),
         surfaceTintColor: barBg,
         // The app is drawn edge to edge: the bar runs under the status

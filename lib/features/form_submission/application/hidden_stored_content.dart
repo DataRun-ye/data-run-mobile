@@ -48,57 +48,127 @@ class HiddenStoredContent {
     ];
   }
 
-  /// What saving [root]'s value would delete from [stored], the record's
-  /// data as stored: each element hidden now (its section showing) that
-  /// holds a value there; a repeat's stored rows, a field's non-empty value,
-  /// a section's values, with the stored rows of each repeat inside it.
-  /// Rows are matched to their stored rows by id ([_StoredRows]). Content
-  /// that nothing hides, or that no element of the form names, is not
-  /// listed.
-  static List<HiddenStoredContent> of(
-      Section root, Map<String, dynamic> stored) {
+  /// The stored repeat rows saving [root]'s value would delete from
+  /// [stored], the record's data as stored, because a rule hides them: a
+  /// hidden repeat's stored rows, and a hidden section's, the stored rows
+  /// of each repeat inside it (at any depth). Rows are matched to their
+  /// stored rows by id ([_StoredRows]). A hidden field's value is not
+  /// listed: a save drops it silently, as it did before the question; only
+  /// rows are costly to lose. Content that nothing hides, or that no
+  /// element of the form names, is not listed.
+  ///
+  /// With [within] (the row editor's save), only what lies inside that
+  /// row: its save keeps all else as stored ([keepHiddenOutside]).
+  static List<HiddenStoredContent> of(Section root, Map<String, dynamic> stored,
+      {RepeatItemInstance? within}) {
     final found = <String, HiddenStoredContent>{};
 
     void walk(FormElementInstance<dynamic> element, Object? storedValue,
-        {required bool inRow}) {
+        {required bool inRow, required bool inside}) {
+      inside = inside || identical(element, within);
       if (element.hidden) {
-        if (!_holds(storedValue)) return;
-        final isRepeat = element is RepeatSection;
-        // A repeat stored as anything but a list (old or broken data)
-        // holds no row to name.
-        if (isRepeat && storedValue is! List) return;
+        if (!inside || !_holds(storedValue)) return;
         // One per element of the form: its rows share its template.
         final key = element.template.path ?? element.template.id;
-        final content = found.putIfAbsent(
-            key, () => HiddenStoredContent._(element, isRepeat: isRepeat));
-        content.rows += isRepeat
-            ? (storedValue as List).length
-            : inRow
-                ? 1
-                : 0;
-        if (!isRepeat) content._countRepeats(element, storedValue);
+        switch (element) {
+          case RepeatSection():
+            // A repeat stored as anything but a list (old or broken data)
+            // holds no row to name.
+            if (storedValue is! List) return;
+            found
+                .putIfAbsent(
+                    key, () => HiddenStoredContent._(element, isRepeat: true))
+                .rows += storedValue.length;
+          case Section():
+            final content =
+                found[key] ?? HiddenStoredContent._(element, isRepeat: false);
+            content.rows += inRow ? 1 : 0;
+            content._countRepeats(element, storedValue);
+            if (content._repeats.isNotEmpty) found[key] = content;
+          default:
+            break;
+        }
         return;
       }
       switch (element) {
         case RepeatSection():
           final storedRows = _StoredRows(storedValue);
           for (final (position, row) in element.elements.indexed) {
-            walk(row, storedRows.of(row, position), inRow: true);
+            walk(row, storedRows.of(row, position),
+                inRow: true, inside: inside);
           }
         case Section():
           final map = storedValue is Map ? storedValue : const {};
           for (final MapEntry(key: name, value: child)
               in element.elements.entries) {
-            walk(child, map[name], inRow: inRow);
+            walk(child, map[name], inRow: inRow, inside: inside);
           }
         default:
           break;
       }
     }
 
-    walk(root, stored, inRow: false);
+    walk(root, stored, inRow: false, inside: within == null);
     return found.values.toList(growable: false);
   }
+
+  /// For the row editor's save of [row]: puts back into [value], the form's
+  /// value about to be saved, what [stored] holds of each element outside
+  /// [row] that a rule hides, so that save deletes only inside its row.
+  /// The form's own save then asks about it ([of]) and deletes it.
+  static void keepHiddenOutside(
+      Section root, Map<String, dynamic> stored, Map<String, dynamic> value,
+      {required RepeatItemInstance row}) {
+    void walk(FormElementInstance<dynamic> element, Object? storedValue,
+        Map<dynamic, dynamic> parent, String name) {
+      if (identical(element, row)) return;
+      if (element.hidden) {
+        if (_holds(storedValue)) parent[name] = _copy(storedValue);
+        return;
+      }
+      switch (element) {
+        case RepeatSection():
+          final rows = parent[name];
+          if (rows is! List) return;
+          final storedRows = _StoredRows(storedValue);
+          for (final (position, item) in element.elements.indexed) {
+            if (position >= rows.length) break;
+            final rowValue = rows[position];
+            if (identical(item, row) || rowValue is! Map) continue;
+            final storedRow = storedRows.of(item, position);
+            final storedMap = storedRow is Map ? storedRow : const {};
+            for (final MapEntry(key: childName, value: child)
+                in item.elements.entries) {
+              walk(child, storedMap[childName], rowValue, childName);
+            }
+          }
+        case Section():
+          final map = parent[name];
+          if (map is! Map) return;
+          final storedMap = storedValue is Map ? storedValue : const {};
+          for (final MapEntry(key: childName, value: child)
+              in element.elements.entries) {
+            walk(child, storedMap[childName], map, childName);
+          }
+        default:
+          break;
+      }
+    }
+
+    for (final MapEntry(key: name, value: child) in root.elements.entries) {
+      walk(child, stored[name], value, name);
+    }
+  }
+
+  /// A deep copy of a stored JSON value.
+  static Object? _copy(Object? value) => switch (value) {
+        Map() => {
+            for (final MapEntry(:key, value: item) in value.entries)
+              '$key': _copy(item),
+          },
+        List() => [for (final item in value) _copy(item)],
+        _ => value,
+      };
 
   /// Adds the stored rows of each repeat inside [section] (in sections
   /// inside it too) to [_repeats]; a repeat's own rows hold its nested
@@ -131,8 +201,8 @@ class HiddenStoredContent {
         null => false,
         String() => value.trim().isNotEmpty,
         List() => value.isNotEmpty,
-        Map() => value.entries.any((entry) =>
-            !'${entry.key}'.startsWith('_') && _holds(entry.value)),
+        Map() => value.entries.any(
+            (entry) => !'${entry.key}'.startsWith('_') && _holds(entry.value)),
         _ => true,
       };
 }

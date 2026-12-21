@@ -12,7 +12,6 @@ class QSwitchField extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-
     final formInstance = appLocator<FormInstance>();
 
     return Row(

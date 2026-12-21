@@ -1,5 +1,6 @@
 import 'package:datarunmobile/core/logging/new_app_logging.dart';
 import 'package:datarunmobile/database/app_database.dart';
+import 'package:datarunmobile/features/form_submission/application/element/form_element.dart';
 import 'package:datarunmobile/features/form_submission/application/element/form_instance.dart';
 import 'package:datarunmobile/features/form_submission/application/hidden_stored_content.dart';
 import 'package:datarunmobile/features/form_submission/application/repeat_row_edit_session.dart';
@@ -21,9 +22,11 @@ enum HiddenContentAnswer {
   leaveUnsaved,
 }
 
-/// Before a save of [formInstance]: when it would delete content the record
-/// holds as stored that a rule now hides ([FormInstance.hiddenContentIn]),
-/// asks, naming each ([HiddenContentSaveDialog]). Answers
+/// Before a save of [formInstance]: when it would delete repeat rows the
+/// record holds as stored that a rule now hides
+/// ([FormInstance.hiddenContentIn]; a hidden field's value goes silently),
+/// asks, naming each ([HiddenContentSaveDialog]). Within a row ([within],
+/// the row editor), only what lies inside that row. Answers
 /// [HiddenContentAnswer.save] at once when nothing would be deleted, with
 /// the record as stored: read once, for the question and the save that
 /// follows at once. With [leaving] (the form screen's back) it also offers
@@ -36,12 +39,14 @@ enum HiddenContentAnswer {
 /// does nothing.
 Future<({HiddenContentAnswer answer, DataInstance? stored})> _ask(
     BuildContext context, FormInstance formInstance,
-    {bool leaving = false, bool formScreen = false}) async {
+    {bool leaving = false,
+    bool formScreen = false,
+    RepeatItemInstance? within}) async {
   final DataInstance? stored;
   final List<HiddenStoredContent> hidden;
   try {
     stored = await formInstance.readStored();
-    hidden = formInstance.hiddenContentIn(stored);
+    hidden = formInstance.hiddenContentIn(stored, within: within);
   } catch (error, stackTrace) {
     logError('A save could not tell what it would delete; nothing was saved',
         data: {'error': '$error'}, stackTrace: stackTrace);
@@ -66,8 +71,9 @@ Future<({HiddenContentAnswer answer, DataInstance? stored})> _ask(
   return (answer: answer ?? HiddenContentAnswer.keepEditing, stored: null);
 }
 
-/// The row editor's save of [session]'s row: asks first ([_ask]), then
-/// saves on [HiddenContentAnswer.save]. A row of a row saves with its row
+/// The row editor's save of [session]'s row: asks first about what lies
+/// inside the row ([_ask]), then saves on [HiddenContentAnswer.save],
+/// keeping all else as stored. A row of a row saves with its row
 /// ([enclosingSession]), later, so only the outer row's save asks. Returns
 /// whether it saved; the row editor stays open when not.
 Future<bool> saveRowAskingFirst(
@@ -77,7 +83,9 @@ Future<bool> saveRowAskingFirst(
     await session.save(enclosingSession: enclosingSession);
     return true;
   }
-  final (:answer, :stored) = await _ask(context, session.formInstance);
+  // Only what lies inside the row: its save keeps all else as stored.
+  final (:answer, :stored) =
+      await _ask(context, session.formInstance, within: session.item);
   if (answer != HiddenContentAnswer.save) return false;
   await session.save(stored: stored);
   return true;

@@ -41,7 +41,6 @@ class FieldInstance<T> extends FormElementInstance<T> {
   T? _retainedValue;
   Map<String, dynamic>? _dormantValidationErrors;
 
-
   dynamic get defaultValue => template.defaultValue;
 
   List<String> get dependencies => {

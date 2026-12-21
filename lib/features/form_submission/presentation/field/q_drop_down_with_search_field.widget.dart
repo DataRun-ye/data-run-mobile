@@ -21,7 +21,6 @@ class QDropDownWithSearchField extends HookConsumerWidget {
 
   getAutoComplete(
       List<FormOption> options, BuildContext context, WidgetRef ref) {
-
     final formInstance = appLocator<FormInstance>();
 
     return ReactiveDropdownSearch<String, String>(

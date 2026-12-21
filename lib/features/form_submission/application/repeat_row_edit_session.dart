@@ -55,7 +55,7 @@ class RepeatRowEditSession {
       {RepeatRowEditSession? enclosingSession, DataInstance? stored}) async {
     parent.elementControl.markAsTouched();
     if (enclosingSession == null) {
-      await formInstance.saveFormData(stored: stored);
+      await formInstance.saveFormData(stored: stored, within: item);
     }
   }
 

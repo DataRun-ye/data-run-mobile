@@ -10,10 +10,11 @@ import 'package:datarunmobile/features/form_submission/application/element/form_
 import 'package:datarunmobile/features/form_submission/application/element/form_metadata.dart';
 import 'package:datarunmobile/features/form_submission/application/field_context_registry.dart';
 import 'package:datarunmobile/features/form_submission/application/hidden_stored_content.dart';
+import 'package:datarunmobile/features/form_submission/application/repeat_row_edit_session.dart';
 import 'package:datarunmobile/features/form_submission/presentation/widgets/hidden_content_save_guard.dart';
 import 'package:datarunmobile/generated/l10n.dart';
 import 'package:drift/drift.dart' show Value;
-import 'package:flutter/widgets.dart' show Locale;
+import 'package:flutter/material.dart';
 import 'package:drift/native.dart';
 import 'package:collection/collection.dart' show DelegatingList;
 import 'package:flutter_test/flutter_test.dart';
@@ -36,36 +37,32 @@ void main() {
     // A status; a refusal reason shown when refused; a repeat of rows
     // shown when in progress or done; in each row a count, and a note
     // shown when the count is 0.
-    form = await storeTestForm(db, 'form-hidden',
-        label: 'Visit',
-        sections: [
-          testSection('main'),
-          testSection('rows', repeatable: true, order: 2, label: 'Rows')
-            ..['rules'] = [
-              {
-                'field': 'rows',
-                'expression':
-                    "#{status} == 'IN_PROGRESS' || #{status} == 'DONE'",
-                'action': 'Show',
-              },
-            ],
+    form = await storeTestForm(db, 'form-hidden', label: 'Visit', sections: [
+      testSection('main'),
+      testSection('rows', repeatable: true, order: 2, label: 'Rows')
+        ..['rules'] = [
+          {
+            'field': 'rows',
+            'expression': "#{status} == 'IN_PROGRESS' || #{status} == 'DONE'",
+            'action': 'Show',
+          },
         ],
-        fields: [
-          testField('sta01', 'status', 'Progress', 'main', 'Status'),
-          testField('why01', 'reason', 'Text', 'main', 'Reason')
-            ..['rules'] = [
-              {
-                'field': 'reason',
-                'expression': "#{status} == 'REFUSED'",
-                'action': 'Show',
-              },
-            ],
-          testField('cnt01', 'count', 'Integer', 'rows', 'Count'),
-          testField('not01', 'note', 'Text', 'rows', 'Note')
-            ..['rules'] = [
-              {'field': 'note', 'expression': '#{count} == 0', 'action': 'Show'},
-            ],
-        ]);
+    ], fields: [
+      testField('sta01', 'status', 'Progress', 'main', 'Status'),
+      testField('why01', 'reason', 'Text', 'main', 'Reason')
+        ..['rules'] = [
+          {
+            'field': 'reason',
+            'expression': "#{status} == 'REFUSED'",
+            'action': 'Show',
+          },
+        ],
+      testField('cnt01', 'count', 'Integer', 'rows', 'Count'),
+      testField('not01', 'note', 'Text', 'rows', 'Note')
+        ..['rules'] = [
+          {'field': 'note', 'expression': '#{count} == 0', 'action': 'Show'},
+        ],
+    ]);
   });
 
   tearDown(() async {
@@ -89,8 +86,9 @@ void main() {
 
   Future<({FormInstance instance, Section root})> open(
       Map<String, dynamic> stored) async {
-    await db.into(db.dataInstances).insertOnConflictUpdate(
-        DataInstancesCompanion.insert(
+    await db
+        .into(db.dataInstances)
+        .insertOnConflictUpdate(DataInstancesCompanion.insert(
           id: 'rec00000001',
           formTemplate: 'form-hidden',
           templateVersion: testVersionId('form-hidden', 1),
@@ -115,76 +113,59 @@ void main() {
   test(
       'a repeat a changed status hides: its stored rows, by label, and the '
       'field whose value hid it', () async {
-    final graph = await open(
-        data('DONE', rows: [(1, null), (2, null), (3, null)]));
+    final graph =
+        await open(data('DONE', rows: [(1, null), (2, null), (3, null)]));
     expect(await graph.instance.hiddenStoredContent(), isEmpty);
 
     field<String>(graph.root, 'main.status')
         .updateValue('NOT_STARTED', emitEvent: false);
 
     final hidden = await graph.instance.hiddenStoredContent();
-    expect([for (final h in hidden) (h.label, h.isRepeat, h.rows, h.hiddenBy.join(', '))],
-        [
-          ('Rows', true, 3, 'Status'),
-        ]);
+    expect([
+      for (final h in hidden)
+        (h.label, h.isRepeat, h.rows, h.hiddenBy.join(', '))
+    ], [
+      ('Rows', true, 3, 'Status'),
+    ]);
   });
 
   test(
-      'a field a changed status hides, holding a stored value; one hidden '
-      'that holds none, or that nothing stored, is not listed', () async {
-    final graph =
-        await open(data('REFUSED', reason: 'Nobody at home'));
+      'a field a changed status hides is not asked about, whatever it '
+      'holds: a save drops it silently, as before the question; only '
+      'stored repeat rows are', () async {
+    final graph = await open(data('REFUSED', reason: 'Nobody at home'));
     field<String>(graph.root, 'main.status')
         .updateValue('NOT_STARTED', emitEvent: false);
 
-    expect(
-        [
-          for (final h in await graph.instance.hiddenStoredContent())
-            (h.label, h.isRepeat, h.rows, h.hiddenBy.join(', ')),
-        ],
-        [
-          ('Reason', false, 0, 'Status'),
-        ],
-        reason: 'the repeat is hidden too, but no row was stored');
-
-    final empty = await open(data('REFUSED', reason: '  '));
-    field<String>(empty.root, 'main.status')
-        .updateValue('NOT_STARTED', emitEvent: false);
-    expect(await empty.instance.hiddenStoredContent(), isEmpty);
+    expect(await graph.instance.hiddenStoredContent(), isEmpty,
+        reason: 'the reason is hidden, and the repeat stored no row');
   });
 
   test(
-      'a field in rows that a row\'s own value hides: listed once, with the '
-      'rows it is stored in', () async {
+      'a field in rows that a row\'s own value hides is not asked about '
+      'either', () async {
     final graph = await open(data('IN_PROGRESS',
         rows: [(0, 'Closed'), (0, 'Away'), (0, null), (5, null)]));
-    expect(await graph.instance.hiddenStoredContent(), isEmpty);
-
     for (final row in [0, 1, 2]) {
-      field<int>(graph.root, 'rows.$row.count').updateValue(4, emitEvent: false);
+      field<int>(graph.root, 'rows.$row.count')
+          .updateValue(4, emitEvent: false);
     }
 
-    expect(
-        [
-          for (final h in await graph.instance.hiddenStoredContent())
-            (h.label, h.isRepeat, h.rows, h.hiddenBy.join(', ')),
-        ],
-        [
-          ('Note', false, 2, 'Count'),
-        ]);
+    expect(await graph.instance.hiddenStoredContent(), isEmpty);
   });
 
   test(
-      'the save deletes exactly what was listed, a value already hidden '
-      'when the form opened included, and then nothing is listed', () async {
-    final graph = await open(data('DONE',
-        reason: 'Stale', rows: [(0, 'Closed'), (2, null)]));
-    expect((await graph.instance.hiddenStoredContent()).map((h) => h.label),
-        ['Reason'], reason: 'stored while hidden: the next save deletes it');
+      'the save deletes the rows listed and, silently, a hidden field\'s '
+      'value, one already hidden when the form opened included; then '
+      'nothing is listed', () async {
+    final graph = await open(
+        data('DONE', reason: 'Stale', rows: [(0, 'Closed'), (2, null)]));
+    expect(await graph.instance.hiddenStoredContent(), isEmpty,
+        reason: 'the reason, stored while hidden, goes without a question');
     field<String>(graph.root, 'main.status')
         .updateValue('NOT_STARTED', emitEvent: false);
     expect((await graph.instance.hiddenStoredContent()).map((h) => h.label),
-        ['Reason', 'Rows']);
+        ['Rows']);
 
     await graph.instance.saveFormData();
 
@@ -203,7 +184,9 @@ void main() {
       'counts no row: the question is told, nothing listed for it, no '
       'error', () async {
     for (final broken in <Object>[
-      {'row0': {'count': 1}},
+      {
+        'row0': {'count': 1}
+      },
       'not rows',
       7,
     ]) {
@@ -211,7 +194,8 @@ void main() {
       // The record as stored, under the form: as no app writes it.
       await (db.update(db.dataInstances)
             ..where((r) => r.id.equals('rec00000001')))
-          .write(DataInstancesCompanion(formData: Value({
+          .write(DataInstancesCompanion(
+              formData: Value({
         'main': {'status': 'DONE'},
         'rows': broken,
       })));
@@ -223,15 +207,190 @@ void main() {
     }
   });
 
-  group('on the status form\'s shape (the rule on the section that holds '
+  group('the row editor\'s save stays inside its row', () {
+    late FormTemplateModel visits;
+
+    /// Members (always shown) beside visits (shown when done) and a reason
+    /// (shown when refused); a member holds its own repeat of phones.
+    Future<({FormInstance instance, Section root})> openVisits(
+        Map<String, dynamic> stored) async {
+      visits =
+          await storeTestForm(db, 'form-rowscope', label: 'Round', sections: [
+        testSection('main'),
+        testSection('members', repeatable: true, order: 2, label: 'Members'),
+        testSection('members.phones',
+            repeatable: true, order: 3, label: 'Phones')
+          ..['rules'] = [
+            {
+              'field': 'phones',
+              'expression': '#{age} > 10',
+              'action': 'Show',
+            },
+          ],
+        testSection('visits', repeatable: true, order: 4, label: 'Visits')
+          ..['rules'] = [
+            {
+              'field': 'visits',
+              'expression': "#{status} == 'DONE'",
+              'action': 'Show',
+            },
+          ],
+      ], fields: [
+        testField('sta01', 'status', 'Progress', 'main', 'Status'),
+        testField('why01', 'reason', 'Text', 'main', 'Reason')
+          ..['rules'] = [
+            {
+              'field': 'reason',
+              'expression': "#{status} == 'REFUSED'",
+              'action': 'Show',
+            },
+          ],
+        testField('age01', 'age', 'Integer', 'members', 'Age'),
+        testField('phn01', 'number', 'Text', 'members.phones', 'Number'),
+        testField('day01', 'day', 'Text', 'visits', 'Day'),
+      ]);
+      await db
+          .into(db.dataInstances)
+          .insertOnConflictUpdate(DataInstancesCompanion.insert(
+            id: 'rec00000001',
+            formTemplate: 'form-rowscope',
+            templateVersion: testVersionId('form-rowscope', 1),
+            syncState: InstanceSyncStatus.draft,
+            isToUpdate: false,
+            formData: Value(stored),
+          ));
+      return _build(
+          FormTemplateRepository.inMemory(formTemplateModel: visits), stored);
+    }
+
+    final stored = <String, dynamic>{
+      'main': {'status': 'DONE', 'reason': 'kept while hidden'},
+      'members': [
+        {
+          '_id': 'm1',
+          'age': 30,
+          'phones': [
+            {'_id': 'p1', 'number': '700000001'},
+          ],
+        },
+      ],
+      'visits': [
+        {'_id': 'v1', 'day': 'one'},
+        {'_id': 'v2', 'day': 'two'},
+      ],
+    };
+
+    test(
+        'a hidden field and a hidden repeat beside the row: its question '
+        'names neither, its save keeps both as stored, the row\'s edit '
+        'saved; the form\'s save then asks about the repeat', () async {
+      final graph = await openVisits(stored);
+      field<String>(graph.root, 'main.status')
+          .updateValue('NOT_STARTED', emitEvent: false);
+      final members = graph.root.element('members') as RepeatSection;
+      final member = members.elements.first;
+      graph.instance.materializeRepeatItem(member);
+      (member.element('age') as FieldInstance<int>)
+          .updateValue(31, emitEvent: false);
+
+      final record = await graph.instance.readStored();
+      expect(graph.instance.hiddenContentIn(record, within: member), isEmpty,
+          reason: 'nothing hidden inside the row');
+      await RepeatRowEditSession(
+              formInstance: graph.instance,
+              parent: members,
+              item: member,
+              isNew: false)
+          .save(stored: record);
+      graph.instance.dematerializeRepeatItem(member);
+
+      final saved = (await graph.instance.readStored())!.formData!;
+      expect((saved['members'] as List).first['age'], 31);
+      expect(saved['visits'], hasLength(2), reason: 'kept as stored');
+      expect((saved['main'] as Map)['reason'], 'kept while hidden');
+      expect([
+        for (final h in await graph.instance.hiddenStoredContent()) h.label,
+      ], [
+        'Visits'
+      ], reason: 'the form\'s save asks');
+      graph.instance.dispose();
+    });
+
+    testWidgets(
+        'the row editor\'s save (saveRowAskingFirst) with a hidden field and '
+        'a hidden repeat beside the row: no question, the row saved, both '
+        'kept', (tester) async {
+      final graph = (await tester.runAsync(() => openVisits(stored)))!;
+      field<String>(graph.root, 'main.status')
+          .updateValue('NOT_STARTED', emitEvent: false);
+      final members = graph.root.element('members') as RepeatSection;
+      final member = members.elements.first;
+      graph.instance.materializeRepeatItem(member);
+      (member.element('age') as FieldInstance<int>).updateValue(32);
+      final session = RepeatRowEditSession(
+          formInstance: graph.instance,
+          parent: members,
+          item: member,
+          isNew: false);
+      final saved = <bool>[];
+      await tester.pumpWidget(MaterialApp(
+        home: Builder(
+          builder: (context) => FilledButton(
+            onPressed: () async =>
+                saved.add(await saveRowAskingFirst(context, session)),
+            child: const Text('Save the row'),
+          ),
+        ),
+      ));
+      await tester.tap(find.text('Save the row'));
+      for (var i = 0; i < 4; i++) {
+        await tester.runAsync(
+            () => Future<void>.delayed(const Duration(milliseconds: 20)));
+        await tester.pumpAndSettle();
+      }
+
+      expect(find.byKey(const ValueKey('hidden-content-save')), findsNothing);
+      expect(saved, [true]);
+      final record = (await tester.runAsync(graph.instance.readStored))!;
+      expect((record.formData!['members'] as List).first['age'], 32);
+      expect(record.formData!['visits'], hasLength(2));
+      graph.instance.dematerializeRepeatItem(member);
+      graph.instance.dispose();
+    });
+
+    test(
+        'a repeat inside the row that its own answer hides: the row\'s '
+        'question names it with its stored rows', () async {
+      final graph = await openVisits(stored);
+      final members = graph.root.element('members') as RepeatSection;
+      final member = members.elements.first;
+      graph.instance.materializeRepeatItem(member);
+      (member.element('age') as FieldInstance<int>)
+          .updateValue(5, emitEvent: false);
+
+      final record = await graph.instance.readStored();
+      expect([
+        for (final h in graph.instance.hiddenContentIn(record, within: member))
+          (h.label, h.rows),
+      ], [
+        ('Phones', 1),
+      ]);
+      graph.instance.dematerializeRepeatItem(member);
+      graph.instance.dispose();
+    });
+  });
+
+  group(
+      'on the status form\'s shape (the rule on the section that holds '
       'the repeat)', () {
     late FormTemplateModel status;
 
     Future<({FormInstance instance, Section root})> openStatus(
         Map<String, dynamic> stored,
         {int version = 1}) async {
-      await db.into(db.dataInstances).insertOnConflictUpdate(
-          DataInstancesCompanion.insert(
+      await db
+          .into(db.dataInstances)
+          .insertOnConflictUpdate(DataInstancesCompanion.insert(
             id: 'rec00000001',
             formTemplate: statusForm,
             templateVersion: testVersionId(statusForm, version),
@@ -266,12 +425,8 @@ void main() {
           for (final h in await graph.instance.hiddenStoredContent())
             HiddenContentSaveDialog.line(h, S.current),
         ];
-        expect(lines, [
-          locale == 'en'
-              ? 'Completion details, hidden by the answer to Status'
-              : 'Completion details، بسبب إجابة: Status',
-          line,
-        ]);
+        expect(lines, [line],
+            reason: 'the hidden section without a repeat is not asked about');
         graph.instance.dispose();
       });
     }
@@ -307,8 +462,8 @@ void main() {
       ], moreFields: [
         testField(
             'fldVst00001', 'day', 'Date', '$statusDetails.extra.visits', 'Day'),
-        testField('fldNts00001', 'note', 'Text', '$statusDetails.notes',
-            'Note'),
+        testField(
+            'fldNts00001', 'note', 'Text', '$statusDetails.notes', 'Note'),
       ]);
       final stored = statusRecord('IN_PROGRESS', units: 2);
       (stored[statusDetails] as Map)
@@ -354,8 +509,9 @@ void main() {
         'main': {'work_date': '2026-12-01T08:00:00', 'report_type': 'details'},
         rowStatusRows: rows,
       };
-      await db.into(db.dataInstances).insertOnConflictUpdate(
-          DataInstancesCompanion.insert(
+      await db
+          .into(db.dataInstances)
+          .insertOnConflictUpdate(DataInstancesCompanion.insert(
             id: 'rec00000001',
             formTemplate: rowStatusForm,
             templateVersion: testVersionId(rowStatusForm, 1),
@@ -406,22 +562,13 @@ void main() {
     });
 
     test(
-        'rows stored without ids (an older app\'s) still match by position: '
-        'a status changed to hide the work fields lists them', () async {
+        'a row\'s status changed to hide its work fields asks nothing: they '
+        'are fields, not rows', () async {
       final graph = await openRows([row(null, 'done'), row(null, 'done')]);
-      expect(await graph.instance.hiddenStoredContent(), isEmpty);
       field<String>(graph.root, '$rowStatusRows.0.row_status')
           .updateValue('not_done', emitEvent: false);
 
-      expect([
-        for (final h in await graph.instance.hiddenStoredContent())
-          (h.label, h.rows),
-      ], [
-        ('People', 1),
-        ('Wall', 1),
-        ('Rooms', 1),
-        ('Rooms done', 1),
-      ]);
+      expect(await graph.instance.hiddenStoredContent(), isEmpty);
       graph.instance.dispose();
     });
   });

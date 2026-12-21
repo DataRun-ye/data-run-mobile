@@ -130,14 +130,20 @@ class FormInstance {
       hiddenContentIn(await readStored());
 
   /// [hiddenStoredContent] in [stored], the record as [readStored] read it.
-  List<HiddenStoredContent> hiddenContentIn(DataInstance? stored) {
+  List<HiddenStoredContent> hiddenContentIn(DataInstance? stored,
+      {RepeatItemInstance? within}) {
     final data = stored?.formData;
-    return data == null ? const [] : HiddenStoredContent.of(_formSection, data);
+    return data == null
+        ? const []
+        : HiddenStoredContent.of(_formSection, data, within: within);
   }
 
   /// Saves what shows over the record as stored: [stored], when the caller
-  /// read it just before ([readStored]), else read here.
-  Future<void> saveFormData({DataInstance? stored}) async {
+  /// read it just before ([readStored]), else read here. With [within] (the
+  /// row editor's save of that row), what a rule hides outside the row is
+  /// kept as stored ([HiddenStoredContent.keepHiddenOutside]).
+  Future<void> saveFormData(
+      {DataInstance? stored, RepeatItemInstance? within}) async {
     final totalWatch = Stopwatch()..start();
     final loadWatch = Stopwatch()..start();
     final formSubmission =
@@ -149,6 +155,13 @@ class FormInstance {
       Map<String, dynamic>.from(formSection.value),
       submissionUid: submissionId,
     );
+    // A row's save deletes only inside its row: what a rule hides
+    // elsewhere stays as stored, for the form's save to ask about.
+    final storedData = formSubmission?.formData;
+    if (within != null && storedData != null) {
+      HiddenStoredContent.keepHiddenOutside(_formSection, storedData, formValue,
+          row: within);
+    }
     reduceWatch.stop();
     final mergeWatch = Stopwatch()..start();
     final formData = (formSubmission!.formData ?? {})

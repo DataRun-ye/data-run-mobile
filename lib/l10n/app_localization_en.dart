@@ -1637,6 +1637,9 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get placementChecking => 'Checking…';
+
+  @override
   String get placementBlockedTitle => 'Not possible now';
 
   @override

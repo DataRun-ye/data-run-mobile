@@ -97,6 +97,34 @@ Future<bool> _sayingWhyNot(
   }
 }
 
+/// Runs [work] under a modal progress: the checks of a move or a split read
+/// every record on the phone, and the screen below must take no tap
+/// meanwhile. Back does not close it; it closes when [work] ends, however
+/// it ends.
+Future<T> _whileBusy<T>(BuildContext context, Future<T> Function() work) async {
+  final navigator = Navigator.of(context);
+  final route = DialogRoute<void>(
+    context: context,
+    barrierDismissible: false,
+    builder: (context) => PopScope(
+      canPop: false,
+      child: Center(
+        child: Semantics(
+          label: S.of(context).placementChecking,
+          child: const CircularProgressIndicator(
+              key: ValueKey('placement-busy')),
+        ),
+      ),
+    ),
+  );
+  navigator.push(route);
+  try {
+    return await work();
+  } finally {
+    if (route.isActive) navigator.removeRoute(route);
+  }
+}
+
 /// Asks to confirm a change of place: [title], what it does ([lines]),
 /// cancel or [action]. True when confirmed.
 Future<bool> confirmPlacement(
@@ -182,10 +210,13 @@ Future<bool> _moveRecord(
   final target = await pickAssignment(context, targets);
   if (target == null || !context.mounted) return false;
 
-  final plan =
-      await placement.planMove(recordId: recordId, toAssignment: target);
-  final from = await placement.placeLineOf(assignmentId: record.assignment!);
-  final line = await placement.placeLineOf(assignmentId: target);
+  final (plan, from, line) = await _whileBusy(
+      context,
+      () async => (
+            await placement.planMove(recordId: recordId, toAssignment: target),
+            await placement.placeLineOf(assignmentId: record.assignment!),
+            await placement.placeLineOf(assignmentId: target),
+          ));
   if (!context.mounted) return false;
   if (!plan.allowed || line == null || from == null) {
     await showPlacementBlocks(context, plan.blocks);
@@ -205,7 +236,8 @@ Future<bool> _moveRecord(
     actionKey: const ValueKey('record-move-confirm'),
   );
   if (!confirmed || !context.mounted) return false;
-  await placement.move(recordId: recordId, toAssignment: target);
+  await _whileBusy(context,
+      () => placement.move(recordId: recordId, toAssignment: target));
   if (context.mounted) {
     ScaffoldMessenger.maybeOf(context)?.showSnackBar(
         SnackBar(content: Text(s.recordMoved(line.label))));
@@ -331,15 +363,19 @@ class _SplitRecordScreenState extends State<SplitRecordScreen> {
     }
     final target = await pickAssignment(context, targets);
     if (target == null || !mounted) return false;
-    final plan = await placement.planSplit(
-      recordId: widget.record.id,
-      repeatPath: _repeat.path,
-      rowKeys: _chosen,
-      toAssignment: target,
-    );
-    final from = await placement.placeLineOf(
-        assignmentId: widget.record.assignment!);
-    final line = await placement.placeLineOf(assignmentId: target);
+    final (plan, from, line) = await _whileBusy(
+        context,
+        () async => (
+              await placement.planSplit(
+                recordId: widget.record.id,
+                repeatPath: _repeat.path,
+                rowKeys: _chosen,
+                toAssignment: target,
+              ),
+              await placement.placeLineOf(
+                  assignmentId: widget.record.assignment!),
+              await placement.placeLineOf(assignmentId: target),
+            ));
     if (!mounted) return false;
     if (!plan.allowed || line == null || from == null) {
       await showPlacementBlocks(context, plan.blocks);
@@ -365,12 +401,14 @@ class _SplitRecordScreenState extends State<SplitRecordScreen> {
       actionKey: const ValueKey('record-split-confirm'),
     );
     if (!confirmed || !mounted) return false;
-    final newId = await placement.split(
-      recordId: widget.record.id,
-      repeatPath: _repeat.path,
-      rowKeys: _chosen,
-      toAssignment: target,
-    );
+    final newId = await _whileBusy(
+        context,
+        () => placement.split(
+              recordId: widget.record.id,
+              repeatPath: _repeat.path,
+              rowKeys: _chosen,
+              toAssignment: target,
+            ));
     if (mounted) {
       Navigator.of(context).pop<SplitMade>(
           (id: newId, assignment: target, place: line.label));

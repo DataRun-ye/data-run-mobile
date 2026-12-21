@@ -3955,6 +3955,16 @@ class S {
     );
   }
 
+  /// `Checking…`
+  String get placementChecking {
+    return Intl.message(
+      'Checking…',
+      name: 'placementChecking',
+      desc: '',
+      args: [],
+    );
+  }
+
   /// `Not possible now`
   String get placementBlockedTitle {
     return Intl.message(

@@ -2888,6 +2888,12 @@ abstract class AppLocalizations {
   /// **'The record was moved to {place}.'**
   String recordMoved(String place);
 
+  /// No description provided for @placementChecking.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking…'**
+  String get placementChecking;
+
   /// No description provided for @placementBlockedTitle.
   ///
   /// In en, this message translates to:

@@ -598,6 +598,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "placementBlockedTitle": MessageLookupByLibrary.simpleMessage(
       "Not possible now",
     ),
+    "placementChecking": MessageLookupByLibrary.simpleMessage("Checking…"),
     "placementFailed": MessageLookupByLibrary.simpleMessage(
       "Nothing was changed. Try again.",
     ),

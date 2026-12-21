@@ -8,7 +8,8 @@ import 'package:datarunmobile/features/data_instance/presentation/record_place_a
 import 'package:datarunmobile/features/data_instance/presentation/table_screen.dart';
 import 'package:datarunmobile/features/form/application/form_provider.dart';
 import 'package:datarunmobile/generated/l10n.dart';
-import 'package:drift/drift.dart' show Value;
+import 'package:drift/drift.dart'
+    show ApplyInterceptor, QueryExecutor, QueryInterceptor, Value;
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart' show RenderParagraph;
@@ -222,6 +223,49 @@ void main() {
   }
 
   testWidgets(
+      'between the pick and the confirmation a progress shows, and the table '
+      'below takes no tap', (tester) async {
+    // A phone holding a campaign's records: each read takes a while.
+    final slow = _SlowReads();
+    final form = (await tester.runAsync(() async {
+      await db.close();
+      await appLocator.reset();
+      db = AppDatabase(
+          executor: NativeDatabase.memory().interceptWith(slow),
+          userId: 'test-user');
+      await registerRecordsServices(db);
+      return store(entries: ['pEast000001']);
+    }))!;
+    await openTable(tester, form);
+    await selectTheRecordAndMove(tester);
+    slow.delay = const Duration(milliseconds: 200);
+    await tester.tap(find
+        .descendant(
+            of: find.byType(ChoiceSheet<String>),
+            matching: find.byType(ListTile))
+        .first);
+    // The plan reads every record on the phone: not done yet.
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    final busy = find.byKey(const ValueKey('placement-busy'));
+    expect(busy, findsOneWidget);
+    expect(find.byType(ModalBarrier), findsWidgets);
+    slow.delay = Duration.zero;
+    for (var i = 0; i < 20; i++) {
+      await tester.pump(const Duration(milliseconds: 200));
+    }
+    await wait(tester);
+    await tester.pumpAndSettle();
+    expect(busy, findsNothing);
+    expect(find.byKey(const ValueKey('record-move-confirm')), findsOneWidget);
+    await tester.tap(find.text(MaterialLocalizations.of(
+            tester.element(find.byKey(const ValueKey('record-move-confirm'))))
+        .cancelButtonLabel));
+    await tester.pumpAndSettle();
+    await unmountRecordsScreen(tester);
+  });
+
+  testWidgets(
       'the app bar holds no implied drawer icon, whatever is selected; the '
       'footer\'s filter button is the one way to the filters',
       (tester) async {
@@ -382,4 +426,16 @@ void main() {
     await tester.pumpAndSettle();
     await unmountRecordsScreen(tester);
   });
+}
+
+/// Delays every read by [delay], as a phone holding many records does.
+class _SlowReads extends QueryInterceptor {
+  Duration delay = Duration.zero;
+
+  @override
+  Future<List<Map<String, Object?>>> runSelect(
+      QueryExecutor executor, String statement, List<Object?> args) async {
+    if (delay > Duration.zero) await Future<void>.delayed(delay);
+    return executor.runSelect(statement, args);
+  }
 }

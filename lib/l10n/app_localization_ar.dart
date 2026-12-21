@@ -1633,6 +1633,9 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
+  String get placementChecking => 'جارٍ التحقق…';
+
+  @override
   String get placementBlockedTitle => 'غير ممكن الآن';
 
   @override

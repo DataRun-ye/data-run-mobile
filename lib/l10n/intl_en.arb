@@ -647,6 +647,7 @@
       }
     }
   },
+  "placementChecking": "Checking…",
   "placementBlockedTitle": "Not possible now",
   "placementNotAllowed": "A record can be moved or split only before it is first sent. This one has been sent, or is being sent, and the server may have it: ask your supervisor to correct its place.",
   "placementFailed": "Nothing was changed. Try again.",

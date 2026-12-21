@@ -19,6 +19,13 @@ active code, tests, and its focused context map before acting.
   first. It owns repeat checks for those numbers: the generic `warnIfRepeated`
   field flag was removed in 6.1.1.
 
+## Before Publishing 6.1.3
+
+- One release build (`flutter build apk --release`, R8) and, on a real
+  phone, a share from the summary's and the records table's «مشاركة»:
+  share_plus 12.0.2 is new in 6.1.3, and its debug manifest adds only its
+  provider and its receiver (review A–B, I4).
+
 ## Temporary In 6.1.3, Removed In The Next Release
 
 - «الأماكن», the home bar's button to the activity's old place list

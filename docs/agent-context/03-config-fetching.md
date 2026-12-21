@@ -129,6 +129,10 @@ today's servers answer 404, which the app reads as "no settings"):
 - Features read them at once (`appSettings`, synchronous): the active
   session's kept settings, or the defaults before any answer, without a
   session, or where no store is registered.
+- A changed setting reaches a phone at its next sync: a manual one, or the
+  next online start after the sync interval (24 hours by default) since
+  the last. A setting switched off on the server (a kill switch) can
+  therefore take up to the interval, and a start, to arrive.
 
 ## Generic Fetch-Parse-Persist Algorithm
 

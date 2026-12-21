@@ -104,10 +104,12 @@ Use the strict comment-out labels in `05-classification-reconciliation.md`. Reva
   since 6.1.3 (schema 8) a managed team also keeps its `uid`: the
   assignment list, the pickers and the summary find its code by it. A row
   stored before 6.1.3 has no uid until the next team sync replaces the
-  managed teams. Since 6.1.3 the home's activity card names its activity
-  only: its team line, its team and assignment counts, and its date rows
-  (which never showed) are gone, with the team and assignment reads behind
-  them.
+  managed teams. Since 6.1.3 there is no activity card: the home's bar
+  names the activity (see "The Home: An Activity's Forms"); the card's
+  team line, its team and assignment counts and its date rows (which never
+  showed) went with it (c43d6fc5, c035afb1), with the team and assignment
+  reads behind them. The drawer's header names the person's own teams by
+  code beside the name (`userTeamsUIDs`, as the phone stores them).
 - New submission UIDs use the existing 11-character `CodeGenerator.generateUid()` format.
 - Repeat rows use the implemented contract in `07-repeat-uid-contract.md`:
   stable `_id`, `_index`, `_parentId`, and `_submissionUid`; new row IDs are
@@ -150,6 +152,13 @@ Use the strict comment-out labels in `05-classification-reconciliation.md`. Reva
   up as decimals do (0.1 + 0.2 shows 0.3; a whole decimal shows no point);
   a text cell's tooltip shows the whole text; an age inside a repeat shows
   the youngest and the oldest age, in years when the record was made.
+- Since 6.1.3 the records table holds at 360 dp and text 2.0: its state
+  and edit columns are headed by icons named by their tooltips, the other
+  headers wrap on two lines and the columns widen with the text, the
+  form's name takes two lines over its state badges above text 1.3, and
+  its pager is the app's (`_Pager`: the rows shown, the rows a page as a
+  choice, the previous and next pages), not the package's, which
+  scrolled sideways.
 - Since 6.1.3 the screens that filter records speak one language: the
   summary and the records table show the same filter button
   (`FilterButton`, `Icons.filter_list` with a badge counting the filters
@@ -248,7 +257,9 @@ Use the strict comment-out labels in `05-classification-reconciliation.md`. Reva
     teams by code (never a person), the grouping, the filters, the time
     of sharing and «سجلات هذا الهاتف فقط»; and a short text of the form,
     the activity, the time, the totals and «سجلات هذا الهاتف فقط». The
-    records table's «مشاركة» shares one line per record it keeps: the
+    records table's «مشاركة», in its bar's ⋮ menu beside the same note
+    (an ⓘ on its bar with the `share` setting off), shares one line per
+    record it keeps: the
     record's id, place, day made, state and last send attempt (the mark
     written before each send, `lastSyncDate`; blank when never sent). The
     server's record settles a dispute; the ids find it. Read-only; the
@@ -307,7 +318,9 @@ Use the strict comment-out labels in `05-classification-reconciliation.md`. Reva
     values the same way, building only the lines shown.
   - Per form, in the app's preferences (`SummaryPreferences`), the summary
     keeps its grouping, its sort and its group column's width, and opens on
-    them. It never keeps what leaves records out (the states, a value
+    them; opened on a kept sort of a column beyond the screen, it scrolls
+    that column, and its header's arrow, into view. It never keeps what
+    leaves records out (the states, a value
     filter, the search): each opening shows every record.
   - Grouped by place, a place of the form with no kept record shows as an
     empty row: a place where a new record of this form can be made, by the
@@ -341,15 +354,20 @@ Use the strict comment-out labels in `05-classification-reconciliation.md`. Reva
     one of the place (a place can carry several of the user's
     assignments: two teams, or a managed team's); grouped by team, the
     one its records belong to when exactly one, else the team's; grouped
-    otherwise, and on the totals row, every one; in each, those the
-    row's records sit on first. It opens the form at once only on a place
+    otherwise, and on the totals row, every one; in each, in the place
+    picker's one order (`orderForPicking`: the places worked today first,
+    tagged «اليوم», then by code, name and team). It opens the form at
+    once only on a place
     row whose place has one candidate and whose records all sit on it
     (`addOpensAtOnce`); otherwise the candidates are listed by place and
     team with a search, even one; none is said. A form's empty place row,
     which has no records to open, starts a record there itself: at once
     when the place has one candidate (the place question then applies as
     on every start), else the place's candidates by team, whose pick
-    starts without asking again. The totals row of a form without records
+    starts without asking again; but only when no filter and no search is
+    on: under either, a row without a kept record may hold records left
+    out, and a tap says «لا سجل هنا يطابق التصفية أو البحث. لسجل جديد اضغط
+    +.» and starts nothing. The totals row of a form without records
     does nothing. A record added there shows on that table with the row's
     (`SubmissionsFilter.addedSince`). The summary keeps its filters and
     scroll while in the stack, and recomputes after any write to the
@@ -408,7 +426,8 @@ screen (`lib/features/home/presentation/home_wrapper_page.dart`,
   (`addGrantWhere`: an enabled assignment, an add or edit grant) or that
   this phone holds records of there (`readActivityFormCards`), by label.
   A card shows the form's label, «اليوم N» (made on this phone today) and
-  «غير مرسلة N» when N > 0 (draft, final, failed or being sent, as the
+  «غير مرسلة N», each only when N > 0 (draft, final, failed or being
+  sent, as the
   summary counts; records whose assignment and version are on the phone:
   `readRecordCounts`), then two labelled actions: «الملخص», which opens
   the form's summary as a tap on the card does, and «جديد» with its "+"
@@ -416,16 +435,25 @@ screen (`lib/features/home/presentation/home_wrapper_page.dart`,
   granted to add. They stack when they do not fit side by side. The forms
   granted but not on the phone show as one card after the others, with
   their number («استمارتان غير متاحتين على هذا الهاتف» · «زامن للحصول
-  عليها»); a tap starts the sync as the drawer's item does, and offline
-  says to connect first. The counts follow every write to the stored
-  records (once when the home shows again).
+  عليها»); its one action, «زامن الآن», starts the sync as the drawer's
+  item does, and offline says to connect first. The counts follow every
+  write to the stored records (once when the home shows again).
+- A home message that names a step offers it as a button: with no
+  activity on the phone, or no form for the person in the activity,
+  «زامن الآن»; when the forms could not be read, «إعادة المحاولة».
 - "+" (`startNewRecord`): with one place (one assignment) the form opens
   at once and the place question applies as on every start; with several,
   the place picker, titled «اختر المكان» over the form's label, lists
   them (code, name, nearest parent; the team where a place repeats), the
   places where a record of the form was made today first, each tagged
   «اليوم», then by label (`readNewRecordTargets`); a pick skips the
-  question. A place shows no parent line only when the phone holds no
+  question. Every place picker (a new record's, a move's, a split's,
+  «اختر مكانًا آخر») has this order and these tags (`orderForPicking`),
+  and every choice sheet is titled (the place pickers «اختر المكان» over
+  the form). A start runs one at a time (`OneAtATime.newRecord`, for
+  every "+" and every row that adds; `OneAtATime.share` for «مشاركة»): a
+  double tap opens one picker, never a second left behind the first. A
+  place shows no parent line only when the phone holds no
   parent for it (the server sends each assigned place's ancestors).
 - **Temporary, this release only:** «الأماكن» in the bar opens the
   activity's old place list (`PlacesListButton`), one tap away while the
@@ -458,6 +486,10 @@ record's place joins it through the owner (`orgUnitJoin`, `recordJoins`,
 - The form screen names the record's place under its title, whatever its
   level: code, name and parents, the nearest first, as an address reads
   (`RecordPlaceBar`, `placeParentsText`).
+- A place is named everywhere (the pickers, the summary, the records
+  table, the exports) by its code, then its name; one without a name, or
+  not on the phone, by its id (`placeLabelOf`): a code never stands
+  alone, which a spreadsheet would read as a number and drop its zeros.
 - A new record is made only after one question naming its place when all
   of these hold (`newRecordNeedsPlaceCheck`, and the caller for the last):
   the form's latest version has a list field; the place has no entry from

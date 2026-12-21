@@ -1,3 +1,4 @@
+import 'package:datarunmobile/core/form/builder/form_element_control_builder.dart';
 import 'package:datarunmobile/core/form/element_template/get_item_local_string.dart';
 import 'package:datarunmobile/core/form/element_template/template.dart';
 import 'package:datarunmobile/core/form/rule/action.dart';
@@ -60,8 +61,7 @@ extension ApplyAction on RuleAction {
         break;
       case RuleActionType.Assign:
         if (element.visible) {
-          element.updateValue(assignedValue,
-              updateParent: updateParent, emitEvent: emitEvent);
+          _assign(element, updateParent: updateParent, emitEvent: emitEvent);
         }
         break;
       case RuleActionType.Filter:
@@ -78,6 +78,30 @@ extension ApplyAction on RuleAction {
       case RuleActionType.ShowOptionGroup:
         break;
     }
+  }
+
+  /// Sets [element] to the rule's value in the type its input holds, as a
+  /// field's default is given (FormElementControlBuilder.valueFor): the
+  /// server keeps the value as a text. No value clears the field. A value
+  /// that cannot be the field's type, or a rule on anything but a field the
+  /// form can build, is left out and logged; it threw before, inside the
+  /// rule's evaluation.
+  void _assign(FormElementInstance<dynamic> element,
+      {required bool updateParent, required bool emitEvent}) {
+    if (element is! FieldInstance || element.unsupported) {
+      logWarning('${element.elementPath}, Assign left out: '
+          'not a field the form can build.');
+      return;
+    }
+    final value =
+        FormElementControlBuilder.valueFor(element.template, assignedValue);
+    if (value == null && assignedValue != null) {
+      logWarning('${element.elementPath}, Assign left out: its value does '
+          'not fit a ${element.template.type.name} field.');
+      return;
+    }
+    element.updateValue(value,
+        updateParent: updateParent, emitEvent: emitEvent);
   }
 
   void reset(FormElementInstance<dynamic> element,

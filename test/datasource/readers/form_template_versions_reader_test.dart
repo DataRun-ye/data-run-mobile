@@ -321,7 +321,8 @@ void main() {
       {
         'expression': '#{visit_date} != null',
         'action': 'Assign',
-        'assignedValue': 3,
+        // The server keeps it as a text (DataFieldRule.assignedValue).
+        'assignedValue': '3',
       },
     ];
 
@@ -332,7 +333,7 @@ void main() {
         .getSingle();
     final stored = version.fields
         .singleWhere((element) => element.name == field['name']);
-    expect(stored.rules!.single.ruleAction.assignedValue, 3);
+    expect(stored.rules!.single.ruleAction.assignedValue, '3');
   });
 
   test(

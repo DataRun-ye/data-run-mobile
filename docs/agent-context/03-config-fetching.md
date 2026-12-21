@@ -247,7 +247,10 @@ only that:
 - per section: `id`, `name`, `path`, `parent`, `order`, `repeatable`,
   `itemTitle`, `children`, `rules`, `label`, `properties`;
 - per rule: `expression`, `action`, `assignedValue` (an Assign rule's
-  value), `message` (an Error rule's text); per validation rule:
+  value, a text on the server, given its field's input type when the
+  rule applies, as a `defaultValue` is; a value that cannot be one, or a
+  rule on a section, is left out and logged; no value clears the field),
+  `message` (an Error rule's text); per validation rule:
   `expression`, `validationMessage`.
 
 Not read (C2 removed their parsing; each could skip a version on a value

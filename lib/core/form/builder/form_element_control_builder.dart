@@ -174,11 +174,18 @@ class FormElementControlBuilder {
   }
 
   /// The field's `defaultValue`, any JSON value as the server keeps it, in
-  /// the type its input holds: a whole number for an integer, a decimal for
-  /// a number, a boolean for a yes/no, a text for a text; none when it
-  /// cannot be one (a text that is no number, an object, a list).
-  static Object? defaultFor(FieldTemplate elementTemplate) {
-    final value = elementTemplate.defaultValue;
+  /// the type its input holds ([valueFor]).
+  static Object? defaultFor(FieldTemplate elementTemplate) =>
+      valueFor(elementTemplate, elementTemplate.defaultValue);
+
+  /// [value], a value the form's definition gives a field (its
+  /// `defaultValue`, any JSON value; an Assign rule's `assignedValue`, a
+  /// text on the server), in the type the field's input holds: a whole
+  /// number for an integer, a decimal for a number, a boolean for a
+  /// yes/no, a list of choice codes for a multiple choice (a list's texts,
+  /// or one text as one choice), a text for a text; none when it cannot
+  /// be one (a text that is no number, an object, a list).
+  static Object? valueFor(FieldTemplate elementTemplate, Object? value) {
     if (value == null) return null;
     switch (elementTemplate.type) {
       case ValueType.Integer:
@@ -208,6 +215,13 @@ class FormElementControlBuilder {
               'false' => false,
               _ => null,
             },
+          _ => null,
+        };
+      case ValueType.SelectMulti:
+        return switch (value) {
+          List() when value.every((code) => code is String) =>
+            value.cast<String>().toList(),
+          String() => <String>[value],
           _ => null,
         };
       case ValueType.Calculated:

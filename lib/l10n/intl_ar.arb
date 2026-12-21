@@ -547,6 +547,43 @@
       }
     }
   },
+  "listMatchTitle": "أسماء موجودة في قائمة المكان الجديد",
+  "listMatchIntro": "هذه عناصر أُضيفت على هذا الهاتف، وفي قائمة {place} عنصر بالاسم نفسه. اختر لكل منها: «من القائمة» أو «أبقها جديدة».",
+  "@listMatchIntro": {
+    "placeholders": {
+      "place": {
+        "type": "String"
+      }
+    }
+  },
+  "listMatchAdded": "أُضيف على هذا الهاتف: {name}",
+  "@listMatchAdded": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "listMatchInList": "في القائمة: {name}",
+  "@listMatchInList": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "listMatchUseList": "من القائمة",
+  "listMatchKeepNew": "أبقها جديدة",
+  "listMatchAllFromList": "من القائمة للجميع",
+  "listMatchContinue": "متابعة",
+  "recordEntriesFromList": "عناصر تُؤخذ من قائمة المكان الجديد بدل المضافة على هذا الهاتف: {count}.",
+  "@recordEntriesFromList": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "recordMoveAction": "نقل",
   "recordMoved": "نُقل السجل إلى {place}.",
   "@recordMoved": {

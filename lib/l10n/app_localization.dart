@@ -2876,6 +2876,60 @@ abstract class AppLocalizations {
   /// **'List entries added on this phone that only it uses go with it: {count}.'**
   String recordEntriesGo(int count);
 
+  /// No description provided for @listMatchTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Names already in the new place\'s list'**
+  String get listMatchTitle;
+
+  /// No description provided for @listMatchIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'These list entries were added on this phone, and {place}\'s list holds an entry of the same name. For each, choose «From the list» or «Keep it new».'**
+  String listMatchIntro(String place);
+
+  /// No description provided for @listMatchAdded.
+  ///
+  /// In en, this message translates to:
+  /// **'Added on this phone: {name}'**
+  String listMatchAdded(String name);
+
+  /// No description provided for @listMatchInList.
+  ///
+  /// In en, this message translates to:
+  /// **'In the list: {name}'**
+  String listMatchInList(String name);
+
+  /// No description provided for @listMatchUseList.
+  ///
+  /// In en, this message translates to:
+  /// **'From the list'**
+  String get listMatchUseList;
+
+  /// No description provided for @listMatchKeepNew.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep it new'**
+  String get listMatchKeepNew;
+
+  /// No description provided for @listMatchAllFromList.
+  ///
+  /// In en, this message translates to:
+  /// **'From the list for all'**
+  String get listMatchAllFromList;
+
+  /// No description provided for @listMatchContinue.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue'**
+  String get listMatchContinue;
+
+  /// No description provided for @recordEntriesFromList.
+  ///
+  /// In en, this message translates to:
+  /// **'List entries taken from the new place\'s list instead of those added on this phone: {count}.'**
+  String recordEntriesFromList(int count);
+
   /// No description provided for @recordMoveAction.
   ///
   /// In en, this message translates to:

@@ -267,6 +267,50 @@ void main() {
   });
 
   testWidgets(
+      'rows carrying an entry whose name the new place\'s list holds: the '
+      'same screen asks; from the list, the new record points at the '
+      'list\'s entry', (tester) async {
+    final form = (await tester.runAsync(() async {
+      final form = await store();
+      await storeEntry(db, 'sNorth00001', 'ou-north', name: 'Added One');
+      return form;
+    }))!;
+    await openSplit(tester, form);
+    await choose(tester, 'row0');
+    await tester.tap(choosePlace);
+    await wait(tester);
+    await tester.pumpAndSettle();
+    await tester.tap(find
+        .descendant(
+            of: find.byType(ChoiceSheet<String>),
+            matching: find.byType(ListTile))
+        .first);
+    await wait(tester);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('list-matches')), findsOneWidget);
+    await tester
+        .tap(find.byKey(const ValueKey('list-match-from-pEast000001')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('list-match-continue')));
+    await wait(tester);
+    await tester.pumpAndSettle();
+    expect(find.text(S.current.recordEntriesFromList(1)), findsOneWidget);
+    await tester.ensureVisible(
+        find.byKey(const ValueKey('record-split-confirm')));
+    await tester.tap(find.byKey(const ValueKey('record-split-confirm')));
+    await wait(tester);
+    await tester.pumpAndSettle();
+    final records =
+        (await tester.runAsync(() => db.select(db.dataInstances).get()))!;
+    final made = records.firstWhere((r) => r.id != 'rec00000001');
+    expect([
+      for (final row in (made.formData!['visits'] as Map)['rows'] as List)
+        (row as Map)['entry'],
+    ], ['sNorth00001']);
+    await unmountRecordsScreen(tester);
+  });
+
+  testWidgets(
       'a failure other than a block (the phone\'s database refuses the '
       'write) says nothing was changed, and nothing was', (tester) async {
     final form = (await tester.runAsync(store))!;

@@ -638,6 +638,43 @@
       }
     }
   },
+  "listMatchTitle": "Names already in the new place's list",
+  "listMatchIntro": "These list entries were added on this phone, and {place}'s list holds an entry of the same name. For each, choose «From the list» or «Keep it new».",
+  "@listMatchIntro": {
+    "placeholders": {
+      "place": {
+        "type": "String"
+      }
+    }
+  },
+  "listMatchAdded": "Added on this phone: {name}",
+  "@listMatchAdded": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "listMatchInList": "In the list: {name}",
+  "@listMatchInList": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "listMatchUseList": "From the list",
+  "listMatchKeepNew": "Keep it new",
+  "listMatchAllFromList": "From the list for all",
+  "listMatchContinue": "Continue",
+  "recordEntriesFromList": "List entries taken from the new place's list instead of those added on this phone: {count}.",
+  "@recordEntriesFromList": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "recordMoveAction": "Move",
   "recordMoved": "The record was moved to {place}.",
   "@recordMoved": {

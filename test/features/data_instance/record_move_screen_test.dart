@@ -141,6 +141,8 @@ void main() {
 
       final confirm = find.byKey(const ValueKey('record-move-confirm'));
       expect(confirm, findsOneWidget);
+      expect(find.byKey(const ValueKey('list-matches')), findsNothing,
+          reason: 'North\'s list holds no such name');
       expect(find.text(S.current.placementFrom('0415 Place 0415')),
           findsOneWidget,
           reason: 'the source, to check both');
@@ -335,6 +337,131 @@ void main() {
       await tester.pumpAndSettle();
     }
     await unmountRecordsScreen(tester);
+  });
+
+  group('a moved entry whose name the new place\'s list holds', () {
+    final matchScreen = find.byKey(const ValueKey('list-matches'));
+    final allFromList = find.byKey(const ValueKey('list-match-all'));
+    final carryOn = find.byKey(const ValueKey('list-match-continue'));
+
+    /// North's list holds «Added Entry» too, as the server knows it.
+    Future<FormTemplateModel> storeWithMatch() async {
+      final form = await store(entries: ['pEast000001']);
+      await storeEntry(db, 'sNorth00001', 'ou-north', name: 'Added Entry');
+      return form;
+    }
+
+    Future<void> pickNorth(WidgetTester tester) async {
+      await tester.tap(find
+          .descendant(
+              of: find.byType(ChoiceSheet<String>),
+              matching: find.byType(ListTile))
+          .first);
+      await wait(tester);
+      await tester.pumpAndSettle();
+    }
+
+    Future<DataInstance> theRecord(WidgetTester tester) async =>
+        (await tester.runAsync(() => (db.select(db.dataInstances)
+                  ..where((r) => r.id.equals('rec00000001')))
+                .getSingle()))!;
+
+    for (final (screen, scale, locale, brightness) in [
+      (const Size(360, 640), 1.0, const Locale('ar'), Brightness.light),
+      (const Size(360, 640), 2.0, const Locale('ar'), Brightness.dark),
+      (const Size(1280, 800), 1.3, const Locale('en'), Brightness.dark),
+    ]) {
+      testWidgets(
+          'one screen lists it, both names; «من القائمة للجميع», continue, '
+          'confirm: the record points at the list\'s entry '
+          '(${screen.width.toInt()}, text $scale, ${locale.languageCode}, '
+          '${brightness.name})', (tester) async {
+        final form = (await tester.runAsync(storeWithMatch))!;
+        await openTable(tester, form,
+            screen: screen,
+            locale: locale,
+            textScale: scale,
+            theme: appTheme(brightness: brightness));
+        await selectTheRecordAndMove(tester);
+        await pickNorth(tester);
+
+        expect(matchScreen, findsOneWidget);
+        // At a large text size the line is below the intro: scrolled to.
+        await tester.scrollUntilVisible(
+            find.text(S.current.listMatchInList('Added Entry')), 100,
+            scrollable: find.descendant(
+                of: matchScreen, matching: find.byType(Scrollable)));
+        expect(find.text(S.current.listMatchAdded('Added Entry')),
+            findsOneWidget);
+        expect(find.text(S.current.listMatchInList('Added Entry')),
+            findsOneWidget);
+        expect(tester.widget<FilledButton>(carryOn).onPressed, isNull,
+            reason: 'each line needs its answer');
+        expect(tester.takeException(), isNull);
+        await tester.tap(allFromList);
+        await tester.pumpAndSettle();
+        await tester.ensureVisible(carryOn);
+        expect(isOnScreen(tester, carryOn, screen), isTrue);
+        await tester.tap(carryOn);
+        await wait(tester);
+        await tester.pumpAndSettle();
+
+        expect(find.text(S.current.recordEntriesFromList(1)), findsOneWidget);
+        expect(find.text(S.current.recordEntriesGo(1)), findsNothing);
+        final confirm = find.byKey(const ValueKey('record-move-confirm'));
+        await tester.ensureVisible(confirm);
+        await tester.tap(confirm);
+        await wait(tester);
+        final record = await theRecord(tester);
+        expect(record.assignment, 'a-north');
+        expect(
+            [
+              for (final row
+                  in (record.formData!['visits'] as Map)['rows'] as List)
+                (row as Map)['entry'],
+            ],
+            ['sNorth00001']);
+        await unmountRecordsScreen(tester);
+      });
+    }
+
+    testWidgets(
+        '«أبقها جديدة»: the added entry moves with the record, as it is',
+        (tester) async {
+      final form = (await tester.runAsync(storeWithMatch))!;
+      await openTable(tester, form);
+      await selectTheRecordAndMove(tester);
+      await pickNorth(tester);
+      await tester
+          .tap(find.byKey(const ValueKey('list-match-keep-pEast000001')));
+      await tester.pumpAndSettle();
+      await tester.tap(carryOn);
+      await wait(tester);
+      await tester.pumpAndSettle();
+      expect(find.text(S.current.recordEntriesGo(1)), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('record-move-confirm')));
+      await wait(tester);
+      final entry = (await tester.runAsync(() => (db.select(db.referenceEntries)
+                ..where((r) => r.uid.equals('pEast000001')))
+              .getSingle()))!;
+      expect(entry.orgUnitUid, 'ou-north');
+      await unmountRecordsScreen(tester);
+    });
+
+    testWidgets('back from the screen writes nothing', (tester) async {
+      final form = (await tester.runAsync(storeWithMatch))!;
+      await openTable(tester, form);
+      await selectTheRecordAndMove(tester);
+      await pickNorth(tester);
+      expect(matchScreen, findsOneWidget);
+      await tester.binding.handlePopRoute();
+      await wait(tester);
+      await tester.pumpAndSettle();
+      expect(matchScreen, findsNothing);
+      expect(find.byKey(const ValueKey('record-move-confirm')), findsNothing);
+      expect((await theRecord(tester)).assignment, 'a-east');
+      await unmountRecordsScreen(tester);
+    });
   });
 
   testWidgets(

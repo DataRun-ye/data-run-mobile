@@ -3940,6 +3940,96 @@ class S {
     );
   }
 
+  /// `Names already in the new place's list`
+  String get listMatchTitle {
+    return Intl.message(
+      'Names already in the new place\'s list',
+      name: 'listMatchTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `These list entries were added on this phone, and {place}'s list holds an entry of the same name. For each, choose «From the list» or «Keep it new».`
+  String listMatchIntro(String place) {
+    return Intl.message(
+      'These list entries were added on this phone, and $place\'s list holds an entry of the same name. For each, choose «From the list» or «Keep it new».',
+      name: 'listMatchIntro',
+      desc: '',
+      args: [place],
+    );
+  }
+
+  /// `Added on this phone: {name}`
+  String listMatchAdded(String name) {
+    return Intl.message(
+      'Added on this phone: $name',
+      name: 'listMatchAdded',
+      desc: '',
+      args: [name],
+    );
+  }
+
+  /// `In the list: {name}`
+  String listMatchInList(String name) {
+    return Intl.message(
+      'In the list: $name',
+      name: 'listMatchInList',
+      desc: '',
+      args: [name],
+    );
+  }
+
+  /// `From the list`
+  String get listMatchUseList {
+    return Intl.message(
+      'From the list',
+      name: 'listMatchUseList',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Keep it new`
+  String get listMatchKeepNew {
+    return Intl.message(
+      'Keep it new',
+      name: 'listMatchKeepNew',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `From the list for all`
+  String get listMatchAllFromList {
+    return Intl.message(
+      'From the list for all',
+      name: 'listMatchAllFromList',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Continue`
+  String get listMatchContinue {
+    return Intl.message(
+      'Continue',
+      name: 'listMatchContinue',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `List entries taken from the new place's list instead of those added on this phone: {count}.`
+  String recordEntriesFromList(int count) {
+    return Intl.message(
+      'List entries taken from the new place\'s list instead of those added on this phone: $count.',
+      name: 'recordEntriesFromList',
+      desc: '',
+      args: [count],
+    );
+  }
+
   /// `Move`
   String get recordMoveAction {
     return Intl.message('Move', name: 'recordMoveAction', desc: '', args: []);

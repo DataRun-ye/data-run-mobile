@@ -1625,6 +1625,41 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
+  String get listMatchTitle => 'أسماء موجودة في قائمة المكان الجديد';
+
+  @override
+  String listMatchIntro(String place) {
+    return 'هذه عناصر أُضيفت على هذا الهاتف، وفي قائمة $place عنصر بالاسم نفسه. اختر لكل منها: «من القائمة» أو «أبقها جديدة».';
+  }
+
+  @override
+  String listMatchAdded(String name) {
+    return 'أُضيف على هذا الهاتف: $name';
+  }
+
+  @override
+  String listMatchInList(String name) {
+    return 'في القائمة: $name';
+  }
+
+  @override
+  String get listMatchUseList => 'من القائمة';
+
+  @override
+  String get listMatchKeepNew => 'أبقها جديدة';
+
+  @override
+  String get listMatchAllFromList => 'من القائمة للجميع';
+
+  @override
+  String get listMatchContinue => 'متابعة';
+
+  @override
+  String recordEntriesFromList(int count) {
+    return 'عناصر تُؤخذ من قائمة المكان الجديد بدل المضافة على هذا الهاتف: $count.';
+  }
+
+  @override
   String get recordMoveAction => 'نقل';
 
   @override

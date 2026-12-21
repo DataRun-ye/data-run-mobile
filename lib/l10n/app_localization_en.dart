@@ -1629,6 +1629,41 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get listMatchTitle => 'Names already in the new place\'s list';
+
+  @override
+  String listMatchIntro(String place) {
+    return 'These list entries were added on this phone, and $place\'s list holds an entry of the same name. For each, choose «From the list» or «Keep it new».';
+  }
+
+  @override
+  String listMatchAdded(String name) {
+    return 'Added on this phone: $name';
+  }
+
+  @override
+  String listMatchInList(String name) {
+    return 'In the list: $name';
+  }
+
+  @override
+  String get listMatchUseList => 'From the list';
+
+  @override
+  String get listMatchKeepNew => 'Keep it new';
+
+  @override
+  String get listMatchAllFromList => 'From the list for all';
+
+  @override
+  String get listMatchContinue => 'Continue';
+
+  @override
+  String recordEntriesFromList(int count) {
+    return 'List entries taken from the new place\'s list instead of those added on this phone: $count.';
+  }
+
+  @override
   String get recordMoveAction => 'Move';
 
   @override

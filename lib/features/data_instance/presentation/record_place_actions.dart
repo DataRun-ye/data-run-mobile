@@ -231,6 +231,8 @@ Future<bool> _moveRecord(
     await showPlacementBlocks(context, plan.blocks);
     return false;
   }
+  final fromList = await _chooseListMatches(context, plan, line);
+  if (fromList == null || !context.mounted) return false;
   final s = S.of(context);
   final confirmed = await confirmPlacement(
     context,
@@ -238,15 +240,16 @@ Future<bool> _moveRecord(
     lines: [
       s.placementFrom(placeLineText(from)),
       s.recordMoveTo(placeLineText(line)),
-      if (plan.movingEntries.isNotEmpty)
-        s.recordEntriesGo(plan.movingEntries.length),
+      ..._entryLines(s, plan, fromList),
     ],
     action: s.recordMoveAction,
     actionKey: const ValueKey('record-move-confirm'),
   );
   if (!confirmed || !context.mounted) return false;
-  await _whileBusy(context,
-      () => placement.move(recordId: recordId, toAssignment: target));
+  await _whileBusy(
+      context,
+      () => placement.move(
+          recordId: recordId, toAssignment: target, fromList: fromList));
   if (context.mounted) {
     ScaffoldMessenger.maybeOf(context)?.showSnackBar(
         SnackBar(content: Text(s.recordMoved(line.label))));
@@ -323,6 +326,152 @@ Future<bool> _splitRecord(
 /// The record a split made: its id, its assignment and its place's name.
 typedef SplitMade = ({String id, String assignment, String place});
 
+/// What the confirmation says of the entries added on this phone that the
+/// change carries: how many go as they are, how many give way to the new
+/// place's list.
+List<String> _entryLines(S s, PlacementPlan plan, Set<String> fromList) {
+  final going = plan.movingEntries.length - fromList.length;
+  return [
+    if (going > 0) s.recordEntriesGo(going),
+    if (fromList.isNotEmpty) s.recordEntriesFromList(fromList.length),
+  ];
+}
+
+/// When [plan] carries entries added on this phone whose name the new
+/// place ([to]) lists, asks for each whether to take the list's entry or
+/// keep it new ([ListMatchesScreen]); else asks nothing. The added entries
+/// to give way to the list's, or null when the person backs out: then
+/// nothing is written.
+Future<Set<String>?> _chooseListMatches(
+    BuildContext context, PlacementPlan plan, PlaceLine to) async {
+  if (plan.listMatches.isEmpty) return const {};
+  return Navigator.of(context).push<Set<String>>(MaterialPageRoute(
+    builder: (_) =>
+        ListMatchesScreen(matches: plan.listMatches, place: placeLineText(to)),
+  ));
+}
+
+/// The entries added on this phone that a move or a split carries to
+/// [place], whose name its list holds: each line the added entry and the
+/// list's, and «من القائمة» or «أبقها جديدة»; «من القائمة للجميع» answers
+/// them all. Continues once each has its answer, popping with the added
+/// entries to take from the list; back pops with nothing.
+class ListMatchesScreen extends StatefulWidget {
+  const ListMatchesScreen({
+    super.key,
+    required this.matches,
+    required this.place,
+  });
+
+  final List<ListMatch> matches;
+  final String place;
+
+  @override
+  State<ListMatchesScreen> createState() => _ListMatchesScreenState();
+}
+
+class _ListMatchesScreenState extends State<ListMatchesScreen> {
+  /// Each added entry's answer: true to take the list's entry.
+  final Map<String, bool> _fromList = {};
+
+  bool get _answered => widget.matches
+      .every((match) => _fromList.containsKey(match.added.uid));
+
+  @override
+  Widget build(BuildContext context) {
+    final s = S.of(context);
+    final theme = Theme.of(context);
+    return Scaffold(
+      key: const ValueKey('list-matches'),
+      appBar: AppBar(title: Text(s.listMatchTitle)),
+      body: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: _readableWidth),
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+            children: [
+              Text(s.listMatchIntro(widget.place),
+                  style: theme.textTheme.bodyLarge),
+              const SizedBox(height: 12),
+              for (final match in widget.matches)
+                Card(
+                  child: Padding(
+                    padding: const EdgeInsets.all(12),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(s.listMatchAdded(match.added.displayName),
+                            style: theme.textTheme.titleSmall),
+                        const SizedBox(height: 4),
+                        Text(s.listMatchInList(match.listed.displayName)),
+                        const SizedBox(height: 8),
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 4,
+                          children: [
+                            ChoiceChip(
+                              key: ValueKey(
+                                  'list-match-from-${match.added.uid}'),
+                              label: Text(s.listMatchUseList),
+                              selected: _fromList[match.added.uid] == true,
+                              onSelected: (_) => setState(
+                                  () => _fromList[match.added.uid] = true),
+                            ),
+                            ChoiceChip(
+                              key: ValueKey(
+                                  'list-match-keep-${match.added.uid}'),
+                              label: Text(s.listMatchKeepNew),
+                              selected: _fromList[match.added.uid] == false,
+                              onSelected: (_) => setState(
+                                  () => _fromList[match.added.uid] = false),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+      bottomNavigationBar: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+          child: Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 12,
+            runSpacing: 8,
+            children: [
+              TextButton(
+                key: const ValueKey('list-match-all'),
+                onPressed: () => setState(() {
+                  for (final match in widget.matches) {
+                    _fromList[match.added.uid] = true;
+                  }
+                }),
+                child: Text(s.listMatchAllFromList),
+              ),
+              FilledButton(
+                key: const ValueKey('list-match-continue'),
+                onPressed: _answered
+                    ? () => Navigator.of(context).pop<Set<String>>({
+                          for (final MapEntry(:key, :value)
+                              in _fromList.entries)
+                            if (value) key,
+                        })
+                    : null,
+                child: Text(s.listMatchContinue),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 /// The rows of a record to split off, by repeat; then the place, a check
 /// and a confirmation. Pops with the new record ([SplitMade]) once split.
 class SplitRecordScreen extends StatefulWidget {
@@ -394,6 +543,8 @@ class _SplitRecordScreenState extends State<SplitRecordScreen> {
       await showPlacementBlocks(context, plan.blocks);
       return false;
     }
+    final fromList = await _chooseListMatches(context, plan, line);
+    if (fromList == null || !mounted) return false;
     final s = S.of(context);
     final confirmed = await confirmPlacement(
       context,
@@ -407,8 +558,7 @@ class _SplitRecordScreenState extends State<SplitRecordScreen> {
         s.splitRest(_repeat.rows.length - _chosen.length),
         s.splitDraftsNext,
         s.splitCopies,
-        if (plan.movingEntries.isNotEmpty)
-          s.recordEntriesGo(plan.movingEntries.length),
+        ..._entryLines(s, plan, fromList),
       ],
       action: s.splitAction,
       actionKey: const ValueKey('record-split-confirm'),
@@ -421,6 +571,7 @@ class _SplitRecordScreenState extends State<SplitRecordScreen> {
               repeatPath: _repeat.path,
               rowKeys: _chosen,
               toAssignment: target,
+              fromList: fromList,
             ));
     if (mounted) {
       Navigator.of(context).pop<SplitMade>(

@@ -375,7 +375,13 @@ assignment list's rule and the add grant).
   there. A pick from the old place's list (or an entry not on the phone),
   or an added entry another record, or a row staying behind, uses too,
   blocks the change with its name and what to do. An entry already in the
-  new place neither moves nor blocks. "Uses" reads as the list sync's keep
+  new place neither moves nor blocks. An added entry whose name the new
+  place's list holds (the add flow's own name rule, `findSameName`, on
+  the server's entries there) is asked about first, on one screen of only
+  those entries: «من القائمة» (the record points at the list's entry and
+  the added one is deleted) or «أبقها جديدة», or «من القائمة للجميع». The
+  choices apply in the change's transaction; back writes nothing; a list
+  entry gone meanwhile blocks the change (`listChanged`). "Uses" reads as the list sync's keep
   rule reads it (`findRecordsUsing`). The confirmation names the place the
   record leaves and the one it goes to. Each change is one transaction
   that checks again; a send prepared meanwhile wins.

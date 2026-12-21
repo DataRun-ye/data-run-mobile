@@ -20,7 +20,7 @@ class ActivityDatasource extends BaseDataSource<$ActivitiesTable, Activity>
   }
 
   @override
-  Activity readRow(RowReader row) => ActivitiesReader.read(row);
+  ActivitiesCompanion readRow(RowReader row) => ActivitiesReader.read(row);
 
   @override
   $ActivitiesTable get table => db.activities;

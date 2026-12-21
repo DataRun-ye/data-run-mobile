@@ -152,7 +152,7 @@ readers in `lib/datasource/readers`.
 | Fetch | `BaseDataSource.getOnlineRaw`, `answerList` | GETs `resourcePath`, defaulting to `<resourceName>?paged=false`, and takes the answer's list (`response.data[resourceName]`). An answer without its list, or with something else there, fails the fetch: nothing stored changes, and the resource is retried. A connection failure is persisted as failed and stops the remaining queue until retry. |
 | Read rows | `BaseDataSource.readRow`, `RowReader` | Each item goes through its route's reader, in slices of 500 (the screen draws between them). An item the reader cannot read is skipped and reported; its id counts as live, so nothing disables it; an item without an id disables nothing that run. A skipped row does not fail the resource, unless the answer listed rows and none could be read: such an answer is broken (a key renamed, a lazy proxy, a reader's bug), and, as a failed fetch, it stores nothing, disables nothing and fails the resource (`FAILED`), which is retried. The rows are read before the child rows, so a skipped row's children stay as stored. |
 | Read child rows | `BaseDataSource.readChildren`, `ChildReplace` | Datasources read their child rows (options, form versions, managed teams, grants) through their readers, with the run's read log, and return the replace that writes them (`ChildReplace`): it exists only once they are read, so a step that failed replaces nothing. Children that were there, none of which could be read (`ChildRows.noneRead`), fail the step the same way (`PARTIAL_ERROR`). A child the reader cannot read names the parent whose stored children stay (`ChildRows`); a row the reader skipped keeps its stored children, and the answer's children of it are not written (`ChildRows.keepChildrenOfSkipped`; every stored child stays when a skipped row had no id). |
-| Upsert main rows | `BaseDataSource.syncWithRemote` | The rows are written with `insertAllOnConflictUpdate`, in batches of 500, inside one transaction. Drift writes only the values present: a value a reader leaves empty (absent from the answer, or left out) does not clear what is stored. |
+| Upsert main rows | `BaseDataSource.syncWithRemote` | The rows are written with `insertAllOnConflictUpdate`, in batches of 500, inside one transaction. A reader with optional values gives a companion (`RowReader.column`): an optional value absent from the answer is written as none, clearing what is stored; one present but unreadable is not written, so the stored value stays. A reader that gives a data class (projects, ouLevels, formPermissions, assignments: no optional value read) writes its null values as nothing (drift's `nullToAbsent`). |
 | Replace child rows | `BaseDataSource.replaceChildren`; `FormTemplateVersionsDao.replaceKeepingVersionsInUse` | Deletes the stored children but those of the parents a skipped child named (all of them when it named none) and those of a skipped parent, then upserts the answer's children, but a skipped parent's, in batches of 500. Form versions a record uses are kept too. |
 | Disable stale rows | datasource `disableStale` override | When the answer arrived and listed rows (or is empty where empty means none: assignments), rows it leaves out are disabled (activities, form templates, teams, assignments). |
 | Sync summary | `BaseDataSource.syncWithRemote` | Writes counts and errors, the skipped rows among them, to `sync_summaries` before emitting the resource terminal event. |
@@ -188,10 +188,14 @@ decision).
   step likewise, when it had children and read none; the household lists
   when the run's pages listed entries and none could be read). Every run
   that skipped rows is reported by a crash-report event (see Report).
-- An optional field of another type is left out and reported; absent, it
-  is absent. Either way the stored value stays (drift writes only present
-  values), so a value the server clears is not cleared on the phone (an
-  option set's `deletedAt`, a place's `parent`).
+- An optional value absent from the answer is the server's null (its
+  Jackson leaves nulls out): it is written as none, so a value the server
+  clears is cleared on the phone (an option set's `deletedAt`, which
+  restores the set; a place's `code` and `parent`; a form's
+  `description`; a team's `code`; a `disabled` flag, absent meaning
+  enabled). An optional value present but unreadable (another type, or an
+  object without its `uid`, as a lazy proxy's `{"id": ...}`) is left out
+  and reported, and the stored value stays (`RowReader.column`).
 - An answer without its list fails the route; nothing stored changes, and
   the route is retried.
 - A uid is stored where a uid is expected, never an internal id. Two
@@ -318,7 +322,7 @@ on `referenceVersion=1` exactly; free-text refusals).
 3. Cancellation (the sync screen's or the session's end) cancels the sync's request in flight at once (`RequestCancellation`) and stops the queue. An upload in flight is not cancelled: a session's end waits for it, bounded by its timeouts.
 4. Each resource is still a sequential whole `paged=false` download. Delta/versioned transfer requires measured deployed payloads and an explicit server contract.
 5. `projects`, `ouLevels` and `formPermissions` serve nothing on the phone; their readers read only their keys. Stopping their syncs, and dropping the unused columns and tables, is the next step (C2), after review.
-6. An optional value the server clears is not cleared on the phone (drift writes only present values): an option set's `deletedAt`, a place's `parent`, a form's `description`.
+6. Resolved: an optional value the server clears is cleared on the phone (absent is written as none); one present but unreadable keeps the stored value (`RowReader.column`).
 
 ## Do Not Touch Until Understood
 

@@ -10,7 +10,7 @@ class OrgUnitDatasource extends BaseDataSource<$OrgUnitsTable, OrgUnit>
   String get resourceName => 'orgUnits';
 
   @override
-  OrgUnit readRow(RowReader row) => OrgUnitsReader.read(row);
+  OrgUnitsCompanion readRow(RowReader row) => OrgUnitsReader.read(row);
 
   @override
   $OrgUnitsTable get table => db.orgUnits;

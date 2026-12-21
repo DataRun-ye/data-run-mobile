@@ -22,7 +22,7 @@ class TeamDatasource extends BaseDataSource<$TeamsTable, Team>
               db.managedTeams, (team) => team.managedBy, managed));
 
   @override
-  Team readRow(RowReader row) => TeamsReader.read(row);
+  TeamsCompanion readRow(RowReader row) => TeamsReader.read(row);
 
   @override
   Future<void> disableStale(List<Object> liveIds) async {

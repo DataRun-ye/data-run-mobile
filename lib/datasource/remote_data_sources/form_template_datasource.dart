@@ -38,7 +38,8 @@ class DataFormTemplateDatasource
   }
 
   @override
-  FormTemplate readRow(RowReader row) => FormTemplatesReader.read(row);
+  FormTemplatesCompanion readRow(RowReader row) =>
+      FormTemplatesReader.read(row);
 
   @override
   Future<void> disableStale(List<Object> liveIds) async {

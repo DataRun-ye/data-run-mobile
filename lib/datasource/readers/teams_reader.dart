@@ -1,13 +1,15 @@
 import 'package:datarunmobile/database/app_database.dart';
 import 'package:datarunmobile/datasource/readers/read_log.dart';
 import 'package:datarunmobile/datasource/readers/row_reader.dart';
+import 'package:drift/drift.dart' show Value;
 
 /// `GET teams?paged=false`, list `teams`: the user's own teams, each with
 /// the teams it manages.
 ///
 /// Read, per team: `uid` and `activity.uid` (required); `code` (the team's
 /// name on every screen); `disabled` and `activity.disabled` (either
-/// disables the team; absent, neither does); `managedTeams` (`[]`: the team
+/// disables the team; absent, neither does; with neither true and one
+/// unreadable, the team stays as stored); `managedTeams` (`[]`: the team
 /// manages none; null or no key keeps its stored ones and is reported).
 /// Per managed team: `id` (the server's internal id, which a Team field
 /// saves; required), `uid` (what assignments name) and `code`.
@@ -18,14 +20,22 @@ import 'package:datarunmobile/datasource/readers/row_reader.dart';
 abstract final class TeamsReader {
   static const route = 'teams';
 
-  static Team read(RowReader row) {
+  static TeamsCompanion read(RowReader row) {
     final activity = row.object('activity');
-    return Team(
+    final own = row.optionalFlag('disabled');
+    final ofActivity = activity?.optionalFlag('disabled');
+    return TeamsCompanion.insert(
       id: row.text('uid'),
-      code: row.optionalText('code'),
+      code: row.column('code', row.optionalText),
       activity: row.nestedUid('activity'),
-      disabled: row.optionalFlag('disabled') == true ||
-          activity?.optionalFlag('disabled') == true,
+      // Either flag disables the team; with neither true and one of them
+      // unreadable, it stays as stored.
+      disabled: own == true || ofActivity == true
+          ? const Value(true)
+          : row.isUnreadable('disabled') ||
+                  (activity?.isUnreadable('disabled') ?? false)
+              ? const Value.absent()
+              : const Value(false),
     );
   }
 

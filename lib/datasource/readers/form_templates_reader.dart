@@ -1,5 +1,6 @@
 import 'package:datarunmobile/database/app_database.dart';
 import 'package:datarunmobile/datasource/readers/row_reader.dart';
+import 'package:drift/drift.dart' show Value;
 
 /// `GET formTemplates?paged=false`, list `formTemplates`: the forms the
 /// user may fill.
@@ -16,13 +17,14 @@ import 'package:datarunmobile/datasource/readers/row_reader.dart';
 /// the server sends no `disabled`), `code`, `displayName`, translations
 /// and dates.
 abstract final class FormTemplatesReader {
-  static FormTemplate read(RowReader row) => FormTemplate(
+  static FormTemplatesCompanion read(RowReader row) =>
+      FormTemplatesCompanion.insert(
         id: row.text('uid'),
         versionUid: row.text('versionUid'),
         versionNumber: 0,
         name: row.text('name'),
-        label: row.labels('label'),
-        description: row.optionalText('description'),
-        disabled: false,
+        label: row.column('label', row.labels),
+        description: row.column('description', row.optionalText),
+        disabled: const Value(false),
       );
 }

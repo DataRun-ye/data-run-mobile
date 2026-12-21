@@ -1,5 +1,6 @@
 import 'package:datarunmobile/database/app_database.dart';
 import 'package:datarunmobile/datasource/readers/row_reader.dart';
+import 'package:drift/drift.dart' show Value;
 
 /// `GET orgUnits?paged=false`, list `orgUnits`: the places of the user's
 /// assignments and their ancestors.
@@ -14,14 +15,14 @@ import 'package:datarunmobile/datasource/readers/row_reader.dart';
 /// Not read: `ancestors`, `displayName`, translations, `properties`, the
 /// dates, and the collections the server writes empty.
 abstract final class OrgUnitsReader {
-  static OrgUnit read(RowReader row) => OrgUnit(
+  static OrgUnitsCompanion read(RowReader row) => OrgUnitsCompanion.insert(
         id: row.text('uid'),
         name: row.text('name'),
-        code: row.optionalText('code'),
-        label: row.labels('label'),
+        code: row.column('code', row.optionalText),
+        label: row.column('label', row.labels),
         path: row.text('path'),
         level: row.integer('level'),
-        parent: row.optionalNestedUid('parent'),
-        translations: const [],
+        parent: row.column('parent', row.optionalNestedUid),
+        translations: const Value([]),
       );
 }

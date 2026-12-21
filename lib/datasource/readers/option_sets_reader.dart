@@ -1,6 +1,7 @@
 import 'package:datarunmobile/database/app_database.dart';
 import 'package:datarunmobile/datasource/readers/read_log.dart';
 import 'package:datarunmobile/datasource/readers/row_reader.dart';
+import 'package:drift/drift.dart' show Value;
 
 /// `GET optionSets?paged=false`, list `optionSets`: the choices of every
 /// select field, each set with its `options` in their order.
@@ -20,11 +21,12 @@ import 'package:datarunmobile/datasource/readers/row_reader.dart';
 abstract final class OptionSetsReader {
   static const route = 'optionSets';
 
-  static DataOptionSet read(RowReader row) => DataOptionSet(
+  static DataOptionSetsCompanion read(RowReader row) =>
+      DataOptionSetsCompanion.insert(
         id: row.text('uid'),
-        deletedAt: row.optionalTime('deletedAt'),
+        deletedAt: row.column('deletedAt', row.optionalTime),
         name: '',
-        translations: const [],
+        translations: const Value([]),
       );
 
   /// The options of [sets], the answer's items. An option, or a set, that

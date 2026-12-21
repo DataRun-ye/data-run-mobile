@@ -21,7 +21,7 @@ class OptionSetDatasource
               db.dataOptions, (option) => option.optionSet, options));
 
   @override
-  DataOptionSet readRow(RowReader row) => OptionSetsReader.read(row);
+  DataOptionSetsCompanion readRow(RowReader row) => OptionSetsReader.read(row);
 
   @override
   $DataOptionSetsTable get table => db.dataOptionSets;

@@ -7,6 +7,10 @@
 ///   or is left out, and is reported; it never throws;
 /// - a row missing a field a feature needs, or holding it in another type,
 ///   is skipped ([SkippedRow]) and reported, and its stored copy is kept;
+/// - an optional value absent from the answer is the server's null (its
+///   Jackson leaves nulls out), written as none, so a value the server
+///   cleared is cleared; one present but unreadable keeps the stored value,
+///   and is reported ([RowReader.column]);
 /// - an answer without its list fails the route ([answerList]): nothing
 ///   stored changes.
 ///
@@ -14,6 +18,7 @@
 library;
 
 import 'package:datarunmobile/datasource/readers/read_log.dart';
+import 'package:drift/drift.dart' show Value;
 
 /// A row the reader cannot read: a field a feature needs is missing or of
 /// another type. The row is skipped; its stored copy stays.
@@ -56,6 +61,10 @@ class RowReader {
 
   final String? _id;
 
+  /// The keys whose value is there but could not be read (left out and
+  /// reported): their stored value stays ([column]).
+  final Set<String> _unreadable = {};
+
   /// The row's uid, when it has one, for the log.
   String? get id =>
       _id ?? (json['uid'] is String ? json['uid'] as String : null);
@@ -65,6 +74,26 @@ class RowReader {
 
   void _drop(String key, String what) =>
       log.droppedValue(route, id: id, field: key, what: what);
+
+  /// [key]'s value could not be read: left out and reported, and its stored
+  /// value stays.
+  void _unreadableValue(String key, String field, String what) {
+    _unreadable.add(key);
+    _drop(field, what);
+  }
+
+  /// What to write for an optional column read from [key] by [read]: the
+  /// value read, written even when it is none, so a key absent from the
+  /// answer (the server's null) clears what is stored; nothing when [key]
+  /// holds a value [read] could not read (left out and reported), so the
+  /// stored value stays.
+  Value<T> column<T>(String key, T Function(String key) read) {
+    final value = read(key);
+    return _unreadable.contains(key) ? const Value.absent() : Value(value);
+  }
+
+  /// Whether [key] holds a value that could not be read.
+  bool isUnreadable(String key) => _unreadable.contains(key);
 
   /// A non-empty text a feature needs.
   String text(String key) {
@@ -77,7 +106,7 @@ class RowReader {
   String? optionalText(String key) {
     final value = json[key];
     if (value == null || value is String) return value as String?;
-    _drop(key, '${describeValue(value)}, not text');
+    _unreadableValue(key, key, '${describeValue(value)}, not text');
     return null;
   }
 
@@ -101,7 +130,7 @@ class RowReader {
   bool? optionalFlag(String key) {
     final value = json[key];
     if (value == null || value is bool) return value as bool?;
-    _drop(key, '${describeValue(value)}, not a boolean');
+    _unreadableValue(key, key, '${describeValue(value)}, not a boolean');
     return null;
   }
 
@@ -110,7 +139,9 @@ class RowReader {
     final value = json[key];
     if (value == null) return null;
     final time = value is String ? DateTime.tryParse(value) : null;
-    if (time == null) _drop(key, '${describeValue(value)}, not a time');
+    if (time == null) {
+      _unreadableValue(key, key, '${describeValue(value)}, not a time');
+    }
     return time;
   }
 
@@ -131,10 +162,10 @@ class RowReader {
     if (value is Map) {
       final uid = value['uid'];
       if (uid is String && uid.isNotEmpty) return uid;
-      _drop('$key.uid', describeValue(uid));
+      _unreadableValue(key, '$key.uid', describeValue(uid));
       return null;
     }
-    _drop(key, '${describeValue(value)}, not an object');
+    _unreadableValue(key, key, '${describeValue(value)}, not an object');
     return null;
   }
 
@@ -143,7 +174,7 @@ class RowReader {
     final value = json[key];
     if (value == null) return null;
     if (value is Map) return RowReader(route, value, log, id: id);
-    _drop(key, '${describeValue(value)}, not an object');
+    _unreadableValue(key, key, '${describeValue(value)}, not an object');
     return null;
   }
 
@@ -153,7 +184,7 @@ class RowReader {
     final value = json[key];
     if (value == null) return {};
     if (value is! Map) {
-      _drop(key, '${describeValue(value)}, not an object');
+      _unreadableValue(key, key, '${describeValue(value)}, not an object');
       return {};
     }
     final labels = <String, String>{};
@@ -173,7 +204,7 @@ class RowReader {
   List<Object?>? optionalList(String key) {
     final value = json[key];
     if (value == null || value is List) return value as List<Object?>?;
-    _drop(key, '${describeValue(value)}, not a list');
+    _unreadableValue(key, key, '${describeValue(value)}, not a list');
     return null;
   }
 
@@ -185,7 +216,8 @@ class RowReader {
     if (value == null) return null;
     final parsed = value is String ? parse(value) : null;
     if (parsed == null) {
-      _drop(
+      _unreadableValue(
+          key,
           key,
           value is String
               ? "unknown '${_short(value)}'"

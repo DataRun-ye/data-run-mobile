@@ -35,7 +35,7 @@ abstract class BaseDataSource<T extends TableInfo<T, D>,
   /// One request per resource, so [isCancelled] is left to the sync manager,
   /// which checks it before the next resource.
   @override
-  Future<List<D>> syncWithRemote({
+  Future<List<Insertable<D>>> syncWithRemote({
     SyncConfig? options,
     ProgressCallback? progressCallback,
     bool Function()? isCancelled,
@@ -131,7 +131,7 @@ abstract class BaseDataSource<T extends TableInfo<T, D>,
     // counts as live, so nothing disables it, and its children stay as
     // stored. It fails nothing: the rest of the answer is stored and the
     // resource succeeds.
-    final mapped = <D>[];
+    final mapped = <Insertable<D>>[];
     final liveIds = <String>[];
     final skippedIds = <String>{};
     for (var index = 0; index < rawJson.length; index++) {
@@ -352,9 +352,11 @@ abstract class BaseDataSource<T extends TableInfo<T, D>,
 
   /// Reads one row of the answer through [row], or throws (a [SkippedRow],
   /// or any error) for a row it cannot read: the row is then skipped and
-  /// its stored copy kept.
+  /// its stored copy kept. A data class writes its null values as nothing
+  /// (drift); a companion writes what it holds, so an optional value the
+  /// server cleared is cleared ([RowReader.column]).
   @protected
-  D readRow(RowReader row);
+  Insertable<D> readRow(RowReader row);
 
   /// Hook4: disable (soft‑delete) any rows not in [liveIds].
   /// disables any authoritative enabled items, if they are no longer in current sync scope

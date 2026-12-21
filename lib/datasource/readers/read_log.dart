@@ -85,8 +85,7 @@ class ReadLog {
                     in reasons.entries.take(reportedReasons))
                   key: value,
                 if (reasons.length > reportedReasons)
-                  'and ${reasons.length - reportedReasons} more': reasons
-                      .values
+                  'and ${reasons.length - reportedReasons} more': reasons.values
                       .skip(reportedReasons)
                       .fold(0, (sum, count) => sum + count),
               },

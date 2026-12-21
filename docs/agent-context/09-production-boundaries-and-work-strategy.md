@@ -356,7 +356,10 @@ record's place joins it through the owner (`orgUnitJoin`, `recordJoins`,
   the server on the phone; this phone holds no record of the form in the
   place, in any state; the person has another place for the form
   (`otherPlaces`); the place was not just picked from a sheet that named
-  it (the summary's picker, the question's own «اختر مكانًا آخر»). The
+  it (the summary's picker, the question's own «اختر مكانًا آخر»); the
+  server's `startConfirmation` setting is on (by default; off, no new
+  record is asked about: `03-config-fetching.md`, "Server-Named
+  Settings"). The
   answers: «ابدأ», or «اختر مكانًا آخر» (the other places, each line its
   code and name over its nearest parent, and its team where the place
   repeats), whose pick starts at

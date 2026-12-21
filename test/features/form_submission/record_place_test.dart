@@ -173,6 +173,20 @@ void main() {
     expect(answers, ['a-east']);
   });
 
+  testWidgets(
+      'with the server\'s startConfirmation off, no question: the record is '
+      'made where it was started', (tester) async {
+    await tester.runAsync(() async {
+      await store();
+      await keepTestSettings({'startConfirmation': false});
+    });
+    final answers = await pumpAsker(tester);
+    await ask(tester);
+
+    expect(dialog, findsNothing);
+    expect(answers, ['a-east']);
+  });
+
   testWidgets('no question when the person has no other place for the form',
       (tester) async {
     await tester.runAsync(() async {

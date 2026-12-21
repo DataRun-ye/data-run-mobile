@@ -1,4 +1,5 @@
 import 'package:datarunmobile/commons/custom_widgets/assignment_picker.dart';
+import 'package:datarunmobile/core/settings/app_settings.dart';
 import 'package:datarunmobile/data/record_placement.dart';
 import 'package:datarunmobile/database/app_database.dart';
 import 'package:datarunmobile/generated/l10n.dart';
@@ -164,8 +165,9 @@ class _RecordPlaceBarState extends State<RecordPlaceBar>
 enum _PlaceAnswer { start, another }
 
 /// Before a new record of [formId] is made on [assignmentId]: when the
-/// owner says to ask ([RecordPlacement.newRecordNeedsPlaceCheck]) and the
-/// place was not just picked from a sheet that named it ([placePicked]),
+/// owner says to ask ([RecordPlacement.newRecordNeedsPlaceCheck]), the
+/// place was not just picked from a sheet that named it ([placePicked]) and
+/// the server's `startConfirmation` is on ([AppSettings]),
 /// asks once whether the place is right, naming it, with «ابدأ» or «اختر
 /// مكانًا آخر»: the person's other places for the form
 /// ([RecordPlacement.otherPlaces]), searched by place, each named as the
@@ -180,7 +182,7 @@ Future<String?> confirmNewRecordPlace(
   required String assignmentId,
   bool placePicked = false,
 }) async {
-  if (placePicked) return assignmentId;
+  if (placePicked || !appSettings.startConfirmation) return assignmentId;
   final placement = RecordPlacement(database);
   if (!await placement.newRecordNeedsPlaceCheck(
       assignmentId: assignmentId, formId: formId)) {

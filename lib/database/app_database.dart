@@ -4,7 +4,6 @@ import 'package:datarunmobile/database/dao/dao.dart';
 import 'package:datarunmobile/database/shared/form_option.dart';
 import 'package:datarunmobile/database/shared/submission_status.dart';
 import 'package:datarunmobile/database/shared/sync_error.dart';
-import 'package:datarunmobile/database/shared/translations.dart';
 import 'package:datarunmobile/database/tables/tables.dart';
 import 'package:drift/drift.dart';
 
@@ -110,8 +109,13 @@ class AppDatabase extends _$AppDatabase {
   /// can run again: a table is rebuilt only while it has a column its
   /// declaration dropped, and a dropped table is dropped if it exists.
   Future<void> _dropUnusedStorage11(Migrator m) async {
-    // The activities' project, and its foreign key to projects.
+    // The activities' project, and its foreign key to projects; their
+    // translations, written [] and read by nothing, as the places', the
+    // option sets' and the options'.
     await _rebuildWithoutDroppedColumns(m, activities);
+    await _rebuildWithoutDroppedColumns(m, orgUnits);
+    await _rebuildWithoutDroppedColumns(m, dataOptionSets);
+    await _rebuildWithoutDroppedColumns(m, dataOptions);
     // The assignments' instance date, sync state, status (and its index),
     // completed date and client update time: the server sends none of
     // them, or the phone wrote a constant, and nothing reads them.

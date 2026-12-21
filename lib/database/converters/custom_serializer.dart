@@ -1,7 +1,6 @@
 import 'package:datarunmobile/core/form/element_template/template.dart';
 import 'package:datarunmobile/database/shared/form_option.dart';
 import 'package:datarunmobile/database/shared/option_set.entity.dart';
-import 'package:datarunmobile/database/shared/translations.dart';
 import 'package:drift/drift.dart';
 
 class CustomSerializer extends ValueSerializer {
@@ -17,11 +16,7 @@ class CustomSerializer extends ValueSerializer {
       return json.map<String>((e) => e as String).toList() as T;
     }
 
-    if (typeList is List<List<Translation>?>) {
-      return (json as List<dynamic>?)
-          ?.map<Translation>((e) => Translation.fromJson(e))
-          .toList() as T;
-    } else if (typeList is List<List<FormOption>?>) {
+    if (typeList is List<List<FormOption>?>) {
       return (json as List<dynamic>?)
           ?.map<FormOption>((e) => FormOption.fromJson(e))
           .toList() as T;
@@ -45,9 +40,7 @@ class CustomSerializer extends ValueSerializer {
 
   @override
   dynamic toJson<T>(T value) {
-    if (value is List<Translation>) {
-      return value.map((e) => e.toJson()).toList();
-    } else if (value is List<FormOption>) {
+    if (value is List<FormOption>) {
       return value.map((e) => e.toJson()).toList();
     } else if (value is List<DOptionSet>) {
       return value.map((e) => e.toJson()).toList();

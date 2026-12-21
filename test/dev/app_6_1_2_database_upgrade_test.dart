@@ -10,6 +10,7 @@ import 'package:datarunmobile/database/shared/submission_status.dart';
 import 'package:datarunmobile/datasource/remote_data_sources/reference_entry_datasource.dart';
 import 'package:datarunmobile/datasource/remote_data_sources/team_datasource.dart';
 import 'package:datarunmobile/di/injection.dart';
+import 'package:datarunmobile/features/activity_forms/application/activities.dart';
 import 'package:datarunmobile/features/data_instance/application/submission_upload_service.dart';
 import 'package:datarunmobile/features/data_instance/presentation/submission_sync_failure_message.dart';
 import 'package:datarunmobile/generated/l10n.dart';
@@ -90,6 +91,16 @@ void main() {
         S.current.refusedChangeNotSaved,
         reason: 'failed under 6.1.2, it shows its code\'s message, which '
             'never says it will not be sent again');
+  });
+
+  test(
+      'the activity and the place 6.1.2 stored are read, whatever their '
+      'translations held', () async {
+    // The fixture's activity and village carry translations '{}', no list:
+    // a whole row read decoded the column and threw.
+    expect([for (final a in await readActivities(db)) a.id], ['activity001']);
+    expect([for (final p in await db.select(db.orgUnits).get()) p.id],
+        ['village0001']);
   });
 
   test(
@@ -234,12 +245,10 @@ void main() {
       () async {
     // 6.1.2's team sync stores a managed team under the server's internal
     // id, and the assignments name it by its uid. The fixture's activity and
-    // village carry translations '{}', which the assignment list cannot read;
-    // a sync stores a list (the route readers store an empty one).
+    // village carry translations '{}' (not a list), as 6.1.2 stored them:
+    // schema 11 drops the column, which nothing read.
     await db.close();
     db = _open612(extraRows: '''
-      UPDATE activities SET translations = '[]';
-      UPDATE org_units SET translations = '[]';
       INSERT INTO managed_teams (id, code, activity, managed_by)
       VALUES ('$_team573Id', '573', 'activity001', 'team0000001');
       INSERT INTO assignments (id, activity, team, org_unit, sync_state, disabled)

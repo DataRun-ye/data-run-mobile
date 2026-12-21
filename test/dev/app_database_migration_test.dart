@@ -848,7 +848,10 @@ const _resourcesDroppedIn11 = {'ouLevels', 'formPermissions', 'projects'};
 /// The columns schema 11 drops, by table: nothing reads them (C2). Their
 /// tables are rebuilt without them.
 const _columnsDroppedIn11 = {
-  'activities': {'project'},
+  'activities': {'project', 'translations'},
+  'org_units': {'translations'},
+  'data_option_sets': {'translations'},
+  'data_options': {'translations'},
   'assignments': {
     'instance_date',
     'sync_state',

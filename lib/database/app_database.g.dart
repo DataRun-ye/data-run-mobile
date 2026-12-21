@@ -42,14 +42,6 @@ class $OrgUnitsTable extends OrgUnits with TableInfo<$OrgUnitsTable, OrgUnit> {
               requiredDuringInsert: false,
               clientDefault: () => '{}')
           .withConverter<Map<String, dynamic>?>($OrgUnitsTable.$converterlabel);
-  @override
-  late final GeneratedColumnWithTypeConverter<List<Translation>, String>
-      translations = GeneratedColumn<String>('translations', aliasedName, false,
-              type: DriftSqlType.string,
-              requiredDuringInsert: false,
-              clientDefault: () => '[]')
-          .withConverter<List<Translation>>(
-              $OrgUnitsTable.$convertertranslations);
   static const VerificationMeta _nameMeta = const VerificationMeta('name');
   @override
   late final GeneratedColumn<String> name = GeneratedColumn<String>(
@@ -85,7 +77,6 @@ class $OrgUnitsTable extends OrgUnits with TableInfo<$OrgUnitsTable, OrgUnit> {
         createdDate,
         displayName,
         label,
-        translations,
         name,
         code,
         path,
@@ -170,9 +161,6 @@ class $OrgUnitsTable extends OrgUnits with TableInfo<$OrgUnitsTable, OrgUnit> {
           .read(DriftSqlType.string, data['${effectivePrefix}display_name']),
       label: $OrgUnitsTable.$converterlabel.fromSql(attachedDatabase.typeMapping
           .read(DriftSqlType.string, data['${effectivePrefix}label'])),
-      translations: $OrgUnitsTable.$convertertranslations.fromSql(
-          attachedDatabase.typeMapping.read(
-              DriftSqlType.string, data['${effectivePrefix}translations'])!),
       name: attachedDatabase.typeMapping
           .read(DriftSqlType.string, data['${effectivePrefix}name'])!,
       code: attachedDatabase.typeMapping
@@ -193,8 +181,6 @@ class $OrgUnitsTable extends OrgUnits with TableInfo<$OrgUnitsTable, OrgUnit> {
 
   static TypeConverter<Map<String, dynamic>?, String?> $converterlabel =
       const NullAwareMapConverter();
-  static TypeConverter<List<Translation>, String> $convertertranslations =
-      const TranslationConverter();
 }
 
 class OrgUnit extends DataClass implements Insertable<OrgUnit> {
@@ -203,7 +189,6 @@ class OrgUnit extends DataClass implements Insertable<OrgUnit> {
   final DateTime? createdDate;
   final String? displayName;
   final Map<String, dynamic>? label;
-  final List<Translation> translations;
   final String name;
   final String? code;
 
@@ -217,7 +202,6 @@ class OrgUnit extends DataClass implements Insertable<OrgUnit> {
       this.createdDate,
       this.displayName,
       this.label,
-      required this.translations,
       required this.name,
       this.code,
       required this.path,
@@ -239,10 +223,6 @@ class OrgUnit extends DataClass implements Insertable<OrgUnit> {
     if (!nullToAbsent || label != null) {
       map['label'] =
           Variable<String>($OrgUnitsTable.$converterlabel.toSql(label));
-    }
-    {
-      map['translations'] = Variable<String>(
-          $OrgUnitsTable.$convertertranslations.toSql(translations));
     }
     map['name'] = Variable<String>(name);
     if (!nullToAbsent || code != null) {
@@ -270,7 +250,6 @@ class OrgUnit extends DataClass implements Insertable<OrgUnit> {
           : Value(displayName),
       label:
           label == null && nullToAbsent ? const Value.absent() : Value(label),
-      translations: Value(translations),
       name: Value(name),
       code: code == null && nullToAbsent ? const Value.absent() : Value(code),
       path: Value(path),
@@ -290,8 +269,6 @@ class OrgUnit extends DataClass implements Insertable<OrgUnit> {
       createdDate: serializer.fromJson<DateTime?>(json['createdDate']),
       displayName: serializer.fromJson<String?>(json['displayName']),
       label: serializer.fromJson<Map<String, dynamic>?>(json['label']),
-      translations:
-          serializer.fromJson<List<Translation>>(json['translations']),
       name: serializer.fromJson<String>(json['name']),
       code: serializer.fromJson<String?>(json['code']),
       path: serializer.fromJson<String>(json['path']),
@@ -308,7 +285,6 @@ class OrgUnit extends DataClass implements Insertable<OrgUnit> {
       'createdDate': serializer.toJson<DateTime?>(createdDate),
       'displayName': serializer.toJson<String?>(displayName),
       'label': serializer.toJson<Map<String, dynamic>?>(label),
-      'translations': serializer.toJson<List<Translation>>(translations),
       'name': serializer.toJson<String>(name),
       'code': serializer.toJson<String?>(code),
       'path': serializer.toJson<String>(path),
@@ -323,7 +299,6 @@ class OrgUnit extends DataClass implements Insertable<OrgUnit> {
           Value<DateTime?> createdDate = const Value.absent(),
           Value<String?> displayName = const Value.absent(),
           Value<Map<String, dynamic>?> label = const Value.absent(),
-          List<Translation>? translations,
           String? name,
           Value<String?> code = const Value.absent(),
           String? path,
@@ -337,7 +312,6 @@ class OrgUnit extends DataClass implements Insertable<OrgUnit> {
         createdDate: createdDate.present ? createdDate.value : this.createdDate,
         displayName: displayName.present ? displayName.value : this.displayName,
         label: label.present ? label.value : this.label,
-        translations: translations ?? this.translations,
         name: name ?? this.name,
         code: code.present ? code.value : this.code,
         path: path ?? this.path,
@@ -355,9 +329,6 @@ class OrgUnit extends DataClass implements Insertable<OrgUnit> {
       displayName:
           data.displayName.present ? data.displayName.value : this.displayName,
       label: data.label.present ? data.label.value : this.label,
-      translations: data.translations.present
-          ? data.translations.value
-          : this.translations,
       name: data.name.present ? data.name.value : this.name,
       code: data.code.present ? data.code.value : this.code,
       path: data.path.present ? data.path.value : this.path,
@@ -374,7 +345,6 @@ class OrgUnit extends DataClass implements Insertable<OrgUnit> {
           ..write('createdDate: $createdDate, ')
           ..write('displayName: $displayName, ')
           ..write('label: $label, ')
-          ..write('translations: $translations, ')
           ..write('name: $name, ')
           ..write('code: $code, ')
           ..write('path: $path, ')
@@ -386,7 +356,7 @@ class OrgUnit extends DataClass implements Insertable<OrgUnit> {
 
   @override
   int get hashCode => Object.hash(id, lastModifiedDate, createdDate,
-      displayName, label, translations, name, code, path, level, parent);
+      displayName, label, name, code, path, level, parent);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -396,7 +366,6 @@ class OrgUnit extends DataClass implements Insertable<OrgUnit> {
           other.createdDate == this.createdDate &&
           other.displayName == this.displayName &&
           other.label == this.label &&
-          other.translations == this.translations &&
           other.name == this.name &&
           other.code == this.code &&
           other.path == this.path &&
@@ -410,7 +379,6 @@ class OrgUnitsCompanion extends UpdateCompanion<OrgUnit> {
   final Value<DateTime?> createdDate;
   final Value<String?> displayName;
   final Value<Map<String, dynamic>?> label;
-  final Value<List<Translation>> translations;
   final Value<String> name;
   final Value<String?> code;
   final Value<String> path;
@@ -423,7 +391,6 @@ class OrgUnitsCompanion extends UpdateCompanion<OrgUnit> {
     this.createdDate = const Value.absent(),
     this.displayName = const Value.absent(),
     this.label = const Value.absent(),
-    this.translations = const Value.absent(),
     this.name = const Value.absent(),
     this.code = const Value.absent(),
     this.path = const Value.absent(),
@@ -437,7 +404,6 @@ class OrgUnitsCompanion extends UpdateCompanion<OrgUnit> {
     this.createdDate = const Value.absent(),
     this.displayName = const Value.absent(),
     this.label = const Value.absent(),
-    this.translations = const Value.absent(),
     required String name,
     this.code = const Value.absent(),
     required String path,
@@ -454,7 +420,6 @@ class OrgUnitsCompanion extends UpdateCompanion<OrgUnit> {
     Expression<DateTime>? createdDate,
     Expression<String>? displayName,
     Expression<String>? label,
-    Expression<String>? translations,
     Expression<String>? name,
     Expression<String>? code,
     Expression<String>? path,
@@ -468,7 +433,6 @@ class OrgUnitsCompanion extends UpdateCompanion<OrgUnit> {
       if (createdDate != null) 'created_date': createdDate,
       if (displayName != null) 'display_name': displayName,
       if (label != null) 'label': label,
-      if (translations != null) 'translations': translations,
       if (name != null) 'name': name,
       if (code != null) 'code': code,
       if (path != null) 'path': path,
@@ -484,7 +448,6 @@ class OrgUnitsCompanion extends UpdateCompanion<OrgUnit> {
       Value<DateTime?>? createdDate,
       Value<String?>? displayName,
       Value<Map<String, dynamic>?>? label,
-      Value<List<Translation>>? translations,
       Value<String>? name,
       Value<String?>? code,
       Value<String>? path,
@@ -497,7 +460,6 @@ class OrgUnitsCompanion extends UpdateCompanion<OrgUnit> {
       createdDate: createdDate ?? this.createdDate,
       displayName: displayName ?? this.displayName,
       label: label ?? this.label,
-      translations: translations ?? this.translations,
       name: name ?? this.name,
       code: code ?? this.code,
       path: path ?? this.path,
@@ -525,10 +487,6 @@ class OrgUnitsCompanion extends UpdateCompanion<OrgUnit> {
     if (label.present) {
       map['label'] =
           Variable<String>($OrgUnitsTable.$converterlabel.toSql(label.value));
-    }
-    if (translations.present) {
-      map['translations'] = Variable<String>(
-          $OrgUnitsTable.$convertertranslations.toSql(translations.value));
     }
     if (name.present) {
       map['name'] = Variable<String>(name.value);
@@ -559,7 +517,6 @@ class OrgUnitsCompanion extends UpdateCompanion<OrgUnit> {
           ..write('createdDate: $createdDate, ')
           ..write('displayName: $displayName, ')
           ..write('label: $label, ')
-          ..write('translations: $translations, ')
           ..write('name: $name, ')
           ..write('code: $code, ')
           ..write('path: $path, ')
@@ -612,14 +569,6 @@ class $ActivitiesTable extends Activities
               clientDefault: () => '{}')
           .withConverter<Map<String, dynamic>?>(
               $ActivitiesTable.$converterlabel);
-  @override
-  late final GeneratedColumnWithTypeConverter<List<Translation>, String>
-      translations = GeneratedColumn<String>('translations', aliasedName, false,
-              type: DriftSqlType.string,
-              requiredDuringInsert: false,
-              clientDefault: () => '[]')
-          .withConverter<List<Translation>>(
-              $ActivitiesTable.$convertertranslations);
   static const VerificationMeta _nameMeta = const VerificationMeta('name');
   @override
   late final GeneratedColumn<String> name = GeneratedColumn<String>(
@@ -664,7 +613,6 @@ class $ActivitiesTable extends Activities
         createdDate,
         displayName,
         label,
-        translations,
         name,
         code,
         disabled,
@@ -753,9 +701,6 @@ class $ActivitiesTable extends Activities
       label: $ActivitiesTable.$converterlabel.fromSql(attachedDatabase
           .typeMapping
           .read(DriftSqlType.string, data['${effectivePrefix}label'])),
-      translations: $ActivitiesTable.$convertertranslations.fromSql(
-          attachedDatabase.typeMapping.read(
-              DriftSqlType.string, data['${effectivePrefix}translations'])!),
       name: attachedDatabase.typeMapping
           .read(DriftSqlType.string, data['${effectivePrefix}name'])!,
       code: attachedDatabase.typeMapping
@@ -778,8 +723,6 @@ class $ActivitiesTable extends Activities
 
   static TypeConverter<Map<String, dynamic>?, String?> $converterlabel =
       const NullAwareMapConverter();
-  static TypeConverter<List<Translation>, String> $convertertranslations =
-      const TranslationConverter();
 }
 
 class Activity extends DataClass implements Insertable<Activity> {
@@ -788,7 +731,6 @@ class Activity extends DataClass implements Insertable<Activity> {
   final DateTime? createdDate;
   final String? displayName;
   final Map<String, dynamic>? label;
-  final List<Translation> translations;
   final String name;
   final String? code;
   final bool? disabled;
@@ -801,7 +743,6 @@ class Activity extends DataClass implements Insertable<Activity> {
       this.createdDate,
       this.displayName,
       this.label,
-      required this.translations,
       required this.name,
       this.code,
       this.disabled,
@@ -824,10 +765,6 @@ class Activity extends DataClass implements Insertable<Activity> {
     if (!nullToAbsent || label != null) {
       map['label'] =
           Variable<String>($ActivitiesTable.$converterlabel.toSql(label));
-    }
-    {
-      map['translations'] = Variable<String>(
-          $ActivitiesTable.$convertertranslations.toSql(translations));
     }
     map['name'] = Variable<String>(name);
     if (!nullToAbsent || code != null) {
@@ -862,7 +799,6 @@ class Activity extends DataClass implements Insertable<Activity> {
           : Value(displayName),
       label:
           label == null && nullToAbsent ? const Value.absent() : Value(label),
-      translations: Value(translations),
       name: Value(name),
       code: code == null && nullToAbsent ? const Value.absent() : Value(code),
       disabled: disabled == null && nullToAbsent
@@ -890,8 +826,6 @@ class Activity extends DataClass implements Insertable<Activity> {
       createdDate: serializer.fromJson<DateTime?>(json['createdDate']),
       displayName: serializer.fromJson<String?>(json['displayName']),
       label: serializer.fromJson<Map<String, dynamic>?>(json['label']),
-      translations:
-          serializer.fromJson<List<Translation>>(json['translations']),
       name: serializer.fromJson<String>(json['name']),
       code: serializer.fromJson<String?>(json['code']),
       disabled: serializer.fromJson<bool?>(json['disabled']),
@@ -909,7 +843,6 @@ class Activity extends DataClass implements Insertable<Activity> {
       'createdDate': serializer.toJson<DateTime?>(createdDate),
       'displayName': serializer.toJson<String?>(displayName),
       'label': serializer.toJson<Map<String, dynamic>?>(label),
-      'translations': serializer.toJson<List<Translation>>(translations),
       'name': serializer.toJson<String>(name),
       'code': serializer.toJson<String?>(code),
       'disabled': serializer.toJson<bool?>(disabled),
@@ -925,7 +858,6 @@ class Activity extends DataClass implements Insertable<Activity> {
           Value<DateTime?> createdDate = const Value.absent(),
           Value<String?> displayName = const Value.absent(),
           Value<Map<String, dynamic>?> label = const Value.absent(),
-          List<Translation>? translations,
           String? name,
           Value<String?> code = const Value.absent(),
           Value<bool?> disabled = const Value.absent(),
@@ -940,7 +872,6 @@ class Activity extends DataClass implements Insertable<Activity> {
         createdDate: createdDate.present ? createdDate.value : this.createdDate,
         displayName: displayName.present ? displayName.value : this.displayName,
         label: label.present ? label.value : this.label,
-        translations: translations ?? this.translations,
         name: name ?? this.name,
         code: code.present ? code.value : this.code,
         disabled: disabled.present ? disabled.value : this.disabled,
@@ -959,9 +890,6 @@ class Activity extends DataClass implements Insertable<Activity> {
       displayName:
           data.displayName.present ? data.displayName.value : this.displayName,
       label: data.label.present ? data.label.value : this.label,
-      translations: data.translations.present
-          ? data.translations.value
-          : this.translations,
       name: data.name.present ? data.name.value : this.name,
       code: data.code.present ? data.code.value : this.code,
       disabled: data.disabled.present ? data.disabled.value : this.disabled,
@@ -980,7 +908,6 @@ class Activity extends DataClass implements Insertable<Activity> {
           ..write('createdDate: $createdDate, ')
           ..write('displayName: $displayName, ')
           ..write('label: $label, ')
-          ..write('translations: $translations, ')
           ..write('name: $name, ')
           ..write('code: $code, ')
           ..write('disabled: $disabled, ')
@@ -998,7 +925,6 @@ class Activity extends DataClass implements Insertable<Activity> {
       createdDate,
       displayName,
       label,
-      translations,
       name,
       code,
       disabled,
@@ -1014,7 +940,6 @@ class Activity extends DataClass implements Insertable<Activity> {
           other.createdDate == this.createdDate &&
           other.displayName == this.displayName &&
           other.label == this.label &&
-          other.translations == this.translations &&
           other.name == this.name &&
           other.code == this.code &&
           other.disabled == this.disabled &&
@@ -1029,7 +954,6 @@ class ActivitiesCompanion extends UpdateCompanion<Activity> {
   final Value<DateTime?> createdDate;
   final Value<String?> displayName;
   final Value<Map<String, dynamic>?> label;
-  final Value<List<Translation>> translations;
   final Value<String> name;
   final Value<String?> code;
   final Value<bool?> disabled;
@@ -1043,7 +967,6 @@ class ActivitiesCompanion extends UpdateCompanion<Activity> {
     this.createdDate = const Value.absent(),
     this.displayName = const Value.absent(),
     this.label = const Value.absent(),
-    this.translations = const Value.absent(),
     this.name = const Value.absent(),
     this.code = const Value.absent(),
     this.disabled = const Value.absent(),
@@ -1058,7 +981,6 @@ class ActivitiesCompanion extends UpdateCompanion<Activity> {
     this.createdDate = const Value.absent(),
     this.displayName = const Value.absent(),
     this.label = const Value.absent(),
-    this.translations = const Value.absent(),
     required String name,
     this.code = const Value.absent(),
     this.disabled = const Value.absent(),
@@ -1074,7 +996,6 @@ class ActivitiesCompanion extends UpdateCompanion<Activity> {
     Expression<DateTime>? createdDate,
     Expression<String>? displayName,
     Expression<String>? label,
-    Expression<String>? translations,
     Expression<String>? name,
     Expression<String>? code,
     Expression<bool>? disabled,
@@ -1089,7 +1010,6 @@ class ActivitiesCompanion extends UpdateCompanion<Activity> {
       if (createdDate != null) 'created_date': createdDate,
       if (displayName != null) 'display_name': displayName,
       if (label != null) 'label': label,
-      if (translations != null) 'translations': translations,
       if (name != null) 'name': name,
       if (code != null) 'code': code,
       if (disabled != null) 'disabled': disabled,
@@ -1106,7 +1026,6 @@ class ActivitiesCompanion extends UpdateCompanion<Activity> {
       Value<DateTime?>? createdDate,
       Value<String?>? displayName,
       Value<Map<String, dynamic>?>? label,
-      Value<List<Translation>>? translations,
       Value<String>? name,
       Value<String?>? code,
       Value<bool?>? disabled,
@@ -1120,7 +1039,6 @@ class ActivitiesCompanion extends UpdateCompanion<Activity> {
       createdDate: createdDate ?? this.createdDate,
       displayName: displayName ?? this.displayName,
       label: label ?? this.label,
-      translations: translations ?? this.translations,
       name: name ?? this.name,
       code: code ?? this.code,
       disabled: disabled ?? this.disabled,
@@ -1149,10 +1067,6 @@ class ActivitiesCompanion extends UpdateCompanion<Activity> {
     if (label.present) {
       map['label'] =
           Variable<String>($ActivitiesTable.$converterlabel.toSql(label.value));
-    }
-    if (translations.present) {
-      map['translations'] = Variable<String>(
-          $ActivitiesTable.$convertertranslations.toSql(translations.value));
     }
     if (name.present) {
       map['name'] = Variable<String>(name.value);
@@ -1186,7 +1100,6 @@ class ActivitiesCompanion extends UpdateCompanion<Activity> {
           ..write('createdDate: $createdDate, ')
           ..write('displayName: $displayName, ')
           ..write('label: $label, ')
-          ..write('translations: $translations, ')
           ..write('name: $name, ')
           ..write('code: $code, ')
           ..write('disabled: $disabled, ')
@@ -3517,14 +3430,6 @@ class $DataOptionSetsTable extends DataOptionSets
               clientDefault: () => '{}')
           .withConverter<Map<String, dynamic>?>(
               $DataOptionSetsTable.$converterlabel);
-  @override
-  late final GeneratedColumnWithTypeConverter<List<Translation>, String>
-      translations = GeneratedColumn<String>('translations', aliasedName, false,
-              type: DriftSqlType.string,
-              requiredDuringInsert: false,
-              clientDefault: () => '[]')
-          .withConverter<List<Translation>>(
-              $DataOptionSetsTable.$convertertranslations);
   static const VerificationMeta _nameMeta = const VerificationMeta('name');
   @override
   late final GeneratedColumn<String> name = GeneratedColumn<String>(
@@ -3548,7 +3453,6 @@ class $DataOptionSetsTable extends DataOptionSets
         createdDate,
         displayName,
         label,
-        translations,
         name,
         code,
         deletedAt
@@ -3620,9 +3524,6 @@ class $DataOptionSetsTable extends DataOptionSets
       label: $DataOptionSetsTable.$converterlabel.fromSql(attachedDatabase
           .typeMapping
           .read(DriftSqlType.string, data['${effectivePrefix}label'])),
-      translations: $DataOptionSetsTable.$convertertranslations.fromSql(
-          attachedDatabase.typeMapping.read(
-              DriftSqlType.string, data['${effectivePrefix}translations'])!),
       name: attachedDatabase.typeMapping
           .read(DriftSqlType.string, data['${effectivePrefix}name'])!,
       code: attachedDatabase.typeMapping
@@ -3639,8 +3540,6 @@ class $DataOptionSetsTable extends DataOptionSets
 
   static TypeConverter<Map<String, dynamic>?, String?> $converterlabel =
       const NullAwareMapConverter();
-  static TypeConverter<List<Translation>, String> $convertertranslations =
-      const TranslationConverter();
 }
 
 class DataOptionSet extends DataClass implements Insertable<DataOptionSet> {
@@ -3649,7 +3548,6 @@ class DataOptionSet extends DataClass implements Insertable<DataOptionSet> {
   final DateTime? createdDate;
   final String? displayName;
   final Map<String, dynamic>? label;
-  final List<Translation> translations;
   final String name;
   final String? code;
   final DateTime? deletedAt;
@@ -3659,7 +3557,6 @@ class DataOptionSet extends DataClass implements Insertable<DataOptionSet> {
       this.createdDate,
       this.displayName,
       this.label,
-      required this.translations,
       required this.name,
       this.code,
       this.deletedAt});
@@ -3679,10 +3576,6 @@ class DataOptionSet extends DataClass implements Insertable<DataOptionSet> {
     if (!nullToAbsent || label != null) {
       map['label'] =
           Variable<String>($DataOptionSetsTable.$converterlabel.toSql(label));
-    }
-    {
-      map['translations'] = Variable<String>(
-          $DataOptionSetsTable.$convertertranslations.toSql(translations));
     }
     map['name'] = Variable<String>(name);
     if (!nullToAbsent || code != null) {
@@ -3708,7 +3601,6 @@ class DataOptionSet extends DataClass implements Insertable<DataOptionSet> {
           : Value(displayName),
       label:
           label == null && nullToAbsent ? const Value.absent() : Value(label),
-      translations: Value(translations),
       name: Value(name),
       code: code == null && nullToAbsent ? const Value.absent() : Value(code),
       deletedAt: deletedAt == null && nullToAbsent
@@ -3727,8 +3619,6 @@ class DataOptionSet extends DataClass implements Insertable<DataOptionSet> {
       createdDate: serializer.fromJson<DateTime?>(json['createdDate']),
       displayName: serializer.fromJson<String?>(json['displayName']),
       label: serializer.fromJson<Map<String, dynamic>?>(json['label']),
-      translations:
-          serializer.fromJson<List<Translation>>(json['translations']),
       name: serializer.fromJson<String>(json['name']),
       code: serializer.fromJson<String?>(json['code']),
       deletedAt: serializer.fromJson<DateTime?>(json['deletedAt']),
@@ -3743,7 +3633,6 @@ class DataOptionSet extends DataClass implements Insertable<DataOptionSet> {
       'createdDate': serializer.toJson<DateTime?>(createdDate),
       'displayName': serializer.toJson<String?>(displayName),
       'label': serializer.toJson<Map<String, dynamic>?>(label),
-      'translations': serializer.toJson<List<Translation>>(translations),
       'name': serializer.toJson<String>(name),
       'code': serializer.toJson<String?>(code),
       'deletedAt': serializer.toJson<DateTime?>(deletedAt),
@@ -3756,7 +3645,6 @@ class DataOptionSet extends DataClass implements Insertable<DataOptionSet> {
           Value<DateTime?> createdDate = const Value.absent(),
           Value<String?> displayName = const Value.absent(),
           Value<Map<String, dynamic>?> label = const Value.absent(),
-          List<Translation>? translations,
           String? name,
           Value<String?> code = const Value.absent(),
           Value<DateTime?> deletedAt = const Value.absent()}) =>
@@ -3768,7 +3656,6 @@ class DataOptionSet extends DataClass implements Insertable<DataOptionSet> {
         createdDate: createdDate.present ? createdDate.value : this.createdDate,
         displayName: displayName.present ? displayName.value : this.displayName,
         label: label.present ? label.value : this.label,
-        translations: translations ?? this.translations,
         name: name ?? this.name,
         code: code.present ? code.value : this.code,
         deletedAt: deletedAt.present ? deletedAt.value : this.deletedAt,
@@ -3784,9 +3671,6 @@ class DataOptionSet extends DataClass implements Insertable<DataOptionSet> {
       displayName:
           data.displayName.present ? data.displayName.value : this.displayName,
       label: data.label.present ? data.label.value : this.label,
-      translations: data.translations.present
-          ? data.translations.value
-          : this.translations,
       name: data.name.present ? data.name.value : this.name,
       code: data.code.present ? data.code.value : this.code,
       deletedAt: data.deletedAt.present ? data.deletedAt.value : this.deletedAt,
@@ -3801,7 +3685,6 @@ class DataOptionSet extends DataClass implements Insertable<DataOptionSet> {
           ..write('createdDate: $createdDate, ')
           ..write('displayName: $displayName, ')
           ..write('label: $label, ')
-          ..write('translations: $translations, ')
           ..write('name: $name, ')
           ..write('code: $code, ')
           ..write('deletedAt: $deletedAt')
@@ -3811,7 +3694,7 @@ class DataOptionSet extends DataClass implements Insertable<DataOptionSet> {
 
   @override
   int get hashCode => Object.hash(id, lastModifiedDate, createdDate,
-      displayName, label, translations, name, code, deletedAt);
+      displayName, label, name, code, deletedAt);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -3821,7 +3704,6 @@ class DataOptionSet extends DataClass implements Insertable<DataOptionSet> {
           other.createdDate == this.createdDate &&
           other.displayName == this.displayName &&
           other.label == this.label &&
-          other.translations == this.translations &&
           other.name == this.name &&
           other.code == this.code &&
           other.deletedAt == this.deletedAt);
@@ -3833,7 +3715,6 @@ class DataOptionSetsCompanion extends UpdateCompanion<DataOptionSet> {
   final Value<DateTime?> createdDate;
   final Value<String?> displayName;
   final Value<Map<String, dynamic>?> label;
-  final Value<List<Translation>> translations;
   final Value<String> name;
   final Value<String?> code;
   final Value<DateTime?> deletedAt;
@@ -3844,7 +3725,6 @@ class DataOptionSetsCompanion extends UpdateCompanion<DataOptionSet> {
     this.createdDate = const Value.absent(),
     this.displayName = const Value.absent(),
     this.label = const Value.absent(),
-    this.translations = const Value.absent(),
     this.name = const Value.absent(),
     this.code = const Value.absent(),
     this.deletedAt = const Value.absent(),
@@ -3856,7 +3736,6 @@ class DataOptionSetsCompanion extends UpdateCompanion<DataOptionSet> {
     this.createdDate = const Value.absent(),
     this.displayName = const Value.absent(),
     this.label = const Value.absent(),
-    this.translations = const Value.absent(),
     required String name,
     this.code = const Value.absent(),
     this.deletedAt = const Value.absent(),
@@ -3869,7 +3748,6 @@ class DataOptionSetsCompanion extends UpdateCompanion<DataOptionSet> {
     Expression<DateTime>? createdDate,
     Expression<String>? displayName,
     Expression<String>? label,
-    Expression<String>? translations,
     Expression<String>? name,
     Expression<String>? code,
     Expression<DateTime>? deletedAt,
@@ -3881,7 +3759,6 @@ class DataOptionSetsCompanion extends UpdateCompanion<DataOptionSet> {
       if (createdDate != null) 'created_date': createdDate,
       if (displayName != null) 'display_name': displayName,
       if (label != null) 'label': label,
-      if (translations != null) 'translations': translations,
       if (name != null) 'name': name,
       if (code != null) 'code': code,
       if (deletedAt != null) 'deleted_at': deletedAt,
@@ -3895,7 +3772,6 @@ class DataOptionSetsCompanion extends UpdateCompanion<DataOptionSet> {
       Value<DateTime?>? createdDate,
       Value<String?>? displayName,
       Value<Map<String, dynamic>?>? label,
-      Value<List<Translation>>? translations,
       Value<String>? name,
       Value<String?>? code,
       Value<DateTime?>? deletedAt,
@@ -3906,7 +3782,6 @@ class DataOptionSetsCompanion extends UpdateCompanion<DataOptionSet> {
       createdDate: createdDate ?? this.createdDate,
       displayName: displayName ?? this.displayName,
       label: label ?? this.label,
-      translations: translations ?? this.translations,
       name: name ?? this.name,
       code: code ?? this.code,
       deletedAt: deletedAt ?? this.deletedAt,
@@ -3933,11 +3808,6 @@ class DataOptionSetsCompanion extends UpdateCompanion<DataOptionSet> {
       map['label'] = Variable<String>(
           $DataOptionSetsTable.$converterlabel.toSql(label.value));
     }
-    if (translations.present) {
-      map['translations'] = Variable<String>($DataOptionSetsTable
-          .$convertertranslations
-          .toSql(translations.value));
-    }
     if (name.present) {
       map['name'] = Variable<String>(name.value);
     }
@@ -3961,7 +3831,6 @@ class DataOptionSetsCompanion extends UpdateCompanion<DataOptionSet> {
           ..write('createdDate: $createdDate, ')
           ..write('displayName: $displayName, ')
           ..write('label: $label, ')
-          ..write('translations: $translations, ')
           ..write('name: $name, ')
           ..write('code: $code, ')
           ..write('deletedAt: $deletedAt, ')
@@ -4012,14 +3881,6 @@ class $DataOptionsTable extends DataOptions
               clientDefault: () => '{}')
           .withConverter<Map<String, dynamic>?>(
               $DataOptionsTable.$converterlabel);
-  @override
-  late final GeneratedColumnWithTypeConverter<List<Translation>, String>
-      translations = GeneratedColumn<String>('translations', aliasedName, false,
-              type: DriftSqlType.string,
-              requiredDuringInsert: false,
-              clientDefault: () => '[]')
-          .withConverter<List<Translation>>(
-              $DataOptionsTable.$convertertranslations);
   static const VerificationMeta _nameMeta = const VerificationMeta('name');
   @override
   late final GeneratedColumn<String> name = GeneratedColumn<String>(
@@ -4059,7 +3920,6 @@ class $DataOptionsTable extends DataOptions
         createdDate,
         displayName,
         label,
-        translations,
         name,
         code,
         optionSet,
@@ -4150,9 +4010,6 @@ class $DataOptionsTable extends DataOptions
       label: $DataOptionsTable.$converterlabel.fromSql(attachedDatabase
           .typeMapping
           .read(DriftSqlType.string, data['${effectivePrefix}label'])),
-      translations: $DataOptionsTable.$convertertranslations.fromSql(
-          attachedDatabase.typeMapping.read(
-              DriftSqlType.string, data['${effectivePrefix}translations'])!),
       name: attachedDatabase.typeMapping
           .read(DriftSqlType.string, data['${effectivePrefix}name'])!,
       code: attachedDatabase.typeMapping
@@ -4173,8 +4030,6 @@ class $DataOptionsTable extends DataOptions
 
   static TypeConverter<Map<String, dynamic>?, String?> $converterlabel =
       const NullAwareMapConverter();
-  static TypeConverter<List<Translation>, String> $convertertranslations =
-      const TranslationConverter();
 }
 
 class DataOption extends DataClass implements Insertable<DataOption> {
@@ -4183,7 +4038,6 @@ class DataOption extends DataClass implements Insertable<DataOption> {
   final DateTime? createdDate;
   final String? displayName;
   final Map<String, dynamic>? label;
-  final List<Translation> translations;
   final String name;
   final String code;
   final String optionSet;
@@ -4195,7 +4049,6 @@ class DataOption extends DataClass implements Insertable<DataOption> {
       this.createdDate,
       this.displayName,
       this.label,
-      required this.translations,
       required this.name,
       required this.code,
       required this.optionSet,
@@ -4217,10 +4070,6 @@ class DataOption extends DataClass implements Insertable<DataOption> {
     if (!nullToAbsent || label != null) {
       map['label'] =
           Variable<String>($DataOptionsTable.$converterlabel.toSql(label));
-    }
-    {
-      map['translations'] = Variable<String>(
-          $DataOptionsTable.$convertertranslations.toSql(translations));
     }
     map['name'] = Variable<String>(name);
     map['code'] = Variable<String>(code);
@@ -4246,7 +4095,6 @@ class DataOption extends DataClass implements Insertable<DataOption> {
           : Value(displayName),
       label:
           label == null && nullToAbsent ? const Value.absent() : Value(label),
-      translations: Value(translations),
       name: Value(name),
       code: Value(code),
       optionSet: Value(optionSet),
@@ -4267,8 +4115,6 @@ class DataOption extends DataClass implements Insertable<DataOption> {
       createdDate: serializer.fromJson<DateTime?>(json['createdDate']),
       displayName: serializer.fromJson<String?>(json['displayName']),
       label: serializer.fromJson<Map<String, dynamic>?>(json['label']),
-      translations:
-          serializer.fromJson<List<Translation>>(json['translations']),
       name: serializer.fromJson<String>(json['name']),
       code: serializer.fromJson<String>(json['code']),
       optionSet: serializer.fromJson<String>(json['optionSet']),
@@ -4285,7 +4131,6 @@ class DataOption extends DataClass implements Insertable<DataOption> {
       'createdDate': serializer.toJson<DateTime?>(createdDate),
       'displayName': serializer.toJson<String?>(displayName),
       'label': serializer.toJson<Map<String, dynamic>?>(label),
-      'translations': serializer.toJson<List<Translation>>(translations),
       'name': serializer.toJson<String>(name),
       'code': serializer.toJson<String>(code),
       'optionSet': serializer.toJson<String>(optionSet),
@@ -4300,7 +4145,6 @@ class DataOption extends DataClass implements Insertable<DataOption> {
           Value<DateTime?> createdDate = const Value.absent(),
           Value<String?> displayName = const Value.absent(),
           Value<Map<String, dynamic>?> label = const Value.absent(),
-          List<Translation>? translations,
           String? name,
           String? code,
           String? optionSet,
@@ -4314,7 +4158,6 @@ class DataOption extends DataClass implements Insertable<DataOption> {
         createdDate: createdDate.present ? createdDate.value : this.createdDate,
         displayName: displayName.present ? displayName.value : this.displayName,
         label: label.present ? label.value : this.label,
-        translations: translations ?? this.translations,
         name: name ?? this.name,
         code: code ?? this.code,
         optionSet: optionSet ?? this.optionSet,
@@ -4332,9 +4175,6 @@ class DataOption extends DataClass implements Insertable<DataOption> {
       displayName:
           data.displayName.present ? data.displayName.value : this.displayName,
       label: data.label.present ? data.label.value : this.label,
-      translations: data.translations.present
-          ? data.translations.value
-          : this.translations,
       name: data.name.present ? data.name.value : this.name,
       code: data.code.present ? data.code.value : this.code,
       optionSet: data.optionSet.present ? data.optionSet.value : this.optionSet,
@@ -4351,7 +4191,6 @@ class DataOption extends DataClass implements Insertable<DataOption> {
           ..write('createdDate: $createdDate, ')
           ..write('displayName: $displayName, ')
           ..write('label: $label, ')
-          ..write('translations: $translations, ')
           ..write('name: $name, ')
           ..write('code: $code, ')
           ..write('optionSet: $optionSet, ')
@@ -4362,18 +4201,8 @@ class DataOption extends DataClass implements Insertable<DataOption> {
   }
 
   @override
-  int get hashCode => Object.hash(
-      id,
-      lastModifiedDate,
-      createdDate,
-      displayName,
-      label,
-      translations,
-      name,
-      code,
-      optionSet,
-      order,
-      deletedAt);
+  int get hashCode => Object.hash(id, lastModifiedDate, createdDate,
+      displayName, label, name, code, optionSet, order, deletedAt);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -4383,7 +4212,6 @@ class DataOption extends DataClass implements Insertable<DataOption> {
           other.createdDate == this.createdDate &&
           other.displayName == this.displayName &&
           other.label == this.label &&
-          other.translations == this.translations &&
           other.name == this.name &&
           other.code == this.code &&
           other.optionSet == this.optionSet &&
@@ -4397,7 +4225,6 @@ class DataOptionsCompanion extends UpdateCompanion<DataOption> {
   final Value<DateTime?> createdDate;
   final Value<String?> displayName;
   final Value<Map<String, dynamic>?> label;
-  final Value<List<Translation>> translations;
   final Value<String> name;
   final Value<String> code;
   final Value<String> optionSet;
@@ -4410,7 +4237,6 @@ class DataOptionsCompanion extends UpdateCompanion<DataOption> {
     this.createdDate = const Value.absent(),
     this.displayName = const Value.absent(),
     this.label = const Value.absent(),
-    this.translations = const Value.absent(),
     this.name = const Value.absent(),
     this.code = const Value.absent(),
     this.optionSet = const Value.absent(),
@@ -4424,7 +4250,6 @@ class DataOptionsCompanion extends UpdateCompanion<DataOption> {
     this.createdDate = const Value.absent(),
     this.displayName = const Value.absent(),
     this.label = const Value.absent(),
-    this.translations = const Value.absent(),
     required String name,
     required String code,
     required String optionSet,
@@ -4441,7 +4266,6 @@ class DataOptionsCompanion extends UpdateCompanion<DataOption> {
     Expression<DateTime>? createdDate,
     Expression<String>? displayName,
     Expression<String>? label,
-    Expression<String>? translations,
     Expression<String>? name,
     Expression<String>? code,
     Expression<String>? optionSet,
@@ -4455,7 +4279,6 @@ class DataOptionsCompanion extends UpdateCompanion<DataOption> {
       if (createdDate != null) 'created_date': createdDate,
       if (displayName != null) 'display_name': displayName,
       if (label != null) 'label': label,
-      if (translations != null) 'translations': translations,
       if (name != null) 'name': name,
       if (code != null) 'code': code,
       if (optionSet != null) 'option_set': optionSet,
@@ -4471,7 +4294,6 @@ class DataOptionsCompanion extends UpdateCompanion<DataOption> {
       Value<DateTime?>? createdDate,
       Value<String?>? displayName,
       Value<Map<String, dynamic>?>? label,
-      Value<List<Translation>>? translations,
       Value<String>? name,
       Value<String>? code,
       Value<String>? optionSet,
@@ -4484,7 +4306,6 @@ class DataOptionsCompanion extends UpdateCompanion<DataOption> {
       createdDate: createdDate ?? this.createdDate,
       displayName: displayName ?? this.displayName,
       label: label ?? this.label,
-      translations: translations ?? this.translations,
       name: name ?? this.name,
       code: code ?? this.code,
       optionSet: optionSet ?? this.optionSet,
@@ -4512,10 +4333,6 @@ class DataOptionsCompanion extends UpdateCompanion<DataOption> {
     if (label.present) {
       map['label'] = Variable<String>(
           $DataOptionsTable.$converterlabel.toSql(label.value));
-    }
-    if (translations.present) {
-      map['translations'] = Variable<String>(
-          $DataOptionsTable.$convertertranslations.toSql(translations.value));
     }
     if (name.present) {
       map['name'] = Variable<String>(name.value);
@@ -4546,7 +4363,6 @@ class DataOptionsCompanion extends UpdateCompanion<DataOption> {
           ..write('createdDate: $createdDate, ')
           ..write('displayName: $displayName, ')
           ..write('label: $label, ')
-          ..write('translations: $translations, ')
           ..write('name: $name, ')
           ..write('code: $code, ')
           ..write('optionSet: $optionSet, ')
@@ -6258,7 +6074,6 @@ typedef $$OrgUnitsTableCreateCompanionBuilder = OrgUnitsCompanion Function({
   Value<DateTime?> createdDate,
   Value<String?> displayName,
   Value<Map<String, dynamic>?> label,
-  Value<List<Translation>> translations,
   required String name,
   Value<String?> code,
   required String path,
@@ -6272,7 +6087,6 @@ typedef $$OrgUnitsTableUpdateCompanionBuilder = OrgUnitsCompanion Function({
   Value<DateTime?> createdDate,
   Value<String?> displayName,
   Value<Map<String, dynamic>?> label,
-  Value<List<Translation>> translations,
   Value<String> name,
   Value<String?> code,
   Value<String> path,
@@ -6341,11 +6155,6 @@ class $$OrgUnitsTableFilterComposer
           String>
       get label => $composableBuilder(
           column: $table.label,
-          builder: (column) => ColumnWithTypeConverterFilters(column));
-
-  ColumnWithTypeConverterFilters<List<Translation>, List<Translation>, String>
-      get translations => $composableBuilder(
-          column: $table.translations,
           builder: (column) => ColumnWithTypeConverterFilters(column));
 
   ColumnFilters<String> get name => $composableBuilder(
@@ -6427,10 +6236,6 @@ class $$OrgUnitsTableOrderingComposer
   ColumnOrderings<String> get label => $composableBuilder(
       column: $table.label, builder: (column) => ColumnOrderings(column));
 
-  ColumnOrderings<String> get translations => $composableBuilder(
-      column: $table.translations,
-      builder: (column) => ColumnOrderings(column));
-
   ColumnOrderings<String> get name => $composableBuilder(
       column: $table.name, builder: (column) => ColumnOrderings(column));
 
@@ -6487,10 +6292,6 @@ class $$OrgUnitsTableAnnotationComposer
 
   GeneratedColumnWithTypeConverter<Map<String, dynamic>?, String> get label =>
       $composableBuilder(column: $table.label, builder: (column) => column);
-
-  GeneratedColumnWithTypeConverter<List<Translation>, String>
-      get translations => $composableBuilder(
-          column: $table.translations, builder: (column) => column);
 
   GeneratedColumn<String> get name =>
       $composableBuilder(column: $table.name, builder: (column) => column);
@@ -6574,7 +6375,6 @@ class $$OrgUnitsTableTableManager extends RootTableManager<
             Value<DateTime?> createdDate = const Value.absent(),
             Value<String?> displayName = const Value.absent(),
             Value<Map<String, dynamic>?> label = const Value.absent(),
-            Value<List<Translation>> translations = const Value.absent(),
             Value<String> name = const Value.absent(),
             Value<String?> code = const Value.absent(),
             Value<String> path = const Value.absent(),
@@ -6588,7 +6388,6 @@ class $$OrgUnitsTableTableManager extends RootTableManager<
             createdDate: createdDate,
             displayName: displayName,
             label: label,
-            translations: translations,
             name: name,
             code: code,
             path: path,
@@ -6602,7 +6401,6 @@ class $$OrgUnitsTableTableManager extends RootTableManager<
             Value<DateTime?> createdDate = const Value.absent(),
             Value<String?> displayName = const Value.absent(),
             Value<Map<String, dynamic>?> label = const Value.absent(),
-            Value<List<Translation>> translations = const Value.absent(),
             required String name,
             Value<String?> code = const Value.absent(),
             required String path,
@@ -6616,7 +6414,6 @@ class $$OrgUnitsTableTableManager extends RootTableManager<
             createdDate: createdDate,
             displayName: displayName,
             label: label,
-            translations: translations,
             name: name,
             code: code,
             path: path,
@@ -6697,7 +6494,6 @@ typedef $$ActivitiesTableCreateCompanionBuilder = ActivitiesCompanion Function({
   Value<DateTime?> createdDate,
   Value<String?> displayName,
   Value<Map<String, dynamic>?> label,
-  Value<List<Translation>> translations,
   required String name,
   Value<String?> code,
   Value<bool?> disabled,
@@ -6712,7 +6508,6 @@ typedef $$ActivitiesTableUpdateCompanionBuilder = ActivitiesCompanion Function({
   Value<DateTime?> createdDate,
   Value<String?> displayName,
   Value<Map<String, dynamic>?> label,
-  Value<List<Translation>> translations,
   Value<String> name,
   Value<String?> code,
   Value<bool?> disabled,
@@ -6799,11 +6594,6 @@ class $$ActivitiesTableFilterComposer
           String>
       get label => $composableBuilder(
           column: $table.label,
-          builder: (column) => ColumnWithTypeConverterFilters(column));
-
-  ColumnWithTypeConverterFilters<List<Translation>, List<Translation>, String>
-      get translations => $composableBuilder(
-          column: $table.translations,
           builder: (column) => ColumnWithTypeConverterFilters(column));
 
   ColumnFilters<String> get name => $composableBuilder(
@@ -6913,10 +6703,6 @@ class $$ActivitiesTableOrderingComposer
   ColumnOrderings<String> get label => $composableBuilder(
       column: $table.label, builder: (column) => ColumnOrderings(column));
 
-  ColumnOrderings<String> get translations => $composableBuilder(
-      column: $table.translations,
-      builder: (column) => ColumnOrderings(column));
-
   ColumnOrderings<String> get name => $composableBuilder(
       column: $table.name, builder: (column) => ColumnOrderings(column));
 
@@ -6959,10 +6745,6 @@ class $$ActivitiesTableAnnotationComposer
 
   GeneratedColumnWithTypeConverter<Map<String, dynamic>?, String> get label =>
       $composableBuilder(column: $table.label, builder: (column) => column);
-
-  GeneratedColumnWithTypeConverter<List<Translation>, String>
-      get translations => $composableBuilder(
-          column: $table.translations, builder: (column) => column);
 
   GeneratedColumn<String> get name =>
       $composableBuilder(column: $table.name, builder: (column) => column);
@@ -7077,7 +6859,6 @@ class $$ActivitiesTableTableManager extends RootTableManager<
             Value<DateTime?> createdDate = const Value.absent(),
             Value<String?> displayName = const Value.absent(),
             Value<Map<String, dynamic>?> label = const Value.absent(),
-            Value<List<Translation>> translations = const Value.absent(),
             Value<String> name = const Value.absent(),
             Value<String?> code = const Value.absent(),
             Value<bool?> disabled = const Value.absent(),
@@ -7092,7 +6873,6 @@ class $$ActivitiesTableTableManager extends RootTableManager<
             createdDate: createdDate,
             displayName: displayName,
             label: label,
-            translations: translations,
             name: name,
             code: code,
             disabled: disabled,
@@ -7107,7 +6887,6 @@ class $$ActivitiesTableTableManager extends RootTableManager<
             Value<DateTime?> createdDate = const Value.absent(),
             Value<String?> displayName = const Value.absent(),
             Value<Map<String, dynamic>?> label = const Value.absent(),
-            Value<List<Translation>> translations = const Value.absent(),
             required String name,
             Value<String?> code = const Value.absent(),
             Value<bool?> disabled = const Value.absent(),
@@ -7122,7 +6901,6 @@ class $$ActivitiesTableTableManager extends RootTableManager<
             createdDate: createdDate,
             displayName: displayName,
             label: label,
-            translations: translations,
             name: name,
             code: code,
             disabled: disabled,
@@ -9820,7 +9598,6 @@ typedef $$DataOptionSetsTableCreateCompanionBuilder = DataOptionSetsCompanion
   Value<DateTime?> createdDate,
   Value<String?> displayName,
   Value<Map<String, dynamic>?> label,
-  Value<List<Translation>> translations,
   required String name,
   Value<String?> code,
   Value<DateTime?> deletedAt,
@@ -9833,7 +9610,6 @@ typedef $$DataOptionSetsTableUpdateCompanionBuilder = DataOptionSetsCompanion
   Value<DateTime?> createdDate,
   Value<String?> displayName,
   Value<Map<String, dynamic>?> label,
-  Value<List<Translation>> translations,
   Value<String> name,
   Value<String?> code,
   Value<DateTime?> deletedAt,
@@ -9887,11 +9663,6 @@ class $$DataOptionSetsTableFilterComposer
           String>
       get label => $composableBuilder(
           column: $table.label,
-          builder: (column) => ColumnWithTypeConverterFilters(column));
-
-  ColumnWithTypeConverterFilters<List<Translation>, List<Translation>, String>
-      get translations => $composableBuilder(
-          column: $table.translations,
           builder: (column) => ColumnWithTypeConverterFilters(column));
 
   ColumnFilters<String> get name => $composableBuilder(
@@ -9950,10 +9721,6 @@ class $$DataOptionSetsTableOrderingComposer
   ColumnOrderings<String> get label => $composableBuilder(
       column: $table.label, builder: (column) => ColumnOrderings(column));
 
-  ColumnOrderings<String> get translations => $composableBuilder(
-      column: $table.translations,
-      builder: (column) => ColumnOrderings(column));
-
   ColumnOrderings<String> get name => $composableBuilder(
       column: $table.name, builder: (column) => ColumnOrderings(column));
 
@@ -9987,10 +9754,6 @@ class $$DataOptionSetsTableAnnotationComposer
 
   GeneratedColumnWithTypeConverter<Map<String, dynamic>?, String> get label =>
       $composableBuilder(column: $table.label, builder: (column) => column);
-
-  GeneratedColumnWithTypeConverter<List<Translation>, String>
-      get translations => $composableBuilder(
-          column: $table.translations, builder: (column) => column);
 
   GeneratedColumn<String> get name =>
       $composableBuilder(column: $table.name, builder: (column) => column);
@@ -10052,7 +9815,6 @@ class $$DataOptionSetsTableTableManager extends RootTableManager<
             Value<DateTime?> createdDate = const Value.absent(),
             Value<String?> displayName = const Value.absent(),
             Value<Map<String, dynamic>?> label = const Value.absent(),
-            Value<List<Translation>> translations = const Value.absent(),
             Value<String> name = const Value.absent(),
             Value<String?> code = const Value.absent(),
             Value<DateTime?> deletedAt = const Value.absent(),
@@ -10064,7 +9826,6 @@ class $$DataOptionSetsTableTableManager extends RootTableManager<
             createdDate: createdDate,
             displayName: displayName,
             label: label,
-            translations: translations,
             name: name,
             code: code,
             deletedAt: deletedAt,
@@ -10076,7 +9837,6 @@ class $$DataOptionSetsTableTableManager extends RootTableManager<
             Value<DateTime?> createdDate = const Value.absent(),
             Value<String?> displayName = const Value.absent(),
             Value<Map<String, dynamic>?> label = const Value.absent(),
-            Value<List<Translation>> translations = const Value.absent(),
             required String name,
             Value<String?> code = const Value.absent(),
             Value<DateTime?> deletedAt = const Value.absent(),
@@ -10088,7 +9848,6 @@ class $$DataOptionSetsTableTableManager extends RootTableManager<
             createdDate: createdDate,
             displayName: displayName,
             label: label,
-            translations: translations,
             name: name,
             code: code,
             deletedAt: deletedAt,
@@ -10146,7 +9905,6 @@ typedef $$DataOptionsTableCreateCompanionBuilder = DataOptionsCompanion
   Value<DateTime?> createdDate,
   Value<String?> displayName,
   Value<Map<String, dynamic>?> label,
-  Value<List<Translation>> translations,
   required String name,
   required String code,
   required String optionSet,
@@ -10161,7 +9919,6 @@ typedef $$DataOptionsTableUpdateCompanionBuilder = DataOptionsCompanion
   Value<DateTime?> createdDate,
   Value<String?> displayName,
   Value<Map<String, dynamic>?> label,
-  Value<List<Translation>> translations,
   Value<String> name,
   Value<String> code,
   Value<String> optionSet,
@@ -10216,11 +9973,6 @@ class $$DataOptionsTableFilterComposer
           String>
       get label => $composableBuilder(
           column: $table.label,
-          builder: (column) => ColumnWithTypeConverterFilters(column));
-
-  ColumnWithTypeConverterFilters<List<Translation>, List<Translation>, String>
-      get translations => $composableBuilder(
-          column: $table.translations,
           builder: (column) => ColumnWithTypeConverterFilters(column));
 
   ColumnFilters<String> get name => $composableBuilder(
@@ -10281,10 +10033,6 @@ class $$DataOptionsTableOrderingComposer
   ColumnOrderings<String> get label => $composableBuilder(
       column: $table.label, builder: (column) => ColumnOrderings(column));
 
-  ColumnOrderings<String> get translations => $composableBuilder(
-      column: $table.translations,
-      builder: (column) => ColumnOrderings(column));
-
   ColumnOrderings<String> get name => $composableBuilder(
       column: $table.name, builder: (column) => ColumnOrderings(column));
 
@@ -10341,10 +10089,6 @@ class $$DataOptionsTableAnnotationComposer
 
   GeneratedColumnWithTypeConverter<Map<String, dynamic>?, String> get label =>
       $composableBuilder(column: $table.label, builder: (column) => column);
-
-  GeneratedColumnWithTypeConverter<List<Translation>, String>
-      get translations => $composableBuilder(
-          column: $table.translations, builder: (column) => column);
 
   GeneratedColumn<String> get name =>
       $composableBuilder(column: $table.name, builder: (column) => column);
@@ -10407,7 +10151,6 @@ class $$DataOptionsTableTableManager extends RootTableManager<
             Value<DateTime?> createdDate = const Value.absent(),
             Value<String?> displayName = const Value.absent(),
             Value<Map<String, dynamic>?> label = const Value.absent(),
-            Value<List<Translation>> translations = const Value.absent(),
             Value<String> name = const Value.absent(),
             Value<String> code = const Value.absent(),
             Value<String> optionSet = const Value.absent(),
@@ -10421,7 +10164,6 @@ class $$DataOptionsTableTableManager extends RootTableManager<
             createdDate: createdDate,
             displayName: displayName,
             label: label,
-            translations: translations,
             name: name,
             code: code,
             optionSet: optionSet,
@@ -10435,7 +10177,6 @@ class $$DataOptionsTableTableManager extends RootTableManager<
             Value<DateTime?> createdDate = const Value.absent(),
             Value<String?> displayName = const Value.absent(),
             Value<Map<String, dynamic>?> label = const Value.absent(),
-            Value<List<Translation>> translations = const Value.absent(),
             required String name,
             required String code,
             required String optionSet,
@@ -10449,7 +10190,6 @@ class $$DataOptionsTableTableManager extends RootTableManager<
             createdDate: createdDate,
             displayName: displayName,
             label: label,
-            translations: translations,
             name: name,
             code: code,
             optionSet: optionSet,

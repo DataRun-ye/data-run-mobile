@@ -153,10 +153,10 @@ Map<String, dynamic> _assignmentJson(String uid) => {
 
 Future<void> _seedStaleAccess(AppDatabase database) {
   return database.customStatement('''
-    INSERT INTO org_units (id, translations, name, path, level)
-    VALUES ('org-1', '{}', 'Org unit', '/org-1', 1);
-    INSERT INTO activities (id, translations, name)
-    VALUES ('activity-1', '{}', 'Activity');
+    INSERT INTO org_units (id, name, path, level)
+    VALUES ('org-1', 'Org unit', '/org-1', 1);
+    INSERT INTO activities (id, name)
+    VALUES ('activity-1', 'Activity');
     INSERT INTO teams (id, activity)
     VALUES ('team-1', 'activity-1');
     INSERT INTO assignments

@@ -295,12 +295,12 @@ Future<void> _insertTemplate(AppDatabase database) async {
 
 Future<void> _insertAssignment(AppDatabase database) async {
   await database.customStatement('''
-    INSERT INTO org_units (id, translations, name, path, level)
+    INSERT INTO org_units (id, name, path, level)
     VALUES
-      ('org-1', '{}', 'Org one', '/org-1', 1),
-      ('org-2', '{}', 'Org two', '/org-2', 1);
-    INSERT INTO activities (id, translations, name)
-    VALUES ('activity-1', '{}', 'Activity');
+      ('org-1', 'Org one', '/org-1', 1),
+      ('org-2', 'Org two', '/org-2', 1);
+    INSERT INTO activities (id, name)
+    VALUES ('activity-1', 'Activity');
     INSERT INTO teams (id, activity)
     VALUES ('team-1', 'activity-1');
     INSERT INTO assignments

@@ -1,6 +1,5 @@
 import 'package:datarunmobile/database/app_database.dart';
 import 'package:datarunmobile/datasource/readers/row_reader.dart';
-import 'package:drift/drift.dart' show Value;
 
 /// `GET activities?paged=false`, list `activities`: the activities of the
 /// user's assignments.
@@ -19,6 +18,5 @@ abstract final class ActivitiesReader {
         name: row.text('name'),
         disabled:
             row.column('disabled', (key) => row.optionalFlag(key) ?? false),
-        translations: const Value([]),
       );
 }

@@ -1,6 +1,5 @@
 import 'package:datarunmobile/database/app_database.dart';
 import 'package:datarunmobile/datasource/readers/row_reader.dart';
-import 'package:drift/drift.dart' show Value;
 
 /// `GET orgUnits?paged=false`, list `orgUnits`: the places of the user's
 /// assignments and their ancestors.
@@ -23,6 +22,5 @@ abstract final class OrgUnitsReader {
         path: row.text('path'),
         level: row.integer('level'),
         parent: row.column('parent', row.optionalNestedUid),
-        translations: const Value([]),
       );
 }

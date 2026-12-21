@@ -1,7 +1,6 @@
 import 'package:datarunmobile/database/app_database.dart';
 import 'package:datarunmobile/datasource/readers/read_log.dart';
 import 'package:datarunmobile/datasource/readers/row_reader.dart';
-import 'package:drift/drift.dart' show Value;
 
 /// `GET optionSets?paged=false`, list `optionSets`: the choices of every
 /// select field, each set with its `options` in their order.
@@ -27,7 +26,6 @@ abstract final class OptionSetsReader {
         id: row.text('uid'),
         deletedAt: row.column('deletedAt', row.optionalTime),
         name: '',
-        translations: const Value([]),
       );
 
   /// The options of [sets], the answer's items. An option, or a set, that
@@ -83,7 +81,6 @@ abstract final class OptionSetsReader {
             optionSet: optionSet,
             order: index + 1,
             deletedAt: deletedAt ?? row.optionalTime('deletedAt'),
-            translations: const [],
           ));
         } on SkippedRow catch (skipped) {
           log.skippedRow('$route.options',

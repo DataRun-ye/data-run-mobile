@@ -82,6 +82,12 @@ void main() {
               screen(tester)),
           greaterThanOrEqualTo(4.5),
           reason: 'that the sync failed');
+      final failure = tester.widget<Icon>(find.descendant(
+          of: find.byType(CircularPercentIndicator),
+          matching: find.byIcon(Icons.error_outline)));
+      expect(contrastRatio(failure.color!, screen(tester)),
+          greaterThanOrEqualTo(3),
+          reason: 'the failure\'s glyph in the ring');
       expect(tester.takeException(), isNull);
     });
   }

@@ -1,5 +1,6 @@
 import 'package:datarunmobile/core/sync/model/sync_progress_event.dart';
 import 'package:datarunmobile/core/sync_manager/sync_resource_status.dart';
+import 'package:datarunmobile/core/util/contrast.dart';
 import 'package:datarunmobile/features/sync/application/sync_resources.controller.dart';
 import 'package:datarunmobile/features/sync/presentation/sync_progress_circular_indicator.dart';
 import 'package:datarunmobile/generated/l10n.dart';
@@ -59,6 +60,9 @@ class _SyncResourcesViewState extends ConsumerState<SyncResourcesView> {
                     syncProgressInfo: global,
                     color: foreground,
                     progressColor: dark ? cs.primary : cs.inversePrimary,
+                    // The error hue, as dark or light as the band needs:
+                    // the light theme's error is its bar's own shade.
+                    failureColor: legibleOn(cs.error, background, ratio: 3),
                   ),
                 ),
                 if (global.completed && !global.overallState.isSuccess)

@@ -10,6 +10,7 @@ class SyncProgressCircularIndicator extends StatelessWidget {
     required this.syncProgressInfo,
     this.color,
     this.progressColor,
+    this.failureColor,
   });
 
   final SyncProgressGlobalState? syncProgressInfo;
@@ -20,6 +21,10 @@ class SyncProgressCircularIndicator extends StatelessWidget {
 
   /// The arc: the scheme's inversePrimary by default.
   final Color? progressColor;
+
+  /// The failure's glyph, legible on what the indicator is drawn on: the
+  /// scheme's error by default.
+  final Color? failureColor;
 
   @override
   Widget build(BuildContext context) {
@@ -44,7 +49,7 @@ class SyncProgressCircularIndicator extends StatelessWidget {
                   : Icons.error_outline,
               color: syncProgressInfo?.overallState.isSuccess == true
                   ? DColors.Orange600
-                  : cs.error,
+                  : failureColor ?? cs.error,
               size: 40,
             )
           : Text(

@@ -2020,4 +2020,15 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get unsupportedFieldDetail =>
       'This version of the app cannot show this field; its value is kept. Update the app to show it.';
+
+  @override
+  String rowsAPage(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count rows',
+      one: '1 row',
+    );
+    return '$_temp0';
+  }
 }

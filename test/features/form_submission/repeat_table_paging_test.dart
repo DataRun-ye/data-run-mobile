@@ -194,7 +194,10 @@ void main() {
   /// The pager's count of the rows shown.
   String count(WidgetTester tester) => tester
       .widget<Text>(inPager(find.byWidgetPredicate(
-          (widget) => widget is Text && (widget.data ?? '').contains(' '))))
+          (widget) =>
+              widget is Text &&
+              // Two numbers or more: the rows shown, not the rows a page.
+              RegExp(r'\d\D+\d').hasMatch(widget.data ?? ''))))
       .data!;
 
   /// Scrolls [finder] into view below the pinned bands (they cover the
@@ -367,7 +370,7 @@ void main() {
       await reveal(tester, menu);
       await tester.tap(menu);
       await tester.pumpAndSettle();
-      await tester.tap(find.text('$size').last);
+      await tester.tap(find.text(S.current.rowsAPage(size)).last);
       await settle(tester);
     }
 

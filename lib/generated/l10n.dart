@@ -4714,6 +4714,18 @@ class S {
       args: [],
     );
   }
+
+  /// `{count, plural, =1{1 row} other{{count} rows}}`
+  String rowsAPage(int count) {
+    return Intl.plural(
+      count,
+      one: '1 row',
+      other: '$count rows',
+      name: 'rowsAPage',
+      desc: '',
+      args: [count],
+    );
+  }
 }
 
 class AppLocalizationDelegate extends LocalizationsDelegate<S> {

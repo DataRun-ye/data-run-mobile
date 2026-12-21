@@ -226,7 +226,10 @@ void main() {
         find.descendant(of: pager, matching: finder);
     String count() => tester
         .widget<Text>(inPager(find.byWidgetPredicate(
-            (widget) => widget is Text && (widget.data ?? '').contains(' '))))
+            (widget) =>
+                widget is Text &&
+                // Two numbers or more: the rows shown, not the rows a page.
+                RegExp(r'\d\D+\d').hasMatch(widget.data ?? ''))))
         .data!;
     for (final tooltip in [
       l.firstPageTooltip,
@@ -249,7 +252,7 @@ void main() {
     // 25 a page: the page that holds row 51, rows 51-75.
     await tester.tap(inPager(find.byTooltip(l.rowsPerPageTitle)));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('25').last);
+    await tester.tap(find.text(S.current.rowsAPage(25)).last);
     await tester.pumpAndSettle();
     expect(count(), l.pageRowsInfoTitle(51, 75, 120, false));
     await tester.tap(inPager(find.byTooltip(l.lastPageTooltip)));

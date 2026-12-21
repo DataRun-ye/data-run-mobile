@@ -843,5 +843,13 @@
   "otherActivitiesNotSent": "سجلات غير مرسلة في نشاط آخر",
   "newRecordNowhere": "لا يوجد مكان تضيف فيه سجلاً من هذه الاستمارة. زامن الإعدادات، وإن تكرر ذلك فأخبر مشرفك.",
   "unsupportedField": "حقل غير مدعوم",
-  "unsupportedFieldDetail": "لا يستطيع هذا الإصدار من التطبيق عرض هذا الحقل، وقيمته محفوظة. حدّث التطبيق لعرضه."
+  "unsupportedFieldDetail": "لا يستطيع هذا الإصدار من التطبيق عرض هذا الحقل، وقيمته محفوظة. حدّث التطبيق لعرضه.",
+  "rowsAPage": "{count, plural, =1{صف واحد} =2{صفّان} few{{count} صفوف} many{{count} صفًا} other{{count} صف}}",
+  "@rowsAPage": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  }
 }

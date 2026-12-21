@@ -3,6 +3,7 @@ import 'package:datarunmobile/database/shared/submission_status.dart';
 import 'package:datarunmobile/di/injection.dart';
 import 'package:datarunmobile/features/data_instance/presentation/table_screen.dart';
 import 'package:datarunmobile/features/form/application/form_provider.dart';
+import 'package:datarunmobile/generated/l10n.dart';
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -152,7 +153,7 @@ void main() {
 
     await tester.tap(find.byTooltip(l.rowsPerPageTitle));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('20').last);
+    await tester.tap(find.text(S.current.rowsAPage(20)).last);
     await settle();
     // Record 11 is on the first page of 20.
     expect(find.text(l.pageRowsInfoTitle(1, 20, 25, false)), findsOneWidget);

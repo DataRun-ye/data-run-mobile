@@ -3367,6 +3367,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'This version of the app cannot show this field; its value is kept. Update the app to show it.'**
   String get unsupportedFieldDetail;
+
+  /// No description provided for @rowsAPage.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 row} other{{count} rows}}'**
+  String rowsAPage(int count);
 }
 
 class _AppLocalizationsDelegate

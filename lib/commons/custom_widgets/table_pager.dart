@@ -1,13 +1,14 @@
 import 'dart:math' as math;
 
 import 'package:data_table_2/data_table_2.dart';
+import 'package:datarunmobile/generated/l10n.dart';
 import 'package:flutter/material.dart';
 
 /// A table's pager, the app's own under a [PaginatedDataTable2] whose
 /// package pager is hidden: the first and the previous page, the rows shown
 /// («21–25 من 300»), the next and the last page, and the rows a page (a
-/// choice named by its tooltip; a new size shows the page holding the first
-/// row shown). It keeps clear of [startInset] at its start (a screen's
+/// choice that says what it counts, «25 صفًا ▾»; a new size shows the page
+/// holding the first row shown). It keeps clear of [startInset] at its start (a screen's
 /// docked "+") and [endInset] at its end (a floating one).
 ///
 /// On one line when the widest count of this total fits beside the
@@ -119,20 +120,23 @@ class TablePagerView extends StatelessWidget {
       overflow: TextOverflow.ellipsis,
       textAlign: TextAlign.end,
     );
+    // Rows a page in words («25 صفًا»), not a bare number: the control and
+    // its choices say what they count.
+    String rows(int count) => S.of(context).rowsAPage(count);
     final rowsAPage = PopupMenuButton<int>(
       tooltip: localizations.rowsPerPageTitle,
       initialValue: perPage,
       onSelected: onRowsPerPage,
       itemBuilder: (context) => [
         for (final choice in choices)
-          PopupMenuItem(value: choice, child: Text('$choice')),
+          PopupMenuItem(value: choice, child: Text(rows(choice))),
       ],
       child: ConstrainedBox(
         constraints: const BoxConstraints(minHeight: kMinInteractiveDimension),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text('$perPage', style: style),
+            Text(rows(perPage), style: style),
             const Icon(Icons.arrow_drop_down),
           ],
         ),
@@ -178,9 +182,9 @@ class TablePagerView extends StatelessWidget {
                 .width;
         final button = kMinInteractiveDimension +
             Theme.of(context).visualDensity.baseSizeAdjustment.dx;
-        final widestChoice = choices.fold<double>(widthOf('$perPage'),
-            (widest, choice) => math.max(widest, widthOf('$choice')));
-        // The menu's number and its arrow, and the four pages.
+        final widestChoice = choices.fold<double>(widthOf(rows(perPage)),
+            (widest, choice) => math.max(widest, widthOf(rows(choice))));
+        // The menu's rows and its arrow, and the four pages.
         final buttons = widestChoice + 24 + 4 * button;
         final widestCount = widthOf(
             localizations.pageRowsInfoTitle(total, total, total, false));

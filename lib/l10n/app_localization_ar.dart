@@ -2051,4 +2051,18 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get unsupportedFieldDetail =>
       'لا يستطيع هذا الإصدار من التطبيق عرض هذا الحقل، وقيمته محفوظة. حدّث التطبيق لعرضه.';
+
+  @override
+  String rowsAPage(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count صف',
+      many: '$count صفًا',
+      few: '$count صفوف',
+      two: 'صفّان',
+      one: 'صف واحد',
+    );
+    return '$_temp0';
+  }
 }

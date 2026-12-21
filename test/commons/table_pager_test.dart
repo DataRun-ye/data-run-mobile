@@ -150,6 +150,32 @@ void main() {
     }
   }
 
+  for (final (locale, words) in [
+    (const Locale('ar'), ['10 صفوف', '20 صفًا', '30 صفًا', '60 صفًا']),
+    (const Locale('en'), ['10 rows', '20 rows', '30 rows', '60 rows']),
+  ]) {
+    testWidgets(
+        'in ${locale.languageCode} the rows a page say what they count, '
+        '«${words.first} ▾», and so do its choices', (tester) async {
+      await pumpPager(tester, rows: 300, locale: locale);
+      final l = MaterialLocalizations.of(
+          tester.element(find.byType(TablePager)));
+      final menu = inPager(find.byTooltip(l.rowsPerPageTitle));
+      expect(find.descendant(of: menu, matching: find.text(words.first)),
+          findsOneWidget);
+      await tester.tap(menu);
+      await tester.pumpAndSettle();
+      for (final choice in words) {
+        expect(
+            find.descendant(
+                of: find.byType(PopupMenuItem<int>),
+                matching: find.text(choice)),
+            findsOneWidget,
+            reason: choice);
+      }
+    });
+  }
+
   testWidgets(
       'first and last go to the first and the last page; each is off where '
       'it would not move', (tester) async {
@@ -185,7 +211,7 @@ void main() {
     Future<void> choose(int size) async {
       await tester.tap(inPager(find.byTooltip(l.rowsPerPageTitle)));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('$size').last);
+      await tester.tap(find.text(S.current.rowsAPage(size)).last);
       await tester.pumpAndSettle();
     }
 

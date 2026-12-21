@@ -160,8 +160,9 @@ Use the strict comment-out labels in `05-classification-reconciliation.md`. Reva
   headers wrap on two lines and the columns widen with the text, the
   heading's title goes over its state badges above text 1.3 (and a
   selection's count over its actions), and its pager is the app's (`TablePager`, `lib/commons/custom_widgets/table_pager.dart`: the first and previous pages, the
-  rows shown, the next and last pages, and the rows a page as a choice,
-  a new size showing the page that holds the first row shown; on one line when the widest count of the total fits beside the
+  rows shown, the next and last pages, and the rows a page as a choice
+  that says what it counts («25 صفًا ▾», its choices too, since the review
+  fixes; it was a bare number), a new size showing the page that holds the first row shown; on one line when the widest count of the total fits beside the
   buttons, else the count on a line above them, so paging never moves
   the table), not the package's, which scrolled sideways.
 - Since 6.1.3 the screens that filter records speak one language: the

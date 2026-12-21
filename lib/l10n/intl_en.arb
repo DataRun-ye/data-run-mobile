@@ -949,5 +949,13 @@
   "otherActivitiesNotSent": "Records not sent in another activity",
   "newRecordNowhere": "There is no place to add a record of this form. Sync the settings; if it happens again, tell your supervisor.",
   "unsupportedField": "Unsupported field",
-  "unsupportedFieldDetail": "This version of the app cannot show this field; its value is kept. Update the app to show it."
+  "unsupportedFieldDetail": "This version of the app cannot show this field; its value is kept. Update the app to show it.",
+  "rowsAPage": "{count, plural, =1{1 row} other{{count} rows}}",
+  "@rowsAPage": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  }
 }

@@ -545,7 +545,7 @@ record's place joins it through the owner (`orgUnitJoin`, `recordJoins`,
   `lib/commons/custom_widgets/place_label.dart`; read aloud "name,
   code"). One line cuts the name before the code; a narrow cell (the
   summary's place column) takes two lines, the code after the name or
-  under it; a message naming a place (the place question, the «نقل»
+  under it, and a name without a code both; a message naming a place (the place question, the «نقل»
   confirmation and its result, the list's matches) shows it the same way
   inside its sentence (`PlaceInText`). The pickers, the summary's rows,
   filters and chips, the records table's place column and the place bar

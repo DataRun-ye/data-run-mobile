@@ -154,6 +154,33 @@ void main() {
     }
   });
 
+  for (final direction in TextDirection.values) {
+    testWidgets(
+        'two lines, no code (${direction.name}): the name takes both lines, '
+        'as it does beside a code; one too long for both is cut at the '
+        'second\'s end', (tester) async {
+      const name = 'العين الكبرى والقرى المجاورة لها';
+      await pump(tester,
+          const PlaceLabel(name: name, layout: PlaceLabelLayout.twoLines),
+          direction: direction, scale: 1.0, width: 140);
+      expect(tester.takeException(), isNull);
+      final whole = paragraph(tester, name);
+      expect(whole.didExceedMaxLines, isFalse, reason: 'nothing cut');
+      final oneLine = whole.getMaxIntrinsicHeight(double.infinity);
+      expect(whole.size.height, greaterThan(oneLine * 1.5),
+          reason: 'on two lines');
+
+      const long = 'العين الكبرى والقرى المجاورة لها من الجهة الشرقية';
+      await pump(tester,
+          const PlaceLabel(name: long, layout: PlaceLabelLayout.twoLines),
+          direction: direction, width: 140);
+      expect(tester.takeException(), isNull);
+      final cut = paragraph(tester, long);
+      expect(cut.didExceedMaxLines, isTrue, reason: 'cut at its end');
+      expect(tester.widget<Text>(find.text(long)).maxLines, 2);
+    });
+  }
+
   testWidgets(
       'a screen reader says "name, code"; a place with no code, its '
       'name', (tester) async {

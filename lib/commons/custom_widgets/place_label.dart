@@ -15,7 +15,7 @@ enum PlaceLabelLayout {
   /// Up to two lines, for a narrow cell: the name, then the code after it,
   /// or under it when only the code does not fit the first line; a name
   /// too long for both lines is cut at its end before the code, which
-  /// stays whole.
+  /// stays whole. With no code, the name has both lines.
   twoLines,
 }
 
@@ -78,7 +78,13 @@ class PlaceLabel extends StatelessWidget {
         suffix == null ? name : '$name$suffix',
         style: base,
         textAlign: textAlign,
-        maxLines: layout == PlaceLabelLayout.wrap ? null : 1,
+        // A narrow cell's two lines are the name's alone when there is no
+        // code to share them.
+        maxLines: switch (layout) {
+          PlaceLabelLayout.wrap => null,
+          PlaceLabelLayout.oneLine => 1,
+          PlaceLabelLayout.twoLines => 2,
+        },
         overflow:
             layout == PlaceLabelLayout.wrap ? null : TextOverflow.ellipsis,
       );

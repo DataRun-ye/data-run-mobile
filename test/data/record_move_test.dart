@@ -550,6 +550,19 @@ void main() {
       ]);
     });
 
+    test(
+        'an added entry whose definition a send carried is no match: it '
+        'blocks, by its name, as the old place\'s list does', () async {
+      await dateDefinitionSent(db, 'pEast000001');
+      await record('rec00000001', ['pEast000001', 'pEast000002']);
+      final plan = await placement.planMove(
+          recordId: 'rec00000001', toAssignment: 'a-north');
+      expect(plan.listMatches, isEmpty);
+      expect(plan.movingEntries, {'pEast000002'});
+      expect(plan.blocks.single.kind, PlacementBlockKind.placeListEntries);
+      expect(plan.blocks.single.names, ['Name of pEast000001']);
+    });
+
     test('no match: none listed; a place without a list: none', () async {
       await record('rec00000001', ['pEast000002']);
       expect(

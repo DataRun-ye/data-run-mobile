@@ -947,11 +947,15 @@ class RecordPlacement {
   /// - an entry already in the new place neither moves nor blocks: the
   ///   record goes where it is (a record a list sync left away from its
   ///   entry, which the server listed in its own place, can follow it);
-  /// - an entry added on this phone in the old place goes with it, unless
-  ///   another record on the phone uses it, or [usedByRest] (what stays
-  ///   behind of a split record) holds it: an entry is in one place;
-  /// - any other entry (the old place's list, another place's, or not on
-  ///   the phone) cannot go to another place.
+  /// - an entry added on this phone in the old place, whose definition no
+  ///   send carried ([ReferenceEntry.definitionSentDate]), goes with it,
+  ///   unless another record on the phone uses it, or [usedByRest] (what
+  ///   stays behind of a split record) holds it: an entry is in one place;
+  /// - any other entry cannot go to another place: the old place's list, an
+  ///   added one whose definition a send carried (the server may hold it in
+  ///   the old place, as if listed there, whatever record carried it: one
+  ///   since edited away from it, or deleted), another place's, or one not
+  ///   on the phone.
   Future<PlacementPlan> _planEntries({
     required String recordId,
     required Set<String> uids,
@@ -987,6 +991,7 @@ class RecordPlacement {
       if (entry.orgUnitUid == toOrgUnit) {
         continue;
       } else if (entry.addedOnPhone != true ||
+          entry.definitionSentDate != null ||
           entry.orgUnitUid != fromOrgUnit) {
         fromList.add(name);
       } else if (usedByRest.contains(uid) ||
@@ -1054,7 +1059,8 @@ enum PlacementBlockKind {
   notOffered,
 
   /// It holds entries of a list other than the new place's (its own
-  /// place's, a third place's, or not on the phone), which cannot go to
+  /// place's, entries added on this phone whose definition a send carried
+  /// there, a third place's, or not on the phone), which cannot go to
   /// another place.
   placeListEntries,
 

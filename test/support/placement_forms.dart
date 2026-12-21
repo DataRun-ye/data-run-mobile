@@ -103,6 +103,13 @@ Future<void> storeEntry(AppDatabase db, String uid, String place,
           addedOnPhone: Value(addedOnPhone ? true : null),
         ));
 
+/// Dates [uid] as a send that carried its definition dates it
+/// (`RecordPlacement.dateDefinitionsSent`).
+Future<void> dateDefinitionSent(AppDatabase db, String uid) =>
+    (db.update(db.referenceEntries)..where((e) => e.uid.equals(uid))).write(
+        ReferenceEntriesCompanion(
+            definitionSentDate: Value(DateTime.utc(2026, 5, 2, 9))));
+
 /// The place and team an older app wrote into a record's data, of the
 /// record's place at that time.
 const legacyPlaceKeys = <String, String>{

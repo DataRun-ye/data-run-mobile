@@ -499,6 +499,32 @@ void main() {
         reason: 'no record made');
   });
 
+  test(
+      'a row whose entry added on this phone a send carried blocks, named, '
+      'as a pick from the place\'s list does', () async {
+    await store();
+    await dateDefinitionSent(db, 'pEast000003');
+    final plan = await placement.planSplit(
+      recordId: 'rec00000001',
+      repeatPath: listRows,
+      rowKeys: {'rowC'},
+      toAssignment: 'a-north',
+    );
+    expect(plan.movingEntries, isEmpty);
+    expect(plan.blocks.single.kind, PlacementBlockKind.placeListEntries);
+    expect(plan.blocks.single.names, ['Name of pEast000003']);
+    await expectLater(
+        placement.split(
+            recordId: 'rec00000001',
+            repeatPath: listRows,
+            rowKeys: {'rowC'},
+            toAssignment: 'a-north'),
+        throwsA(isA<PlacementBlocked>()));
+    expect(await db.select(db.dataInstances).get(), hasLength(1),
+        reason: 'no record made');
+    expect(await placeOf('pEast000003'), 'ou-east');
+  });
+
   test('an added entry that a row staying behind uses too blocks', () async {
     await store(rows: [
       row('rowA', 1, 'pEast000001', 1),

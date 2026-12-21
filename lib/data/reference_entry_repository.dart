@@ -131,12 +131,13 @@ class ReferenceEntryRepository {
 
       // An entry new to this place must not be another place's, unless the
       // phone added it and the server has not listed it yet: the server
-      // holds it here, and the server's place wins. A record moves only
-      // while it never left the phone (RecordPlacement.canChangePlace), so
-      // its own send never carried the entry; another record's did, which
-      // no record on the phone uses any more (edited away, or deleted after
-      // an answer was lost). The record that moved it is then refused E4119
-      // until it moves back here, which nothing blocks.
+      // holds it here, and the server's place wins. An added entry goes
+      // with a record to another place only while no send carried its
+      // definition (RecordPlacement, definitionSentDate), so only what
+      // schema 10 could not date leads here: an entry moved by a build
+      // before it, or one whose sending record was deleted, or edited away
+      // from it, before it. A record that uses the entry elsewhere is then
+      // refused E4119 until it moves back here, which nothing blocks.
       for (final chunk in _chunks(listed.difference(onPhone))) {
         final existing = await (_database.select(_database.referenceEntries)
               ..where((row) => row.uid.isIn(chunk)))

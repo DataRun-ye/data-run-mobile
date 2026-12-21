@@ -1243,9 +1243,6 @@ class AppLocalizationsAr extends AppLocalizations {
   String get checkingSession => 'ضبط جلسة المستخدم...';
 
   @override
-  String get datarun => 'DATARUN';
-
-  @override
   String get signingOutWarning =>
       'يبقى عملك على هذا الهاتف، بما فيه ما لم يُرسل بعد، وتجده عند تسجيل الدخول مرة أخرى. هل تريد تسجيل الخروج؟';
 

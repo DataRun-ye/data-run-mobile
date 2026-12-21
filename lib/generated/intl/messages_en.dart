@@ -341,7 +341,6 @@ class MessageLookup extends MessageLookupByLibrary {
     "databaseQueryFailed": MessageLookupByLibrary.simpleMessage(
       "Error occurred while querying the database.",
     ),
-    "datarun": MessageLookupByLibrary.simpleMessage("DATARUN"),
     "dateAfterToday": MessageLookupByLibrary.simpleMessage(
       "The date cannot be after today",
     ),

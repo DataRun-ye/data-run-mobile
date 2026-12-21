@@ -2961,11 +2961,6 @@ class S {
     );
   }
 
-  /// `DATARUN`
-  String get datarun {
-    return Intl.message('DATARUN', name: 'datarun', desc: '', args: []);
-  }
-
   /// `Your work stays on this phone, including anything not yet sent, and is there when you log in again. Log out?`
   String get signingOutWarning {
     return Intl.message(

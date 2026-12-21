@@ -1238,9 +1238,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get checkingSession => 'Checking session...';
 
   @override
-  String get datarun => 'DATARUN';
-
-  @override
   String get signingOutWarning =>
       'Your work stays on this phone, including anything not yet sent, and is there when you log in again. Log out?';
 

@@ -521,7 +521,8 @@ record's place joins it through the owner (`orgUnitJoin`, `recordJoins`,
   programme: the Datarun mark (`assets/images/datarun_mark_white.png`, a
   white mark drawn tinted with the band's paired colour, 3:1 or more on
   it in either theme) over «Datarun», in Latin letters in every language
-  (`appName`, `lib/core/app_identity.dart`). The programme keeps its
+  (`appName`, `lib/core/app_identity.dart`), as the splash writes it
+  (it wrote «DATARUN» until the review fixes). The programme keeps its
   localized name (`nmcpYemen`) on the About card. The round illustration
   (`assets/launcher_icon/header_logo_white.png`) went; nothing else drew
   it. The launcher icon is unchanged.

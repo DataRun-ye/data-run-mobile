@@ -2180,12 +2180,6 @@ abstract class AppLocalizations {
   /// **'Checking session...'**
   String get checkingSession;
 
-  /// No description provided for @datarun.
-  ///
-  /// In en, this message translates to:
-  /// **'DATARUN'**
-  String get datarun;
-
   /// No description provided for @signingOutWarning.
   ///
   /// In en, this message translates to:

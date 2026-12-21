@@ -1,4 +1,5 @@
 import 'package:datarunmobile/app/di/injection.dart';
+import 'package:datarunmobile/core/app_identity.dart';
 import 'package:datarunmobile/core/auth/auth_manager.dart';
 import 'package:datarunmobile/core/sync/sync_scheduler.dart';
 import 'package:datarunmobile/core/sync_manager/sync_manager.dart';
@@ -40,8 +41,10 @@ class _SplashViewState extends State<SplashView> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
+              // The system's name as the login and the About card write
+              // it: in Latin letters, the same in every language.
               Text(
-                S.of(context).datarun,
+                appName,
                 style: TextStyle(
                     fontSize: 40,
                     fontWeight: FontWeight.w900,

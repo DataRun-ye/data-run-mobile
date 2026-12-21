@@ -844,8 +844,15 @@
       }
     }
   },
-  "formNotOnPhone": "A form not on this phone",
-  "formNotOnPhoneNext": "Sync to get it",
+  "formsNotOnPhone": "{count, plural, =1{One form is not on this phone} other{{count} forms are not on this phone}}",
+  "@formsNotOnPhone": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "formNotOnPhoneNext": "Sync to download",
   "activityNoForms": "You have no forms in this activity. Sync the settings; if none show, tell your supervisor.",
   "activityFormsCouldNotLoad": "The forms could not be shown. Open the app again; if it happens again, tell your supervisor.",
   "switchActivity": "Change the activity",

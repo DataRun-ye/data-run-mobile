@@ -3152,16 +3152,16 @@ abstract class AppLocalizations {
   /// **'Today {count}'**
   String formTodayCount(int count);
 
-  /// No description provided for @formNotOnPhone.
+  /// No description provided for @formsNotOnPhone.
   ///
   /// In en, this message translates to:
-  /// **'A form not on this phone'**
-  String get formNotOnPhone;
+  /// **'{count, plural, =1{One form is not on this phone} other{{count} forms are not on this phone}}'**
+  String formsNotOnPhone(int count);
 
   /// No description provided for @formNotOnPhoneNext.
   ///
   /// In en, this message translates to:
-  /// **'Sync to get it'**
+  /// **'Sync to download'**
   String get formNotOnPhoneNext;
 
   /// No description provided for @activityNoForms.

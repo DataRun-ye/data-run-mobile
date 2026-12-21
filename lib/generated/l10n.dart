@@ -4417,20 +4417,22 @@ class S {
     );
   }
 
-  /// `A form not on this phone`
-  String get formNotOnPhone {
-    return Intl.message(
-      'A form not on this phone',
-      name: 'formNotOnPhone',
+  /// `{count, plural, =1{One form is not on this phone} other{{count} forms are not on this phone}}`
+  String formsNotOnPhone(int count) {
+    return Intl.plural(
+      count,
+      one: 'One form is not on this phone',
+      other: '$count forms are not on this phone',
+      name: 'formsNotOnPhone',
       desc: '',
-      args: [],
+      args: [count],
     );
   }
 
-  /// `Sync to get it`
+  /// `Sync to download`
   String get formNotOnPhoneNext {
     return Intl.message(
-      'Sync to get it',
+      'Sync to download',
       name: 'formNotOnPhoneNext',
       desc: '',
       args: [],

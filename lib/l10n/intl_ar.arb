@@ -739,7 +739,14 @@
   "newRecord": "سجل جديد",
   "formNotSentCount": "غير مرسلة {count}",
   "formTodayCount": "اليوم {count}",
-  "formNotOnPhone": "استمارة غير متاحة على هذا الهاتف",
+  "formsNotOnPhone": "{count, plural, =1{استمارة واحدة غير متاحة على هذا الهاتف} =2{استمارتان غير متاحتين على هذا الهاتف} few{{count} استمارات غير متاحة على هذا الهاتف} many{{count} استمارةً غير متاحة على هذا الهاتف} other{{count} استمارة غير متاحة على هذا الهاتف}}",
+  "@formsNotOnPhone": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "formNotOnPhoneNext": "زامن للحصول عليها",
   "activityNoForms": "لا توجد لك استمارات في هذا النشاط. زامن الإعدادات، وإن لم تظهر فأخبر مشرفك.",
   "activityFormsCouldNotLoad": "تعذّر عرض الاستمارات. أعد فتح التطبيق، وإن تكرر ذلك فأخبر مشرفك.",

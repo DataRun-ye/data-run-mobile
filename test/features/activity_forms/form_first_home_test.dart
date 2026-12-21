@@ -1,5 +1,6 @@
 import 'package:datarunmobile/app/stacked/app.router.dart';
 import 'package:datarunmobile/commons/custom_widgets/choice_sheet.dart';
+import 'package:datarunmobile/core/network/if_online_abstract.provider.dart';
 import 'package:datarunmobile/core/util/contrast.dart';
 import 'package:datarunmobile/database/app_database.dart';
 import 'package:datarunmobile/database/shared/form_template_model.dart';
@@ -189,9 +190,10 @@ void main() {
           findsOneWidget);
       expect(card(visitForm), findsNothing,
           reason: 'granted only to view, and no record on the phone');
-      final missing = card('form-not-here');
+      final missing = find.byKey(const ValueKey('forms-not-on-phone'));
       expect(
-          find.descendant(of: missing, matching: find.text(s.formNotOnPhone)),
+          find.descendant(
+              of: missing, matching: find.text(s.formsNotOnPhone(1))),
           findsOneWidget);
       expect(
           find.descendant(
@@ -502,6 +504,48 @@ void main() {
       await unmountRecordsScreen(tester);
     });
 
+    for (final online in [true, false]) {
+      testWidgets(
+          'forms granted but not on the phone show as one card, «استمارتان '
+          'غير متاحتين على هذا الهاتف»; a tap ${online ? 'starts a sync' : 'offline says to connect, and starts none'}',
+          (tester) async {
+        await tester.runAsync(() async {
+          await store();
+          await grant('a-south', 'form-also-not-here');
+        });
+        await pumpRecordsScreen(tester, const HomeWrapperPage(),
+            locale: const Locale('ar'),
+            screen: const Size(360, 640),
+            settle: false,
+            overrides: [
+              isOnlineProvider.overrideWith((ref) => Stream.value(online)),
+            ]);
+        await settle(tester);
+        final s = S.current;
+
+        final missing = find.byKey(const ValueKey('forms-not-on-phone'));
+        expect(missing, findsOneWidget);
+        expect(find.text(s.formsNotOnPhone(2)), findsOneWidget);
+        expect(s.formsNotOnPhone(2), 'استمارتان غير متاحتين على هذا الهاتف');
+        expect(card('form-not-here'), findsNothing);
+        expect(card('form-also-not-here'), findsNothing);
+
+        // The provider's value arrives before the tap.
+        await tester.runAsync(
+            () => Future<void>.delayed(const Duration(milliseconds: 20)));
+        await tester.pump();
+        await tester.tap(missing);
+        await tester.pump();
+        if (online) {
+          expect(navigation.replacedWith, [Routes.syncResourcesView]);
+        } else {
+          expect(navigation.replacedWith, isEmpty);
+          expect(find.text(s.noConnectionMessage), findsOneWidget);
+        }
+        await unmountRecordsScreen(tester);
+      });
+    }
+
     for (final scale in [1.0, 2.0]) {
       testWidgets(
           'at 360 dp and text $scale a card names its two actions, «الملخص» '
@@ -639,6 +683,20 @@ void main() {
 class _RecordingNavigation extends NavigationService {
   final opened = <(String?, String?)>[];
   final placePicked = <bool>[];
+  final replacedWith = <String>[];
+
+  @override
+  Future<T?>? replaceWith<T>(
+    String routeName, {
+    dynamic arguments,
+    int? id,
+    bool preventDuplicates = true,
+    Map<String, String>? parameters,
+    RouteTransitionsBuilder? transition,
+  }) {
+    replacedWith.add(routeName);
+    return Future<T?>.value();
+  }
 
   @override
   Future<T?>? navigateTo<T>(

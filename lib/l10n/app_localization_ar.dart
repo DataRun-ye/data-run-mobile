@@ -1877,7 +1877,18 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
-  String get formNotOnPhone => 'استمارة غير متاحة على هذا الهاتف';
+  String formsNotOnPhone(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count استمارة غير متاحة على هذا الهاتف',
+      many: '$count استمارةً غير متاحة على هذا الهاتف',
+      few: '$count استمارات غير متاحة على هذا الهاتف',
+      two: 'استمارتان غير متاحتين على هذا الهاتف',
+      one: 'استمارة واحدة غير متاحة على هذا الهاتف',
+    );
+    return '$_temp0';
+  }
 
   @override
   String get formNotOnPhoneNext => 'زامن للحصول عليها';

@@ -1860,10 +1860,18 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get formNotOnPhone => 'A form not on this phone';
+  String formsNotOnPhone(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count forms are not on this phone',
+      one: 'One form is not on this phone',
+    );
+    return '$_temp0';
+  }
 
   @override
-  String get formNotOnPhoneNext => 'Sync to get it';
+  String get formNotOnPhoneNext => 'Sync to download';
 
   @override
   String get activityNoForms =>

@@ -1,8 +1,13 @@
+import 'package:datarunmobile/app/di/injection.dart';
+import 'package:datarunmobile/app/stacked/app.router.dart';
+import 'package:datarunmobile/core/network/if_online_abstract.provider.dart';
 import 'package:datarunmobile/features/activity_forms/application/activity_forms.dart';
 import 'package:datarunmobile/features/activity_forms/presentation/start_new_record.dart';
 import 'package:datarunmobile/features/form_summary/presentation/form_summary_screen.dart';
 import 'package:datarunmobile/generated/l10n.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:stacked_services/stacked_services.dart';
 
 /// An activity's forms, one card each ([readActivityFormCards]): a tap, or
 /// its «الملخص», opens the form's summary; its «جديد» starts a new record
@@ -42,12 +47,21 @@ class ActivityFormsView extends StatelessWidget {
           runSpacing: gap,
           children: [
             for (final card in cards)
+              if (card.onPhone)
+                SizedBox(
+                  width: width,
+                  child: _FormCard(
+                      key: ValueKey('form-card-${card.formId}'),
+                      activityId: activityId,
+                      card: card),
+                ),
+            // The forms granted but not on the phone: one card for all.
+            if (cards.where((card) => !card.onPhone).length case final missing
+                when missing > 0)
               SizedBox(
                 width: width,
-                child: _FormCard(
-                    key: ValueKey('form-card-${card.formId}'),
-                    activityId: activityId,
-                    card: card),
+                child: _MissingFormsCard(
+                    key: const ValueKey('forms-not-on-phone'), count: missing),
               ),
           ],
         ),
@@ -67,24 +81,7 @@ class _FormCard extends StatelessWidget {
     final s = S.of(context);
     final theme = Theme.of(context);
     final cs = theme.colorScheme;
-    final label = card.label;
-    if (label == null) {
-      // Granted, not on the phone: nothing opens until a sync brings it.
-      return Card(
-        margin: EdgeInsets.zero,
-        child: ListTile(
-          contentPadding: const EdgeInsets.symmetric(horizontal: 16),
-          leading:
-              Icon(Icons.cloud_download_outlined, color: cs.onSurfaceVariant),
-          title: Text(s.formNotOnPhone,
-              style: theme.textTheme.titleMedium
-                  ?.copyWith(color: cs.onSurfaceVariant)),
-          subtitle: Text(s.formNotOnPhoneNext,
-              style: theme.textTheme.bodyMedium
-                  ?.copyWith(color: cs.onSurfaceVariant)),
-        ),
-      );
-    }
+    final label = card.label!;
     final counts = card.counts;
     void openSummary() => Navigator.of(context).push(MaterialPageRoute(
           builder: (_) =>
@@ -160,6 +157,49 @@ class _FormCard extends StatelessWidget {
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// The forms granted in the activity but not on this phone, [count] of
+/// them, as one card: none opens until a sync brings it, and a tap starts
+/// that sync (as the drawer's «مزامنة إعدادات» does); offline, it says to
+/// connect first.
+class _MissingFormsCard extends ConsumerWidget {
+  const _MissingFormsCard({super.key, required this.count});
+
+  final int count;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final s = S.of(context);
+    final theme = Theme.of(context);
+    final cs = theme.colorScheme;
+    // Known only once the connection has been checked: until then a tap
+    // starts the sync, which says itself when it cannot reach the server.
+    final online = ref.watch(isOnlineProvider).value;
+    return Card(
+      margin: EdgeInsets.zero,
+      clipBehavior: Clip.antiAlias,
+      child: ListTile(
+        contentPadding: const EdgeInsets.symmetric(horizontal: 16),
+        leading:
+            Icon(Icons.cloud_download_outlined, color: cs.onSurfaceVariant),
+        title: Text(s.formsNotOnPhone(count),
+            style: theme.textTheme.titleMedium
+                ?.copyWith(color: cs.onSurfaceVariant)),
+        subtitle: Text(s.formNotOnPhoneNext,
+            style: theme.textTheme.bodyMedium
+                ?.copyWith(color: cs.onSurfaceVariant)),
+        onTap: () {
+          if (online == false) {
+            ScaffoldMessenger.of(context)
+                .showSnackBar(SnackBar(content: Text(s.noConnectionMessage)));
+            return;
+          }
+          appLocator<NavigationService>().replaceWithSyncResourcesView();
+        },
       ),
     );
   }

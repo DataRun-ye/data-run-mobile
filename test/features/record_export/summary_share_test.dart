@@ -190,6 +190,24 @@ void main() {
   });
 
   testWidgets(
+      'a share that fails (a desktop build shares no file) says so in plain '
+      'words, and nothing breaks', (tester) async {
+    final form = (await tester.runAsync(store))!;
+    sharer.fails = true;
+    await open(tester, form);
+
+    await tester.tap(find.byKey(const ValueKey('summary-more')));
+    await summaryFrames(tester);
+    await tester.tap(find.byKey(const ValueKey('summary-share')));
+    await settle(tester, rounds: 3);
+    await tester.pump(const Duration(milliseconds: 400));
+
+    expect(find.text(S.current.shareFailed), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    await unmountRecordsScreen(tester);
+  });
+
+  testWidgets(
       'the server\'s share setting off hides «مشاركة», and on a bar with '
       'room the ⓘ shows on it again', (tester) async {
     final form = (await tester.runAsync(() async {
@@ -247,6 +265,12 @@ List<List<String>> _parse(String csv) {
 class _RecordingSharer extends ExportSharer {
   final shared = <RecordExport>[];
 
+  /// As share_plus does on Linux, sharing a file.
+  bool fails = false;
+
   @override
-  Future<void> share(RecordExport export) async => shared.add(export);
+  Future<void> share(RecordExport export) async {
+    if (fails) throw UnimplementedError('Sharing files not supported on Linux');
+    shared.add(export);
+  }
 }

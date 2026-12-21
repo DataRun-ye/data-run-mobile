@@ -416,42 +416,46 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
     ];
     final at = DateTime.now();
     final totals = summary.totals;
-    await exportSharer.share(RecordExport(
-      fileName: exportFileName(formLabel, at),
-      csv: csvOf([
-        ...exportHeader(
-          form: formLabel,
-          activity: activity,
-          teams: teams,
-          at: at,
-          grouping: _keyLabel(groupBy),
-          filters: filters.isEmpty ? s.all : filters.join(' · '),
-        ),
-        [
-          for (final column in columns) column.label,
-          for (final state in states) syncStateLabel(state),
-        ],
-        line(totals, s.summaryTotal(summary.groupCount)),
-        for (final row in shown.rows) line(row, _valueLabel(row.group)),
-      ]),
-      text: exportText(
-        form: formLabel,
-        activity: activity,
-        at: at,
-        totals: [
-          [
-            for (final column in columns.skip(1))
-              if (cell(column, totals) case final value when value.isNotEmpty)
-                '${column.label}: $value',
-          ].join(' · '),
-          [
-            for (final state in states)
-              if (totals.states[state] case final count? when count > 0)
-                '${syncStateLabel(state)} $count',
-          ].join(' · '),
-        ].where((line) => line.isNotEmpty).toList(),
-      ),
-    ));
+    if (!mounted) return;
+    await shareRecordExport(
+        context,
+        RecordExport(
+          fileName: exportFileName(formLabel, at),
+          csv: csvOf([
+            ...exportHeader(
+              form: formLabel,
+              activity: activity,
+              teams: teams,
+              at: at,
+              grouping: _keyLabel(groupBy),
+              filters: filters.isEmpty ? s.all : filters.join(' · '),
+            ),
+            [
+              for (final column in columns) column.label,
+              for (final state in states) syncStateLabel(state),
+            ],
+            line(totals, s.summaryTotal(summary.groupCount)),
+            for (final row in shown.rows) line(row, _valueLabel(row.group)),
+          ]),
+          text: exportText(
+            form: formLabel,
+            activity: activity,
+            at: at,
+            totals: [
+              [
+                for (final column in columns.skip(1))
+                  if (cell(column, totals) case final value
+                      when value.isNotEmpty)
+                    '${column.label}: $value',
+              ].join(' · '),
+              [
+                for (final state in states)
+                  if (totals.states[state] case final count? when count > 0)
+                    '${syncStateLabel(state)} $count',
+              ].join(' · '),
+            ].where((line) => line.isNotEmpty).toList(),
+          ),
+        ));
   }
 
   /// Whether [name] does not fit on one line beside the back button and

@@ -413,45 +413,48 @@ Future<void> _shareRecords(
   ];
   final at = DateTime.now();
   final activity = scope.activities.join('، ');
-  await exportSharer.share(RecordExport(
-    fileName: exportFileName(formLabel, at),
-    csv: csvOf([
-      ...exportHeader(
-        form: formLabel,
-        activity: activity,
-        teams: scope.teams,
-        at: at,
-        filters: filters.isEmpty ? s.all : filters.join(' · '),
-      ),
-      [s.recordId, s.place, s.entryDay, s.status, s.lastSendAttempt],
-      for (final record in records)
-        [
-          record.id,
-          record.orgUnitLabel ?? '',
-          if (record.createdDate case final made?)
-            day.format(made.toLocal())
-          else
-            '',
-          syncStateLabel(record.syncStatus),
-          if (record.lastSendAttempt case final attempt?)
-            exportTime(attempt)
-          else
-            '',
-        ],
-    ]),
-    text: exportText(
-      form: formLabel,
-      activity: activity,
-      at: at,
-      totals: [
-        '${s.records}: ${records.length}',
-        [
-          for (final MapEntry(key: state, value: count) in states.entries)
-            if (count > 0) '${syncStateLabel(state)} $count',
-        ].join(' · '),
-      ].where((line) => line.isNotEmpty).toList(),
-    ),
-  ));
+  if (!context.mounted) return;
+  await shareRecordExport(
+      context,
+      RecordExport(
+        fileName: exportFileName(formLabel, at),
+        csv: csvOf([
+          ...exportHeader(
+            form: formLabel,
+            activity: activity,
+            teams: scope.teams,
+            at: at,
+            filters: filters.isEmpty ? s.all : filters.join(' · '),
+          ),
+          [s.recordId, s.place, s.entryDay, s.status, s.lastSendAttempt],
+          for (final record in records)
+            [
+              record.id,
+              record.orgUnitLabel ?? '',
+              if (record.createdDate case final made?)
+                day.format(made.toLocal())
+              else
+                '',
+              syncStateLabel(record.syncStatus),
+              if (record.lastSendAttempt case final attempt?)
+                exportTime(attempt)
+              else
+                '',
+            ],
+        ]),
+        text: exportText(
+          form: formLabel,
+          activity: activity,
+          at: at,
+          totals: [
+            '${s.records}: ${records.length}',
+            [
+              for (final MapEntry(key: state, value: count) in states.entries)
+                if (count > 0) '${syncStateLabel(state)} $count',
+            ].join(' · '),
+          ].where((line) => line.isNotEmpty).toList(),
+        ),
+      ));
 }
 
 void _showProtectedDeletionMessage(BuildContext context) {

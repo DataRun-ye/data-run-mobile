@@ -485,6 +485,7 @@
   "recordId": "رقم السجل",
   "lastSendAttempt": "آخر محاولة إرسال",
   "share": "مشاركة",
+  "shareFailed": "تعذرت المشاركة من هذا الجهاز. حاول مرة أخرى، أو شارك من الهاتف.",
   "shareForm": "الاستمارة",
   "sharedAt": "وقت المشاركة",
   "summaryViewAndFilter": "العرض والتصفية",

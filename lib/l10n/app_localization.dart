@@ -2678,6 +2678,12 @@ abstract class AppLocalizations {
   /// **'Share'**
   String get share;
 
+  /// No description provided for @shareFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Sharing failed on this device. Try again, or share from the phone.'**
+  String get shareFailed;
+
   /// No description provided for @shareForm.
   ///
   /// In en, this message translates to:

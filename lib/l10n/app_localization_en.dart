@@ -1519,6 +1519,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get share => 'Share';
 
   @override
+  String get shareFailed =>
+      'Sharing failed on this device. Try again, or share from the phone.';
+
+  @override
   String get shareForm => 'Form';
 
   @override

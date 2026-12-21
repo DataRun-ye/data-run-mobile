@@ -858,6 +858,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "sessionExpired": m51,
     "settings": MessageLookupByLibrary.simpleMessage("إعدادات"),
     "share": MessageLookupByLibrary.simpleMessage("مشاركة"),
+    "shareFailed": MessageLookupByLibrary.simpleMessage(
+      "تعذرت المشاركة من هذا الجهاز. حاول مرة أخرى، أو شارك من الهاتف.",
+    ),
     "shareForm": MessageLookupByLibrary.simpleMessage("الاستمارة"),
     "sharedAt": MessageLookupByLibrary.simpleMessage("وقت المشاركة"),
     "sheetDone": MessageLookupByLibrary.simpleMessage("تم"),

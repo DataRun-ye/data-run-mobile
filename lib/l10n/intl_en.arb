@@ -573,6 +573,7 @@
   "recordId": "Record id",
   "lastSendAttempt": "Last send attempt",
   "share": "Share",
+  "shareFailed": "Sharing failed on this device. Try again, or share from the phone.",
   "shareForm": "Form",
   "sharedAt": "Shared at",
   "summaryViewAndFilter": "View and filter",

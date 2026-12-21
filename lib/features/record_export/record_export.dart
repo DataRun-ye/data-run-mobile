@@ -1,10 +1,12 @@
 import 'dart:convert';
 
 import 'package:datarunmobile/app/di/injection.dart';
+import 'package:datarunmobile/core/logging/new_app_logging.dart';
 import 'package:datarunmobile/core/util/date_helper.dart';
 import 'package:datarunmobile/data/record_placement.dart';
 import 'package:datarunmobile/database/app_database.dart';
 import 'package:datarunmobile/generated/l10n.dart';
+import 'package:flutter/material.dart';
 import 'package:share_plus/share_plus.dart';
 
 /// What the phone shares of its records: a CSV file to calculate with, and
@@ -160,6 +162,20 @@ class ExportSharer {
       ],
       fileNameOverrides: [export.fileName],
     ));
+  }
+}
+
+/// Hands [export] to the share sheet; a share that fails (a desktop build
+/// shares no file) says so in plain words instead of failing unseen.
+Future<void> shareRecordExport(
+    BuildContext context, RecordExport export) async {
+  final messenger = ScaffoldMessenger.maybeOf(context);
+  final failed = S.of(context).shareFailed;
+  try {
+    await exportSharer.share(export);
+  } catch (error) {
+    logInfo('Sharing the export failed', source: error);
+    messenger?.showSnackBar(SnackBar(content: Text(failed)));
   }
 }
 

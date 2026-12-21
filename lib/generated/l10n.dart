@@ -3650,6 +3650,16 @@ class S {
     return Intl.message('Share', name: 'share', desc: '', args: []);
   }
 
+  /// `Sharing failed on this device. Try again, or share from the phone.`
+  String get shareFailed {
+    return Intl.message(
+      'Sharing failed on this device. Try again, or share from the phone.',
+      name: 'shareFailed',
+      desc: '',
+      args: [],
+    );
+  }
+
   /// `Form`
   String get shareForm {
     return Intl.message('Form', name: 'shareForm', desc: '', args: []);

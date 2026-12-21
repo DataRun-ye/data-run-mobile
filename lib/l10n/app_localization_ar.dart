@@ -1519,6 +1519,10 @@ class AppLocalizationsAr extends AppLocalizations {
   String get share => 'مشاركة';
 
   @override
+  String get shareFailed =>
+      'تعذرت المشاركة من هذا الجهاز. حاول مرة أخرى، أو شارك من الهاتف.';
+
+  @override
   String get shareForm => 'الاستمارة';
 
   @override

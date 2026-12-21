@@ -277,6 +277,7 @@ class AppLocalizationsAr extends AppLocalizations {
       count,
       locale: localeName,
       other: '$countString سنة',
+      many: '$countString سنة',
       few: '$countString سنوات',
       two: 'سنتان',
       one: 'سنة',
@@ -296,6 +297,7 @@ class AppLocalizationsAr extends AppLocalizations {
       count,
       locale: localeName,
       other: '$countString شهر',
+      many: '$countString شهرًا',
       few: '$countString أشهر',
       two: 'شهران',
       one: 'شهر',
@@ -1435,6 +1437,8 @@ class AppLocalizationsAr extends AppLocalizations {
       locale: localeName,
       other:
           'لم تُرسل $count مسودة: المسودة لا تُرسل حتى تفتحها وتجعلها نهائية.',
+      many:
+          'لم تُرسل $count مسودة: المسودة لا تُرسل حتى تفتحها وتجعلها نهائية.',
       few:
           'لم تُرسل $count مسودات: المسودة لا تُرسل حتى تفتحها وتجعلها نهائية.',
       two: 'لم تُرسل مسودتان: المسودة لا تُرسل حتى تفتحها وتجعلها نهائية.',
@@ -1708,7 +1712,8 @@ class AppLocalizationsAr extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count عنصرًا ليست على هذا الهاتف',
+      other: '$count عنصر ليست على هذا الهاتف',
+      many: '$count عنصرًا ليست على هذا الهاتف',
       few: '$count عناصر ليست على هذا الهاتف',
       two: 'عنصران ليسا على هذا الهاتف',
       one: 'عنصر ليس على هذا الهاتف',
@@ -1741,7 +1746,8 @@ class AppLocalizationsAr extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count صفًا',
+      other: '$count صف',
+      many: '$count صفًا',
       few: '$count صفوف',
       two: 'صفّان',
       one: 'صف واحد',
@@ -1754,7 +1760,8 @@ class AppLocalizationsAr extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'في $count صفًا',
+      other: 'في $count صف',
+      many: 'في $count صفًا',
       few: 'في $count صفوف',
       two: 'في صفّين',
       one: 'في صف واحد',
@@ -1808,7 +1815,8 @@ class AppLocalizationsAr extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'ومعه $count صفًا داخليًا',
+      other: 'ومعه $count صف داخلي',
+      many: 'ومعه $count صفًا داخليًا',
       few: 'ومعه $count صفوف داخلية',
       two: 'ومعه صفّان داخليان',
       one: 'ومعه صف داخلي واحد',
@@ -1824,7 +1832,8 @@ class AppLocalizationsAr extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'ينتقل $count صفًا إلى سجل جديد في: $place.',
+      other: 'ينتقل $count صف إلى سجل جديد في: $place.',
+      many: 'ينتقل $count صفًا إلى سجل جديد في: $place.',
       few: 'تنتقل $count صفوف إلى سجل جديد في: $place.',
       two: 'ينتقل صفّان إلى سجل جديد في: $place.',
       one: 'ينتقل صف واحد إلى سجل جديد في: $place.',
@@ -1840,7 +1849,8 @@ class AppLocalizationsAr extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'يبقى $count صفًا في هذا السجل.',
+      other: 'يبقى $count صف في هذا السجل.',
+      many: 'يبقى $count صفًا في هذا السجل.',
       few: 'تبقى $count صفوف في هذا السجل.',
       two: 'يبقى صفّان في هذا السجل.',
       one: 'يبقى صف واحد في هذا السجل.',

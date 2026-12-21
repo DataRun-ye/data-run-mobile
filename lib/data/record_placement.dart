@@ -168,7 +168,7 @@ class RecordPlacement {
   }
 
   /// The place of a record on [assignmentId] as the person reads it: its
-  /// name, its code and its parents, whatever its level. Null when the
+  /// code, its name and its parents, whatever its level. Null when the
   /// assignment is not on the phone.
   Future<PlaceLine?> placeLineOf({required String assignmentId}) async {
     final assignment = await (_database.select(_database.assignments)

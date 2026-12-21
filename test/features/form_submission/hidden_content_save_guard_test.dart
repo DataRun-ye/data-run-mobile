@@ -106,7 +106,9 @@ void main() {
                   .getSingle())
               .formData!))!;
 
-  /// A screen whose save button saves as the form screen's does.
+  /// A stand-in screen whose button calls [saveFormAskingFirst], the
+  /// function the form screen's save calls; the form screen itself, its
+  /// back and its save button, is driven in the group 'the form screen'.
   Future<List<HiddenContentAnswer>> pumpHost(WidgetTester tester,
       {Size screen = const Size(360, 640),
       double textScale = 1,

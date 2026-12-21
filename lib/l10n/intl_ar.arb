@@ -79,7 +79,7 @@
   "months": "أشهر",
   "years": "سنوات",
   "and": "و",
-  "year": "{count, plural, =0{} =1{سنة} =2{سنتان} few{{count} سنوات} other{{count} سنة}}",
+  "year": "{count, plural, =0{} =1{سنة} =2{سنتان} few{{count} سنوات} many{{count} سنة} other{{count} سنة}}",
   "@year": {
     "description": "A plural message",
     "placeholders": {
@@ -89,7 +89,7 @@
       }
     }
   },
-  "month": "{count, plural, =0{ } =1{شهر} =2{شهران} few{{count} أشهر} other{{count} شهر}}",
+  "month": "{count, plural, =0{ } =1{شهر} =2{شهران} few{{count} أشهر} many{{count} شهرًا} other{{count} شهر}}",
   "@month": {
     "description": "A plural message",
     "placeholders": {
@@ -456,7 +456,7 @@
   "noItemsFound": "لا يوجد أي عنصر",
   "confirmDeleteItemsSelected": "سيتم حذف {count} عنصر، هل أنت متأكد؟",
   "serverRetainedSubmissionsCannotBeDeleted": "يتم الاحتفاظ بالسجلات التي أُرسلت إلى الخادم أو الجاري إرسالها على هذا الجهاز. لم يتم حذف أي سجل.",
-  "draftsNotSent": "{count, plural, =1{لم تُرسل مسودة واحدة: المسودة لا تُرسل حتى تفتحها وتجعلها نهائية.} =2{لم تُرسل مسودتان: المسودة لا تُرسل حتى تفتحها وتجعلها نهائية.} few{لم تُرسل {count} مسودات: المسودة لا تُرسل حتى تفتحها وتجعلها نهائية.} other{لم تُرسل {count} مسودة: المسودة لا تُرسل حتى تفتحها وتجعلها نهائية.}}",
+  "draftsNotSent": "{count, plural, =1{لم تُرسل مسودة واحدة: المسودة لا تُرسل حتى تفتحها وتجعلها نهائية.} =2{لم تُرسل مسودتان: المسودة لا تُرسل حتى تفتحها وتجعلها نهائية.} few{لم تُرسل {count} مسودات: المسودة لا تُرسل حتى تفتحها وتجعلها نهائية.} many{لم تُرسل {count} مسودة: المسودة لا تُرسل حتى تفتحها وتجعلها نهائية.} other{لم تُرسل {count} مسودة: المسودة لا تُرسل حتى تفتحها وتجعلها نهائية.}}",
   "@draftsNotSent": {
     "description": "After a send: drafts in the selection are never sent; only a record made final is.",
     "placeholders": {
@@ -623,7 +623,7 @@
       }
     }
   },
-  "placementEntriesNotOnPhone": "{count, plural, =1{عنصر ليس على هذا الهاتف} =2{عنصران ليسا على هذا الهاتف} few{{count} عناصر ليست على هذا الهاتف} other{{count} عنصرًا ليست على هذا الهاتف}}",
+  "placementEntriesNotOnPhone": "{count, plural, =1{عنصر ليس على هذا الهاتف} =2{عنصران ليسا على هذا الهاتف} few{{count} عناصر ليست على هذا الهاتف} many{{count} عنصرًا ليست على هذا الهاتف} other{{count} عنصر ليست على هذا الهاتف}}",
   "@placementEntriesNotOnPhone": {
     "placeholders": {
       "count": {
@@ -643,7 +643,7 @@
   },
   "hiddenDropTitle": "الحفظ سيحذف بيانات مخفية",
   "hiddenDropIntro": "إجابةٌ تُخفي الآن ما يلي، وهو محفوظ في هذا السجل. الحفظ الآن يحذفه:",
-  "hiddenDropRows": "{count, plural, =1{صف واحد} =2{صفّان} few{{count} صفوف} other{{count} صفًا}}",
+  "hiddenDropRows": "{count, plural, =1{صف واحد} =2{صفّان} few{{count} صفوف} many{{count} صفًا} other{{count} صف}}",
   "@hiddenDropRows": {
     "placeholders": {
       "count": {
@@ -651,7 +651,7 @@
       }
     }
   },
-  "hiddenDropInRows": "{count, plural, =1{في صف واحد} =2{في صفّين} few{في {count} صفوف} other{في {count} صفًا}}",
+  "hiddenDropInRows": "{count, plural, =1{في صف واحد} =2{في صفّين} few{في {count} صفوف} many{في {count} صفًا} other{في {count} صف}}",
   "@hiddenDropInRows": {
     "placeholders": {
       "count": {
@@ -694,7 +694,7 @@
       }
     }
   },
-  "splitInnerRows": "{count, plural, =1{ومعه صف داخلي واحد} =2{ومعه صفّان داخليان} few{ومعه {count} صفوف داخلية} other{ومعه {count} صفًا داخليًا}}",
+  "splitInnerRows": "{count, plural, =1{ومعه صف داخلي واحد} =2{ومعه صفّان داخليان} few{ومعه {count} صفوف داخلية} many{ومعه {count} صفًا داخليًا} other{ومعه {count} صف داخلي}}",
   "@splitInnerRows": {
     "placeholders": {
       "count": {
@@ -703,7 +703,7 @@
     }
   },
   "splitChoosePlace": "اختر المكان",
-  "splitTo": "{count, plural, =1{ينتقل صف واحد إلى سجل جديد في: {place}.} =2{ينتقل صفّان إلى سجل جديد في: {place}.} few{تنتقل {count} صفوف إلى سجل جديد في: {place}.} other{ينتقل {count} صفًا إلى سجل جديد في: {place}.}}",
+  "splitTo": "{count, plural, =1{ينتقل صف واحد إلى سجل جديد في: {place}.} =2{ينتقل صفّان إلى سجل جديد في: {place}.} few{تنتقل {count} صفوف إلى سجل جديد في: {place}.} many{ينتقل {count} صفًا إلى سجل جديد في: {place}.} other{ينتقل {count} صف إلى سجل جديد في: {place}.}}",
   "@splitTo": {
     "placeholders": {
       "count": {
@@ -715,7 +715,7 @@
     }
   },
   "splitCannotUndo": "لا يمكن التراجع عن التقسيم.",
-  "splitRest": "{count, plural, =1{يبقى صف واحد في هذا السجل.} =2{يبقى صفّان في هذا السجل.} few{تبقى {count} صفوف في هذا السجل.} other{يبقى {count} صفًا في هذا السجل.}}",
+  "splitRest": "{count, plural, =1{يبقى صف واحد في هذا السجل.} =2{يبقى صفّان في هذا السجل.} few{تبقى {count} صفوف في هذا السجل.} many{يبقى {count} صفًا في هذا السجل.} other{يبقى {count} صف في هذا السجل.}}",
   "@splitRest": {
     "placeholders": {
       "count": {

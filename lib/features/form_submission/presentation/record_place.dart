@@ -4,7 +4,7 @@ import 'package:datarunmobile/database/app_database.dart';
 import 'package:datarunmobile/generated/l10n.dart';
 import 'package:flutter/material.dart';
 
-/// A place as one line of text: its name and code, then its parents.
+/// A place as one line of text: its code and name, then its parents.
 String placeLineText(PlaceLine line) => [
       line.label,
       if (line.parents.isNotEmpty) ' — ${placeParentsText(line)}',
@@ -16,8 +16,8 @@ String placeLineText(PlaceLine line) => [
 String placeParentsText(PlaceLine line) =>
     line.parents.reversed.join(S.current.listSeparator);
 
-/// The record's place on the form screen, whatever its level: its name and
-/// code, then its parents, the nearest first. Nothing while it is read,
+/// The record's place on the form screen, whatever its level: its code and
+/// name, then its parents, the nearest first. Nothing while it is read,
 /// and nothing for a record without a place on the phone.
 class RecordPlaceBar extends StatefulWidget {
   const RecordPlaceBar({
@@ -42,7 +42,7 @@ class _RecordPlaceBarState extends State<RecordPlaceBar>
     with WidgetsBindingObserver {
   late Future<PlaceLine?> _line = _read();
 
-  /// The keyboard is up: one line, the name and code, leaves the form its
+  /// The keyboard is up: one line, the code and name, leaves the form its
   /// room. Read from the view, as the Scaffold takes the keyboard out of
   /// its body's media query, and again whenever the view's metrics change.
   /// The bar slides between its two heights, never in one jump.

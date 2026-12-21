@@ -9,7 +9,6 @@ import 'package:datarunmobile/features/form_summary/presentation/form_summary_sc
 import 'package:datarunmobile/generated/l10n.dart';
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart' hide TextDirection;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -369,36 +368,6 @@ void main() {
     expect(table().sortColumnIndex, sortedBy);
     expect(table().sortAscending, ascending);
     expect(table().scrollController!.offset, offset);
-    expect(tester.takeException(), isNull);
-    await unmountRecordsScreen(tester);
-  });
-
-  testWidgets(
-      'a day chosen in the sheet applies at once, and «أي يوم» is a choice '
-      'of its own that clears it, however the sheet closes (N2)',
-      (tester) async {
-    final form = (await tester.runAsync(storeWideForm))!;
-    await openSummary(tester, form);
-    final dayChip = find.byKey(const ValueKey('summary-chip-day'));
-
-    // Choose this year: the chip shows with the sheet still open.
-    await openSummaryControls(tester);
-    await tapInSummaryControls(
-        tester, find.byKey(const ValueKey('summary-day-thisYear')));
-    expect(summaryChipText(tester, 'summary-chip-day'),
-        '${S.current.entryDay}: ${Intl.message('thisYear')}');
-    await closeSummaryControls(tester);
-    expect(summaryChipText(tester, 'summary-chip-day'),
-        '${S.current.entryDay}: ${Intl.message('thisYear')}');
-
-    // Open the sheet again, choose any day, and close it with a tap
-    // outside it: kept, no day filter.
-    await openSummaryControls(tester);
-    await tapInSummaryControls(
-        tester, find.byKey(const ValueKey('summary-day-any')));
-    await tester.tapAt(const Offset(20, 20));
-    await settle(tester, rounds: 3);
-    expect(dayChip, findsNothing);
     expect(tester.takeException(), isNull);
     await unmountRecordsScreen(tester);
   });

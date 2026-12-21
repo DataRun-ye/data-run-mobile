@@ -3640,31 +3640,6 @@ class S {
     );
   }
 
-  /// `Sort`
-  String get summarySort {
-    return Intl.message('Sort', name: 'summarySort', desc: '', args: []);
-  }
-
-  /// `Ascending`
-  String get summaryAscending {
-    return Intl.message(
-      'Ascending',
-      name: 'summaryAscending',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Descending`
-  String get summaryDescending {
-    return Intl.message(
-      'Descending',
-      name: 'summaryDescending',
-      desc: '',
-      args: [],
-    );
-  }
-
   /// `Add a filter`
   String get summaryAddFilter {
     return Intl.message(

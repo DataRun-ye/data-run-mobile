@@ -1513,15 +1513,6 @@ class AppLocalizationsAr extends AppLocalizations {
   String get summaryFilterAndSort => 'تصفية وترتيب';
 
   @override
-  String get summarySort => 'الترتيب';
-
-  @override
-  String get summaryAscending => 'تصاعدي';
-
-  @override
-  String get summaryDescending => 'تنازلي';
-
-  @override
   String get summaryAddFilter => 'إضافة تصفية';
 
   @override

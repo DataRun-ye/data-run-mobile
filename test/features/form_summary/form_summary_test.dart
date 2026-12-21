@@ -415,18 +415,6 @@ void main() {
       expect(summary.totals.rows[householdRows], 5);
     });
 
-    test('filters by the entry day', () async {
-      final source = await sourceOf(form);
-      final summary = source.build(
-        groupBy: source.keys.first,
-        filter: SummaryFilter(
-          entered: (DateTime.utc(2026, 5, 2), DateTime.utc(2026, 5, 3)),
-        ),
-      );
-
-      expect(summary.rows.expand((row) => row.recordIds), ['r2']);
-    });
-
     test(
         'places with records come before the form\'s empty places, for '
         'every column and either way', () {

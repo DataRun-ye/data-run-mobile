@@ -4,7 +4,6 @@ import 'package:datarunmobile/core/util/contrast.dart';
 import 'package:datarunmobile/database/app_database.dart';
 import 'package:datarunmobile/database/shared/form_template_model.dart';
 import 'package:datarunmobile/database/shared/submission_status.dart';
-import 'package:datarunmobile/database/shared/submissions_filter.dart';
 import 'package:datarunmobile/features/data_instance/presentation/cell_widgets/table_header_label.dart';
 import 'package:datarunmobile/di/injection.dart';
 import 'package:datarunmobile/features/form/application/form_provider.dart';
@@ -245,29 +244,24 @@ void main() {
   });
 
   testWidgets(
-      'the badge counts the filters that leave records out: the states, '
-      'each value and the day band; the grouping and the sort count none',
-      (tester) async {
+      'the badge counts the filters that leave records out: the states and '
+      'each value; the grouping and the sort count none', (tester) async {
     final form = (await tester.runAsync(store))!;
     await open(tester, form);
     final s = S.current;
     expect(summaryBadgeCount(tester), 0);
 
-    // Grouped by the work day, largest first: no record left out.
+    // Grouped by the work day: no record left out.
     await openSummaryControls(tester);
     await tapInSummaryControls(
         tester, find.widgetWithText(ChoiceChip, 'يوم العمل'));
-    await tapInSummaryControls(
-        tester, find.byKey(const ValueKey('summary-sort-descending')));
     await closeSummaryControls(tester);
     expect(summaryBadgeCount(tester), 0);
     expect(totalsRecords(tester), '24');
 
-    // Every state but drafts, this year's days, and the work day's value.
+    // Every state but drafts, and the work day's value.
     await openSummaryControls(tester);
     await toggleSummaryState(tester, InstanceSyncStatus.draft);
-    await tapInSummaryControls(
-        tester, find.byKey(const ValueKey('summary-day-thisYear')));
     await tapInSummaryControls(
         tester, find.byKey(const ValueKey('summary-add-filter')));
     await tester.tap(inChoiceSheet('يوم العمل'));
@@ -276,9 +270,9 @@ void main() {
     await summaryFrames(tester);
     // Applied as chosen: the badge counts them with the sheet still open.
     expect(summaryControlsSheet, findsOneWidget);
-    expect(summaryBadgeCount(tester), 3);
+    expect(summaryBadgeCount(tester), 2);
     await closeSummaryControls(tester);
-    expect(summaryBadgeCount(tester), 3);
+    expect(summaryBadgeCount(tester), 2);
 
     // Each chip's ✕ takes one away.
     Future<void> remove(Finder chip) async {
@@ -289,8 +283,6 @@ void main() {
       await summaryFrames(tester);
     }
 
-    await remove(find.byKey(const ValueKey('summary-chip-day')));
-    expect(summaryBadgeCount(tester), 2);
     await remove(find.byKey(const ValueKey('summary-chip-states')));
     expect(summaryBadgeCount(tester), 1);
     await remove(find.byWidgetPredicate((w) =>
@@ -333,15 +325,11 @@ void main() {
     expect(totalsRecords(tester), '24');
     expect(tableRect(tester).top, tableTop);
 
-    // Five choices off their defaults: five chips, wider than the phone.
+    // Three choices off their defaults: three chips, wider than the phone.
     await openSummaryControls(tester);
     await tapInSummaryControls(
         tester, find.widgetWithText(ChoiceChip, 'حالة العمل'));
-    await tapInSummaryControls(
-        tester, find.byKey(const ValueKey('summary-sort-descending')));
     await toggleSummaryState(tester, InstanceSyncStatus.synced);
-    await tapInSummaryControls(
-        tester, find.byKey(const ValueKey('summary-day-thisYear')));
     await tapInSummaryControls(
         tester, find.byKey(const ValueKey('summary-add-filter')));
     await tester.tap(inChoiceSheet('يوم العمل'));
@@ -351,9 +339,7 @@ void main() {
     await closeSummaryControls(tester);
     for (final key in [
       'summary-chip-group',
-      'summary-chip-sort',
       'summary-chip-states',
-      'summary-chip-day',
     ]) {
       expect(find.byKey(ValueKey(key)), findsOneWidget, reason: key);
     }
@@ -365,7 +351,7 @@ void main() {
     final scrollable = tester.state<ScrollableState>(find.descendant(
         of: summaryActiveLine, matching: find.byType(Scrollable)));
     expect(scrollable.position.maxScrollExtent, greaterThan(0),
-        reason: 'five chips are wider than 360 dp');
+        reason: 'three chips are wider than 360 dp');
 
     // Removing the grouping groups by village again, sorted by it.
     await tester
@@ -376,10 +362,9 @@ void main() {
         matching: find.byIcon(Icons.close)));
     await summaryFrames(tester);
     expect(find.byKey(const ValueKey('summary-chip-group')), findsNothing);
-    expect(find.byKey(const ValueKey('summary-chip-sort')), findsNothing,
+    expect(table(tester).sortColumnIndex, 0,
         reason: 'a new grouping sorts by itself');
-    expect(table(tester).sortColumnIndex, 0);
-    for (final key in ['summary-chip-states', 'summary-chip-day']) {
+    for (final key in ['summary-chip-states']) {
       await tester.ensureVisible(find.byKey(ValueKey(key)));
       await tester.pump();
       await tester.tap(find.descendant(
@@ -399,7 +384,7 @@ void main() {
   testWidgets(
       'the sheet applies each change as it is made, the summary updating '
       'behind it; closed by «تم», a tap above it, a swipe down or back, it '
-      'keeps them all; the sort is the table\'s and is kept', (tester) async {
+      'keeps them all', (tester) async {
     final form = (await tester.runAsync(store))!;
     await open(tester, form);
     final s = S.current;
@@ -428,7 +413,11 @@ void main() {
     // Swiped down: kept too.
     await openSummaryControls(tester);
     await tapInSummaryControls(
-        tester, find.byKey(const ValueKey('summary-day-thisYear')));
+        tester, find.byKey(const ValueKey('summary-add-filter')));
+    await tester.tap(inChoiceSheet('يوم العمل'));
+    await summaryFrames(tester);
+    await tester.tap(inChoiceSheet('اليوم الأول (24)'));
+    await summaryFrames(tester);
     expect(summaryBadgeCount(tester), 2);
     await tester.fling(
         find.text(s.summaryFilterAndSort).last, const Offset(0, 600), 2000);
@@ -439,38 +428,22 @@ void main() {
 
     // Back: kept too.
     await openSummaryControls(tester);
-    await tapInSummaryControls(
-        tester, find.byKey(const ValueKey('summary-day-any')));
+    await toggleSummaryState(tester, InstanceSyncStatus.draft);
     await tester.binding.handlePopRoute();
     await summaryFrames(tester);
     await summaryFrames(tester);
     expect(summaryControlsSheet, findsNothing);
     expect(summaryBadgeCount(tester), 1);
 
-    // The sort's column from its chooser, largest first; «تم» closes.
+    // «تم» closes.
     await openSummaryControls(tester);
-    await tapInSummaryControls(
-        tester, find.byKey(const ValueKey('summary-sort-column')));
-    await tester.tap(inChoiceSheet('عدد الفئة رقم 1'));
-    await summaryFrames(tester);
-    await tapInSummaryControls(
-        tester, find.byKey(const ValueKey('summary-sort-descending')));
-    final columns = table(tester).columns;
-    final sorted = table(tester).sortColumnIndex!;
-    expect(
-        (columns[sorted].label as TableHeaderLabel).label, 'عدد الفئة رقم 1');
-    expect(table(tester).sortAscending, isFalse);
     expect(
         find.descendant(
             of: find.byKey(const ValueKey('summary-done')),
             matching: find.text(s.sheetDone)),
         findsOneWidget);
     await closeSummaryControls(tester);
-    expect(table(tester).sortAscending, isFalse);
-    expect(
-        appLocator<SharedPreferences>()
-            .getString('form_summary.form-wide.sort'),
-        contains('"ascending":false'));
+    expect(summaryBadgeCount(tester), 1);
     expect(tester.takeException(), isNull);
     await unmountRecordsScreen(tester);
   });
@@ -537,6 +510,46 @@ void main() {
     await unmountRecordsScreen(tester);
   });
 
+  testWidgets(
+      'the sheet holds no sort and no rolling days: a header tap sorts, and '
+      'the sort is kept for the form', (tester) async {
+    final form = (await tester.runAsync(store))!;
+    await open(tester, form);
+    await openSummaryControls(tester);
+    for (final key in [
+      'summary-sort-column',
+      'summary-sort-ascending',
+      'summary-sort-descending',
+      'summary-day-any',
+      'summary-day-today',
+    ]) {
+      expect(find.byKey(ValueKey(key)), findsNothing, reason: key);
+    }
+    // No rolling day («اليوم», «هذا الأسبوع»...); grouping by the entry
+    // day stays.
+    expect(
+        find.descendant(
+            of: summaryControlsSheet, matching: find.text(S.current.today)),
+        findsNothing);
+    await closeSummaryControls(tester);
+
+    // The records' column, twice: largest first.
+    final records = find.descendant(
+        of: find.byType(DataTable2), matching: find.text(S.current.records));
+    await tester.tap(records.first);
+    await summaryFrames(tester);
+    await tester.tap(records.first);
+    await summaryFrames(tester);
+    expect(table(tester).sortColumnIndex, 1);
+    expect(table(tester).sortAscending, isFalse);
+    expect(
+        appLocator<SharedPreferences>()
+            .getString('form_summary.form-wide.sort'),
+        contains('"ascending":false'));
+    expect(tester.takeException(), isNull);
+    await unmountRecordsScreen(tester);
+  });
+
   testWidgets('the ⓘ explains on tap that only this phone\'s records count',
       (tester) async {
     final form = (await tester.runAsync(store))!;
@@ -567,11 +580,8 @@ void main() {
       expect(isOnScreen(tester, done, phone), isTrue, reason: 'text $scale');
       for (final key in [
         'summary-group-orgUnit',
-        'summary-sort-column',
-        'summary-sort-descending',
         'summary-state-choice-synced',
         'summary-add-filter',
-        'summary-day-${DateFilterBand.values.last.name}',
       ]) {
         final item = find.byKey(ValueKey(key));
         await tester.ensureVisible(item);
@@ -591,7 +601,7 @@ void main() {
   testWidgets(
       'on a 360 dp phone at text 1.0, 1.3 and 2.0, right to left and left to '
       'right, the line shows first the chips that leave records out, then '
-      'the grouping and the sort; «إعادة الضبط» stays whole at its end, '
+      'the grouping; «إعادة الضبط» stays whole at its end, '
       'outside the scroll (F1)', (tester) async {
     final form = (await tester.runAsync(store))!;
     for (final (locale, scale) in const [
@@ -603,16 +613,12 @@ void main() {
       final reason = '${locale.languageCode}, text $scale';
       textSize(tester, scale);
       await open(tester, form, locale: locale);
-      // Every kind of chip: the grouping and the sort kept, then a state,
-      // a value and a day set later.
+      // Every kind of chip: the grouping kept, then a state and a value set
+      // later.
       await openSummaryControls(tester);
       await tapInSummaryControls(
           tester, find.widgetWithText(ChoiceChip, 'يوم العمل'));
-      await tapInSummaryControls(
-          tester, find.byKey(const ValueKey('summary-sort-descending')));
       await toggleSummaryState(tester, InstanceSyncStatus.draft);
-      await tapInSummaryControls(
-          tester, find.byKey(const ValueKey('summary-day-thisYear')));
       await tapInSummaryControls(
           tester, find.byKey(const ValueKey('summary-add-filter')));
       await tester.tap(inChoiceSheet('يوم العمل'));
@@ -633,9 +639,7 @@ void main() {
           [
             'summary-chip-states',
             'summary-chip-value-main.day01',
-            'summary-chip-day',
             'summary-chip-group',
-            'summary-chip-sort',
           ],
           reason: '$reason: what leaves records out first');
 
@@ -723,9 +727,7 @@ void main() {
       await openSummaryControls(tester);
       final chosen = {
         'grouping': find.byKey(const ValueKey('summary-group-orgUnit')),
-        'ascending': find.byKey(const ValueKey('summary-sort-ascending')),
         'every state': find.byKey(const ValueKey('summary-state-all')),
-        'any day': find.byKey(const ValueKey('summary-day-any')),
       };
       // Every state but one ticked off: the last stays ticked.
       for (final state in InstanceSyncStatus.displayOrder.skip(1)) {
@@ -760,7 +762,11 @@ void main() {
       await openSummaryControls(tester);
       await toggleSummaryState(tester, InstanceSyncStatus.draft);
       await tapInSummaryControls(
-          tester, find.byKey(const ValueKey('summary-day-thisYear')));
+          tester, find.byKey(const ValueKey('summary-add-filter')));
+      await tester.tap(inChoiceSheet('يوم العمل'));
+      await summaryFrames(tester);
+      await tester.tap(inChoiceSheet('اليوم الأول (24)'));
+      await summaryFrames(tester);
       await closeSummaryControls(tester);
       expect(summaryBadgeCount(tester), 2);
       final label = find.descendant(

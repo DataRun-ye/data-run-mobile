@@ -96,17 +96,12 @@ bool isNotSent(InstanceSyncStatus state) =>
 class SummaryFilter with EquatableMixin {
   const SummaryFilter({
     this.states = const ISetConst({}),
-    this.entered,
     this.keyValues = const {},
   });
 
   /// The states a record must be in, any combination; none chosen keeps
   /// every state.
   final ISet<InstanceSyncStatus> states;
-
-  /// Records made on the phone from the first instant to the second, both
-  /// included, as the records table's date band keeps them.
-  final (DateTime, DateTime)? entered;
 
   /// A group key's value a record must hold, by the key's id.
   final Map<String, String> keyValues;
@@ -116,17 +111,15 @@ class SummaryFilter with EquatableMixin {
 
   SummaryFilter copyWith({
     ISet<InstanceSyncStatus>? states,
-    (DateTime, DateTime)? Function()? entered,
     Map<String, String>? keyValues,
   }) =>
       SummaryFilter(
         states: states ?? this.states,
-        entered: entered != null ? entered() : this.entered,
         keyValues: keyValues ?? this.keyValues,
       );
 
   @override
-  List<Object?> get props => [states, entered, keyValues];
+  List<Object?> get props => [states, keyValues];
 }
 
 /// One row of a summary: the records of one group, added up.
@@ -370,15 +363,6 @@ class SummarySource {
 
   bool _keeps(SummaryFilter filter, RecordFacts record) {
     if (!filter.keepsState(record.state)) return false;
-    final entered = filter.entered;
-    if (entered != null) {
-      final created = record.createdDate;
-      if (created == null ||
-          created.isBefore(entered.$1) ||
-          created.isAfter(entered.$2)) {
-        return false;
-      }
-    }
     for (final MapEntry(key: keyId, value: valueId)
         in filter.keyValues.entries) {
       final key = keyOf(keyId);

@@ -18,8 +18,8 @@ import '../../support/summary_forms.dart';
 
 /// What a form's summary keeps from one opening to the next, after the
 /// app is closed: its grouping, its sort and its group column's width,
-/// per form. Never what leaves records out: the states, a value filter,
-/// the entry-day band. Each opening shows every record.
+/// per form. Never what leaves records out: the states, a value filter
+/// and the search. Each opening shows every record.
 ///
 /// Every village, label and value here is invented.
 void main() {
@@ -127,7 +127,7 @@ void main() {
 
   testWidgets(
       'after a restart the summary opens on its last grouping and sort, '
-      'with every state, no filter, no day band and no search', (tester) async {
+      'with every state, no filter and no search', (tester) async {
     final (form, other) = (await tester.runAsync(store))!;
     await open(tester, form);
     final s = S.current;
@@ -146,7 +146,7 @@ void main() {
     expect(sortedBy, isNotNull);
     expect(table(tester).sortAscending, isFalse);
 
-    // Everything but drafts, one work day, and a day band.
+    // Everything but drafts, and one work day.
     await openSummaryControls(tester);
     await toggleSummaryState(tester, InstanceSyncStatus.draft);
     await tapInSummaryControls(
@@ -155,12 +155,10 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.textContaining('Day two').last);
     await tester.pumpAndSettle();
-    await tapInSummaryControls(
-        tester, find.byKey(const ValueKey('summary-day-today')));
     await closeSummaryControls(tester);
     await settle(tester, rounds: 3);
-    expect(summaryBadgeCount(tester), 3);
-    expect(totalsRecords(tester), '0', reason: 'none was made today');
+    expect(summaryBadgeCount(tester), 2);
+    expect(totalsRecords(tester), isNot('6'), reason: 'records left out');
     await searchSummary(tester, 'Day two');
 
     await restart(tester);
@@ -171,16 +169,13 @@ void main() {
         '${s.groupBy}: Work day');
     expect(table(tester).sortColumnIndex, sortedBy);
     expect(table(tester).sortAscending, isFalse);
-    expect(find.byKey(const ValueKey('summary-chip-sort')), findsOneWidget);
     // Nothing that leaves records out: no chip, no badge, no search.
-    for (final key in ['summary-chip-states', 'summary-chip-day']) {
-      expect(find.byKey(ValueKey(key)), findsNothing, reason: key);
-    }
+    expect(find.byKey(const ValueKey('summary-chip-states')), findsNothing);
     expect(
         find.descendant(
             of: summaryActiveLine, matching: find.byType(InputChip)),
-        findsNWidgets(2),
-        reason: 'the grouping and the sort only');
+        findsOneWidget,
+        reason: 'the grouping only; the sort shows on its header');
     expect(summaryBadgeCount(tester), 0);
     expect(find.byKey(const ValueKey('summary-search')), findsNothing);
     expect(totalsRecords(tester), '6', reason: 'every record');
@@ -211,11 +206,7 @@ void main() {
     await openSummaryControls(tester);
     await tapInSummaryControls(
         tester, find.widgetWithText(ChoiceChip, 'Work day'));
-    await tapInSummaryControls(
-        tester, find.byKey(const ValueKey('summary-sort-descending')));
     await toggleSummaryState(tester, InstanceSyncStatus.draft);
-    await tapInSummaryControls(
-        tester, find.byKey(const ValueKey('summary-day-thisYear')));
     await tapInSummaryControls(
         tester, find.byKey(const ValueKey('summary-add-filter')));
     await tester.tap(find.text('Work day').last);
@@ -223,6 +214,11 @@ void main() {
     await tester.tap(find.textContaining('Day two').last);
     await tester.pumpAndSettle();
     await closeSummaryControls(tester);
+    // The sort is the table's: its header, largest first.
+    await tester.tap(find.text('Population'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Population'));
+    await tester.pumpAndSettle();
     await tester.drag(find.byKey(const ValueKey('summary-group-resize')),
         const Offset(60, 0));
     await tester.pumpAndSettle();
@@ -236,13 +232,13 @@ void main() {
           reason: name);
     }
     expect(groupWidth(tester), greaterThan(fitted));
-    expect(summaryBadgeCount(tester), 3);
+    expect(summaryBadgeCount(tester), 2);
     expect(find.byKey(const ValueKey('summary-search')), findsOneWidget);
     return fitted;
   }
 
   /// The summary at its defaults: by village, sorted by it, every state,
-  /// no value, any day, no search, the column fitted; nothing kept for
+  /// no value, no search, the column fitted; nothing kept for
   /// [form], and [other]'s kept layout untouched.
   Future<void> expectDefaults(WidgetTester tester, FormTemplateModel form,
       {required double fitted}) async {

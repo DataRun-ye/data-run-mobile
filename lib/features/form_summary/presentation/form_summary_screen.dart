@@ -6,7 +6,6 @@ import 'package:data_table_2/data_table_2.dart';
 import 'package:datarunmobile/app/di/injection.dart';
 import 'package:datarunmobile/commons/custom_widgets/assignment_picker.dart';
 import 'package:datarunmobile/commons/custom_widgets/choice_sheet.dart';
-import 'package:datarunmobile/commons/custom_widgets/day_band_label.dart';
 import 'package:datarunmobile/commons/custom_widgets/filter_button.dart';
 import 'package:datarunmobile/commons/custom_widgets/reload_when_shown.dart';
 import 'package:datarunmobile/core/data_instance/form_data_aggregator.dart';
@@ -19,7 +18,6 @@ import 'package:datarunmobile/data/record_placement.dart';
 import 'package:datarunmobile/database/app_database.dart';
 import 'package:datarunmobile/database/shared/form_template_model.dart';
 import 'package:datarunmobile/database/shared/submission_status.dart';
-import 'package:datarunmobile/database/shared/submissions_filter.dart';
 import 'package:datarunmobile/features/data_instance/application/submission_table_service.dart';
 import 'package:datarunmobile/features/data_instance/application/table.providers.dart';
 import 'package:datarunmobile/features/data_instance/presentation/cell_widgets/table_header_label.dart';
@@ -214,18 +212,10 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
     return SummarySource(layout: layout, facts: facts, labels: labels);
   }
 
-  SummaryFilter get _filter {
-    final band = _choices.band;
-    return SummaryFilter(
-      states: _choices.states,
-      entered: band == null
-          ? null
-          : appLocator<AppDatabase>()
-              .dataInstancesDao
-              .getDateRangeFromBand(band),
-      keyValues: _choices.keyValues.unlock,
-    );
-  }
+  SummaryFilter get _filter => SummaryFilter(
+        states: _choices.states,
+        keyValues: _choices.keyValues.unlock,
+      );
 
   @override
   Widget build(BuildContext context) {
@@ -383,13 +373,10 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
     return width > room;
   }
 
-  /// The filters that leave records out: the states, each value and the
-  /// day band. The grouping and the sort leave none out; the search shows
-  /// in the bar.
+  /// The filters that leave records out: the states and each value. The
+  /// grouping and the sort leave none out; the search shows in the bar.
   int get _hidingFilters =>
-      (_choices.states.isEmpty ? 0 : 1) +
-      _choices.keyValues.length +
-      (_choices.band == null ? 0 : 1);
+      (_choices.states.isEmpty ? 0 : 1) + _choices.keyValues.length;
 
   void _setSearch(String text) => setState(() {
         _choices = _choices.copyWith(search: text);
@@ -407,7 +394,7 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
   }
 
   /// Back to the defaults: grouped by place and sorted by it, every
-  /// state, no value filter, any day, no search, the group column fitted
+  /// state, no value filter, no search, the group column fitted
   /// to its labels; and the form's kept grouping, sort and width forgotten.
   void _resetToDefaults() {
     _searchText.clear();
@@ -586,8 +573,6 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
         : names(kept);
   }
 
-  String _bandLabel(DateFilterBand? band) => dayBandLabel(band);
-
   /// The value [valueId] of [key] among the records; itself when none holds
   /// it any longer.
   GroupValue _valueOf(SummarySource source, SummaryKey key, String valueId) =>
@@ -600,30 +585,26 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
 
   /// The choices off their defaults, one removable chip each, in a line
   /// that scrolls sideways; none when every choice is at its default. The
-  /// chips that leave records out come first (the states, the values, the
-  /// day), so a phone shows them before the grouping and the sort, which
-  /// come back on every opening. «إعادة الضبط» stays at the line's end,
-  /// outside the scroll, always whole. A chip opens the sheet; its ✕ puts
-  /// that choice back to its default. The search shows in the bar instead,
-  /// and the column's width on the table.
+  /// chips that leave records out come first (the states, the values), so
+  /// a phone shows them before the grouping, which comes back on every
+  /// opening. «إعادة الضبط» stays at the line's end, outside the scroll,
+  /// always whole. A chip opens the sheet; its ✕ puts that choice back to
+  /// its default. The search shows in the bar instead, the sort on the
+  /// table's header (a tap there sorts), and the column's width on the
+  /// table.
   Widget? _activeLine(
       BuildContext context, SummarySource source, SummaryKey groupBy) {
     final s = S.of(context);
     final choices = _choices;
     final defaults = SummaryChoices.defaults;
-    InputChip chip(String key, String label, VoidCallback onDeleted,
-            {Widget? avatar}) =>
+    InputChip chip(String key, String label, VoidCallback onDeleted) =>
         InputChip(
           key: ValueKey(key),
-          avatar: avatar,
           label: Text(label),
           deleteIcon: const Icon(Icons.close, size: 18),
           onPressed: () => _openControls(source),
           onDeleted: onDeleted,
         );
-    final sortLabel = _columnsFor(source, groupBy)
-        .firstWhereOrNull((column) => column.id == choices.sortColumn)
-        ?.label;
     final chips = [
       // What leaves records out.
       if (choices.states.isNotEmpty)
@@ -639,25 +620,10 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
               '${_keyLabel(key)}: ${_valueLabel(_valueOf(source, key, valueId))}',
               () => _setFilters(choices.copyWith(
                   keyValues: choices.keyValues.remove(keyId)))),
-      if (choices.band != null)
-        chip('summary-chip-day', '${s.entryDay}: ${_bandLabel(choices.band)}',
-            () => _setFilters(choices.copyWith(band: () => null))),
       // How the rows are laid out: no record left out.
       if (groupBy.id != defaults.groupBy)
         chip('summary-chip-group', '${s.groupBy}: ${_keyLabel(groupBy)}',
             () => _setLayout(defaults)),
-      if (sortLabel != null &&
-          (choices.sortColumn != defaults.sortColumn ||
-              choices.ascending != defaults.ascending))
-        chip(
-          'summary-chip-sort',
-          '${s.summarySort}: $sortLabel',
-          () => _setLayout(choices.copyWith(
-              sortColumn: defaults.sortColumn, ascending: defaults.ascending)),
-          avatar: Icon(
-              choices.ascending ? Icons.arrow_upward : Icons.arrow_downward,
-              size: 18),
-        ),
     ];
     if (chips.isEmpty) return null;
     return Padding(
@@ -689,12 +655,10 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
     );
   }
 
-  /// Sets what leaves records out: the states, the values and the day band.
+  /// Sets what leaves records out: the states and the values.
   void _setFilters(SummaryChoices chosen) => setState(() {
         _choices = _choices.copyWith(
-            states: chosen.states,
-            keyValues: chosen.keyValues,
-            band: () => chosen.band);
+            states: chosen.states, keyValues: chosen.keyValues);
         _page = 0;
       });
 
@@ -1308,10 +1272,6 @@ class _ControlsSheetState extends State<_ControlsSheet> {
     final source = widget.source;
     final draft = _draft;
     final groupBy = source.keyOf(draft.groupBy) ?? source.keys.first;
-    final columns = screen._columnsFor(source, groupBy);
-    final sortColumn =
-        columns.firstWhereOrNull((column) => column.id == draft.sortColumn) ??
-            columns.first;
     // Every state is ticked for "all"; the last ticked state stays ticked.
     final ticked = draft.states.isEmpty
         ? InstanceSyncStatus.values.toISet()
@@ -1371,51 +1331,6 @@ class _ControlsSheetState extends State<_ControlsSheet> {
                             sortColumn: SummaryColumn.group,
                             ascending: true));
                       },
-                    ),
-                ]),
-                section(s.summarySort, [
-                  ActionChip(
-                    key: const ValueKey('summary-sort-column'),
-                    avatar: const Icon(Icons.sort, size: 18),
-                    label: Text(sortColumn.label),
-                    onPressed: () async {
-                      final column = await showChoiceSheet<SummaryColumn>(
-                        context,
-                        [
-                          for (final column in columns)
-                            SheetChoice(
-                              label: column.label,
-                              value: column.id,
-                              selected: column.id == sortColumn.id,
-                            ),
-                        ],
-                      );
-                      if (column == null || !mounted) return;
-                      _set(_draft.copyWith(sortColumn: column));
-                    },
-                  ),
-                  for (final (ascending, key, icon, label) in [
-                    (
-                      true,
-                      'summary-sort-ascending',
-                      Icons.arrow_upward,
-                      s.summaryAscending
-                    ),
-                    (
-                      false,
-                      'summary-sort-descending',
-                      Icons.arrow_downward,
-                      s.summaryDescending
-                    ),
-                  ])
-                    ChoiceChip(
-                      key: ValueKey(key),
-                      avatar: Icon(icon, size: 18),
-                      showCheckmark: false,
-                      label: Text(label),
-                      selected: draft.ascending == ascending,
-                      onSelected: (_) =>
-                          _set(draft.copyWith(ascending: ascending)),
                     ),
                 ]),
                 section(
@@ -1483,21 +1398,6 @@ class _ControlsSheetState extends State<_ControlsSheet> {
                               _draft.keyValues.add(picked.$1, picked.$2)));
                     },
                   ),
-                ]),
-                section(s.entryDay, [
-                  ChoiceChip(
-                    key: const ValueKey('summary-day-any'),
-                    label: Text(s.anyDay),
-                    selected: draft.band == null,
-                    onSelected: (_) => _set(draft.copyWith(band: () => null)),
-                  ),
-                  for (final band in DateFilterBand.values)
-                    ChoiceChip(
-                      key: ValueKey('summary-day-${band.name}'),
-                      label: Text(screen._bandLabel(band)),
-                      selected: draft.band == band,
-                      onSelected: (_) => _set(draft.copyWith(band: () => band)),
-                    ),
                 ]),
               ],
             ),

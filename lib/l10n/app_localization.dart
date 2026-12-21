@@ -2666,24 +2666,6 @@ abstract class AppLocalizations {
   /// **'Filter and sort'**
   String get summaryFilterAndSort;
 
-  /// No description provided for @summarySort.
-  ///
-  /// In en, this message translates to:
-  /// **'Sort'**
-  String get summarySort;
-
-  /// No description provided for @summaryAscending.
-  ///
-  /// In en, this message translates to:
-  /// **'Ascending'**
-  String get summaryAscending;
-
-  /// No description provided for @summaryDescending.
-  ///
-  /// In en, this message translates to:
-  /// **'Descending'**
-  String get summaryDescending;
-
   /// No description provided for @summaryAddFilter.
   ///
   /// In en, this message translates to:

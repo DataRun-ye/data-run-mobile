@@ -1513,15 +1513,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get summaryFilterAndSort => 'Filter and sort';
 
   @override
-  String get summarySort => 'Sort';
-
-  @override
-  String get summaryAscending => 'Ascending';
-
-  @override
-  String get summaryDescending => 'Descending';
-
-  @override
   String get summaryAddFilter => 'Add a filter';
 
   @override

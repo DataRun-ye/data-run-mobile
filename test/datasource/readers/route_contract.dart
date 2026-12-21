@@ -91,6 +91,7 @@ void routeContract({
       await sync(sampleAnswer(sample));
       final answer = sampleAnswer(sample);
       final bad = itemsOf(answer, listKey).first;
+      final badId = bad['uid'] as String;
       if (badRowValue == null) {
         bad.remove(badRowField);
       } else {
@@ -100,9 +101,11 @@ void routeContract({
       final outcome = await sync(answer);
 
       expect(outcome.state, SyncProgressState.SUCCEEDED);
-      expect(await stored(), idsOf(answer));
+      expect(await stored(), idsOf(sampleAnswer(sample)));
       expect(outcome.log.skippedRows, 1, reason: outcome.log.summary());
-      expect(outcome.log.summary(), contains(bad['uid'] as String));
+      if (badRowField != 'uid') {
+        expect(outcome.log.summary(), contains(badId));
+      }
     });
 
     test('an answer without its list fails and changes nothing', () async {

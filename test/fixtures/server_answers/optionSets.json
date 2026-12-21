@@ -18,7 +18,7 @@
       "name": "Yes / no",
       "options": [
         {
-          "id": "01JF0000000000000000OPT000",
+          "id": "01JFOPT000001YA00000000000",
           "uid": "Opt000001ya",
           "code": "yes",
           "name": "Yes",
@@ -44,7 +44,7 @@
           "lastModifiedDate": "2026-11-21T06:30:00Z"
         },
         {
-          "id": "01JF0000000000000000OPT000",
+          "id": "01JFOPT000002NO00000000000",
           "uid": "Opt000002no",
           "code": "no",
           "name": "No",
@@ -84,7 +84,7 @@
       "name": "Old reasons",
       "options": [
         {
-          "id": "01JF0000000000000000OPT000",
+          "id": "01JFOPT000003RE00000000000",
           "uid": "Opt000003re",
           "code": "refused",
           "name": "Refused",

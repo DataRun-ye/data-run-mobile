@@ -182,12 +182,11 @@ class App extends ConsumerWidget {
         iconTheme: IconThemeData(color: barFg.withValues(alpha: 0.6)),
         actionsIconTheme: IconThemeData(color: barFg),
         surfaceTintColor: barBg,
-        systemOverlayStyle: SystemUiOverlayStyle(
-          statusBarBrightness: isDark ? Brightness.dark : Brightness.light,
-          statusBarIconBrightness: isDark ? Brightness.light : Brightness.dark,
-          systemNavigationBarIconBrightness:
-              isDark ? Brightness.light : Brightness.dark,
-        ),
+        // The app is drawn edge to edge: the bar runs under the status
+        // bar, whose icons take the brightness that reads on the bar's own
+        // colour (light on the light theme's dark bar), and the navigation
+        // bar's icons the one that reads on the page.
+        systemOverlayStyle: _overlayStyleOn(barBg, page: cs.surface),
       ),
       cardTheme: CardThemeData(
         color: cs.surfaceContainerLow,
@@ -355,6 +354,22 @@ class App extends ConsumerWidget {
         ),
       ),
       splashColor: cs.primary.withValues(alpha: 0.08),
+    );
+  }
+
+  /// The system bars' icons over [bar] (the status bar) and [page] (the
+  /// navigation bar): light on a dark colour, dark on a light one. iOS
+  /// names the status bar by its background's brightness instead.
+  static SystemUiOverlayStyle _overlayStyleOn(Color bar,
+      {required Color page}) {
+    Brightness iconsOn(Color color) =>
+        ThemeData.estimateBrightnessForColor(color) == Brightness.dark
+            ? Brightness.light
+            : Brightness.dark;
+    return SystemUiOverlayStyle(
+      statusBarBrightness: ThemeData.estimateBrightnessForColor(bar),
+      statusBarIconBrightness: iconsOn(bar),
+      systemNavigationBarIconBrightness: iconsOn(page),
     );
   }
 

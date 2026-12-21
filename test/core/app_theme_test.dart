@@ -2,6 +2,7 @@ import 'package:data_table_2/data_table_2.dart';
 import 'package:datarunmobile/core/main_constants.dart';
 import 'package:datarunmobile/core/util/contrast.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show SystemUiOverlayStyle;
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/app_theme.dart';
@@ -16,7 +17,9 @@ import '../support/checkbox_paint.dart';
 ///   icons and boundaries at 3:1 or more, on what they are painted on
 ///   (WCAG 2 AA);
 /// - a table's checkboxes (data_table_2 paints them in a theme of its own)
-///   are the scheme's, ticked and not, at 3:1 or more.
+///   are the scheme's, ticked and not, at 3:1 or more;
+/// - the status bar's icons, over the bar (the app is drawn edge to edge),
+///   read 3:1 or more on it.
 void main() {
   for (final brightness in Brightness.values) {
     testWidgets(
@@ -94,6 +97,20 @@ void main() {
         text('the page\'s text', find.byKey(const ValueKey('body-text')));
         icon('a plain icon', find.byKey(const ValueKey('body-icon')));
         text('the bar\'s title', find.byKey(const ValueKey('bar-title')));
+        // The bar runs under the status bar: its clock, signal and battery
+        // are drawn in the brightness the bar asks for.
+        final status = tester
+            .widget<AnnotatedRegion<SystemUiOverlayStyle>>(find.descendant(
+                of: find.byType(AppBar),
+                matching: find.byType(AnnotatedRegion<SystemUiOverlayStyle>)))
+            .value;
+        measure(
+            'the status bar\'s icons',
+            status.statusBarIconBrightness == Brightness.light
+                ? Colors.white
+                : Colors.black,
+            _materialOf(tester, find.byKey(const ValueKey('bar-title')))!,
+            3);
         icon('the bar\'s drawer icon', find.byIcon(Icons.segment));
         icon('the bar\'s action', find.byKey(const ValueKey('bar-action')));
         text('a selected tab', find.text('Tab one'));

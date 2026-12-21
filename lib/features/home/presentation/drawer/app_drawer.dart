@@ -38,15 +38,19 @@ class _AppDrawerState extends State<AppDrawer> {
             decoration: BoxDecoration(
               color: cs.isDark ? cs.onSecondary : cs.primary,
             ),
-            // The person and their own team beside the name, by code only.
-            accountName: FutureBuilder<String?>(
+            accountName: Text(name),
+            // The account and the person's own team, by code only: on the
+            // shorter line, which holds both at a large text size.
+            accountEmail: FutureBuilder<String?>(
               future: _ownTeams,
               builder: (context, teams) => Text(
-                teams.data == null ? name : '$name · ${teams.data}',
-                key: const ValueKey('drawer-account-name'),
+                [
+                  user?.username ?? '-',
+                  if (teams.data case final team?) team,
+                ].join(' · '),
+                key: const ValueKey('drawer-account-line'),
               ),
             ),
-            accountEmail: Text(user?.username ?? '-'),
             currentAccountPicture: CircleAvatar(
               child: Text(user?.firstName?.substring(0, 1) ?? '-'),
             ),

@@ -1,7 +1,8 @@
 import 'package:datarunmobile/database/app_database.dart';
 import 'package:datarunmobile/datasource/base_datasource.dart';
 import 'package:datarunmobile/datasource/metadata_datasource.dart';
-import 'package:drift/drift.dart';
+import 'package:datarunmobile/datasource/readers/projects_reader.dart';
+import 'package:datarunmobile/datasource/readers/row_reader.dart';
 
 class ProjectDatasource extends BaseDataSource<$ProjectsTable, Project>
     implements MetaDataSource<Project> {
@@ -9,9 +10,7 @@ class ProjectDatasource extends BaseDataSource<$ProjectsTable, Project>
   String get resourceName => 'projects';
 
   @override
-  Project fromApiJson(Map<String, dynamic> data,
-          {ValueSerializer? serializer}) =>
-      Project.fromJson(data, serializer: serializer);
+  Project readRow(RowReader row) => ProjectsReader.read(row);
 
   @override
   $ProjectsTable get table => db.projects;

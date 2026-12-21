@@ -3221,16 +3221,6 @@ class S {
     );
   }
 
-  /// `Permission`
-  String get formPermissions {
-    return Intl.message(
-      'Permission',
-      name: 'formPermissions',
-      desc: '',
-      args: [],
-    );
-  }
-
   /// `Warning`
   String get warning {
     return Intl.message('Warning', name: 'warning', desc: '', args: []);

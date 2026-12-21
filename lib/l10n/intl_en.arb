@@ -538,7 +538,6 @@
   "refusedOtherForm": "The server refused this record: it holds another record with the same number in a different form. Tell your supervisor.",
   "refusedChangeNotSaved": "This record was already received. Your change was not saved. Ask your supervisor to correct it.",
   "cancelSyncing": "Cancel Syncing",
-  "formPermissions": "Permission",
   "warning": "Warning",
   "selectMonth": "Select Month",
   "selectWeek": "Select Week",

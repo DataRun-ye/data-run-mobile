@@ -3,7 +3,6 @@ import 'package:datarunmobile/database/converters/converters.dart';
 import 'package:datarunmobile/database/dao/dao.dart';
 import 'package:datarunmobile/database/shared/assignment_status.dart';
 import 'package:datarunmobile/database/shared/form_option.dart';
-import 'package:datarunmobile/database/shared/form_permission.dart';
 import 'package:datarunmobile/database/shared/submission_status.dart';
 import 'package:datarunmobile/database/shared/sync_error.dart';
 import 'package:datarunmobile/database/shared/translations.dart';
@@ -27,7 +26,6 @@ part 'app_database.g.dart';
   DataOptions,
   DataInstances,
   FormTemplateVersions,
-  UserFormPermissions,
   SyncSummaries,
   ReferenceEntries,
 ], daos: [
@@ -102,8 +100,8 @@ class AppDatabase extends _$AppDatabase {
 
   /// The tables of the resources the app no longer syncs, which nothing
   /// read, that schema 11 drops (C2), with the resources' sync summaries.
-  static const droppedTables11 = ['ou_levels'];
-  static const droppedResources11 = ['ouLevels'];
+  static const droppedTables11 = ['ou_levels', 'user_form_permissions'];
+  static const droppedResources11 = ['ouLevels', 'formPermissions'];
 
   /// Schema 11: what the app stored and nothing read goes (C2). Every part
   /// can run again: a dropped table is dropped if it exists.

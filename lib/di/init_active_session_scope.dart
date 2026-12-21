@@ -13,7 +13,6 @@ import 'package:datarunmobile/datasource/remote_data_sources/org_unit_datasource
 import 'package:datarunmobile/datasource/remote_data_sources/project_datasource.dart';
 import 'package:datarunmobile/datasource/remote_data_sources/reference_entry_datasource.dart';
 import 'package:datarunmobile/datasource/remote_data_sources/team_datasource.dart';
-import 'package:datarunmobile/datasource/remote_data_sources/user_form_permission_datasource.dart';
 import 'package:datarunmobile/features/form_submission/application/form_scope.dart';
 import 'package:get_it/get_it.dart';
 
@@ -26,9 +25,6 @@ GetIt registerUserConfigurationDatasources(GetIt getIt) {
     DataFormTemplateDatasource.new,
   );
   getIt.registerFactory<AbstractDatasource<dynamic>>(TeamDatasource.new);
-  getIt.registerFactory<AbstractDatasource<dynamic>>(
-    UserFormAccessesDatasource.new,
-  );
   getIt.registerFactory<AbstractDatasource<dynamic>>(AssignmentDatasource.new);
   getIt.registerFactory<AbstractDatasource<dynamic>>(
     () => ReferenceEntryDatasource(

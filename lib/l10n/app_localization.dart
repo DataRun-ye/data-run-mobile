@@ -2348,12 +2348,6 @@ abstract class AppLocalizations {
   /// **'Cancel Syncing'**
   String get cancelSyncing;
 
-  /// No description provided for @formPermissions.
-  ///
-  /// In en, this message translates to:
-  /// **'Permission'**
-  String get formPermissions;
-
   /// No description provided for @warning.
   ///
   /// In en, this message translates to:

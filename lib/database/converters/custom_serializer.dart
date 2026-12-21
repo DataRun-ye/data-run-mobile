@@ -1,7 +1,6 @@
 import 'package:datarunmobile/core/form/element_template/template.dart';
 import 'package:datarunmobile/database/app_database.dart';
 import 'package:datarunmobile/database/shared/form_option.dart';
-import 'package:datarunmobile/database/shared/form_permission.dart';
 import 'package:datarunmobile/database/shared/option_set.entity.dart';
 import 'package:datarunmobile/database/shared/translations.dart';
 import 'package:drift/drift.dart';
@@ -30,12 +29,6 @@ class CustomSerializer extends ValueSerializer {
     } else if (typeList is List<List<DOptionSet>?>) {
       return (json as List<dynamic>?)
           ?.map<DOptionSet>((e) => DOptionSet.fromJson(e))
-          .toList() as T;
-    } else if (typeList is List<List<FormPermission>?>) {
-      // A name this app does not know is left out, never thrown.
-      return (json as List<dynamic>?)
-          ?.map((e) => FormPermission.getType(e is String ? e : null))
-          .nonNulls
           .toList() as T;
     } else if (typeList is List<List<Template>?>) {
       return (json as List<dynamic>?)

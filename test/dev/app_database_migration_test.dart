@@ -805,8 +805,8 @@ Future<List<String>> _indexColumns(
 /// The tables schema 11 drops, and the resources whose sync summaries go
 /// with them: the app no longer syncs or reads them (C2). Written out, not
 /// read from AppDatabase, so a name left out there fails here.
-const _droppedIn11 = {'ou_levels'};
-const _resourcesDroppedIn11 = {'ouLevels'};
+const _droppedIn11 = {'ou_levels', 'user_form_permissions'};
+const _resourcesDroppedIn11 = {'ouLevels', 'formPermissions'};
 
 const _syntheticProductionRows = '''
 INSERT INTO org_units (id, translations, name, path, level)

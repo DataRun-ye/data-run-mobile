@@ -196,7 +196,7 @@ void main() {
     await openFormScope('submission-1', (_) async {});
     addTearDown(() => closeFormScope('submission-1'));
 
-    expect(appLocator<SyncManager>().totalResources, 9);
+    expect(appLocator<SyncManager>().totalResources, 8);
 
     await closeFormScope('submission-1');
     await authManager.logout();

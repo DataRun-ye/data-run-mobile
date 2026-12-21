@@ -2,7 +2,6 @@
 export 'allocated_resources.converter.dart';
 export 'custom_serializer.dart';
 export 'form_option_list.converter.dart';
-export 'form_permissions.converter.dart';
 export 'list.converter.dart';
 export 'map.converter.dart';
 export 'null_aware_list.converter.dart';

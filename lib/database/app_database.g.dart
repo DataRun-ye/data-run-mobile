@@ -7222,329 +7222,6 @@ class DataInstancesCompanion extends UpdateCompanion<DataInstance> {
   }
 }
 
-class $UserFormPermissionsTable extends UserFormPermissions
-    with TableInfo<$UserFormPermissionsTable, UserFormPermission> {
-  @override
-  final GeneratedDatabase attachedDatabase;
-  final String? _alias;
-  $UserFormPermissionsTable(this.attachedDatabase, [this._alias]);
-  static const VerificationMeta _teamMeta = const VerificationMeta('team');
-  @override
-  late final GeneratedColumn<String> team = GeneratedColumn<String>(
-      'team', aliasedName, false,
-      type: DriftSqlType.string,
-      requiredDuringInsert: true,
-      defaultConstraints:
-          GeneratedColumn.constraintIsAlways('REFERENCES teams (id)'));
-  static const VerificationMeta _formMeta = const VerificationMeta('form');
-  @override
-  late final GeneratedColumn<String> form = GeneratedColumn<String>(
-      'form', aliasedName, false,
-      type: DriftSqlType.string,
-      requiredDuringInsert: true,
-      defaultConstraints:
-          GeneratedColumn.constraintIsAlways('REFERENCES form_templates (id)'));
-  static const VerificationMeta _validFromMeta =
-      const VerificationMeta('validFrom');
-  @override
-  late final GeneratedColumn<DateTime> validFrom = GeneratedColumn<DateTime>(
-      'valid_from', aliasedName, true,
-      type: DriftSqlType.dateTime, requiredDuringInsert: false);
-  static const VerificationMeta _validToMeta =
-      const VerificationMeta('validTo');
-  @override
-  late final GeneratedColumn<DateTime> validTo = GeneratedColumn<DateTime>(
-      'valid_to', aliasedName, true,
-      type: DriftSqlType.dateTime, requiredDuringInsert: false);
-  @override
-  late final GeneratedColumnWithTypeConverter<List<FormPermission>, String>
-      permissions = GeneratedColumn<String>('permissions', aliasedName, false,
-              type: DriftSqlType.string, requiredDuringInsert: true)
-          .withConverter<List<FormPermission>>(
-              $UserFormPermissionsTable.$converterpermissions);
-  @override
-  List<GeneratedColumn> get $columns =>
-      [team, form, validFrom, validTo, permissions];
-  @override
-  String get aliasedName => _alias ?? actualTableName;
-  @override
-  String get actualTableName => $name;
-  static const String $name = 'user_form_permissions';
-  @override
-  VerificationContext validateIntegrity(Insertable<UserFormPermission> instance,
-      {bool isInserting = false}) {
-    final context = VerificationContext();
-    final data = instance.toColumns(true);
-    if (data.containsKey('team')) {
-      context.handle(
-          _teamMeta, team.isAcceptableOrUnknown(data['team']!, _teamMeta));
-    } else if (isInserting) {
-      context.missing(_teamMeta);
-    }
-    if (data.containsKey('form')) {
-      context.handle(
-          _formMeta, form.isAcceptableOrUnknown(data['form']!, _formMeta));
-    } else if (isInserting) {
-      context.missing(_formMeta);
-    }
-    if (data.containsKey('valid_from')) {
-      context.handle(_validFromMeta,
-          validFrom.isAcceptableOrUnknown(data['valid_from']!, _validFromMeta));
-    }
-    if (data.containsKey('valid_to')) {
-      context.handle(_validToMeta,
-          validTo.isAcceptableOrUnknown(data['valid_to']!, _validToMeta));
-    }
-    return context;
-  }
-
-  @override
-  Set<GeneratedColumn> get $primaryKey => {team, form};
-  @override
-  UserFormPermission map(Map<String, dynamic> data, {String? tablePrefix}) {
-    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
-    return UserFormPermission(
-      team: attachedDatabase.typeMapping
-          .read(DriftSqlType.string, data['${effectivePrefix}team'])!,
-      form: attachedDatabase.typeMapping
-          .read(DriftSqlType.string, data['${effectivePrefix}form'])!,
-      validFrom: attachedDatabase.typeMapping
-          .read(DriftSqlType.dateTime, data['${effectivePrefix}valid_from']),
-      validTo: attachedDatabase.typeMapping
-          .read(DriftSqlType.dateTime, data['${effectivePrefix}valid_to']),
-      permissions: $UserFormPermissionsTable.$converterpermissions.fromSql(
-          attachedDatabase.typeMapping.read(
-              DriftSqlType.string, data['${effectivePrefix}permissions'])!),
-    );
-  }
-
-  @override
-  $UserFormPermissionsTable createAlias(String alias) {
-    return $UserFormPermissionsTable(attachedDatabase, alias);
-  }
-
-  static TypeConverter<List<FormPermission>, String> $converterpermissions =
-      const FormPermissionsConverter();
-}
-
-class UserFormPermission extends DataClass
-    implements Insertable<UserFormPermission> {
-  final String team;
-  final String form;
-  final DateTime? validFrom;
-  final DateTime? validTo;
-  final List<FormPermission> permissions;
-  const UserFormPermission(
-      {required this.team,
-      required this.form,
-      this.validFrom,
-      this.validTo,
-      required this.permissions});
-  @override
-  Map<String, Expression> toColumns(bool nullToAbsent) {
-    final map = <String, Expression>{};
-    map['team'] = Variable<String>(team);
-    map['form'] = Variable<String>(form);
-    if (!nullToAbsent || validFrom != null) {
-      map['valid_from'] = Variable<DateTime>(validFrom);
-    }
-    if (!nullToAbsent || validTo != null) {
-      map['valid_to'] = Variable<DateTime>(validTo);
-    }
-    {
-      map['permissions'] = Variable<String>(
-          $UserFormPermissionsTable.$converterpermissions.toSql(permissions));
-    }
-    return map;
-  }
-
-  UserFormPermissionsCompanion toCompanion(bool nullToAbsent) {
-    return UserFormPermissionsCompanion(
-      team: Value(team),
-      form: Value(form),
-      validFrom: validFrom == null && nullToAbsent
-          ? const Value.absent()
-          : Value(validFrom),
-      validTo: validTo == null && nullToAbsent
-          ? const Value.absent()
-          : Value(validTo),
-      permissions: Value(permissions),
-    );
-  }
-
-  factory UserFormPermission.fromJson(Map<String, dynamic> json,
-      {ValueSerializer? serializer}) {
-    serializer ??= driftRuntimeOptions.defaultSerializer;
-    return UserFormPermission(
-      team: serializer.fromJson<String>(json['team']),
-      form: serializer.fromJson<String>(json['form']),
-      validFrom: serializer.fromJson<DateTime?>(json['validFrom']),
-      validTo: serializer.fromJson<DateTime?>(json['validTo']),
-      permissions:
-          serializer.fromJson<List<FormPermission>>(json['permissions']),
-    );
-  }
-  @override
-  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
-    serializer ??= driftRuntimeOptions.defaultSerializer;
-    return <String, dynamic>{
-      'team': serializer.toJson<String>(team),
-      'form': serializer.toJson<String>(form),
-      'validFrom': serializer.toJson<DateTime?>(validFrom),
-      'validTo': serializer.toJson<DateTime?>(validTo),
-      'permissions': serializer.toJson<List<FormPermission>>(permissions),
-    };
-  }
-
-  UserFormPermission copyWith(
-          {String? team,
-          String? form,
-          Value<DateTime?> validFrom = const Value.absent(),
-          Value<DateTime?> validTo = const Value.absent(),
-          List<FormPermission>? permissions}) =>
-      UserFormPermission(
-        team: team ?? this.team,
-        form: form ?? this.form,
-        validFrom: validFrom.present ? validFrom.value : this.validFrom,
-        validTo: validTo.present ? validTo.value : this.validTo,
-        permissions: permissions ?? this.permissions,
-      );
-  UserFormPermission copyWithCompanion(UserFormPermissionsCompanion data) {
-    return UserFormPermission(
-      team: data.team.present ? data.team.value : this.team,
-      form: data.form.present ? data.form.value : this.form,
-      validFrom: data.validFrom.present ? data.validFrom.value : this.validFrom,
-      validTo: data.validTo.present ? data.validTo.value : this.validTo,
-      permissions:
-          data.permissions.present ? data.permissions.value : this.permissions,
-    );
-  }
-
-  @override
-  String toString() {
-    return (StringBuffer('UserFormPermission(')
-          ..write('team: $team, ')
-          ..write('form: $form, ')
-          ..write('validFrom: $validFrom, ')
-          ..write('validTo: $validTo, ')
-          ..write('permissions: $permissions')
-          ..write(')'))
-        .toString();
-  }
-
-  @override
-  int get hashCode => Object.hash(team, form, validFrom, validTo, permissions);
-  @override
-  bool operator ==(Object other) =>
-      identical(this, other) ||
-      (other is UserFormPermission &&
-          other.team == this.team &&
-          other.form == this.form &&
-          other.validFrom == this.validFrom &&
-          other.validTo == this.validTo &&
-          other.permissions == this.permissions);
-}
-
-class UserFormPermissionsCompanion extends UpdateCompanion<UserFormPermission> {
-  final Value<String> team;
-  final Value<String> form;
-  final Value<DateTime?> validFrom;
-  final Value<DateTime?> validTo;
-  final Value<List<FormPermission>> permissions;
-  final Value<int> rowid;
-  const UserFormPermissionsCompanion({
-    this.team = const Value.absent(),
-    this.form = const Value.absent(),
-    this.validFrom = const Value.absent(),
-    this.validTo = const Value.absent(),
-    this.permissions = const Value.absent(),
-    this.rowid = const Value.absent(),
-  });
-  UserFormPermissionsCompanion.insert({
-    required String team,
-    required String form,
-    this.validFrom = const Value.absent(),
-    this.validTo = const Value.absent(),
-    required List<FormPermission> permissions,
-    this.rowid = const Value.absent(),
-  })  : team = Value(team),
-        form = Value(form),
-        permissions = Value(permissions);
-  static Insertable<UserFormPermission> custom({
-    Expression<String>? team,
-    Expression<String>? form,
-    Expression<DateTime>? validFrom,
-    Expression<DateTime>? validTo,
-    Expression<String>? permissions,
-    Expression<int>? rowid,
-  }) {
-    return RawValuesInsertable({
-      if (team != null) 'team': team,
-      if (form != null) 'form': form,
-      if (validFrom != null) 'valid_from': validFrom,
-      if (validTo != null) 'valid_to': validTo,
-      if (permissions != null) 'permissions': permissions,
-      if (rowid != null) 'rowid': rowid,
-    });
-  }
-
-  UserFormPermissionsCompanion copyWith(
-      {Value<String>? team,
-      Value<String>? form,
-      Value<DateTime?>? validFrom,
-      Value<DateTime?>? validTo,
-      Value<List<FormPermission>>? permissions,
-      Value<int>? rowid}) {
-    return UserFormPermissionsCompanion(
-      team: team ?? this.team,
-      form: form ?? this.form,
-      validFrom: validFrom ?? this.validFrom,
-      validTo: validTo ?? this.validTo,
-      permissions: permissions ?? this.permissions,
-      rowid: rowid ?? this.rowid,
-    );
-  }
-
-  @override
-  Map<String, Expression> toColumns(bool nullToAbsent) {
-    final map = <String, Expression>{};
-    if (team.present) {
-      map['team'] = Variable<String>(team.value);
-    }
-    if (form.present) {
-      map['form'] = Variable<String>(form.value);
-    }
-    if (validFrom.present) {
-      map['valid_from'] = Variable<DateTime>(validFrom.value);
-    }
-    if (validTo.present) {
-      map['valid_to'] = Variable<DateTime>(validTo.value);
-    }
-    if (permissions.present) {
-      map['permissions'] = Variable<String>($UserFormPermissionsTable
-          .$converterpermissions
-          .toSql(permissions.value));
-    }
-    if (rowid.present) {
-      map['rowid'] = Variable<int>(rowid.value);
-    }
-    return map;
-  }
-
-  @override
-  String toString() {
-    return (StringBuffer('UserFormPermissionsCompanion(')
-          ..write('team: $team, ')
-          ..write('form: $form, ')
-          ..write('validFrom: $validFrom, ')
-          ..write('validTo: $validTo, ')
-          ..write('permissions: $permissions, ')
-          ..write('rowid: $rowid')
-          ..write(')'))
-        .toString();
-  }
-}
-
 class $SyncSummariesTable extends SyncSummaries
     with TableInfo<$SyncSummariesTable, SyncSummary> {
   @override
@@ -8293,8 +7970,6 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $DataOptionSetsTable dataOptionSets = $DataOptionSetsTable(this);
   late final $DataOptionsTable dataOptions = $DataOptionsTable(this);
   late final $DataInstancesTable dataInstances = $DataInstancesTable(this);
-  late final $UserFormPermissionsTable userFormPermissions =
-      $UserFormPermissionsTable(this);
   late final $SyncSummariesTable syncSummaries = $SyncSummariesTable(this);
   late final $ReferenceEntriesTable referenceEntries =
       $ReferenceEntriesTable(this);
@@ -8332,8 +8007,6 @@ abstract class _$AppDatabase extends GeneratedDatabase {
       'option_code_idx', 'CREATE INDEX option_code_idx ON data_options (code)');
   late final Index dataInstanceStatusIdx = Index('data_instance_status_idx',
       'CREATE INDEX data_instance_status_idx ON data_instances (sync_state)');
-  late final Index formPermissionFormIdx = Index('form_permission_form_idx',
-      'CREATE INDEX form_permission_form_idx ON user_form_permissions (team, form)');
   late final Index referenceEntryScopeNameIdx = Index(
       'reference_entry_scope_name_idx',
       'CREATE INDEX reference_entry_scope_name_idx ON reference_entries (org_unit_uid, display_name)');
@@ -8363,7 +8036,6 @@ abstract class _$AppDatabase extends GeneratedDatabase {
         dataOptionSets,
         dataOptions,
         dataInstances,
-        userFormPermissions,
         syncSummaries,
         referenceEntries,
         orgNameIdx,
@@ -8382,7 +8054,6 @@ abstract class _$AppDatabase extends GeneratedDatabase {
         optionNameIdx,
         optionCodeIdx,
         dataInstanceStatusIdx,
-        formPermissionFormIdx,
         referenceEntryScopeNameIdx
       ];
   @override
@@ -10287,24 +9958,6 @@ final class $$TeamsTableReferences
     return ProcessedTableManager(
         manager.$state.copyWith(prefetchedData: cache));
   }
-
-  static MultiTypedResultKey<$UserFormPermissionsTable,
-      List<UserFormPermission>> _teamFormPermissionsTable(
-          _$AppDatabase db) =>
-      MultiTypedResultKey.fromTable(db.userFormPermissions,
-          aliasName:
-              $_aliasNameGenerator(db.teams.id, db.userFormPermissions.team));
-
-  $$UserFormPermissionsTableProcessedTableManager get teamFormPermissions {
-    final manager =
-        $$UserFormPermissionsTableTableManager($_db, $_db.userFormPermissions)
-            .filter((f) => f.team.id.sqlEquals($_itemColumn<String>('id')!));
-
-    final cache =
-        $_typedResult.readTableOrNull(_teamFormPermissionsTable($_db));
-    return ProcessedTableManager(
-        manager.$state.copyWith(prefetchedData: cache));
-  }
 }
 
 class $$TeamsTableFilterComposer extends Composer<_$AppDatabase, $TeamsTable> {
@@ -10385,27 +10038,6 @@ class $$TeamsTableFilterComposer extends Composer<_$AppDatabase, $TeamsTable> {
             $$AssignmentsTableFilterComposer(
               $db: $db,
               $table: $db.assignments,
-              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-              joinBuilder: joinBuilder,
-              $removeJoinBuilderFromRootComposer:
-                  $removeJoinBuilderFromRootComposer,
-            ));
-    return f(composer);
-  }
-
-  Expression<bool> teamFormPermissions(
-      Expression<bool> Function($$UserFormPermissionsTableFilterComposer f) f) {
-    final $$UserFormPermissionsTableFilterComposer composer = $composerBuilder(
-        composer: this,
-        getCurrentColumn: (t) => t.id,
-        referencedTable: $db.userFormPermissions,
-        getReferencedColumn: (t) => t.team,
-        builder: (joinBuilder,
-                {$addJoinBuilderToRootComposer,
-                $removeJoinBuilderFromRootComposer}) =>
-            $$UserFormPermissionsTableFilterComposer(
-              $db: $db,
-              $table: $db.userFormPermissions,
               $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
               joinBuilder: joinBuilder,
               $removeJoinBuilderFromRootComposer:
@@ -10546,29 +10178,6 @@ class $$TeamsTableAnnotationComposer
             ));
     return f(composer);
   }
-
-  Expression<T> teamFormPermissions<T extends Object>(
-      Expression<T> Function($$UserFormPermissionsTableAnnotationComposer a)
-          f) {
-    final $$UserFormPermissionsTableAnnotationComposer composer =
-        $composerBuilder(
-            composer: this,
-            getCurrentColumn: (t) => t.id,
-            referencedTable: $db.userFormPermissions,
-            getReferencedColumn: (t) => t.team,
-            builder: (joinBuilder,
-                    {$addJoinBuilderToRootComposer,
-                    $removeJoinBuilderFromRootComposer}) =>
-                $$UserFormPermissionsTableAnnotationComposer(
-                  $db: $db,
-                  $table: $db.userFormPermissions,
-                  $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-                  joinBuilder: joinBuilder,
-                  $removeJoinBuilderFromRootComposer:
-                      $removeJoinBuilderFromRootComposer,
-                ));
-    return f(composer);
-  }
 }
 
 class $$TeamsTableTableManager extends RootTableManager<
@@ -10583,10 +10192,7 @@ class $$TeamsTableTableManager extends RootTableManager<
     (Team, $$TeamsTableReferences),
     Team,
     PrefetchHooks Function(
-        {bool activity,
-        bool managedTeams,
-        bool teamAssignments,
-        bool teamFormPermissions})> {
+        {bool activity, bool managedTeams, bool teamAssignments})> {
   $$TeamsTableTableManager(_$AppDatabase db, $TeamsTable table)
       : super(TableManagerState(
           db: db,
@@ -10640,14 +10246,12 @@ class $$TeamsTableTableManager extends RootTableManager<
           prefetchHooksCallback: (
               {activity = false,
               managedTeams = false,
-              teamAssignments = false,
-              teamFormPermissions = false}) {
+              teamAssignments = false}) {
             return PrefetchHooks(
               db: db,
               explicitlyWatchedTables: [
                 if (managedTeams) db.managedTeams,
-                if (teamAssignments) db.assignments,
-                if (teamFormPermissions) db.userFormPermissions
+                if (teamAssignments) db.assignments
               ],
               addJoins: <
                   T extends TableManagerState<
@@ -10698,19 +10302,6 @@ class $$TeamsTableTableManager extends RootTableManager<
                         referencedItemsForCurrentItem:
                             (item, referencedItems) =>
                                 referencedItems.where((e) => e.team == item.id),
-                        typedResults: items),
-                  if (teamFormPermissions)
-                    await $_getPrefetchedData<Team, $TeamsTable,
-                            UserFormPermission>(
-                        currentTable: table,
-                        referencedTable: $$TeamsTableReferences
-                            ._teamFormPermissionsTable(db),
-                        managerFromTypedResult: (p0) =>
-                            $$TeamsTableReferences(db, table, p0)
-                                .teamFormPermissions,
-                        referencedItemsForCurrentItem:
-                            (item, referencedItems) =>
-                                referencedItems.where((e) => e.team == item.id),
                         typedResults: items)
                 ];
               },
@@ -10731,10 +10322,7 @@ typedef $$TeamsTableProcessedTableManager = ProcessedTableManager<
     (Team, $$TeamsTableReferences),
     Team,
     PrefetchHooks Function(
-        {bool activity,
-        bool managedTeams,
-        bool teamAssignments,
-        bool teamFormPermissions})>;
+        {bool activity, bool managedTeams, bool teamAssignments})>;
 typedef $$ManagedTeamsTableCreateCompanionBuilder = ManagedTeamsCompanion
     Function({
   required String id,
@@ -11895,23 +11483,6 @@ final class $$FormTemplatesTableReferences
     return ProcessedTableManager(
         manager.$state.copyWith(prefetchedData: cache));
   }
-
-  static MultiTypedResultKey<$UserFormPermissionsTable,
-      List<UserFormPermission>> _formPermissionsTable(
-          _$AppDatabase db) =>
-      MultiTypedResultKey.fromTable(db.userFormPermissions,
-          aliasName: $_aliasNameGenerator(
-              db.formTemplates.id, db.userFormPermissions.form));
-
-  $$UserFormPermissionsTableProcessedTableManager get formPermissions {
-    final manager =
-        $$UserFormPermissionsTableTableManager($_db, $_db.userFormPermissions)
-            .filter((f) => f.form.id.sqlEquals($_itemColumn<String>('id')!));
-
-    final cache = $_typedResult.readTableOrNull(_formPermissionsTable($_db));
-    return ProcessedTableManager(
-        manager.$state.copyWith(prefetchedData: cache));
-  }
 }
 
 class $$FormTemplatesTableFilterComposer
@@ -12003,27 +11574,6 @@ class $$FormTemplatesTableFilterComposer
             $$DataInstancesTableFilterComposer(
               $db: $db,
               $table: $db.dataInstances,
-              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-              joinBuilder: joinBuilder,
-              $removeJoinBuilderFromRootComposer:
-                  $removeJoinBuilderFromRootComposer,
-            ));
-    return f(composer);
-  }
-
-  Expression<bool> formPermissions(
-      Expression<bool> Function($$UserFormPermissionsTableFilterComposer f) f) {
-    final $$UserFormPermissionsTableFilterComposer composer = $composerBuilder(
-        composer: this,
-        getCurrentColumn: (t) => t.id,
-        referencedTable: $db.userFormPermissions,
-        getReferencedColumn: (t) => t.form,
-        builder: (joinBuilder,
-                {$addJoinBuilderToRootComposer,
-                $removeJoinBuilderFromRootComposer}) =>
-            $$UserFormPermissionsTableFilterComposer(
-              $db: $db,
-              $table: $db.userFormPermissions,
               $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
               joinBuilder: joinBuilder,
               $removeJoinBuilderFromRootComposer:
@@ -12159,29 +11709,6 @@ class $$FormTemplatesTableAnnotationComposer
             ));
     return f(composer);
   }
-
-  Expression<T> formPermissions<T extends Object>(
-      Expression<T> Function($$UserFormPermissionsTableAnnotationComposer a)
-          f) {
-    final $$UserFormPermissionsTableAnnotationComposer composer =
-        $composerBuilder(
-            composer: this,
-            getCurrentColumn: (t) => t.id,
-            referencedTable: $db.userFormPermissions,
-            getReferencedColumn: (t) => t.form,
-            builder: (joinBuilder,
-                    {$addJoinBuilderToRootComposer,
-                    $removeJoinBuilderFromRootComposer}) =>
-                $$UserFormPermissionsTableAnnotationComposer(
-                  $db: $db,
-                  $table: $db.userFormPermissions,
-                  $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-                  joinBuilder: joinBuilder,
-                  $removeJoinBuilderFromRootComposer:
-                      $removeJoinBuilderFromRootComposer,
-                ));
-    return f(composer);
-  }
 }
 
 class $$FormTemplatesTableTableManager extends RootTableManager<
@@ -12196,10 +11723,7 @@ class $$FormTemplatesTableTableManager extends RootTableManager<
     (FormTemplate, $$FormTemplatesTableReferences),
     FormTemplate,
     PrefetchHooks Function(
-        {bool assignments,
-        bool versions,
-        bool templateDataInstances,
-        bool formPermissions})> {
+        {bool assignments, bool versions, bool templateDataInstances})> {
   $$FormTemplatesTableTableManager(_$AppDatabase db, $FormTemplatesTable table)
       : super(TableManagerState(
           db: db,
@@ -12259,15 +11783,13 @@ class $$FormTemplatesTableTableManager extends RootTableManager<
           prefetchHooksCallback: (
               {assignments = false,
               versions = false,
-              templateDataInstances = false,
-              formPermissions = false}) {
+              templateDataInstances = false}) {
             return PrefetchHooks(
               db: db,
               explicitlyWatchedTables: [
                 if (assignments) db.assignmentForms,
                 if (versions) db.formTemplateVersions,
-                if (templateDataInstances) db.dataInstances,
-                if (formPermissions) db.userFormPermissions
+                if (templateDataInstances) db.dataInstances
               ],
               addJoins: null,
               getPrefetchedDataCallback: (items) async {
@@ -12310,19 +11832,6 @@ class $$FormTemplatesTableTableManager extends RootTableManager<
                         referencedItemsForCurrentItem:
                             (item, referencedItems) => referencedItems
                                 .where((e) => e.formTemplate == item.id),
-                        typedResults: items),
-                  if (formPermissions)
-                    await $_getPrefetchedData<FormTemplate, $FormTemplatesTable,
-                            UserFormPermission>(
-                        currentTable: table,
-                        referencedTable: $$FormTemplatesTableReferences
-                            ._formPermissionsTable(db),
-                        managerFromTypedResult: (p0) =>
-                            $$FormTemplatesTableReferences(db, table, p0)
-                                .formPermissions,
-                        referencedItemsForCurrentItem:
-                            (item, referencedItems) =>
-                                referencedItems.where((e) => e.form == item.id),
                         typedResults: items)
                 ];
               },
@@ -12343,10 +11852,7 @@ typedef $$FormTemplatesTableProcessedTableManager = ProcessedTableManager<
     (FormTemplate, $$FormTemplatesTableReferences),
     FormTemplate,
     PrefetchHooks Function(
-        {bool assignments,
-        bool versions,
-        bool templateDataInstances,
-        bool formPermissions})>;
+        {bool assignments, bool versions, bool templateDataInstances})>;
 typedef $$AssignmentFormsTableCreateCompanionBuilder = AssignmentFormsCompanion
     Function({
   required String assignment,
@@ -14423,364 +13929,6 @@ typedef $$DataInstancesTableProcessedTableManager = ProcessedTableManager<
     DataInstance,
     PrefetchHooks Function(
         {bool formTemplate, bool templateVersion, bool assignment})>;
-typedef $$UserFormPermissionsTableCreateCompanionBuilder
-    = UserFormPermissionsCompanion Function({
-  required String team,
-  required String form,
-  Value<DateTime?> validFrom,
-  Value<DateTime?> validTo,
-  required List<FormPermission> permissions,
-  Value<int> rowid,
-});
-typedef $$UserFormPermissionsTableUpdateCompanionBuilder
-    = UserFormPermissionsCompanion Function({
-  Value<String> team,
-  Value<String> form,
-  Value<DateTime?> validFrom,
-  Value<DateTime?> validTo,
-  Value<List<FormPermission>> permissions,
-  Value<int> rowid,
-});
-
-final class $$UserFormPermissionsTableReferences extends BaseReferences<
-    _$AppDatabase, $UserFormPermissionsTable, UserFormPermission> {
-  $$UserFormPermissionsTableReferences(
-      super.$_db, super.$_table, super.$_typedResult);
-
-  static $TeamsTable _teamTable(_$AppDatabase db) => db.teams.createAlias(
-      $_aliasNameGenerator(db.userFormPermissions.team, db.teams.id));
-
-  $$TeamsTableProcessedTableManager get team {
-    final $_column = $_itemColumn<String>('team')!;
-
-    final manager = $$TeamsTableTableManager($_db, $_db.teams)
-        .filter((f) => f.id.sqlEquals($_column));
-    final item = $_typedResult.readTableOrNull(_teamTable($_db));
-    if (item == null) return manager;
-    return ProcessedTableManager(
-        manager.$state.copyWith(prefetchedData: [item]));
-  }
-
-  static $FormTemplatesTable _formTable(_$AppDatabase db) =>
-      db.formTemplates.createAlias($_aliasNameGenerator(
-          db.userFormPermissions.form, db.formTemplates.id));
-
-  $$FormTemplatesTableProcessedTableManager get form {
-    final $_column = $_itemColumn<String>('form')!;
-
-    final manager = $$FormTemplatesTableTableManager($_db, $_db.formTemplates)
-        .filter((f) => f.id.sqlEquals($_column));
-    final item = $_typedResult.readTableOrNull(_formTable($_db));
-    if (item == null) return manager;
-    return ProcessedTableManager(
-        manager.$state.copyWith(prefetchedData: [item]));
-  }
-}
-
-class $$UserFormPermissionsTableFilterComposer
-    extends Composer<_$AppDatabase, $UserFormPermissionsTable> {
-  $$UserFormPermissionsTableFilterComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  ColumnFilters<DateTime> get validFrom => $composableBuilder(
-      column: $table.validFrom, builder: (column) => ColumnFilters(column));
-
-  ColumnFilters<DateTime> get validTo => $composableBuilder(
-      column: $table.validTo, builder: (column) => ColumnFilters(column));
-
-  ColumnWithTypeConverterFilters<List<FormPermission>, List<FormPermission>,
-          String>
-      get permissions => $composableBuilder(
-          column: $table.permissions,
-          builder: (column) => ColumnWithTypeConverterFilters(column));
-
-  $$TeamsTableFilterComposer get team {
-    final $$TeamsTableFilterComposer composer = $composerBuilder(
-        composer: this,
-        getCurrentColumn: (t) => t.team,
-        referencedTable: $db.teams,
-        getReferencedColumn: (t) => t.id,
-        builder: (joinBuilder,
-                {$addJoinBuilderToRootComposer,
-                $removeJoinBuilderFromRootComposer}) =>
-            $$TeamsTableFilterComposer(
-              $db: $db,
-              $table: $db.teams,
-              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-              joinBuilder: joinBuilder,
-              $removeJoinBuilderFromRootComposer:
-                  $removeJoinBuilderFromRootComposer,
-            ));
-    return composer;
-  }
-
-  $$FormTemplatesTableFilterComposer get form {
-    final $$FormTemplatesTableFilterComposer composer = $composerBuilder(
-        composer: this,
-        getCurrentColumn: (t) => t.form,
-        referencedTable: $db.formTemplates,
-        getReferencedColumn: (t) => t.id,
-        builder: (joinBuilder,
-                {$addJoinBuilderToRootComposer,
-                $removeJoinBuilderFromRootComposer}) =>
-            $$FormTemplatesTableFilterComposer(
-              $db: $db,
-              $table: $db.formTemplates,
-              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-              joinBuilder: joinBuilder,
-              $removeJoinBuilderFromRootComposer:
-                  $removeJoinBuilderFromRootComposer,
-            ));
-    return composer;
-  }
-}
-
-class $$UserFormPermissionsTableOrderingComposer
-    extends Composer<_$AppDatabase, $UserFormPermissionsTable> {
-  $$UserFormPermissionsTableOrderingComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  ColumnOrderings<DateTime> get validFrom => $composableBuilder(
-      column: $table.validFrom, builder: (column) => ColumnOrderings(column));
-
-  ColumnOrderings<DateTime> get validTo => $composableBuilder(
-      column: $table.validTo, builder: (column) => ColumnOrderings(column));
-
-  ColumnOrderings<String> get permissions => $composableBuilder(
-      column: $table.permissions, builder: (column) => ColumnOrderings(column));
-
-  $$TeamsTableOrderingComposer get team {
-    final $$TeamsTableOrderingComposer composer = $composerBuilder(
-        composer: this,
-        getCurrentColumn: (t) => t.team,
-        referencedTable: $db.teams,
-        getReferencedColumn: (t) => t.id,
-        builder: (joinBuilder,
-                {$addJoinBuilderToRootComposer,
-                $removeJoinBuilderFromRootComposer}) =>
-            $$TeamsTableOrderingComposer(
-              $db: $db,
-              $table: $db.teams,
-              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-              joinBuilder: joinBuilder,
-              $removeJoinBuilderFromRootComposer:
-                  $removeJoinBuilderFromRootComposer,
-            ));
-    return composer;
-  }
-
-  $$FormTemplatesTableOrderingComposer get form {
-    final $$FormTemplatesTableOrderingComposer composer = $composerBuilder(
-        composer: this,
-        getCurrentColumn: (t) => t.form,
-        referencedTable: $db.formTemplates,
-        getReferencedColumn: (t) => t.id,
-        builder: (joinBuilder,
-                {$addJoinBuilderToRootComposer,
-                $removeJoinBuilderFromRootComposer}) =>
-            $$FormTemplatesTableOrderingComposer(
-              $db: $db,
-              $table: $db.formTemplates,
-              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-              joinBuilder: joinBuilder,
-              $removeJoinBuilderFromRootComposer:
-                  $removeJoinBuilderFromRootComposer,
-            ));
-    return composer;
-  }
-}
-
-class $$UserFormPermissionsTableAnnotationComposer
-    extends Composer<_$AppDatabase, $UserFormPermissionsTable> {
-  $$UserFormPermissionsTableAnnotationComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  GeneratedColumn<DateTime> get validFrom =>
-      $composableBuilder(column: $table.validFrom, builder: (column) => column);
-
-  GeneratedColumn<DateTime> get validTo =>
-      $composableBuilder(column: $table.validTo, builder: (column) => column);
-
-  GeneratedColumnWithTypeConverter<List<FormPermission>, String>
-      get permissions => $composableBuilder(
-          column: $table.permissions, builder: (column) => column);
-
-  $$TeamsTableAnnotationComposer get team {
-    final $$TeamsTableAnnotationComposer composer = $composerBuilder(
-        composer: this,
-        getCurrentColumn: (t) => t.team,
-        referencedTable: $db.teams,
-        getReferencedColumn: (t) => t.id,
-        builder: (joinBuilder,
-                {$addJoinBuilderToRootComposer,
-                $removeJoinBuilderFromRootComposer}) =>
-            $$TeamsTableAnnotationComposer(
-              $db: $db,
-              $table: $db.teams,
-              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-              joinBuilder: joinBuilder,
-              $removeJoinBuilderFromRootComposer:
-                  $removeJoinBuilderFromRootComposer,
-            ));
-    return composer;
-  }
-
-  $$FormTemplatesTableAnnotationComposer get form {
-    final $$FormTemplatesTableAnnotationComposer composer = $composerBuilder(
-        composer: this,
-        getCurrentColumn: (t) => t.form,
-        referencedTable: $db.formTemplates,
-        getReferencedColumn: (t) => t.id,
-        builder: (joinBuilder,
-                {$addJoinBuilderToRootComposer,
-                $removeJoinBuilderFromRootComposer}) =>
-            $$FormTemplatesTableAnnotationComposer(
-              $db: $db,
-              $table: $db.formTemplates,
-              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-              joinBuilder: joinBuilder,
-              $removeJoinBuilderFromRootComposer:
-                  $removeJoinBuilderFromRootComposer,
-            ));
-    return composer;
-  }
-}
-
-class $$UserFormPermissionsTableTableManager extends RootTableManager<
-    _$AppDatabase,
-    $UserFormPermissionsTable,
-    UserFormPermission,
-    $$UserFormPermissionsTableFilterComposer,
-    $$UserFormPermissionsTableOrderingComposer,
-    $$UserFormPermissionsTableAnnotationComposer,
-    $$UserFormPermissionsTableCreateCompanionBuilder,
-    $$UserFormPermissionsTableUpdateCompanionBuilder,
-    (UserFormPermission, $$UserFormPermissionsTableReferences),
-    UserFormPermission,
-    PrefetchHooks Function({bool team, bool form})> {
-  $$UserFormPermissionsTableTableManager(
-      _$AppDatabase db, $UserFormPermissionsTable table)
-      : super(TableManagerState(
-          db: db,
-          table: table,
-          createFilteringComposer: () =>
-              $$UserFormPermissionsTableFilterComposer($db: db, $table: table),
-          createOrderingComposer: () =>
-              $$UserFormPermissionsTableOrderingComposer(
-                  $db: db, $table: table),
-          createComputedFieldComposer: () =>
-              $$UserFormPermissionsTableAnnotationComposer(
-                  $db: db, $table: table),
-          updateCompanionCallback: ({
-            Value<String> team = const Value.absent(),
-            Value<String> form = const Value.absent(),
-            Value<DateTime?> validFrom = const Value.absent(),
-            Value<DateTime?> validTo = const Value.absent(),
-            Value<List<FormPermission>> permissions = const Value.absent(),
-            Value<int> rowid = const Value.absent(),
-          }) =>
-              UserFormPermissionsCompanion(
-            team: team,
-            form: form,
-            validFrom: validFrom,
-            validTo: validTo,
-            permissions: permissions,
-            rowid: rowid,
-          ),
-          createCompanionCallback: ({
-            required String team,
-            required String form,
-            Value<DateTime?> validFrom = const Value.absent(),
-            Value<DateTime?> validTo = const Value.absent(),
-            required List<FormPermission> permissions,
-            Value<int> rowid = const Value.absent(),
-          }) =>
-              UserFormPermissionsCompanion.insert(
-            team: team,
-            form: form,
-            validFrom: validFrom,
-            validTo: validTo,
-            permissions: permissions,
-            rowid: rowid,
-          ),
-          withReferenceMapper: (p0) => p0
-              .map((e) => (
-                    e.readTable(table),
-                    $$UserFormPermissionsTableReferences(db, table, e)
-                  ))
-              .toList(),
-          prefetchHooksCallback: ({team = false, form = false}) {
-            return PrefetchHooks(
-              db: db,
-              explicitlyWatchedTables: [],
-              addJoins: <
-                  T extends TableManagerState<
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic>>(state) {
-                if (team) {
-                  state = state.withJoin(
-                    currentTable: table,
-                    currentColumn: table.team,
-                    referencedTable:
-                        $$UserFormPermissionsTableReferences._teamTable(db),
-                    referencedColumn:
-                        $$UserFormPermissionsTableReferences._teamTable(db).id,
-                  ) as T;
-                }
-                if (form) {
-                  state = state.withJoin(
-                    currentTable: table,
-                    currentColumn: table.form,
-                    referencedTable:
-                        $$UserFormPermissionsTableReferences._formTable(db),
-                    referencedColumn:
-                        $$UserFormPermissionsTableReferences._formTable(db).id,
-                  ) as T;
-                }
-
-                return state;
-              },
-              getPrefetchedDataCallback: (items) async {
-                return [];
-              },
-            );
-          },
-        ));
-}
-
-typedef $$UserFormPermissionsTableProcessedTableManager = ProcessedTableManager<
-    _$AppDatabase,
-    $UserFormPermissionsTable,
-    UserFormPermission,
-    $$UserFormPermissionsTableFilterComposer,
-    $$UserFormPermissionsTableOrderingComposer,
-    $$UserFormPermissionsTableAnnotationComposer,
-    $$UserFormPermissionsTableCreateCompanionBuilder,
-    $$UserFormPermissionsTableUpdateCompanionBuilder,
-    (UserFormPermission, $$UserFormPermissionsTableReferences),
-    UserFormPermission,
-    PrefetchHooks Function({bool team, bool form})>;
 typedef $$SyncSummariesTableCreateCompanionBuilder = SyncSummariesCompanion
     Function({
   required String entity,
@@ -15182,8 +14330,6 @@ class $AppDatabaseManager {
       $$DataOptionsTableTableManager(_db, _db.dataOptions);
   $$DataInstancesTableTableManager get dataInstances =>
       $$DataInstancesTableTableManager(_db, _db.dataInstances);
-  $$UserFormPermissionsTableTableManager get userFormPermissions =>
-      $$UserFormPermissionsTableTableManager(_db, _db.userFormPermissions);
   $$SyncSummariesTableTableManager get syncSummaries =>
       $$SyncSummariesTableTableManager(_db, _db.syncSummaries);
   $$ReferenceEntriesTableTableManager get referenceEntries =>

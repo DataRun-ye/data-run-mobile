@@ -1350,9 +1350,6 @@ class AppLocalizationsAr extends AppLocalizations {
   String get cancelSyncing => 'إيقاف والمزامنة لاحقًا';
 
   @override
-  String get formPermissions => 'صلاحيات وصول';
-
-  @override
   String get warning => 'تنبيه';
 
   @override

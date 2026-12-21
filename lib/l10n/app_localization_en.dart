@@ -1346,9 +1346,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get cancelSyncing => 'Cancel Syncing';
 
   @override
-  String get formPermissions => 'Permission';
-
-  @override
   String get warning => 'Warning';
 
   @override

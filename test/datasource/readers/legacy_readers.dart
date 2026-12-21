@@ -103,9 +103,6 @@ abstract final class LegacyReaders {
                   }, serializer: _serializer)),
       ];
 
-  static UserFormPermission formPermission(Map<String, dynamic> json) =>
-      UserFormPermission.fromJson(_withFlags(json), serializer: _serializer);
-
   static Assignment assignment(Map<String, dynamic> data) {
     final disabled = data['disabled'] == true;
     return Assignment.fromJson(

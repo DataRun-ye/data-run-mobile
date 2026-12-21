@@ -49,7 +49,6 @@ void main() {
         'optionSets',
         'formTemplates',
         'teams',
-        'formPermissions',
         'assignments',
         'referenceEntries',
       }),

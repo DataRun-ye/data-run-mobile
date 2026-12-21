@@ -11,7 +11,6 @@ import 'package:datarunmobile/datasource/remote_data_sources/option_set_datasour
 import 'package:datarunmobile/datasource/remote_data_sources/org_unit_datasource.dart';
 import 'package:datarunmobile/datasource/remote_data_sources/project_datasource.dart';
 import 'package:datarunmobile/datasource/remote_data_sources/team_datasource.dart';
-import 'package:datarunmobile/datasource/remote_data_sources/user_form_permission_datasource.dart';
 import 'package:drift/drift.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -23,8 +22,8 @@ import 'route_harness.dart';
 /// same values in every column a feature uses, from the route's sample
 /// answer (test/fixtures/server_answers). The columns are those a feature
 /// reads (03-config-fetching.md, "The Consumer Contract"); a column no
-/// feature reads may differ. For projects and formPermissions no feature
-/// reads any: the same rows are stored, by their keys.
+/// feature reads may differ. For projects no feature reads any: the same
+/// rows are stored, by their keys.
 ///
 /// Then a second sync over stored rows (group "a second sync"): over what
 /// the old readers stored, a changed answer leaves every column a feature
@@ -163,14 +162,6 @@ void main() {
         (db) => db.teams, {'id', 'code', 'activity', 'disabled'});
     await expectSameColumns((db) => db.managedTeams,
         {'id', 'code', 'activity', 'managedBy', 'uid'});
-  });
-
-  test('formPermissions: the same rows', () async {
-    final answer = sampleAnswer('formPermissions');
-    await syncNow(UserFormAccessesDatasource.new, {'formPermissions': answer});
-    await storeBefore((db) => db.userFormPermissions,
-        itemsOf(answer, 'formPermissions').map(LegacyReaders.formPermission));
-    await expectSameColumns((db) => db.userFormPermissions, {'team', 'form'});
   });
 
   test(
@@ -347,30 +338,14 @@ void main() {
     });
 
     test(
-        'formPermissions, projects: the same rows; their unread columns '
-        'hold placeholders', () async {
-      final permissions = sampleAnswer('formPermissions');
+        'projects: the same rows; their unread columns hold placeholders',
+        () async {
       final projects = sampleAnswer('projects');
-      await storeNow(
-          (db) => db.userFormPermissions,
-          itemsOf(permissions, 'formPermissions')
-              .map(LegacyReaders.formPermission));
       await storeNow((db) => db.projects,
           itemsOf(projects, 'projects').map(LegacyReaders.project));
 
-      await syncNow(
-          UserFormAccessesDatasource.new, {'formPermissions': permissions});
       await syncNow(ProjectDatasource.new, {'projects': projects});
 
-      await storeBefore(
-          (db) => db.userFormPermissions,
-          itemsOf(permissions, 'formPermissions')
-              .map(LegacyReaders.formPermission));
-      await expectSameColumns((db) => db.userFormPermissions, {'team', 'form'});
-      expect(
-          await column(
-              (db) => db.userFormPermissions, (row) => row.permissions),
-          [isEmpty, isEmpty]);
       expect(await column((db) => db.projects, (row) => row.name), ['', '']);
     });
 

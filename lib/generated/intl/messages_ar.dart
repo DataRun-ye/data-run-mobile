@@ -421,7 +421,6 @@ class MessageLookup extends MessageLookupByLibrary {
       "زامن للحصول عليها",
     ),
     "formNotSentCount": m17,
-    "formPermissions": MessageLookupByLibrary.simpleMessage("صلاحيات وصول"),
     "formSetupErrorTitle": MessageLookupByLibrary.simpleMessage(
       "في إعداد هذه الاستمارة خطأ: بعض التحققات أو الشروط لن تعمل. أبلغ المشرف.",
     ),

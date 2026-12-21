@@ -426,7 +426,6 @@ class MessageLookup extends MessageLookupByLibrary {
       "Sync to download",
     ),
     "formNotSentCount": m17,
-    "formPermissions": MessageLookupByLibrary.simpleMessage("Permission"),
     "formSetupErrorTitle": MessageLookupByLibrary.simpleMessage(
       "This form has a setup error: some checks or conditions will not work. Report it to your supervisor.",
     ),

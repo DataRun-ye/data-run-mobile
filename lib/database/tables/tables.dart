@@ -15,5 +15,4 @@ export 'projects.table.dart';
 export 'reference_entries.table.dart';
 export 'sync_summaries.dart';
 export 'teams.table.dart';
-export 'user_form_permissions.dart';
 export 'users.table.dart';

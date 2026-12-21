@@ -258,13 +258,13 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
   static const _addRoom = 56 + 2 * kFloatingActionButtonMargin;
 
   /// The form's name; or, searching, the search field over it. Then the
-  /// search's icon, the «تصفية وترتيب» button with the number of filters
+  /// search's icon, the «العرض والتصفية» button with the number of filters
   /// that leave records out, and an ⓘ that says only this phone's records
   /// count.
   ///
   /// The name gets the width it needs before the icons: when it does not
   /// fit on one line beside the three, the search and the ⓘ go into one
-  /// overflow menu (⋮), and the «تصفية وترتيب» button, with its badge,
+  /// overflow menu (⋮), and the «العرض والتصفية» button, with its badge,
   /// stays. A name longer still wraps on two lines when two fit the bar,
   /// else fades; the whole name shows on long-press ([_BarTitle]).
   PreferredSizeWidget _bar(BuildContext context, String formLabel) {
@@ -305,7 +305,7 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
         FilterButton(
           key: const ValueKey('summary-filters'),
           count: hiding,
-          tooltip: s.summaryFilterAndSort,
+          tooltip: s.summaryViewAndFilter,
           onPressed: source == null ? null : () => _openControls(source),
         ),
         if (!_searching && !collapsed)
@@ -1183,7 +1183,7 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
         ],
       );
 
-  /// The «تصفية وترتيب» sheet on the current choices. Each change applies
+  /// The «العرض والتصفية» sheet on the current choices. Each change applies
   /// as it is made, the summary updating behind the sheet; closing it, any
   /// way, keeps them.
   Future<void> _openControls(SummarySource source) =>
@@ -1234,10 +1234,12 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
   }
 }
 
-/// The «تصفية وترتيب» sheet: the grouping, the sort, the states, the value
-/// filters and the entry days. Each change goes to [onChanged] as it is
-/// made; «تم» only closes the sheet, as a tap above it, a swipe down or
-/// back do.
+/// The «العرض والتصفية» sheet, in two titled sections: «العرض», the
+/// grouping (one choice, kept per form), and «التصفية», the states (an
+/// even grid of check items) and the values (a drill-in row, and each
+/// value chosen with its ✕), never kept. A fixed footer holds «إعادة
+/// الضبط» and «تم». Each change goes to [onChanged] as it is made; «تم»
+/// only closes the sheet, as a tap above it, a swipe down or back do.
 class _ControlsSheet extends StatefulWidget {
   const _ControlsSheet({
     required this.screen,
@@ -1281,124 +1283,158 @@ class _ControlsSheetState extends State<_ControlsSheet> {
             ? const ISetConst({})
             : states));
 
-    Widget section(String title, List<Widget> chips, {String? hint}) => Padding(
-          padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
+    final cs = theme.colorScheme;
+    Widget title(String text) => Padding(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+          child: Text(text,
+              style: theme.textTheme.titleMedium
+                  ?.copyWith(fontWeight: FontWeight.w600)),
+        );
+    Widget caption(String text) => Padding(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+          child: Text(text,
+              style: theme.textTheme.labelLarge
+                  ?.copyWith(color: cs.onSurfaceVariant)),
+        );
+
+    // One check item of the states' grid: [label], ticked while [value],
+    // after [icon] when given.
+    Widget check(Key key, String label, bool value, VoidCallback onTap,
+            {Widget? icon}) =>
+        CheckboxListTile(
+          key: key,
+          value: value,
+          onChanged: (_) => onTap(),
+          controlAffinity: ListTileControlAffinity.leading,
+          contentPadding: const EdgeInsetsDirectional.only(start: 4, end: 8),
+          visualDensity: VisualDensity.compact,
+          title: Row(
             children: [
-              Text(title, style: theme.textTheme.titleSmall),
-              const SizedBox(height: 6),
-              Wrap(spacing: 6, runSpacing: 4, children: chips),
-              if (hint != null) ...[
-                const SizedBox(height: 4),
-                Text(hint,
-                    style: theme.textTheme.bodySmall
-                        ?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
-              ],
+              if (icon != null) ...[icon, const SizedBox(width: 6)],
+              Flexible(child: Text(label)),
             ],
           ),
         );
+    final checks = [
+      check(const ValueKey('summary-state-all'), s.all, draft.states.isEmpty,
+          () => setStates(const ISetConst({}))),
+      for (final state in InstanceSyncStatus.displayOrder)
+        check(
+          ValueKey('summary-state-choice-${state.name}'),
+          syncStateLabel(state),
+          ticked.contains(state),
+          // The last ticked state stays: a summary keeps records.
+          () {
+            if (ticked.length == 1 && ticked.contains(state)) return;
+            setStates(ticked.contains(state)
+                ? ticked.remove(state)
+                : ticked.add(state));
+          },
+          icon: StatusIcon(
+              syncState: state, size: 18, showTooltip: false, spins: false),
+        ),
+    ];
 
     return Column(
       key: const ValueKey('summary-controls'),
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-          child:
-              Text(s.summaryFilterAndSort, style: theme.textTheme.titleMedium),
-        ),
-        // Five short sections, all built: it scrolls when the text is large.
+        // Two titled sections: «العرض», kept per form, and «التصفية», kept
+        // only while the summary is open. It scrolls when the text is large.
         Flexible(
           child: SingleChildScrollView(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                section(s.groupBy, [
-                  for (final key in source.keys)
-                    ChoiceChip(
-                      key: ValueKey('summary-group-${key.id}'),
-                      label: Text(screen._keyLabel(key)),
-                      selected: key == groupBy,
-                      // A new grouping sorts by itself, as the table does.
-                      // The current one stays drawn enabled, so that it
-                      // reads; a tap on it changes nothing.
-                      onSelected: (_) {
-                        if (key == groupBy) return;
-                        _set(draft.copyWith(
-                            groupBy: key.id,
-                            sortColumn: SummaryColumn.group,
-                            ascending: true));
-                      },
-                    ),
-                ]),
-                section(
-                    s.status,
-                    [
-                      FilterChip(
-                        key: const ValueKey('summary-state-all'),
-                        label: Text(s.all),
-                        selected: draft.states.isEmpty,
-                        onSelected: (_) => setStates(const ISetConst({})),
-                      ),
-                      for (final state in InstanceSyncStatus.displayOrder)
-                        FilterChip(
-                          key: ValueKey('summary-state-choice-${state.name}'),
-                          label: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              StatusIcon(
-                                  syncState: state,
-                                  size: 16,
-                                  showTooltip: false,
-                                  spins: false),
-                              const SizedBox(width: 4),
-                              Text(syncStateLabel(state)),
-                            ],
-                          ),
-                          selected: ticked.contains(state),
-                          // The last ticked state stays, drawn enabled so that
-                          // it reads: a summary keeps records.
-                          onSelected: (_) {
-                            if (ticked.length == 1 && ticked.contains(state)) {
-                              return;
-                            }
-                            setStates(ticked.contains(state)
-                                ? ticked.remove(state)
-                                : ticked.add(state));
-                          },
+                title(s.summaryView),
+                caption(s.groupBy),
+                // One choice: a round marker each. A new grouping sorts by
+                // itself, as the table does.
+                RadioGroup<String>(
+                  groupValue: groupBy.id,
+                  onChanged: (id) {
+                    if (id == null || id == groupBy.id) return;
+                    _set(draft.copyWith(
+                        groupBy: id,
+                        sortColumn: SummaryColumn.group,
+                        ascending: true));
+                  },
+                  child: Column(
+                    children: [
+                      for (final key in source.keys)
+                        RadioListTile<String>(
+                          key: ValueKey('summary-group-${key.id}'),
+                          value: key.id,
+                          visualDensity: VisualDensity.compact,
+                          contentPadding: const EdgeInsetsDirectional.only(
+                              start: 4, end: 16),
+                          title: Text(screen._keyLabel(key)),
                         ),
                     ],
-                    // While one state is left, the sheet says why its chip
-                    // does not untick.
-                    hint: ticked.length == 1 ? s.summaryOneStateStays : null),
-                section(s.filterBy, [
-                  for (final MapEntry(key: keyId, value: valueId)
-                      in draft.keyValues.entries)
-                    if (source.keyOf(keyId) case final key?)
-                      InputChip(
-                        key: ValueKey('summary-sheet-value-$keyId'),
-                        label: Text('${screen._keyLabel(key)}: '
-                            '${screen._valueLabel(screen._valueOf(source, key, valueId))}'),
-                        deleteIcon: const Icon(Icons.close, size: 18),
-                        onDeleted: () => _set(draft.copyWith(
+                  ),
+                ),
+                const Divider(height: 24),
+                title(s.summaryFilter),
+                caption(s.status),
+                // Several choices: an even grid of check items, two or
+                // three a line, one at a large text size.
+                LayoutBuilder(builder: (context, constraints) {
+                  final scale = MediaQuery.textScalerOf(context).scale(1);
+                  final columns = (constraints.maxWidth / (160 * scale))
+                      .floor()
+                      .clamp(1, 3);
+                  final width = constraints.maxWidth / columns;
+                  return Wrap(
+                    children: [
+                      for (final item in checks)
+                        SizedBox(width: width, child: item),
+                    ],
+                  );
+                }),
+                // While one state is left, the sheet says why it does not
+                // untick.
+                if (ticked.length == 1)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 4),
+                    child: Text(s.summaryOneStateStays,
+                        style: theme.textTheme.bodySmall
+                            ?.copyWith(color: cs.onSurfaceVariant)),
+                  ),
+                caption(s.filterBy),
+                // The values chosen, each with its ✕; then the row that
+                // drills into the fields and their values.
+                for (final MapEntry(key: keyId, value: valueId)
+                    in draft.keyValues.entries)
+                  if (source.keyOf(keyId) case final key?)
+                    ListTile(
+                      key: ValueKey('summary-sheet-value-$keyId'),
+                      contentPadding:
+                          const EdgeInsetsDirectional.only(start: 16, end: 4),
+                      title: Text('${screen._keyLabel(key)}: '
+                          '${screen._valueLabel(screen._valueOf(source, key, valueId))}'),
+                      trailing: IconButton(
+                        tooltip: MaterialLocalizations.of(context)
+                            .deleteButtonTooltip,
+                        icon: const Icon(Icons.close),
+                        onPressed: () => _set(draft.copyWith(
                             keyValues: draft.keyValues.remove(keyId))),
                       ),
-                  ActionChip(
-                    key: const ValueKey('summary-add-filter'),
-                    avatar: const Icon(Icons.add, size: 18),
-                    label: Text(s.summaryAddFilter),
-                    onPressed: () async {
-                      final picked = await screen._pickValueFilter(
-                          source, _draft.keyValues);
-                      if (picked == null || !mounted) return;
-                      _set(_draft.copyWith(
-                          keyValues:
-                              _draft.keyValues.add(picked.$1, picked.$2)));
-                    },
-                  ),
-                ]),
+                    ),
+                ListTile(
+                  key: const ValueKey('summary-add-filter'),
+                  leading: const Icon(Icons.add),
+                  title: Text(s.summaryAddFilter),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () async {
+                    final picked =
+                        await screen._pickValueFilter(source, _draft.keyValues);
+                    if (picked == null || !mounted) return;
+                    _set(_draft.copyWith(
+                        keyValues: _draft.keyValues.add(picked.$1, picked.$2)));
+                  },
+                ),
+                const SizedBox(height: 8),
               ],
             ),
           ),

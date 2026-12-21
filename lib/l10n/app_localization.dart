@@ -2660,11 +2660,23 @@ abstract class AppLocalizations {
   /// **'Searched: the totals add up the rows found only'**
   String get summarySearchTotals;
 
-  /// No description provided for @summaryFilterAndSort.
+  /// No description provided for @summaryViewAndFilter.
   ///
   /// In en, this message translates to:
-  /// **'Filter and sort'**
-  String get summaryFilterAndSort;
+  /// **'View and filter'**
+  String get summaryViewAndFilter;
+
+  /// No description provided for @summaryView.
+  ///
+  /// In en, this message translates to:
+  /// **'View'**
+  String get summaryView;
+
+  /// No description provided for @summaryFilter.
+  ///
+  /// In en, this message translates to:
+  /// **'Filter'**
+  String get summaryFilter;
 
   /// No description provided for @summaryAddFilter.
   ///

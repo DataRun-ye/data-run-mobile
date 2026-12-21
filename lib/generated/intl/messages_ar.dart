@@ -948,9 +948,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "summaryCouldNotLoad": MessageLookupByLibrary.simpleMessage(
       "تعذر عرض الملخص",
     ),
-    "summaryFilterAndSort": MessageLookupByLibrary.simpleMessage(
-      "تصفية وترتيب",
-    ),
+    "summaryFilter": MessageLookupByLibrary.simpleMessage("التصفية"),
     "summaryNoMarkedFields": MessageLookupByLibrary.simpleMessage(
       "لا يوجد حقل في هذه الاستمارة محدد للملخص. إذا حُدّث التطبيق للتو، زامن الإعدادات لتظهر أعمدة الاستمارة.",
     ),
@@ -974,6 +972,10 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "summaryTotal": m62,
     "summaryUnreadable": m63,
+    "summaryView": MessageLookupByLibrary.simpleMessage("العرض"),
+    "summaryViewAndFilter": MessageLookupByLibrary.simpleMessage(
+      "العرض والتصفية",
+    ),
     "switchActivity": MessageLookupByLibrary.simpleMessage("تغيير النشاط"),
     "syncError": m64,
     "syncErrors": MessageLookupByLibrary.simpleMessage("أخطاء المزامنة"),

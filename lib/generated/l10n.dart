@@ -3630,14 +3630,24 @@ class S {
     );
   }
 
-  /// `Filter and sort`
-  String get summaryFilterAndSort {
+  /// `View and filter`
+  String get summaryViewAndFilter {
     return Intl.message(
-      'Filter and sort',
-      name: 'summaryFilterAndSort',
+      'View and filter',
+      name: 'summaryViewAndFilter',
       desc: '',
       args: [],
     );
+  }
+
+  /// `View`
+  String get summaryView {
+    return Intl.message('View', name: 'summaryView', desc: '', args: []);
+  }
+
+  /// `Filter`
+  String get summaryFilter {
+    return Intl.message('Filter', name: 'summaryFilter', desc: '', args: []);
   }
 
   /// `Add a filter`

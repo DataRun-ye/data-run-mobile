@@ -2,8 +2,8 @@ import 'package:datarunmobile/database/shared/submission_status.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-/// Drives a form summary's controls as a person does: the «تصفية وترتيب»
-/// sheet from the bar, its chips, which apply as they are tapped, and its
+/// Drives a form summary's controls as a person does: the «العرض والتصفية»
+/// sheet from the bar, its choices, which apply as they are tapped, and its
 /// «تم»; the search from the bar's icon.
 ///
 /// Frames of fixed length, never a settle: a record being sent spins its
@@ -20,7 +20,7 @@ final summaryControlsButton = find.byKey(const ValueKey('summary-filters'));
 final summaryControlsSheet = find.byKey(const ValueKey('summary-controls'));
 final summaryActiveLine = find.byKey(const ValueKey('summary-active-line'));
 
-/// Opens the «تصفية وترتيب» sheet.
+/// Opens the «العرض والتصفية» sheet.
 Future<void> openSummaryControls(WidgetTester tester) async {
   await tester.tap(summaryControlsButton);
   await summaryFrames(tester);
@@ -48,7 +48,7 @@ Future<void> closeSummaryControls(WidgetTester tester) async {
 Future<void> groupSummaryBy(WidgetTester tester, String label) async {
   await openSummaryControls(tester);
   await tapInSummaryControls(
-      tester, find.widgetWithText(ChoiceChip, label));
+      tester, find.widgetWithText(RadioListTile<String>, label));
   await closeSummaryControls(tester);
 }
 
@@ -101,7 +101,7 @@ String summaryChipText(WidgetTester tester, String key) => tester
         of: find.byKey(ValueKey(key)), matching: find.byType(Text)).first)
     .data!;
 
-/// The number on the «تصفية وترتيب» button's badge; 0 when it shows none.
+/// The number on the «العرض والتصفية» button's badge; 0 when it shows none.
 int summaryBadgeCount(WidgetTester tester) {
   final badge = tester.widget<Badge>(find.descendant(
       of: summaryControlsButton, matching: find.byType(Badge)));

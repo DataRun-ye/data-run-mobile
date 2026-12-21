@@ -1510,7 +1510,13 @@ class AppLocalizationsAr extends AppLocalizations {
   String get summarySearchTotals => 'بحث: الإجمالي يجمع الصفوف المطابقة فقط';
 
   @override
-  String get summaryFilterAndSort => 'تصفية وترتيب';
+  String get summaryViewAndFilter => 'العرض والتصفية';
+
+  @override
+  String get summaryView => 'العرض';
+
+  @override
+  String get summaryFilter => 'التصفية';
 
   @override
   String get summaryAddFilter => 'إضافة تصفية';

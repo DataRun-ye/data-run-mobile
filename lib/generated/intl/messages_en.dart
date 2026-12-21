@@ -964,9 +964,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "summaryCouldNotLoad": MessageLookupByLibrary.simpleMessage(
       "The summary could not be shown",
     ),
-    "summaryFilterAndSort": MessageLookupByLibrary.simpleMessage(
-      "Filter and sort",
-    ),
+    "summaryFilter": MessageLookupByLibrary.simpleMessage("Filter"),
     "summaryNoMarkedFields": MessageLookupByLibrary.simpleMessage(
       "No field of this form is marked for the summary. If the app was just updated, sync the configuration to show the form\'s columns.",
     ),
@@ -992,6 +990,10 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "summaryTotal": m62,
     "summaryUnreadable": m63,
+    "summaryView": MessageLookupByLibrary.simpleMessage("View"),
+    "summaryViewAndFilter": MessageLookupByLibrary.simpleMessage(
+      "View and filter",
+    ),
     "switchActivity": MessageLookupByLibrary.simpleMessage(
       "Change the activity",
     ),

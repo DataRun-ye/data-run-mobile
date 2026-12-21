@@ -251,7 +251,7 @@ void main() {
     }
 
     bool ticked(String key) =>
-        tester.widget<FilterChip>(find.byKey(ValueKey(key))).selected;
+        tester.widget<CheckboxListTile>(find.byKey(ValueKey(key))).value!;
     expect(find.byKey(const ValueKey('summary-chip-states')), findsNothing);
     expect(totalsRecords(), '24');
 
@@ -286,12 +286,7 @@ void main() {
         of: summaryControlsSheet, matching: find.text(s.summaryOneStateStays));
     expect(lastHint, findsOneWidget);
     await toggleSummaryState(tester, InstanceSyncStatus.syncFailed);
-    expect(
-        tester
-            .widget<FilterChip>(
-                find.byKey(const ValueKey('summary-state-choice-syncFailed')))
-            .selected,
-        isTrue);
+    expect(ticked('summary-state-choice-syncFailed'), isTrue);
     expect(lastHint, findsOneWidget);
     await closeSummaryControls(tester);
     expect(summaryChipText(tester, 'summary-chip-states'),

@@ -201,7 +201,7 @@ void main() {
     await settle(tester);
     expectTheFilterIcon(tester, summaryControlsButton);
     expect(tester.widget<FilterButton>(summaryControlsButton).tooltip,
-        'تصفية وترتيب');
+        'العرض والتصفية');
 
     await openSummaryControls(tester);
     await toggleSummaryState(tester, InstanceSyncStatus.draft);

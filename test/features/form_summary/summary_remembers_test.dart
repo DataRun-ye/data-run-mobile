@@ -205,7 +205,7 @@ void main() {
     final fitted = groupWidth(tester);
     await openSummaryControls(tester);
     await tapInSummaryControls(
-        tester, find.widgetWithText(ChoiceChip, 'Work day'));
+        tester, find.widgetWithText(RadioListTile<String>, 'Work day'));
     await toggleSummaryState(tester, InstanceSyncStatus.draft);
     await tapInSummaryControls(
         tester, find.byKey(const ValueKey('summary-add-filter')));

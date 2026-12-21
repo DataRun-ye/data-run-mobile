@@ -254,7 +254,7 @@ void main() {
     // Grouped by the work day: no record left out.
     await openSummaryControls(tester);
     await tapInSummaryControls(
-        tester, find.widgetWithText(ChoiceChip, 'يوم العمل'));
+        tester, find.widgetWithText(RadioListTile<String>, 'يوم العمل'));
     await closeSummaryControls(tester);
     expect(summaryBadgeCount(tester), 0);
     expect(totalsRecords(tester), '24');
@@ -328,7 +328,7 @@ void main() {
     // Three choices off their defaults: three chips, wider than the phone.
     await openSummaryControls(tester);
     await tapInSummaryControls(
-        tester, find.widgetWithText(ChoiceChip, 'حالة العمل'));
+        tester, find.widgetWithText(RadioListTile<String>, 'حالة العمل'));
     await toggleSummaryState(tester, InstanceSyncStatus.synced);
     await tapInSummaryControls(
         tester, find.byKey(const ValueKey('summary-add-filter')));
@@ -394,7 +394,7 @@ void main() {
     await openSummaryControls(tester);
     // Behind the open sheet, at once: grouped by the work day.
     await tapInSummaryControls(
-        tester, find.widgetWithText(ChoiceChip, 'يوم العمل'));
+        tester, find.widgetWithText(RadioListTile<String>, 'يوم العمل'));
     expect(summaryControlsSheet, findsOneWidget);
     expect(groupHeader(), 'يوم العمل');
     // And the drafts left out: the badge and the totals follow.
@@ -419,8 +419,12 @@ void main() {
     await tester.tap(inChoiceSheet('اليوم الأول (24)'));
     await summaryFrames(tester);
     expect(summaryBadgeCount(tester), 2);
-    await tester.fling(
-        find.text(s.summaryFilterAndSort).last, const Offset(0, 600), 2000);
+    // By its handle, above the sections.
+    await tester.flingFrom(
+        tester.getRect(find.byType(BottomSheet)).topCenter +
+            const Offset(0, 12),
+        const Offset(0, 600),
+        2000);
     await summaryFrames(tester);
     await summaryFrames(tester);
     expect(summaryControlsSheet, findsNothing);
@@ -568,6 +572,93 @@ void main() {
     await unmountRecordsScreen(tester);
   });
 
+  for (final scale in [1.0, 2.0]) {
+    testWidgets(
+        'at 360 dp and text $scale the sheet is two titled sections, «العرض» '
+        'with one round marker per grouping and «التصفية» with an even grid '
+        'of check items, a drill-in row and each value with its ✕, over a '
+        'fixed footer of «إعادة الضبط» and «تم»', (tester) async {
+      final form = (await tester.runAsync(store))!;
+      textSize(tester, scale);
+      await open(tester, form);
+      final s = S.current;
+      await openSummaryControls(tester);
+      // A value chosen, to show its row.
+      await tapInSummaryControls(
+          tester, find.byKey(const ValueKey('summary-add-filter')));
+      await tester.tap(inChoiceSheet('يوم العمل'));
+      await summaryFrames(tester);
+      await tester.tap(inChoiceSheet('اليوم الأول (24)'));
+      await summaryFrames(tester);
+      Finder inSheet(Finder finder) =>
+          find.descendant(of: summaryControlsSheet, matching: finder);
+
+      final view = inSheet(find.text(s.summaryView));
+      final filter = inSheet(find.text(s.summaryFilter));
+      expect(view, findsOneWidget);
+      expect(filter, findsOneWidget);
+      expect(tester.getRect(view).top, lessThan(tester.getRect(filter).top));
+      // «العرض»: one choice, a round marker per grouping, between the
+      // titles.
+      final groups = inSheet(find.byType(RadioListTile<String>));
+      expect(groups, findsNWidgets(4),
+          reason: 'the place, the entry day and the two choice fields');
+      expect(inSheet(find.byType(RadioGroup<String>)), findsOneWidget);
+      expect(inSheet(find.byType(ChoiceChip)), findsNothing);
+      // «التصفية»: the states' check items, all one width, two a line at
+      // text 1.0 and one at 2.0.
+      final checks = inSheet(find.byType(CheckboxListTile));
+      expect(checks, findsNWidgets(InstanceSyncStatus.values.length + 1));
+      final widths = {
+        for (final element in checks.evaluate())
+          tester.getSize(find.byWidget(element.widget)).width.round(),
+      };
+      expect(widths, hasLength(1), reason: 'an even grid: $widths');
+      final lines = {
+        for (final element in checks.evaluate())
+          tester.getRect(find.byWidget(element.widget)).top.round(),
+      };
+      expect(lines.length, scale == 1.0 ? 4 : 7);
+      expect(inSheet(find.byType(FilterChip)), findsNothing);
+      // The drill-in row, and the value chosen with its ✕.
+      final drill = find.byKey(const ValueKey('summary-add-filter'));
+      expect(
+          find.descendant(
+              of: drill, matching: find.byIcon(Icons.chevron_right)),
+          findsOneWidget);
+      final value =
+          find.byKey(const ValueKey('summary-sheet-value-main.day01'));
+      expect(find.descendant(of: value, matching: find.byIcon(Icons.close)),
+          findsOneWidget);
+      // The footer stays below the sections, scrolled or not.
+      final done = find.byKey(const ValueKey('summary-done'));
+      final reset = find.byKey(const ValueKey('summary-sheet-reset'));
+      for (final at in [view, drill]) {
+        await tester.ensureVisible(at);
+        await tester.pump();
+        expect(isOnScreen(tester, done, phone), isTrue);
+        expect(isOnScreen(tester, reset, phone), isTrue);
+        expect(find.ancestor(of: done, matching: find.byType(Scrollable)),
+            findsNothing,
+            reason: 'outside the scroll');
+      }
+      expect(find.descendant(of: done, matching: find.text(s.sheetDone)),
+          findsOneWidget);
+      expect(find.descendant(of: reset, matching: find.text(s.reset)),
+          findsOneWidget);
+      // Its ✕ takes the value away.
+      await tester.ensureVisible(value);
+      await tester.pump();
+      await tester
+          .tap(find.descendant(of: value, matching: find.byIcon(Icons.close)));
+      await summaryFrames(tester);
+      expect(value, findsNothing);
+      expect(summaryBadgeCount(tester), 0);
+      expect(tester.takeException(), isNull);
+      await unmountRecordsScreen(tester);
+    });
+  }
+
   testWidgets(
       'the sheet on a 360 dp phone at text 1.0, 1.3 and 2.0: every section '
       'scrolls into view and «تم» always shows', (tester) async {
@@ -617,7 +708,7 @@ void main() {
       // later.
       await openSummaryControls(tester);
       await tapInSummaryControls(
-          tester, find.widgetWithText(ChoiceChip, 'يوم العمل'));
+          tester, find.widgetWithText(RadioListTile<String>, 'يوم العمل'));
       await toggleSummaryState(tester, InstanceSyncStatus.draft);
       await tapInSummaryControls(
           tester, find.byKey(const ValueKey('summary-add-filter')));
@@ -689,63 +780,62 @@ void main() {
   });
 
   testWidgets(
-      'in the app\'s light and dark themes, every chip the sheet shows as '
-      'chosen reads at 4.5:1 or more, the current grouping and the last '
-      'state ticked included (F2)', (tester) async {
+      'in the app\'s light and dark themes the sheet\'s choices read as '
+      'painted: each label at 4.5:1 or more on the sheet, the chosen round '
+      'marker and every ticked box at 3:1 or more, the last state ticked '
+      'included (F2)', (tester) async {
     final form = (await tester.runAsync(store))!;
-
-    /// The chip [chip] as painted: its fill over the chip's and the sheet's
-    /// surfaces, and its label's colour over the fill.
-    double contrastOf(Finder chip) {
-      final raw = tester.widget<RawChip>(
-          find.descendant(of: chip, matching: find.byType(RawChip)).first);
-      // A disabled chip paints its label through a translucent layer.
-      expect(raw.isEnabled, isTrue, reason: '$chip is drawn enabled');
-      final sheet = tester
-          .widget<Material>(find
-              .ancestor(
-                  of: summaryControlsSheet, matching: find.byType(Material))
-              .first)
-          .color!;
-      final theme = Theme.of(tester.element(chip));
-      final ink = tester.widget<Ink>(
-          find.descendant(of: chip, matching: find.byType(Ink)).first);
-      final fill = Color.alphaBlend(
-          (ink.decoration! as ShapeDecoration).color ?? Colors.transparent,
-          Color.alphaBlend(theme.canvasColor, sheet));
-      final label = tester
-          .renderObject<RenderParagraph>(
-              find.descendant(of: chip, matching: find.byType(RichText)).last)
-          .text
-          .style!
-          .color!;
-      return contrastRatio(Color.alphaBlend(label, fill), fill);
-    }
 
     for (final brightness in Brightness.values) {
       await open(tester, form, brightness: brightness);
       await openSummaryControls(tester);
-      final chosen = {
-        'grouping': find.byKey(const ValueKey('summary-group-orgUnit')),
-        'every state': find.byKey(const ValueKey('summary-state-all')),
-      };
+      final sheetMaterial = tester.widget<Material>(find
+          .ancestor(of: summaryControlsSheet, matching: find.byType(Material))
+          .first);
+      final sheet = sheetMaterial.surfaceTintColor == null
+          ? sheetMaterial.color!
+          : ElevationOverlay.applySurfaceTint(sheetMaterial.color!,
+              sheetMaterial.surfaceTintColor, sheetMaterial.elevation);
+      final context = tester.element(summaryControlsSheet);
+      final cs = Theme.of(context).colorScheme;
+      const chosen = {WidgetState.selected};
+      final marker =
+          RadioTheme.of(context).fillColor?.resolve(chosen) ?? cs.primary;
+      final box =
+          CheckboxTheme.of(context).fillColor?.resolve(chosen) ?? cs.primary;
       // Every state but one ticked off: the last stays ticked.
       for (final state in InstanceSyncStatus.displayOrder.skip(1)) {
         await toggleSummaryState(tester, state);
       }
-      await toggleSummaryState(tester, InstanceSyncStatus.displayOrder.first);
-      await toggleSummaryState(tester, InstanceSyncStatus.displayOrder.first);
-      chosen['the last state'] = find.byKey(ValueKey(
-          'summary-state-choice-${InstanceSyncStatus.displayOrder.first.name}'));
-      for (final MapEntry(key: name, value: chip) in chosen.entries) {
-        await tester.ensureVisible(chip);
+      final items = {
+        'the grouping': find.byKey(const ValueKey('summary-group-orgUnit')),
+        'every state': find.byKey(const ValueKey('summary-state-all')),
+        'the last state': find.byKey(ValueKey(
+            'summary-state-choice-${InstanceSyncStatus.displayOrder.first.name}')),
+        'a state ticked off': find.byKey(ValueKey(
+            'summary-state-choice-${InstanceSyncStatus.displayOrder.last.name}')),
+      };
+      for (final MapEntry(key: name, value: item) in items.entries) {
+        await tester.ensureVisible(item);
         await tester.pump();
-        final ratio = contrastOf(chip);
+        final label = tester
+            .renderObject<RenderParagraph>(
+                find.descendant(of: item, matching: find.byType(RichText)).last)
+            .text
+            .style!
+            .color!;
+        final ratio = contrastRatio(Color.alphaBlend(label, sheet), sheet);
         // ignore: avoid_print
         print('${brightness.name}: $name ${ratio.toStringAsFixed(1)}:1');
         expect(ratio, greaterThanOrEqualTo(4.5),
             reason: '${brightness.name} theme, $name');
       }
+      expect(contrastRatio(marker, sheet), greaterThanOrEqualTo(3),
+          reason: '${brightness.name}: the chosen marker');
+      expect(contrastRatio(box, sheet), greaterThanOrEqualTo(3),
+          reason: '${brightness.name}: a ticked box');
+      expect(tester.widget<CheckboxListTile>(items['the last state']!).value,
+          isTrue);
       await unmountRecordsScreen(tester);
     }
   });

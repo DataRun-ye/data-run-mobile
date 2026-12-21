@@ -4,10 +4,15 @@ import 'package:data_table_2/data_table_2.dart';
 import 'package:flutter/material.dart';
 
 /// A table's pager, the app's own under a [PaginatedDataTable2] whose
-/// package pager is hidden: «1 إلى 10 من إجمالي 24», the rows a page (a
-/// choice named by its tooltip), and the previous and next pages. The text
-/// takes what the buttons leave, on two lines at most; it keeps clear of
-/// [startInset] at the footer's start (a screen's docked "+").
+/// package pager is hidden: the first and the previous page, the rows shown
+/// («21–25 من 300»), the next and the last page, and the rows a page (a
+/// choice named by its tooltip). It keeps clear of [startInset] at its
+/// start (a screen's docked "+").
+///
+/// On one line when the widest count of this total fits beside the
+/// buttons; else the count on a line of its own above them (a narrow phone,
+/// a large text). The widest count decides, so paging never moves the
+/// table.
 class TablePager extends StatelessWidget {
   const TablePager({
     super.key,
@@ -24,6 +29,9 @@ class TablePager extends StatelessWidget {
   /// Room kept at the start, clear of what floats over it.
   final double startInset;
 
+  /// Between the count and the buttons, so «4» and «10» never read as one.
+  static const _gap = 16.0;
+
   @override
   Widget build(BuildContext context) => ListenableBuilder(
         listenable: controller,
@@ -34,56 +42,109 @@ class TablePager extends StatelessWidget {
           final first = controller.currentRowIndex;
           final perPage = controller.rowsPerPage;
           final last = math.min(first + perPage, total);
-          final style = Theme.of(context).textTheme.bodySmall;
+          final style = DefaultTextStyle.of(context)
+              .style
+              .merge(Theme.of(context).textTheme.bodySmall);
+          final count = Text(
+            localizations.pageRowsInfoTitle(
+                total == 0 ? 0 : first + 1, last, total, false),
+            style: style,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            textAlign: TextAlign.end,
+          );
+          final rowsAPage = PopupMenuButton<int>(
+            tooltip: localizations.rowsPerPageTitle,
+            initialValue: perPage,
+            onSelected: controller.setRowsPerPage,
+            itemBuilder: (context) => [
+              for (final choice in choices)
+                PopupMenuItem(value: choice, child: Text('$choice')),
+            ],
+            child: ConstrainedBox(
+              constraints:
+                  const BoxConstraints(minHeight: kMinInteractiveDimension),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text('$perPage', style: style),
+                  const Icon(Icons.arrow_drop_down),
+                ],
+              ),
+            ),
+          );
+          final pages = Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              IconButton(
+                tooltip: localizations.firstPageTooltip,
+                icon: const Icon(Icons.first_page),
+                onPressed: first > 0 ? controller.goToFirstPage : null,
+              ),
+              IconButton(
+                tooltip: localizations.previousPageTooltip,
+                icon: const Icon(Icons.chevron_left),
+                onPressed: first > 0 ? controller.goToPreviousPage : null,
+              ),
+              IconButton(
+                tooltip: localizations.nextPageTooltip,
+                icon: const Icon(Icons.chevron_right),
+                onPressed: last < total ? controller.goToNextPage : null,
+              ),
+              IconButton(
+                tooltip: localizations.lastPageTooltip,
+                icon: const Icon(Icons.last_page),
+                onPressed: last < total ? controller.goToLastPage : null,
+              ),
+            ],
+          );
           return Padding(
             padding: EdgeInsetsDirectional.only(start: startInset, end: 4),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.end,
-              children: [
-                Flexible(
-                  child: Text(
-                    localizations.pageRowsInfoTitle(
-                        total == 0 ? 0 : first + 1, last, total, false),
-                    style: style,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    textAlign: TextAlign.end,
-                  ),
-                ),
-                // Apart from the count, so «4» and «10» never read as one.
-                const SizedBox(width: 16),
-                PopupMenuButton<int>(
-                  tooltip: localizations.rowsPerPageTitle,
-                  initialValue: perPage,
-                  onSelected: controller.setRowsPerPage,
-                  itemBuilder: (context) => [
-                    for (final choice in choices)
-                      PopupMenuItem(value: choice, child: Text('$choice')),
+            child: LayoutBuilder(builder: (context, constraints) {
+              final scaler = MediaQuery.textScalerOf(context);
+              final direction = Directionality.of(context);
+              double widthOf(String text) => (TextPainter(
+                    text: TextSpan(text: text, style: style),
+                    textDirection: direction,
+                    textScaler: scaler,
+                    maxLines: 1,
+                  )..layout())
+                      .width;
+              final button = kMinInteractiveDimension +
+                  Theme.of(context).visualDensity.baseSizeAdjustment.dx;
+              final widestChoice = choices.fold<double>(widthOf('$perPage'),
+                  (widest, choice) => math.max(widest, widthOf('$choice')));
+              // The menu's number and its arrow, and the four pages.
+              final buttons = widestChoice + 24 + 4 * button;
+              final widestCount = widthOf(
+                  localizations.pageRowsInfoTitle(total, total, total, false));
+              if (widestCount + _gap + buttons <= constraints.maxWidth) {
+                return Row(
+                  mainAxisAlignment: MainAxisAlignment.end,
+                  children: [
+                    Flexible(child: count),
+                    const SizedBox(width: _gap),
+                    rowsAPage,
+                    pages,
                   ],
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(
-                        minHeight: kMinInteractiveDimension),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text('$perPage', style: style),
-                        const Icon(Icons.arrow_drop_down),
-                      ],
-                    ),
+                );
+              }
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Padding(
+                    padding: const EdgeInsetsDirectional.only(end: 8),
+                    child: count,
                   ),
-                ),
-                IconButton(
-                  tooltip: localizations.previousPageTooltip,
-                  icon: const Icon(Icons.chevron_left),
-                  onPressed: first > 0 ? controller.goToPreviousPage : null,
-                ),
-                IconButton(
-                  tooltip: localizations.nextPageTooltip,
-                  icon: const Icon(Icons.chevron_right),
-                  onPressed: last < total ? controller.goToNextPage : null,
-                ),
-              ],
-            ),
+                  Wrap(
+                    alignment: WrapAlignment.end,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [rowsAPage, pages],
+                  ),
+                ],
+              );
+            }),
           );
         },
       );

@@ -91,8 +91,8 @@ void main() {
   for (final scale in [1.0, 2.0]) {
     testWidgets(
         'at 360 dp and text $scale: the form\'s name, every column header '
-        'and the pager show whole; the rows-per-page choice is on screen',
-        (tester) async {
+        'and the pager show whole; the rows-per-page choice and the first, '
+        'previous, next and last pages are on screen', (tester) async {
       final form = (await tester.runAsync(store))!;
       tester.platformDispatcher.textScaleFactorTestValue = scale;
       addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
@@ -134,6 +134,17 @@ void main() {
           of: pager, matching: find.byTooltip(localizations.rowsPerPageTitle));
       expect(perPage, findsOneWidget);
       expect(isOnScreen(tester, perPage, const Size(360, 720)), isTrue);
+      for (final tip in [
+        localizations.firstPageTooltip,
+        localizations.previousPageTooltip,
+        localizations.nextPageTooltip,
+        localizations.lastPageTooltip,
+      ]) {
+        final page = find.descendant(of: pager, matching: find.byTooltip(tip));
+        expect(page, findsOneWidget, reason: tip);
+        expect(isOnScreen(tester, page, const Size(360, 720)), isTrue,
+            reason: tip);
+      }
       expect(S.current.records, 'السجلات');
 
       // One record ticked: the count and both actions, whole.

@@ -990,9 +990,11 @@ class PlaceLine {
   /// The names of the place's parents, root first.
   final List<String> parents;
 
-  /// The place's name and, when it has one, its code: «الاسم (الكود)».
-  String get nameAndCode =>
-      code == null || code!.isEmpty ? name : '$name ($code)';
+  /// The place as the app names it everywhere (the assignment list, the
+  /// summary, the records table, the pickers): its code, when it has one,
+  /// then its name, «0412 الاسم».
+  String get label =>
+      code == null || code!.isEmpty ? name : '$code $name';
 }
 
 /// A record's place cannot be told: it has no assignment, or its assignment

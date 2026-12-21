@@ -6,7 +6,7 @@ import 'package:flutter/material.dart';
 
 /// A place as one line of text: its name and code, then its parents.
 String placeLineText(PlaceLine line) => [
-      line.nameAndCode,
+      line.label,
       if (line.parents.isNotEmpty) ' — ${placeParentsText(line)}',
     ].join();
 
@@ -99,7 +99,7 @@ class _RecordPlaceBarState extends State<RecordPlaceBar>
         if (line == null) return const SizedBox.shrink();
         final theme = Theme.of(context);
         final colors = theme.colorScheme;
-        final title = line.nameAndCode;
+        final title = line.label;
         final compact = _compact;
         return Semantics(
           container: true,

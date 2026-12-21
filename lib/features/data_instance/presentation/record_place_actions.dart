@@ -208,7 +208,7 @@ Future<bool> _moveRecord(
   await placement.move(recordId: recordId, toAssignment: target);
   if (context.mounted) {
     ScaffoldMessenger.maybeOf(context)?.showSnackBar(
-        SnackBar(content: Text(s.recordMoved(line.nameAndCode))));
+        SnackBar(content: Text(s.recordMoved(line.label))));
   }
   return true;
 }
@@ -373,7 +373,7 @@ class _SplitRecordScreenState extends State<SplitRecordScreen> {
     );
     if (mounted) {
       Navigator.of(context).pop<SplitMade>(
-          (id: newId, assignment: target, place: line.nameAndCode));
+          (id: newId, assignment: target, place: line.label));
     }
     return true;
   }

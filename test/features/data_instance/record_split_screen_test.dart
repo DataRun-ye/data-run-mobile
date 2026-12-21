@@ -175,11 +175,11 @@ void main() {
           .map((t) => t.data)
           .toList();
       expect(lines.indexOf(S.current.splitCannotUndo),
-          lessThan(lines.indexOf(S.current.splitTo(2, 'Place 0412 (0412)'))),
+          lessThan(lines.indexOf(S.current.splitTo(2, '0412 Place 0412'))),
           reason: 'said first');
       for (final line in [
-        S.current.placementFrom('Place 0415 (0415)'),
-        S.current.splitTo(2, 'Place 0412 (0412)'),
+        S.current.placementFrom('0415 Place 0415'),
+        S.current.splitTo(2, '0412 Place 0412'),
         S.current.splitRest(1),
         S.current.splitDraftsNext,
       ]) {
@@ -193,7 +193,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.byType(SplitRecordScreen), findsNothing);
-      expect(find.text(S.current.splitDone('Place 0412 (0412)')),
+      expect(find.text(S.current.splitDone('0412 Place 0412')),
           findsOneWidget);
       final records = (await tester.runAsync(
           () => db.select(db.dataInstances).get()))!;

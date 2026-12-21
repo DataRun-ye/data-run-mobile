@@ -99,6 +99,8 @@ void main() {
           await placement.placeLineOf(assignmentId: 'a-east-7');
       expect(line!.name, 'East Bank');
       expect(line.code, '0415');
+      expect(line.label, '0415 East Bank',
+          reason: 'code first, as every list in the app names a place');
       expect(line.parents, ['Hill Governorate', 'River District']);
     });
 

@@ -140,10 +140,10 @@ void main() {
 
       final confirm = find.byKey(const ValueKey('record-move-confirm'));
       expect(confirm, findsOneWidget);
-      expect(find.text(S.current.placementFrom('Place 0415 (0415)')),
+      expect(find.text(S.current.placementFrom('0415 Place 0415')),
           findsOneWidget,
           reason: 'the source, to check both');
-      expect(find.text(S.current.recordMoveTo('Place 0412 (0412)')),
+      expect(find.text(S.current.recordMoveTo('0412 Place 0412')),
           findsOneWidget);
       expect(find.text(S.current.recordEntriesGo(1)), findsOneWidget);
       await tester.ensureVisible(confirm);
@@ -160,7 +160,7 @@ void main() {
                 ..where((r) => r.uid.equals('pEast000001')))
               .getSingle()))!;
       expect(entry.orgUnitUid, 'ou-north');
-      expect(find.text(S.current.recordMoved('Place 0412 (0412)')),
+      expect(find.text(S.current.recordMoved('0412 Place 0412')),
           findsOneWidget);
       // East's table no longer holds it.
       expect(find.text('7'), findsNothing);

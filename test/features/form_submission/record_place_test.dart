@@ -127,7 +127,7 @@ void main() {
     expect(dialog, findsOneWidget);
     expect(
         find.text(S.current.placeCheckRecordingIn(
-            'Place 0415 (0415) — River District، Hill Governorate')),
+            '0415 Place 0415 — River District، Hill Governorate')),
         findsOneWidget);
     expect(find.text(S.current.placeCheckNoList), findsOneWidget);
     expect(find.text('ابدأ'), findsOneWidget);
@@ -368,7 +368,7 @@ void main() {
       await settle(tester);
       final bar = find.byKey(const ValueKey('record-place-bar'));
       expect(bar, findsOneWidget);
-      expect(find.descendant(of: bar, matching: find.text('Place 0415 (0415)')),
+      expect(find.descendant(of: bar, matching: find.text('0415 Place 0415')),
           findsOneWidget);
       expect(
           find.descendant(
@@ -390,10 +390,10 @@ void main() {
           find.descendant(
               of: bar, matching: find.textContaining('River District')),
           findsNothing);
-      expect(find.descendant(of: bar, matching: find.text('Place 0415 (0415)')),
+      expect(find.descendant(of: bar, matching: find.text('0415 Place 0415')),
           findsOneWidget);
       final line = tester.getSize(find.descendant(
-          of: bar, matching: find.text('Place 0415 (0415)')));
+          of: bar, matching: find.text('0415 Place 0415')));
       expect(tester.getSize(bar).height, lessThanOrEqualTo(line.height + 16),
           reason: 'one line and its padding');
 

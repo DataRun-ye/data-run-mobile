@@ -3,13 +3,14 @@ import 'package:datarunmobile/app/di/injection.dart';
 import 'package:datarunmobile/features/home/presentation/drawer/app_drawer_sync_item.dart';
 import 'package:datarunmobile/generated/l10n.dart';
 import 'package:flutter/material.dart';
-import 'package:hooks_riverpod/hooks_riverpod.dart';
 
-class SyncSettingTabView extends HookConsumerWidget {
+/// The Settings screen's sync tab: when the session's last sync completed.
+/// The time between syncs is the server's (`syncIntervalHours`).
+class SyncSettingTabView extends StatelessWidget {
   const SyncSettingTabView({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final syncMetadataRepo = appLocator<SyncMetadataRepository>();
     return ListView(
       padding: const EdgeInsets.all(16.0),
@@ -24,8 +25,8 @@ class SyncSettingTabView extends HookConsumerWidget {
             leading: Icon(Icons.sync,
                 color: Theme.of(context).colorScheme.onSurfaceVariant),
             title: Text(S.of(context).lastSync),
-            subtitle: Text(
-                lastSyncText(context, syncMetadataRepo.lastSyncTime)),
+            subtitle:
+                Text(lastSyncText(context, syncMetadataRepo.lastSyncTime)),
           ),
         ),
 

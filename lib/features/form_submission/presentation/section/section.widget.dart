@@ -78,6 +78,7 @@ class SectionWidget extends HookConsumerWidget {
         return RepeatTableSliver(
           key: Key('${element.elementPath!}_RepeatTableSliver'),
           repeatInstance: element,
+          nested: true,
         );
       } else if (element is FieldInstance) {
         return FieldWidget(

@@ -45,10 +45,13 @@ void main() {
     form = await storeTestForm(db, 'form-look', label: 'Visit', sections: [
       testSection('main', label: 'The visit'),
       testSection('main.details', label: 'Its details'),
+      testSection('main.members',
+          repeatable: true, order: 2, label: 'Its members'),
     ], fields: [
       testField('day01', 'day', 'Text', 'main', 'Day'),
       for (var i = 1; i <= 6; i++)
         testField('cnt0$i', 'count$i', 'Integer', 'main.details', 'Count $i'),
+      testField('age01', 'age', 'Integer', 'main.members', 'Age'),
     ]);
     await storeTestPlace(db, 'ou-district', name: 'River District', code: '04');
     await storeTestAssignment(db,
@@ -171,8 +174,9 @@ void main() {
   for (final brightness in Brightness.values) {
     testWidgets(
         'the ${brightness.name} theme\'s bands: a section\'s header, a nested '
-        'section\'s and the place bar, from the scheme, none the bright '
-        'primary in the dark theme; their text 4.5:1 or more', (tester) async {
+        'section\'s, a repeat\'s (opaque: its table scrolls under it) and '
+        'the place bar, from the scheme, none the bright primary in the dark '
+        'theme; their text 4.5:1 or more', (tester) async {
       final theme = appTheme(brightness: brightness);
       final cs = theme.colorScheme;
       await openForm(tester, brightness: brightness);
@@ -184,18 +188,35 @@ void main() {
           find.descendant(
               of: find.byKey(const ValueKey('record-place-bar')),
               matching: find.text('0412 North')));
+      await tester.scrollUntilVisible(find.byIcon(Icons.table_chart), 200,
+          scrollable: find.byType(Scrollable).first);
+      await settle(tester);
+      final (repeat, onRepeat) = band(
+          tester,
+          find.descendant(
+              of: find
+                  .ancestor(
+                      of: find.byIcon(Icons.table_chart),
+                      matching: find.byType(Row))
+                  .first,
+              matching: find.text('Its members')));
       if (brightness == Brightness.dark) {
         expect(section, cs.primaryContainer, reason: 'a section');
         expect(nested, cs.surfaceContainerHighest, reason: 'a nested one');
+        expect(repeat, cs.surfaceContainerHighest,
+            reason: 'a repeat in a section, as a nested section');
         expect(place, cs.surfaceContainerHigh, reason: 'the place bar');
       } else {
         expect(section, cs.primary, reason: 'a section, as the bar');
         expect(nested, cs.primaryContainer, reason: 'a nested one');
+        expect(repeat, cs.primaryContainer,
+            reason: 'a repeat in a section, as a nested section');
         expect(place, cs.secondaryContainer, reason: 'the place bar');
       }
       for (final (what, back, fore) in [
         ('a section', section, onSection),
         ('a nested one', nested, onNested),
+        ('a repeat', repeat, onRepeat),
         ('the place bar', place, onPlace),
       ]) {
         expect(contrastRatio(fore, back), greaterThanOrEqualTo(4.5),

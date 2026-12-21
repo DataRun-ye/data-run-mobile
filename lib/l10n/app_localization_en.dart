@@ -831,7 +831,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get sheetDone => 'Done';
 
   @override
-  String get teams => 'teams';
+  String get teams => 'Teams';
 
   @override
   String copiedToClipboard(Object value) {

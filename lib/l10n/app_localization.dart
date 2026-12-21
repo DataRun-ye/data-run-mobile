@@ -1457,7 +1457,7 @@ abstract class AppLocalizations {
   /// No description provided for @teams.
   ///
   /// In en, this message translates to:
-  /// **'teams'**
+  /// **'Teams'**
   String get teams;
 
   /// No description provided for @copiedToClipboard.

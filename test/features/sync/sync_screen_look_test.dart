@@ -1,3 +1,6 @@
+import 'dart:convert';
+import 'dart:io';
+
 import 'package:datarunmobile/core/http/http_client.dart';
 import 'package:datarunmobile/core/sync/model/sync_progress_event.dart';
 import 'package:datarunmobile/core/sync_manager/sync_progress_global_state.dart';
@@ -74,6 +77,19 @@ void main() {
       expect(find.text(name), findsNothing, reason: name);
     }
     expect(find.text('قوائم الأماكن'), findsOneWidget);
+  });
+
+  test(
+      'in English every resource\'s row is a title, its first letter a '
+      'capital, as the others', () {
+    final en = jsonDecode(File('lib/l10n/intl_en.arb').readAsStringSync())
+        as Map<String, dynamic>;
+    expect([
+      for (final name in _sessionResources())
+        if (en[name] is! String ||
+            (en[name] as String)[0] != (en[name] as String)[0].toUpperCase())
+          '$name: ${en[name]}',
+    ], isEmpty);
   });
 
   for (final brightness in Brightness.values) {

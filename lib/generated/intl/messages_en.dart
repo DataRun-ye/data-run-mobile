@@ -1068,7 +1068,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "tableControl": MessageLookupByLibrary.simpleMessage("Table Control"),
     "team": MessageLookupByLibrary.simpleMessage("Team"),
     "teamFieldHint": MessageLookupByLibrary.simpleMessage("Select a Team"),
-    "teams": MessageLookupByLibrary.simpleMessage("teams"),
+    "teams": MessageLookupByLibrary.simpleMessage("Teams"),
     "textHint": MessageLookupByLibrary.simpleMessage("Enter a text"),
     "thisFieldIsRequired": MessageLookupByLibrary.simpleMessage(
       "This field is required.",

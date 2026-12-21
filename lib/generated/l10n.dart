@@ -1896,9 +1896,9 @@ class S {
     return Intl.message('Done', name: 'sheetDone', desc: '', args: []);
   }
 
-  /// `teams`
+  /// `Teams`
   String get teams {
-    return Intl.message('teams', name: 'teams', desc: '', args: []);
+    return Intl.message('Teams', name: 'teams', desc: '', args: []);
   }
 
   /// `{value} is Copied To Clipboard`

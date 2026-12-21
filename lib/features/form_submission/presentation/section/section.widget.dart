@@ -42,13 +42,9 @@ class SectionWidget extends HookConsumerWidget {
     return SliverStickyHeader(
         key: appLocator<FieldContextRegistry>()
             .getOrCreateKey(element.elementPath!),
-        header: Padding(
-          padding: const EdgeInsets.all(2.0),
-          child: Container(
-            color: background,
-            padding: const EdgeInsets.all(16),
-            child: Text(element.label, style: TextStyle(color: foreground)),
-          ),
+        header: PinnedBand(
+          background: background,
+          child: Text(element.label, style: TextStyle(color: foreground)),
         ),
         sliver: SliverPadding(
           padding: const EdgeInsets.only(top: 8),
@@ -102,3 +98,26 @@ class SectionWidget extends HookConsumerWidget {
       (Brightness.dark, false) => (cs.primaryContainer, cs.onPrimaryContainer),
       (Brightness.dark, true) => (cs.surfaceContainerHighest, cs.onSurface),
     };
+
+/// A pinned band over the form (a section's or a repeat's), opaque to its
+/// edge: its 2 dp inset is painted in the page's colour, so the form
+/// scrolling under it never shows through, nor between two pinned bands.
+class PinnedBand extends StatelessWidget {
+  const PinnedBand({super.key, required this.background, required this.child});
+
+  final Color background;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => ColoredBox(
+        color: Theme.of(context).scaffoldBackgroundColor,
+        child: Padding(
+          padding: const EdgeInsets.all(2.0),
+          child: Container(
+            color: background,
+            padding: const EdgeInsets.all(16),
+            child: child,
+          ),
+        ),
+      );
+}

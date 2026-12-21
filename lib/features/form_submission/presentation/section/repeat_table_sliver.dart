@@ -36,25 +36,21 @@ class RepeatTableSliver extends HookConsumerWidget {
       return const SliverToBoxAdapter();
     }
 
-    // The band stays pinned while the table scrolls under it: opaque, in a
-    // section's colours, so nothing shows through it.
+    // The band stays pinned while the table scrolls under it: opaque to its
+    // edge ([PinnedBand]), in a section's colours, so nothing shows through.
     final (background, foreground) =
         sectionHeaderColors(Theme.of(context).colorScheme, nested: nested);
     return SliverStickyHeader(
-      header: Padding(
-        padding: const EdgeInsets.all(2.0),
-        child: Container(
-          color: background,
-          padding: const EdgeInsets.all(16),
-          child: Row(children: [
-            Icon(Icons.table_chart, color: foreground),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Text(repeatInstance.label,
-                  softWrap: true, style: TextStyle(color: foreground)),
-            )
-          ]),
-        ),
+      header: PinnedBand(
+        background: background,
+        child: Row(children: [
+          Icon(Icons.table_chart, color: foreground),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(repeatInstance.label,
+                softWrap: true, style: TextStyle(color: foreground)),
+          )
+        ]),
       ),
       sliver: SliverToBoxAdapter(
         key: appLocator<FieldContextRegistry>()

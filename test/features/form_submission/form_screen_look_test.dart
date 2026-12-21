@@ -22,6 +22,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_sticky_header/flutter_sticky_header.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:reactive_forms/reactive_forms.dart';
 
@@ -279,6 +280,40 @@ void main() {
       final delete = find.text('${S.current.delete} (1)');
       expect(delete, findsOneWidget);
       expect(contrast(delete), greaterThanOrEqualTo(4.5), reason: '«حذف»');
+      expect(tester.takeException(), isNull);
+    });
+  }
+
+  for (final brightness in Brightness.values) {
+    testWidgets(
+        'in the ${brightness.name} theme every pinned band is opaque to its '
+        'edge: its 2 dp inset painted in the page\'s colour, so nothing '
+        'scrolling under it shows through', (tester) async {
+      await openForm(tester, brightness: brightness);
+      await tester.scrollUntilVisible(find.byIcon(Icons.table_chart), 200,
+          scrollable: find.byType(Scrollable).first);
+      await settle(tester);
+      final page = appTheme(brightness: brightness).scaffoldBackgroundColor;
+
+      for (final band in ['The visit', 'Its details', 'Its members']) {
+        final header = tester
+            .widget<SliverStickyHeader>(find
+                .ancestor(
+                    of: find.text(band).first,
+                    matching: find.byType(SliverStickyHeader))
+                .first)
+            .header;
+        // What the header paints first, under all else, and over its
+        // whole box: the page's colour.
+        final under = find
+            .descendant(
+                of: find.byWidget(header!), matching: find.byType(ColoredBox))
+            .first;
+        expect(tester.widget<ColoredBox>(under).color, page, reason: band);
+        expect(tester.getRect(under), tester.getRect(find.byWidget(header)),
+            reason: band);
+        expect(page.a, 1.0);
+      }
       expect(tester.takeException(), isNull);
     });
   }

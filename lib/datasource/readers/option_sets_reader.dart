@@ -10,10 +10,11 @@ import 'package:drift/drift.dart' show Value;
 /// are not offered) and `options` (a set without any, as an empty list,
 /// null or no list, keeps its stored options and is reported: the server's
 /// sets always have one or more). Per option: `id` (the server's internal
-/// id, the key the form's own option list is merged on), `code` (what a
-/// record saves) and `name` (the label's fallback), all required; `label`
-/// (its text values); its place in the list (the order); and the set's
-/// `deletedAt`, as before.
+/// id, the stored option's key; a version's own options carry the uid
+/// instead, so they never match it: 03, "The Consumer Contract"), `code`
+/// (what a record saves) and `name` (the label's fallback), all required;
+/// `label` (its text values); its place in the list (the order); and the
+/// set's `deletedAt`, as before.
 ///
 /// Not read: the set's `name` (no feature reads it; its column, still
 /// required, is stored empty), `code`, `label`, `deleted`, `properties`;

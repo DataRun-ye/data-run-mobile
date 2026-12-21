@@ -200,8 +200,28 @@ decision).
   the route is retried.
 - A uid is stored where a uid is expected, never an internal id. Two
   internal ids are stored by design: a managed team's `id` (what a Team
-  field saves) and an option's `id` (the key a form's own options merge
-  on).
+  field saves) and an option's `id` (the `data_options` key). The option's
+  `uid` is not read. A form version's own options (`options`, server
+  `DataOption`: `uid`, `optionSetUid`, `properties`, no `id`) are matched
+  to the stored options on that `id` (`FormTemplateListService
+  .mergeOptions`, `OptionSetService.getOptions`), but carry the option's
+  uid (`FormOption.id` is `uid ?? id`), so they can never match: their
+  `properties` and filters are never applied. Dormant: no stored version
+  carries options (review C1: 0 of 58 and 0 of 44 in the owner's
+  databases). A version that does is skipped by the versions' reader
+  besides: `FormOption.fromJson` requires `code` and `name`, which the
+  server's version options lack (residual risk 7).
+- Placeholders: a column no feature reads but the table requires is
+  written with a fixed value on every sync, over what is stored (a reader
+  leaves no such column as it was): `activities.project` `''`,
+  `data_option_sets.name` `''`, `form_templates.version_number` `0`,
+  `user_form_permissions.permissions` `[]`, `projects.name` `''`,
+  `ou_levels.name` `''` and `level` `0`, and `translations` `[]` on
+  activities, org units, option sets and their options, projects and
+  levels. No feature reads any of them (every version number shown is the
+  stored version's own; review C1: 6.1.2 reads none either); dropping
+  them is open (C2). `route_readers_equivalence_test.dart` checks them
+  over stored rows.
 
 | Route | List key | Read (required) | Read (optional) | Not read |
 | --- | --- | --- | --- | --- |
@@ -237,8 +257,25 @@ section: `id`, `name`, `code`, `description`, `path`, `parent`, `order`,
 uses is open work. A field's `type` the app knows but cannot build (a
 coordinate, an image, an email) shows as «حقل غير مدعوم» too.
 
-Not in this contract yet: the uploads (`POST dataSubmission/bulk`, matched
-on `referenceVersion=1` exactly; free-text refusals).
+**The uploads** (`SubmissionUploadService`, `ImportSummaryModel`,
+`DataInstancesDao.applyUploadResult`, `FinalRefusal`):
+`POST dataSubmission/bulk?referenceVersion=1` (a practice session:
+`dataSubmission/bulk/practice?referenceVersion=1`; the server routes on
+that exact value), a list of records. The answer must be an object
+(else the request fails and every record is retried); read: `created`
+and `updated` (lists of record uids; also accepted as a JSON text) and
+`failed` (an object, record uid to failure; also accepted as a JSON
+text); a malformed one fails the request. A record named in `created` or
+`updated` is synced; one in `failed` is refused for good only when its
+failure's code is final, else it is retried, as is a record the answer
+does not name. The code is the structured failure's `code`, else the
+`E` and four digits that start its text (`SubmissionUploads
+.failureMessage` writes "E4127: ..."). Final codes, load-bearing for the
+server: `E4117` (an invalid household value), `E4118` (the same household
+twice at one place), `E4123` (the uid is another form's record), `E4127`
+(a change the uploader may not make; it also says the server holds the
+record). Every other code, and every failure without one, is retried.
+Not read: anything else in the answer.
 
 **How it is tested:**
 
@@ -326,11 +363,12 @@ on `referenceVersion=1` exactly; free-text refusals).
 ## Residual Risks And Questions
 
 1. Should resources without `disableStale` keep stale rows indefinitely, especially projects, org units, option sets, and form permissions?
-2. Child-table refresh deletes the stored children before reinserting the answer's, except those of the parents a skipped child named. It runs only when the child answer arrived with its list.
+2. Child-table refresh deletes the stored children before reinserting the answer's, except those of the parents a skipped child named and of the parents skipped themselves. It runs only when the child answer arrived with its list (a grants' or versions' route), and per parent only when that parent's list was read: a set's `options` or a team's `managedTeams` that is `null` or absent keeps that parent's stored children (and a set's `[]` too: the server's sets always have options); a team's `[]` replaces its managed teams with none. A child answer none of whose children could be read replaces nothing.
 3. Cancellation (the sync screen's or the session's end) cancels the sync's request in flight at once (`RequestCancellation`) and stops the queue. An upload in flight is not cancelled: a session's end waits for it, bounded by its timeouts.
 4. Each resource is still a sequential whole `paged=false` download. Delta/versioned transfer requires measured deployed payloads and an explicit server contract.
 5. `projects`, `ouLevels` and `formPermissions` serve nothing on the phone; their readers read only their keys. Stopping their syncs, and dropping the unused columns and tables, is the next step (C2), after review.
 6. Resolved: an optional value the server clears is cleared on the phone (absent is written as none); one present but unreadable keeps the stored value (`RowReader.column`).
+7. A form version whose `options` the server fills (`uid`, `optionSetUid`, `properties`) is skipped by the versions' reader (`FormOption.fromJson` requires `code` and `name`), and the phone keeps the form's older stored version; even read, its options would never match the stored ones (see the contract's ids). Dormant while no version carries options; to fix before a form's options carry properties or filters.
 
 ## Do Not Touch Until Understood
 

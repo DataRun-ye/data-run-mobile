@@ -3,6 +3,7 @@ import 'package:datarunmobile/app/di/injection.dart';
 import 'package:datarunmobile/app/stacked/app.router.dart';
 import 'package:datarunmobile/commons/custom_widgets/async_value.widget.dart';
 import 'package:datarunmobile/core/common/confirmation_service.dart';
+import 'package:datarunmobile/core/settings/app_settings.dart';
 import 'package:datarunmobile/data/assignment_form_grants.dart';
 import 'package:datarunmobile/database/app_database.dart';
 import 'package:datarunmobile/features/common_ui_element/common/app_colors.dart';
@@ -95,9 +96,10 @@ class TableScreen extends HookConsumerWidget {
         .clearSelection();
     // The record actions, labelled, in the table's selection header while
     // records are selected. They act on one record; with more they stay,
-    // drawn unavailable, and a tap says why.
+    // drawn unavailable, and a tap says why. The server's moveSplit off
+    // hides them.
     List<Widget>? recordActions(BuildContext context) {
-      if (selected.isEmpty) return null;
+      if (selected.isEmpty || !appSettings.moveSplit) return null;
       final s = S.of(context);
       final one = selected.length == 1;
       Widget action(Key key, IconData icon, String label, String tooltip,

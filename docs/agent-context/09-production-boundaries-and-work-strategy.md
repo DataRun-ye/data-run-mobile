@@ -370,7 +370,9 @@ record's place joins it through the owner (`orgUnitJoin`, `recordJoins`,
   which would change only the team. From the
   records table's selection header: «نقل» and «تقسيم», labelled, for one
   selected record; with more selected they stay, drawn unavailable, and a
-  tap says to select one. The table's app bar implies no drawer icon: the
+  tap says to select one. The server's `moveSplit` setting off hides both
+  (on by default; `03-config-fetching.md`, "Server-Named Settings"). The
+  table's app bar implies no drawer icon: the
   footer's filter button is the one way to the filters. Its data and state are
   unchanged. Rows of its repeats (nested rows with them) can split into a
   new record (a new uid, the original's form version, a draft) on such an

@@ -3,6 +3,8 @@ import 'package:datarunmobile/core/auth/session_operation_tracker.dart';
 import 'package:datarunmobile/core/element_instance/display_value_lookup.dart';
 import 'package:datarunmobile/core/form/element_template/template.dart';
 import 'package:datarunmobile/core/http/http_client.dart';
+import 'package:datarunmobile/core/settings/app_settings.dart';
+import 'package:datarunmobile/core/user_session/user_session.dart';
 import 'package:datarunmobile/database/app_database.dart';
 import 'package:datarunmobile/database/shared/form_option.dart';
 import 'package:datarunmobile/database/shared/form_template_model.dart';
@@ -246,6 +248,31 @@ Future<void> registerRecordsServices(AppDatabase db) async {
         operationTracker: SessionOperationTracker(),
       ),
     ));
+}
+
+/// The session the settings of [keepTestSettings] are kept for.
+const testSession = UserSession(
+  id: 'user-1',
+  username: 'test-user',
+  activated: true,
+  authorities: ['ROLE_USER'],
+  activityUIDs: [testActivity],
+  userTeamsUIDs: ['team-1'],
+  managedTeamsUIDs: [],
+  userGroupsUIDs: [],
+  userFormsUIDs: [],
+);
+
+/// Keeps [answer] as the server's settings answer ([AppSettingsStore]) for
+/// [testSession], and registers that store, so the screens read it.
+Future<void> keepTestSettings(Map<String, dynamic> answer) async {
+  final store = AppSettingsStore.forSession(
+      await SharedPreferences.getInstance(), () => testSession);
+  await store.keep(answer);
+  if (appLocator.isRegistered<AppSettingsStore>()) {
+    await appLocator.unregister<AppSettingsStore>();
+  }
+  appLocator.registerSingleton<AppSettingsStore>(store);
 }
 
 /// Pumps [home] in the app's localizations, on a [screen] sized phone, in

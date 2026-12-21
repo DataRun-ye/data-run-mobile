@@ -617,6 +617,24 @@ void main() {
     await tester.pumpAndSettle();
     await unmountRecordsScreen(tester);
   });
+
+  testWidgets(
+      'with the server\'s moveSplit off, a ticked record offers neither move '
+      'nor split', (tester) async {
+    final form = (await tester.runAsync(() async {
+      await keepTestSettings({'moveSplit': false});
+      return store(entries: ['pEast000001']);
+    }))!;
+    await openTable(tester, form);
+
+    await tester.tap(find.byType(Checkbox).last);
+    await wait(tester, rounds: 3);
+
+    expect(moveAction, findsNothing);
+    expect(splitAction, findsNothing);
+    expect(tester.takeException(), isNull);
+    await unmountRecordsScreen(tester);
+  });
 }
 
 /// Delays every read by [delay], as a phone holding many records does.

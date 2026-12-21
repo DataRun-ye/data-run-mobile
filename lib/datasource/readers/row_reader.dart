@@ -199,15 +199,23 @@ String _short(String value) =>
     value.length <= 40 ? value : '${value.substring(0, 40)}…';
 
 /// The child rows one answer gave (a team's managed teams, a set's options,
-/// an assignment's grants): the [rows] read, and the parents whose stored
-/// children stay because one of theirs could not be read ([keep]; every
-/// stored child when a skipped one named no parent, [keepAll]).
+/// an assignment's grants, a form's versions): the [rows] read, and the
+/// parents whose stored children stay because one of theirs could not be
+/// read ([keep]; every stored child when a skipped one named no parent,
+/// [keepAll]), or because the parent itself was skipped
+/// ([keepChildrenOfSkipped]).
 class ChildRows<R> {
-  ChildRows();
+  ChildRows(this.parentOf);
+
+  /// The parent a child row belongs to: its set, team, assignment or form.
+  final String Function(R row) parentOf;
 
   final List<R> rows = [];
   final Set<String> keep = {};
   bool keepAll = false;
+
+  /// The parents the reader skipped.
+  final Set<String> _skippedParents = {};
 
   /// Keeps the stored children of [parent], or all of them when it is
   /// unknown.
@@ -218,4 +226,21 @@ class ChildRows<R> {
       keep.add(parent);
     }
   }
+
+  /// The rows of the parents the reader skipped ([parents], and one or more
+  /// without an id when [withoutId]) keep their stored copy, and so do
+  /// their children: those stored stay, and the answer's are not written.
+  /// A skipped row without an id may be any stored parent: every stored
+  /// child then stays.
+  void keepChildrenOfSkipped(Iterable<String> parents,
+      {required bool withoutId}) {
+    keep.addAll(parents);
+    _skippedParents.addAll(parents);
+    if (withoutId) keepAll = true;
+  }
+
+  /// The rows to write: those read, but the children of a skipped parent.
+  Iterable<R> get written => _skippedParents.isEmpty
+      ? rows
+      : rows.where((row) => !_skippedParents.contains(parentOf(row)));
 }

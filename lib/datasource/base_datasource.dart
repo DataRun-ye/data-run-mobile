@@ -120,42 +120,17 @@ abstract class BaseDataSource<T extends TableInfo<T, D>,
       rawJson = [];
     }
 
-    logger(message: 'reading the children');
-
-    // 2) Read the children: what replaces them exists only once they are
-    // read, so a step that failed replaces none.
-    ChildReplace<Object?>? children;
-    if (!fetchFailed && (rawJson.isNotEmpty || readChildrenWhenAnswerEmpty)) {
-      try {
-        children = await readChildren(rawJson, readLog);
-        logger(
-            percentage: 40,
-            message: '${children?.children.rows.length ?? 0} children');
-      } on RevokeTokenException {
-        rethrow;
-      } catch (e) {
-        logError('Reading the children failed: `$resourcePath`', source: e);
-        syncErrors.add(SyncError(
-            type: SyncStage.fetchExtra,
-            message: 'Reading the children failed: $e'));
-        logger(
-          syncProgressState: SyncProgressState.PARTIAL_ERROR,
-          message: 'Reading the children failed: $e',
-          completed: false,
-        );
-        children = null;
-      }
-    }
-
     logger(message: 'identifiers');
 
-    // 3) Read each row, and collect the server’s “live” IDs, in slices, the
+    // 2) Read each row, and collect the server’s “live” IDs, in slices, the
     // screen let draw between them; one progress event once all are read.
     // A row the reader skips is reported, and its stored copy kept: its id
-    // counts as live, so nothing disables it. It fails nothing: the rest of
-    // the answer is stored and the resource succeeds.
+    // counts as live, so nothing disables it, and its children stay as
+    // stored. It fails nothing: the rest of the answer is stored and the
+    // resource succeeds.
     final mapped = <D>[];
     final liveIds = <String>[];
+    final skippedIds = <String>{};
     for (var index = 0; index < rawJson.length; index++) {
       if (index > 0 && index % syncSliceSize == 0) await yieldToScreen();
       final item = rawJson[index];
@@ -175,10 +150,41 @@ abstract class BaseDataSource<T extends TableInfo<T, D>,
           skippedWithoutId = true;
         } else {
           liveIds.add(id);
+          skippedIds.add(id);
         }
       }
     }
-    logger(percentage: 60, message: '${liveIds.length} mapped');
+    logger(percentage: 40, message: '${liveIds.length} mapped');
+
+    logger(message: 'reading the children');
+
+    // 3) Read the children: what replaces them exists only once they are
+    // read, so a step that failed replaces none. A skipped row's children
+    // stay as stored.
+    ChildReplace<Object?>? children;
+    if (!fetchFailed && (rawJson.isNotEmpty || readChildrenWhenAnswerEmpty)) {
+      try {
+        children = await readChildren(rawJson, readLog);
+        children?.children
+            .keepChildrenOfSkipped(skippedIds, withoutId: skippedWithoutId);
+        logger(
+            percentage: 60,
+            message: '${children?.children.rows.length ?? 0} children');
+      } on RevokeTokenException {
+        rethrow;
+      } catch (e) {
+        logError('Reading the children failed: `$resourcePath`', source: e);
+        syncErrors.add(SyncError(
+            type: SyncStage.fetchExtra,
+            message: 'Reading the children failed: $e'));
+        logger(
+          syncProgressState: SyncProgressState.PARTIAL_ERROR,
+          message: 'Reading the children failed: $e',
+          completed: false,
+        );
+        children = null;
+      }
+    }
 
     // Transaction (upserts + disable), the rows handed to the database in
     // batches of [syncSliceSize], one transaction still.
@@ -298,8 +304,9 @@ abstract class BaseDataSource<T extends TableInfo<T, D>,
 
   /// Replaces the rows of the child [table] with [children]' rows, inside
   /// the caller's transaction, but for the stored children of the parents
-  /// [children] keeps ([parent] names a child's parent): the delete, then
-  /// the rows in batches of [syncSliceSize].
+  /// [children] keeps ([parent] names a child's parent), and the answer's
+  /// children of a skipped parent: the delete, then the rows in batches of
+  /// [syncSliceSize].
   @protected
   Future<void> replaceChildren<C extends Table, R extends Insertable<R>>(
     TableInfo<C, R> table,
@@ -314,7 +321,7 @@ abstract class BaseDataSource<T extends TableInfo<T, D>,
                 : parent(child).isNotIn(keep)))
           .go();
     }
-    for (final slice in children.rows.slices(syncSliceSize)) {
+    for (final slice in children.written.slices(syncSliceSize)) {
       await db.batch((batch) => batch.insertAllOnConflictUpdate(table, slice));
     }
   }

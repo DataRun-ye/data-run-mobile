@@ -17,7 +17,8 @@ class DataFormTemplateDatasource
   /// [FormTemplateVersionsReader]. An answer without its list fails this
   /// step, which keeps every stored version. They replace the stored
   /// versions, but those a record uses, and those of a form one of whose
-  /// versions could not be read; an answer with no versions replaces none.
+  /// versions could not be read, or that was skipped itself; an answer with
+  /// no versions replaces none.
   @override
   Future<ChildReplace<FormTemplateVersion>> readChildren(
       List<Map<String, dynamic>> raw, ReadLog log) async {
@@ -29,7 +30,7 @@ class DataFormTemplateDatasource
     return ChildReplace(versions, (versions) async {
       if (versions.rows.isEmpty) return;
       await db.formTemplateVersionsDao.replaceKeepingVersionsInUse(
-        versions.rows,
+        versions.written.toList(),
         keepTemplates: versions.keep,
         keepAll: versions.keepAll,
       );

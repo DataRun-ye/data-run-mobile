@@ -27,7 +27,7 @@ abstract final class AssignmentFormsReader {
   /// holds thousands of grants.
   static Future<ChildRows<AssignmentForm>> read(
       List<Object?> records, ReadLog log) async {
-    final grants = ChildRows<AssignmentForm>();
+    final grants = ChildRows<AssignmentForm>((grant) => grant.assignment);
     var sinceYield = 0;
     for (final record in records) {
       if (++sinceYield >= syncSliceSize) {

@@ -32,7 +32,7 @@ abstract final class OptionSetsReader {
   /// set sent with no options.
   static ChildRows<DataOption> options(
       List<Map<String, dynamic>> sets, ReadLog log) {
-    final options = ChildRows<DataOption>();
+    final options = ChildRows<DataOption>((option) => option.optionSet);
     for (final json in sets) {
       final set = RowReader(route, json, log);
       final String optionSet;

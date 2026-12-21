@@ -32,7 +32,8 @@ abstract final class FormTemplateVersionsReader {
   /// The versions of [items], the answer's list, read in slices.
   static Future<ChildRows<FormTemplateVersion>> read(
       List<Object?> items, ReadLog log) async {
-    final versions = ChildRows<FormTemplateVersion>();
+    final versions =
+        ChildRows<FormTemplateVersion>((version) => version.template);
     var sinceYield = 0;
     for (final item in items) {
       if (item is! Map) {

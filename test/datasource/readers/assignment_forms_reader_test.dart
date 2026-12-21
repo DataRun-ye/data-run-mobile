@@ -133,6 +133,33 @@ void main() {
     });
   }
 
+  test(
+      'an assignment the reader skips keeps its stored grants, the '
+      'answer\'s for it not stored; the others are replaced', () async {
+    await sync(sampleAnswer('assignmentForms'));
+    final assignments = sampleAnswer('assignments');
+    // A team without its uid (a lazy proxy's shape): the row is skipped.
+    itemsOf(assignments, 'assignments').first['team'] = {
+      'id': '01JF00000000000000000TM012',
+    };
+    final answer = sampleAnswer('assignmentForms');
+    grantsOf(records(answer).first).first['canAddSubmissions'] = false;
+    grantsOf(records(answer)[1]).first['canAddSubmissions'] = true;
+
+    final outcome = await syncResource(database, AssignmentDatasource.new, {
+      'assignments?': assignments,
+      'assignments/forms': answer,
+    });
+
+    expect(outcome.state, SyncProgressState.SUCCEEDED);
+    expect(await stored(), [
+      'Asg0000001a/Frm0000001a true true',
+      'Asg0000002b/Frm0000001a true true',
+      'Asg0000002b/Frm0000002b true false',
+    ]);
+    expect(outcome.log.skippedRows, 1);
+  });
+
   test('a record that is no object keeps every stored grant', () async {
     await sync(sampleAnswer('assignmentForms'));
     final answer = sampleAnswer('assignmentForms');

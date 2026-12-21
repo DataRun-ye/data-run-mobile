@@ -34,7 +34,7 @@ abstract final class TeamsReader {
   /// place.
   static ChildRows<ManagedTeam> managedTeams(
       List<Map<String, dynamic>> teams, ReadLog log) {
-    final managed = ChildRows<ManagedTeam>();
+    final managed = ChildRows<ManagedTeam>((team) => team.managedBy);
     for (final json in teams) {
       final team = RowReader(route, json, log);
       final String managedBy;

@@ -23,8 +23,8 @@ class AssignmentDatasource extends BaseDataSource<$AssignmentsTable, Assignment>
 
   /// The grants (`assignments/forms`), read by [AssignmentFormsReader]:
   /// replaced by assignment, but those of an assignment one of whose grants
-  /// could not be read, which stay as stored (all of them when a skipped
-  /// record named no assignment).
+  /// could not be read, or that was skipped itself, which stay as stored
+  /// (all of them when a skipped record named no assignment).
   @override
   Future<ChildReplace<AssignmentForm>> readChildren(
           List<Map<String, dynamic>> raw, ReadLog log) async =>

@@ -104,6 +104,35 @@ void main() {
     expect(await stored(), both);
   });
 
+  test(
+      'a form the reader skips keeps its stored versions, the answer\'s for '
+      'it not stored; the others are replaced', () async {
+    await sync(sampleAnswer('formTemplateVersions'));
+    final forms = sampleAnswer('formTemplates');
+    itemsOf(forms, 'formTemplates').first.remove('versionUid');
+    final answer = sampleAnswer('formTemplateVersions');
+    final versions = versionsOf(answer);
+    // The skipped form: its v1 no longer sent, a v3 added; the other form's
+    // version sent for the first time.
+    final third = sampleAnswer('formTemplateVersions');
+    final v3 = versionsOf(third)[1]
+      ..['uid'] = 'Ver0000004d'
+      ..['versionNumber'] = 3;
+    final other = versionsOf(third).first
+      ..['uid'] = 'Ver0000003c'
+      ..['templateUid'] = 'Frm0000002b';
+    versions
+      ..removeAt(0)
+      ..addAll([v3, other]);
+
+    final outcome = await syncResource(database, DataFormTemplateDatasource.new,
+        {'formTemplates': forms, 'formTemplateVersions': answer});
+
+    expect(outcome.state, SyncProgressState.SUCCEEDED);
+    expect(await stored(), [...both, 'Frm0000002b v1 1 fields']);
+    expect(outcome.log.skippedRows, 1);
+  });
+
   test('a version without its versionNumber is skipped, the others stored',
       () async {
     final answer = sampleAnswer('formTemplateVersions');

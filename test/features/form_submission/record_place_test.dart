@@ -378,14 +378,32 @@ void main() {
                   : 'River District, Hill Governorate')),
           findsOneWidget);
       expect(tester.takeException(), isNull);
-      // With the keyboard up the bar stays whole above the field.
+      // With the keyboard up the bar stays above the field, one line.
       tester.view.viewInsets = FakeViewPadding(bottom: screen.height * 3 / 2);
       addTearDown(tester.view.resetViewInsets);
       await tester.tap(find.byType(TextField));
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
       expect(isOnScreen(tester, bar, screen), isTrue);
-      expect(tester.getSize(bar).height, lessThan(screen.height / 4));
+      // One line, the place's name and code, leaves the form its room.
+      expect(
+          find.descendant(
+              of: bar, matching: find.textContaining('River District')),
+          findsNothing);
+      expect(find.descendant(of: bar, matching: find.text('Place 0415 (0415)')),
+          findsOneWidget);
+      final line = tester.getSize(find.descendant(
+          of: bar, matching: find.text('Place 0415 (0415)')));
+      expect(tester.getSize(bar).height, lessThanOrEqualTo(line.height + 16),
+          reason: 'one line and its padding');
+
+      // The keyboard down, the parents come back.
+      tester.view.resetViewInsets();
+      await tester.pumpAndSettle();
+      expect(
+          find.descendant(
+              of: bar, matching: find.textContaining('River District')),
+          findsOneWidget);
     });
   }
 

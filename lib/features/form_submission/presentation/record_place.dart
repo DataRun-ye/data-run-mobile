@@ -33,8 +33,41 @@ class RecordPlaceBar extends StatefulWidget {
   State<RecordPlaceBar> createState() => _RecordPlaceBarState();
 }
 
-class _RecordPlaceBarState extends State<RecordPlaceBar> {
+class _RecordPlaceBarState extends State<RecordPlaceBar>
+    with WidgetsBindingObserver {
   late Future<PlaceLine?> _line = _read();
+
+  /// The keyboard is up: one line, the name and code, leaves the form its
+  /// room. Read from the view, as the Scaffold takes the keyboard out of
+  /// its body's media query, and again whenever the view's metrics change.
+  bool _compact = false;
+
+  bool _keyboardUp() => View.of(context).viewInsets.bottom > 0;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _compact = _keyboardUp();
+  }
+
+  @override
+  void didChangeMetrics() {
+    if (!mounted) return;
+    final compact = _keyboardUp();
+    if (compact != _compact) setState(() => _compact = compact);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
 
   Future<PlaceLine?> _read() =>
       RecordPlacement(widget.database).placeLineOf(
@@ -59,6 +92,7 @@ class _RecordPlaceBarState extends State<RecordPlaceBar> {
         final theme = Theme.of(context);
         final colors = theme.colorScheme;
         final title = line.nameAndCode;
+        final compact = _compact;
         return Semantics(
           container: true,
           label: '${S.of(context).place}: ${placeLineText(line)}',
@@ -69,8 +103,8 @@ class _RecordPlaceBarState extends State<RecordPlaceBar> {
               key: const ValueKey('record-place-bar'),
               color: colors.secondaryContainer,
               child: Padding(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+                padding: EdgeInsets.symmetric(
+                    horizontal: 16, vertical: compact ? 2 : 6),
                 child: Row(
                   children: [
                     Icon(Icons.place_outlined,
@@ -83,13 +117,13 @@ class _RecordPlaceBarState extends State<RecordPlaceBar> {
                         children: [
                           Text(
                             title,
-                            maxLines: 2,
+                            maxLines: compact ? 1 : 2,
                             overflow: TextOverflow.ellipsis,
                             style: theme.textTheme.titleSmall?.copyWith(
                                 color: colors.onSecondaryContainer,
                                 fontWeight: FontWeight.bold),
                           ),
-                          if (line.parents.isNotEmpty)
+                          if (line.parents.isNotEmpty && !compact)
                             Text(
                               placeParentsText(line),
                               maxLines: 1,

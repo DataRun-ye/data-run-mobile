@@ -27,12 +27,11 @@ import '../support/records_harness.dart';
 /// simulated server: sends it received with their answer, received with the
 /// answer lost, never received, cut off by a stop of the app, refused on a
 /// first send, and records 6.1.2 left; list syncs that list the entries the
-/// server created from those sends; then two to five steps of moves,
-/// splits, sends and list syncs. Every place, name and value is invented.
-///
-/// Not generated: a sent record edited away from an entry, or deleted after
-/// a lost answer. That route still strands a moved record until it moves
-/// back (record_move_test, "B1 leaves one route").
+/// server created from those sends; the route a send leaves behind (a sent
+/// record edited away from its entries added on this phone, or deleted
+/// after a lost answer or a cut-off send, and a record never sent that
+/// picks one of them); then two to five steps of moves, splits, sends, list
+/// syncs and that route. Every place, name and value is invented.
 void main() {
   const scenarios = 240;
 
@@ -116,6 +115,11 @@ const _least = {
   'send: a record 6.1.2 left, refused E4127': 5,
   'list sync: lists an entry added on this phone': 10,
   'blocked: a record that left the phone': 20,
+  // The route a send leaves: an entry its definition left with.
+  'route: a sent record edited away from its entry': 10,
+  'route: a sent record the phone does not know held, deleted': 10,
+  'route: a record never sent picks the entry, and its move is blocked': 10,
+  'route: a record never sent picks the entry, and its split is blocked': 10,
   // The phone's side, by form shape.
   'form $listForm: move to another place': 10,
   'form $listForm: move blocked': 10,
@@ -333,6 +337,11 @@ Future<void> _scenario(int seed) async {
     }
   }
   if (random.nextBool()) await _listSync(db, server);
+  var picks = 0;
+  String nextPick() => 'pick${'${picks++}'.padLeft(7, '0')}';
+  if (random.nextInt(3) != 0) {
+    await _leaveAndPick(db, placement, random, nextPick());
+  }
   await _expectInvariants(db, placement, server, added);
 
   var lastStep = '';
@@ -354,6 +363,8 @@ Future<void> _scenario(int seed) async {
       final id = records[random.nextInt(records.length)].id;
       await _send(
           db, server, id, _Send.values[random.nextInt(_Send.values.length)]);
+    } else if (roll < 5) {
+      await _leaveAndPick(db, placement, random, nextPick());
     } else {
       final records = await db.select(db.dataInstances).get();
       var record = records[random.nextInt(records.length)];
@@ -534,6 +545,7 @@ Future<void> _send(
   _count(end.path);
   final built = await ReferenceUploadPayloadBuilder(db).build(prepared);
   final payload = built.payloads[id];
+  await _expectDefinitionsDated(db, payload);
   final refusal = payload == null
       ? 'not built'
       : end.reaches
@@ -559,6 +571,133 @@ Future<void> _send(
             id: 'E4122: You may not submit this form for this assignment',
           }));
   }
+}
+
+/// Every entry [payload] defines was dated before its request went out.
+Future<void> _expectDefinitionsDated(
+    AppDatabase db, Map<String, dynamic>? payload) async {
+  for (final d in (payload?['referenceDefinitions'] as List?) ?? const []) {
+    final uid = (d as Map)['uid'] as String;
+    final entry = await (db.select(db.referenceEntries)
+          ..where((e) => e.uid.equals(uid)))
+        .getSingle();
+    expect(entry.definitionSentDate, isNotNull,
+        reason: 'a request defines $uid, never dated');
+  }
+}
+
+/// The route a send leaves behind. A record a send dated, which uses
+/// entries added on this phone that a send dated, stops using them: edited
+/// away from them, or, when the phone does not know the server holds it (a
+/// lost answer, a cut-off send), deleted for good. A record never sent,
+/// [pickId], made in its place, then picks one of them (the person picks
+/// it from the place's list). Its move to the other place, or a split of
+/// the row holding it, is blocked by that entry, as a pick from the old
+/// place's list, and writes nothing. Nothing when no sent record uses such
+/// an entry.
+Future<void> _leaveAndPick(AppDatabase db, RecordPlacement placement,
+    Random random, String pickId) async {
+  final entries = {
+    for (final e in await db.select(db.referenceEntries).get()) e.uid: e,
+  };
+  final senders = <(DataInstance, List<String>)>[];
+  for (final record in await db.select(db.dataInstances).get()) {
+    if (record.lastSyncDate == null ||
+        record.deleted ||
+        record.syncState == InstanceSyncStatus.uploading) {
+      continue;
+    }
+    final carried = [
+      for (final uid in await _usedEntries(db, record))
+        if (entries[uid]?.addedOnPhone == true &&
+            entries[uid]?.definitionSentDate != null)
+          uid,
+    ];
+    if (carried.isNotEmpty) senders.add((record, carried));
+  }
+  if (senders.isEmpty) return;
+  final (sender, carried) = senders[random.nextInt(senders.length)];
+  final dao = db.dataInstancesDao;
+  if (!sender.isToUpdate && random.nextBool()) {
+    expect(await dao.deleteById(sender.id), 1);
+    expect(await dao.getById(sender.id), isNull, reason: 'deleted for good');
+    _count('route: a sent record the phone does not know held, deleted');
+  } else {
+    Object? without(Object? value) => switch (value) {
+          String() when carried.contains(value) => null,
+          List() => [for (final item in value) without(item)],
+          Map() => {
+              for (final MapEntry(:key, :value) in value.entries)
+                '$key': without(value),
+            },
+          _ => value,
+        };
+    await dao.updateData(sender.id,
+        data: without(sender.formData) as Map<String, dynamic>);
+    _count('route: a sent record edited away from its entry');
+  }
+
+  final picked = carried[random.nextInt(carried.length)];
+  final form = sender.formTemplate;
+  final splitting = form == listForm && random.nextBool();
+  await _insert(
+      db,
+      pickId,
+      sender.assignment!,
+      form,
+      form == listForm
+          ? {
+              'visits': {
+                'rows': [
+                  {'entry': picked, 'count': 1, 'members': <Object>[]},
+                  if (splitting)
+                    {'entry': null, 'count': 2, 'members': <Object>[]},
+                ],
+              },
+            }
+          : {
+              'main': {'entry': picked, 'note': 'Picked'},
+            },
+      state: random.nextBool()
+          ? InstanceSyncStatus.finalized
+          : InstanceSyncStatus.draft);
+
+  final target = _places[sender.assignment] == 'ou-a' ? 'a-b' : 'a-a';
+  final before = await _snapshot(db);
+  final PlacementPlan plan;
+  final Future<Object> attempt;
+  if (splitting) {
+    final row = (await placement.splitRepeatsOf(pickId)).single.rows.first;
+    plan = await placement.planSplit(
+        recordId: pickId,
+        repeatPath: listRows,
+        rowKeys: {row.key},
+        toAssignment: target);
+    attempt = placement.split(
+        recordId: pickId,
+        repeatPath: listRows,
+        rowKeys: {row.key},
+        toAssignment: target);
+  } else {
+    plan = await placement.planMove(recordId: pickId, toAssignment: target);
+    attempt = placement.move(recordId: pickId, toAssignment: target);
+  }
+  expect(plan.allowed, isFalse,
+      reason: '$picked, which a send carried, would go to $target');
+  expect(plan.movingEntries, isNot(contains(picked)));
+  expect(
+      [
+        for (final block in plan.blocks)
+          if (block.kind == PlacementBlockKind.placeListEntries) block.names,
+      ],
+      [
+        ['Name of $picked'],
+      ]);
+  await expectLater(attempt, throwsA(isA<PlacementBlocked>()));
+  _expectUnchanged(before, await _snapshot(db));
+  _count(splitting
+      ? 'route: a record never sent picks the entry, and its split is blocked'
+      : 'route: a record never sent picks the entry, and its move is blocked');
 }
 
 /// A record as 6.1.2 left it after the server refused its change E4127:
@@ -685,7 +824,10 @@ Future<void> _expectInvariants(AppDatabase db, RecordPlacement placement,
     for (final r in await db.select(db.dataInstances).get()) r.id: r,
   };
   for (final MapEntry(key: id, value: assignment) in server.records.entries) {
-    final record = records[id]!;
+    // Deleted on the phone after a lost answer or a cut-off send, which
+    // the phone cannot tell from a send the server never saw.
+    final record = records[id];
+    if (record == null) continue;
     expect(record.assignment, assignment,
         reason: 'the server holds $id on $assignment');
     expect(record.lastSyncDate, isNotNull);
@@ -694,6 +836,19 @@ Future<void> _expectInvariants(AppDatabase db, RecordPlacement placement,
   final entries = {
     for (final e in await db.select(db.referenceEntries).get()) e.uid: e,
   };
+  // An entry the server holds never leaves, on the phone, the place the
+  // server holds it in, list sync or not; and one added on this phone that
+  // it holds came with a send, which dated it first.
+  for (final MapEntry(key: uid, value: place) in server.entries.entries) {
+    final copy = entries[uid];
+    if (copy == null) continue;
+    expect(copy.orgUnitUid, place,
+        reason: 'the server holds $uid in $place (E4119 elsewhere)');
+    if (copy.addedOnPhone == true) {
+      expect(copy.definitionSentDate, isNotNull,
+          reason: 'the server holds $uid, never dated');
+    }
+  }
   for (final record in records.values) {
     if (record.syncState == InstanceSyncStatus.synced) continue;
     final place = await placement.orgUnitOf(record.assignment);
@@ -749,6 +904,7 @@ void _expectOnlyMovingEntriesMoved(
     final now = after.entries[uid]!;
     expect(now.displayName, was.displayName);
     expect(now.addedOnPhone, was.addedOnPhone);
+    expect(now.definitionSentDate, was.definitionSentDate);
     expect(now.orgUnitUid,
         plan.movingEntries.contains(uid) && plan.placeChanges
             ? plan.toOrgUnit

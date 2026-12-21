@@ -182,7 +182,7 @@ void main() {
 
   test(
       'a draft saved and moved to another place while the run is on keeps '
-      'the entry it takes along (guards 1 and 2)', () async {
+      'the entry it takes along (guard 1 or guard 2, either alone)', () async {
     server.beforeAnswer = (assignment) async {
       if (assignment != 'a-east') return;
       await record('rec00000001', ['pEast000001']);

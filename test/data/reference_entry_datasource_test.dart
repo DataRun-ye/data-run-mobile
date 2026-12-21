@@ -446,7 +446,8 @@ void main() {
     );
   });
 
-  test('leaving the sync stops the household lists before the next village',
+  test(
+      'the sync screen\'s cancel stops the household lists before the next village',
       () async {
     late final SyncManager manager;
     final client = _VillagesHttpClient(
@@ -480,14 +481,14 @@ void main() {
     await manager.syncAll();
 
     expect(client.requestedVillages, [0, 1, 2, 3],
-        reason: 'no village starts after the person left');
+        reason: 'no village starts after the cancel');
     expect(
       await _uids(database),
       {
         for (var village = 0; village < 12; village++)
           'x${village.toString().padLeft(10, '0')}',
       },
-      reason: 'no list is replaced once the person left, even one in flight',
+      reason: 'no list is replaced once cancelled, even one in flight',
     );
     expect(manager.globalState.completed, isTrue);
     expect(

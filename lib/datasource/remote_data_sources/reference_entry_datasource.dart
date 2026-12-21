@@ -52,9 +52,10 @@ class ReferenceEntryDatasource extends AbstractDatasource<ReferenceEntry> {
       resourceName: resourceName,
     );
     var persistedCount = 0;
-    // Once the person has left the sync, they may be working on the phone:
-    // no village starts, no further page is requested, and no list is
-    // replaced or dropped from.
+    // Once the run is cancelled (the sync screen's cancel, or the session's
+    // end), no village starts, no further page is requested, and no list
+    // is replaced or dropped from. A run nobody cancels drops under the
+    // other guards only (10-bounded-reference-field-plan.md).
     final cancelled = isCancelled ?? () => false;
 
     try {

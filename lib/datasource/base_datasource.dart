@@ -355,10 +355,13 @@ abstract class BaseDataSource<T extends TableInfo<T, D>,
   String? idOf(Map<String, dynamic> json) =>
       json['uid'] is String ? json['uid'] as String : null;
 
+  /// Builds the row from [mapRemoteItem]'s map, for a datasource whose
+  /// route has no reader yet; one with a reader overrides [readRow].
   D fromApiJson(
     Map<String, dynamic> data, {
     ValueSerializer? serializer,
-  });
+  }) =>
+      throw UnsupportedError('$resourceName is read by its reader');
 }
 
 /// Helper for “extra” batch inserts

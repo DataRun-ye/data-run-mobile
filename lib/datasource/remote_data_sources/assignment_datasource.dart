@@ -2,9 +2,9 @@ import 'package:datarunmobile/core/sync/sync_slices.dart';
 import 'package:datarunmobile/database/app_database.dart';
 import 'package:datarunmobile/database/converters/converters.dart';
 import 'package:datarunmobile/database/shared/assignment_status.dart';
-import 'package:datarunmobile/database/shared/submission_status.dart';
 import 'package:datarunmobile/datasource/base_datasource.dart';
 import 'package:datarunmobile/datasource/metadata_datasource.dart';
+import 'package:datarunmobile/datasource/readers/assignments_reader.dart';
 import 'package:datarunmobile/datasource/readers/row_reader.dart';
 import 'package:drift/drift.dart';
 
@@ -31,25 +31,7 @@ class AssignmentDatasource extends BaseDataSource<$AssignmentsTable, Assignment>
   }
 
   @override
-  Assignment mapRemoteItem(Map<String, dynamic> data) {
-    final bool disabled = data['disabled'] == true;
-
-    final activity = data['activity']['uid'] as String;
-    final orgUnit = data['orgUnit']['uid'] as String;
-    final team = data['team']['uid'] as String;
-
-    final base = super.mapRemoteItem({
-      ...data,
-      'activity': activity,
-      'orgUnit': orgUnit,
-      'team': team,
-      'status': data['status'] ?? AssignmentStatus.PLANNED.name,
-      'syncState': InstanceSyncStatus.synced.name,
-      'disabled': disabled
-    });
-
-    return base;
-  }
+  Assignment readRow(RowReader row) => AssignmentsReader.read(row);
 
   @override
   Future<void> disableStale(List<Object> liveIds) async {
@@ -58,14 +40,6 @@ class AssignmentDatasource extends BaseDataSource<$AssignmentsTable, Assignment>
         .write(RawValuesInsertable({
       'disabled': Variable<bool>(true),
     }));
-  }
-
-  @override
-  Assignment fromApiJson(
-    Map<String, dynamic> data, {
-    ValueSerializer? serializer,
-  }) {
-    return Assignment.fromJson(data, serializer: serializer);
   }
 
   Future<List<AssignmentForm>> _getExtraAssignmentForms() async {

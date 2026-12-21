@@ -134,11 +134,23 @@ class AppSettingsStore {
     }
   }
 
-  /// Keeps [answer], the server's whole object, for the active session.
+  /// Keeps [answer], the server's whole object, for the active session,
+  /// name by name: a value JSON cannot hold (a number too large, read as
+  /// infinity) leaves out its own name only, which then reads as its
+  /// default; the others are kept.
   Future<void> keep(Map<String, dynamic> answer) async {
     final session = _activeSession();
     if (session == null) return;
-    await _prefs.setString('$key:${session.localId}', jsonEncode(answer));
+    final kept = <String, dynamic>{};
+    for (final MapEntry(key: name, :value) in answer.entries) {
+      try {
+        jsonEncode(value);
+        kept[name] = value;
+      } on JsonUnsupportedObjectError {
+        logInfo('App settings: $name cannot be kept; it reads as its default');
+      }
+    }
+    await _prefs.setString('$key:${session.localId}', jsonEncode(kept));
   }
 }
 

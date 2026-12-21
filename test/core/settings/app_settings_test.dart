@@ -157,6 +157,19 @@ void main() {
     }
 
     test(
+        'one value JSON cannot hold (a number too large, read as infinity) '
+        'leaves out only its own name: the others are kept', () async {
+      final client = _Server(
+          (_) => {'moveSplit': false, 'syncIntervalHours': double.infinity});
+
+      await AppSettingsReader(client, storeFor(real)).refresh();
+
+      expect(storeFor(real).current.moveSplit, isFalse);
+      expect(storeFor(real).current.syncIntervalHours,
+          AppSettings.defaults.syncIntervalHours);
+    });
+
+    test(
         'no connection keeps the last answer, and throws: the sync run stops '
         'there', () async {
       await storeFor(real).keep({'syncIntervalHours': 6});

@@ -123,8 +123,9 @@ today's servers answer 404, which the app reads as "no settings"):
   the run before any resource, as a cancel between resources does.
 - Kept in the app's preferences per session (`app_settings:<localId>`, as
   the sync's own record): the server answers for the account asked as, and a
-  practice session keeps its own. Kept as the server's object, read through
-  the same rules each time.
+  practice session keeps its own. Kept as the server's object, name by name
+  (a value JSON cannot hold, such as a number too large read as infinity,
+  leaves out its own name only), read through the same rules each time.
 - Features read them at once (`appSettings`, synchronous): the active
   session's kept settings, or the defaults before any answer, without a
   session, or where no store is registered.

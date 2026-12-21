@@ -376,8 +376,8 @@ void main() {
           .widget<Badge>(find.byKey(const ValueKey('activity-switch-badge')));
 
       expect(badge.isLabelVisible, isTrue);
-      expect(contrastRatio(badge.backgroundColor!, bar),
-          greaterThanOrEqualTo(3));
+      expect(
+          contrastRatio(badge.backgroundColor!, bar), greaterThanOrEqualTo(3));
       await unmountRecordsScreen(tester);
     });
   }
@@ -504,8 +504,11 @@ void main() {
 
     for (final (name, scale, why) in [
       ('المسح', 2.0, 'the text above 1.3'),
-      ('الحملة الوطنية الموسعة للتوزيع والمتابعة', 1.0,
-          'a name that does not fit beside the label'),
+      (
+        'الحملة الوطنية الموسعة للتوزيع والمتابعة',
+        1.0,
+        'a name that does not fit beside the label'
+      ),
     ]) {
       testWidgets(
           'at 360 dp, with $why, «الأماكن» is an icon named by its tooltip, '
@@ -532,8 +535,8 @@ void main() {
             tester.getSize(find.byKey(const ValueKey('activity-name'))).width,
             greaterThan(name == 'المسح' ? 0 : 200));
         if (name == 'المسح') {
-          final paragraph = tester.renderObject<RenderParagraph>(find
-              .descendant(
+          final paragraph = tester.renderObject<RenderParagraph>(
+              find.descendant(
                   of: find.byKey(const ValueKey('activity-name')),
                   matching: find.byType(RichText)));
           expect(paragraph.didExceedMaxLines, isFalse,

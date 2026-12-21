@@ -111,31 +111,49 @@ Future<bool> _sayingWhyNot(
   }
 }
 
-/// Runs [work] under a modal progress: the checks of a move or a split read
-/// every record on the phone, and the screen below must take no tap
-/// meanwhile. Back does not close it; it closes when [work] ends, however
-/// it ends.
+/// Runs [work] under a modal progress ([PlacementBusy]): the checks of a
+/// move or a split read every record on the phone, and the screen below
+/// must take no tap meanwhile. Back does not close it; it closes when
+/// [work] ends, however it ends.
 Future<T> _whileBusy<T>(BuildContext context, Future<T> Function() work) async {
   final navigator = Navigator.of(context);
   final route = DialogRoute<void>(
     context: context,
     barrierDismissible: false,
-    builder: (context) => PopScope(
-      canPop: false,
-      child: Center(
-        child: Semantics(
-          label: S.of(context).placementChecking,
-          child: const CircularProgressIndicator(
-              key: ValueKey('placement-busy')),
-        ),
-      ),
-    ),
+    builder: (context) =>
+        const PopScope(canPop: false, child: Center(child: PlacementBusy())),
   );
   navigator.push(route);
   try {
     return await work();
   } finally {
     if (route.isActive) navigator.removeRoute(route);
+  }
+}
+
+/// The progress of a move's or a split's checks, and what it waits for
+/// («جارٍ التحقق…»), on a card: drawn on the barrier itself, the progress
+/// read 2.5:1 to 2.9:1 in the light theme, under the 3:1 a graphic needs.
+class PlacementBusy extends StatelessWidget {
+  const PlacementBusy({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const CircularProgressIndicator(key: ValueKey('placement-busy')),
+            const SizedBox(height: 16),
+            Text(S.of(context).placementChecking,
+                textAlign: TextAlign.center,
+                style: Theme.of(context).textTheme.bodyLarge),
+          ],
+        ),
+      ),
+    );
   }
 }
 

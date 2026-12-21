@@ -1,4 +1,5 @@
 import 'package:datarunmobile/commons/custom_widgets/choice_sheet.dart';
+import 'package:datarunmobile/core/main_constants.dart';
 import 'package:datarunmobile/core/util/contrast.dart';
 import 'package:datarunmobile/database/app_database.dart';
 import 'package:datarunmobile/database/shared/form_template_model.dart';
@@ -12,7 +13,13 @@ import 'package:drift/drift.dart'
     show ApplyInterceptor, QueryExecutor, QueryInterceptor, Value;
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/rendering.dart' show RenderParagraph;
+import 'package:flutter/rendering.dart'
+    show
+        RenderDecoratedBox,
+        RenderObject,
+        RenderParagraph,
+        RenderPhysicalModel,
+        RenderPhysicalShape;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -225,8 +232,9 @@ void main() {
   }
 
   testWidgets(
-      'between the pick and the confirmation a progress shows, and the table '
-      'below takes no tap', (tester) async {
+      'between the pick and the confirmation a progress shows, says what it '
+      'waits for, reads 3:1 as painted, and the table below takes no tap',
+      (tester) async {
     // A phone holding a campaign's records: each read takes a while.
     final slow = _SlowReads();
     final form = (await tester.runAsync(() async {
@@ -252,6 +260,11 @@ void main() {
     final busy = find.byKey(const ValueKey('placement-busy'));
     expect(busy, findsOneWidget);
     expect(find.byType(ModalBarrier), findsWidgets);
+    expect(contrastRatio(arcColor(busy), paintedBehind(tester, busy)),
+        greaterThanOrEqualTo(3),
+        reason: 'the progress against what is painted behind it');
+    expect(find.text(S.current.placementChecking), findsOneWidget,
+        reason: 'the wait says what it is');
     slow.delay = Duration.zero;
     for (var i = 0; i < 20; i++) {
       await tester.pump(const Duration(milliseconds: 200));
@@ -266,6 +279,57 @@ void main() {
     await tester.pumpAndSettle();
     await unmountRecordsScreen(tester);
   });
+
+  for (final brightness in Brightness.values) {
+    testWidgets(
+        'the checks\' progress reads 3:1 and its words 4.5:1 as painted, on '
+        'their card, in every seed of the app\'s ${brightness.name} theme; '
+        'the card fits 360 dp at text 2.0', (tester) async {
+      for (final (seed, scale) in [
+        for (final seed in ColorSeed.values) (seed, 1.0),
+        (ColorSeed.values.first, 2.0),
+      ]) {
+        tester.platformDispatcher.textScaleFactorTestValue = scale;
+        addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+        await pumpRecordsScreen(
+          tester,
+          Builder(
+            builder: (context) => Scaffold(
+              body: Center(
+                child: FilledButton(
+                  onPressed: () => showDialog<void>(
+                      context: context,
+                      barrierDismissible: false,
+                      builder: (_) => const Center(child: PlacementBusy())),
+                  child: const Text('wait'),
+                ),
+              ),
+            ),
+          ),
+          locale: const Locale('ar'),
+          screen: const Size(360, 640),
+          theme: appTheme(brightness: brightness, seed: seed),
+          settle: false,
+        );
+        await tester.pump();
+        await tester.tap(find.text('wait'));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 400));
+        expect(tester.takeException(), isNull, reason: 'text $scale');
+        final busy = find.byKey(const ValueKey('placement-busy'));
+        expect(contrastRatio(arcColor(busy), paintedBehind(tester, busy)),
+            greaterThanOrEqualTo(3),
+            reason: seed.name);
+        final words = find.text(S.current.placementChecking);
+        expect(
+            contrastRatio(
+                tester.renderObject<RenderParagraph>(words).text.style!.color!,
+                paintedBehind(tester, words)),
+            greaterThanOrEqualTo(4.5),
+            reason: seed.name);
+      }
+    });
+  }
 
   testWidgets(
       'the app bar holds no implied drawer icon, whatever is selected; the '
@@ -565,4 +629,44 @@ class _SlowReads extends QueryInterceptor {
     if (delay > Duration.zero) await Future<void>.delayed(delay);
     return executor.runSelect(statement, args);
   }
+}
+
+/// The colour the progress indicator [indicator] paints its arc in.
+Color arcColor(Finder indicator) {
+  Color? color;
+  expect(
+      indicator,
+      paints
+        ..everything((method, arguments) {
+          if (method == #drawArc) color = (arguments[4] as Paint).color;
+          return true;
+        }));
+  return color!;
+}
+
+/// The opaque colour painted right behind [finder]: the nearest surface
+/// above it in its route (a card's, its tint included), else the route's
+/// barrier over the page under it.
+Color paintedBehind(WidgetTester tester, Finder finder) {
+  Color? opaque(Color? color) => color != null && color.a == 1 ? color : null;
+  RenderObject? node = tester.renderObject(finder).parent;
+  while (node != null) {
+    final color = switch (node) {
+      RenderPhysicalShape() => opaque(node.color),
+      RenderPhysicalModel() => opaque(node.color),
+      RenderDecoratedBox(decoration: BoxDecoration(:final color)) =>
+        opaque(color),
+      RenderDecoratedBox(decoration: ShapeDecoration(:final color)) =>
+        opaque(color),
+      _ => null,
+    };
+    if (color != null) return color;
+    node = node.parent;
+  }
+  final barrier = tester
+      .widgetList<ModalBarrier>(find.byType(ModalBarrier))
+      .last
+      .color!;
+  final page = Theme.of(tester.element(finder)).scaffoldBackgroundColor;
+  return Color.alphaBlend(barrier, page);
 }

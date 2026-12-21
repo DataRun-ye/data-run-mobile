@@ -39,7 +39,8 @@ class SyncScheduler {
   /// Whether a sync is due behind the screens: an hour ([retryGap]) since
   /// the session's last run started, and its first sync not done, or the
   /// server's interval ([AppSettings.syncIntervalHours], 24 hours by
-  /// default) since its last successful sync. Asks no network.
+  /// default) since its last successful sync, or that sync dated in the
+  /// future. Asks no network.
   bool get isDue {
     final lastAttempt = _metadataRepo.lastAttemptTime;
     final now = DateTime.now();
@@ -51,10 +52,12 @@ class SyncScheduler {
       return false;
     }
     if (!firstSyncDone) return true;
-    final lastSync = _metadataRepo.getLastSyncTimeMillis() ?? 0;
-    final interval = _settings.current.syncInterval;
-    final currentTime = DateTime.now().millisecondsSinceEpoch;
-    return (currentTime - lastSync) > interval.inMilliseconds;
+    final lastSync = _metadataRepo.lastSyncTime;
+    // A last success "in the future" says the phone's clock was ahead and
+    // has been corrected: due now, or none might run until the clock
+    // catches up. The run stamps both times again with the corrected clock.
+    if (lastSync == null || lastSync.isAfter(now)) return true;
+    return now.difference(lastSync) > _settings.current.syncInterval;
   }
 
   /// Whether a sync blocks at start: online, and the session's first sync

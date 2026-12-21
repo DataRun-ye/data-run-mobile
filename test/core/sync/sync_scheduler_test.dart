@@ -76,7 +76,7 @@ void main() {
     await prefs.setInt('sync_interval', 15 * 24 * 60 * 60 * 1000);
 
     await SyncMetadataRepository.forSession(prefs, () => session)
-        .recordSuccessfulSync();
+        .recordRunEnd(SyncRunOutcome.complete);
 
     expect(prefs.containsKey('sync_interval'), isFalse);
   });
@@ -132,6 +132,45 @@ void main() {
     await metadata.clearSession(practice.localId);
 
     expect(metadata.lastAttemptTime, isNull);
+  });
+
+  Future<void> lastSyncedIn(Duration ahead) => Future.wait([
+        prefs.setBool('${SyncMetadataRepository.SYNC_DONE}:field-user', true),
+        prefs.setInt('${SyncMetadataRepository.LAST_SYNC_TIME}:field-user',
+            DateTime.now().add(ahead).millisecondsSinceEpoch),
+      ]);
+
+  test(
+      'a last success dated in the future (the phone\'s clock was ahead, and '
+      'is corrected) makes a sync due at once', () async {
+    for (final ahead in const [
+      Duration(hours: 12),
+      Duration(days: 30),
+      Duration(days: 365),
+    ]) {
+      await lastSyncedIn(ahead);
+      expect(scheduler().isDue, isTrue, reason: '$ahead ahead');
+    }
+  });
+
+  test(
+      'a run that fails after the clock is corrected backwards says it did '
+      'not complete: its outcome is recorded, not read from two clock '
+      'stamps', () async {
+    await lastSyncedIn(const Duration(days: 30));
+    final metadata = SyncMetadataRepository.forSession(prefs, () => session);
+    final sync = SyncManager(
+      operationTracker: SessionOperationTracker(),
+      settings: _NoSettings(),
+      metadata: metadata,
+      resources: [_Failing(() {})],
+    );
+    addTearDown(sync.onDispose);
+
+    await sync.syncAll();
+
+    expect(sync.globalState.overallState, SyncProgressState.FAILED);
+    expect(metadata.lastRunCompleted, isFalse);
   });
 
   test('offline, nothing is due; before the first sync, one is', () async {

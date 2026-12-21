@@ -4,6 +4,26 @@ import 'package:datarunmobile/core/user_session/user_session.dart';
 import 'package:injectable/injectable.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+/// How a session's sync run ended, as it records it at its end: [started]
+/// until then, so a run the app's end cut off reads as one that did not
+/// complete.
+enum SyncRunOutcome {
+  /// Started and not ended: on now, or cut off.
+  started,
+
+  /// Every resource it ran succeeded.
+  complete,
+
+  /// Some resources stored what they fetched, others did not.
+  partial,
+
+  /// Nothing stored: the server not reached, or every resource failed.
+  failed,
+
+  /// Stopped by the sync screen's cancel or the session's end.
+  cancelled,
+}
+
 /// Whether a session's first sync is done and when its last sync ran.
 ///
 /// Both describe one session's local data, so they are kept per session
@@ -29,6 +49,11 @@ class SyncMetadataRepository {
   /// next automatic one. Kept per session only (since 6.1.3).
   static const String LAST_ATTEMPT_TIME = 'last_attempt_time';
 
+  /// How the session's last run ended ([SyncRunOutcome]), recorded by the
+  /// run itself: whether it completed is never read from two clock stamps,
+  /// which a phone clock corrected backwards would misorder. Since 6.1.3.
+  static const String LAST_RUN_OUTCOME = 'last_run_outcome';
+
   /// The interval the Settings screen's dropdown kept up to 6.1.2; nothing
   /// reads it since 6.1.3, and a successful sync forgets it.
   static const String _choiceKeptUpTo612 = 'sync_interval';
@@ -43,24 +68,33 @@ class SyncMetadataRepository {
 
   static String _key(String name, String localId) => '$name:$localId';
 
-  /// Records a completed sync for the active session.
-  Future<void> recordSuccessfulSync() async {
+  /// Records how the active session's run that started last ended; a
+  /// [SyncRunOutcome.complete] run is also its last successful sync.
+  Future<void> recordRunEnd(SyncRunOutcome outcome) async {
     final session = _activeSession();
     if (session == null) return;
     await Future.wait([
-      _prefs.setBool(_key(SYNC_DONE, session.localId), true),
-      _prefs.setInt(_key(LAST_SYNC_TIME, session.localId),
-          DateTime.now().millisecondsSinceEpoch),
-      _prefs.remove(_choiceKeptUpTo612),
+      _prefs.setString(_key(LAST_RUN_OUTCOME, session.localId), outcome.name),
+      if (outcome == SyncRunOutcome.complete) ...[
+        _prefs.setBool(_key(SYNC_DONE, session.localId), true),
+        _prefs.setInt(_key(LAST_SYNC_TIME, session.localId),
+            DateTime.now().millisecondsSinceEpoch),
+        _prefs.remove(_choiceKeptUpTo612),
+      ],
     ]);
   }
 
-  /// Records that a sync run of the active session starts now.
+  /// Records that a sync run of the active session starts now: until it
+  /// ends, its outcome is [SyncRunOutcome.started].
   Future<void> recordAttempt() async {
     final session = _activeSession();
     if (session == null) return;
-    await _prefs.setInt(_key(LAST_ATTEMPT_TIME, session.localId),
-        DateTime.now().millisecondsSinceEpoch);
+    await Future.wait([
+      _prefs.setInt(_key(LAST_ATTEMPT_TIME, session.localId),
+          DateTime.now().millisecondsSinceEpoch),
+      _prefs.setString(
+          _key(LAST_RUN_OUTCOME, session.localId), SyncRunOutcome.started.name),
+    ]);
   }
 
   /// When the active session's last sync run started; none before 6.1.3.
@@ -71,16 +105,23 @@ class SyncMetadataRepository {
     return millis == null ? null : DateTime.fromMillisecondsSinceEpoch(millis);
   }
 
-  /// Whether the session's last sync run completed: false when one started
-  /// after the last that completed (it failed, was cancelled, or was cut
-  /// off, or it runs now). True before any run, and for a sync recorded
-  /// before 6.1.3, which kept no start.
-  bool get lastRunCompleted {
-    final attempt = lastAttemptTime;
-    if (attempt == null) return true;
-    final completed = lastSyncTime;
-    return completed != null && !completed.isBefore(attempt);
+  /// How the active session's last run ended, as it recorded it; null
+  /// before any run since 6.1.3.
+  SyncRunOutcome? get lastRunOutcome {
+    final session = _activeSession();
+    if (session == null) return null;
+    final name = _prefs.getString(_key(LAST_RUN_OUTCOME, session.localId));
+    for (final outcome in SyncRunOutcome.values) {
+      if (outcome.name == name) return outcome;
+    }
+    return null;
   }
+
+  /// Whether the session's last sync run completed: false when it failed,
+  /// was cancelled, or was cut off, or while it runs. True before any run,
+  /// and for a sync recorded before 6.1.3, which kept no outcome.
+  bool get lastRunCompleted =>
+      (lastRunOutcome ?? SyncRunOutcome.complete) == SyncRunOutcome.complete;
 
   /// Forgets a session's sync state, so the app keeps syncing it on start until
   /// a sync completes. A new practice session begins this way: what an earlier
@@ -90,6 +131,7 @@ class SyncMetadataRepository {
       _prefs.remove(_key(SYNC_DONE, localId)),
       _prefs.remove(_key(LAST_SYNC_TIME, localId)),
       _prefs.remove(_key(LAST_ATTEMPT_TIME, localId)),
+      _prefs.remove(_key(LAST_RUN_OUTCOME, localId)),
     ]);
   }
 

@@ -81,9 +81,11 @@ class DrawerSyncItem extends ConsumerWidget {
 }
 
 /// When the session's last sync completed, as time ago; or that there was
-/// none yet.
-String lastSyncText(BuildContext context, DateTime? lastSyncTime) =>
-    lastSyncTime != null
-        ? timeago.format(lastSyncTime.toLocal(),
-            locale: Intl.getCurrentLocale())
-        : S.of(context).noSyncYet;
+/// none yet. A time in the future (a phone clock corrected backwards since)
+/// reads as now, never as a negative age.
+String lastSyncText(BuildContext context, DateTime? lastSyncTime) {
+  if (lastSyncTime == null) return S.of(context).noSyncYet;
+  final now = DateTime.now();
+  return timeago.format(lastSyncTime.isAfter(now) ? now : lastSyncTime,
+      locale: Intl.getCurrentLocale());
+}

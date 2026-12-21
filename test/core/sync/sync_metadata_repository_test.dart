@@ -28,7 +28,7 @@ void main() {
   });
 
   test('a practice sync is remembered for practice only', () async {
-    await repositoryFor(practice).recordSuccessfulSync();
+    await repositoryFor(practice).recordRunEnd(SyncRunOutcome.complete);
 
     expect(repositoryFor(practice).isInitialSyncDone, isTrue,
         reason: 'reopening practice must not sync again');
@@ -39,7 +39,7 @@ void main() {
   });
 
   test('a real sync does not mark practice as synced', () async {
-    await repositoryFor(real).recordSuccessfulSync();
+    await repositoryFor(real).recordRunEnd(SyncRunOutcome.complete);
 
     expect(repositoryFor(real).isInitialSyncDone, isTrue);
     expect(repositoryFor(real).lastSyncTime, isNotNull);
@@ -63,8 +63,8 @@ void main() {
   });
 
   test('clearing a session makes it sync again', () async {
-    await repositoryFor(practice).recordSuccessfulSync();
-    await repositoryFor(real).recordSuccessfulSync();
+    await repositoryFor(practice).recordRunEnd(SyncRunOutcome.complete);
+    await repositoryFor(real).recordRunEnd(SyncRunOutcome.complete);
 
     await repositoryFor(practice).clearSession(practice.localId);
 
@@ -75,7 +75,7 @@ void main() {
   });
 
   test('without a session nothing counts as synced', () async {
-    await repositoryFor(null).recordSuccessfulSync();
+    await repositoryFor(null).recordRunEnd(SyncRunOutcome.complete);
 
     expect(repositoryFor(null).isInitialSyncDone, isFalse);
     expect(repositoryFor(null).lastSyncTime, isNull);

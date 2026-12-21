@@ -32,7 +32,7 @@ void main() {
       'that a later failed sync would leave unchanged', (tester) async {
     await tester.runAsync(() =>
         SyncMetadataRepository.forSession(prefs, () => testSession)
-            .recordSuccessfulSync());
+            .recordRunEnd(SyncRunOutcome.complete));
     await openTab(tester);
     final s = S.current;
 

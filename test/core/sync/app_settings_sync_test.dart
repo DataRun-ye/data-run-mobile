@@ -184,13 +184,13 @@ class _Resource implements AbstractDatasource<dynamic> {
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
-/// A run whose success is recorded nowhere: that is not what this tests.
+/// A run whose outcome is recorded nowhere: that is not what this tests.
 class _NoRecord implements SyncMetadataRepository {
   @override
   Future<void> recordAttempt() async {}
 
   @override
-  Future<void> recordSuccessfulSync() async {}
+  Future<void> recordRunEnd(SyncRunOutcome outcome) async {}
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);

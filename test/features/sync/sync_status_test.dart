@@ -24,6 +24,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:timeago/timeago.dart' as timeago;
 
 import '../../support/app_theme.dart';
 import '../../support/real_fonts.dart';
@@ -194,7 +195,7 @@ void main() {
         '$scale)', (tester) async {
       // The first sync completed long ago; the last run failed.
       await tester.runAsync(() async {
-        await metadata.recordSuccessfulSync();
+        await metadata.recordRunEnd(SyncRunOutcome.complete);
         await prefs.setInt(
             '${SyncMetadataRepository.LAST_SYNC_TIME}:${testSession.localId}',
             DateTime.now()
@@ -231,6 +232,28 @@ void main() {
       await unmountRecordsScreen(tester);
     });
   }
+  testWidgets(
+      'a last sync dated in the future (the clock corrected backwards) never '
+      'reads as a negative age', (tester) async {
+    // As main() sets them.
+    timeago.setLocaleMessages('ar', timeago.ArMessages());
+    await tester.runAsync(() async {
+      await prefs.setBool(
+          '${SyncMetadataRepository.SYNC_DONE}:${testSession.localId}', true);
+      await prefs.setInt(
+          '${SyncMetadataRepository.LAST_SYNC_TIME}:${testSession.localId}',
+          DateTime.now().add(const Duration(days: 30)).millisecondsSinceEpoch);
+    });
+    await openHome(tester);
+    await openDrawer(tester);
+
+    final item = find.byKey(const ValueKey('drawer-sync'));
+    final lastSync = find.descendant(
+        of: item, matching: find.textContaining(S.current.lastSync));
+    expect(lastSync, findsOneWidget);
+    expect(tester.widget<Text>(lastSync).data, isNot(contains('-')));
+    await unmountRecordsScreen(tester);
+  });
 }
 
 class _Resource extends AbstractDatasource<dynamic> {

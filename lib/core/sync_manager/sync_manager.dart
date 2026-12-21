@@ -16,8 +16,8 @@ import 'package:get_it/get_it.dart';
 /// The session's sync: one per session (`registerSessionSync`), which every
 /// trigger starts and every screen observes. It runs the session's
 /// configuration [resources], in their order, one run at a time: a second
-/// trigger during a run joins it. It records a run that completes in
-/// [SyncMetadataRepository]; no screen does.
+/// trigger during a run joins it. It records how each run ends in
+/// [SyncMetadataRepository] ([SyncRunOutcome]); no screen does.
 ///
 /// It takes its resources from the one who builds it, the session's scope,
 /// never from whatever scope is on top when it is built: an open form
@@ -199,9 +199,7 @@ class SyncManager extends Disposable {
       _stored = false;
       try {
         await _syncResources(resources);
-        if (globalState.completed && globalState.overallState.isSuccess) {
-          await _metadata.recordSuccessfulSync();
-        }
+        await _metadata.recordRunEnd(_outcome());
       } finally {
         if (_stored && !_configurationChanged.isClosed) {
           _configurationChanged.add(null);
@@ -218,6 +216,15 @@ class SyncManager extends Disposable {
     _activeRun = run;
     _running.value = true;
     return run;
+  }
+
+  /// How the run that just ended went.
+  SyncRunOutcome _outcome() {
+    if (globalState.completed && globalState.overallState.isSuccess) {
+      return SyncRunOutcome.complete;
+    }
+    if (_cancelled) return SyncRunOutcome.cancelled;
+    return _stored ? SyncRunOutcome.partial : SyncRunOutcome.failed;
   }
 
   Future<void> _syncResources(List<String> resources) async {

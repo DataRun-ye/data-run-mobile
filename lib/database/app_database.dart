@@ -116,6 +116,9 @@ class AppDatabase extends _$AppDatabase {
     // completed date and client update time: the server sends none of
     // them, or the phone wrote a constant, and nothing reads them.
     await _rebuildWithoutDroppedColumns(m, assignments);
+    // The forms' version uid: the household lists' sync reads each form's
+    // newest stored version instead (since c5c7f3e8).
+    await _rebuildWithoutDroppedColumns(m, formTemplates);
     for (final table in droppedTables11) {
       await m.deleteTable(table);
     }

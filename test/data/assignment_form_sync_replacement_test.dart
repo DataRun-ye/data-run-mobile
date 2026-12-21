@@ -164,8 +164,8 @@ Future<void> _seedStaleAccess(AppDatabase database) {
     VALUES
       ('assignment-1', 'activity-1', 'team-1', 'org-1', 0);
     INSERT INTO form_templates
-      (id, version_uid, version_number, name)
-    VALUES ('form-1', 'version-1', 1, 'Form');
+      (id, version_number, name)
+    VALUES ('form-1', 1, 'Form');
     INSERT INTO assignment_forms
       (assignment, form, can_add_submissions)
     VALUES ('assignment-1', 'form-1', 1);

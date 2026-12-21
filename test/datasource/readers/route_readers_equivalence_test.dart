@@ -110,8 +110,8 @@ void main() {
   });
 
   test(
-      'formTemplates and their versions: id, versionUid, name, label, '
-      'description; the versions\' id, template, versionNumber, fields, '
+      'formTemplates and their versions: id, name, label, description; '
+      'the versions\' id, template, versionNumber, fields, '
       'sections, options', () async {
     final templates = sampleAnswer('formTemplates');
     final versions = sampleAnswer('formTemplateVersions');
@@ -134,7 +134,7 @@ void main() {
         itemsOf(versions, 'formTemplateVersions')
             .map(LegacyReaders.formTemplateVersion));
     await expectSameColumns((db) => db.formTemplates,
-        {'id', 'versionUid', 'name', 'label', 'description'});
+        {'id', 'name', 'label', 'description'});
     await expectSameColumns((db) => db.formTemplateVersions,
         {'id', 'template', 'versionNumber', 'fields', 'sections', 'options'});
   });
@@ -282,7 +282,7 @@ void main() {
       await storeBefore(
           (db) => db.formTemplates, forms.map(LegacyReaders.formTemplate));
       await expectSameColumns((db) => db.formTemplates,
-          {'id', 'versionUid', 'name', 'label', 'description'});
+          {'id', 'name', 'label', 'description'});
       expect(await column((db) => db.formTemplates, (row) => row.versionNumber),
           [0, 0]);
     });

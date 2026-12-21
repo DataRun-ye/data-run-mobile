@@ -2391,12 +2391,6 @@ class $FormTemplatesTable extends FormTemplates
   late final GeneratedColumn<String> id = GeneratedColumn<String>(
       'id', aliasedName, false,
       type: DriftSqlType.string, requiredDuringInsert: true);
-  static const VerificationMeta _versionUidMeta =
-      const VerificationMeta('versionUid');
-  @override
-  late final GeneratedColumn<String> versionUid = GeneratedColumn<String>(
-      'version_uid', aliasedName, false,
-      type: DriftSqlType.string, requiredDuringInsert: true);
   static const VerificationMeta _versionNumberMeta =
       const VerificationMeta('versionNumber');
   @override
@@ -2433,7 +2427,7 @@ class $FormTemplatesTable extends FormTemplates
           GeneratedColumn.constraintIsAlways('CHECK ("disabled" IN (0, 1))'));
   @override
   List<GeneratedColumn> get $columns =>
-      [id, versionUid, versionNumber, name, label, description, disabled];
+      [id, versionNumber, name, label, description, disabled];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
@@ -2448,14 +2442,6 @@ class $FormTemplatesTable extends FormTemplates
       context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
     } else if (isInserting) {
       context.missing(_idMeta);
-    }
-    if (data.containsKey('version_uid')) {
-      context.handle(
-          _versionUidMeta,
-          versionUid.isAcceptableOrUnknown(
-              data['version_uid']!, _versionUidMeta));
-    } else if (isInserting) {
-      context.missing(_versionUidMeta);
     }
     if (data.containsKey('version_number')) {
       context.handle(
@@ -2492,8 +2478,6 @@ class $FormTemplatesTable extends FormTemplates
     return FormTemplate(
       id: attachedDatabase.typeMapping
           .read(DriftSqlType.string, data['${effectivePrefix}id'])!,
-      versionUid: attachedDatabase.typeMapping
-          .read(DriftSqlType.string, data['${effectivePrefix}version_uid'])!,
       versionNumber: attachedDatabase.typeMapping
           .read(DriftSqlType.int, data['${effectivePrefix}version_number'])!,
       name: attachedDatabase.typeMapping
@@ -2520,9 +2504,6 @@ class $FormTemplatesTable extends FormTemplates
 class FormTemplate extends DataClass implements Insertable<FormTemplate> {
   final String id;
 
-  /// current form version uid
-  final String versionUid;
-
   /// current form version number
   final int versionNumber;
   final String name;
@@ -2531,7 +2512,6 @@ class FormTemplate extends DataClass implements Insertable<FormTemplate> {
   final bool? disabled;
   const FormTemplate(
       {required this.id,
-      required this.versionUid,
       required this.versionNumber,
       required this.name,
       this.label,
@@ -2541,7 +2521,6 @@ class FormTemplate extends DataClass implements Insertable<FormTemplate> {
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
     map['id'] = Variable<String>(id);
-    map['version_uid'] = Variable<String>(versionUid);
     map['version_number'] = Variable<int>(versionNumber);
     map['name'] = Variable<String>(name);
     if (!nullToAbsent || label != null) {
@@ -2560,7 +2539,6 @@ class FormTemplate extends DataClass implements Insertable<FormTemplate> {
   FormTemplatesCompanion toCompanion(bool nullToAbsent) {
     return FormTemplatesCompanion(
       id: Value(id),
-      versionUid: Value(versionUid),
       versionNumber: Value(versionNumber),
       name: Value(name),
       label:
@@ -2579,7 +2557,6 @@ class FormTemplate extends DataClass implements Insertable<FormTemplate> {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return FormTemplate(
       id: serializer.fromJson<String>(json['id']),
-      versionUid: serializer.fromJson<String>(json['versionUid']),
       versionNumber: serializer.fromJson<int>(json['versionNumber']),
       name: serializer.fromJson<String>(json['name']),
       label: serializer.fromJson<Map<String, dynamic>?>(json['label']),
@@ -2592,7 +2569,6 @@ class FormTemplate extends DataClass implements Insertable<FormTemplate> {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return <String, dynamic>{
       'id': serializer.toJson<String>(id),
-      'versionUid': serializer.toJson<String>(versionUid),
       'versionNumber': serializer.toJson<int>(versionNumber),
       'name': serializer.toJson<String>(name),
       'label': serializer.toJson<Map<String, dynamic>?>(label),
@@ -2603,7 +2579,6 @@ class FormTemplate extends DataClass implements Insertable<FormTemplate> {
 
   FormTemplate copyWith(
           {String? id,
-          String? versionUid,
           int? versionNumber,
           String? name,
           Value<Map<String, dynamic>?> label = const Value.absent(),
@@ -2611,7 +2586,6 @@ class FormTemplate extends DataClass implements Insertable<FormTemplate> {
           Value<bool?> disabled = const Value.absent()}) =>
       FormTemplate(
         id: id ?? this.id,
-        versionUid: versionUid ?? this.versionUid,
         versionNumber: versionNumber ?? this.versionNumber,
         name: name ?? this.name,
         label: label.present ? label.value : this.label,
@@ -2621,8 +2595,6 @@ class FormTemplate extends DataClass implements Insertable<FormTemplate> {
   FormTemplate copyWithCompanion(FormTemplatesCompanion data) {
     return FormTemplate(
       id: data.id.present ? data.id.value : this.id,
-      versionUid:
-          data.versionUid.present ? data.versionUid.value : this.versionUid,
       versionNumber: data.versionNumber.present
           ? data.versionNumber.value
           : this.versionNumber,
@@ -2638,7 +2610,6 @@ class FormTemplate extends DataClass implements Insertable<FormTemplate> {
   String toString() {
     return (StringBuffer('FormTemplate(')
           ..write('id: $id, ')
-          ..write('versionUid: $versionUid, ')
           ..write('versionNumber: $versionNumber, ')
           ..write('name: $name, ')
           ..write('label: $label, ')
@@ -2649,14 +2620,13 @@ class FormTemplate extends DataClass implements Insertable<FormTemplate> {
   }
 
   @override
-  int get hashCode => Object.hash(
-      id, versionUid, versionNumber, name, label, description, disabled);
+  int get hashCode =>
+      Object.hash(id, versionNumber, name, label, description, disabled);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       (other is FormTemplate &&
           other.id == this.id &&
-          other.versionUid == this.versionUid &&
           other.versionNumber == this.versionNumber &&
           other.name == this.name &&
           other.label == this.label &&
@@ -2666,7 +2636,6 @@ class FormTemplate extends DataClass implements Insertable<FormTemplate> {
 
 class FormTemplatesCompanion extends UpdateCompanion<FormTemplate> {
   final Value<String> id;
-  final Value<String> versionUid;
   final Value<int> versionNumber;
   final Value<String> name;
   final Value<Map<String, dynamic>?> label;
@@ -2675,7 +2644,6 @@ class FormTemplatesCompanion extends UpdateCompanion<FormTemplate> {
   final Value<int> rowid;
   const FormTemplatesCompanion({
     this.id = const Value.absent(),
-    this.versionUid = const Value.absent(),
     this.versionNumber = const Value.absent(),
     this.name = const Value.absent(),
     this.label = const Value.absent(),
@@ -2685,7 +2653,6 @@ class FormTemplatesCompanion extends UpdateCompanion<FormTemplate> {
   });
   FormTemplatesCompanion.insert({
     required String id,
-    required String versionUid,
     required int versionNumber,
     required String name,
     this.label = const Value.absent(),
@@ -2693,12 +2660,10 @@ class FormTemplatesCompanion extends UpdateCompanion<FormTemplate> {
     this.disabled = const Value.absent(),
     this.rowid = const Value.absent(),
   })  : id = Value(id),
-        versionUid = Value(versionUid),
         versionNumber = Value(versionNumber),
         name = Value(name);
   static Insertable<FormTemplate> custom({
     Expression<String>? id,
-    Expression<String>? versionUid,
     Expression<int>? versionNumber,
     Expression<String>? name,
     Expression<String>? label,
@@ -2708,7 +2673,6 @@ class FormTemplatesCompanion extends UpdateCompanion<FormTemplate> {
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
-      if (versionUid != null) 'version_uid': versionUid,
       if (versionNumber != null) 'version_number': versionNumber,
       if (name != null) 'name': name,
       if (label != null) 'label': label,
@@ -2720,7 +2684,6 @@ class FormTemplatesCompanion extends UpdateCompanion<FormTemplate> {
 
   FormTemplatesCompanion copyWith(
       {Value<String>? id,
-      Value<String>? versionUid,
       Value<int>? versionNumber,
       Value<String>? name,
       Value<Map<String, dynamic>?>? label,
@@ -2729,7 +2692,6 @@ class FormTemplatesCompanion extends UpdateCompanion<FormTemplate> {
       Value<int>? rowid}) {
     return FormTemplatesCompanion(
       id: id ?? this.id,
-      versionUid: versionUid ?? this.versionUid,
       versionNumber: versionNumber ?? this.versionNumber,
       name: name ?? this.name,
       label: label ?? this.label,
@@ -2744,9 +2706,6 @@ class FormTemplatesCompanion extends UpdateCompanion<FormTemplate> {
     final map = <String, Expression>{};
     if (id.present) {
       map['id'] = Variable<String>(id.value);
-    }
-    if (versionUid.present) {
-      map['version_uid'] = Variable<String>(versionUid.value);
     }
     if (versionNumber.present) {
       map['version_number'] = Variable<int>(versionNumber.value);
@@ -2774,7 +2733,6 @@ class FormTemplatesCompanion extends UpdateCompanion<FormTemplate> {
   String toString() {
     return (StringBuffer('FormTemplatesCompanion(')
           ..write('id: $id, ')
-          ..write('versionUid: $versionUid, ')
           ..write('versionNumber: $versionNumber, ')
           ..write('name: $name, ')
           ..write('label: $label, ')
@@ -8730,7 +8688,6 @@ typedef $$AssignmentsTableProcessedTableManager = ProcessedTableManager<
 typedef $$FormTemplatesTableCreateCompanionBuilder = FormTemplatesCompanion
     Function({
   required String id,
-  required String versionUid,
   required int versionNumber,
   required String name,
   Value<Map<String, dynamic>?> label,
@@ -8741,7 +8698,6 @@ typedef $$FormTemplatesTableCreateCompanionBuilder = FormTemplatesCompanion
 typedef $$FormTemplatesTableUpdateCompanionBuilder = FormTemplatesCompanion
     Function({
   Value<String> id,
-  Value<String> versionUid,
   Value<int> versionNumber,
   Value<String> name,
   Value<Map<String, dynamic>?> label,
@@ -8817,9 +8773,6 @@ class $$FormTemplatesTableFilterComposer
   });
   ColumnFilters<String> get id => $composableBuilder(
       column: $table.id, builder: (column) => ColumnFilters(column));
-
-  ColumnFilters<String> get versionUid => $composableBuilder(
-      column: $table.versionUid, builder: (column) => ColumnFilters(column));
 
   ColumnFilters<int> get versionNumber => $composableBuilder(
       column: $table.versionNumber, builder: (column) => ColumnFilters(column));
@@ -8916,9 +8869,6 @@ class $$FormTemplatesTableOrderingComposer
   ColumnOrderings<String> get id => $composableBuilder(
       column: $table.id, builder: (column) => ColumnOrderings(column));
 
-  ColumnOrderings<String> get versionUid => $composableBuilder(
-      column: $table.versionUid, builder: (column) => ColumnOrderings(column));
-
   ColumnOrderings<int> get versionNumber => $composableBuilder(
       column: $table.versionNumber,
       builder: (column) => ColumnOrderings(column));
@@ -8947,9 +8897,6 @@ class $$FormTemplatesTableAnnotationComposer
   });
   GeneratedColumn<String> get id =>
       $composableBuilder(column: $table.id, builder: (column) => column);
-
-  GeneratedColumn<String> get versionUid => $composableBuilder(
-      column: $table.versionUid, builder: (column) => column);
 
   GeneratedColumn<int> get versionNumber => $composableBuilder(
       column: $table.versionNumber, builder: (column) => column);
@@ -9057,7 +9004,6 @@ class $$FormTemplatesTableTableManager extends RootTableManager<
               $$FormTemplatesTableAnnotationComposer($db: db, $table: table),
           updateCompanionCallback: ({
             Value<String> id = const Value.absent(),
-            Value<String> versionUid = const Value.absent(),
             Value<int> versionNumber = const Value.absent(),
             Value<String> name = const Value.absent(),
             Value<Map<String, dynamic>?> label = const Value.absent(),
@@ -9067,7 +9013,6 @@ class $$FormTemplatesTableTableManager extends RootTableManager<
           }) =>
               FormTemplatesCompanion(
             id: id,
-            versionUid: versionUid,
             versionNumber: versionNumber,
             name: name,
             label: label,
@@ -9077,7 +9022,6 @@ class $$FormTemplatesTableTableManager extends RootTableManager<
           ),
           createCompanionCallback: ({
             required String id,
-            required String versionUid,
             required int versionNumber,
             required String name,
             Value<Map<String, dynamic>?> label = const Value.absent(),
@@ -9087,7 +9031,6 @@ class $$FormTemplatesTableTableManager extends RootTableManager<
           }) =>
               FormTemplatesCompanion.insert(
             id: id,
-            versionUid: versionUid,
             versionNumber: versionNumber,
             name: name,
             label: label,

@@ -114,7 +114,7 @@ void main() {
       'it not stored; the others are replaced', () async {
     await sync(sampleAnswer('formTemplateVersions'));
     final forms = sampleAnswer('formTemplates');
-    itemsOf(forms, 'formTemplates').first.remove('versionUid');
+    itemsOf(forms, 'formTemplates').first.remove('name');
     final answer = sampleAnswer('formTemplateVersions');
     final versions = versionsOf(answer);
     // The skipped form: its v1 no longer sent, a v3 added; the other form's

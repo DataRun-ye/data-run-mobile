@@ -99,7 +99,6 @@ Future<FormTemplateModel> storeTestForm(
       await db.into(db.formTemplates).insertOnConflictUpdate(
             FormTemplatesCompanion.insert(
               id: formId,
-              versionUid: versionId,
               versionNumber: version,
               name: formId,
               label: label == null

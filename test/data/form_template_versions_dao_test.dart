@@ -12,8 +12,8 @@ void main() {
       userId: 'versions-test-user',
     );
     await database.customStatement('''
-      INSERT INTO form_templates (id, version_uid, version_number, name)
-      VALUES ('form-1', 'version-3', 3, 'Form');
+      INSERT INTO form_templates (id, version_number, name)
+      VALUES ('form-1', 3, 'Form');
     ''');
   });
 

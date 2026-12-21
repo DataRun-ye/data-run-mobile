@@ -28,8 +28,29 @@ void main() {
     unknownEnumField: 'status',
     unknownEnumValue: 'DRAFT',
     optionalField: 'description',
-    badRowField: 'versionUid',
+    badRowField: 'name',
   );
+
+  test('a form without its versionUid, which nothing reads, is stored',
+      () async {
+    final database = memoryDatabase('form-templates-version-uid');
+    addTearDown(() async {
+      await database.close();
+      await appLocator.reset();
+    });
+    final answer = sampleAnswer('formTemplates');
+    itemsOf(answer, 'formTemplates').first.remove('versionUid');
+
+    final outcome =
+        await syncResource(database, DataFormTemplateDatasource.new, {
+      'formTemplates': answer,
+      'formTemplateVersions': {'formTemplateVersions': <Object?>[]},
+    });
+
+    expect(outcome.state, SyncProgressState.SUCCEEDED);
+    expect((await all(database))..sort(), ['Frm0000001a', 'Frm0000002b']);
+    expect(outcome.log.isEmpty, isTrue, reason: outcome.log.summary());
+  });
 
   test(
       'fields no feature reads, in another type, no longer skip the form: '

@@ -144,10 +144,10 @@ Future<void> _seed(AppDatabase database) async {
     VALUES
       ('assignment-1', 'activity-1', 'team-1', 'org-1', 0),
       ('assignment-2', 'activity-1', 'team-1', 'org-2', 0);
-    INSERT INTO form_templates (id, version_uid, version_number, name)
+    INSERT INTO form_templates (id, version_number, name)
     VALUES
-      ('form-1', 'version-1', 1, 'Households'),
-      ('form-2', 'version-2', 1, 'Other form');
+      ('form-1', 1, 'Households'),
+      ('form-2', 1, 'Other form');
   ''');
   for (final (id, form, number) in [
     ('version-0', 'form-1', 0),

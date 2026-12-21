@@ -392,8 +392,8 @@ Future<SubmissionUploadResult> _answerIfSent(
 
 Future<void> _insertTemplate(AppDatabase db) async {
   await db.customStatement('''
-    INSERT INTO form_templates (id, version_uid, version_number, name)
-    VALUES ('form-1', 'version-1', 1, 'Upload result test form');
+    INSERT INTO form_templates (id, version_number, name)
+    VALUES ('form-1', 1, 'Upload result test form');
   ''');
   await db.into(db.formTemplateVersions).insert(
         FormTemplateVersion(

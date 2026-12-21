@@ -17,7 +17,6 @@ void main() {
           db.formTemplates,
           FormTemplatesCompanion.insert(
               id: 'form',
-              versionUid: 'version',
               versionNumber: 1,
               name: 'Form'));
       batch.insert(

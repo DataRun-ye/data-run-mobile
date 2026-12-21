@@ -45,19 +45,6 @@ void main() {
   });
 
   test(
-      'a form whose current version is not stored (skipped by the sync) '
-      'keeps its places\' lists syncing, from its newest stored version',
-      () async {
-    await database.customStatement(
-        "UPDATE form_templates SET version_uid = 'version-2', "
-        "version_number = 2 WHERE id = 'form-1'");
-
-    final scopes = await repository.findSyncScopes();
-
-    expect([for (final scope in scopes) scope.orgUnitUid], ['org-1']);
-  });
-
-  test(
       'the newest stored version decides, the one new records use, '
       'whatever the form\'s row names', () async {
     await database.into(database.formTemplateVersions).insert(
@@ -681,8 +668,8 @@ Future<void> _seedReferenceAssignment(AppDatabase database) async {
     VALUES
       ('assignment-1', 'activity-1', 'team-1', 'org-1', 0);
     INSERT INTO form_templates
-      (id, version_uid, version_number, name)
-    VALUES ('form-1', 'version-1', 1, 'Reference form');
+      (id, version_number, name)
+    VALUES ('form-1', 1, 'Reference form');
   ''');
   await database.into(database.formTemplateVersions).insert(
         FormTemplateVersion(

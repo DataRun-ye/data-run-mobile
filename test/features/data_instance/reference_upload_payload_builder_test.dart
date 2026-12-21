@@ -246,8 +246,8 @@ class _RecordingReferenceValueExtractor extends ReferenceValueExtractor {
 Future<void> _insertTemplate(AppDatabase database) async {
   await database.customStatement('''
     INSERT INTO form_templates
-      (id, version_uid, version_number, name)
-    VALUES ('form-1', 'version-1', 1, 'Reference form');
+      (id, version_number, name)
+    VALUES ('form-1', 1, 'Reference form');
   ''');
   await database.into(database.formTemplateVersions).insert(
         FormTemplateVersion(

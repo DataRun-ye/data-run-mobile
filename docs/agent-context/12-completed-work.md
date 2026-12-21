@@ -1,10 +1,22 @@
 # Completed Work
 
-Updated: 2026-11-19
+Updated: 2026-12-21
 
 Purpose: compact historical index only. This file is not current product,
 architecture, or code authority. Use the referenced code, tests, commits, tags,
 releases, and focused context maps as evidence.
+
+## 2026-12-21 (release/6.1.3, not published)
+
+- C1, `899bbb9f..33ef2e03`, fixes `33ef2e03..c29dad5a`: one tolerant
+  reader per sync route (`lib/datasource/readers`, 03's consumer
+  contract); a row it cannot read is skipped and kept, never disabled,
+  and reported by one crash-report event per run.
+- C2, from `c29dad5a`: the `projects`, `ouLevels` and `formPermissions`
+  syncs stopped; schema 11 drops their tables, the `users` table and the
+  columns no feature read, rebuilding seven tables (03, "Schema 11"); the
+  form elements' unread properties and a version's own options are no
+  longer read; the household lists are named on the sync screen.
 
 ## 2026-11-19
 

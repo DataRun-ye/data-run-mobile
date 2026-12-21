@@ -245,7 +245,7 @@ Sync runtime ownership:
 ## Residual Questions
 
 1. Do production forms need `ValueType.Reference`, and if so what service owns its offline metadata instead of the current empty provider?
-2. Can `user_form_permissions` be activated as a tested authorization owner, or should its datasource/table be retired?
+2. Closed (C2, schema 11): `user_form_permissions` was retired with its sync; `assignment_forms` is the access source.
 3. Which remaining folder/service names materially obscure the established ownership enough to justify a behavior-preserving move?
 4. After each generated-owner change, do Riverpod/injectable/Stacked/Drift outputs still match the active registrations and remain free of generated-only services?
 

@@ -42,11 +42,9 @@ Do not classify code as `ACTIVE-CORE` because it compiles, has a plausible name,
 
 | Surface | Classification | Evidence | Required decision |
 |---|---|---|---|
-| `OuLevelDatasource` and `ou_levels` | `REGISTERED-UNUSED` / `SCHEMA-ONLY` | active sync registration writes the table, but no production reader exists outside datasource/schema/generated code | Stop syncing in a bounded registration slice; drop the table only through a production migration |
 | Debug/example `main()` in `form_data_aggregator.dart` | `SOURCE-DEAD` fragment inside an active file | aggregation methods are consumed by submission summaries; the standalone `main()`/`print` block has no caller | Remove the debug fragment in a bounded no-behavior cleanup |
 | `lib/data/metadata_submission_update.provider.dart` and Reference field UI | `REACHABLE-INCOMPLETE` | `ValueType.Reference` routes to the widget, but the provider returns an empty list; none of 19 captured live form versions uses the type | Define backing metadata and future product use, or reject/remove the unsupported field path |
 | Calculated field parsing/render path | `REACHABLE-INCOMPLETE` | `ValueType.Calculated` is parsed, but calculation writeback is commented and captured live forms do not use it | Define expression/value ownership before implementing, or reject the type explicitly |
-| `user_form_permissions` fetch/table | `REACHABLE-INCOMPLETE` | datasource is in the active sync list and persists rows, but active access decisions are proven through `assignment_forms` | Define it as an authorization source with tests, or stop syncing and later migrate the table |
 | Synced submission edit | `REACHABLE-INCOMPLETE` | local edit/save/upload code exists and delegates to one access query, but deployed permissions and server round-trip repeat identity are not validated as product policy | Define authorization, lifecycle, conflict, and identity behavior before enabling broadly |
 | Synced/offline deletion | `REACHABLE-INCOMPLETE` | local delete and soft-delete payload traces exist, but retry/state/server-time behavior is not characterized end to end | Define one lifecycle and payload owner |
 | Server failure response shapes | `ACTIVE-SUPPORT` residual | mobile compatibility decoder handles current variants, but server responses still mix nested errors, RFC-style fields, strings, and partial bulk maps | Add structured `code`, `args`, `traceId`, and bulk details server-side without breaking old clients |
@@ -60,6 +58,9 @@ These were proven non-authoritative and removed. Do not recreate them:
 - submission pull and its `DataInstanceDatasource`;
 - normalized repeat/data-value tables, DAOs, datasources, and value-store paths;
 - write-only `data_elements` datasource/table;
+- the `projects`, `ouLevels` and `formPermissions` syncs, their tables, the
+  write-only `users` table, and the columns no feature read (C2, schema
+  11; `03-config-fetching.md`, "Schema 11");
 - metadata-submission table/datasource artifacts;
 - obsolete form repositories, rule-effect/value state, provider sketches, builders, editors, and UI demos;
 - duplicate sync coordinators/executors/providers;

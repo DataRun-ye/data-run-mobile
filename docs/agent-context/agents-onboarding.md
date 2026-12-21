@@ -92,7 +92,7 @@ The following are not alternative active form stores:
 - submission pulling is excluded and its datasource was removed;
 - `lib/data/metadata_submission_update.provider.dart` remains reachable from reference fields but currently returns no records;
 - calculated fields parse but do not calculate and are unsupported/incomplete;
-- `user_form_permissions` is fetched and stored, but active authorization reads are not proven; `assignment_forms` is the proven access source.
+- `assignment_forms` is the proven access source; the unread `user_form_permissions` sync and table went in schema 11 (C2).
 
 Do not recreate a removed path because its former table or class name sounds appropriate.
 

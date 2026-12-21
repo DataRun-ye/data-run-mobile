@@ -1,6 +1,6 @@
 # Current Work
 
-Updated: 2026-12-21
+Updated: 2026-12-21 (C2)
 
 Purpose: hold only accepted current and queued work. This file is not a product,
 architecture, or code authority. Revalidate every item against production,
@@ -39,9 +39,9 @@ active code, tests, and its focused context map before acting.
   was down when the readers were written, so each route's sample answer
   (`test/fixtures/server_answers/`) was built from the server's code
   (6.5.12), not recorded. Once staging is back, record one real answer
-  per route the app reads (projects, activities, ouLevels, orgUnits,
-  optionSets, formTemplates, formTemplateVersions, teams, formPermissions,
-  assignments and assignments/forms with `X-App-Version` 6.1.3, a field
+  per route the app reads (activities, orgUnits, optionSets,
+  formTemplates, formTemplateVersions, teams, assignments and
+  assignments/forms with `X-App-Version` 6.1.3, a field
   user's and a supervisor's; one place's referenceEntries; myDetails,
   authenticate, refresh), names and contacts replaced by invented ones,
   as further samples beside the built ones (`_derivedFrom` naming the
@@ -49,6 +49,13 @@ active code, tests, and its focused context map before acting.
   equivalence tests (`test/datasource/readers/`) against them. A
   difference is a finding for the consumer contract (03, "The Consumer
   Contract"), to settle before publishing, not a sample to adjust.
+- A Play-distributed update from 6.1.2 to 6.1.3 on a phone holding a real
+  campaign account's data (09's closure rule: migration touched): schema
+  11 rebuilds seven tables and drops four (03, "Schema 11"); check the
+  first start's time, the home, the place list, a form's choices, a
+  draft and a sent record, then a sync. Since schema 11 the update cannot
+  be rolled back to 6.1.2's code (09, "Production Compatibility
+  Boundary"): a fault after publishing is fixed forward.
 
 ## Temporary In 6.1.3, Removed In The Next Release
 

@@ -193,7 +193,7 @@ Use the strict comment-out labels in `05-classification-reconciliation.md`. Reva
   page (10, 20 or 50), and every badge comes from one statement per
   activity (`selectStatusByAssignment`), in the display order. Measured at
   2,000 assignments and 15,000 grants in `activity_at_scale_test`. The list
-  keeps the database's order (date, then village code, then id); a search
+  keeps the database's order (village code, then id); a search
   or a filter only leaves assignments out, so no row moves.
 - Since 6.1.3 a form is offered to add a record only where its grant lets
   the person make one: the add or the edit permission
@@ -610,7 +610,9 @@ record's place joins it through the owner (`orgUnitJoin`, `recordJoins`,
 ### Access And Deletion
 
 - `assignment_forms` is the proven form/submission access source.
-- `user_form_permissions` is fetched/stored but is not yet a proven authorization decision source.
+- Since 6.1.3 the app no longer syncs or stores `formPermissions` (the
+  `user_form_permissions` table, which nothing read, is dropped in schema
+  11).
 - Synced edit requires explicit authorization, state, conflict, identity, and retry policy.
 - Synced deletion is intended as soft deletion, but client state transition, offline retry, payload ownership, and server-time semantics are incomplete.
 - Do not expose or consolidate synced edit/delete until these contracts are characterized end to end.
@@ -656,7 +658,7 @@ lib/main.dart
 -> lib/core/auth/auth_manager.dart
 -> lib/di/init_active_session_scope.dart
 -> lib/core/sync_manager/sync_manager.dart
--> nine ordered AbstractDatasource registrations
+-> seven ordered AbstractDatasource registrations (since 6.1.3)
 -> remote API + per-user Drift database
 ```
 
@@ -696,8 +698,8 @@ Before changing ownership, state, persistence, sync, or storage, preserve and te
 `test/fixtures/database/app_6.1.2_schema_v7.sql` is a database written by app
 6.1.2's own code, with records in every state it produces;
 `test/dev/app_6_1_2_database_upgrade_test.dart` opens it with the current code.
-`test/dev/app_database_migration_test.dart` proves schema 3/4/5/6/7/8/9 to 10
-upgrades preserve active cached form/submission JSON and managed teams, remove
+`test/dev/app_database_migration_test.dart` proves schema 3/4/5/6/7/8/9/10 to
+11 upgrades preserve active cached form/submission JSON and managed teams, remove
 only obsolete normalized repeat/data-value and data-element tables, and add the
 bounded Reference cache, the managed teams' uid, the list entries' marker
 (schema 9, `test/fixtures/database/schema_v8.sql` its source) and the date a
@@ -705,16 +707,29 @@ send first carried an entry's definition (schema 10,
 `test/fixtures/database/schema_v9.sql` its source; best effort, it dates an
 entry added on the phone that a record dated by a send holds, with the
 earliest such date, and cannot know one whose sending record was deleted, or
-edited away from it, before it). Schema 7 as this branch
+edited away from it, before it). Schema 11 (C2,
+`test/fixtures/database/schema_v10.sql` its source) drops the tables and
+columns the app stored and nothing read, rebuilding each table that loses a
+column (03, "Schema 11"). Schema 7 as this branch
 creates it (`test/fixtures/database/schema_v7.sql`, the same statements as
 6.1.2's) upgrades to exactly the schema a new install creates. Every upgrade
 step can run again: drift writes `user_version` after the whole upgrade, in
 a separate statement, so a start killed before it, or a downgrade that sets
 `user_version` back, leaves the steps' changes at the old version. Each step
 adds a column, table or index only if it is missing; the table drops use
-`IF EXISTS`. The tests upgrade schemas 3 to 9 on one file, set
-`user_version` back (to 1 as well, for the schema-2 and schema-3 steps) and
-open it again, to exactly the schema a new install creates, every row kept.
+`IF EXISTS`; a table is rebuilt only while it has a column its declaration
+dropped. The tests upgrade schemas 3 to 10 and app 6.1.2's database on one
+file, set `user_version` back (to 1 as well, for the schema-2 and schema-3
+steps) and open it again, to exactly the tables, columns, indexes and
+foreign keys a new install creates, every value of every kept column kept,
+row for row.
+
+Since schema 11 a phone that ran 6.1.3 cannot run app 6.1.2's code: 6.1.2
+syncs into the dropped tables and reads and writes the dropped columns,
+several required in its schema (03, "Schema 11"). A rollback after 6.1.3
+reaches phones is a new build of 6.1.3's code, never a re-release of an
+older version's code. Before schema 11, 6.1.2 could open a 6.1.3 database
+(schemas 8 to 10 only added).
 
 ## Evolution Rule
 

@@ -197,3 +197,25 @@ class RowReader {
 
 String _short(String value) =>
     value.length <= 40 ? value : '${value.substring(0, 40)}…';
+
+/// The child rows one answer gave (a team's managed teams, a set's options,
+/// an assignment's grants): the [rows] read, and the parents whose stored
+/// children stay because one of theirs could not be read ([keep]; every
+/// stored child when a skipped one named no parent, [keepAll]).
+class ChildRows<R> {
+  ChildRows();
+
+  final List<R> rows = [];
+  final Set<String> keep = {};
+  bool keepAll = false;
+
+  /// Keeps the stored children of [parent], or all of them when it is
+  /// unknown.
+  void keepChildrenOf(String? parent) {
+    if (parent == null) {
+      keepAll = true;
+    } else {
+      keep.add(parent);
+    }
+  }
+}

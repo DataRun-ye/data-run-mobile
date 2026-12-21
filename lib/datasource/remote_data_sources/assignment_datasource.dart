@@ -1,5 +1,3 @@
-import 'package:collection/collection.dart';
-import 'package:datarunmobile/core/sync/sync_slices.dart';
 import 'package:datarunmobile/database/app_database.dart';
 import 'package:datarunmobile/datasource/base_datasource.dart';
 import 'package:datarunmobile/datasource/metadata_datasource.dart';
@@ -24,7 +22,7 @@ class AssignmentDatasource extends BaseDataSource<$AssignmentsTable, Assignment>
   bool get emptyAnswerMeansNone => true;
 
   /// The grants the last answer gave, for [persistExtraEntities].
-  AssignmentGrants? _grants;
+  ChildRows<AssignmentForm>? _grants;
 
   /// The grants (`assignments/forms`), read by [AssignmentFormsReader].
   @override
@@ -32,7 +30,7 @@ class AssignmentDatasource extends BaseDataSource<$AssignmentsTable, Assignment>
       List<Map<String, dynamic>> raw, ReadLog log) async {
     final grants = _grants = await _getGrants(log);
     return [
-      for (final grant in grants.grants)
+      for (final grant in grants.rows)
         CompanionInsert(db.assignmentForms, grant),
     ];
   }
@@ -49,7 +47,7 @@ class AssignmentDatasource extends BaseDataSource<$AssignmentsTable, Assignment>
     }));
   }
 
-  Future<AssignmentGrants> _getGrants(ReadLog log) async {
+  Future<ChildRows<AssignmentForm>> _getGrants(ReadLog log) async {
     // 2 marks an app whose household list sync drops what the server
     // deleted (6.1.3). The server serves household-list forms to 1 and above
     // (ReferenceAssignmentFormGate); a server setting can raise that to 2 so
@@ -70,23 +68,10 @@ class AssignmentDatasource extends BaseDataSource<$AssignmentsTable, Assignment>
   /// stored (all of them when a skipped record named no assignment).
   @override
   Future<void> persistExtraEntities(List<CompanionInsert> extra) async {
-    final grants = _grants;
+    final grants = _grants ?? ChildRows<AssignmentForm>();
     _grants = null;
-    if (grants == null || !grants.keepAll) {
-      final keep = grants?.keep ?? const <String>{};
-      await (db.delete(db.assignmentForms)
-            ..where((grant) => keep.isEmpty
-                ? const Constant(true)
-                : grant.assignment.isNotIn(keep)))
-          .go();
-    }
-    for (final slice in extra.slices(syncSliceSize)) {
-      await db.batch((batch) {
-        for (final item in slice) {
-          batch.insertAllOnConflictUpdate(item.table, [item.entity]);
-        }
-      });
-    }
+    await replaceChildren(
+        db.assignmentForms, (grant) => grant.assignment, grants);
   }
 
   @override

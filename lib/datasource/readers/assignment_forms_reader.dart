@@ -25,11 +25,9 @@ abstract final class AssignmentFormsReader {
   /// stored grants must stay because one of theirs could not be read. Read
   /// in slices, the screen let draw between them: a supervisor's answer
   /// holds thousands of grants.
-  static Future<AssignmentGrants> read(
+  static Future<ChildRows<AssignmentForm>> read(
       List<Object?> records, ReadLog log) async {
-    final grants = <AssignmentForm>[];
-    final keep = <String>{};
-    var keepAll = false;
+    final grants = ChildRows<AssignmentForm>();
     var sinceYield = 0;
     for (final record in records) {
       if (++sinceYield >= syncSliceSize) {
@@ -39,7 +37,7 @@ abstract final class AssignmentFormsReader {
       if (record is! Map) {
         log.skippedRow(route,
             reason: '${describeValue(record)}, not an object');
-        keepAll = true;
+        grants.keepChildrenOf(null);
         continue;
       }
       final assignment = record['id'] is String ? record['id'] as String : null;
@@ -48,8 +46,7 @@ abstract final class AssignmentFormsReader {
         log.skippedRow(route,
             id: assignment,
             reason: 'accessibleForms is ${describeValue(forms)}');
-        if (assignment == null) keepAll = true;
-        if (assignment != null) keep.add(assignment);
+        grants.keepChildrenOf(assignment);
         continue;
       }
       sinceYield += forms.length;
@@ -57,14 +54,13 @@ abstract final class AssignmentFormsReader {
         if (grant is! Map) {
           log.skippedRow(route,
               id: assignment, reason: 'a grant is ${describeValue(grant)}');
-          if (assignment == null) keepAll = true;
-          if (assignment != null) keep.add(assignment);
+          grants.keepChildrenOf(assignment);
           continue;
         }
         final row = RowReader(route, grant, log,
             id: '${grant['assignment'] ?? assignment}/${grant['form']}');
         try {
-          grants.add(AssignmentForm(
+          grants.rows.add(AssignmentForm(
             assignment: row.text('assignment'),
             form: row.text('form'),
             canAddSubmissions: row.flag('canAddSubmissions'),
@@ -75,23 +71,10 @@ abstract final class AssignmentFormsReader {
           final owner = grant['assignment'] is String
               ? grant['assignment'] as String
               : assignment;
-          if (owner == null) keepAll = true;
-          if (owner != null) keep.add(owner);
+          grants.keepChildrenOf(owner);
         }
       }
     }
-    return AssignmentGrants(grants, keep: keep, keepAll: keepAll);
+    return grants;
   }
-}
-
-/// What the grants' answer gave: the [grants] read, and the stored grants
-/// that stay: those of the assignments in [keep], or all ([keepAll]) when
-/// a skipped record named none.
-class AssignmentGrants {
-  const AssignmentGrants(this.grants,
-      {this.keep = const {}, this.keepAll = false});
-
-  final List<AssignmentForm> grants;
-  final Set<String> keep;
-  final bool keepAll;
 }

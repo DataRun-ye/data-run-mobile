@@ -1,0 +1,79 @@
+import 'package:datarunmobile/database/app_database.dart';
+import 'package:datarunmobile/datasource/readers/read_log.dart';
+import 'package:datarunmobile/datasource/readers/row_reader.dart';
+
+/// `GET teams?paged=false`, list `teams`: the user's own teams, each with
+/// the teams it manages.
+///
+/// Read, per team: `uid` and `activity.uid` (required); `code` (the team's
+/// name on every screen); `disabled` and `activity.disabled` (either
+/// disables the team; absent, neither does). Per managed team: `id` (the
+/// server's internal id, which a Team field saves; required), `uid` (what
+/// assignments name) and `code`.
+///
+/// Not read: the members (`users`, with their contact details), `name`,
+/// `description`, `formPermissions`, `properties`, the translations and
+/// labels, the dates, the activity's other fields, and everything else.
+abstract final class TeamsReader {
+  static const route = 'teams';
+
+  static Team read(RowReader row) {
+    final activity = row.object('activity');
+    return Team(
+      id: row.text('uid'),
+      code: row.optionalText('code'),
+      activity: row.nestedUid('activity'),
+      disabled: row.optionalFlag('disabled') == true ||
+          activity?.optionalFlag('disabled') == true,
+    );
+  }
+
+  /// The managed teams of [teams], the answer's items. A managed team, or
+  /// a team, that cannot be read leaves its team's stored managed teams in
+  /// place.
+  static ChildRows<ManagedTeam> managedTeams(
+      List<Map<String, dynamic>> teams, ReadLog log) {
+    final managed = ChildRows<ManagedTeam>();
+    for (final json in teams) {
+      final team = RowReader(route, json, log);
+      final String managedBy;
+      final String activity;
+      try {
+        managedBy = team.text('uid');
+        activity = team.nestedUid('activity');
+      } on SkippedRow {
+        // The team itself is skipped and reported by the main read.
+        managed.keepChildrenOf(team.id);
+        continue;
+      }
+      final items = team.optionalList('managedTeams');
+      if (items == null) {
+        if (json['managedTeams'] != null) managed.keepChildrenOf(managedBy);
+        continue;
+      }
+      for (final item in items) {
+        if (item is! Map) {
+          log.skippedRow('$route.managedTeams',
+              id: managedBy, reason: '${describeValue(item)}, not an object');
+          managed.keepChildrenOf(managedBy);
+          continue;
+        }
+        final row = RowReader('$route.managedTeams', item, log);
+        try {
+          managed.rows.add(ManagedTeam(
+            id: row.text('id'),
+            uid: row.optionalText('uid'),
+            code: row.optionalText('code'),
+            managedBy: managedBy,
+            activity: activity,
+          ));
+        } on SkippedRow catch (skipped) {
+          log.skippedRow('$route.managedTeams',
+              id: row.id ?? managedBy, reason: skipped.reason);
+          managed.keepChildrenOf(managedBy);
+        }
+      }
+    }
+    return managed;
+  }
+}

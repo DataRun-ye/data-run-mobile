@@ -302,6 +302,29 @@ abstract class BaseDataSource<T extends TableInfo<T, D>,
     await replaceExtraRows(extra.first.table, extra);
   }
 
+  /// Replaces the rows of the child [table] with [children]' rows, inside
+  /// the caller's transaction, but for the stored children of the parents
+  /// [children] keeps ([parent] names a child's parent): the delete, then
+  /// the rows in batches of [syncSliceSize].
+  @protected
+  Future<void> replaceChildren<C extends Table, R extends Insertable<R>>(
+    TableInfo<C, R> table,
+    Expression<String> Function(C child) parent,
+    ChildRows<R> children,
+  ) async {
+    if (!children.keepAll) {
+      final keep = children.keep;
+      await (db.delete(table)
+            ..where((child) => keep.isEmpty
+                ? const Constant(true)
+                : parent(child).isNotIn(keep)))
+          .go();
+    }
+    for (final slice in children.rows.slices(syncSliceSize)) {
+      await db.batch((batch) => batch.insertAllOnConflictUpdate(table, slice));
+    }
+  }
+
   /// Replaces every row of [table] with [extra], inside the caller's
   /// transaction: the delete, then the rows in batches of [syncSliceSize].
   @protected

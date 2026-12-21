@@ -756,6 +756,44 @@ class AppLocalizationsEn extends AppLocalizations {
   String get lastSyncNotCompleted => 'The last sync did not complete';
 
   @override
+  String get lastSyncRetriesOrTap => 'It retries by itself, or tap to sync now';
+
+  @override
+  String get lastSyncRetries => 'It retries by itself';
+
+  @override
+  String phoneDataOld(String age) {
+    return 'The phone\'s data has not been updated for $age';
+  }
+
+  @override
+  String phoneDataPartlyOld(String age) {
+    return 'The phone\'s data has not been fully updated for $age';
+  }
+
+  @override
+  String ageDays(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count days',
+      one: 'a day',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String ageHours(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count hours',
+      one: 'an hour',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get phoneClockWrongTitle => 'The phone\'s date or time is wrong';
 
   @override

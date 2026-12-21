@@ -17,6 +17,7 @@ import 'package:datarunmobile/features/activity_forms/presentation/places_list_b
 import 'package:datarunmobile/features/data_instance/application/submission_table_service.dart';
 import 'package:datarunmobile/features/home/presentation/drawer/app_drawer.dart';
 import 'package:datarunmobile/features/home/presentation/phone_clock_warning.dart';
+import 'package:datarunmobile/features/home/presentation/phone_data_old.dart';
 import 'package:datarunmobile/features/sync/presentation/sync_progress_line.dart';
 import 'package:datarunmobile/generated/l10n.dart';
 import 'package:flutter/material.dart';
@@ -207,10 +208,11 @@ class _HomeWrapperPageState extends State<HomeWrapperPage>
       body: SafeArea(
         child: AppUpdateCheck(
           // The phone's clock first, when it is wrong: at most 40 % of the
-          // screen, its text scrolling inside it beyond. It comes with the
-          // server's first answer, often after the home shows: it slides
-          // in, and the forms under it move down over a moment, not in one
-          // frame under the person's finger. Then what the home shows.
+          // screen, its text scrolling inside it beyond; then the phone's
+          // data, when it is old. The clock's comes with the server's first
+          // answer, often after the home shows: the slot slides open, and
+          // the forms under it move down over a moment, not in one frame
+          // under the person's finger. Then what the home shows.
           child: LayoutBuilder(
             builder: (context, constraints) => Column(
               children: [
@@ -220,10 +222,17 @@ class _HomeWrapperPageState extends State<HomeWrapperPage>
                       : const Duration(milliseconds: 250),
                   curve: Curves.easeOut,
                   alignment: AlignmentDirectional.topCenter,
-                  child: ConstrainedBox(
-                    constraints:
-                        BoxConstraints(maxHeight: constraints.maxHeight * 0.4),
-                    child: const PhoneClockWarning(),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      ConstrainedBox(
+                        constraints: BoxConstraints(
+                            maxHeight: constraints.maxHeight * 0.4),
+                        child: const PhoneClockWarning(),
+                      ),
+                      // The phone's data old: a quiet line under it.
+                      const PhoneDataOld(),
+                    ],
                   ),
                 ),
                 Expanded(child: _content(home, current)),

@@ -1352,6 +1352,42 @@ abstract class AppLocalizations {
   /// **'The last sync did not complete'**
   String get lastSyncNotCompleted;
 
+  /// No description provided for @lastSyncRetriesOrTap.
+  ///
+  /// In en, this message translates to:
+  /// **'It retries by itself, or tap to sync now'**
+  String get lastSyncRetriesOrTap;
+
+  /// No description provided for @lastSyncRetries.
+  ///
+  /// In en, this message translates to:
+  /// **'It retries by itself'**
+  String get lastSyncRetries;
+
+  /// No description provided for @phoneDataOld.
+  ///
+  /// In en, this message translates to:
+  /// **'The phone\'s data has not been updated for {age}'**
+  String phoneDataOld(String age);
+
+  /// No description provided for @phoneDataPartlyOld.
+  ///
+  /// In en, this message translates to:
+  /// **'The phone\'s data has not been fully updated for {age}'**
+  String phoneDataPartlyOld(String age);
+
+  /// No description provided for @ageDays.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{a day} other{{count} days}}'**
+  String ageDays(int count);
+
+  /// No description provided for @ageHours.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{an hour} other{{count} hours}}'**
+  String ageHours(int count);
+
   /// No description provided for @phoneClockWrongTitle.
   ///
   /// In en, this message translates to:

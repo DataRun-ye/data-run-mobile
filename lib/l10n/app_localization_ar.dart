@@ -757,6 +757,50 @@ class AppLocalizationsAr extends AppLocalizations {
   String get lastSyncNotCompleted => 'لم تكتمل آخر مزامنة';
 
   @override
+  String get lastSyncRetriesOrTap => 'تُعاد تلقائيًا، أو اضغط للمزامنة الآن';
+
+  @override
+  String get lastSyncRetries => 'تُعاد تلقائيًا';
+
+  @override
+  String phoneDataOld(String age) {
+    return 'لم تُحدَّث بيانات الهاتف منذ $age';
+  }
+
+  @override
+  String phoneDataPartlyOld(String age) {
+    return 'لم يكتمل تحديث بيانات الهاتف منذ $age';
+  }
+
+  @override
+  String ageDays(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count يوم',
+      many: '$count يومًا',
+      few: '$count أيام',
+      two: 'يومين',
+      one: 'يوم',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String ageHours(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count ساعة',
+      many: '$count ساعةً',
+      few: '$count ساعات',
+      two: 'ساعتين',
+      one: 'ساعة',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get phoneClockWrongTitle => 'تاريخ أو وقت الهاتف غير صحيح';
 
   @override

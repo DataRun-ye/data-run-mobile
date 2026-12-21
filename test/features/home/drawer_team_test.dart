@@ -1,6 +1,5 @@
 import 'package:datarunmobile/core/auth/auth_manager.dart';
 import 'package:datarunmobile/core/network/if_online_abstract.provider.dart';
-import 'package:datarunmobile/core/sync/sync_metadata_repository.dart';
 import 'package:datarunmobile/core/user_session/user_session.dart';
 import 'package:datarunmobile/data/app_about_info.provider.dart';
 import 'package:datarunmobile/database/app_database.dart';
@@ -40,11 +39,7 @@ void main() {
     SharedPreferences.setMockInitialValues({});
     db = AppDatabase(executor: NativeDatabase.memory(), userId: 'test-user');
     await registerRecordsServices(db);
-    final prefs = await SharedPreferences.getInstance();
-    appLocator
-      ..registerSingleton<AuthManager>(_SignedIn(person))
-      ..registerSingleton<SyncMetadataRepository>(
-          SyncMetadataRepository.forSession(prefs, () => testSession));
+    appLocator.registerSingleton<AuthManager>(_SignedIn(person));
     await storeTestTeam(db, 'team-own', code: '7');
     await storeTestTeam(db, 'team-other', code: '9');
   });

@@ -255,6 +255,40 @@
   "lastSync": "وقت آخر مزامنة",
   "syncRunning": "جارٍ المزامنة…",
   "lastSyncNotCompleted": "لم تكتمل آخر مزامنة",
+  "lastSyncRetriesOrTap": "تُعاد تلقائيًا، أو اضغط للمزامنة الآن",
+  "lastSyncRetries": "تُعاد تلقائيًا",
+  "phoneDataOld": "لم تُحدَّث بيانات الهاتف منذ {age}",
+  "@phoneDataOld": {
+    "placeholders": {
+      "age": {
+        "type": "String"
+      }
+    }
+  },
+  "phoneDataPartlyOld": "لم يكتمل تحديث بيانات الهاتف منذ {age}",
+  "@phoneDataPartlyOld": {
+    "placeholders": {
+      "age": {
+        "type": "String"
+      }
+    }
+  },
+  "ageDays": "{count, plural, =1{يوم} =2{يومين} few{{count} أيام} many{{count} يومًا} other{{count} يوم}}",
+  "@ageDays": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "ageHours": "{count, plural, =1{ساعة} =2{ساعتين} few{{count} ساعات} many{{count} ساعةً} other{{count} ساعة}}",
+  "@ageHours": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "phoneClockWrongTitle": "تاريخ أو وقت الهاتف غير صحيح",
   "phoneClockWrongTimes": "الهاتف يعرض {phoneTime} والخادم {serverTime}.",
   "phoneClockWrongStep": "صحّحه من إعدادات الهاتف، وإلا ستُسجَّل تواريخ خاطئة في الاستمارات.",

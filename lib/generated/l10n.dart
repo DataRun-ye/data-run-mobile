@@ -1757,6 +1757,70 @@ class S {
     );
   }
 
+  /// `It retries by itself, or tap to sync now`
+  String get lastSyncRetriesOrTap {
+    return Intl.message(
+      'It retries by itself, or tap to sync now',
+      name: 'lastSyncRetriesOrTap',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `It retries by itself`
+  String get lastSyncRetries {
+    return Intl.message(
+      'It retries by itself',
+      name: 'lastSyncRetries',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `The phone's data has not been updated for {age}`
+  String phoneDataOld(String age) {
+    return Intl.message(
+      'The phone\'s data has not been updated for $age',
+      name: 'phoneDataOld',
+      desc: '',
+      args: [age],
+    );
+  }
+
+  /// `The phone's data has not been fully updated for {age}`
+  String phoneDataPartlyOld(String age) {
+    return Intl.message(
+      'The phone\'s data has not been fully updated for $age',
+      name: 'phoneDataPartlyOld',
+      desc: '',
+      args: [age],
+    );
+  }
+
+  /// `{count, plural, =1{a day} other{{count} days}}`
+  String ageDays(int count) {
+    return Intl.plural(
+      count,
+      one: 'a day',
+      other: '$count days',
+      name: 'ageDays',
+      desc: '',
+      args: [count],
+    );
+  }
+
+  /// `{count, plural, =1{an hour} other{{count} hours}}`
+  String ageHours(int count) {
+    return Intl.plural(
+      count,
+      one: 'an hour',
+      other: '$count hours',
+      name: 'ageHours',
+      desc: '',
+      args: [count],
+    );
+  }
+
   /// `The phone's date or time is wrong`
   String get phoneClockWrongTitle {
     return Intl.message(

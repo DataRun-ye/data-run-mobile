@@ -58,6 +58,7 @@ void main() {
     appLocator
       ..unregister<SyncManager>()
       ..registerSingleton<SyncManager>(sync)
+      ..unregister<SyncMetadataRepository>()
       ..registerSingleton<SyncMetadataRepository>(metadata)
       ..registerSingleton<AuthManager>(_SignedIn(testSession))
       ..registerSingleton<CurrentActivityStore>(

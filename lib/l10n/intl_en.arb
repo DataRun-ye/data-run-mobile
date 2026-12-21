@@ -293,6 +293,40 @@
   "lastSync": "Last sync time",
   "syncRunning": "Syncing…",
   "lastSyncNotCompleted": "The last sync did not complete",
+  "lastSyncRetriesOrTap": "It retries by itself, or tap to sync now",
+  "lastSyncRetries": "It retries by itself",
+  "phoneDataOld": "The phone's data has not been updated for {age}",
+  "@phoneDataOld": {
+    "placeholders": {
+      "age": {
+        "type": "String"
+      }
+    }
+  },
+  "phoneDataPartlyOld": "The phone's data has not been fully updated for {age}",
+  "@phoneDataPartlyOld": {
+    "placeholders": {
+      "age": {
+        "type": "String"
+      }
+    }
+  },
+  "ageDays": "{count, plural, =1{a day} other{{count} days}}",
+  "@ageDays": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "ageHours": "{count, plural, =1{an hour} other{{count} hours}}",
+  "@ageHours": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "phoneClockWrongTitle": "The phone's date or time is wrong",
   "phoneClockWrongTimes": "The phone shows {phoneTime}, the server {serverTime}.",
   "@phoneClockWrongTimes": {

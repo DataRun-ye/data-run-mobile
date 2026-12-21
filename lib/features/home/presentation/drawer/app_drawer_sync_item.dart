@@ -13,7 +13,8 @@ import 'package:timeago/timeago.dart' as timeago;
 /// The drawer's sync: a tap opens the sync screen (online), which shows
 /// the session's sync and starts one when none is on. Its lines follow the
 /// session's last run, not its first: a run on («جارٍ المزامنة…»), or one
-/// that did not complete («لم تكتمل آخر مزامنة»); then when the phone last
+/// that did not complete («لم تكتمل آخر مزامنة», and that it retries by
+/// itself, or a tap syncs now); then when the phone last
 /// synced, whichever resource (one that keeps failing does not age it);
 /// and «غير متصل» offline.
 class DrawerSyncItem extends ConsumerWidget {
@@ -47,10 +48,14 @@ class DrawerSyncItem extends ConsumerWidget {
             children: [
               if (running)
                 Text(s.syncRunning, style: quiet)
-              else if (notCompleted)
+              else if (notCompleted) ...[
                 Text(s.lastSyncNotCompleted,
                     style:
                         theme.textTheme.bodyMedium?.copyWith(color: cs.error)),
+                // The next step: none is needed; a tap, online, is sooner.
+                Text(online ? s.lastSyncRetriesOrTap : s.lastSyncRetries,
+                    style: quiet),
+              ],
               Text(
                   '${s.lastSync}: ${lastSyncText(context, metadata.latestResourceSync)}',
                   style: quiet),

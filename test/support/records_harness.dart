@@ -240,8 +240,11 @@ Future<void> registerRecordsServices(AppDatabase db) async {
   appLocator
     ..registerSingleton<AppDatabase>(db)
     ..registerSingleton<SharedPreferences>(prefs)
-    // The session's sync, idle: the screens that follow it find it.
+    // The session's sync, idle, and its records: the screens that follow
+    // it find them.
     ..registerSingleton<SyncManager>(idleSessionSync(prefs))
+    ..registerSingleton<SyncMetadataRepository>(
+        SyncMetadataRepository.forSession(prefs, () => testSession))
     ..registerSingleton<MapValueToDisplay>(
         MapValueToDisplay(lookup: DisplayValueLookup()))
     ..registerSingleton<SubmissionTableService>(SubmissionTableService(

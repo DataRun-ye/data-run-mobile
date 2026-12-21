@@ -69,9 +69,12 @@ class DrawerSyncItem extends ConsumerWidget {
               : Icon(
                   notCompleted
                       ? Icons.error_outline
-                      : online
-                          ? Icons.check_circle_outline
-                          : Icons.cloud_off,
+                      : switch (connected) {
+                          true => Icons.check_circle_outline,
+                          false => Icons.cloud_off,
+                          // Still being checked (up to 5 s): neither.
+                          null => Icons.hourglass_empty,
+                        },
                   color: notCompleted ? cs.error : cs.onSurfaceVariant),
           onTap: online
               ? () {

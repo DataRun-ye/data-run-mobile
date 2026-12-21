@@ -234,6 +234,43 @@ void main() {
     });
   }
   testWidgets(
+      'while the connection is being checked the drawer says neither online '
+      'nor offline: a neutral icon, not «cloud off»', (tester) async {
+    await tester.runAsync(loadRealFonts);
+    final checking = StreamController<bool>();
+    addTearDown(checking.close);
+    await pumpRecordsScreen(tester, const HomeWrapperPage(),
+        locale: const Locale('ar'),
+        screen: const Size(360, 640),
+        theme: withRealFonts(appTheme()),
+        settle: false,
+        overrides: [
+          isOnlineProvider.overrideWith((ref) => checking.stream),
+          overrides.last,
+        ]);
+    for (var i = 0; i < 4; i++) {
+      await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 20)));
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    await openDrawer(tester);
+
+    final item = find.byKey(const ValueKey('drawer-sync'));
+    expect(find.descendant(of: item, matching: find.byIcon(Icons.cloud_off)),
+        findsNothing);
+    expect(
+        find.descendant(of: item, matching: find.byIcon(Icons.hourglass_empty)),
+        findsOneWidget);
+
+    checking.add(false);
+    await tester.pump();
+    expect(find.descendant(of: item, matching: find.byIcon(Icons.cloud_off)),
+        findsOneWidget,
+        reason: 'offline once known');
+    await unmountRecordsScreen(tester);
+  });
+
+  testWidgets(
       'a last sync dated in the future (the clock corrected backwards) never '
       'reads as a negative age', (tester) async {
     // As main() sets them.

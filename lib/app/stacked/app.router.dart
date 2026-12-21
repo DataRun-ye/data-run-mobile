@@ -162,7 +162,8 @@ class StackedRouter extends _i1.RouterBase {
             submissionId: args.submissionId,
             formId: args.formId,
             versionId: args.versionId,
-            assignmentId: args.assignmentId),
+            assignmentId: args.assignmentId,
+            placePicked: args.placePicked),
         settings: data,
       );
     },
@@ -341,6 +342,7 @@ class FormFlowBootstrapperArguments {
     this.formId,
     this.versionId,
     this.assignmentId,
+    this.placePicked = false,
   });
 
   final _i10.Key? key;
@@ -353,9 +355,11 @@ class FormFlowBootstrapperArguments {
 
   final String? assignmentId;
 
+  final bool placePicked;
+
   @override
   String toString() {
-    return '{"key": "$key", "submissionId": "$submissionId", "formId": "$formId", "versionId": "$versionId", "assignmentId": "$assignmentId"}';
+    return '{"key": "$key", "submissionId": "$submissionId", "formId": "$formId", "versionId": "$versionId", "assignmentId": "$assignmentId", "placePicked": "$placePicked"}';
   }
 
   @override
@@ -365,7 +369,8 @@ class FormFlowBootstrapperArguments {
         other.submissionId == submissionId &&
         other.formId == formId &&
         other.versionId == versionId &&
-        other.assignmentId == assignmentId;
+        other.assignmentId == assignmentId &&
+        other.placePicked == placePicked;
   }
 
   @override
@@ -374,7 +379,8 @@ class FormFlowBootstrapperArguments {
         submissionId.hashCode ^
         formId.hashCode ^
         versionId.hashCode ^
-        assignmentId.hashCode;
+        assignmentId.hashCode ^
+        placePicked.hashCode;
   }
 }
 
@@ -548,6 +554,7 @@ extension NavigatorStateExtension on _i13.NavigationService {
     String? formId,
     String? versionId,
     String? assignmentId,
+    bool placePicked = false,
     int? routerId,
     bool preventDuplicates = true,
     Map<String, String>? parameters,
@@ -560,7 +567,8 @@ extension NavigatorStateExtension on _i13.NavigationService {
             submissionId: submissionId,
             formId: formId,
             versionId: versionId,
-            assignmentId: assignmentId),
+            assignmentId: assignmentId,
+            placePicked: placePicked),
         id: routerId,
         preventDuplicates: preventDuplicates,
         parameters: parameters,
@@ -711,6 +719,7 @@ extension NavigatorStateExtension on _i13.NavigationService {
     String? formId,
     String? versionId,
     String? assignmentId,
+    bool placePicked = false,
     int? routerId,
     bool preventDuplicates = true,
     Map<String, String>? parameters,
@@ -723,7 +732,8 @@ extension NavigatorStateExtension on _i13.NavigationService {
             submissionId: submissionId,
             formId: formId,
             versionId: versionId,
-            assignmentId: assignmentId),
+            assignmentId: assignmentId,
+            placePicked: placePicked),
         id: routerId,
         preventDuplicates: preventDuplicates,
         parameters: parameters,

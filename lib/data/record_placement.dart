@@ -1,3 +1,5 @@
+import 'dart:math' show min;
+
 import 'package:datarunmobile/core/code_generator.dart';
 import 'package:datarunmobile/core/data_instance/repeat_metadata_normalizer.dart';
 import 'package:datarunmobile/core/form/element_template/field_template.entity.dart';
@@ -133,9 +135,17 @@ class RecordPlacement {
   }
 
   /// Whether a new record of [formId] on [assignmentId] is asked for its
-  /// place before it is made: its form's latest version has a list field
-  /// and the place has no entry from the server on the phone, as when the
-  /// record is about to be made in a place the person did not mean.
+  /// place before it is made, as when it is about to be made in a place the
+  /// person did not mean. All of these hold:
+  /// - the form's latest version has a list field;
+  /// - the place has no entry from the server on the phone;
+  /// - this phone holds no record of the form in the place, in any state,
+  ///   on any of its assignments: a place that holds one is a place the
+  ///   person works in;
+  /// - the person has another place for the form ([otherPlaces]): with
+  ///   none, the question has no other answer.
+  /// Whether the place was just picked from a sheet naming it is the
+  /// caller's to tell.
   Future<bool> newRecordNeedsPlaceCheck({
     required String assignmentId,
     required String formId,
@@ -151,8 +161,34 @@ class RecordPlacement {
     }
     final orgUnit = (await orgUnitsOf({assignmentId}))[assignmentId];
     if (orgUnit == null) return false;
-    return !await ReferenceEntryRepository(_database)
-        .hasServerEntries(orgUnit);
+    if (await ReferenceEntryRepository(_database).hasServerEntries(orgUnit)) {
+      return false;
+    }
+    final records = _database.dataInstances;
+    final held = await (_database.selectOnly(records)
+          ..addColumns([records.id])
+          ..where(records.formTemplate.equals(formId) &
+              recordInPlace(_database, records, orgUnit))
+          ..limit(1))
+        .getSingleOrNull();
+    if (held != null) return false;
+    return (await otherPlaces(assignmentId: assignmentId, formId: formId))
+        .isNotEmpty;
+  }
+
+  /// The [otherTargets] in another place than [assignmentId]'s: where a
+  /// record of [formId] could be made instead, another team's assignment
+  /// of the same place left out.
+  Future<List<AddTarget>> otherPlaces({
+    required String assignmentId,
+    required String formId,
+  }) async {
+    final orgUnit = (await orgUnitsOf({assignmentId}))[assignmentId];
+    return [
+      for (final target
+          in await otherTargets(assignmentId: assignmentId, formId: formId))
+        if (target.orgUnit != orgUnit) target,
+    ];
   }
 
   /// The assignments besides [assignmentId] on which a record of [formId]
@@ -970,6 +1006,7 @@ class AddTarget {
     required this.team,
     required this.teamLabel,
     this.orgUnitCode,
+    this.parentName,
     this.addPermission = true,
   });
 
@@ -983,6 +1020,10 @@ class AddTarget {
 
   /// The place's code and name.
   final String orgUnitLabel;
+
+  /// The name of the place's nearest parent on the phone: what tells two
+  /// places of one name apart.
+  final String? parentName;
   final String team;
   final String teamLabel;
 }
@@ -1018,6 +1059,10 @@ Future<List<AddTarget>> readAddTargets(
   if (granted.isEmpty) return const [];
   final listed =
       await db.assignmentsDao.allAssignments(activityId: activityId);
+  final parents = await _nearestParentNames(db, {
+    for (final assignment in listed)
+      if (granted.containsKey(assignment.id)) assignment.orgUnit.id,
+  });
   return [
     for (final assignment in listed)
       if (granted.containsKey(assignment.id))
@@ -1028,11 +1073,45 @@ Future<List<AddTarget>> readAddTargets(
           orgUnitLabel: [assignment.orgUnit.code, assignment.orgUnit.name]
               .where((part) => part != null && part.isNotEmpty)
               .join(' '),
+          parentName: parents[assignment.orgUnit.id],
           team: assignment.team.id,
           teamLabel: teamLabelOf(assignment.team.code),
           addPermission: granted[assignment.id]!,
         ),
   ];
+}
+
+/// The name of each of [orgUnits]' parent on the phone, by org unit; one
+/// whose parent is not on the phone is left out.
+Future<Map<String, String>> _nearestParentNames(
+    AppDatabase db, Set<String> orgUnits) async {
+  final units = db.orgUnits;
+  final parentOf = <String, String>{};
+  final ids = orgUnits.toList(growable: false);
+  for (var start = 0; start < ids.length; start += 500) {
+    final chunk = ids.sublist(start, min(start + 500, ids.length));
+    for (final row in await (db.selectOnly(units)
+          ..addColumns([units.id, units.parent])
+          ..where(units.id.isIn(chunk) & units.parent.isNotNull()))
+        .get()) {
+      parentOf[row.read(units.id)!] = row.read(units.parent)!;
+    }
+  }
+  final parentIds = parentOf.values.toSet().toList(growable: false);
+  final names = <String, String>{};
+  for (var start = 0; start < parentIds.length; start += 500) {
+    final chunk = parentIds.sublist(start, min(start + 500, parentIds.length));
+    for (final row in await (db.selectOnly(units)
+          ..addColumns([units.id, units.name])
+          ..where(units.id.isIn(chunk)))
+        .get()) {
+      names[row.read(units.id)!] = row.read(units.name)!;
+    }
+  }
+  return {
+    for (final MapEntry(key: unit, value: parent) in parentOf.entries)
+      if (names[parent] case final name?) unit: name,
+  };
 }
 
 /// A team as the app names it: «الفريق» and its code.

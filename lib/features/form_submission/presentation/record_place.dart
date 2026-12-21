@@ -108,47 +108,46 @@ class _RecordPlaceBarState extends State<RecordPlaceBar> {
 
 enum _PlaceAnswer { start, another }
 
-/// Before a new record of [formId] is made on [assignmentId]: when its form
-/// has a list field and the place has no list from the server on the phone
-/// ([RecordPlacement.newRecordNeedsPlaceCheck]), asks once whether the
-/// place is right, naming it, with «ابدأ» or «اختر مكانًا آخر»: the
-/// assignments the person may add the form on (the add rules), searched by
-/// place. A place chosen there is checked the same
-/// way. Returns the assignment to make the record on, or null when the
-/// person backs out: then no record is made.
+/// Before a new record of [formId] is made on [assignmentId]: when the
+/// owner says to ask ([RecordPlacement.newRecordNeedsPlaceCheck]) and the
+/// place was not just picked from a sheet that named it ([placePicked]),
+/// asks once whether the place is right, naming it, with «ابدأ» or «اختر
+/// مكانًا آخر»: the person's other places for the form
+/// ([RecordPlacement.otherPlaces]), searched by place, each named as the
+/// question names it, so a place picked there starts at once. A tap
+/// outside leaves the question up; back leaves it. Returns the assignment
+/// to make the record on, or null when the person backs out: then no
+/// record is made.
 Future<String?> confirmNewRecordPlace(
   BuildContext context, {
   required AppDatabase database,
   required String formId,
   required String assignmentId,
+  bool placePicked = false,
 }) async {
+  if (placePicked) return assignmentId;
   final placement = RecordPlacement(database);
-  var assignment = assignmentId;
+  if (!await placement.newRecordNeedsPlaceCheck(
+      assignmentId: assignmentId, formId: formId)) {
+    return assignmentId;
+  }
+  final line = await placement.placeLineOf(assignmentId: assignmentId);
+  if (line == null || !context.mounted) return assignmentId;
   while (true) {
-    if (!await placement.newRecordNeedsPlaceCheck(
-        assignmentId: assignment, formId: formId)) {
-      return assignment;
-    }
-    final line = await placement.placeLineOf(assignmentId: assignment);
-    if (line == null || !context.mounted) return assignment;
     final answer = await showDialog<_PlaceAnswer>(
       context: context,
+      barrierDismissible: false,
       builder: (context) => _PlaceCheckDialog(line: line),
     );
     if (answer == null || !context.mounted) return null;
-    if (answer == _PlaceAnswer.start) return assignment;
+    if (answer == _PlaceAnswer.start) return assignmentId;
 
     final others =
-        await placement.otherTargets(assignmentId: assignment, formId: formId);
+        await placement.otherPlaces(assignmentId: assignmentId, formId: formId);
     if (!context.mounted) return null;
-    if (others.isEmpty) {
-      ScaffoldMessenger.maybeOf(context)?.showSnackBar(
-          SnackBar(content: Text(S.of(context).placeCheckNoOther)));
-      continue;
-    }
     final picked = await pickAssignment(context, others);
     if (!context.mounted) return null;
-    if (picked != null) assignment = picked;
+    if (picked != null) return picked;
   }
 }
 

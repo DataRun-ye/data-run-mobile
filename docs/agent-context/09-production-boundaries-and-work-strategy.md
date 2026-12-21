@@ -324,12 +324,18 @@ assignment list's rule and the add grant).
 
 - The form screen names the record's place under its title, whatever its
   level: name, code and parents, root first (`RecordPlaceBar`).
-- A new record of a form whose latest version has a list field, in a place
-  with no entry from the server on the phone, is made only after one
-  question naming the place: «ابدأ», or «اختر مكانًا آخر» (the add targets,
-  by place and team; a place picked is asked about in its turn). Backing
-  out makes no record. Every way to a new record goes through
-  `FormFlowBootstrapper`, which asks.
+- A new record is made only after one question naming its place when all
+  of these hold (`newRecordNeedsPlaceCheck`, and the caller for the last):
+  the form's latest version has a list field; the place has no entry from
+  the server on the phone; this phone holds no record of the form in the
+  place, in any state; the person has another place for the form
+  (`otherPlaces`); the place was not just picked from a sheet that named
+  it (the summary's picker, the question's own «اختر مكانًا آخر»). The
+  answers: «ابدأ», or «اختر مكانًا آخر» (the other places, each line its
+  code and name over its nearest parent and team), whose pick starts at
+  once. A tap outside leaves the question up; back leaves it and makes no
+  record. Every way to a new record goes through `FormFlowBootstrapper`,
+  which asks (`placePicked` from the summary's picker).
 - A record that never left the phone can move to another assignment the
   add rules offer its form on whose grant holds the add permission (the
   server serves a place's list only with it; `placementTargets`), from the

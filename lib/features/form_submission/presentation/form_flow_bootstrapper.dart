@@ -14,11 +14,16 @@ class FormFlowBootstrapper extends StatefulWidget {
     this.formId,
     this.versionId,
     this.assignmentId,
+    this.placePicked = false,
   }) : super(key: key);
   final String? formId;
   final String? versionId;
   final String? assignmentId;
   final String? submissionId;
+
+  /// The person just picked [assignmentId] from a sheet that named its
+  /// place: a new record is made there without asking again.
+  final bool placePicked;
 
   @override
   State<FormFlowBootstrapper> createState() => _FormFlowBootstrapperState();
@@ -40,8 +45,9 @@ class _FormFlowBootstrapperState extends State<FormFlowBootstrapper> {
       var assignmentId = widget.assignmentId;
       final formId = widget.formId;
       // A new record of a form with a list field, in a place with no list
-      // from the server, is made only once the person says the place is
-      // right, or picks another; backing out makes none.
+      // from the server and none of its records on the phone, is made only
+      // once the person says the place is right, or picks another; backing
+      // out makes none.
       if (widget.submissionId == null &&
           formId != null &&
           assignmentId != null) {
@@ -50,6 +56,7 @@ class _FormFlowBootstrapperState extends State<FormFlowBootstrapper> {
           database: appLocator<AppDatabase>(),
           formId: formId,
           assignmentId: assignmentId,
+          placePicked: widget.placePicked,
         );
         if (!mounted) return;
         if (assignmentId == null) {

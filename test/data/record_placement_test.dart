@@ -2,6 +2,8 @@ import 'dart:io';
 
 import 'package:datarunmobile/data/record_placement.dart';
 import 'package:datarunmobile/database/app_database.dart';
+import 'package:datarunmobile/database/shared/submission_status.dart';
+import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -126,10 +128,76 @@ void main() {
   });
 
   group('a new record asks for its place', () {
+    /// East and West, each granted both forms to add.
     setUp(() async {
       await storeListForm(db);
       await storeStockForm(db);
-      await storeTestAssignment(db, assignment: 'a-east', orgUnit: 'ou-east');
+      for (final (assignment, place) in [
+        ('a-east', 'ou-east'),
+        ('a-west', 'ou-west'),
+      ]) {
+        await storeTestAssignment(db, assignment: assignment, orgUnit: place);
+        await grantForm(db, assignment, listForm);
+        await grantForm(db, assignment, stockForm);
+      }
+    });
+
+    Future<bool> asks() => placement.newRecordNeedsPlaceCheck(
+        assignmentId: 'a-east', formId: listForm);
+
+    test(
+        'not where this phone holds a record of the form in the place, in any '
+        'state, on any of its assignments', () async {
+      expect(await asks(), isTrue);
+      // Another form's record in the place, or the form's elsewhere, do not
+      // count.
+      await storeTestRecord(db,
+          id: 'stock000001', formId: stockForm, assignment: 'a-east', data: {});
+      await storeTestRecord(db,
+          id: 'west0000001', formId: listForm, assignment: 'a-west', data: {});
+      expect(await asks(), isTrue);
+
+      await storeTestAssignment(db,
+          assignment: 'a-east-9', orgUnit: 'ou-east', team: 'team-9');
+      for (final (state, deleted) in [
+        (InstanceSyncStatus.draft, false),
+        (InstanceSyncStatus.synced, false),
+        (InstanceSyncStatus.synced, true),
+      ]) {
+        await db.into(db.dataInstances).insert(DataInstancesCompanion.insert(
+              id: 'east0000001',
+              formTemplate: listForm,
+              templateVersion: testVersionId(listForm, 1),
+              assignment: const Value('a-east-9'),
+              syncState: state,
+              isToUpdate: state == InstanceSyncStatus.synced,
+              deleted: Value(deleted),
+            ));
+        expect(await asks(), isFalse, reason: '$state, deleted $deleted');
+        await (db.delete(db.dataInstances)
+              ..where((r) => r.id.equals('east0000001')))
+            .go();
+      }
+    });
+
+    test(
+        'not when the person has no other place for the form: another team\'s '
+        'assignment in the same place is none', () async {
+      await (db.delete(db.assignmentForms)
+            ..where((g) => g.assignment.equals('a-west')))
+          .go();
+      await storeTestAssignment(db,
+          assignment: 'a-east-9', orgUnit: 'ou-east', team: 'team-9');
+      await grantForm(db, 'a-east-9', listForm);
+      expect(await asks(), isFalse);
+
+      await grantForm(db, 'a-west', listForm, add: false);
+      expect(await asks(), isFalse, reason: 'West only views the form');
+      await (db.update(db.assignmentForms)
+            ..where((g) => g.assignment.equals('a-west')))
+          .write(const AssignmentFormsCompanion(
+              canAddSubmissions: Value(true)));
+      expect(await asks(), isTrue);
     });
 
     test('for a form with a list field, in a place without a server list',

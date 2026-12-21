@@ -1140,14 +1140,17 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
           SnackBar(content: Text(S.of(context).summaryCannotAddHere)));
       return;
     }
-    final assignment = addOpensAtOnce(candidates, row, groupBy, totals: totals)
+    final atOnce = addOpensAtOnce(candidates, row, groupBy, totals: totals);
+    final assignment = atOnce
         ? candidates.single.assignment
         : await pickAssignment(context, candidates);
     if (assignment == null) return;
-    // As the assignment list's form sheet opens it.
+    // As the assignment list's form sheet opens it. A place picked from the
+    // sheet, which names it, is not asked about again.
     appLocator<NavigationService>().navigateToFormFlowBootstrapper(
       formId: widget.formId,
       assignmentId: assignment,
+      placePicked: !atOnce,
       parameters: {'formId': widget.formId, 'assignmentId': assignment},
     );
   }

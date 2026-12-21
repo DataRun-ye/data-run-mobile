@@ -69,6 +69,7 @@ void main() {
   Future<List<String?>> pumpAsker(WidgetTester tester,
       {String formId = listForm,
       String assignmentId = 'a-east',
+      bool placePicked = false,
       Locale locale = const Locale('ar'),
       Size screen = const Size(360, 640),
       double textScale = 1}) async {
@@ -86,6 +87,7 @@ void main() {
                 database: db,
                 formId: formId,
                 assignmentId: assignmentId,
+                placePicked: placePicked,
               )),
               child: const Text('new record'),
             ),
@@ -135,14 +137,52 @@ void main() {
     expect(answers, ['a-east']);
   });
 
-  testWidgets('backing out of the confirmation makes no record', (tester) async {
+  testWidgets(
+      'a tap outside the question leaves it up; back leaves it and makes no '
+      'record', (tester) async {
     await tester.runAsync(store);
     final answers = await pumpAsker(tester);
     await ask(tester);
     await tester.tapAt(const Offset(4, 4));
     await settle(tester);
+    expect(dialog, findsOneWidget, reason: 'a stray touch costs nothing');
+    expect(answers, isEmpty);
+
+    await tester.binding.handlePopRoute();
+    await settle(tester);
     expect(dialog, findsNothing);
     expect(answers, [null]);
+  });
+
+  testWidgets(
+      'no question for a place just picked from a sheet that named it, nor '
+      'where the phone already holds a record of the form', (tester) async {
+    await tester.runAsync(store);
+    var answers = await pumpAsker(tester, placePicked: true);
+    await ask(tester);
+    expect(dialog, findsNothing);
+    expect(answers, ['a-east']);
+
+    await tester.runAsync(() => storeTestRecord(db,
+        id: 'east0000001', formId: listForm, assignment: 'a-east', data: {}));
+    answers = await pumpAsker(tester);
+    await ask(tester);
+    expect(dialog, findsNothing);
+    expect(answers, ['a-east']);
+  });
+
+  testWidgets('no question when the person has no other place for the form',
+      (tester) async {
+    await tester.runAsync(() async {
+      await store();
+      await (db.delete(db.assignmentForms)
+            ..where((g) => g.assignment.equals('a-north')))
+          .go();
+    });
+    final answers = await pumpAsker(tester);
+    await ask(tester);
+    expect(dialog, findsNothing);
+    expect(answers, ['a-east']);
   });
 
   testWidgets(
@@ -172,9 +212,13 @@ void main() {
     final sheet = find.byType(ChoiceSheet<String>);
     final lines = find.descendant(of: sheet, matching: find.byType(ListTile));
     // North only: not East itself, not the view-only West, not the
-    // disabled South.
+    // disabled South. By code, name and nearest parent.
     expect(lines, findsOneWidget);
     expect(find.descendant(of: sheet, matching: find.text('0412 Place 0412')),
+        findsOneWidget);
+    expect(
+        find.descendant(
+            of: sheet, matching: find.textContaining('River District')),
         findsOneWidget);
     await tester.tap(lines.first);
     await settle(tester);
@@ -183,8 +227,68 @@ void main() {
     expect(answers, ['a-north']);
   });
 
-  testWidgets('another place without a list is asked about in its turn',
-      (tester) async {
+  for (final (screen, scale, locale, brightness) in [
+    (const Size(360, 640), 2.0, const Locale('ar'), Brightness.dark),
+    (const Size(360, 640), 1.3, const Locale('ar'), Brightness.light),
+    (const Size(1280, 800), 1.0, const Locale('en'), Brightness.dark),
+  ]) {
+    testWidgets(
+        'the other places\' sheet at ${screen.width.toInt()}, text $scale, '
+        '${locale.languageCode}, ${brightness.name}, keyboard up: each line '
+        'names its place and nearest parent, nothing overflows',
+        (tester) async {
+      await tester.runAsync(store);
+      final answers = <String?>[];
+      tester.platformDispatcher.textScaleFactorTestValue = scale;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await pumpRecordsScreen(
+        tester,
+        Scaffold(
+          body: Builder(
+            builder: (context) => Center(
+              child: FilledButton(
+                onPressed: () async => answers.add(await confirmNewRecordPlace(
+                  context,
+                  database: db,
+                  formId: listForm,
+                  assignmentId: 'a-east',
+                )),
+                child: const Text('new record'),
+              ),
+            ),
+          ),
+        ),
+        locale: locale,
+        screen: screen,
+        theme: appTheme(brightness: brightness),
+        settle: false,
+      );
+      await ask(tester);
+      await tester.tap(find.byKey(const ValueKey('place-check-another')));
+      await settle(tester);
+      final sheet = find.byType(ChoiceSheet<String>);
+      await tester
+          .tap(find.descendant(of: sheet, matching: find.byType(TextField)));
+      tester.view.viewInsets = FakeViewPadding(bottom: screen.height * 3 * 0.4);
+      addTearDown(tester.view.resetViewInsets);
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      final line = find.descendant(of: sheet, matching: find.byType(ListTile));
+      expect(line, findsOneWidget);
+      expect(isOnScreen(tester, line, screen), isTrue);
+      expect(
+          find.descendant(
+              of: line, matching: find.textContaining('River District')),
+          findsOneWidget);
+      await tester.tap(line);
+      await settle(tester);
+      expect(answers, ['a-north']);
+    });
+  }
+
+  testWidgets(
+      'another place without a list, picked from «اختر مكانًا آخر», is not '
+      'asked about again: the sheet named it', (tester) async {
     await tester.runAsync(() async {
       await store();
       await (db.delete(db.referenceEntries)).go();
@@ -198,11 +302,7 @@ void main() {
         matching: find.byType(ListTile)));
     await settle(tester);
 
-    expect(
-        find.textContaining('Place 0412 (0412)', findRichText: true),
-        findsOneWidget);
-    await tester.tap(find.byKey(const ValueKey('place-check-start')));
-    await settle(tester);
+    expect(dialog, findsNothing);
     expect(answers, ['a-north']);
   });
 
@@ -339,7 +439,7 @@ void main() {
     await tester.tap(find.text('add'));
     await pumpFor(tester);
     expect(dialog, findsOneWidget);
-    await tester.tapAt(const Offset(4, 4));
+    await tester.binding.handlePopRoute();
     await pumpFor(tester);
     expect(find.byType(FormFlowBootstrapper), findsNothing,
         reason: 'the flow is left');

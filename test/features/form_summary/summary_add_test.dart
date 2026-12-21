@@ -143,6 +143,8 @@ void main() {
 
     expect(find.byType(ChoiceSheet<String>), findsNothing);
     expect(navigation.opened, [(householdForm, 'a-north')]);
+    expect(navigation.placePicked, [false],
+        reason: 'no sheet named the place: the form may ask');
     expect(tester.takeException(), isNull);
     await unmountRecordsScreen(tester);
   });
@@ -208,6 +210,8 @@ void main() {
     await tester.pumpAndSettle();
     expect(navigation.opened, hasLength(1));
     expect(navigation.opened.single.$2, anyOf('a-east-7', 'a-east-9'));
+    expect(navigation.placePicked, [true],
+        reason: 'the sheet named the place: the form does not ask again');
     await unmountRecordsScreen(tester);
   });
 
@@ -501,6 +505,9 @@ void main() {
 class _RecordingNavigation extends NavigationService {
   final opened = <(String?, String?)>[];
 
+  /// Whether each form opened says its place was just picked from a sheet.
+  final placePicked = <bool>[];
+
   @override
   Future<T?>? navigateTo<T>(
     String routeName, {
@@ -513,6 +520,7 @@ class _RecordingNavigation extends NavigationService {
     if (routeName == Routes.formFlowBootstrapper &&
         arguments is FormFlowBootstrapperArguments) {
       opened.add((arguments.formId, arguments.assignmentId));
+      placePicked.add(arguments.placePicked);
     }
     return Future<T?>.value();
   }

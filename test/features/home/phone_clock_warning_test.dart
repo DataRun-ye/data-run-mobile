@@ -127,6 +127,27 @@ void main() {
     await unmountRecordsScreen(tester);
   });
 
+  testWidgets(
+      'the warning that comes while the home shows slides in: the forms move '
+      'down over a moment, never in one frame under the finger',
+      (tester) async {
+    await openHome(tester);
+    final card = find.text('زيارة المتابعة');
+    final before = tester.getTopLeft(card).dy;
+
+    // The first answer after the start, a moment after the home showed.
+    ServerClock.instance.skew.value = const Duration(days: 2);
+    await tester.pump();
+    final firstFrame = tester.getTopLeft(card).dy;
+    await tester.pump(const Duration(seconds: 1));
+    final settled = tester.getTopLeft(card).dy;
+
+    expect(settled - before, greaterThan(50), reason: 'the warning is above');
+    expect(firstFrame - before, lessThan((settled - before) / 4),
+        reason: 'no jump in the frame it comes in');
+    await unmountRecordsScreen(tester);
+  });
+
   for (final (brightness, scale) in [
     (Brightness.light, 1.0),
     (Brightness.dark, 1.0),

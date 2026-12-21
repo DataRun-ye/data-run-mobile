@@ -207,15 +207,24 @@ class _HomeWrapperPageState extends State<HomeWrapperPage>
       body: SafeArea(
         child: AppUpdateCheck(
           // The phone's clock first, when it is wrong: at most 40 % of the
-          // screen, its text scrolling inside it beyond. Then what the
-          // home shows.
+          // screen, its text scrolling inside it beyond. It comes with the
+          // server's first answer, often after the home shows: it slides
+          // in, and the forms under it move down over a moment, not in one
+          // frame under the person's finger. Then what the home shows.
           child: LayoutBuilder(
             builder: (context, constraints) => Column(
               children: [
-                ConstrainedBox(
-                  constraints:
-                      BoxConstraints(maxHeight: constraints.maxHeight * 0.4),
-                  child: const PhoneClockWarning(),
+                AnimatedSize(
+                  duration: MediaQuery.disableAnimationsOf(context)
+                      ? Duration.zero
+                      : const Duration(milliseconds: 250),
+                  curve: Curves.easeOut,
+                  alignment: AlignmentDirectional.topCenter,
+                  child: ConstrainedBox(
+                    constraints:
+                        BoxConstraints(maxHeight: constraints.maxHeight * 0.4),
+                    child: const PhoneClockWarning(),
+                  ),
                 ),
                 Expanded(child: _content(home, current)),
               ],

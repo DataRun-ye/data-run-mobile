@@ -279,6 +279,60 @@ class App extends ConsumerWidget {
           ),
         ),
       ),
+      // Every state's colour from the scheme, as Material 3's defaults
+      // give them: a table of data_table_2 paints its checkboxes in a bare
+      // ThemeData of its own, Material's purple baseline, unless it is
+      // handed this one (PaginatedItemsTable).
+      checkboxTheme: CheckboxThemeData(
+        fillColor: WidgetStateProperty.resolveWith((states) {
+          if (!states.contains(WidgetState.selected)) return Colors.transparent;
+          if (states.contains(WidgetState.disabled)) {
+            return cs.onSurface.withValues(alpha: 0.38);
+          }
+          if (states.contains(WidgetState.error)) return cs.error;
+          return cs.primary;
+        }),
+        checkColor: WidgetStateProperty.resolveWith((states) {
+          if (!states.contains(WidgetState.selected)) return Colors.transparent;
+          if (states.contains(WidgetState.disabled)) return cs.surface;
+          if (states.contains(WidgetState.error)) return cs.onError;
+          return cs.onPrimary;
+        }),
+        side: WidgetStateBorderSide.resolveWith((states) {
+          if (states.contains(WidgetState.selected)) {
+            return const BorderSide(width: 0, color: Colors.transparent);
+          }
+          if (states.contains(WidgetState.disabled)) {
+            return BorderSide(
+                width: 2, color: cs.onSurface.withValues(alpha: 0.38));
+          }
+          if (states.contains(WidgetState.error)) {
+            return BorderSide(width: 2, color: cs.error);
+          }
+          if (states.contains(WidgetState.pressed) ||
+              states.contains(WidgetState.hovered) ||
+              states.contains(WidgetState.focused)) {
+            return BorderSide(width: 2, color: cs.onSurface);
+          }
+          return BorderSide(width: 2, color: cs.onSurfaceVariant);
+        }),
+        overlayColor: WidgetStateProperty.resolveWith((states) {
+          final selected = states.contains(WidgetState.selected);
+          if (states.contains(WidgetState.pressed)) {
+            return (selected ? cs.onSurface : cs.primary)
+                .withValues(alpha: 0.1);
+          }
+          if (states.contains(WidgetState.hovered)) {
+            return (selected ? cs.primary : cs.onSurface)
+                .withValues(alpha: 0.08);
+          }
+          if (states.contains(WidgetState.focused)) {
+            return (selected ? cs.primary : cs.onSurface)
+                .withValues(alpha: 0.1);
+          }
+          return Colors.transparent;
+        }),
+      ),
       radioTheme: RadioThemeData(
         fillColor: WidgetStateProperty.resolveWith((states) {
           if (states.contains(WidgetState.selected)) return cs.primary;

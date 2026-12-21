@@ -1,9 +1,11 @@
+import 'package:data_table_2/data_table_2.dart';
 import 'package:datarunmobile/core/main_constants.dart';
 import 'package:datarunmobile/core/util/contrast.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/app_theme.dart';
+import '../support/checkbox_paint.dart';
 
 /// The app's theme as `main.dart` builds it, in the light and the dark
 /// theme of every colour seed a person can pick:
@@ -12,7 +14,9 @@ import '../support/app_theme.dart';
 ///   purple baseline;
 /// - the main components paint their text at 4.5:1 or more, and their
 ///   icons and boundaries at 3:1 or more, on what they are painted on
-///   (WCAG 2 AA).
+///   (WCAG 2 AA);
+/// - a table's checkboxes (data_table_2 paints them in a theme of its own)
+///   are the scheme's, ticked and not, at 3:1 or more.
 void main() {
   for (final brightness in Brightness.values) {
     testWidgets(
@@ -144,6 +148,56 @@ void main() {
         text('a sheet\'s text', find.byKey(const ValueKey('sheet-text')));
         icon('a sheet\'s icon', find.byKey(const ValueKey('sheet-icon')));
         await _close(tester, 'sheet-text');
+      }
+      expect(failures, isEmpty, reason: failures.join('\n'));
+    });
+  }
+
+  for (final brightness in Brightness.values) {
+    testWidgets(
+        'a table\'s checkbox, ticked and not, is painted in the scheme of '
+        'the ${brightness.name} theme at 3:1 or more, for every seed',
+        (tester) async {
+      final failures = <String>[];
+      for (final seed in ColorSeed.values) {
+        final theme = appTheme(brightness: brightness, seed: seed);
+        final cs = theme.colorScheme;
+        final colours = {
+          ..._roles(cs),
+          cs.onSurface,
+          cs.onSurfaceVariant,
+          cs.outline,
+        };
+        await _pumpTable(tester, theme);
+        final boxes = find.byType(Checkbox);
+        expect(boxes, findsNWidgets(3),
+            reason: 'the heading\'s and two rows\'');
+        for (final (what, index, ticked) in [
+          ('the heading\'s', 0, false),
+          ('a ticked row\'s', 1, true),
+          ('a row\'s not ticked', 2, false),
+        ]) {
+          final box = boxes.at(index);
+          final paint = checkboxPaint(tester, box);
+          final back = _background(tester, box);
+          final mark = ticked ? paint.fill : paint.side;
+          if (!colours.contains(mark)) {
+            failures.add('${seed.name}: $what box is ${_hex(mark)}, not in '
+                'the scheme');
+          }
+          final ratio = contrastRatio(Color.alphaBlend(mark, back), back);
+          if (ratio < 3) {
+            failures.add('${seed.name}: $what box '
+                '${ratio.toStringAsFixed(2)}:1 (< 3)');
+          }
+          if (ticked) {
+            final check = contrastRatio(paint.check, paint.fill);
+            if (check < 3) {
+              failures.add('${seed.name}: $what tick '
+                  '${check.toStringAsFixed(2)}:1 (< 3)');
+            }
+          }
+        }
       }
       expect(failures, isEmpty, reason: failures.join('\n'));
     });
@@ -284,6 +338,36 @@ Future<void> _pumpGallery(WidgetTester tester, ThemeData theme) async {
               ),
             ],
           ),
+        ),
+      ),
+    ),
+  ));
+  await tester.pumpAndSettle();
+}
+
+/// A table of the package the app's tables use (data_table_2), its
+/// checkboxes themed as the records table themes them: a heading and two
+/// rows, the first ticked.
+Future<void> _pumpTable(WidgetTester tester, ThemeData theme) async {
+  tester.view.devicePixelRatio = 2;
+  tester.view.physicalSize = const Size(360, 640) * 2;
+  addTearDown(tester.view.reset);
+  await tester.pumpWidget(MaterialApp(
+    theme: theme,
+    home: Builder(
+      builder: (context) => Scaffold(
+        body: DataTable2(
+          headingCheckboxTheme: Theme.of(context).checkboxTheme,
+          datarowCheckboxTheme: Theme.of(context).checkboxTheme,
+          columns: const [DataColumn2(label: Text('A column'))],
+          rows: [
+            for (final ticked in [true, false])
+              DataRow2(
+                selected: ticked,
+                onSelectChanged: (_) {},
+                cells: const [DataCell(Text('A cell'))],
+              ),
+          ],
         ),
       ),
     ),

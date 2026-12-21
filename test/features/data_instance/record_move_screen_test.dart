@@ -24,6 +24,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../support/app_theme.dart';
+import '../../support/checkbox_paint.dart';
 import '../../support/placement_forms.dart';
 import '../../support/records_harness.dart';
 
@@ -265,6 +266,29 @@ void main() {
             greaterThanOrEqualTo(4.5),
             reason: label);
       }
+      await unmountRecordsScreen(tester);
+    });
+  }
+
+  for (final brightness in Brightness.values) {
+    testWidgets(
+        'the records\' checkboxes, ticked and not, are the scheme\'s at 3:1 '
+        'or more in the app\'s ${brightness.name} theme', (tester) async {
+      final form =
+          (await tester.runAsync(() => store(entries: ['pEast000001'])))!;
+      final theme = appTheme(brightness: brightness);
+      final cs = theme.colorScheme;
+      await openTable(tester, form, theme: theme);
+      await tester.tap(find.byType(Checkbox).last);
+      await wait(tester, rounds: 3);
+      final page = theme.scaffoldBackgroundColor;
+      final heading = checkboxPaint(tester, find.byType(Checkbox).first);
+      final ticked = checkboxPaint(tester, find.byType(Checkbox).last);
+      expect(ticked.fill, cs.primary, reason: 'a ticked box');
+      expect(ticked.check, cs.onPrimary, reason: 'its tick');
+      expect(heading.side, cs.onSurfaceVariant, reason: 'a box not ticked');
+      expect(contrastRatio(heading.side, page), greaterThanOrEqualTo(3));
+      expect(contrastRatio(ticked.fill, page), greaterThanOrEqualTo(3));
       await unmountRecordsScreen(tester);
     });
   }

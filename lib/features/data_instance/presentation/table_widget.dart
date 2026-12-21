@@ -271,6 +271,10 @@ class _PaginatedItemsTableState extends ConsumerState<PaginatedItemsTable>
       fixedCornerColor: cs.primaryContainer.withValues(alpha: 0.7),
       fixedColumnsColor: cs.surfaceContainer,
       showCheckboxColumn: true,
+      // The package paints its checkboxes in a bare ThemeData of its own,
+      // Material's purple baseline: they take the app's.
+      headingCheckboxTheme: Theme.of(context).checkboxTheme,
+      datarowCheckboxTheme: Theme.of(context).checkboxTheme,
       minWidth: minTableWidth,
       columnSpacing: compact ? 8 : 12,
       horizontalMargin: compact ? 8 : 16,

@@ -57,9 +57,10 @@ Future<HiddenContentAnswer> saveFormAskingFirst(
 }
 
 /// Says what a save would delete because a rule hides it: each element by
-/// its label, a repeat's rows or the rows a field goes from, and the
-/// fields whose answers hide it; then how to keep it. «متابعة التعديل» is
-/// the default. With [leaving], «اخرج دون حفظ» too, and what it keeps.
+/// its label, a repeat's rows or the rows a field goes from, a section's
+/// repeats with their rows, and the fields whose answers hide it; then how
+/// to keep it. «متابعة التعديل» is the default. With [leaving], «اخرج دون
+/// حفظ» too, and what it keeps.
 class HiddenContentSaveDialog extends StatelessWidget {
   const HiddenContentSaveDialog(
       {super.key, required this.hidden, this.leaving = false});
@@ -70,11 +71,19 @@ class HiddenContentSaveDialog extends StatelessWidget {
   final bool leaving;
 
   static String line(HiddenStoredContent content, S s) {
-    final what = content.isRepeat
+    final element = content.isRepeat
         ? '${content.label} (${s.hiddenDropRows(content.rows)})'
         : content.rows > 0
             ? '${content.label} ${s.hiddenDropInRows(content.rows)}'
             : content.label;
+    // A section names the repeats in it, each with the rows that go.
+    final repeats = content.repeats;
+    final what = repeats.isEmpty
+        ? element
+        : '$element: ${[
+            for (final repeat in repeats)
+              '${repeat.label} (${s.hiddenDropRows(repeat.rows)})',
+          ].join(s.listSeparator)}';
     final by = content.hiddenBy;
     return by.isEmpty
         ? what

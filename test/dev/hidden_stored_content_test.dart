@@ -9,11 +9,15 @@ import 'package:datarunmobile/features/form_submission/application/element/form_
 import 'package:datarunmobile/features/form_submission/application/element/form_instance.dart';
 import 'package:datarunmobile/features/form_submission/application/element/form_metadata.dart';
 import 'package:datarunmobile/features/form_submission/application/field_context_registry.dart';
+import 'package:datarunmobile/features/form_submission/presentation/widgets/hidden_content_save_guard.dart';
+import 'package:datarunmobile/generated/l10n.dart';
 import 'package:drift/drift.dart' show Value;
+import 'package:flutter/widgets.dart' show Locale;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:reactive_forms/reactive_forms.dart';
 
+import '../support/real_form_shapes.dart';
 import '../support/records_harness.dart';
 
 /// What a save would delete from a record as stored because a rule now
@@ -190,6 +194,98 @@ void main() {
     expect((saved['main'] as Map).containsKey('reason'), isFalse);
     expect(await graph.instance.hiddenStoredContent(), isEmpty);
     graph.instance.dispose();
+  });
+
+  group('on the status form\'s shape (the rule on the section that holds '
+      'the repeat)', () {
+    late FormTemplateModel status;
+
+    Future<({FormInstance instance, Section root})> openStatus(
+        Map<String, dynamic> stored,
+        {int version = 1}) async {
+      await db.into(db.dataInstances).insertOnConflictUpdate(
+          DataInstancesCompanion.insert(
+            id: 'rec00000001',
+            formTemplate: statusForm,
+            templateVersion: testVersionId(statusForm, version),
+            syncState: InstanceSyncStatus.draft,
+            isToUpdate: false,
+            formData: Value(stored),
+          ));
+      return _build(
+          FormTemplateRepository.inMemory(formTemplateModel: status), stored);
+    }
+
+    for (final (locale, line) in [
+      (
+        'en',
+        'Place information: Units (30 rows), hidden by the answer to Status',
+      ),
+      ('ar', 'Place information: Units (30 صفًا)، بسبب إجابة: Status'),
+    ]) {
+      test(
+          'done with 30 units, changed to not started: the question names '
+          'the repeat under the hidden section with its rows ($locale)',
+          () async {
+        await S.load(Locale(locale));
+        status = await storeStatusForm(db);
+        final graph = await openStatus(statusRecord('DONE', units: 30));
+        expect(await graph.instance.hiddenStoredContent(), isEmpty);
+
+        field<String>(graph.root, 'main.status')
+            .updateValue('NOT_STARTED', emitEvent: false);
+
+        final lines = [
+          for (final h in await graph.instance.hiddenStoredContent())
+            HiddenContentSaveDialog.line(h, S.current),
+        ];
+        expect(lines, [
+          locale == 'en'
+              ? 'Completion details, hidden by the answer to Status'
+              : 'Completion details، بسبب إجابة: Status',
+          line,
+        ]);
+        graph.instance.dispose();
+      });
+    }
+
+    test(
+        'every repeat under a hidden section is named, one in a section '
+        'inside it too; one with no stored row is not', () async {
+      await S.load(const Locale('en'));
+      status = await storeStatusForm(db, version: 2, moreSections: [
+        testSection('$statusDetails.extra', order: 19, label: 'Extra'),
+        testSection('$statusDetails.extra.visits',
+            repeatable: true, order: 20, label: 'Visits'),
+        testSection('$statusDetails.notes',
+            repeatable: true, order: 21, label: 'Notes'),
+      ], moreFields: [
+        testField(
+            'fldVst00001', 'day', 'Date', '$statusDetails.extra.visits', 'Day'),
+        testField('fldNts00001', 'note', 'Text', '$statusDetails.notes',
+            'Note'),
+      ]);
+      final stored = statusRecord('IN_PROGRESS', units: 2);
+      (stored[statusDetails] as Map)
+        ..['extra'] = {
+          'visits': [
+            for (var i = 1; i <= 3; i++) {'_id': 'v$i', 'day': '2026-12-0$i'},
+          ],
+        }
+        ..['notes'] = <Object>[];
+      final graph = await openStatus(stored, version: 2);
+      field<String>(graph.root, 'main.status')
+          .updateValue('CANCELLED', emitEvent: false);
+
+      expect([
+        for (final h in await graph.instance.hiddenStoredContent())
+          HiddenContentSaveDialog.line(h, S.current),
+      ], [
+        'Place information: Units (2 rows), Visits (3 rows), hidden by the '
+            'answer to Status',
+      ]);
+      graph.instance.dispose();
+    });
   });
 }
 

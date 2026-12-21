@@ -21,6 +21,17 @@ class HiddenStoredContent {
   /// repeat holds it.
   int rows = 0;
 
+  /// For a section, the repeats inside it that hold stored rows, each by
+  /// its label with the rows that go, in the form's order: what the
+  /// section's label alone does not say (a form may hide the section that
+  /// holds a repeat, not the repeat).
+  List<({String label, int rows})> get repeats =>
+      _repeats.values.toList(growable: false);
+
+  /// By the repeat's template, its rows in every row the section is in
+  /// added up.
+  final Map<String, ({String label, int rows})> _repeats = {};
+
   /// The element's label, as the form names it.
   String get label => getItemLocalString(element.template.label.unlockView,
       defaultString: element.name ?? '');
@@ -40,9 +51,10 @@ class HiddenStoredContent {
   /// What saving [root]'s value would delete from [stored], the record's
   /// data as stored: each element hidden now (its section showing) that
   /// holds a value there; a repeat's stored rows, a field's non-empty value,
-  /// a section's values. Rows are matched to their stored rows by id, else
-  /// by position. Content that nothing hides, or that no element of the
-  /// form names, is not listed.
+  /// a section's values, with the stored rows of each repeat inside it.
+  /// Rows are matched to their stored rows by id, else by position. Content
+  /// that nothing hides, or that no element of the form names, is not
+  /// listed.
   static List<HiddenStoredContent> of(
       Section root, Map<String, dynamic> stored) {
     final found = <String, HiddenStoredContent>{};
@@ -61,6 +73,7 @@ class HiddenStoredContent {
             : inRow
                 ? 1
                 : 0;
+        if (!isRepeat) content._countRepeats(element, storedValue);
         return;
       }
       switch (element) {
@@ -82,6 +95,31 @@ class HiddenStoredContent {
 
     walk(root, stored, inRow: false);
     return found.values.toList(growable: false);
+  }
+
+  /// Adds the stored rows of each repeat inside [section] (in sections
+  /// inside it too) to [_repeats]; a repeat's own rows hold its nested
+  /// repeats.
+  void _countRepeats(FormElementInstance<dynamic> section, Object? stored) {
+    if (section is! Section || stored is! Map) return;
+    for (final MapEntry(key: name, value: child) in section.elements.entries) {
+      final value = stored[name];
+      if (child is RepeatSection) {
+        if (value is List && value.isNotEmpty) {
+          _repeats.update(
+              child.template.path,
+              (repeat) =>
+                  (label: repeat.label, rows: repeat.rows + value.length),
+              ifAbsent: () => (
+                    label: getItemLocalString(child.template.label.unlockView,
+                        defaultString: child.name ?? name),
+                    rows: value.length,
+                  ));
+        }
+      } else {
+        _countRepeats(child, value);
+      }
+    }
   }
 
   static Object? _storedRow(

@@ -176,6 +176,45 @@ void main() {
     expect(find.text('row 1'), findsOneWidget);
   });
 
+  testWidgets(
+      'a change of the rows a page keeps the rows shown in view: the table '
+      'shows the page, at the new size, that holds the first row it showed',
+      (tester) async {
+    await pumpPager(tester, rows: 300);
+    final l = words(tester);
+    Future<void> choose(int size) async {
+      await tester.tap(inPager(find.byTooltip(l.rowsPerPageTitle)));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('$size').last);
+      await tester.pumpAndSettle();
+    }
+
+    String shown() =>
+        tester.widget<Text>(inPager(find.textContaining(' 300')).first).data!;
+
+    final next = pages(tester)[2];
+    await tester.tap(next);
+    await tester.pumpAndSettle();
+    await tester.tap(next);
+    await tester.pumpAndSettle();
+    expect(shown(), l.pageRowsInfoTitle(21, 30, 300, false));
+    await choose(20);
+    expect(shown(), l.pageRowsInfoTitle(21, 40, 300, false));
+    await choose(30);
+    expect(shown(), l.pageRowsInfoTitle(1, 30, 300, false),
+        reason: 'row 21 on the first page of 30');
+    expect(find.text('row 21'), findsOneWidget);
+    await tester.tap(next);
+    await tester.pumpAndSettle();
+    await tester.tap(next);
+    await tester.pumpAndSettle();
+    expect(shown(), l.pageRowsInfoTitle(61, 90, 300, false));
+    await choose(60);
+    expect(shown(), l.pageRowsInfoTitle(61, 120, 300, false));
+    await choose(10);
+    expect(shown(), l.pageRowsInfoTitle(61, 70, 300, false));
+  });
+
   for (final (locale, rightToLeft) in [
     (const Locale('ar'), true),
     (const Locale('en'), false),

@@ -6,8 +6,9 @@ import 'package:flutter/material.dart';
 /// A table's pager, the app's own under a [PaginatedDataTable2] whose
 /// package pager is hidden: the first and the previous page, the rows shown
 /// («21–25 من 300»), the next and the last page, and the rows a page (a
-/// choice named by its tooltip). It keeps clear of [startInset] at its
-/// start (a screen's docked "+").
+/// choice named by its tooltip; a new size shows the page holding the first
+/// row shown). It keeps clear of [startInset] at its start (a screen's
+/// docked "+").
 ///
 /// On one line when the widest count of this total fits beside the
 /// buttons; else the count on a line of its own above them (a narrow phone,
@@ -56,7 +57,13 @@ class TablePager extends StatelessWidget {
           final rowsAPage = PopupMenuButton<int>(
             tooltip: localizations.rowsPerPageTitle,
             initialValue: perPage,
-            onSelected: controller.setRowsPerPage,
+            // The rows shown stay in view: the page, at the new size, that
+            // holds the first row shown.
+            onSelected: (size) {
+              final first = controller.currentRowIndex;
+              controller.setRowsPerPage(size);
+              controller.goToRow(first ~/ size * size);
+            },
             itemBuilder: (context) => [
               for (final choice in choices)
                 PopupMenuItem(value: choice, child: Text('$choice')),

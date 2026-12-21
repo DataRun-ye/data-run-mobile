@@ -292,15 +292,18 @@ class _PaginatedItemsTableState extends ConsumerState<PaginatedItemsTable>
       // ([TablePager]).
       hidePaginator: true,
       headingRowHeight: math.max(56, (2 * headingLine + 8).ceilToDouble()),
+      // The pager then shows the page, at the new size, that holds the
+      // first record shown ([TablePager]): that page is read.
       onRowsPerPageChanged: (newSize) {
         if (newSize != null) {
+          final first = _paginator.currentRowIndex ~/ newSize * newSize;
           setState(() {
             _lastPageSize = newSize;
-            _lastFirstRow = 0;
+            _lastFirstRow = first;
           });
           _reloadCurrentPage(
             force: true,
-            firstRowOverride: 0,
+            firstRowOverride: first,
             pageSizeOverride: newSize,
           );
         }

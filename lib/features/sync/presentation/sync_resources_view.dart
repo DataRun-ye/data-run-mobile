@@ -56,106 +56,115 @@ class _SyncResourcesViewState extends ConsumerState<SyncResourcesView> {
     return Scaffold(
       // appBar: AppBar(title: Text('Sync Status')),
       body: SafeArea(
+        // The ring, the words, the buttons and the rows scroll as one: with
+        // every resource failed at a large text size on a small phone, the
+        // words alone outgrew the screen and «زامن الآن» was cut off.
         child: ColoredBox(
           color: background,
-          child: Column(
-            children: [
-              if (global != null) ...[
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(8, 12, 8, 16),
-                  child: SyncProgressCircularIndicator(
-                    syncProgressInfo: global,
-                    color: foreground,
-                    progressColor: dark ? cs.primary : cs.inversePrimary,
-                    // The error hue, as dark or light as the band needs:
-                    // the light theme's error is its bar's own shade.
-                    failureColor: legibleOn(cs.error, background, ratio: 3),
-                  ),
-                ),
-                // That it did not complete, what did not update, and the
-                // next step, in plain words.
-                if (notCompleted)
+          child: CustomScrollView(
+            slivers: [
+              if (global != null)
+                SliverToBoxAdapter(
+                    child: Column(children: [
                   Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-                    child: Column(
-                      children: [
-                        Text(
-                          S.of(context).syncNotCompleted,
-                          textAlign: TextAlign.center,
-                          style: Theme.of(context)
-                              .textTheme
-                              .titleMedium
-                              ?.copyWith(color: foreground),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          [
-                            if (notUpdated.isNotEmpty)
-                              S.of(context).syncNotCompletedWhat(
-                                  notUpdated.join(S.of(context).listSeparator)),
-                            S.of(context).syncNotCompletedNext,
-                          ].join(' '),
-                          key: const ValueKey('sync-not-completed-next'),
-                          textAlign: TextAlign.center,
-                          style: Theme.of(context)
-                              .textTheme
-                              .bodyMedium
-                              ?.copyWith(color: foreground),
-                        ),
-                      ],
+                    padding: const EdgeInsets.fromLTRB(8, 12, 8, 16),
+                    child: SyncProgressCircularIndicator(
+                      syncProgressInfo: global,
+                      color: foreground,
+                      progressColor: dark ? cs.primary : cs.inversePrimary,
+                      // The error hue, as dark or light as the band needs:
+                      // the light theme's error is its bar's own shade.
+                      failureColor: legibleOn(cs.error, background, ratio: 3),
                     ),
                   ),
-                Wrap(
-                  alignment: WrapAlignment.center,
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: [
-                    // After a failure the next step, «زامن الآن», is the
-                    // one primary; «الرئيسة» steps back to a text button.
-                    if (notCompleted)
-                      ElevatedButton.icon(
-                        style: overrideFocusColor,
-                        onPressed: ref
-                            .read(syncResourcesControllerProvider.notifier)
-                            .retryFailed,
-                        icon: const Icon(Icons.refresh),
-                        label: Text(S.of(context).syncNow),
+                  // That it did not complete, what did not update, and the
+                  // next step, in plain words.
+                  if (notCompleted)
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+                      child: Column(
+                        children: [
+                          Text(
+                            S.of(context).syncNotCompleted,
+                            textAlign: TextAlign.center,
+                            style: Theme.of(context)
+                                .textTheme
+                                .titleMedium
+                                ?.copyWith(color: foreground),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            [
+                              if (notUpdated.isNotEmpty)
+                                S.of(context).syncNotCompletedWhat(notUpdated
+                                    .join(S.of(context).listSeparator)),
+                              S.of(context).syncNotCompletedNext,
+                            ].join(' '),
+                            key: const ValueKey('sync-not-completed-next'),
+                            textAlign: TextAlign.center,
+                            style: Theme.of(context)
+                                .textTheme
+                                .bodyMedium
+                                ?.copyWith(color: foreground),
+                          ),
+                        ],
                       ),
-                    if (notCompleted)
-                      TextButton.icon(
-                        style: TextButton.styleFrom(
-                            foregroundColor: foreground, iconColor: foreground),
-                        onPressed: ref
-                            .read(syncResourcesControllerProvider.notifier)
-                            .leaveSync,
-                        icon: const Icon(Icons.home),
-                        label: Text(S.of(context).home),
-                      )
-                    else
-                      ElevatedButton.icon(
-                        style: overrideFocusColor,
-                        // Home leaves the run on; cancel stops it.
-                        onPressed: global.completed
-                            ? ref
-                                .read(syncResourcesControllerProvider.notifier)
-                                .leaveSync
-                            : ref
-                                .read(syncResourcesControllerProvider.notifier)
-                                .cancelSync,
-                        icon: Icon(global.completed ? Icons.home : Icons.close),
-                        label: Text(
-                          global.completed
-                              ? S.of(context).home
-                              : S.of(context).cancelSyncing,
+                    ),
+                  Wrap(
+                    alignment: WrapAlignment.center,
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      // After a failure the next step, «زامن الآن», is the
+                      // one primary; «الرئيسة» steps back to a text button.
+                      if (notCompleted)
+                        ElevatedButton.icon(
+                          style: overrideFocusColor,
+                          onPressed: ref
+                              .read(syncResourcesControllerProvider.notifier)
+                              .retryFailed,
+                          icon: const Icon(Icons.refresh),
+                          label: Text(S.of(context).syncNow),
                         ),
-                      ),
-                  ],
-                ),
-              ],
-              // Expanded list of individual resources
-              Expanded(
-                child: ListView.builder(
-                  padding: const EdgeInsets.all(12),
+                      if (notCompleted)
+                        TextButton.icon(
+                          style: TextButton.styleFrom(
+                              foregroundColor: foreground,
+                              iconColor: foreground),
+                          onPressed: ref
+                              .read(syncResourcesControllerProvider.notifier)
+                              .leaveSync,
+                          icon: const Icon(Icons.home),
+                          label: Text(S.of(context).home),
+                        )
+                      else
+                        ElevatedButton.icon(
+                          style: overrideFocusColor,
+                          // Home leaves the run on; cancel stops it.
+                          onPressed: global.completed
+                              ? ref
+                                  .read(
+                                      syncResourcesControllerProvider.notifier)
+                                  .leaveSync
+                              : ref
+                                  .read(
+                                      syncResourcesControllerProvider.notifier)
+                                  .cancelSync,
+                          icon:
+                              Icon(global.completed ? Icons.home : Icons.close),
+                          label: Text(
+                            global.completed
+                                ? S.of(context).home
+                                : S.of(context).cancelSyncing,
+                          ),
+                        ),
+                    ],
+                  ),
+                ])),
+              // Each resource's row.
+              SliverPadding(
+                padding: const EdgeInsets.all(12),
+                sliver: SliverList.builder(
                   itemCount: items.length,
                   itemBuilder: (context, i) => _AnimatedGridSyncCard(
                     status: items[i],

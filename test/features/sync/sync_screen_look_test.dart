@@ -23,15 +23,17 @@ import 'package:get_it/get_it.dart';
 import 'package:percent_indicator/circular_percent_indicator.dart';
 
 import '../../support/app_theme.dart';
+import '../../support/real_fonts.dart';
 
 /// The sync screen in both themes: on the bar's band in the light theme,
 /// on the page in the dark one (its primary is a bright yellow), its
 /// progress, words and rows legible on it.
 void main() {
-  Future<void> open(WidgetTester tester, Brightness brightness,
-      SyncResourcesState state) async {
+  Future<void> open(
+      WidgetTester tester, Brightness brightness, SyncResourcesState state,
+      {Size size = const Size(360, 640), ThemeData? theme}) async {
     tester.view.devicePixelRatio = 3;
-    tester.view.physicalSize = const Size(360, 640) * 3;
+    tester.view.physicalSize = size * 3;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(ProviderScope(
       overrides: [
@@ -39,7 +41,7 @@ void main() {
       ],
       child: MaterialApp(
         locale: const Locale('ar'),
-        theme: appTheme(brightness: brightness),
+        theme: theme ?? appTheme(brightness: brightness),
         localizationsDelegates: const [
           S.delegate,
           GlobalMaterialLocalizations.delegate,
@@ -100,9 +102,42 @@ void main() {
         find.ancestor(
             of: find.text('الرئيسة'), matching: find.byType(TextButton)),
         findsOneWidget);
-    expect(find.byType(ElevatedButton), findsOneWidget,
-        reason: 'one primary');
+    expect(find.byType(ElevatedButton), findsOneWidget, reason: 'one primary');
   });
+
+  for (final size in [const Size(320, 568), const Size(360, 640)]) {
+    testWidgets(
+        'at ${size.width.toInt()}x${size.height.toInt()} dp and text 2.0, '
+        'every resource failed: nothing overflows; the failure\'s words, '
+        '«زامن الآن» and every row scroll together, each reachable',
+        (tester) async {
+      await tester.runAsync(loadRealFonts);
+      tester.platformDispatcher.textScaleFactorTestValue = 2.0;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      final names = _sessionResources();
+      await open(tester, Brightness.light,
+          _state(completed: true, names: names, failed: names.toSet()),
+          size: size, theme: withRealFonts(appTheme()));
+      expect(tester.takeException(), isNull);
+
+      final syncNow = find.text(S.current.syncNow);
+      await tester.scrollUntilVisible(syncNow, 100,
+          scrollable: find.byType(Scrollable).first);
+      await tester.pump(const Duration(seconds: 1));
+      final button = tester.getRect(
+          find.ancestor(of: syncNow, matching: find.byType(ElevatedButton)));
+      expect(button.top, greaterThanOrEqualTo(0));
+      expect(button.bottom, lessThanOrEqualTo(size.height));
+      await tester.scrollUntilVisible(
+          find.text(S.current.referenceEntries), 100,
+          scrollable: find.byType(Scrollable).first);
+      await tester.pump(const Duration(seconds: 1));
+      expect(tester.getRect(find.text(S.current.referenceEntries)).bottom,
+          lessThanOrEqualTo(size.height),
+          reason: 'the last row');
+      expect(tester.takeException(), isNull);
+    });
+  }
 
   test(
       'in English every resource\'s row is a title, its first letter a '
@@ -202,24 +237,27 @@ class _NoHttp extends HttpClient<dynamic> {
 /// the second failed.
 SyncResourcesState _state(
     {required bool completed,
-    List<String> names = const ['orgUnits', 'formTemplates']}) {
+    List<String> names = const ['orgUnits', 'formTemplates'],
+    Set<String>? failed}) {
+  bool fails(int index, String name) =>
+      completed && (failed?.contains(name) ?? index == 1);
   final global = SyncProgressGlobalState(
     overallPercentage: completed ? 100 : 50,
     overallState:
         completed ? SyncProgressState.PARTIAL_ERROR : SyncProgressState.RUNNING,
     totalResources: names.length,
     completedResources: completed ? names.length : names.length - 1,
-    failedResources: completed ? 1 : 0,
+    failedResources: completed ? failed?.length ?? 1 : 0,
     completed: completed,
   );
   return SyncResourcesState(globalState: global, resourceStates: {
     for (final (index, name) in names.indexed)
       name: SyncResourceStatus(
         name: name,
-        state: index != 1 || !completed
-            ? SyncProgressState.SUCCEEDED
-            : SyncProgressState.FAILED,
-        message: index != 1 || !completed ? 'saved' : 'failed',
+        state: fails(index, name)
+            ? SyncProgressState.FAILED
+            : SyncProgressState.SUCCEEDED,
+        message: fails(index, name) ? 'failed' : 'saved',
         percentage: 100,
         completed: true,
         syncedResources: 3,

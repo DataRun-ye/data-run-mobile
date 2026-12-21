@@ -1,7 +1,8 @@
 # Config Fetching And Offline Cache Map
 
 Generated: 2026-07-10
-Reconciled: 2026-07-24 against production `v6.0.0+50`
+Reconciled: 2026-07-24 against production `v6.0.0+50`; the route readers
+and the consumer contract: 2026-12-21 (`release/6.1.3`)
 
 Scope: server-to-local fetching for configuration, metadata, assignments, forms, options, org units, teams, and related rows needed for offline work. This complements `01-production-code-path-map.md` and `02-form-flow.md`; it does not remap form rendering or submission save internals except where those depend on synced config.
 
@@ -25,7 +26,7 @@ Active sync path:
 2. Every trigger calls `SyncManager.syncAll()`, or `retryFailed()` when only the resources whose last run failed are due; a trigger during a run joins it.
 3. `SyncManager` takes the `AbstractDatasource` instances registered in the session's scope, read from that scope by its name (an open form's scope on top holds none).
 4. Each registered datasource fetches one server resource through `BaseDataSource.syncWithRemote()`.
-5. The base datasource maps JSON into Drift row objects, upserts rows in a transaction, optionally writes child tables, optionally disables stale rows, and writes a `sync_summaries` row.
+5. The base datasource reads the answer's list through its route's reader (`lib/datasource/readers`, "The Consumer Contract" below), upserts the rows in a transaction in batches of 500, replaces child rows by parent, disables the stale rows the answer leaves out, and writes a `sync_summaries` row. What the readers dropped is reported once per run.
 6. Offline screens later read only local Drift tables through DAOs/managers.
 
 Primary active config store:
@@ -143,37 +144,124 @@ today's servers answer 404, which the app reads as "no settings"):
 
 ## Generic Fetch-Parse-Persist Algorithm
 
-Active implementation: `lib/datasource/base_datasource.dart`.
+Active implementation: `lib/datasource/base_datasource.dart`, with the route
+readers in `lib/datasource/readers`.
 
 | Step | Evidence | Behavior |
 | --- | --- | --- |
-| Fetch | `BaseDataSource.getOnlineRaw` | GETs `resourcePath`, defaulting to `<resourceName>?paged=false`, and expects `response.data[resourceName]` to be a list. A connection failure is persisted as failed and stops the remaining queue until retry. |
-| Extract child rows | `BaseDataSource.extractExtraEntities` | Datasources can return `CompanionInsert` rows for options, form versions, managed teams, and assignment forms. |
-| Map JSON | `BaseDataSource.mapRemoteItem` / `fromApiJson` | Each item becomes a Drift row. The default mapper injects external identity and common local fields before datasource-specific conversion. |
-| Upsert main rows | `BaseDataSource.syncWithRemote` | Mapped rows are written with `insertAllOnConflictUpdate(table, mapped)`. |
-| Refresh child table | `BaseDataSource.syncWithRemote` | If extras exist, the implementation deletes all rows from the child table, then upserts every extra row. This is a full child-table refresh, not a per-parent merge. |
-| Disable stale rows | datasource `disableStale` override | When live IDs exist and fetch succeeded, datasource-specific disabling may run. The base implementation is no-op. |
-| Sync summary | `BaseDataSource.syncWithRemote` | Writes counts/errors to `sync_summaries` before emitting the resource terminal event. |
+| Fetch | `BaseDataSource.getOnlineRaw`, `answerList` | GETs `resourcePath`, defaulting to `<resourceName>?paged=false`, and takes the answer's list (`response.data[resourceName]`). An answer without its list, or with something else there, fails the fetch: nothing stored changes, and the resource is retried. A connection failure is persisted as failed and stops the remaining queue until retry. |
+| Extract child rows | `BaseDataSource.extractExtraEntities` | Datasources read their child rows (options, form versions, managed teams, grants) through their readers, with the run's read log. A child the reader cannot read names the parent whose stored children stay (`ChildRows`). |
+| Read rows | `BaseDataSource.readRow`, `RowReader` | Each item goes through its route's reader, in slices of 500 (the screen draws between them). An item the reader cannot read is skipped and reported; its id counts as live, so nothing disables it; an item without an id disables nothing that run. A skipped row does not fail the resource. |
+| Upsert main rows | `BaseDataSource.syncWithRemote` | The rows are written with `insertAllOnConflictUpdate`, in batches of 500, inside one transaction. Drift writes only the values present: a value a reader leaves empty (absent from the answer, or left out) does not clear what is stored. |
+| Replace child rows | `BaseDataSource.replaceChildren`; `FormTemplateVersionsDao.replaceKeepingVersionsInUse` | Deletes the stored children but those of the parents a skipped child named (all of them when it named none), then upserts the answer's children in batches of 500. Form versions a record uses are kept too. |
+| Disable stale rows | datasource `disableStale` override | When the answer arrived and listed rows (or is empty where empty means none: assignments), rows it leaves out are disabled (activities, form templates, teams, assignments). |
+| Sync summary | `BaseDataSource.syncWithRemote` | Writes counts and errors, the skipped rows among them, to `sync_summaries` before emitting the resource terminal event. |
+| Report | `ReadLog`, `SyncManager` | One log per run: at the run's end, one warning line and one crash-report breadcrumb (category `sync.read`) list what the readers dropped: uids and value kinds, never a value's text. |
 
-Fetch, extraction, mapping, and database errors now retain their terminal `FAILED` or `PARTIAL_ERROR` outcome. Global completion counts only terminal resource events; it cannot complete while the final resource is still fetching or persisting. `test/dev/config_sync_outcome_test.dart` and `test/dev/session_revocation_sync_test.dart` cover false-success prevention, completion timing, connection-stop behavior, cancellation, retry isolation, and per-run counter reset.
+Fetch, extraction and database errors retain their terminal `FAILED` or `PARTIAL_ERROR` outcome; a row a reader skips does not. Global completion counts only terminal resource events; it cannot complete while the final resource is still fetching or persisting. `test/dev/config_sync_outcome_test.dart` and `test/dev/session_revocation_sync_test.dart` cover false-success prevention, completion timing, connection-stop behavior, cancellation, retry isolation, and per-run counter reset; `test/datasource/readers/` the readers.
+
+## The Consumer Contract
+
+What the app reads from each server route, and what it tolerates: what the
+server side may rely on, and test against. One reader per route, at one
+boundary (`lib/datasource/readers`); the session's routes are read in
+`session_readers.dart`. Each reader reads only the fields a feature uses
+(the column audit of 2026-12-21: each field's use followed to a screen or a
+decision).
+
+**Every route:**
+
+- A key the reader does not read is ignored, at any level. The server may
+  add keys, and drop or rename any key in a route's "Not read" column,
+  without an app release.
+- An enum value the reader does not know becomes its explicit unknown, or
+  is left out, and is reported; it never throws. Today one enum is read
+  from the sync: a form element's `type` (an unknown type is a field of
+  type Unknown, shown as «حقل غير مدعوم», its value kept).
+- A row missing a field marked required, or holding it in another type, is
+  skipped and reported, and its stored copy is kept: never disabled, and
+  its children (a team's managed teams, a set's options, an assignment's
+  grants, a form's versions) stay as stored. A skipped row fails nothing:
+  the rest of the answer is stored and the sync completes.
+- An optional field of another type is left out and reported; absent, it
+  is absent. Either way the stored value stays (drift writes only present
+  values), so a value the server clears is not cleared on the phone (an
+  option set's `deletedAt`, a place's `parent`).
+- An answer without its list fails the route; nothing stored changes, and
+  the route is retried.
+- A uid is stored where a uid is expected, never an internal id. Two
+  internal ids are stored by design: a managed team's `id` (what a Team
+  field saves) and an option's `id` (the key a form's own options merge
+  on).
+
+| Route | List key | Read (required) | Read (optional) | Not read |
+| --- | --- | --- | --- | --- |
+| `POST authenticate`, `POST refresh` | (object) | `accessToken`, `refreshToken` (else the login or the refresh fails) | | anything else, the `Authorization` header |
+| `GET myDetails` | (object) | `id`, `username` (else the login fails) | `firstName`, `mobile`, `userTeamsUIDs` (its text values) | `lastName`, `email`, `langKey`, `activated`, `imageUrl`, `authorities`, the counts, `activityUIDs`, `managedTeamsUIDs`, `userGroupsUIDs`, `userFormsUIDs` |
+| `GET appSettings` | (object) | | see "Server-Named Settings" | unknown names |
+| `GET projects?paged=false` | `projects` | `uid` | | everything else (no feature reads a project; the sync stops next) |
+| `GET activities?paged=false` | `activities` | `uid`, `name` | `disabled` (absent: enabled) | `project`, `code`, `label`, `startDate`, `endDate`, `validFrom`, `validTo`, `description`, `properties`, translations, dates |
+| `GET ouLevels?paged=false` | `ouLevels` | `uid` | | everything else (no reader; the sync stops next) |
+| `GET orgUnits?paged=false` | `orgUnits` | `uid`, `name`, `path`, `level` | `code`, `label` (text values), `parent.uid` (a parent without its uid is left out) | `ancestors`, `displayName`, translations, `properties`, dates, the collections written empty |
+| `GET optionSets?paged=false` | `optionSets` | set `uid`; per option `id`, `code`, `name`; the options' order is their place in the list | set `deletedAt`; option `label` (text values) | set `name`, `code`, `label`, `deleted`, `properties`; option `uid`, `displayName`; translations, dates |
+| `GET formTemplates?paged=false` | `formTemplates` | `uid`, `versionUid`, `name` | `label` (text values), `description` | `versionNumber`, `deleted`, `deletedAt`, `code`, `displayName`, translations, dates |
+| `GET formTemplateVersions?paged=false` | `formTemplateVersions` | `uid`, `templateUid`, `versionNumber`, `fields`; each element parsed by the form engine (an element that cannot be parsed skips its version, whose form keeps its stored versions) | `sections`, `options` | `releaseNotes`, `dataTemplate`, dates; per element `resourceType`, `scannedCodeProperties` |
+| `GET teams?paged=false` | `teams` | `uid`, `activity.uid`; per managed team `id` | `code`, `disabled`, `activity.disabled` (either disables); per managed team `uid`, `code` | `users` (members' contacts), `name`, `description`, `formPermissions`, `properties`, translations, labels, dates |
+| `GET formPermissions` | `formPermissions` | `team`, `form` | | `permissions`, `validFrom`, `validTo`, `user` (no feature reads the route; the sync stops next) |
+| `GET assignments?paged=false` | `assignments` | `uid`, `activity.uid`, `orgUnit.uid`, `team.uid` | | `progressStatus`, `status`, `disabled`, `instanceDate` (neither sent), `code`, `name`, `startDay`, `forms`, `allocatedResources`, `path`, `level`, `parent`, `properties`, translations, dates, the nested objects' other fields |
+| `GET assignments/forms?paged=false&referenceVersion=2` | `assignments` | per grant `assignment`, `form` | per grant `canAddSubmissions`, `canEditSubmissions` (absent: no; another type skips the grant); per record `id`, to keep a skipped grant's assignment | the record's `activity`, `team`, `orgUnit`, `code`, `progressStatus`; the grant's `canDeleteSubmissions` |
+| `GET assignments/{uid}/referenceEntries?page=&size=500` | `referenceEntries` | `paged`, `page`, `totalPages` (else the place fails and keeps its list); per entry `uid` (a Reference UID), `orgUnitUid`, `name` (not blank) | | `size`, `totalElements`, `nextPage` |
+| `GET /api/authenticate` (ping) | | | | the body |
+
+The form engine's element parser (`FieldTemplate.fromJson`,
+`SectionTemplate.fromJson`) reads, per field: `id`, `name`, `type`, `code`,
+`description`, `path`, `parent`, `order`, `mandatory`, `readOnly`,
+`showInSummary`, `optionSet`, `choiceFilter`, `calculation`, `defaultValue`,
+`valueTypeRendering`, `resourceMetadataSchema`, `rules`, `validationRule`,
+`label`, `properties` (its `aggregation`), `appearance`, `displayAttributes`,
+`attributeType`, `gs1Enabled`, `listName`, `optionMap`, `aggregation`; per
+section: `id`, `name`, `code`, `description`, `path`, `parent`, `order`,
+`readOnly`, `repeatable`, `maxRepeats`, `minRepeats`, `itemTitle`, `children`,
+`rules`, `label`, `properties`. Several have no reader past the parser (the
+2026-12-21 study counts about 16); trimming the parser to what the engine
+uses is open work. A field's `type` the app knows but cannot build (a
+coordinate, an image, an email) shows as «حقل غير مدعوم» too.
+
+Not in this contract yet: the uploads (`POST dataSubmission/bulk`, matched
+on `referenceVersion=1` exactly; free-text refusals).
+
+**How it is tested:**
+
+- One sample answer per route (`test/fixtures/server_answers`), built from
+  the server's code (6.5.12) while the lab was down; each names the server
+  files it was derived from under `_derivedFrom`. Recording real answers on
+  staging and running the tests against them is a required step before
+  publishing (`11-current-work.md`).
+- Per route (`test/datasource/readers/*_reader_test.dart`, most through
+  `route_contract.dart`): an unknown key, an unknown enum value, a missing
+  optional field, a bad row and a missing list key are each tolerated as
+  above.
+- `route_readers_equivalence_test.dart`: for each route, the readers before
+  this contract (frozen in `legacy_readers.dart`, as at 899bbb9f) and the
+  route readers store the same values in every column a feature reads.
 
 ## Entity Fetch And Storage Map
 
 | Entity/resource | Classification | Server endpoint/path | Parser/normalizer | Local storage | Stale behavior | Offline consumer evidence | Confidence |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| User session/profile | ACTIVE-SEPARATE | `POST /api/v1/authenticate`, `GET /api/v1/myDetails` | `AuthApi.getUserProfile` flattens authorities before `UserSession.fromJson`; `AuthStorage` stores active user/session/tokens. | SharedPreferences/session storage/token storage; per-user DB then opens. | Not a bulk datasource refresh. | `AuthManager.login` requires profile before session activation. | High |
-| Projects | ACTIVE-CORE | `projects?paged=false` | `ProjectDatasource.fromApiJson` uses default mapping. | `projects` table: `name`, `code`, `disabled`. | No datasource `disableStale` override found. | Activities reference projects. | High |
-| Activities | ACTIVE-CORE | `activities?paged=false` | `ActivityDatasource.fromApiJson` collapses nested `project.uid`/`project.id` to `project`. | `activities` table references `projects`; includes disabled/start/end/description. | Overrides `disableStale` to set `disabled = true`. | Assignment list prefetches activity refs. | High |
-| OU levels | REGISTERED-UNUSED / SCHEMA-ONLY | `ouLevels?paged=false` | `OuLevelDatasource.fromApiJson` uses default mapping. | `ou_levels` table: name/code/level/offlineLevels. | No datasource `disableStale` override found. | Static scan finds only datasource registration/write, schema declaration, and localization labels; no production table reader. | High |
-| Org units | ACTIVE-CORE | `orgUnits?paged=false` | `OrgUnitDatasource.fromApiJson` collapses nested `parent.uid`/`parent.id` to `parent`. | `org_units` table: name/code/path/level/parent. | No datasource `disableStale` override found. | Assignment list/detail prefetch org unit refs. | High |
-| Option sets | ACTIVE-CORE | `optionSets?paged=false` | `OptionSetDatasource` maps option sets and extracts nested `options` into `DataOption` rows with `optionSet`, `order`, label/translations, and delete flags. | `data_option_sets`; child `data_options`. | No option-set stale override found. Child `data_options` is fully deleted/reinserted when extras exist. | `OptionSetService.getOptions` reads local `dataOptions` and `dataOptionSets` for select fields. | High |
+| User session/profile | ACTIVE-SEPARATE | `POST /api/v1/authenticate`, `GET /api/v1/myDetails` | `SessionTokensReader` and `MyDetailsReader` (`session_readers.dart`); `AuthStorage` stores active user/session/tokens. | SharedPreferences/session storage/token storage; per-user DB then opens. | Not a bulk datasource refresh. | `AuthManager.login` requires profile before session activation. | High |
+| Projects | REGISTERED-UNUSED | `projects?paged=false` | `ProjectsReader`: the uid only. | `projects` table; only `id` written meaningfully. | No datasource `disableStale` override found. | None: nothing joins the table; `activities.project` is not read (stored empty). | High |
+| Activities | ACTIVE-CORE | `activities?paged=false` | `ActivitiesReader`: uid, name, disabled. | `activities` table references `projects`; includes disabled/start/end/description. | Overrides `disableStale` to set `disabled = true`. | Assignment list prefetches activity refs. | High |
+| OU levels | REGISTERED-UNUSED / SCHEMA-ONLY | `ouLevels?paged=false` | `OuLevelsReader`: the uid only. | `ou_levels` table: name/code/level/offlineLevels. | No datasource `disableStale` override found. | Static scan finds only datasource registration/write, schema declaration, and localization labels; no production table reader. | High |
+| Org units | ACTIVE-CORE | `orgUnits?paged=false` | `OrgUnitsReader`: uid, name, code, label, path, level, `parent.uid` (never the parent's internal id). | `org_units` table: name/code/path/level/parent. | No datasource `disableStale` override found. | Assignment list/detail prefetch org unit refs. | High |
+| Option sets | ACTIVE-CORE | `optionSets?paged=false` | `OptionSetsReader`: the set's uid and `deletedAt`; per option id, code, name, label, its place (order). | `data_option_sets`; child `data_options`. | No option-set stale override found. Child `data_options` is replaced by set (`replaceChildren`); a set with a skipped option keeps its stored options. | `OptionSetService.getOptions` reads local `dataOptions` and `dataOptionSets` for select fields. | High |
 | Data elements | OBSOLETE-REMOVED | No active fetch after removal of `DataElementDatasource`. | Form field metadata is parsed directly from cached `form_template_versions` JSON. | The former `data_elements` table is removed by schema migration 6. | N/A | No production read consumer was found outside generated Drift code; registration previously caused write-only synchronization. | High |
-| Form templates | ACTIVE-CORE | `formTemplates?paged=false` | `DataFormTemplateDatasource.mapRemoteItem` marks disabled; `fromApiJson` treats `disabled` or `deleted` as disabled. | `form_templates`: id/version/name/label/disabled. | Overrides `disableStale` to set `disabled = true`. | Form lists and assignment access query `formTemplates`. | High |
-| Form template versions/elements | ACTIVE-CORE | Extra fetch: `formTemplateVersions?paged=false` from `DataFormTemplateDatasource._getFormVersions`. | Each item becomes `FormTemplateVersion` with `id = uid` and `template = templateUid`. Drift converters parse/store `fields`, `sections`, and `options` JSON. | `form_template_versions`: template FK, versionNumber, `fields`, `sections`, `options`. | Child table is fully deleted/reinserted when form template extras exist. Separate `FormTemplateVersionDatasource` is not active. | `FormTemplateListService.getTemplateByVersionOrLatest` and `FormTemplateVersionsDao.selectFormTemplatesWithRefs` read this table to open forms. | High |
-| Teams | ACTIVE-CORE | `teams?paged=false` | `TeamDatasource.fromApiJson` collapses nested activity UID and marks disabled if team or activity is disabled. | `teams`; child `managed_teams`. | Overrides `disableStale` to set `disabled = true`. Child `managed_teams` is fully deleted/reinserted when extras exist. | Assignment list/detail prefetch team refs; team fields can read managed teams. | High |
-| Form permissions | REGISTERED-UNUSED / INCOMPLETE POLICY | `formPermissions` | `UserFormAccessesDatasource` maps rows directly; `extractId` returns empty string because primary key is team+form. | `user_form_permissions`: team, form, valid dates, permissions list. | No datasource stale override found. | Active authorization reads are proven through `assignment_forms`; no reader of this table was found. | High |
-| Assignments | ACTIVE-CORE | `assignments?paged=false` | `AssignmentDatasource.mapRemoteItem` collapses nested activity/orgUnit/team UIDs, defaults status to `PLANNED`, sets `syncState: synced`, and maps disabled. | `assignments`: activity/team/orgUnit FKs, dates, status, syncState, disabled. | Overrides `disableStale` to set `disabled = true`. | Assignment screens read assignments with org/team/activity/form refs. | High |
-| Assignment forms/access | ACTIVE-CORE | Extra fetch: `assignments/forms?paged=false` | `_AssignmentWithAccess.fromJson` expands `accessibleForms` into `AssignmentForm` rows. | `assignment_forms`: assignment+form PK, canAdd/canView/canEdit/canDelete flags. | Child table is fully deleted/reinserted when assignment extras exist. | `FormTemplateListService.userAvailableForms` and assignment permission checks read this table. | High |
+| Form templates | ACTIVE-CORE | `formTemplates?paged=false` | `FormTemplatesReader`: uid, versionUid, name, label, description; a listed form is stored enabled. | `form_templates`: id/version/name/label/disabled. | Overrides `disableStale` to set `disabled = true`. | Form lists and assignment access query `formTemplates`. | High |
+| Form template versions/elements | ACTIVE-CORE | Extra fetch: `formTemplateVersions?paged=false` from `DataFormTemplateDatasource.extractExtraEntities`. | `FormTemplateVersionsReader`: uid, templateUid, versionNumber, and `fields`, `sections`, `options` through the form engine's parser. | `form_template_versions`: template FK, versionNumber, `fields`, `sections`, `options`. | Replaced but the versions records use and those of a form one of whose versions was skipped. Separate `FormTemplateVersionDatasource` is not active. | `FormTemplateListService.getTemplateByVersionOrLatest` and `FormTemplateVersionsDao.selectFormTemplatesWithRefs` read this table to open forms. | High |
+| Teams | ACTIVE-CORE | `teams?paged=false` | `TeamsReader`: uid, code, `activity.uid`, disabled if the team or its activity is; per managed team id, uid, code. | `teams`; child `managed_teams`. | Overrides `disableStale` to set `disabled = true`. Child `managed_teams` is replaced by managing team (`replaceChildren`). | Assignment list/detail prefetch team refs; team fields can read managed teams. | High |
+| Form permissions | REGISTERED-UNUSED / INCOMPLETE POLICY | `formPermissions` | `FormPermissionsReader`: team and form only (the row's key); permissions stored empty. | `user_form_permissions`: team, form, valid dates, permissions list. | No datasource stale override found. | Active authorization reads are proven through `assignment_forms`; no reader of this table was found. | High |
+| Assignments | ACTIVE-CORE | `assignments?paged=false` | `AssignmentsReader`: uid and the activity, org unit and team uids; stored enabled, `syncState: synced`, no status (the column has no reader). | `assignments`: activity/team/orgUnit FKs, dates, status, syncState, disabled. | Overrides `disableStale` to set `disabled = true`. | Assignment screens read assignments with org/team/activity/form refs. | High |
+| Assignment forms/access | ACTIVE-CORE | Extra fetch: `assignments/forms?paged=false&referenceVersion=2` | `AssignmentFormsReader`: per grant assignment, form, canAdd, canEdit. | `assignment_forms`: assignment+form PK, canAdd/canView/canEdit/canDelete flags (view and delete unread). | Replaced by assignment (`replaceChildren`); an assignment with a skipped grant keeps its stored grants; an answer without its list keeps them all. | `FormTemplateListService.userAvailableForms` and assignment permission checks read this table. | High |
 | Data submissions | ACTIVE LOCAL/PUSH; INACTIVE PULL | No active fetch endpoint. `SubmissionUploadService` posts to `dataSubmission/bulk`; `DataInstancesDao` prepares eligible rows and applies results. | No active remote parser. The service builds the upload payload from DAO-prepared local `DataInstance` rows. | `data_instances`: formTemplate/templateVersion/assignment refs, whole `formData`, sync flags. | The unregistered `DataInstanceDatasource` pull implementation was removed. | Offline submission list/edit paths read `data_instances`; active synchronization only uploads eligible local rows. Covered more fully in `02-form-flow.md`. | High |
 | Sync summaries | REGISTERED-UNUSED | Local only | `BaseDataSource.syncWithRemote` writes one summary row per resource. | `sync_summaries`: entity, lastSync, success/failure count, errors, lastSuccessfulSync. | N/A | No reader: the settings tab's summary card is commented out, and the `watchAllSummaries` this row once named does not exist. The drawer's status reads the session's sync record (`SyncMetadataRepository`), not this table. | High |
 
@@ -221,17 +309,18 @@ Fetch, extraction, mapping, and database errors now retain their terminal `FAILE
 ## Residual Risks And Questions
 
 1. Should resources without `disableStale` keep stale rows indefinitely, especially projects, org units, option sets, and form permissions?
-2. Child-table refresh deletes all rows from the child table before reinserting extras. Confirm this remains safe for `form_template_versions`, `assignment_forms`, `managed_teams`, and `data_options` under partial/server-side failures.
+2. Child-table refresh deletes the stored children before reinserting the answer's, except those of the parents a skipped child named. It runs only when the child answer arrived with its list.
 3. Cancellation (the sync screen's or the session's end) cancels the sync's request in flight at once (`RequestCancellation`) and stops the queue. An upload in flight is not cancelled: a session's end waits for it, bounded by its timeouts.
 4. Each resource is still a sequential whole `paged=false` download. Delta/versioned transfer requires measured deployed payloads and an explicit server contract.
-5. Confirm whether `user_form_permissions` should become an active authorization source or stop syncing, since proven access decisions use `assignment_forms`.
-6. Remove `OuLevelDatasource` from active sync only after a focused registration/config smoke, then drop `ou_levels` in a later production-safe migration if no reader emerges.
+5. `projects`, `ouLevels` and `formPermissions` serve nothing on the phone; their readers read only their keys. Stopping their syncs, and dropping the unused columns and tables, is the next step (C2), after review.
+6. An optional value the server clears is not cleared on the phone (drift writes only present values): an option set's `deletedAt`, a place's `parent`, a form's `description`.
 
 ## Do Not Touch Until Understood
 
 - `lib/features/sync/application/sync_resources.controller.dart`
 - `lib/core/sync_manager/sync_manager.dart`
 - `lib/datasource/base_datasource.dart`
+- `lib/datasource/readers/` (the consumer contract: change a reader with its contract row above and its tests)
 - `lib/di/init_active_session_scope.dart`
 - `lib/core/auth/auth_manager.dart`
 - `lib/core/auth/auth_api.dart`

@@ -24,7 +24,8 @@ void main() {
     return rows.map((row) => row.id).toSet();
   }
 
-  test('keeps a version that a local submission uses after the server stops '
+  test(
+      'keeps a version that a local submission uses after the server stops '
       'sending it', () async {
     await database.batch((batch) {
       batch.insertAll(database.formTemplateVersions, [
@@ -59,6 +60,26 @@ void main() {
     ]);
 
     expect(await storedVersionIds(), {'version-2', 'version-3'});
+  });
+
+  test(
+      'a new draft keeps its version when a sync replaces the versions '
+      'between the draft\'s read of the latest and its insert', () async {
+    await database
+        .into(database.formTemplateVersions)
+        .insert(_version('version-1', 1));
+
+    // «جديد +» issues the draft; a sync behind the screens, whose server
+    // no longer sends the form, issues its versions next. Nothing uses
+    // version-1 yet.
+    final draft = database.dataInstancesDao.createDraft(templateId: 'form-1');
+    final replace =
+        database.formTemplateVersionsDao.replaceKeepingVersionsInUse(const []);
+    await Future.wait([draft, replace]);
+
+    expect((await draft).templateVersion, 'version-1');
+    expect(await storedVersionIds(), {'version-1'},
+        reason: 'the draft uses it: the form opens');
   });
 
   test('updates a version the server sends again', () async {

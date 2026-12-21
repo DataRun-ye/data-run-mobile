@@ -219,31 +219,35 @@ class DataInstancesDao extends DatabaseAccessor<AppDatabase>
         .getSingleOrNull();
   }
 
+  /// A new draft of the latest version of [templateId] on the phone (or
+  /// [templateVersionId]). The read of the version and the insert are one
+  /// transaction: a sync's versions replace, which deletes a version no
+  /// record uses, cannot run between them and leave the draft pointing at
+  /// a version that is gone.
   Future<DataInstance> createDraft({
     String? assignmentId,
     required String templateId,
     String? templateVersionId,
-  }) async {
-    final templateModel = await getTemplateByVersionOrLatest(
-        templateId: templateId, versionId: templateVersionId);
+  }) =>
+      transaction(() async {
+        final templateModel = await getTemplateByVersionOrLatest(
+            templateId: templateId, versionId: templateVersionId);
 
-    final entry = DataInstancesCompanion.insert(
-      id: CodeGenerator.generateUid(),
-      formTemplate: templateModel.id,
-      templateVersion: templateModel.versionUid,
-      assignment: Value(assignmentId),
-      syncState: InstanceSyncStatus.draft,
-      isToUpdate: false,
-      startEntryTime: Value(DateTime.now().toUtc()),
-      updatedAtClient: Value(DateTime.now().toUtc()),
-      createdDate: Value(DateTime.now().toUtc()),
-      lastModifiedDate: Value(DateTime.now().toUtc()),
-    );
+        final entry = DataInstancesCompanion.insert(
+          id: CodeGenerator.generateUid(),
+          formTemplate: templateModel.id,
+          templateVersion: templateModel.versionUid,
+          assignment: Value(assignmentId),
+          syncState: InstanceSyncStatus.draft,
+          isToUpdate: false,
+          startEntryTime: Value(DateTime.now().toUtc()),
+          updatedAtClient: Value(DateTime.now().toUtc()),
+          createdDate: Value(DateTime.now().toUtc()),
+          lastModifiedDate: Value(DateTime.now().toUtc()),
+        );
 
-    final row = await into(dataInstances).insertReturning(entry);
-
-    return row;
-  }
+        return into(dataInstances).insertReturning(entry);
+      });
 
   /// Deletes the record [id] only while it is a draft that holds no form
   /// data (never saved) and that the server never held: a new form left with

@@ -33,6 +33,11 @@ class _SyncResourcesViewState extends ConsumerState<SyncResourcesView> {
     final items = state.resourceStates.values.toList();
     final global = state.globalState;
     final cs = Theme.of(context).colorScheme;
+    // The bar's band in the light theme; the page in the dark one, whose
+    // primary is a bright yellow.
+    final dark = cs.brightness == Brightness.dark;
+    final background = dark ? cs.surface : cs.primary;
+    final foreground = dark ? cs.onSurface : cs.onPrimary;
     final ButtonStyle overrideFocusColor = ButtonStyle(
       backgroundColor:
           WidgetStateProperty.resolveWith<Color>((Set<WidgetState> states) {
@@ -46,7 +51,7 @@ class _SyncResourcesViewState extends ConsumerState<SyncResourcesView> {
       // appBar: AppBar(title: Text('Sync Status')),
       body: SafeArea(
         child: ColoredBox(
-          color: cs.primary,
+          color: background,
           child: Column(
             children: [
               if (global != null) ...[
@@ -54,6 +59,8 @@ class _SyncResourcesViewState extends ConsumerState<SyncResourcesView> {
                   padding: const EdgeInsets.fromLTRB(8, 12, 8, 16),
                   child: SyncProgressCircularIndicator(
                     syncProgressInfo: global,
+                    color: foreground,
+                    progressColor: dark ? cs.primary : cs.inversePrimary,
                   ),
                 ),
                 if (global.completed) const _PhoneClockWarning(),
@@ -63,7 +70,7 @@ class _SyncResourcesViewState extends ConsumerState<SyncResourcesView> {
                     child: Text(
                       S.of(context).syncFailed,
                       style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                            color: cs.onPrimary,
+                            color: foreground,
                           ),
                     ),
                   ),
@@ -155,7 +162,11 @@ class _AnimatedGridSyncCardState extends State<_AnimatedGridSyncCard> {
       duration: const Duration(milliseconds: 400),
       opacity: _visible ? 1 : 0,
       child: Card(
-        color: cs.surfaceDim,
+        // A card on the page in the dark theme, where the dimmest surface
+        // is the page's own.
+        color: cs.brightness == Brightness.dark
+            ? cs.surfaceContainerHigh
+            : cs.surfaceDim,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(8),
         ),

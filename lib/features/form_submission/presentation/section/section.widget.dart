@@ -11,14 +11,16 @@ import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:sliver_tools/sliver_tools.dart';
 
 class SectionWidget extends HookConsumerWidget {
-  SectionWidget({
+  const SectionWidget({
     super.key,
     required this.element,
-    Color? headerColor,
-  }) : this.headerColor = headerColor;
+    this.nested = false,
+  });
 
   final Section element;
-  final Color? headerColor;
+
+  /// A section inside another: its header a step quieter.
+  final bool nested;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -34,7 +36,8 @@ class SectionWidget extends HookConsumerWidget {
       return const SliverToBoxAdapter();
     }
 
-    final cs = Theme.of(context).colorScheme;
+    final (background, foreground) =
+        sectionHeaderColors(Theme.of(context).colorScheme, nested: nested);
 
     return SliverStickyHeader(
         key: appLocator<FieldContextRegistry>()
@@ -42,13 +45,9 @@ class SectionWidget extends HookConsumerWidget {
         header: Padding(
           padding: const EdgeInsets.all(2.0),
           child: Container(
-            color: headerColor ?? Theme.of(context).colorScheme.primary,
+            color: background,
             padding: const EdgeInsets.all(16),
-            child: Text(element.label,
-                style: TextStyle(
-                    color: headerColor != null
-                        ? cs.onPrimaryContainer
-                        : cs.onPrimary)),
+            child: Text(element.label, style: TextStyle(color: foreground)),
           ),
         ),
         sliver: SliverPadding(
@@ -62,7 +61,6 @@ class SectionWidget extends HookConsumerWidget {
 
   List<Widget> buildSlivers(Iterable<FormElementInstance<dynamic>> elements,
       BuildContext context, WidgetRef ref) {
-    final cs = Theme.of(context).colorScheme;
     // final FormInstance formInstance = ref
     //     .watch(
     //         formInstanceProvider(formMetadata: FormMetadataWidget.of(context)))
@@ -74,7 +72,7 @@ class SectionWidget extends HookConsumerWidget {
         return SectionWidget(
           key: Key(element.elementPath!),
           element: element,
-          headerColor: cs.primaryContainer,
+          nested: true,
         );
       } else if (element is RepeatSection) {
         return RepeatTableSliver(
@@ -91,3 +89,15 @@ class SectionWidget extends HookConsumerWidget {
     }).toList();
   }
 }
+
+/// A section header's band and its text, from the scheme. In the light
+/// theme the bar's primary, a nested section's its container; in the dark
+/// one, whose primary is a bright yellow, the primary container, a nested
+/// section's the highest surface container.
+(Color, Color) sectionHeaderColors(ColorScheme cs, {required bool nested}) =>
+    switch ((cs.brightness, nested)) {
+      (Brightness.light, false) => (cs.primary, cs.onPrimary),
+      (Brightness.light, true) => (cs.primaryContainer, cs.onPrimaryContainer),
+      (Brightness.dark, false) => (cs.primaryContainer, cs.onPrimaryContainer),
+      (Brightness.dark, true) => (cs.surfaceContainerHighest, cs.onSurface),
+    };

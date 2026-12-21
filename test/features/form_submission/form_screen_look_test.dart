@@ -1,0 +1,207 @@
+import 'package:datarunmobile/app/di/injection.dart';
+import 'package:datarunmobile/core/form/builder/form_element_builder.dart';
+import 'package:datarunmobile/core/form/builder/form_element_control_builder.dart';
+import 'package:datarunmobile/core/form/ui/factories/hint_provider.dart';
+import 'package:datarunmobile/core/form/ui/factories/hint_provider_impl.dart';
+import 'package:datarunmobile/core/util/contrast.dart';
+import 'package:datarunmobile/data/form_template_repository.dart';
+import 'package:datarunmobile/database/app_database.dart';
+import 'package:datarunmobile/database/shared/form_template_model.dart';
+import 'package:datarunmobile/database/shared/submission_status.dart';
+import 'package:datarunmobile/features/form_submission/application/element/form_element.dart';
+import 'package:datarunmobile/features/form_submission/application/element/form_instance.dart';
+import 'package:datarunmobile/features/form_submission/application/element/form_metadata.dart';
+import 'package:datarunmobile/features/form_submission/application/field_context_registry.dart';
+import 'package:datarunmobile/features/form_submission/application/form_scope.dart';
+import 'package:datarunmobile/features/form_submission/presentation/form_submission_screen.widget.dart';
+import 'package:datarunmobile/generated/l10n.dart';
+import 'package:drift/drift.dart' show Value;
+import 'package:drift/native.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show RenderParagraph;
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:reactive_forms/reactive_forms.dart';
+
+import '../../support/app_theme.dart';
+import '../../support/placement_forms.dart';
+import '../../support/records_harness.dart';
+
+/// The form screen as a person sees it: its bands in both themes, and its
+/// floating save with the keyboard up. Every name and value is invented.
+void main() {
+  late AppDatabase db;
+  late FormTemplateModel form;
+  late FormTemplateRepository repository;
+  late FormInstance instance;
+
+  setUp(() async {
+    await appLocator.reset();
+    db = AppDatabase(executor: NativeDatabase.memory(), userId: 'look-test');
+    appLocator
+      ..registerSingleton<AppDatabase>(db)
+      ..registerSingleton<HintProvider>(const HintProviderImpl());
+    form = await storeTestForm(db, 'form-look', label: 'Visit', sections: [
+      testSection('main', label: 'The visit'),
+      testSection('main.details', label: 'Its details'),
+    ], fields: [
+      testField('day01', 'day', 'Text', 'main', 'Day'),
+      for (var i = 1; i <= 6; i++)
+        testField('cnt0$i', 'count$i', 'Integer', 'main.details', 'Count $i'),
+    ]);
+    await storeTestPlace(db, 'ou-district', name: 'River District', code: '04');
+    await storeTestAssignment(db,
+        assignment: 'a-1',
+        orgUnit: 'ou-1',
+        orgUnitName: 'North',
+        orgUnitCode: '0412');
+    await storeTestPlace(db, 'ou-1',
+        name: 'North', code: '0412', level: 2, parents: ['ou-district']);
+    await grantTestForm(db, 'form-look', ['a-1']);
+    await db.into(db.dataInstances).insert(DataInstancesCompanion.insert(
+          id: 'rec00000001',
+          formTemplate: 'form-look',
+          templateVersion: testVersionId('form-look', 1),
+          assignment: const Value('a-1'),
+          syncState: InstanceSyncStatus.draft,
+          isToUpdate: false,
+          formData: const Value({}),
+        ));
+    repository = FormTemplateRepository.inMemory(formTemplateModel: form);
+    final group =
+        FormGroup(FormElementControlBuilder.formDataControls(repository, {}));
+    final root = Section(
+      template: repository.rootSection,
+      form: group,
+      elements: FormElementBuilder.buildFormElements(group, repository,
+          initialFormValue: const {}),
+    )
+      ..bindControlReferences()
+      ..resolveDependencies()
+      ..evaluate(emitEvent: false);
+    instance = FormInstance(
+      submissionId: 'rec00000001',
+      entryStarted: DateTime(2026),
+      enabled: true,
+      form: group,
+      rootSection: root,
+      formFlatTemplate: repository,
+      formMetadata: FormMetadata(
+          formId: 'form-look',
+          versionUid: testVersionId('form-look', 1),
+          submission: 'rec00000001',
+          assignmentId: 'a-1'),
+      fieldKeysRegistery: FieldContextRegistry(),
+    );
+  });
+
+  tearDown(() async {
+    await closeFormScope('rec00000001');
+    instance.dispose();
+    await db.close();
+    await appLocator.reset();
+  });
+
+  Future<void> settle(WidgetTester tester) async {
+    for (var i = 0; i < 4; i++) {
+      await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 20)));
+      await tester.pumpAndSettle();
+    }
+  }
+
+  Future<void> openForm(WidgetTester tester,
+      {Brightness brightness = Brightness.light,
+      Size size = const Size(360, 640)}) async {
+    await tester.runAsync(() => openFormScope('rec00000001', (getIt) async {
+          getIt
+            ..registerSingleton<FormTemplateRepository>(repository)
+            ..registerSingleton<FormInstance>(instance)
+            ..registerSingleton<FieldContextRegistry>(
+                instance.fieldKeysRegistery);
+        }));
+    tester.view.devicePixelRatio = 3;
+    tester.view.physicalSize = size * 3;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(ProviderScope(
+      child: MaterialApp(
+        locale: const Locale('ar'),
+        theme: appTheme(brightness: brightness),
+        localizationsDelegates: const [
+          S.delegate,
+          GlobalMaterialLocalizations.delegate,
+          GlobalCupertinoLocalizations.delegate,
+          GlobalWidgetsLocalizations.delegate,
+        ],
+        supportedLocales: S.delegate.supportedLocales,
+        home: FormSubmissionScreen(
+          submissionId: 'rec00000001',
+          formId: 'form-look',
+          versionId: testVersionId('form-look', 1),
+          assignmentId: 'a-1',
+        ),
+      ),
+    ));
+    await S.load(const Locale('ar'));
+    await settle(tester);
+  }
+
+  /// The colour of the band [text] sits on, and the colour [text] is
+  /// drawn in.
+  (Color, Color) band(WidgetTester tester, Finder text) {
+    Color? back;
+    tester.element(text).visitAncestorElements((element) {
+      final widget = element.widget;
+      final color = switch (widget) {
+        Container(:final color?) => color,
+        Material(:final color?) when widget.type != MaterialType.transparency =>
+          color,
+        ColoredBox(:final color) => color,
+        _ => null,
+      };
+      if (color == null) return true;
+      back = color;
+      return false;
+    });
+    final fore = tester.renderObject<RenderParagraph>(text).text.style!.color!;
+    return (back!, fore);
+  }
+
+  for (final brightness in Brightness.values) {
+    testWidgets(
+        'the ${brightness.name} theme\'s bands: a section\'s header, a nested '
+        'section\'s and the place bar, from the scheme, none the bright '
+        'primary in the dark theme; their text 4.5:1 or more', (tester) async {
+      final theme = appTheme(brightness: brightness);
+      final cs = theme.colorScheme;
+      await openForm(tester, brightness: brightness);
+
+      final (section, onSection) = band(tester, find.text('The visit'));
+      final (nested, onNested) = band(tester, find.text('Its details'));
+      final (place, onPlace) = band(
+          tester,
+          find.descendant(
+              of: find.byKey(const ValueKey('record-place-bar')),
+              matching: find.text('0412 North')));
+      if (brightness == Brightness.dark) {
+        expect(section, cs.primaryContainer, reason: 'a section');
+        expect(nested, cs.surfaceContainerHighest, reason: 'a nested one');
+        expect(place, cs.surfaceContainerHigh, reason: 'the place bar');
+      } else {
+        expect(section, cs.primary, reason: 'a section, as the bar');
+        expect(nested, cs.primaryContainer, reason: 'a nested one');
+        expect(place, cs.secondaryContainer, reason: 'the place bar');
+      }
+      for (final (what, back, fore) in [
+        ('a section', section, onSection),
+        ('a nested one', nested, onNested),
+        ('the place bar', place, onPlace),
+      ]) {
+        expect(contrastRatio(fore, back), greaterThanOrEqualTo(4.5),
+            reason: what);
+      }
+      expect(tester.takeException(), isNull);
+    });
+  }
+}

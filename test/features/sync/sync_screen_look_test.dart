@@ -1,0 +1,130 @@
+import 'package:datarunmobile/core/sync/model/sync_progress_event.dart';
+import 'package:datarunmobile/core/sync_manager/sync_progress_global_state.dart';
+import 'package:datarunmobile/core/util/contrast.dart';
+import 'package:datarunmobile/features/sync/application/sync_resources.controller.dart';
+import 'package:datarunmobile/features/sync/presentation/sync_resources_view.dart';
+import 'package:datarunmobile/generated/l10n.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show RenderParagraph;
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:percent_indicator/circular_percent_indicator.dart';
+
+import '../../support/app_theme.dart';
+
+/// The sync screen in both themes: on the bar's band in the light theme,
+/// on the page in the dark one (its primary is a bright yellow), its
+/// progress, words and rows legible on it.
+void main() {
+  Future<void> open(WidgetTester tester, Brightness brightness,
+      SyncResourcesState state) async {
+    tester.view.devicePixelRatio = 3;
+    tester.view.physicalSize = const Size(360, 640) * 3;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(ProviderScope(
+      overrides: [
+        syncResourcesControllerProvider.overrideWith(() => _Shown(state)),
+      ],
+      child: MaterialApp(
+        locale: const Locale('ar'),
+        theme: appTheme(brightness: brightness),
+        localizationsDelegates: const [
+          S.delegate,
+          GlobalMaterialLocalizations.delegate,
+          GlobalCupertinoLocalizations.delegate,
+          GlobalWidgetsLocalizations.delegate,
+        ],
+        supportedLocales: S.delegate.supportedLocales,
+        home: const SyncResourcesView(),
+      ),
+    ));
+    await S.load(const Locale('ar'));
+    await tester.pump(const Duration(seconds: 2));
+  }
+
+  Color screen(WidgetTester tester) => tester
+      .widget<ColoredBox>(find
+          .descendant(
+              of: find.byType(SyncResourcesView),
+              matching: find.byType(ColoredBox))
+          .first)
+      .color;
+
+  Color textColor(WidgetTester tester, Finder text) =>
+      tester.renderObject<RenderParagraph>(text).text.style!.color!;
+
+  for (final brightness in Brightness.values) {
+    testWidgets(
+        'the ${brightness.name} theme: the screen is the '
+        '${brightness == Brightness.dark ? 'page' : 'bar\'s band'}; its '
+        'progress reads 3:1, its words 4.5:1', (tester) async {
+      final cs = appTheme(brightness: brightness).colorScheme;
+
+      await open(tester, brightness, _state(completed: false));
+      final back = screen(tester);
+      expect(back, brightness == Brightness.dark ? cs.surface : cs.primary);
+      final arc = tester
+          .widget<CircularPercentIndicator>(
+              find.byType(CircularPercentIndicator))
+          .progressColor;
+      expect(contrastRatio(arc, back), greaterThanOrEqualTo(3),
+          reason: 'the progress');
+      expect(contrastRatio(textColor(tester, find.text('1/2')), back),
+          greaterThanOrEqualTo(4.5),
+          reason: 'the progress\'s words');
+
+      await tester.pumpWidget(const SizedBox());
+      await open(tester, brightness, _state(completed: true));
+      expect(
+          contrastRatio(textColor(tester, find.text(S.current.syncFailed)),
+              screen(tester)),
+          greaterThanOrEqualTo(4.5),
+          reason: 'that the sync failed');
+      expect(tester.takeException(), isNull);
+    });
+  }
+}
+
+/// A sync of two resources: running, or done with one failed.
+SyncResourcesState _state({required bool completed}) {
+  final global = SyncProgressGlobalState(
+    overallPercentage: completed ? 100 : 50,
+    overallState:
+        completed ? SyncProgressState.PARTIAL_ERROR : SyncProgressState.RUNNING,
+    totalResources: 2,
+    completedResources: completed ? 2 : 1,
+    failedResources: completed ? 1 : 0,
+    completed: completed,
+  );
+  var state = const SyncResourcesState();
+  for (final (name, ok) in [
+    ('orgUnits', true),
+    ('formTemplates', !completed)
+  ]) {
+    state = state.apply(
+        SyncProgressEvent(
+          resourceName: name,
+          syncProgressState:
+              ok ? SyncProgressState.SUCCEEDED : SyncProgressState.FAILED,
+          message: ok ? 'saved' : 'failed',
+          percentage: 100,
+          completed: true,
+          resources: 3,
+        ),
+        global);
+  }
+  return state;
+}
+
+class _Shown extends SyncResourcesController {
+  _Shown(this.shown);
+
+  final SyncResourcesState shown;
+
+  @override
+  SyncResourcesState build() => shown;
+
+  @override
+  Future<void> triggerSync() async {}
+}

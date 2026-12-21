@@ -8,9 +8,18 @@ class SyncProgressCircularIndicator extends StatelessWidget {
   const SyncProgressCircularIndicator({
     super.key,
     required this.syncProgressInfo,
+    this.color,
+    this.progressColor,
   });
 
   final SyncProgressGlobalState? syncProgressInfo;
+
+  /// The words in the middle, on what the indicator is drawn on: the
+  /// scheme's onPrimary by default.
+  final Color? color;
+
+  /// The arc: the scheme's inversePrimary by default.
+  final Color? progressColor;
 
   @override
   Widget build(BuildContext context) {
@@ -22,7 +31,7 @@ class SyncProgressCircularIndicator extends StatelessWidget {
       animateFromLastPercent: true,
       circularStrokeCap: CircularStrokeCap.round,
       backgroundColor: Colors.transparent,
-      progressColor: cs.inversePrimary,
+      progressColor: progressColor ?? cs.inversePrimary,
       // Summed progress can land a hair above 100 (1.0000000000000002), and
       // the indicator throws outside 0..1.
       percent: ((syncProgressInfo?.overallPercentage ?? 0) / 100)
@@ -45,7 +54,7 @@ class SyncProgressCircularIndicator extends StatelessWidget {
               style: Theme.of(context).textTheme.headlineMedium?.copyWith(
                   fontSize: 13.0,
                   fontWeight: FontWeight.bold,
-                  color: cs.onPrimary),
+                  color: color ?? cs.onPrimary),
             ),
     );
   }

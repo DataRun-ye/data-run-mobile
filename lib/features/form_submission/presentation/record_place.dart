@@ -102,6 +102,14 @@ class _RecordPlaceBarState extends State<RecordPlaceBar>
         if (line == null) return const SizedBox.shrink();
         final theme = Theme.of(context);
         final colors = theme.colorScheme;
+        // A band under the bar: the secondary container in the light
+        // theme; in the dark one, where the containers are mid-tones, a
+        // surface container.
+        final dark = colors.brightness == Brightness.dark;
+        final background =
+            dark ? colors.surfaceContainerHigh : colors.secondaryContainer;
+        final foreground =
+            dark ? colors.onSurface : colors.onSecondaryContainer;
         final title = line.label;
         final compact = _compact;
         return Semantics(
@@ -112,7 +120,7 @@ class _RecordPlaceBarState extends State<RecordPlaceBar>
             message: placeLineText(line),
             child: Material(
               key: const ValueKey('record-place-bar'),
-              color: colors.secondaryContainer,
+              color: background,
               // As the summary's line slides with the keyboard (02ef1588):
               // the form under the finger moves smoothly.
               child: AnimatedSize(
@@ -125,7 +133,7 @@ class _RecordPlaceBarState extends State<RecordPlaceBar>
                   child: Row(
                     children: [
                       Icon(Icons.place_outlined,
-                          size: 20, color: colors.onSecondaryContainer),
+                          size: 20, color: foreground),
                       const SizedBox(width: 8),
                       Expanded(
                         child: Column(
@@ -137,7 +145,7 @@ class _RecordPlaceBarState extends State<RecordPlaceBar>
                               maxLines: compact ? 1 : 2,
                               overflow: TextOverflow.ellipsis,
                               style: theme.textTheme.titleSmall?.copyWith(
-                                  color: colors.onSecondaryContainer,
+                                  color: foreground,
                                   fontWeight: FontWeight.bold),
                             ),
                             if (line.parents.isNotEmpty && !compact)
@@ -145,8 +153,8 @@ class _RecordPlaceBarState extends State<RecordPlaceBar>
                                 placeParentsText(line),
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
-                                style: theme.textTheme.bodySmall?.copyWith(
-                                    color: colors.onSecondaryContainer),
+                                style: theme.textTheme.bodySmall
+                                    ?.copyWith(color: foreground),
                               ),
                           ],
                         ),

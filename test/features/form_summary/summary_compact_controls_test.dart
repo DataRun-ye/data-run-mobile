@@ -88,7 +88,8 @@ void main() {
           id: 'r$v',
           formId: 'form-wide',
           assignment: 'a-$v',
-          state: v.isEven ? InstanceSyncStatus.synced : InstanceSyncStatus.draft,
+          state:
+              v.isEven ? InstanceSyncStatus.synced : InstanceSyncStatus.draft,
           createdDate: DateTime.utc(2026, 5, 1 + v % 28, 9),
           data: {
             'main': {'workDay': 'day-1', 'status': 'DONE'},
@@ -108,7 +109,8 @@ void main() {
       Locale locale = const Locale('ar'),
       Size screen = phone,
       Brightness brightness = Brightness.light}) async {
-    final summary = FormSummaryScreen(activityId: testActivity, formId: form.id);
+    final summary =
+        FormSummaryScreen(activityId: testActivity, formId: form.id);
     await pumpRecordsScreen(
       tester,
       around == null ? summary : around(summary),
@@ -218,16 +220,15 @@ void main() {
 
       final t = table(tester);
       final rect = tableRect(tester);
-      final needed = t.headingRowHeight! +
-          t.dataRowHeight! * (scale < 2 ? 2 : 1.5);
+      final needed =
+          t.headingRowHeight! + t.dataRowHeight! * (scale < 2 ? 2 : 1.5);
       // ignore: avoid_print
       print('text $scale, keyboard up: table ${rect.height.toStringAsFixed(0)}'
           ' dp; header ${t.headingRowHeight!.toStringAsFixed(0)}, totals '
           'and ${scale < 2 ? 'a' : 'half a'} '
           '${t.dataRowHeight!.toStringAsFixed(0)} dp row need '
           '${needed.toStringAsFixed(0)} dp');
-      expect(rect.height, greaterThanOrEqualTo(needed),
-          reason: 'text $scale');
+      expect(rect.height, greaterThanOrEqualTo(needed), reason: 'text $scale');
       expect(rect.bottom, closeTo(phone.height - 260, 0.5));
 
       // The keyboard closed: the line and the notice are back over the
@@ -283,8 +284,8 @@ void main() {
     Future<void> remove(Finder chip) async {
       await tester.ensureVisible(chip);
       await tester.pump();
-      await tester.tap(
-          find.descendant(of: chip, matching: find.byIcon(Icons.close)));
+      await tester
+          .tap(find.descendant(of: chip, matching: find.byIcon(Icons.close)));
       await summaryFrames(tester);
     }
 
@@ -367,7 +368,8 @@ void main() {
         reason: 'five chips are wider than 360 dp');
 
     // Removing the grouping groups by village again, sorted by it.
-    await tester.ensureVisible(find.byKey(const ValueKey('summary-chip-group')));
+    await tester
+        .ensureVisible(find.byKey(const ValueKey('summary-chip-group')));
     await tester.pump();
     await tester.tap(find.descendant(
         of: find.byKey(const ValueKey('summary-chip-group')),
@@ -428,8 +430,8 @@ void main() {
     await tapInSummaryControls(
         tester, find.byKey(const ValueKey('summary-day-thisYear')));
     expect(summaryBadgeCount(tester), 2);
-    await tester.fling(find.text(s.summaryFilterAndSort).last,
-        const Offset(0, 600), 2000);
+    await tester.fling(
+        find.text(s.summaryFilterAndSort).last, const Offset(0, 600), 2000);
     await summaryFrames(tester);
     await summaryFrames(tester);
     expect(summaryControlsSheet, findsNothing);
@@ -455,10 +457,11 @@ void main() {
         tester, find.byKey(const ValueKey('summary-sort-descending')));
     final columns = table(tester).columns;
     final sorted = table(tester).sortColumnIndex!;
-    expect((columns[sorted].label as TableHeaderLabel).label,
-        'عدد الفئة رقم 1');
+    expect(
+        (columns[sorted].label as TableHeaderLabel).label, 'عدد الفئة رقم 1');
     expect(table(tester).sortAscending, isFalse);
-    expect(find.descendant(
+    expect(
+        find.descendant(
             of: find.byKey(const ValueKey('summary-done')),
             matching: find.text(s.sheetDone)),
         findsOneWidget);
@@ -476,15 +479,16 @@ void main() {
       'the bar\'s search opens a field over the bar; emptied, it closes; '
       'back closes the search before the screen', (tester) async {
     final form = (await tester.runAsync(store))!;
-    await open(tester, form, around: (summary) => Builder(
-          builder: (context) => Center(
-            child: TextButton(
-              onPressed: () => Navigator.of(context)
-                  .push(MaterialPageRoute<void>(builder: (_) => summary)),
-              child: const Text('open'),
-            ),
-          ),
-        ));
+    await open(tester, form,
+        around: (summary) => Builder(
+              builder: (context) => Center(
+                child: TextButton(
+                  onPressed: () => Navigator.of(context)
+                      .push(MaterialPageRoute<void>(builder: (_) => summary)),
+                  child: const Text('open'),
+                ),
+              ),
+            ));
     await tester.tap(find.text('open'));
     await settle(tester);
     final field = find.byKey(const ValueKey('summary-search'));
@@ -543,9 +547,9 @@ void main() {
     expect(find.text(S.current.summaryThisPhoneOnly), findsOneWidget);
     expect(find.text(S.current.summaryThisPhoneOnlyDetail), findsOneWidget);
     expect(tester.takeException(), isNull);
-    await tester.tap(find.text(MaterialLocalizations.of(
-            tester.element(find.byType(AlertDialog)))
-        .closeButtonLabel));
+    await tester.tap(find.text(
+        MaterialLocalizations.of(tester.element(find.byType(AlertDialog)))
+            .closeButtonLabel));
     await summaryFrames(tester);
     expect(find.byType(AlertDialog), findsNothing);
     await unmountRecordsScreen(tester);
@@ -624,13 +628,16 @@ void main() {
             .evaluate())
           '${(element.widget.key! as ValueKey).value}',
       ];
-      expect(chips, [
-        'summary-chip-states',
-        'summary-chip-value-main.day01',
-        'summary-chip-day',
-        'summary-chip-group',
-        'summary-chip-sort',
-      ], reason: '$reason: what leaves records out first');
+      expect(
+          chips,
+          [
+            'summary-chip-states',
+            'summary-chip-value-main.day01',
+            'summary-chip-day',
+            'summary-chip-group',
+            'summary-chip-sort',
+          ],
+          reason: '$reason: what leaves records out first');
 
       // The first chip that leaves records out, and the reset, are whole
       // on the phone before any scroll.
@@ -655,8 +662,7 @@ void main() {
       }
       // Outside the scroll: scrolled to its end, the line keeps the reset
       // where it was, and no chip lies under it.
-      expect(
-          find.ancestor(of: reset, matching: find.byType(Scrollable)),
+      expect(find.ancestor(of: reset, matching: find.byType(Scrollable)),
           findsNothing,
           reason: reason);
       final scrolling = find.descendant(
@@ -666,7 +672,8 @@ void main() {
       expect(tester.getRect(reset), resetRect, reason: reason);
       final view = tester.getRect(scrolling);
       expect(
-          rtl ? view.left >= resetRect.right - 0.5
+          rtl
+              ? view.left >= resetRect.right - 0.5
               : view.right <= resetRect.left + 0.5,
           isTrue,
           reason: '$reason: the chips scroll beside the reset, never under '
@@ -692,7 +699,8 @@ void main() {
       expect(raw.isEnabled, isTrue, reason: '$chip is drawn enabled');
       final sheet = tester
           .widget<Material>(find
-              .ancestor(of: summaryControlsSheet, matching: find.byType(Material))
+              .ancestor(
+                  of: summaryControlsSheet, matching: find.byType(Material))
               .first)
           .color!;
       final theme = Theme.of(tester.element(chip));
@@ -760,9 +768,8 @@ void main() {
               of: summaryControlsButton, matching: find.byType(Badge)),
           matching: find.text('2'));
       // The disc around the number.
-      final disc = tester.getRect(find
-          .ancestor(of: label, matching: find.byType(Container))
-          .first);
+      final disc = tester.getRect(
+          find.ancestor(of: label, matching: find.byType(Container)).first);
       final icon = tester.getRect(find.descendant(
           of: summaryControlsButton, matching: find.byType(Icon)));
       final overlap = disc.intersect(icon);

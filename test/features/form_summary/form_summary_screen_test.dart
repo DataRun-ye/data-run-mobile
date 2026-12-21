@@ -104,7 +104,8 @@ void main() {
           id: 'r$v',
           formId: 'form-wide',
           assignment: 'a-$v',
-          state: v.isEven ? InstanceSyncStatus.synced : InstanceSyncStatus.draft,
+          state:
+              v.isEven ? InstanceSyncStatus.synced : InstanceSyncStatus.draft,
           createdDate: DateTime.utc(2026, 5, 1 + v % 28, 9),
           data: {
             'main': {'workDay': 'day-1', 'status': 'DONE'},
@@ -121,8 +122,7 @@ void main() {
 
   testWidgets(
       'on a 360 dp phone in Arabic, about 12 columns scroll under a fixed '
-      'group column and a pinned totals row, without overflow',
-      (tester) async {
+      'group column and a pinned totals row, without overflow', (tester) async {
     final form = (await tester.runAsync(storeWideForm))!;
     const phone = Size(360, 640);
     await openSummary(tester, form, locale: const Locale('ar'), screen: phone);
@@ -178,8 +178,7 @@ void main() {
       '1.3, beside its buttons', (tester) async {
     tester.platformDispatcher.textScaleFactorTestValue = 1.3;
     addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
-    final form =
-        (await tester.runAsync(() => storeWideForm(villages: 60)))!;
+    final form = (await tester.runAsync(() => storeWideForm(villages: 60)))!;
     await openSummary(tester, form, locale: const Locale('ar'));
 
     expect(tester.takeException(), isNull);
@@ -204,7 +203,8 @@ void main() {
       return (cell.child! as Text).data!;
     }
 
-    int rows() => tester.widget<DataTable2>(find.byType(DataTable2)).rows.length;
+    int rows() =>
+        tester.widget<DataTable2>(find.byType(DataTable2)).rows.length;
     expect(totalsRecords(), '24');
     expect(find.text(s.summarySearchTotals), findsNothing);
 
@@ -403,8 +403,7 @@ void main() {
     await unmountRecordsScreen(tester);
   });
 
-  testWidgets('a correction shows in the open summary',
-      (tester) async {
+  testWidgets('a correction shows in the open summary', (tester) async {
     final form = (await tester.runAsync(() async {
       await storeTestAssignment(db,
           assignment: 'a-north',
@@ -416,8 +415,10 @@ void main() {
           id: 'r1',
           formId: householdForm,
           assignment: 'a-north',
-          data: householdRecord(
-              households: [household(population: 6), household(population: 7)]));
+          data: householdRecord(households: [
+            household(population: 6),
+            household(population: 7)
+          ]));
       return form;
     }))!;
     await openSummary(tester, form, screen: const Size(800, 640));
@@ -442,17 +443,14 @@ void main() {
     final form = (await tester.runAsync(() async {
       await storeTestAssignment(db,
           assignment: 'a-north', orgUnit: 'ou-north', orgUnitName: 'North');
-      await storeTestForm(db, householdForm,
-          version: 1,
-          sections: [
-            testSection('main'),
-            testSection('households', order: 2),
-            testSection(householdRows, repeatable: true),
-          ],
-          fields: [
-            testField('pop01', 'population', 'IntegerZeroOrPositive',
-                householdRows, 'Population'),
-          ]);
+      await storeTestForm(db, householdForm, version: 1, sections: [
+        testSection('main'),
+        testSection('households', order: 2),
+        testSection(householdRows, repeatable: true),
+      ], fields: [
+        testField('pop01', 'population', 'IntegerZeroOrPositive', householdRows,
+            'Population'),
+      ]);
       final form = await storeHouseholdForm(db, version: 2);
       await storeTestRecord(db,
           id: 'old',
@@ -489,12 +487,12 @@ void main() {
           orgUnit: 'ou-north',
           orgUnitName: 'North',
           orgUnitCode: '0412');
-      final form = await storeTestForm(db, 'form-plain',
-          sections: [testSection('main')],
-          fields: [
-            testField('txt01', 'note', 'Text', 'main', 'Note',
-                showInSummary: false),
-          ]);
+      final form = await storeTestForm(db, 'form-plain', sections: [
+        testSection('main')
+      ], fields: [
+        testField('txt01', 'note', 'Text', 'main', 'Note',
+            showInSummary: false),
+      ]);
       for (final id in ['p1', 'p2']) {
         await storeTestRecord(db,
             id: id,

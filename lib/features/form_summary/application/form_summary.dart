@@ -278,8 +278,10 @@ class SummarySource {
     if (column?.splitBy == null) return const [];
     final choices = <String>{
       for (final record in facts)
-        if (record.values[path] case final SplitSums split) ...split.sums.keys
-        else if (record.values[path] is num) '',
+        if (record.values[path] case final SplitSums split)
+          ...split.sums.keys
+        else if (record.values[path] is num)
+          '',
     };
     return [
       for (final choice in choices)
@@ -432,7 +434,8 @@ class SummarySource {
         final status = AssignmentStatus.getType(text);
         return GroupValue(
           id: text,
-          label: status == null ? text : Intl.message(status.name.toLowerCase()),
+          label:
+              status == null ? text : Intl.message(status.name.toLowerCase()),
           order: status?.index ?? _unknownOrder,
         );
       case ValueType.YesNo:
@@ -476,8 +479,7 @@ class SummarySource {
       recordIds: [for (final record in records) record.id],
       assignments: {for (final record in records) record.assignment},
       records: records.length,
-      notSent:
-          records.where((r) => isNotSent(r.state)).length,
+      notSent: records.where((r) => isNotSent(r.state)).length,
       refused:
           records.where((r) => r.state == InstanceSyncStatus.refused).length,
       states: _statesOf(records),
@@ -573,8 +575,8 @@ List<SummaryRow> sortSummaryRows(
   int byGroup(SummaryRow a, SummaryRow b) =>
       GroupValue.compare(a.group, b.group);
   List<SummaryRow> withRecordsFirst(int Function(SummaryRow, SummaryRow) by) =>
-      rows.sorted((a, b) =>
-          a.isEmpty != b.isEmpty ? (a.isEmpty ? 1 : -1) : by(a, b));
+      rows.sorted(
+          (a, b) => a.isEmpty != b.isEmpty ? (a.isEmpty ? 1 : -1) : by(a, b));
 
   if (column == SummaryColumn.group) {
     return withRecordsFirst((a, b) {
@@ -600,9 +602,8 @@ List<SummaryRow> sortSummaryRows(
         final value = row.values[column.path];
         return switch (value) {
           SplitSums() => value.sums[column.choice ?? ''],
-          num() => column.choice == null || column.choice!.isEmpty
-              ? value
-              : null,
+          num() =>
+            column.choice == null || column.choice!.isEmpty ? value : null,
           ValueRange(min: final num min) => min,
           ValueRange(min: final DateTime min) => min.millisecondsSinceEpoch,
           TrueOfRows() => value.trueRows,

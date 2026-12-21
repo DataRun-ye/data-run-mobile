@@ -49,7 +49,8 @@ void main() {
   /// two work days; and a second form with one record.
   Future<(FormTemplateModel, FormTemplateModel)> store() async {
     await storeTestTeam(db, 'team-own', code: '7');
-    await storeTestOptionSet(db, 'workDays', {'d1': 'Day one', 'd2': 'Day two'});
+    await storeTestOptionSet(
+        db, 'workDays', {'d1': 'Day one', 'd2': 'Day two'});
     final form = await storeHouseholdForm(db);
     for (var v = 1; v <= 3; v++) {
       await storeTestAssignment(db,
@@ -73,13 +74,13 @@ void main() {
             ]));
       }
     }
-    final other = await storeTestForm(db, 'form-other',
-        label: 'Other',
-        sections: [testSection('main')],
-        fields: [
-          testField('day01', 'workDay', 'SelectOne', 'main', 'Work day',
-              optionSet: 'workDays'),
-        ]);
+    final other =
+        await storeTestForm(db, 'form-other', label: 'Other', sections: [
+      testSection('main')
+    ], fields: [
+      testField('day01', 'workDay', 'SelectOne', 'main', 'Work day',
+          optionSet: 'workDays'),
+    ]);
     await storeTestRecord(db,
         id: 'r-other',
         formId: 'form-other',
@@ -126,8 +127,7 @@ void main() {
 
   testWidgets(
       'after a restart the summary opens on its last grouping and sort, '
-      'with every state, no filter, no day band and no search',
-      (tester) async {
+      'with every state, no filter, no day band and no search', (tester) async {
     final (form, other) = (await tester.runAsync(store))!;
     await open(tester, form);
     final s = S.current;
@@ -177,16 +177,17 @@ void main() {
       expect(find.byKey(ValueKey(key)), findsNothing, reason: key);
     }
     expect(
-        find.descendant(of: summaryActiveLine, matching: find.byType(InputChip)),
-        findsNWidgets(2), reason: 'the grouping and the sort only');
+        find.descendant(
+            of: summaryActiveLine, matching: find.byType(InputChip)),
+        findsNWidgets(2),
+        reason: 'the grouping and the sort only');
     expect(summaryBadgeCount(tester), 0);
     expect(find.byKey(const ValueKey('summary-search')), findsNothing);
     expect(totalsRecords(tester), '6', reason: 'every record');
     // The largest population first: day two's records hold 600, day
     // one's 60.
-    expect(
-        table(tester).rows[1].cells.first.child, isA<Tooltip>().having(
-            (tip) => tip.message, 'the row', 'Day two'));
+    expect(table(tester).rows[1].cells.first.child,
+        isA<Tooltip>().having((tip) => tip.message, 'the row', 'Day two'));
 
     // Another form keeps its own: it opens on the village, unsorted.
     await unmountRecordsScreen(tester);
@@ -261,8 +262,7 @@ void main() {
     expect(groupWidth(tester), fitted);
     final prefs = appLocator<SharedPreferences>();
     for (final name in ['groupBy', 'sort', 'groupWidth']) {
-      expect(prefs.get('form_summary.${form.id}.$name'), isNull,
-          reason: name);
+      expect(prefs.get('form_summary.${form.id}.$name'), isNull, reason: name);
     }
     expect(prefs.getString('form_summary.form-other.groupBy'), isNotNull,
         reason: 'another form keeps its own');
@@ -280,8 +280,9 @@ void main() {
     final fitted = await changeEverything(tester, form);
 
     final reset = find.byKey(const ValueKey('summary-reset'));
-    expect(find.descendant(of: summaryActiveLine, matching: reset),
-        findsOneWidget, reason: 'at the end of the line');
+    expect(
+        find.descendant(of: summaryActiveLine, matching: reset), findsOneWidget,
+        reason: 'at the end of the line');
     await tester.ensureVisible(reset);
     await tester.pump();
     await tester.tap(reset);
@@ -296,8 +297,7 @@ void main() {
     await unmountRecordsScreen(tester);
   });
 
-  testWidgets(
-      '«إعادة الضبط» in the sheet does the same and closes the sheet',
+  testWidgets('«إعادة الضبط» in the sheet does the same and closes the sheet',
       (tester) async {
     final (form, other) = (await tester.runAsync(store))!;
     await open(tester, other);

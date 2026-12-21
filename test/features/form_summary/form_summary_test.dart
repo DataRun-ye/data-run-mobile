@@ -318,8 +318,7 @@ void main() {
       expect(north.groupCount, 1);
 
       // By code; every word, in any order, spelling folded.
-      expect(search('0413').rows.map((row) => row.group.label),
-          ['0413 South']);
+      expect(search('0413').rows.map((row) => row.group.label), ['0413 South']);
       expect(search('south 0413').rows.map((row) => row.group.label),
           ['0413 South']);
       // A form's empty village is kept or left out the same way.
@@ -404,8 +403,8 @@ void main() {
       final summary = source.build(
         groupBy: source.keys.first,
         filter: SummaryFilter(
-            states: {InstanceSyncStatus.synced, InstanceSyncStatus.refused}
-                .lock),
+            states:
+                {InstanceSyncStatus.synced, InstanceSyncStatus.refused}.lock),
       );
 
       expect(summary.totals.records, 2);
@@ -437,8 +436,7 @@ void main() {
       const west = GroupValue(id: 'ou-west', label: '0418 West');
       final rows = [
         const SummaryRow(group: north),
-        const SummaryRow(
-            group: south, records: 2, notSent: 2, rows: {'p': 3}),
+        const SummaryRow(group: south, records: 2, notSent: 2, rows: {'p': 3}),
         const SummaryRow(group: east),
         const SummaryRow(group: west, records: 1, refused: 1),
       ];
@@ -451,8 +449,8 @@ void main() {
       ]) {
         for (final ascending in [true, false]) {
           final sorted = [
-            for (final row in sortSummaryRows(rows, column,
-                ascending: ascending))
+            for (final row
+                in sortSummaryRows(rows, column, ascending: ascending))
               row.group.id,
           ];
           expect(sorted.take(2), unorderedEquals(['ou-south', 'ou-west']),

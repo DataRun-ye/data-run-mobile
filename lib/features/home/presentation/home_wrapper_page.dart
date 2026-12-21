@@ -191,11 +191,13 @@ class _HomeWrapperPageState extends State<HomeWrapperPage>
                         activity.id != current.id &&
                         notSentIn(home.counts[activity.id]) > 0),
                   ),
-        // A thin line while a sync runs behind the home; a tap shows the
-        // run's details.
-        bottom: SyncProgressLine(
-            running: _sync.running, onTap: () => openSyncDetails(context)),
+        // A thin line while a sync runs behind the home; the ring among
+        // the actions opens the run's details.
+        bottom: SyncProgressLine(running: _sync.running),
         actions: [
+          SyncRunningAction(
+              running: _sync.running,
+              onPressed: () => openSyncDetails(context)),
           if (home != null && current != null)
             PlacesListButton(
               activityId: current.id,

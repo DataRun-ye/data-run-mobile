@@ -135,6 +135,7 @@ void main() {
   }
 
   final line = find.byKey(const ValueKey('sync-progress-line'));
+  final action = find.byKey(const ValueKey('sync-running-action'));
 
   /// Lets screens and the drawer move: a progress line that runs never
   /// settles, so a fixed number of frames.
@@ -147,33 +148,44 @@ void main() {
   }
 
   testWidgets(
-      'a thin line under the home\'s bar while a run is on, and none after; '
-      'the bar keeps its height', (tester) async {
+      'while a run is on, a thin line under the home\'s bar and a ring among '
+      'its actions named «جارٍ المزامنة…»; none after; the bar keeps its '
+      'height', (tester) async {
     await openHome(tester);
     final idle = tester.getSize(find.byType(AppBar));
     expect(line, findsNothing);
+    expect(action, findsNothing);
 
     await holdRun(tester);
     expect(line, findsOneWidget);
     expect(tester.getSize(find.byType(AppBar)), idle, reason: 'no jump');
-    expect(tester.getSemantics(line).label, S.current.syncRunning);
+    expect(find.descendant(of: find.byType(AppBar), matching: action),
+        findsOneWidget);
+    expect(tester.widget<IconButton>(action).tooltip, S.current.syncRunning);
+    expect(tester.getSize(action).width,
+        greaterThanOrEqualTo(kMinInteractiveDimension));
 
     await release(tester);
     expect(line, findsNothing);
+    expect(action, findsNothing);
     expect(tester.getSize(find.byType(AppBar)), idle);
     await unmountRecordsScreen(tester);
   });
 
   for (final brightness in Brightness.values) {
     testWidgets(
-        'the ${brightness.name} theme: the line reads 3:1 or more on the bar',
-        (tester) async {
+        'the ${brightness.name} theme: the line and the ring read 3:1 or '
+        'more on the bar', (tester) async {
       await openHome(tester, brightness: brightness);
       await holdRun(tester);
 
       final bar = appTheme(brightness: brightness).appBarTheme;
       final indicator = tester.widget<LinearProgressIndicator>(line);
       expect(contrastRatio(indicator.color!, bar.backgroundColor!),
+          greaterThanOrEqualTo(3));
+      final ring = tester.widget<CircularProgressIndicator>(find.descendant(
+          of: action, matching: find.byType(CircularProgressIndicator)));
+      expect(contrastRatio(ring.color!, bar.backgroundColor!),
           greaterThanOrEqualTo(3));
       await release(tester);
       await unmountRecordsScreen(tester);
@@ -273,7 +285,8 @@ void main() {
   });
 
   testWidgets(
-      'the drawer\'s status and the line open the sync\'s details: «متابعة '
+      'the drawer\'s status and the bar\'s ring open the sync\'s details, '
+      'the line does not: «متابعة '
       'في الخلفية» closes them, the run going on; «إيقاف» stops it, and the '
       'drawer then says «أوقفتَ المزامنة», not that it did not complete',
       (tester) async {
@@ -289,7 +302,11 @@ void main() {
     expect(find.byType(SyncResourcesView), findsNothing);
     expect(sync.isRunning, isTrue, reason: 'the run goes on');
 
-    await tester.tap(line);
+    // The line is no target.
+    await tester.tap(line, warnIfMissed: false);
+    await frames(tester);
+    expect(find.byType(SyncResourcesView), findsNothing);
+    await tester.tap(action);
     await frames(tester);
     expect(find.byType(SyncResourcesView), findsOneWidget);
     await tester.tap(find.text(S.current.syncStop));

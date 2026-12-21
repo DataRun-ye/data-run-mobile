@@ -91,7 +91,6 @@ void main() {
                 sections: [
                   SectionTemplate(id: 'main', name: 'main', path: 'main'),
                 ],
-                options: const [],
               ),
             );
       }

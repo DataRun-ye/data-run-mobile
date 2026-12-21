@@ -1,7 +1,6 @@
 import 'package:datarunmobile/core/form/element_template/template.dart';
 import 'package:datarunmobile/core/sync/sync_slices.dart';
 import 'package:datarunmobile/database/app_database.dart';
-import 'package:datarunmobile/database/shared/form_option.dart';
 import 'package:datarunmobile/database/shared/value_type.dart';
 import 'package:datarunmobile/datasource/readers/read_log.dart';
 import 'package:datarunmobile/datasource/readers/row_reader.dart';
@@ -13,12 +12,16 @@ import 'package:datarunmobile/datasource/readers/row_reader.dart';
 /// Read: `uid`, `templateUid` and `versionNumber` (required; the newest
 /// number starts new records), `fields` (required) and `sections`, each
 /// element through the form engine's own parser (Template.fromJsonFactory,
-/// which reads what the engine uses), and `options`.
+/// which reads what the engine uses).
 ///
 /// A field `type` this app does not know is read as ValueType.Unknown and
 /// reported: the form shows the field as unsupported and keeps its value.
 ///
-/// Not read: `releaseNotes`, `dataTemplate`, the dates; per element,
+/// Not read: `options` (a version's own options, the server's DataOption:
+/// `uid`, `optionSetUid`, `properties`; no feature works on them, their
+/// parse threw on that shape and skipped the version, and their merge
+/// matched them on the wrong id; option properties and filters are a
+/// future design), `releaseNotes`, `dataTemplate`, the dates; per element,
 /// `resourceType` and `scannedCodeProperties` (no feature reads them, and
 /// their parsers threw), and what else the element parser ignores.
 ///
@@ -52,7 +55,6 @@ abstract final class FormTemplateVersionsReader {
           versionNumber: row.integer('versionNumber'),
           fields: fields,
           sections: sections,
-          options: _options(row),
         ));
         sinceYield += fields.length + sections.length;
       } on SkippedRow catch (skipped) {
@@ -106,22 +108,6 @@ abstract final class FormTemplateVersionsReader {
             field: "fields '${field['name'] ?? field['id']}'.type",
             what: "unknown '$type', shown as unsupported");
       }
-    }
-  }
-
-  static List<FormOption>? _options(RowReader row) {
-    final value = row.json['options'];
-    if (value == null) return null;
-    if (value is! List) {
-      throw SkippedRow('options is ${describeValue(value)}');
-    }
-    try {
-      return [
-        for (final option in value)
-          FormOption.fromJson((option as Map).cast<String, dynamic>()),
-      ];
-    } on Object catch (error) {
-      throw SkippedRow('an option: ${error.runtimeType}');
     }
   }
 }

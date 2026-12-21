@@ -101,5 +101,4 @@ FormTemplateVersion _version(String id, int number) => FormTemplateVersion(
       versionNumber: number,
       fields: const [],
       sections: const [],
-      options: const [],
     );

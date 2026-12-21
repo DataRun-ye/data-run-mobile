@@ -1062,7 +1062,7 @@ class RecordPlacement {
   /// A row as a short line: up to three of its own field values, its list
   /// entries first, by name (what tells rows apart), then the others in
   /// the form's order, each after its field's label, a choice by its
-  /// label.
+  /// code.
   static String _rowText(Map<dynamic, dynamic> row, SectionTemplate section,
       FormTemplateModel template, Map<String, String> entryNames) {
     final entries = <String>[];
@@ -1074,15 +1074,7 @@ class RecordPlacement {
         entries.add(entryNames['$value'] ?? '$value');
         continue;
       }
-      final option = field.optionSet == null
-          ? null
-          : template.options
-              .where((o) =>
-                  o.optionSet == field.optionSet && o.code == '$value')
-              .firstOrNull;
-      final shown = option == null
-          ? '$value'
-          : getItemLocalString(option.label, defaultString: option.name);
+      final shown = '$value';
       final label = getItemLocalString(field.label.unlock,
           defaultString: field.name ?? '');
       others.add(label.isEmpty ? shown : '$label: $shown');

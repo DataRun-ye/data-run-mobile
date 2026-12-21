@@ -3,7 +3,6 @@ import 'package:datarunmobile/app/di/injection.dart';
 import 'package:datarunmobile/core/form/element_template/section_template.entity.dart';
 import 'package:datarunmobile/core/form/element_template/template.dart';
 import 'package:datarunmobile/database/app_database.dart';
-import 'package:datarunmobile/database/shared/form_option.dart';
 import 'package:datarunmobile/database/shared/form_template_model.dart';
 import 'package:datarunmobile/data/form_template_repository.dart';
 import 'package:datarunmobile/features/form_submission/application/element/form_element.dart';
@@ -255,7 +254,6 @@ _EditHarness _buildHarness() {
       versionNumber: 1,
       fields: BuiltList<Template>(),
       sections: BuiltList<Template>([repeatTemplate]),
-      options: BuiltList<FormOption>(),
     ),
   );
   final form = FormGroup({

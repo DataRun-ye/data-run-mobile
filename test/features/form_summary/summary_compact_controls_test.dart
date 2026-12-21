@@ -906,7 +906,6 @@ void main() {
             versionNumber: form.versionNumber,
             fields: form.fields,
             sections: form.sections,
-            options: form.options,
           ),
       ];
     }))!;

@@ -113,7 +113,7 @@ void main() {
   test(
       'formTemplates and their versions: id, name, label, description; '
       'the versions\' id, template, versionNumber, fields, '
-      'sections, options', () async {
+      'sections', () async {
     final templates = sampleAnswer('formTemplates');
     final versions = sampleAnswer('formTemplateVersions');
     // Today's reader throws on any field's scannedCodeProperties (every
@@ -137,7 +137,7 @@ void main() {
     await expectSameColumns((db) => db.formTemplates,
         {'id', 'name', 'label', 'description'});
     await expectSameColumns((db) => db.formTemplateVersions,
-        {'id', 'template', 'versionNumber', 'fields', 'sections', 'options'});
+        {'id', 'template', 'versionNumber', 'fields', 'sections'});
   });
 
   test(

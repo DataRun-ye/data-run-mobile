@@ -12,7 +12,7 @@ import 'package:datarunmobile/database/shared/form_template_model.dart';
 abstract final class FormReferenceCheck {
   static final RegExp _reference = RegExp(r'#\{(.*?)\}');
 
-  /// Unknown names, keyed by the element (or option list) that uses them.
+  /// Unknown names, keyed by the element that uses them.
   static Map<String, Set<String>> unknownReferences(
     FormTemplateModel template,
   ) {
@@ -36,12 +36,6 @@ abstract final class FormReferenceCheck {
       check(owner, element.calculationDependencies);
       if (element is FieldTemplate && element.choiceFilter != null) {
         check(owner, _names(element.choiceFilter!));
-      }
-    }
-    for (final option in template.options) {
-      final filter = option.filterExpression;
-      if (filter != null) {
-        check(option.listName ?? option.name, _names(filter));
       }
     }
     return unknown;

@@ -57,7 +57,6 @@ void main() {
                   id: 'text-field', name: 'textField', type: ValueType.Text),
             ],
             sections: const [],
-            options: const [],
           ),
         );
 
@@ -684,7 +683,6 @@ Future<void> _seedReferenceAssignment(AppDatabase database) async {
             ),
           ],
           sections: const [],
-          options: const [],
         ),
       );
   await database.customStatement('''

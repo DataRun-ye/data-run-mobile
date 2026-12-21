@@ -866,6 +866,7 @@ const _columnsDroppedIn11 = {
     'updated_at_client',
   },
   'form_templates': {'version_uid', 'version_number'},
+  'form_template_versions': {'options'},
 };
 
 const _syntheticProductionRows = '''

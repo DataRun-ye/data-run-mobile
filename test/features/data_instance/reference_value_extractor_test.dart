@@ -2,7 +2,6 @@ import 'package:built_collection/built_collection.dart';
 import 'package:datarunmobile/core/form/element_template/field_template.entity.dart';
 import 'package:datarunmobile/core/form/element_template/section_template.entity.dart';
 import 'package:datarunmobile/core/form/element_template/template.dart';
-import 'package:datarunmobile/database/shared/form_option.dart';
 import 'package:datarunmobile/database/shared/form_template_model.dart';
 import 'package:datarunmobile/database/shared/value_type.dart';
 import 'package:datarunmobile/features/data_instance/application/reference_value_extractor.dart';
@@ -185,6 +184,5 @@ FormTemplateModel _template() {
       otherText,
     ]),
     sections: BuiltList<Template>([rows, nested]),
-    options: BuiltList<FormOption>(),
   );
 }

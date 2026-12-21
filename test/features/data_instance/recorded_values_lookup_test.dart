@@ -186,7 +186,6 @@ Future<void> _seed(AppDatabase database) async {
                 repeatable: true,
               ),
             ],
-            options: const [],
           ),
         );
   }

@@ -31,11 +31,6 @@ FormTemplateModel formTemplateFromJson(Map<String, dynamic> json) {
           .cast<Map<String, dynamic>>()
           .map(Template.fromJsonFactory),
     ),
-    options: BuiltList<FormOption>(
-      ((normalized['options'] as List?) ?? const [])
-          .cast<Map<String, dynamic>>()
-          .map(FormOption.fromJson),
-    ),
   );
 }
 

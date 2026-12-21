@@ -541,7 +541,6 @@ Future<void> _insertTemplate(AppDatabase db) async {
             ),
           ],
           sections: const [],
-          options: const [],
         ),
       );
 }

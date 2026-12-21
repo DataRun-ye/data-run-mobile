@@ -8,7 +8,6 @@ import 'package:datarunmobile/core/sync/sync_metadata_repository.dart';
 import 'package:datarunmobile/core/sync_manager/sync_manager.dart';
 import 'package:datarunmobile/core/user_session/user_session.dart';
 import 'package:datarunmobile/database/app_database.dart';
-import 'package:datarunmobile/database/shared/form_option.dart';
 import 'package:datarunmobile/database/shared/form_template_model.dart';
 import 'package:datarunmobile/database/shared/submission_status.dart';
 import 'package:datarunmobile/di/injection.dart';
@@ -130,7 +129,6 @@ Future<FormTemplateModel> storeTestForm(
     versionNumber: stored.versionNumber,
     fields: BuiltList<Template>(stored.fields),
     sections: BuiltList<Template>(stored.sections),
-    options: BuiltList<FormOption>(),
   );
 }
 

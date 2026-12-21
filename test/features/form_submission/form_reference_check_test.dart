@@ -3,7 +3,6 @@ import 'package:datarunmobile/core/form/element_template/field_template.entity.d
 import 'package:datarunmobile/core/form/element_template/section_template.entity.dart';
 import 'package:datarunmobile/core/form/rule/rule.dart';
 import 'package:datarunmobile/core/form/rule/validation_rule.dart';
-import 'package:datarunmobile/database/shared/form_option.dart';
 import 'package:datarunmobile/database/shared/form_template_model.dart';
 import 'package:datarunmobile/database/shared/value_type.dart';
 import 'package:datarunmobile/features/form_submission/application/form_reference_check.dart';
@@ -13,7 +12,6 @@ void main() {
   FormTemplateModel form({
     required List<FieldTemplate> fields,
     List<SectionTemplate> sections = const [],
-    List<FormOption> options = const [],
   }) =>
       FormTemplateModel(
         id: 'form-1',
@@ -22,7 +20,6 @@ void main() {
         versionNumber: 1,
         fields: BuiltList(fields),
         sections: BuiltList(sections),
-        options: BuiltList(options),
       );
 
   Rule showWhen(String expression) => Rule.fromJson({
@@ -82,24 +79,11 @@ void main() {
           choiceFilter: '#{regionCode} == 1',
         ),
       ],
-      options: [
-        FormOption(
-          id: 'kind-a',
-          optionSet: 'kinds-set',
-          code: 'a',
-          name: 'a',
-          label: const {},
-          order: 1,
-          listName: 'kinds',
-          filterExpression: '#{district} == 2',
-        ),
-      ],
     );
 
     expect(FormReferenceCheck.unknownReferences(template), {
       'members': {'Nets', 'netCount'},
       'kind': {'regionCode'},
-      'kinds': {'district'},
     });
   });
 }

@@ -376,7 +376,6 @@ FormGroup _buildRepeatRow({Map<String, Object?>? initialValue}) {
       versionNumber: 1,
       fields: BuiltList<Template>(),
       sections: BuiltList<Template>(),
-      options: BuiltList<FormOption>(),
     ),
   );
   final repeat = SectionTemplate(

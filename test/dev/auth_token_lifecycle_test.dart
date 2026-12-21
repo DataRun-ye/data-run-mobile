@@ -1017,7 +1017,6 @@ Future<void> _insertSendable(AppDatabase database, List<String> ids) async {
             FieldTemplate(id: 'text', name: 'textField', type: ValueType.Text),
           ],
           sections: const [],
-          options: const [],
         ),
       );
   for (final id in ids) {

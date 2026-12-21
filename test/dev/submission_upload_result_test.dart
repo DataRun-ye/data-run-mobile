@@ -404,7 +404,6 @@ Future<void> _insertTemplate(AppDatabase db) async {
             FieldTemplate(id: 'text', name: 'textField', type: ValueType.Text),
           ],
           sections: const [],
-          options: const [],
         ),
       );
 }

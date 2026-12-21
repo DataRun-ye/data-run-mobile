@@ -1,6 +1,5 @@
 import 'package:built_collection/built_collection.dart';
 import 'package:datarunmobile/database/app_database.dart';
-import 'package:datarunmobile/database/shared/form_option.dart';
 import 'package:datarunmobile/database/shared/form_template_model.dart';
 
 extension FormTemplateVersionModel on FormTemplateVersion {
@@ -13,6 +12,5 @@ extension FormTemplateVersionModel on FormTemplateVersion {
         versionNumber: versionNumber,
         fields: BuiltList(fields),
         sections: BuiltList(sections),
-        options: BuiltList<FormOption>(options ?? const []),
       );
 }

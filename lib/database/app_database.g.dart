@@ -3066,14 +3066,8 @@ class $FormTemplateVersionsTable extends FormTemplateVersions
           .withConverter<List<Template>>(
               $FormTemplateVersionsTable.$convertersections);
   @override
-  late final GeneratedColumnWithTypeConverter<List<FormOption>?, String>
-      options = GeneratedColumn<String>('options', aliasedName, true,
-              type: DriftSqlType.string, requiredDuringInsert: false)
-          .withConverter<List<FormOption>?>(
-              $FormTemplateVersionsTable.$converteroptions);
-  @override
   List<GeneratedColumn> get $columns =>
-      [id, template, versionNumber, fields, sections, options];
+      [id, template, versionNumber, fields, sections];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
@@ -3125,9 +3119,6 @@ class $FormTemplateVersionsTable extends FormTemplateVersions
       sections: $FormTemplateVersionsTable.$convertersections.fromSql(
           attachedDatabase.typeMapping
               .read(DriftSqlType.string, data['${effectivePrefix}sections'])!),
-      options: $FormTemplateVersionsTable.$converteroptions.fromSql(
-          attachedDatabase.typeMapping
-              .read(DriftSqlType.string, data['${effectivePrefix}options'])),
     );
   }
 
@@ -3140,8 +3131,6 @@ class $FormTemplateVersionsTable extends FormTemplateVersions
       const TemplateListConverter();
   static TypeConverter<List<Template>, String> $convertersections =
       const TemplateListConverter();
-  static TypeConverter<List<FormOption>?, String?> $converteroptions =
-      const FormOptionListConverter();
 }
 
 class FormTemplateVersion extends DataClass
@@ -3151,14 +3140,12 @@ class FormTemplateVersion extends DataClass
   final int versionNumber;
   final List<Template> fields;
   final List<Template> sections;
-  final List<FormOption>? options;
   const FormTemplateVersion(
       {required this.id,
       required this.template,
       required this.versionNumber,
       required this.fields,
-      required this.sections,
-      this.options});
+      required this.sections});
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
@@ -3173,10 +3160,6 @@ class FormTemplateVersion extends DataClass
       map['sections'] = Variable<String>(
           $FormTemplateVersionsTable.$convertersections.toSql(sections));
     }
-    if (!nullToAbsent || options != null) {
-      map['options'] = Variable<String>(
-          $FormTemplateVersionsTable.$converteroptions.toSql(options));
-    }
     return map;
   }
 
@@ -3187,9 +3170,6 @@ class FormTemplateVersion extends DataClass
       versionNumber: Value(versionNumber),
       fields: Value(fields),
       sections: Value(sections),
-      options: options == null && nullToAbsent
-          ? const Value.absent()
-          : Value(options),
     );
   }
 
@@ -3202,7 +3182,6 @@ class FormTemplateVersion extends DataClass
       versionNumber: serializer.fromJson<int>(json['versionNumber']),
       fields: serializer.fromJson<List<Template>>(json['fields']),
       sections: serializer.fromJson<List<Template>>(json['sections']),
-      options: serializer.fromJson<List<FormOption>?>(json['options']),
     );
   }
   @override
@@ -3214,7 +3193,6 @@ class FormTemplateVersion extends DataClass
       'versionNumber': serializer.toJson<int>(versionNumber),
       'fields': serializer.toJson<List<Template>>(fields),
       'sections': serializer.toJson<List<Template>>(sections),
-      'options': serializer.toJson<List<FormOption>?>(options),
     };
   }
 
@@ -3223,15 +3201,13 @@ class FormTemplateVersion extends DataClass
           String? template,
           int? versionNumber,
           List<Template>? fields,
-          List<Template>? sections,
-          Value<List<FormOption>?> options = const Value.absent()}) =>
+          List<Template>? sections}) =>
       FormTemplateVersion(
         id: id ?? this.id,
         template: template ?? this.template,
         versionNumber: versionNumber ?? this.versionNumber,
         fields: fields ?? this.fields,
         sections: sections ?? this.sections,
-        options: options.present ? options.value : this.options,
       );
   FormTemplateVersion copyWithCompanion(FormTemplateVersionsCompanion data) {
     return FormTemplateVersion(
@@ -3242,7 +3218,6 @@ class FormTemplateVersion extends DataClass
           : this.versionNumber,
       fields: data.fields.present ? data.fields.value : this.fields,
       sections: data.sections.present ? data.sections.value : this.sections,
-      options: data.options.present ? data.options.value : this.options,
     );
   }
 
@@ -3253,15 +3228,14 @@ class FormTemplateVersion extends DataClass
           ..write('template: $template, ')
           ..write('versionNumber: $versionNumber, ')
           ..write('fields: $fields, ')
-          ..write('sections: $sections, ')
-          ..write('options: $options')
+          ..write('sections: $sections')
           ..write(')'))
         .toString();
   }
 
   @override
   int get hashCode =>
-      Object.hash(id, template, versionNumber, fields, sections, options);
+      Object.hash(id, template, versionNumber, fields, sections);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -3270,8 +3244,7 @@ class FormTemplateVersion extends DataClass
           other.template == this.template &&
           other.versionNumber == this.versionNumber &&
           other.fields == this.fields &&
-          other.sections == this.sections &&
-          other.options == this.options);
+          other.sections == this.sections);
 }
 
 class FormTemplateVersionsCompanion
@@ -3281,7 +3254,6 @@ class FormTemplateVersionsCompanion
   final Value<int> versionNumber;
   final Value<List<Template>> fields;
   final Value<List<Template>> sections;
-  final Value<List<FormOption>?> options;
   final Value<int> rowid;
   const FormTemplateVersionsCompanion({
     this.id = const Value.absent(),
@@ -3289,7 +3261,6 @@ class FormTemplateVersionsCompanion
     this.versionNumber = const Value.absent(),
     this.fields = const Value.absent(),
     this.sections = const Value.absent(),
-    this.options = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   FormTemplateVersionsCompanion.insert({
@@ -3298,7 +3269,6 @@ class FormTemplateVersionsCompanion
     required int versionNumber,
     required List<Template> fields,
     required List<Template> sections,
-    this.options = const Value.absent(),
     this.rowid = const Value.absent(),
   })  : id = Value(id),
         template = Value(template),
@@ -3311,7 +3281,6 @@ class FormTemplateVersionsCompanion
     Expression<int>? versionNumber,
     Expression<String>? fields,
     Expression<String>? sections,
-    Expression<String>? options,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -3320,7 +3289,6 @@ class FormTemplateVersionsCompanion
       if (versionNumber != null) 'version_number': versionNumber,
       if (fields != null) 'fields': fields,
       if (sections != null) 'sections': sections,
-      if (options != null) 'options': options,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -3331,7 +3299,6 @@ class FormTemplateVersionsCompanion
       Value<int>? versionNumber,
       Value<List<Template>>? fields,
       Value<List<Template>>? sections,
-      Value<List<FormOption>?>? options,
       Value<int>? rowid}) {
     return FormTemplateVersionsCompanion(
       id: id ?? this.id,
@@ -3339,7 +3306,6 @@ class FormTemplateVersionsCompanion
       versionNumber: versionNumber ?? this.versionNumber,
       fields: fields ?? this.fields,
       sections: sections ?? this.sections,
-      options: options ?? this.options,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -3364,10 +3330,6 @@ class FormTemplateVersionsCompanion
       map['sections'] = Variable<String>(
           $FormTemplateVersionsTable.$convertersections.toSql(sections.value));
     }
-    if (options.present) {
-      map['options'] = Variable<String>(
-          $FormTemplateVersionsTable.$converteroptions.toSql(options.value));
-    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -3382,7 +3344,6 @@ class FormTemplateVersionsCompanion
           ..write('versionNumber: $versionNumber, ')
           ..write('fields: $fields, ')
           ..write('sections: $sections, ')
-          ..write('options: $options, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -9011,7 +8972,6 @@ typedef $$FormTemplateVersionsTableCreateCompanionBuilder
   required int versionNumber,
   required List<Template> fields,
   required List<Template> sections,
-  Value<List<FormOption>?> options,
   Value<int> rowid,
 });
 typedef $$FormTemplateVersionsTableUpdateCompanionBuilder
@@ -9021,7 +8981,6 @@ typedef $$FormTemplateVersionsTableUpdateCompanionBuilder
   Value<int> versionNumber,
   Value<List<Template>> fields,
   Value<List<Template>> sections,
-  Value<List<FormOption>?> options,
   Value<int> rowid,
 });
 
@@ -9088,11 +9047,6 @@ class $$FormTemplateVersionsTableFilterComposer
           column: $table.sections,
           builder: (column) => ColumnWithTypeConverterFilters(column));
 
-  ColumnWithTypeConverterFilters<List<FormOption>?, List<FormOption>, String>
-      get options => $composableBuilder(
-          column: $table.options,
-          builder: (column) => ColumnWithTypeConverterFilters(column));
-
   $$FormTemplatesTableFilterComposer get template {
     final $$FormTemplatesTableFilterComposer composer = $composerBuilder(
         composer: this,
@@ -9157,9 +9111,6 @@ class $$FormTemplateVersionsTableOrderingComposer
   ColumnOrderings<String> get sections => $composableBuilder(
       column: $table.sections, builder: (column) => ColumnOrderings(column));
 
-  ColumnOrderings<String> get options => $composableBuilder(
-      column: $table.options, builder: (column) => ColumnOrderings(column));
-
   $$FormTemplatesTableOrderingComposer get template {
     final $$FormTemplatesTableOrderingComposer composer = $composerBuilder(
         composer: this,
@@ -9201,9 +9152,6 @@ class $$FormTemplateVersionsTableAnnotationComposer
 
   GeneratedColumnWithTypeConverter<List<Template>, String> get sections =>
       $composableBuilder(column: $table.sections, builder: (column) => column);
-
-  GeneratedColumnWithTypeConverter<List<FormOption>?, String> get options =>
-      $composableBuilder(column: $table.options, builder: (column) => column);
 
   $$FormTemplatesTableAnnotationComposer get template {
     final $$FormTemplatesTableAnnotationComposer composer = $composerBuilder(
@@ -9278,7 +9226,6 @@ class $$FormTemplateVersionsTableTableManager extends RootTableManager<
             Value<int> versionNumber = const Value.absent(),
             Value<List<Template>> fields = const Value.absent(),
             Value<List<Template>> sections = const Value.absent(),
-            Value<List<FormOption>?> options = const Value.absent(),
             Value<int> rowid = const Value.absent(),
           }) =>
               FormTemplateVersionsCompanion(
@@ -9287,7 +9234,6 @@ class $$FormTemplateVersionsTableTableManager extends RootTableManager<
             versionNumber: versionNumber,
             fields: fields,
             sections: sections,
-            options: options,
             rowid: rowid,
           ),
           createCompanionCallback: ({
@@ -9296,7 +9242,6 @@ class $$FormTemplateVersionsTableTableManager extends RootTableManager<
             required int versionNumber,
             required List<Template> fields,
             required List<Template> sections,
-            Value<List<FormOption>?> options = const Value.absent(),
             Value<int> rowid = const Value.absent(),
           }) =>
               FormTemplateVersionsCompanion.insert(
@@ -9305,7 +9250,6 @@ class $$FormTemplateVersionsTableTableManager extends RootTableManager<
             versionNumber: versionNumber,
             fields: fields,
             sections: sections,
-            options: options,
             rowid: rowid,
           ),
           withReferenceMapper: (p0) => p0

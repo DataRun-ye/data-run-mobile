@@ -1,7 +1,6 @@
 import 'package:datarunmobile/core/form/element_template/template.dart';
 import 'package:datarunmobile/database/converters/converters.dart';
 import 'package:datarunmobile/database/dao/dao.dart';
-import 'package:datarunmobile/database/shared/form_option.dart';
 import 'package:datarunmobile/database/shared/submission_status.dart';
 import 'package:datarunmobile/database/shared/sync_error.dart';
 import 'package:datarunmobile/database/tables/tables.dart';
@@ -49,10 +48,8 @@ class AppDatabase extends _$AppDatabase {
   @override
   MigrationStrategy get migration => MigrationStrategy(
         onUpgrade: (Migrator m, int from, int to) async {
-          if (from < 2) {
-            await _addColumnIfMissing(m, formTemplateVersions,
-                formTemplateVersions.options as GeneratedColumn);
-          }
+          // Schema 2 added form_template_versions.options, which schema 11
+          // drops: there is nothing left to add.
           if (from < 3) {
             await _addColumnIfMissing(
                 m, dataOptions, dataOptions.deletedAt as GeneratedColumn);
@@ -122,6 +119,9 @@ class AppDatabase extends _$AppDatabase {
     // completed date and client update time: the server sends none of
     // them, or the phone wrote a constant, and nothing reads them.
     await _rebuildWithoutDroppedColumns(m, assignments);
+    // A version's own options: not read since schema 11 (03, "The
+    // Consumer Contract").
+    await _rebuildWithoutDroppedColumns(m, formTemplateVersions);
     // The forms' version uid and number: the household lists' sync reads
     // each form's newest stored version instead (since c5c7f3e8), and the
     // screens show a stored version's own number; the number was written

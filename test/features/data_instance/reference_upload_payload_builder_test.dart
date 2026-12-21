@@ -288,7 +288,6 @@ Future<void> _insertTemplate(AppDatabase database) async {
               repeatable: true,
             ),
           ],
-          options: const [],
         ),
       );
 }

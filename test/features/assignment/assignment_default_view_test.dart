@@ -186,7 +186,6 @@ Future<void> _insertRecordsInEveryState(
             FieldTemplate(id: 'text', name: 'textField', type: ValueType.Text),
           ],
           sections: const [],
-          options: const [],
         ),
       );
   var number = 0;

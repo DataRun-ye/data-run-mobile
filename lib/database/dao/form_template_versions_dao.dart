@@ -114,7 +114,6 @@ class FormTemplateVersionsDao extends DatabaseAccessor<AppDatabase>
         versionNumber: v.versionNumber,
         fields: v.fields.build(),
         sections: v.sections.build(),
-        options: (v.options ?? []).build(),
       );
     });
   }

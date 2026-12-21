@@ -171,6 +171,26 @@ void main() {
   });
 
   test(
+      'a version\'s own options, as the server sends them (uid, '
+      'optionSetUid, properties), are not read: the version is stored',
+      () async {
+    final answer = sampleAnswer('formTemplateVersions');
+    versionsOf(answer)[1]['options'] = [
+      {
+        'uid': 'Opt0000001a',
+        'optionSetUid': 'OSet000001a',
+        'properties': {'colour': 'green'},
+      },
+    ];
+
+    final outcome = await sync(answer);
+
+    expect(outcome.state, SyncProgressState.SUCCEEDED);
+    expect(await stored(), both);
+    expect(outcome.log.isEmpty, isTrue, reason: outcome.log.summary());
+  });
+
+  test(
       'a field\'s attributeType, no longer read, in another type skips '
       'nothing', () async {
     final answer = sampleAnswer('formTemplateVersions');

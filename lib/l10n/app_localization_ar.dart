@@ -1858,6 +1858,9 @@ class AppLocalizationsAr extends AppLocalizations {
   String get clearSearch => 'إفراغ البحث';
 
   @override
+  String get summaryAction => 'الملخص';
+
+  @override
   String get placesList => 'الأماكن';
 
   @override

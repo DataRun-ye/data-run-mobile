@@ -4382,6 +4382,11 @@ class S {
     );
   }
 
+  /// `Summary`
+  String get summaryAction {
+    return Intl.message('Summary', name: 'summaryAction', desc: '', args: []);
+  }
+
   /// `Places`
   String get placesList {
     return Intl.message('Places', name: 'placesList', desc: '', args: []);

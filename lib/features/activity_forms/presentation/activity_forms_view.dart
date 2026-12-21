@@ -4,8 +4,8 @@ import 'package:datarunmobile/features/form_summary/presentation/form_summary_sc
 import 'package:datarunmobile/generated/l10n.dart';
 import 'package:flutter/material.dart';
 
-/// An activity's forms, one card each ([readActivityFormCards]): a tap
-/// opens the form's summary; its "+" starts a new record
+/// An activity's forms, one card each ([readActivityFormCards]): a tap, or
+/// its «الملخص», opens the form's summary; its «جديد» starts a new record
 /// ([startNewRecord]).
 class ActivityFormsView extends StatelessWidget {
   const ActivityFormsView({
@@ -86,69 +86,77 @@ class _FormCard extends StatelessWidget {
       );
     }
     final counts = card.counts;
+    void openSummary() => Navigator.of(context).push(MaterialPageRoute(
+          builder: (_) =>
+              FormSummaryScreen(activityId: activityId, formId: card.formId),
+        ));
     return Card(
       margin: EdgeInsets.zero,
       clipBehavior: Clip.antiAlias,
       child: InkWell(
-        onTap: () => Navigator.of(context).push(MaterialPageRoute(
-          builder: (_) =>
-              FormSummaryScreen(activityId: activityId, formId: card.formId),
-        )),
+        onTap: openSummary,
         child: Padding(
-          padding: const EdgeInsetsDirectional.fromSTEB(16, 12, 8, 12),
-          child: Row(
+          padding: const EdgeInsetsDirectional.fromSTEB(16, 12, 12, 8),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(label,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: theme.textTheme.titleMedium),
-                    const SizedBox(height: 8),
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 4,
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      children: [
-                        Text(s.formTodayCount(counts.today),
-                            key: const ValueKey('form-card-today'),
+              Text(label,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.titleMedium),
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 8,
+                runSpacing: 4,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  Text(s.formTodayCount(counts.today),
+                      key: const ValueKey('form-card-today'),
+                      style: theme.textTheme.bodyMedium
+                          ?.copyWith(color: cs.onSurfaceVariant)),
+                  if (counts.notSent > 0)
+                    DecoratedBox(
+                      key: const ValueKey('form-card-not-sent'),
+                      decoration: BoxDecoration(
+                        color: cs.secondaryContainer,
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 8, vertical: 2),
+                        child: Text(s.formNotSentCount(counts.notSent),
                             style: theme.textTheme.bodyMedium
-                                ?.copyWith(color: cs.onSurfaceVariant)),
-                        if (counts.notSent > 0)
-                          DecoratedBox(
-                            key: const ValueKey('form-card-not-sent'),
-                            decoration: BoxDecoration(
-                              color: cs.secondaryContainer,
-                              borderRadius: BorderRadius.circular(8),
-                            ),
-                            child: Padding(
-                              padding: const EdgeInsets.symmetric(
-                                  horizontal: 8, vertical: 2),
-                              child: Text(s.formNotSentCount(counts.notSent),
-                                  style: theme.textTheme.bodyMedium?.copyWith(
-                                      color: cs.onSecondaryContainer)),
-                            ),
-                          ),
-                      ],
+                                ?.copyWith(color: cs.onSecondaryContainer)),
+                      ),
                     ),
-                  ],
-                ),
+                ],
               ),
-              if (card.canAdd) ...[
-                const SizedBox(width: 8),
-                IconButton.filledTonal(
-                  key: const ValueKey('form-card-add'),
-                  tooltip: s.newRecord,
-                  // In the button's own "on" colour: the app's icon theme
-                  // (outlineVariant) would otherwise paint it, at 1.1:1 on
-                  // the light theme's tonal fill.
-                  icon: Icon(Icons.add, color: cs.onSecondaryContainer),
-                  onPressed: () => startNewRecord(context,
-                      activityId: activityId, formId: card.formId),
-                ),
-              ],
+              const SizedBox(height: 4),
+              // Two labelled actions at the card's end: the summary, which
+              // a tap anywhere on the card also opens, and «جديد», the
+              // card's main one. They stack when they do not fit side by
+              // side (a large text size).
+              OverflowBar(
+                alignment: MainAxisAlignment.end,
+                overflowAlignment: OverflowBarAlignment.end,
+                spacing: 8,
+                overflowSpacing: 4,
+                children: [
+                  TextButton(
+                    key: const ValueKey('form-card-summary'),
+                    onPressed: openSummary,
+                    child: Text(s.summaryAction),
+                  ),
+                  if (card.canAdd)
+                    FilledButton.tonalIcon(
+                      key: const ValueKey('form-card-add'),
+                      onPressed: () => startNewRecord(context,
+                          activityId: activityId, formId: card.formId),
+                      icon: const Icon(Icons.add),
+                      label: Text(s.addNew),
+                    ),
+                ],
+              ),
             ],
           ),
         ),

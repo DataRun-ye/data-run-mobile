@@ -502,6 +502,68 @@ void main() {
       await unmountRecordsScreen(tester);
     });
 
+    for (final scale in [1.0, 2.0]) {
+      testWidgets(
+          'at 360 dp and text $scale a card names its two actions, «الملخص» '
+          'and «جديد» with its "+", both on screen; «الملخص» opens the '
+          'summary, and a form granted only to view has no «جديد»',
+          (tester) async {
+        await tester.runAsync(() async {
+          await store();
+          // The visit form, granted only to view, has a record here.
+          await storeTestRecord(db,
+              id: 'v-1',
+              formId: visitForm,
+              assignment: 'a-north',
+              data: const {});
+        });
+        tester.platformDispatcher.textScaleFactorTestValue = scale;
+        addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+        await openHome(tester, screen: const Size(360, 900));
+        final s = S.current;
+
+        expect(tester.takeException(), isNull);
+        final household = card(householdForm);
+        final summary = find.descendant(
+            of: household,
+            matching: find.byKey(const ValueKey('form-card-summary')));
+        final add = find.descendant(
+            of: household,
+            matching: find.byKey(const ValueKey('form-card-add')));
+        expect(
+            find.descendant(of: summary, matching: find.text(s.summaryAction)),
+            findsOneWidget);
+        expect(find.descendant(of: add, matching: find.text(s.addNew)),
+            findsOneWidget);
+        expect(find.descendant(of: add, matching: find.byIcon(Icons.add)),
+            findsOneWidget);
+        for (final action in [summary, add]) {
+          expect(isOnScreen(tester, action, const Size(360, 900)), isTrue);
+          expect(
+              tester.getRect(household).contains(tester.getRect(action).center),
+              isTrue,
+              reason: 'inside its card');
+        }
+        final visit = card(visitForm);
+        expect(
+            find.descendant(
+                of: visit,
+                matching: find.byKey(const ValueKey('form-card-summary'))),
+            findsOneWidget);
+        expect(
+            find.descendant(
+                of: visit,
+                matching: find.byKey(const ValueKey('form-card-add'))),
+            findsNothing);
+
+        await tester.tap(summary);
+        await settle(tester);
+        await tester.pumpAndSettle();
+        expect(find.byType(FormSummaryScreen), findsOneWidget);
+        await unmountRecordsScreen(tester);
+      });
+    }
+
     for (final (name, scale, why) in [
       ('المسح', 2.0, 'the text above 1.3'),
       (

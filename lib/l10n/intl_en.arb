@@ -825,6 +825,7 @@
   "summaryOneStateStays": "At least one state stays ticked.",
   "referenceClearChoice": "Remove the choice",
   "clearSearch": "Clear the search",
+  "summaryAction": "Summary",
   "placesList": "Places",
   "newRecord": "New record",
   "formNotSentCount": "Not sent {count}",

@@ -1841,6 +1841,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get clearSearch => 'Clear the search';
 
   @override
+  String get summaryAction => 'Summary';
+
+  @override
   String get placesList => 'Places';
 
   @override

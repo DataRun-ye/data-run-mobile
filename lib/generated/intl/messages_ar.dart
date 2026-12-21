@@ -934,6 +934,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "successCount": MessageLookupByLibrary.simpleMessage("عدد النجاحات"),
     "summary": MessageLookupByLibrary.simpleMessage("ملخص"),
+    "summaryAction": MessageLookupByLibrary.simpleMessage("الملخص"),
     "summaryAddFilter": MessageLookupByLibrary.simpleMessage("إضافة تصفية"),
     "summaryAllBut": m58,
     "summaryAscending": MessageLookupByLibrary.simpleMessage("تصاعدي"),

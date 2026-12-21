@@ -3122,6 +3122,12 @@ abstract class AppLocalizations {
   /// **'Clear the search'**
   String get clearSearch;
 
+  /// No description provided for @summaryAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Summary'**
+  String get summaryAction;
+
   /// No description provided for @placesList.
   ///
   /// In en, this message translates to:

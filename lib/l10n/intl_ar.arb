@@ -734,6 +734,7 @@
   "summaryOneStateStays": "تبقى حالة واحدة على الأقل.",
   "referenceClearChoice": "إزالة الاختيار",
   "clearSearch": "إفراغ البحث",
+  "summaryAction": "الملخص",
   "placesList": "الأماكن",
   "newRecord": "سجل جديد",
   "formNotSentCount": "غير مرسلة {count}",

@@ -152,6 +152,71 @@ void main() {
   }
 
   testWidgets(
+      'the summary\'s "+" adds a record anywhere the form can be made: the '
+      'place picker, the places worked today first, then by label; the pick '
+      'opens the form', (tester) async {
+    final form = (await tester.runAsync(() async {
+      final form = await storeWithEmptyPlaces();
+      await storeTestRecord(db,
+          id: 'r-today',
+          formId: householdForm,
+          assignment: 'a-south',
+          createdDate: DateTime.now().toUtc(),
+          data: householdRecord(households: [household()]));
+      return form;
+    }))!;
+    // Tall enough for the sheet to build its seven lines.
+    await openSummary(tester, form, screen: const Size(360, 1000));
+
+    final add = find.byTooltip(S.current.newRecord);
+    expect(add, findsOneWidget);
+    await tester.tap(add);
+    await settle(tester, rounds: 3);
+    await tester.pumpAndSettle();
+
+    final sheet = find.byType(ChoiceSheet<String>);
+    expect(sheet, findsOneWidget);
+    final lines = [
+      for (final tile in tester.widgetList<ListTile>(
+          find.descendant(of: sheet, matching: find.byType(ListTile))))
+        (tile.title as Text).data,
+    ];
+    expect(lines.first, '0413 الجنوب', reason: 'worked today');
+    expect(lines.skip(1), [
+      '0412 الشمال',
+      '0415 الشرق',
+      '0415 الشرق',
+      '0418 الغرب',
+      '0419 التل',
+      '0419 التل',
+    ]);
+    await tester.tap(
+        find.descendant(of: sheet, matching: find.text('0418 الغرب')));
+    await settle(tester, rounds: 3);
+    await tester.pumpAndSettle();
+    expect(navigation.opened, [(householdForm, 'a-west')]);
+    expect(navigation.placePicked, [true]);
+    await unmountRecordsScreen(tester);
+  });
+
+  testWidgets(
+      'a form granted nowhere to add shows no "+" in its summary; its '
+      'records still open', (tester) async {
+    final form = (await tester.runAsync(() async {
+      final form = await store();
+      await db.update(db.assignmentForms).write(const AssignmentFormsCompanion(
+          canAddSubmissions: Value(false),
+          canViewSubmissions: Value(true)));
+      return form;
+    }))!;
+    await openSummary(tester, form);
+
+    expect(find.byTooltip(S.current.newRecord), findsNothing);
+    await openRow(tester, '0412 الشمال');
+    await unmountRecordsScreen(tester);
+  });
+
+  testWidgets(
       'an empty place row held by one assignment: a tap starts a record '
       'there at once, and the form may ask about the place', (tester) async {
     final form = (await tester.runAsync(storeWithEmptyPlaces))!;

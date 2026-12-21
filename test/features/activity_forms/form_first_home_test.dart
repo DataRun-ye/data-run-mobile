@@ -205,8 +205,9 @@ void main() {
 
     testWidgets(
         'the main path never goes through the place list: a card opens its '
-        'summary; "+" with several places asks which, those worked today '
-        'first; the pick opens the form', (tester) async {
+        'summary, whose "+" opens the form; the card\'s "+" with several '
+        'places asks which, those worked today first; the pick opens the '
+        'form', (tester) async {
       await tester.runAsync(store);
       await openHome(tester);
 
@@ -220,6 +221,19 @@ void main() {
               .formId,
           householdForm,
           reason: 'the card opens its form\'s summary, with no chooser');
+      expect(placeList, findsNothing);
+
+      // The summary's "+": the same picker; the pick opens the form.
+      await tester.tap(find.byKey(const ValueKey('summary-add')));
+      await settle(tester);
+      await tester.pumpAndSettle();
+      final summarySheet = find.byType(ChoiceSheet<String>);
+      expect(summarySheet, findsOneWidget);
+      await tester.tap(find.descendant(
+          of: summarySheet, matching: find.text('0412 الشمال')));
+      await settle(tester);
+      await tester.pumpAndSettle();
+      expect(navigation.opened, [(householdForm, 'a-north')]);
       expect(placeList, findsNothing);
       await tester.binding.handlePopRoute();
       await settle(tester);
@@ -242,8 +256,9 @@ void main() {
       await tester.tap(find.text('0413 الجنوب'));
       await settle(tester);
       await tester.pumpAndSettle();
-      expect(navigation.opened, [(householdForm, 'a-south')]);
-      expect(navigation.placePicked, [true],
+      expect(navigation.opened,
+          [(householdForm, 'a-north'), (householdForm, 'a-south')]);
+      expect(navigation.placePicked, [true, true],
           reason: 'the sheet named the place: no question follows');
       expect(placeList, findsNothing);
       await unmountRecordsScreen(tester);

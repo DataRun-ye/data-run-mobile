@@ -206,6 +206,12 @@ Use the strict comment-out labels in `05-classification-reconciliation.md`. Reva
     step aside. The search opens a field over the bar, which closes when
     emptied, when left empty and unfocused, or on back. The table takes
     the rest of the screen.
+  - A floating "+" at the screen's end corner starts a new record of the
+    form anywhere it can be made, as the home's card does
+    (`startNewRecord`: one place opens the form at once, several the place
+    picker, the places worked today first); it shows only when the add
+    rule gives the form a place. The pager's buttons and the table's last
+    row (the table's bottom margin) stay clear of it.
   - «إعادة الضبط», on the line or in the sheet, restores every default
     (by place, sorted by it, every state, no value filter, any day, no
     search, the column fitted) and forgets the form's kept grouping, sort

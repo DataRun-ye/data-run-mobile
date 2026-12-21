@@ -24,6 +24,7 @@ import 'package:datarunmobile/features/data_instance/application/submission_tabl
 import 'package:datarunmobile/features/data_instance/application/table.providers.dart';
 import 'package:datarunmobile/features/data_instance/presentation/cell_widgets/table_header_label.dart';
 import 'package:datarunmobile/features/data_instance/presentation/table_screen.dart';
+import 'package:datarunmobile/features/activity_forms/presentation/start_new_record.dart';
 import 'package:datarunmobile/features/form/application/form_provider.dart';
 import 'package:datarunmobile/features/form_submission/presentation/widgets/status_icon.dart';
 import 'package:datarunmobile/app/stacked/app.router.dart';
@@ -242,9 +243,28 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
       child: Scaffold(
         appBar: _bar(context, formLabel),
         body: SafeArea(child: _body(context, formLabel)),
+        // "+": a new record anywhere the form can be made, as the home's
+        // card offers it; none where the form cannot be made.
+        floatingActionButton: _canAdd
+            ? FloatingActionButton(
+                key: const ValueKey('summary-add'),
+                tooltip: S.of(context).newRecord,
+                onPressed: () => startNewRecord(context,
+                    activityId: widget.activityId, formId: widget.formId),
+                child: const Icon(Icons.add),
+              )
+            : null,
       ),
     );
   }
+
+  /// A new record of the form can be made somewhere: the add rule gives
+  /// it places ([readFormPlaces]).
+  bool get _canAdd => _formPlaces?.isNotEmpty ?? false;
+
+  /// The room the "+" takes at the screen's end corner: the pager's
+  /// buttons stay clear of it, and the table scrolls its last row above it.
+  static const _addRoom = 56 + 2 * kFloatingActionButtonMargin;
 
   /// The form's name; or, searching, the search field over it. Then the
   /// search's icon, the «تصفية وترتيب» button with the number of filters
@@ -500,7 +520,8 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
   }) {
     final localizations = MaterialLocalizations.of(context);
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 8),
+      padding: EdgeInsetsDirectional.fromSTEB(
+          8, 0, _canAdd ? _addRoom - 8 : 8, 0),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.end,
         children: [
@@ -967,6 +988,7 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
       // needs a little more than the columns to lay them out.
       final tableWidth = columnWidths.sum + 2 * horizontalMargin + 1;
       final table = DataTable2(
+        bottomMargin: _canAdd ? _addRoom : null,
         scrollController: _vertical,
         horizontalScrollController: _horizontal,
         fixedLeftColumns: 1,

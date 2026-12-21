@@ -78,7 +78,9 @@ cannot be built. Nothing clears it: not an answer, a lost one, a list sync
 either. Only a change of place reads it: an added entry moves with a record
 only while it is null (09, "A Record's Place"). Schema 10 dates, best effort,
 the entries stored before it: an entry added on the phone that a record
-dated by a send holds takes the earliest such date. It cannot know an entry
+dated by a send holds takes the earliest such date. It reads the sent
+records' data only when such an entry is left to date; a phone from 6.1.2
+has none, and reads no record. It cannot know an entry
 whose sending record was deleted, or edited away from it, before then, nor
 one a build before it moved: those stay null.
 

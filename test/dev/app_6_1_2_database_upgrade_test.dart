@@ -93,6 +93,30 @@ void main() {
   });
 
   test(
+      'schema 10\'s backfill reads no record on a 6.1.2 phone: no entry is '
+      'marked added on the phone, so there is nothing to date', () async {
+    // The backfill parses each sent record's data, json_valid first; this
+    // one counts the records it reads (an application function overloads
+    // the built-in one, the same answer for valid data).
+    var recordsRead = 0;
+    final watched = _open612(
+        setup: (raw) => raw.createFunction(
+            functionName: 'json_valid',
+            function: (arguments) {
+              recordsRead++;
+              return 1;
+            }));
+    addTearDown(watched.close);
+    expect(
+        await watched
+            .customSelect('PRAGMA user_version;')
+            .map((row) => row.read<int>('user_version'))
+            .getSingle(),
+        10);
+    expect(recordsRead, 0);
+  });
+
+  test(
       'a record 6.1.2 ever sent cannot move or split, whatever its state '
       'says; its draft and final record, never sent, can', () async {
     // 6.1.2 wrote the send's date when it marked a record uploading, before
@@ -266,7 +290,7 @@ void main() {
   });
 }
 
-AppDatabase _open612({String extraRows = ''}) {
+AppDatabase _open612({String extraRows = '', DatabaseSetup? setup}) {
   final dump =
       File('test/fixtures/database/app_6.1.2_schema_v7.sql').readAsStringSync();
   return AppDatabase(
@@ -274,6 +298,7 @@ AppDatabase _open612({String extraRows = ''}) {
       raw.execute(dump);
       if (extraRows.isNotEmpty) raw.execute(extraRows);
       raw.execute('PRAGMA user_version = 7;');
+      setup?.call(raw);
     }),
     userId: 'upgrade-test-user',
   );

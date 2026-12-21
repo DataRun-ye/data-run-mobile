@@ -106,7 +106,18 @@ class AppDatabase extends _$AppDatabase {
   /// record was deleted, or edited away from it, before this step cannot be
   /// known, and stays null. An entry already dated keeps its date, so the
   /// step can run again.
-  Future<void> _dateDefinitionsSentBefore10() => customStatement('''
+  ///
+  /// It reads every sent record's data; it runs only when an entry to date
+  /// exists. A phone that comes from 6.1.2 has none (6.1.2 marked no entry
+  /// added on the phone), and so reads no record.
+  Future<void> _dateDefinitionsSentBefore10() async {
+    final toDate = await customSelect('''
+      SELECT 1 FROM reference_entries
+      WHERE added_on_phone = 1 AND definition_sent_date IS NULL
+      LIMIT 1;
+    ''').get();
+    if (toDate.isEmpty) return;
+    await customStatement('''
     WITH sent(uid, at) AS (
       SELECT value.value, min(record.last_sync_date)
       FROM data_instances AS record, json_tree(record.form_data) AS value
@@ -121,6 +132,7 @@ class AppDatabase extends _$AppDatabase {
       AND definition_sent_date IS NULL
       AND uid IN (SELECT uid FROM sent);
   ''');
+  }
 
   Future<void> _addColumnIfMissing(
     Migrator m,

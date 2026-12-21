@@ -259,7 +259,13 @@ of another type): per field `code`, `description`, `listName`,
 `resourceMetadataSchema`, `displayAttributes`, `valueTypeRendering`,
 `attributeType` (C1: `resourceType`, `scannedCodeProperties`); per
 section `code`, `description`, `readOnly`, `maxRepeats`, `minRepeats`;
-per rule `filterInfo`. A read value of another type still skips its
+per rule `filterInfo`. Of these, server 6.5.12 sends a field's `code`,
+`description`, `gs1Enabled`, `resourceMetadataSchema` and
+`valueTypeRendering` and a section's `code` and `description`; the
+others are app-only keys it never sends (a section, `FormSectionConf`,
+carries only `repeatable`, `categoryId` and `AbstractElement`'s keys; a
+rule, `DataFieldRule`, only `expression`, `action`, `message` and
+`assignedValue`; review C2). A read value of another type still skips its
 version (a `mandatory` that is no boolean, a `label` that is no map). A
 field's `type` the app knows but cannot build (a coordinate, an image, an
 email) shows as «حقل غير مدعوم» too.
@@ -345,9 +351,12 @@ Not read: anything else in the answer.
 
 ## Schema 11: What The Phone Stored And Nothing Read (C2)
 
-`AppDatabase._dropUnusedStorage11`, run once from any older schema (the
-owner's decisions A and C of 2026-12-21: stop the three syncs; delete the
-unused reads and storage rather than guard them):
+`AppDatabase._dropUnusedStorage11`, run once from any older schema.
+Origin, not authority: points A and C put to the owner on 2026-12-21
+after the interaction and simplification study (stop the three syncs;
+delete the unused reads and storage rather than guard them), which he
+answered yes. Each deletion rests on its own evidence (its commit) and
+on review C2, which ran the upgrade on copies of six real databases.
 
 - Dropped tables: `projects`, `ou_levels`, `user_form_permissions` (the
   three resources no longer synced; their `sync_summaries` rows are
@@ -381,14 +390,28 @@ unused reads and storage rather than guard them):
   time on the upgraded file (set back to its old version); every step
   runs twice from schema 1.
 
-Rollback: app 6.1.2's code cannot run on a database at schema 11. It
-syncs into the dropped tables and writes and reads the dropped columns
-(`activities.project`, `assignments.sync_state`,
-`form_templates.version_uid`, `data_option_sets.name`, all required in
-its schema): its syncs fail, and its reads of activities, assignments,
-forms and option sets throw. A rollback after 6.1.3 is installed is
-therefore a new build of 6.1.3's code with a fix, never a re-release of
-6.1.2's code (09, "Production Compatibility Boundary").
+Rollback: app 6.1.2's code opens a database at schema 11 but cannot
+work on it (review C2: 6.1.2's own `AppDatabase` on a copy of a real
+database upgraded to 11). drift calls `onUpgrade(11, 7)`, which runs no
+step, and writes `user_version` 7. Then:
+- its reads of activities, places (`org_units`), assignments, forms
+  (`form_templates`), option sets and options throw a `TypeError` (it
+  reads columns schema 11 dropped, several required in its schema:
+  `activities.project`, `assignments.sync_state`,
+  `form_templates.version_uid`, `data_option_sets.name`);
+- users, ou_levels, projects and user_form_permissions: "no such table";
+- the home fails ("no such column: assignments.instance_date"), and so
+  does its activities sync's write ("has no column named
+  translations");
+- teams, managed teams, grants, versions, records and list entries still
+  read, and a new record is still written.
+Reopened with 6.1.3's code, the same file upgrades again from 7 to 11:
+every kept value equals that of a copy never touched by 6.1.2, plus the
+record 6.1.2 wrote, and the integrity check passes. A mistaken re-release
+of 6.1.2's code is therefore mended by the next build of 6.1.3's code,
+with nothing lost; a rollback after 6.1.3 is installed is a new build of
+6.1.3's code with a fix, never a re-release of 6.1.2's code (Play allows
+no downgrade either; 09, "Production Compatibility Boundary").
 
 Kept, though no feature reads them (not in C2's list; for the next
 deletion): `activities.code`, `label`, `display_name`, `start_date`,
@@ -397,7 +420,15 @@ assignment models; review C1 found an activity's code shown on no
 screen, which C2 did not check again); `org_units.display_name`;
 `assignment_forms.can_view_submissions` and `can_delete_submissions`;
 the `last_modified_date` and `created_date` of every table with the
-base mixin.
+base mixin; `data_instances.updated_at_client`, written by a record's
+saves, moves and splits and read by nothing (not sent either);
+`sync_summaries.last_sync`, `success_count`, `failure_count` and
+`errors`, written on every run and read by nothing (only
+`last_successful_sync` is read, by the household lists' datasource).
+Some older databases keep stale `sync_summaries` rows of resources gone
+before C2 (`dataElements`, `dataSubmission`; two of the owner's six,
+review C2): schema 11 deletes only the three resources' rows, and the
+others are harmless.
 
 ## Offline Consumption After Sync
 
@@ -406,7 +437,7 @@ base mixin.
 | Assignment list | `lib/database/dao/assignments_dao.dart` reads non-disabled assignments with prefetched forms, team, activity, and org unit. | `assignments`, `assignment_forms`, `teams`, `activities`, `org_units`. |
 | Assignment list and form access | `lib/features/assignment/application/assignment_model.provider.dart` loads assignment rows and joins active `userAvailableFormsProvider`; `lib/data/form_template_list_service.dart` enforces `canAddSubmissions`; `lib/features/form_submission/application/submission_edit_access.dart` checks edit access for an existing submission. | `assignments`, `assignment_forms`, `form_templates`, `data_instances`. |
 | Available forms | `lib/data/form_template_list_service.dart` reads `assignmentForms`, then `formTemplates`, and filters by active-user forms and `canAddSubmissions`. | `assignment_forms`, `form_templates`, user session form ids. |
-| Form list/latest version | `lib/data/form_template_list_service.dart` and `form_template_versions_dao.dart` join form templates, form versions, and assignment forms to produce `FormTemplateModel`. | `form_templates`, `form_template_versions`, `assignment_forms`. |
+| Form list/latest version | `lib/data/form_template_list_service.dart` (`getTemplateByVersionOrLatest`) reads a version, the requested or the newest, with its form, to produce `FormTemplateModel`. | `form_templates`, `form_template_versions`. |
 | Form opening | `lib/data/form_template_repository.dart` loads the selected version and option sets/options before the form tree is built. | `form_template_versions`, `data_option_sets`, `data_options`. |
 | Select/choice fields | `lib/data/option_set_service.dart` and `72-98` read local options and option sets, filtering out deleted records. | `data_options`, `data_option_sets`. |
 
@@ -430,11 +461,17 @@ casts myDetails' `activated`, an activity's `project`, a form's
 `versionUid`, the grants' record `activity`, `team` and `orgUnit`; older
 builds call other routes still: the 2026-12-21 study, 4.1). So none of
 this may go before 6.1.3, or a later app, is the oldest in use
-(`telemetry.client_route_use` and `X-App-Version` tell). Then the server
-may:
+(`telemetry.client_route_use` and `X-App-Version` tell). This list
+holds for the apps only: before a route or a key goes, the server's other
+clients are checked too (`telemetry.client_route_use` per client
+signature). Then the server may:
 
-- Retire the routes `GET projects`, `GET ouLevels` and `GET
-  formPermissions`: 6.1.3 asks none of them.
+- Stop answering the apps on `GET projects`, `GET ouLevels` and `GET
+  formPermissions`: 6.1.3 asks none of them. That is necessary, not
+  sufficient: `projects` and `ouLevels` are also admin resources (full
+  CRUD on `/api/custom` and `/api/v1`; on the server a project is an
+  activity's parent), which the admin's own clients may call (reasoned:
+  the admin works through Postman and Swagger).
 - Drop or rename, per route, every key in the "Not read" column of the
   route table above, with no app release:
   - `myDetails`: `lastName`, `email`, `langKey`, `activated`, `imageUrl`,
@@ -453,10 +490,10 @@ may:
     dates; per field `code`, `description`, `gs1Enabled`,
     `resourceMetadataSchema`, `valueTypeRendering`, `resourceType`,
     `scannedCodeProperties`, `aggregationType`, `isMeasure`,
-    `isDimension` (and the app-only keys `listName`, `optionMap`,
-    `displayAttributes`, `attributeType`, never sent); per section
-    `code`, `description`, `readOnly`, `maxRepeats`, `minRepeats`; per
-    rule `filterInfo`;
+    `isDimension`; per section `code`, `description` (and the app-only
+    keys, never sent, so not the server's to drop: a field's `listName`,
+    `optionMap`, `displayAttributes`, `attributeType`; a section's
+    `readOnly`, `maxRepeats`, `minRepeats`; a rule's `filterInfo`);
   - `teams`: `users` (the members, with their contacts), `name`,
     `description`, `formPermissions`, `properties`, translations, labels,
     dates, the activity's fields but `uid` and `disabled`;

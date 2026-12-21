@@ -700,7 +700,7 @@ Before changing ownership, state, persistence, sync, or storage, preserve and te
 `test/dev/app_6_1_2_database_upgrade_test.dart` opens it with the current code.
 `test/dev/app_database_migration_test.dart` proves schema 3/4/5/6/7/8/9/10 to
 11 upgrades preserve active cached form/submission JSON and managed teams, remove
-only obsolete normalized repeat/data-value and data-element tables, and add the
+the obsolete normalized repeat/data-value and data-element tables, and add the
 bounded Reference cache, the managed teams' uid, the list entries' marker
 (schema 9, `test/fixtures/database/schema_v8.sql` its source) and the date a
 send first carried an entry's definition (schema 10,
@@ -724,12 +724,15 @@ steps) and open it again, to exactly the tables, columns, indexes and
 foreign keys a new install creates, every value of every kept column kept,
 row for row.
 
-Since schema 11 a phone that ran 6.1.3 cannot run app 6.1.2's code: 6.1.2
-syncs into the dropped tables and reads and writes the dropped columns,
-several required in its schema (03, "Schema 11"). A rollback after 6.1.3
-reaches phones is a new build of 6.1.3's code, never a re-release of an
-older version's code. Before schema 11, 6.1.2 could open a 6.1.3 database
-(schemas 8 to 10 only added).
+Since schema 11 app 6.1.2's code opens a database 6.1.3 upgraded but
+cannot work on it: its home, its syncs and its reads of activities,
+places, assignments, forms, option sets and options fail, as 6.1.2 reads
+the dropped tables and columns, several required in its schema (03,
+"Schema 11", lists what fails and what still works; review C2). The next
+start of 6.1.3's code upgrades the file again, cleanly, with every kept
+value. A rollback after 6.1.3 reaches phones is a new build of 6.1.3's
+code, never a re-release of an older version's code. Before schema 11,
+6.1.2 could open a 6.1.3 database (schemas 8 to 10 only added).
 
 ## Evolution Rule
 

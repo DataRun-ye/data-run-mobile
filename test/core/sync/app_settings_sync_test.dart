@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:datarunmobile/app/di/injection.dart';
 import 'package:datarunmobile/core/auth/session_operation_tracker.dart';
 import 'package:datarunmobile/core/exception/http_errors.dart';
 import 'package:datarunmobile/core/http/http_client.dart';
@@ -37,23 +36,22 @@ void main() {
   late AppSettingsStore store;
 
   setUp(() async {
-    await appLocator.reset();
-    appLocator.enableRegisteringMultipleInstancesOfOneType();
     SharedPreferences.setMockInitialValues({});
     prefs = await SharedPreferences.getInstance();
     store = AppSettingsStore.forSession(prefs, () => session);
     requests = [];
-    for (final name in ['first', 'second']) {
-      appLocator.registerFactory<AbstractDatasource<dynamic>>(
-          () => _Resource(name, requests));
-    }
   });
 
-  tearDown(appLocator.reset);
+  SyncManager managerReading(AppSettingsReader settings) => SyncManager(
+        operationTracker: SessionOperationTracker(),
+        settings: settings,
+        resources: [
+          for (final name in ['first', 'second']) _Resource(name, requests),
+        ],
+      );
 
   SyncManager managerAnswering(Object? Function(RequestOptions) answer) =>
-      SyncManager(SessionOperationTracker(),
-          AppSettingsReader(_Server(answer, requests), store));
+      managerReading(AppSettingsReader(_Server(answer, requests), store));
 
   test('the settings are read first, then each resource, and kept', () async {
     final manager = managerAnswering((_) => {'syncIntervalHours': 6});
@@ -115,13 +113,12 @@ void main() {
     });
   }
 
-  test('a cancel while the settings are read stops the run before any '
+  test(
+      'a cancel while the settings are read stops the run before any '
       'resource', () async {
     final answered = Completer<Object?>();
-    final manager = SyncManager(
-        SessionOperationTracker(),
-        AppSettingsReader(
-            _Server((_) => answered.future, requests), store));
+    final manager = managerReading(
+        AppSettingsReader(_Server((_) => answered.future, requests), store));
     addTearDown(manager.onDispose);
 
     final run = manager.syncAll();
@@ -153,9 +150,7 @@ class _Server extends HttpClient<dynamic> {
     requests.add(resourceName);
     final options = RequestOptions(path: '/api/v1/$resourceName');
     return Response(
-        requestOptions: options,
-        statusCode: 200,
-        data: await answer(options));
+        requestOptions: options, statusCode: 200, data: await answer(options));
   }
 }
 

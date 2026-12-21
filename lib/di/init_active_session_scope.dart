@@ -1,4 +1,7 @@
+import 'package:datarunmobile/core/auth/session_operation_tracker.dart';
 import 'package:datarunmobile/core/http/http_client.dart';
+import 'package:datarunmobile/core/settings/app_settings.dart';
+import 'package:datarunmobile/core/sync_manager/sync_manager.dart';
 import 'package:datarunmobile/database/app_database.dart';
 import 'package:datarunmobile/datasource/abstract_datasource.dart';
 import 'package:datarunmobile/datasource/remote_data_sources/activity_datasource.dart';
@@ -37,4 +40,26 @@ GetIt registerUserConfigurationDatasources(GetIt getIt) {
   );
 
   return getIt;
+}
+
+/// Registers the session's sync in [getIt]'s current scope, the session's,
+/// after its resources ([registerUserConfigurationDatasources]).
+///
+/// The sync reads its resources from this scope by its name: a sync built
+/// while a form is open, whose scope is then on top and holds none, still
+/// syncs every one of them.
+void registerSessionSync(
+  GetIt getIt, {
+  required SessionOperationTracker operationTracker,
+}) {
+  final sessionScope = getIt.currentScopeName;
+  getIt.registerFactory<SyncManager>(
+    () => SyncManager(
+      operationTracker: operationTracker,
+      settings: getIt<AppSettingsReader>(),
+      resources: getIt.getAll<AbstractDatasource<dynamic>>(
+        onlyInScope: sessionScope,
+      ),
+    ),
+  );
 }

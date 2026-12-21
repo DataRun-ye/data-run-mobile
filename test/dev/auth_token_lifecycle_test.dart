@@ -22,6 +22,8 @@ import 'package:datarunmobile/core/http/default_http_adapter.dart';
 import 'package:datarunmobile/core/http/http_client.dart';
 import 'package:datarunmobile/core/network/reactive_connectivity_service.dart';
 import 'package:datarunmobile/core/secure_storage/storage_service.dart';
+import 'package:datarunmobile/core/settings/app_settings.dart';
+import 'package:datarunmobile/core/sync_manager/sync_manager.dart';
 import 'package:datarunmobile/core/user/cache_keys.dart';
 import 'package:datarunmobile/core/user_session/session_storage.dart';
 import 'package:datarunmobile/core/user_session/user_session.dart';
@@ -169,6 +171,28 @@ void main() {
     expect(preferences.getString(CacheKeys.activeUserKey), isNull);
     expect(await tokenStorage.getTokens('test-user'), isNull);
     expect(sessionStorage.readSession('test-user')?.id, _userSession.id);
+  });
+
+  test(
+      'a session\'s sync built while a form is open has every resource of '
+      'the session', () async {
+    appLocator
+      ..registerSingleton<DatabaseFactory>(
+        _TestDatabaseFactory(),
+        dispose: (factory) => factory.close(),
+      )
+      ..registerSingleton<HttpClient<dynamic>>(_HeldUploadClient())
+      ..registerSingleton<AppSettingsReader>(AppSettingsReader(
+          _HeldUploadClient(), AppSettingsStore(preferences)));
+    final authManager = createAuthManager(authApi: _LoginAuthApi());
+    await authManager.login(username: 'test-user', password: 'password');
+    await openFormScope('submission-1', (_) async {});
+    addTearDown(() => closeFormScope('submission-1'));
+
+    expect(appLocator<SyncManager>().totalResources, 10);
+
+    await closeFormScope('submission-1');
+    await authManager.logout();
   });
 
   test('concurrent refresh calls rotate and persist one token pair', () async {

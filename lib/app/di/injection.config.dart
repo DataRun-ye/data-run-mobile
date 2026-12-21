@@ -36,7 +36,6 @@ import 'package:datarunmobile/core/secure_storage/storage_service.dart'
 import 'package:datarunmobile/core/settings/app_settings.dart' as _i559;
 import 'package:datarunmobile/core/sync/sync_metadata_repository.dart' as _i492;
 import 'package:datarunmobile/core/sync/sync_scheduler.dart' as _i658;
-import 'package:datarunmobile/core/sync_manager/sync_manager.dart' as _i602;
 import 'package:datarunmobile/core/user_session/session_storage.dart' as _i139;
 import 'package:datarunmobile/data/form_template_list_service.dart' as _i760;
 import 'package:datarunmobile/data/option_set_service.dart' as _i158;
@@ -133,10 +132,6 @@ Future<_i174.GetIt> setupGlobalDependencies(
   gh.factory<_i559.AppSettingsReader>(() => _i559.AppSettingsReader(
         gh<_i680.HttpClient<dynamic>>(),
         gh<_i559.AppSettingsStore>(),
-      ));
-  gh.factory<_i602.SyncManager>(() => _i602.SyncManager(
-        gh<_i160.SessionOperationTracker>(),
-        gh<_i559.AppSettingsReader>(),
       ));
   return getIt;
 }

@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:datarunmobile/app/di/injection.dart';
 import 'package:datarunmobile/core/auth/session_operation_tracker.dart';
 import 'package:datarunmobile/core/exception/http_errors.dart';
 import 'package:datarunmobile/core/http/http_client.dart';
@@ -16,13 +15,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
-  setUp(() async {
-    await appLocator.reset();
-    appLocator.enableRegisteringMultipleInstancesOfOneType();
-  });
-
-  tearDown(appLocator.reset);
-
   test('configuration sync stops and drains after session revocation',
       () async {
     final operationTracker = SessionOperationTracker();
@@ -37,10 +29,11 @@ void main() {
       },
     );
     final later = _FakeDatasource(resourceName: 'later');
-    appLocator
-      ..registerFactory<AbstractDatasource<dynamic>>(() => rejected)
-      ..registerFactory<AbstractDatasource<dynamic>>(() => later);
-    final manager = SyncManager(operationTracker, _NoSettings());
+    final manager = SyncManager(
+      operationTracker: operationTracker,
+      settings: _NoSettings(),
+      resources: [rejected, later],
+    );
     addTearDown(() async {
       await manager.onDispose();
     });
@@ -59,13 +52,12 @@ void main() {
     final prefs = await SharedPreferences.getInstance();
     final first = _FakeDatasource(resourceName: 'first');
     final second = _FakeDatasource(resourceName: 'second');
-    appLocator
-      ..registerFactory<AbstractDatasource<dynamic>>(() => first)
-      ..registerFactory<AbstractDatasource<dynamic>>(() => second);
     final manager = SyncManager(
-        SessionOperationTracker(),
-        AppSettingsReader(
-            _RevokingServer(), AppSettingsStore.forSession(prefs, () => null)));
+      operationTracker: SessionOperationTracker(),
+      settings: AppSettingsReader(
+          _RevokingServer(), AppSettingsStore.forSession(prefs, () => null)),
+      resources: [first, second],
+    );
     addTearDown(manager.onDispose);
 
     await manager.syncAll();
@@ -99,10 +91,11 @@ void main() {
         progress?.call(_succeeded('final'));
       },
     );
-    appLocator
-      ..registerFactory<AbstractDatasource<dynamic>>(() => first)
-      ..registerFactory<AbstractDatasource<dynamic>>(() => finalResource);
-    final manager = SyncManager(operationTracker, _NoSettings());
+    final manager = SyncManager(
+      operationTracker: operationTracker,
+      settings: _NoSettings(),
+      resources: [first, finalResource],
+    );
     addTearDown(manager.onDispose);
 
     final sync = manager.syncAll();
@@ -143,10 +136,11 @@ void main() {
         progress?.call(_succeeded('succeeded'));
       },
     );
-    appLocator
-      ..registerFactory<AbstractDatasource<dynamic>>(() => failed)
-      ..registerFactory<AbstractDatasource<dynamic>>(() => succeeded);
-    final manager = SyncManager(operationTracker, _NoSettings());
+    final manager = SyncManager(
+      operationTracker: operationTracker,
+      settings: _NoSettings(),
+      resources: [failed, succeeded],
+    );
     addTearDown(manager.onDispose);
 
     await manager.syncAll();
@@ -190,10 +184,11 @@ void main() {
         progress?.call(_succeeded('alwaysSucceeds'));
       },
     );
-    appLocator
-      ..registerFactory<AbstractDatasource<dynamic>>(() => failsOnce)
-      ..registerFactory<AbstractDatasource<dynamic>>(() => alwaysSucceeds);
-    final manager = SyncManager(operationTracker, _NoSettings());
+    final manager = SyncManager(
+      operationTracker: operationTracker,
+      settings: _NoSettings(),
+      resources: [failsOnce, alwaysSucceeds],
+    );
     addTearDown(manager.onDispose);
 
     await manager.syncAll();
@@ -224,10 +219,11 @@ void main() {
       },
     );
     final later = _FakeDatasource(resourceName: 'later');
-    appLocator
-      ..registerFactory<AbstractDatasource<dynamic>>(() => first)
-      ..registerFactory<AbstractDatasource<dynamic>>(() => later);
-    final manager = SyncManager(operationTracker, _NoSettings());
+    final manager = SyncManager(
+      operationTracker: operationTracker,
+      settings: _NoSettings(),
+      resources: [first, later],
+    );
     addTearDown(manager.onDispose);
 
     final sync = manager.syncAll();
@@ -250,10 +246,11 @@ void main() {
       onSync: (_) => throw _connectionFailure(),
     );
     final later = _FakeDatasource(resourceName: 'later');
-    appLocator
-      ..registerFactory<AbstractDatasource<dynamic>>(() => unavailable)
-      ..registerFactory<AbstractDatasource<dynamic>>(() => later);
-    final manager = SyncManager(operationTracker, _NoSettings());
+    final manager = SyncManager(
+      operationTracker: operationTracker,
+      settings: _NoSettings(),
+      resources: [unavailable, later],
+    );
     addTearDown(manager.onDispose);
 
     await manager.syncAll();

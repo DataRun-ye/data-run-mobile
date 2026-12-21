@@ -6,7 +6,6 @@ import 'package:datarunmobile/core/settings/app_settings.dart';
 import 'package:datarunmobile/core/sync_manager/sync_manager.dart';
 import 'package:datarunmobile/database/app_database.dart';
 import 'package:datarunmobile/data/reference_entry_repository.dart';
-import 'package:datarunmobile/datasource/abstract_datasource.dart';
 import 'package:datarunmobile/datasource/remote_data_sources/reference_entry_datasource.dart';
 import 'package:datarunmobile/database/shared/submission_status.dart';
 import 'package:datarunmobile/features/form_submission/application/form_scope.dart';
@@ -400,9 +399,6 @@ void main() {
 
   test('leaving the sync stops the household lists before the next village',
       () async {
-    await appLocator.reset();
-    appLocator.enableRegisteringMultipleInstancesOfOneType();
-    addTearDown(appLocator.reset);
     late final SyncManager manager;
     final client = _VillagesHttpClient(
       villages: 12,
@@ -417,15 +413,18 @@ void main() {
       await _seedEntry(database, 'x${village.toString().padLeft(10, '0')}',
           'Household Not Listed Here', 'org-$village');
     }
-    appLocator.registerFactory<AbstractDatasource<dynamic>>(
-      () => ReferenceEntryDatasource(
-        database,
-        client,
-        anyFormOpen: anyFormOpen,
-        repository: _FixedScopeRepository(database, client.scopes),
-      ),
+    manager = SyncManager(
+      operationTracker: SessionOperationTracker(),
+      settings: _NoSettings(),
+      resources: [
+        ReferenceEntryDatasource(
+          database,
+          client,
+          anyFormOpen: anyFormOpen,
+          repository: _FixedScopeRepository(database, client.scopes),
+        ),
+      ],
     );
-    manager = SyncManager(SessionOperationTracker(), _NoSettings());
     addTearDown(manager.onDispose);
 
     await manager.syncAll();

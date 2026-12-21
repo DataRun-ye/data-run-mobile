@@ -6,17 +6,24 @@ import 'package:datarunmobile/core/exception/http_errors.dart';
 import 'package:datarunmobile/core/settings/app_settings.dart';
 import 'package:datarunmobile/core/sync/model/sync_progress_event.dart';
 import 'package:datarunmobile/datasource/abstract_datasource.dart';
-import 'package:datarunmobile/app/di/injection.dart';
 import 'package:datarunmobile/core/sync_manager/sync_progress_global_state.dart';
 import 'package:fast_immutable_collections/fast_immutable_collections.dart';
 import 'package:get_it/get_it.dart';
-import 'package:injectable/injectable.dart';
 
-@injectable
+/// A sync run of the session's configuration [resources], in their order.
+///
+/// It takes its resources from the one who builds it, the session's scope
+/// (`registerSessionSync`), never from whatever scope is on top when it is
+/// built: an open form pushes its own scope, which holds none.
 class SyncManager extends Disposable {
-  SyncManager(this._operationTracker, this._settings)
-      : _remoteDataSourcesMap = IMap.fromIterable(
-          appLocator.getAll<AbstractDatasource<dynamic>>(),
+  SyncManager({
+    required SessionOperationTracker operationTracker,
+    required AppSettingsReader settings,
+    required Iterable<AbstractDatasource<dynamic>> resources,
+  })  : _operationTracker = operationTracker,
+        _settings = settings,
+        _remoteDataSourcesMap = IMap.fromIterable(
+          resources,
           keyMapper: (resource) => resource.resourceName,
           valueMapper: (resource) => resource,
         );

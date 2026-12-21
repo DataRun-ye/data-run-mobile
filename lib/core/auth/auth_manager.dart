@@ -332,6 +332,10 @@ class AuthManager extends ChangeNotifier {
     );
 
     registerUserConfigurationDatasources(appLocator);
+    registerSessionSync(
+      appLocator,
+      operationTracker: _sessionOperationTracker,
+    );
 
     logDebug('New user session scope pushed: ${sessionUserId}');
 

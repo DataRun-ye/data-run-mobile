@@ -74,12 +74,9 @@ class App extends ConsumerWidget {
       debugShowCheckedModeBanner: false,
       themeMode: themeMode,
       theme: buildTheme(
-          colorSeed: colorSeed,
-          base: ThemeData.light(useMaterial3: true),
-          platform: Theme.of(context).platform),
+          colorSeed: colorSeed, platform: Theme.of(context).platform),
       darkTheme: buildTheme(
           colorSeed: colorSeed,
-          base: ThemeData.dark(useMaterial3: true),
           platform: Theme.of(context).platform,
           brightness: Brightness.dark),
       locale: AppLocalePolicy.explicitLocale(language, supportedLocales),
@@ -118,9 +115,15 @@ class App extends ConsumerWidget {
     GlobalWidgetsLocalizations.delegate,
   ];
 
+  /// The app's theme in [brightness], on [colorSeed]'s scheme.
+  ///
+  /// The theme is built from the scheme, so every colour Flutter derives
+  /// (the page, the canvas, cards, the selected table header) is the
+  /// scheme's; only then come the app's overrides. Copying a stock theme
+  /// with the scheme swapped in keeps the colours it derived from Material's
+  /// purple baseline.
   ThemeData buildTheme(
       {required ColorSeed colorSeed,
-      required ThemeData base,
       required TargetPlatform platform,
       Brightness brightness = Brightness.light}) {
     final cs = ColorScheme.fromSeed(
@@ -131,11 +134,17 @@ class App extends ConsumerWidget {
     final barBg = isDark ? cs.surface : cs.primary;
     final barFg = isDark ? cs.onSurface : cs.onPrimary;
 
+    final base = ThemeData(
+      useMaterial3: true,
+      colorScheme: cs,
+      typography: Typography.material2021(platform: platform, colorScheme: cs),
+      // The selected records' header in a paginated table.
+      secondaryHeaderColor: cs.surfaceContainerHighest,
+    );
+
     return base.copyWith(
       iconTheme: base.iconTheme.copyWith(color: cs.outlineVariant),
-      colorScheme: cs,
       visualDensity: VisualDensity.adaptivePlatformDensity,
-      typography: Typography.material2021(platform: platform, colorScheme: cs),
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
           foregroundColor: cs.primary,

@@ -27,7 +27,6 @@ void main() {
       locale: const Locale('ar'),
       theme: withRealFonts(const App().buildTheme(
         colorSeed: ColorSeed.values[5],
-        base: ThemeData.light(useMaterial3: true),
         platform: TargetPlatform.android,
         brightness: Brightness.light,
       )),

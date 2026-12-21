@@ -14,9 +14,6 @@ ThemeData appTheme({
     const App().buildTheme(
       colorSeed:
           seed ?? ColorSeed.values[Preference.colorSeed.defaultValue! as int],
-      base: brightness == Brightness.light
-          ? ThemeData.light(useMaterial3: true)
-          : ThemeData.dark(useMaterial3: true),
       platform: TargetPlatform.android,
       brightness: brightness,
     );

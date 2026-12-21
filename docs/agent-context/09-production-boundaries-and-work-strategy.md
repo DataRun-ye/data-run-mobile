@@ -374,22 +374,31 @@ screen (`lib/features/home/presentation/home_wrapper_page.dart`,
   A card shows the form's label, «اليوم N» (made on this phone today) and
   «غير مرسلة N» when N > 0 (draft, final, failed or being sent, as the
   summary counts; records whose assignment and version are on the phone:
-  `readRecordCounts`), and a "+" when the form is stored and granted to
-  add. A tap opens the form's summary directly, with no chooser. A form
-  granted but not on the phone shows as «استمارة غير متاحة على هذا الهاتف»
-  · «زامن للحصول عليها», with no tap and no "+". The counts follow every
-  write to the stored records (once when the home shows again).
+  `readRecordCounts`), then two labelled actions: «الملخص», which opens
+  the form's summary as a tap on the card does, and «جديد» with its "+"
+  (a tonal button, the floating "+"'s pair) when the form is stored and
+  granted to add. They stack when they do not fit side by side. The forms
+  granted but not on the phone show as one card after the others, with
+  their number («استمارتان غير متاحتين على هذا الهاتف» · «زامن للحصول
+  عليها»); a tap starts the sync as the drawer's item does, and offline
+  says to connect first. The counts follow every write to the stored
+  records (once when the home shows again).
 - "+" (`startNewRecord`): with one place (one assignment) the form opens
   at once and the place question applies as on every start; with several,
-  the place picker (code, name, nearest parent; the team where a place
-  repeats), the places where a record of the form was made today first,
-  then by label (`readNewRecordTargets`); a pick skips the question.
+  the place picker, titled «اختر المكان» over the form's label, lists
+  them (code, name, nearest parent; the team where a place repeats), the
+  places where a record of the form was made today first, each tagged
+  «اليوم», then by label (`readNewRecordTargets`); a pick skips the
+  question. A place shows no parent line only when the phone holds no
+  parent for it (the server sends each assigned place's ancestors).
 - **Temporary, this release only:** «الأماكن» in the bar opens the
   activity's old place list (`PlacesListButton`), one tap away while the
   forms home is new to the field. The next app release removes it with
   the list (option (c)). The main path (home, a summary or "+", the form)
   never goes through it, which the home's test proves. Build nothing new
-  on it.
+  on it. At a text size above 1.3, or when the activity's name would not
+  fit whole beside its label, it is an icon named by its tooltip, and the
+  name takes the bar.
 - The server's `home` setting at `"places"` opens the current activity's
   place list over the home, as the app opened an activity before 6.1.3;
   back returns to the forms (`03-config-fetching.md`, "Server-Named

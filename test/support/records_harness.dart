@@ -4,6 +4,8 @@ import 'package:datarunmobile/core/element_instance/display_value_lookup.dart';
 import 'package:datarunmobile/core/form/element_template/template.dart';
 import 'package:datarunmobile/core/http/http_client.dart';
 import 'package:datarunmobile/core/settings/app_settings.dart';
+import 'package:datarunmobile/core/sync/sync_metadata_repository.dart';
+import 'package:datarunmobile/core/sync_manager/sync_manager.dart';
 import 'package:datarunmobile/core/user_session/user_session.dart';
 import 'package:datarunmobile/database/app_database.dart';
 import 'package:datarunmobile/database/shared/form_option.dart';
@@ -234,10 +236,12 @@ Future<void> storeTestOptionSet(
 
 /// Registers what the records screens read from the locator, over [db].
 Future<void> registerRecordsServices(AppDatabase db) async {
+  final prefs = await SharedPreferences.getInstance();
   appLocator
     ..registerSingleton<AppDatabase>(db)
-    ..registerSingleton<SharedPreferences>(
-        await SharedPreferences.getInstance())
+    ..registerSingleton<SharedPreferences>(prefs)
+    // The session's sync, idle: the screens that follow it find it.
+    ..registerSingleton<SyncManager>(idleSessionSync(prefs))
     ..registerSingleton<MapValueToDisplay>(
         MapValueToDisplay(lookup: DisplayValueLookup()))
     ..registerSingleton<SubmissionTableService>(SubmissionTableService(
@@ -248,6 +252,23 @@ Future<void> registerRecordsServices(AppDatabase db) async {
         operationTracker: SessionOperationTracker(),
       ),
     ));
+}
+
+/// A session's sync with no resource, for the screens that follow the
+/// session's sync and are not tested for it.
+SyncManager idleSessionSync(SharedPreferences prefs) => SyncManager(
+      operationTracker: SessionOperationTracker(),
+      settings: _UnusedSettings(),
+      metadata: SyncMetadataRepository.forSession(prefs, () => testSession),
+      resources: const [],
+    );
+
+class _UnusedSettings implements AppSettingsReader {
+  @override
+  Future<void> refresh() async {}
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
 /// The session the settings of [keepTestSettings] are kept for.

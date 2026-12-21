@@ -1,4 +1,5 @@
 import 'package:datarunmobile/core/form/element_template/field_template.entity.dart';
+import 'package:datarunmobile/core/sync_manager/sync_manager.dart';
 import 'package:datarunmobile/database/app_database.dart';
 import 'package:datarunmobile/database/shared/assignment_model.dart';
 import 'package:datarunmobile/database/shared/d_identifiable_model.dart';
@@ -16,6 +17,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../../support/records_harness.dart' show idleSessionSync;
 
 const _activityId = 'activity-a';
 
@@ -44,6 +48,10 @@ void main() {
     await appLocator.reset();
     db = AppDatabase(executor: NativeDatabase.memory(), userId: 'test-user');
     appLocator.registerSingleton<AppDatabase>(db);
+    // The session's sync, which the place list follows.
+    SharedPreferences.setMockInitialValues({});
+    appLocator.registerSingleton<SyncManager>(
+        idleSessionSync(await SharedPreferences.getInstance()));
     await _insertRecordsInEveryState(db, 'assignment-1');
   });
 
@@ -107,12 +115,11 @@ void main() {
 
   test('the assignment list opens on the table, whatever the platform', () {
     expect(AssignmentFilterQuery().isCardView, isFalse);
-    expect(AssignmentFilterQuery().copyWith(searchQuery: 'x').isCardView,
-        isFalse);
+    expect(
+        AssignmentFilterQuery().copyWith(searchQuery: 'x').isCardView, isFalse);
   });
 
-  testWidgets('a phone opens the assignment list on the table',
-      (tester) async {
+  testWidgets('a phone opens the assignment list on the table', (tester) async {
     const phone = Size(360, 640);
     await openAssignments(tester, phone);
 
@@ -164,7 +171,8 @@ void main() {
   }
 }
 
-Future<void> _insertRecordsInEveryState(AppDatabase db, String assignment) async {
+Future<void> _insertRecordsInEveryState(
+    AppDatabase db, String assignment) async {
   await db.customStatement('''
     INSERT INTO form_templates (id, version_uid, version_number, name)
     VALUES ('form-1', 'version-1', 1, 'View test form');

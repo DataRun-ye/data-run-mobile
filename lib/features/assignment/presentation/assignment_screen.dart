@@ -1,5 +1,12 @@
+import 'dart:async';
+
+import 'package:datarunmobile/app/di/injection.dart';
+import 'package:datarunmobile/commons/custom_widgets/reload_when_shown.dart';
+import 'package:datarunmobile/core/sync_manager/sync_manager.dart';
+import 'package:datarunmobile/data/teams.provider.dart';
 import 'package:datarunmobile/database/shared/assignment_model.dart';
 import 'package:datarunmobile/features/assignment/application/assignment_filter.provider.dart';
+import 'package:datarunmobile/features/assignment/application/assignment_model.provider.dart';
 import 'package:datarunmobile/features/assignment/presentation/assignment_card_view/assignments_card_view.dart';
 import 'package:datarunmobile/features/assignment/presentation/assignments_table/assignment_table_view.dart';
 import 'package:datarunmobile/features/assignment_detail/presentation/assignment_detail_page.dart';
@@ -23,8 +30,8 @@ class AssignmentScreen extends HookConsumerWidget {
     final controller = useTextEditingController();
     // The search shares the app bar with two icons; it narrows on a phone
     // narrower than 360 dp so that the bar still fits.
-    final searchWidth =
-        (MediaQuery.sizeOf(context).width - 56 - 2 * 48 - 8).clamp(120.0, 200.0);
+    final searchWidth = (MediaQuery.sizeOf(context).width - 56 - 2 * 48 - 8)
+        .clamp(120.0, 200.0);
     final focusNode = useFocusNode();
     final InputDecoration effectiveDecoration = InputDecoration(
       hintText: S.of(context).search,
@@ -79,26 +86,29 @@ class AssignmentScreen extends HookConsumerWidget {
           ),
         ],
       ),
-      body: SafeArea(
-        child: Column(
-          children: [
-            Expanded(
-              child: ref.watch(
-                      filterQueryProvider.select((value) => value.isCardView))
-                  ? AssignmentsCardView(
-                      key: const ValueKey('cardView'),
-                      activityId: activityId,
-                      onViewDetails: (assignment) =>
-                          _navigateToDetails(context, assignment),
-                    )
-                  : AssignmentTableView(
-                      key: const ValueKey('tableView'),
-                      activityId: activityId,
-                      onViewDetails: (assignment) =>
-                          _navigateToDetails(context, assignment),
-                    ),
-            ),
-          ],
+      body: _ReadAgainAfterSync(
+        activityId: activityId,
+        child: SafeArea(
+          child: Column(
+            children: [
+              Expanded(
+                child: ref.watch(
+                        filterQueryProvider.select((value) => value.isCardView))
+                    ? AssignmentsCardView(
+                        key: const ValueKey('cardView'),
+                        activityId: activityId,
+                        onViewDetails: (assignment) =>
+                            _navigateToDetails(context, assignment),
+                      )
+                    : AssignmentTableView(
+                        key: const ValueKey('tableView'),
+                        activityId: activityId,
+                        onViewDetails: (assignment) =>
+                            _navigateToDetails(context, assignment),
+                      ),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -113,4 +123,47 @@ class AssignmentScreen extends HookConsumerWidget {
       ),
     );
   }
+}
+
+/// Reads the activity's places again after each sync run that stored
+/// anything ([SyncManager.configurationChanged]), once the list shows: a
+/// place disabled goes, a new one comes. The table keeps its page.
+class _ReadAgainAfterSync extends ConsumerStatefulWidget {
+  const _ReadAgainAfterSync({required this.activityId, required this.child});
+
+  final String activityId;
+  final Widget child;
+
+  @override
+  ConsumerState<_ReadAgainAfterSync> createState() =>
+      _ReadAgainAfterSyncState();
+}
+
+class _ReadAgainAfterSyncState extends ConsumerState<_ReadAgainAfterSync>
+    with ReloadWhenShown {
+  StreamSubscription<void>? _configuration;
+
+  @override
+  void initState() {
+    super.initState();
+    _configuration = appLocator<SyncManager>()
+        .configurationChanged
+        .listen((_) => reloadWhenShown(_readAgain));
+  }
+
+  void _readAgain() {
+    if (!mounted) return;
+    ref
+      ..invalidate(assignmentsProvider(widget.activityId))
+      ..invalidate(teamsProvider);
+  }
+
+  @override
+  void dispose() {
+    _configuration?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
 }

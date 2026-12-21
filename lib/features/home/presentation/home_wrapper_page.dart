@@ -4,6 +4,7 @@ import 'package:datarunmobile/app/di/injection.dart';
 import 'package:datarunmobile/commons/custom_widgets/choice_sheet.dart';
 import 'package:datarunmobile/commons/custom_widgets/reload_when_shown.dart';
 import 'package:datarunmobile/core/settings/app_settings.dart';
+import 'package:datarunmobile/core/sync_manager/sync_manager.dart';
 import 'package:datarunmobile/core/update/app_update_check.dart';
 import 'package:datarunmobile/core/util/contrast.dart';
 import 'package:datarunmobile/database/app_database.dart';
@@ -23,7 +24,9 @@ import 'package:flutter/material.dart';
 /// its name is the bar's title; with several enabled, a ▾ beside it opens
 /// a sheet of them, each with its records not sent, and a badge on the ▾
 /// says another activity holds some. The home opens on the activity last
-/// shown (kept per user, [CurrentActivityStore]), or the first enabled.
+/// shown (kept per user, [CurrentActivityStore]), or the first enabled. It
+/// reads again after each write to the records and each sync run that
+/// stored anything ([SyncManager.configurationChanged]), once it shows.
 ///
 /// The server's `home` setting at "places" opens the current activity's
 /// place list over the home, as the app opened an activity before 6.1.3.
@@ -37,6 +40,7 @@ class HomeWrapperPage extends StatefulWidget {
 class _HomeWrapperPageState extends State<HomeWrapperPage>
     with ReloadWhenShown {
   StreamSubscription<void>? _changes;
+  StreamSubscription<void>? _configuration;
   _Home? _home;
   Object? _error;
   bool _loading = false;
@@ -58,11 +62,17 @@ class _HomeWrapperPageState extends State<HomeWrapperPage>
     _changes = appLocator<SubmissionTableService>()
         .watchRecordChanges()
         .listen((_) => reloadWhenShown(_reload));
+    // What a sync run stored (an activity, a form, a place, a grant): once
+    // the home shows.
+    _configuration = appLocator<SyncManager>()
+        .configurationChanged
+        .listen((_) => reloadWhenShown(_reload));
   }
 
   @override
   void dispose() {
     _changes?.cancel();
+    _configuration?.cancel();
     super.dispose();
   }
 

@@ -82,6 +82,17 @@ class SyncManager extends Disposable {
   /// Expose the progress stream so the UI can subscribe.
   Stream<SyncProgressEvent> get progressStream => _progressController.stream;
 
+  final StreamController<void> _configurationChanged =
+      StreamController.broadcast();
+
+  /// One event at the end of each run that stored anything (a resource
+  /// that succeeded, or partly): the screens that read the configuration
+  /// read it again, once they show.
+  Stream<void> get configurationChanged => _configurationChanged.stream;
+
+  /// Whether the current run stored anything yet.
+  bool _stored = false;
+
   /// The state of the current run, or the last.
   late SyncProgressGlobalState globalState;
 
@@ -100,6 +111,10 @@ class SyncManager extends Disposable {
       if (event.completed && !finalized) {
         finalized = true;
         _completedResources++;
+        if (event.syncProgressState == SyncProgressState.SUCCEEDED ||
+            event.syncProgressState == SyncProgressState.PARTIAL_ERROR) {
+          _stored = true;
+        }
         if (!event.syncProgressState.isSuccess) {
           _failedResources++;
           _retryableResources.add(resourceName);
@@ -174,9 +189,16 @@ class SyncManager extends Disposable {
 
     late final Future<void> run;
     run = _operationTracker.track(() async {
-      await _syncResources(resources);
-      if (globalState.completed && globalState.overallState.isSuccess) {
-        await _metadata.recordSuccessfulSync();
+      _stored = false;
+      try {
+        await _syncResources(resources);
+        if (globalState.completed && globalState.overallState.isSuccess) {
+          await _metadata.recordSuccessfulSync();
+        }
+      } finally {
+        if (_stored && !_configurationChanged.isClosed) {
+          _configurationChanged.add(null);
+        }
       }
     }).whenComplete(
       () {
@@ -297,5 +319,6 @@ class SyncManager extends Disposable {
     await _activeRun;
     logDebug('dispose sync Manager');
     await _progressController.close();
+    await _configurationChanged.close();
   }
 }

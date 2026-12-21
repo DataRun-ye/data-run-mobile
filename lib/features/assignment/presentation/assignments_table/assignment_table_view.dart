@@ -38,19 +38,32 @@ class _AssignmentTableViewState extends ConsumerState<AssignmentTableView> {
   );
   int _rowsPerPage = 20;
 
+  /// The search and filters of the rows shown.
+  AssignmentFilterQuery? _shownQuery;
+
   @override
   void initState() {
     super.initState();
-    // The rows change when the list or its search does; the table then
-    // starts again from the first page.
+    // A new search or filter starts the table again from the first page.
+    // The list read again (after a sync run) keeps the page, or the last
+    // one when it has fewer rows now.
     ref.listenManual<AsyncValue<List<AssignmentModel>>>(
       filterAssignmentsProvider(widget.activityId),
       (_, next) {
         final assignments = next.value;
         if (assignments == null) return;
-        _rows.show(assignments, ref.read(filterQueryProvider).searchQuery);
-        if (_paginator.isAttached && _paginator.currentRowIndex != 0) {
-          _paginator.goToFirstPage();
+        final query = ref.read(filterQueryProvider);
+        final newQuery = _shownQuery != null && query != _shownQuery;
+        _shownQuery = query;
+        _rows.show(assignments, query.searchQuery);
+        if (!_paginator.isAttached) return;
+        final firstRow = _paginator.currentRowIndex;
+        if (newQuery) {
+          if (firstRow != 0) _paginator.goToFirstPage();
+        } else if (firstRow >= assignments.length && firstRow > 0) {
+          _paginator.goToPageWithRow(assignments.isEmpty
+              ? 0
+              : (assignments.length - 1) ~/ _rowsPerPage * _rowsPerPage);
         }
       },
       fireImmediately: true,

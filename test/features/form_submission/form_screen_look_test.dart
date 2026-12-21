@@ -27,6 +27,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:reactive_forms/reactive_forms.dart';
 
 import '../../support/app_theme.dart';
+import '../../support/place_finders.dart';
 import '../../support/placement_forms.dart';
 import '../../support/records_harness.dart';
 
@@ -178,8 +179,15 @@ void main() {
       back = color;
       return false;
     });
-    final fore = tester.renderObject<RenderParagraph>(text).text.style!.color!;
-    return (back!, fore);
+    // The first text's colour as painted: a place's name ([PlaceLabel])
+    // sits in a span of its own.
+    final root = tester.renderObject<RenderParagraph>(text).text;
+    Color? fore;
+    root.visitChildren((span) {
+      fore = span.style?.color;
+      return fore == null;
+    });
+    return (back!, fore ?? root.style!.color!);
   }
 
   for (final brightness in Brightness.values) {
@@ -198,7 +206,9 @@ void main() {
           tester,
           find.descendant(
               of: find.byKey(const ValueKey('record-place-bar')),
-              matching: find.text('0412 North')));
+              matching: find.descendant(
+                  of: findPlace('North', code: '0412'),
+                  matching: find.byType(RichText))));
       await tester.scrollUntilVisible(find.byIcon(Icons.table_chart), 200,
           scrollable: find.byType(Scrollable).first);
       await settle(tester);

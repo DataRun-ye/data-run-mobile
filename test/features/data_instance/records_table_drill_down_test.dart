@@ -120,6 +120,14 @@ void main() {
     expect(find.text('Place'), findsOneWidget);
     expect(findPlace('North', code: '0412'), findsOneWidget);
     expect(findPlace('South', code: '0413'), findsOneWidget);
+    // Its whole on long-press, as it shows: the name, then the code.
+    expect(
+        tester
+            .widget<Tooltip>(find.ancestor(
+                of: findPlace('North', code: '0412'),
+                matching: find.byType(Tooltip)))
+            .message,
+        'North 0412');
     expect(find.text('11'), findsOneWidget);
     expect(find.text('33'), findsOneWidget);
     expect(find.text('22'), findsNothing);

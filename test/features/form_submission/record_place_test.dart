@@ -431,6 +431,34 @@ void main() {
   }
 
   testWidgets(
+      'the place bar\'s tooltip and what a screen reader says name the '
+      'place as the bar shows it: its name, then its code, then its parents',
+      (tester) async {
+    await tester.runAsync(store);
+    final semantics = tester.ensureSemantics();
+    await pumpRecordsScreen(
+      tester,
+      Scaffold(body: RecordPlaceBar(database: db, assignmentId: 'a-east')),
+      locale: const Locale('ar'),
+      screen: const Size(360, 640),
+      settle: false,
+    );
+    await settle(tester);
+    const parents = ' — River District، Hill Governorate';
+    final bar = find.byKey(const ValueKey('record-place-bar'));
+    expect(
+        tester
+            .widget<Tooltip>(
+                find.ancestor(of: bar, matching: find.byType(Tooltip)))
+            .message,
+        'Place 0415 0415$parents');
+    expect(
+        find.bySemanticsLabel('${S.current.place}: Place 0415, 0415$parents'),
+        findsOneWidget);
+    semantics.dispose();
+  });
+
+  testWidgets(
       'with the keyboard up the place bar slides to one line, and back, '
       'never in one jump: the form under the finger moves smoothly',
       (tester) async {

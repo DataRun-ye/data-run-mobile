@@ -125,9 +125,9 @@ void main() {
         },
     };
     final totals = cells[s.summaryTotal(2)]!;
-    final north = cells['0412 الشمال']!;
-    final south = cells['0413 الجنوب']!;
-    final east = cells['0415 الشرق']!;
+    final north = cells['الشمال 0412']!;
+    final south = cells['الجنوب 0413']!;
+    final east = cells['الشرق 0415']!;
 
     // Values that add up to nothing: 0.
     expect(north['Population'], '0');
@@ -224,7 +224,7 @@ void main() {
     // row; places with records come first either way.
     await tester.tap(find.text(s.records));
     await settle(tester, rounds: 2);
-    expect(cells().keys.skip(1), ['0412 الشمال', '0413 الجنوب']);
+    expect(cells().keys.skip(1), ['الشمال 0412', 'الجنوب 0413']);
 
     // Only refused records kept: there are none.
     await openSummaryControls(tester);
@@ -236,7 +236,7 @@ void main() {
     await closeSummaryControls(tester);
     final rows = cells();
     // The totals name the groups that hold records: none.
-    expect(rows.keys, [s.summaryTotal(0), '0412 الشمال', '0413 الجنوب']);
+    expect(rows.keys, [s.summaryTotal(0), 'الشمال 0412', 'الجنوب 0413']);
     for (final MapEntry(key: name, value: row) in rows.entries) {
       for (final MapEntry(key: column, value: text) in row.entries) {
         final count = [s.records, 'Households', s.status].contains(column);

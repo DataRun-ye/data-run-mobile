@@ -549,7 +549,9 @@ record's place joins it through the owner (`orgUnitJoin`, `recordJoins`,
   confirmation and its result, the list's matches) shows it the same way
   inside its sentence (`PlaceInText`). The pickers, the summary's rows,
   filters and chips, the records table's place column and the place bar
-  all show it so (the place list keeps its own, until it goes). Plain text
+  all show it so (the place list keeps its own, until it goes); their
+  tooltips and what a screen reader says name it in the same order
+  (`placeShownOf`, «الشمال 0412»; `placeSpokenOf`, "name, code"). Plain text
   keeps one form, the code then the name (`placeLabelOf`): the exports'
   one cell «0412 الاسم», the sort, the search (by name or code) and the
   logs. A place without a name, or not on the phone, is named by its id:

@@ -1,4 +1,5 @@
 import 'package:datarunmobile/commons/custom_widgets/place_label.dart';
+import 'package:datarunmobile/core/util/place_label.dart';
 import 'package:datarunmobile/database/shared/form_template_model.dart';
 import 'package:datarunmobile/database/shared/submission_summary.dart';
 import 'package:datarunmobile/features/data_instance/presentation/cell_widgets/edit_action_icon_cell.dart';
@@ -111,11 +112,12 @@ class PaginatedTableSource extends DataTableSource {
   }
 
   /// The record's place on one line: its name, then its code, the name
-  /// cut first; the whole on long-press.
+  /// cut first; the whole on long-press, in that order.
   DataCell _getOrgUnitCell(SubmissionSummary d) {
     final name = d.orgUnitName;
     return DataCell(Tooltip(
-      message: d.orgUnitLabel ?? '',
+      message:
+          name == null ? '' : placeShownOf(name: name, code: d.orgUnitCode),
       child: name == null
           ? const SizedBox.shrink()
           : PlaceLabel(

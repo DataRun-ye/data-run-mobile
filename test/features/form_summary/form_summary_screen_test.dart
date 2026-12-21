@@ -175,6 +175,24 @@ void main() {
   });
 
   testWidgets(
+      'a place row\'s whole on long-press names the place as the row shows '
+      'it: its name, then its code', (tester) async {
+    final form = (await tester
+        .runAsync(() => storeWideForm(villages: 3, withRecords: 2)))!;
+    await openSummary(tester, form, locale: const Locale('ar'));
+
+    final place = findPlace('قرية 1', code: '0401');
+    expect(place, findsOneWidget);
+    expect(
+        tester
+            .widget<Tooltip>(
+                find.ancestor(of: place, matching: find.byType(Tooltip)).first)
+            .message,
+        'قرية 1 0401');
+    await unmountRecordsScreen(tester);
+  });
+
+  testWidgets(
       'past one page, the pager fits a 360 dp phone in Arabic at text size '
       '1.3, beside its buttons', (tester) async {
     tester.platformDispatcher.textScaleFactorTestValue = 1.3;

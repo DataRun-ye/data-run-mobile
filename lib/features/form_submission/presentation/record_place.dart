@@ -1,16 +1,24 @@
 import 'package:datarunmobile/commons/custom_widgets/assignment_picker.dart';
 import 'package:datarunmobile/commons/custom_widgets/place_label.dart';
 import 'package:datarunmobile/core/settings/app_settings.dart';
+import 'package:datarunmobile/core/util/place_label.dart';
 import 'package:datarunmobile/data/record_placement.dart';
 import 'package:datarunmobile/database/app_database.dart';
 import 'package:datarunmobile/features/activity_forms/application/activity_forms.dart';
 import 'package:datarunmobile/generated/l10n.dart';
 import 'package:flutter/material.dart';
 
-/// A place as one line of plain text (a tooltip, what a screen reader
-/// says): its code and name, then its parents.
+/// A place as one line of text a screen shows (a tooltip): its name, then
+/// its code, as the screen draws them, then its parents.
 String placeLineText(PlaceLine line) => [
-      line.label,
+      placeShownOf(name: line.displayName, code: line.code),
+      if (placeParentsAfter(line) case final parents?) parents,
+    ].join();
+
+/// What a screen reader says of a place's line: "name, code", as
+/// [PlaceLabel] says it, then its parents.
+String placeLineSpoken(PlaceLine line) => [
+      placeSpokenOf(name: line.displayName, code: line.code),
       if (placeParentsAfter(line) case final parents?) parents,
     ].join();
 
@@ -133,7 +141,7 @@ class _RecordPlaceBarState extends State<RecordPlaceBar>
         final compact = _compact;
         return Semantics(
           container: true,
-          label: '${S.of(context).place}: ${placeLineText(line)}',
+          label: '${S.of(context).place}: ${placeLineSpoken(line)}',
           excludeSemantics: true,
           child: Tooltip(
             message: placeLineText(line),

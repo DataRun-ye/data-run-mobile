@@ -1,4 +1,5 @@
 import 'package:datarunmobile/core/util/contrast.dart';
+import 'package:datarunmobile/core/util/place_label.dart';
 import 'package:flutter/material.dart';
 
 /// How a [PlaceLabel] lays out a place's name and code.
@@ -65,7 +66,7 @@ class PlaceLabel extends StatelessWidget {
   bool get _hasCode => code != null && code!.isNotEmpty;
 
   /// What a screen reader says: "name, code".
-  String get semanticsLabel => _hasCode ? '$name, $code' : name;
+  String get semanticsLabel => placeSpokenOf(name: name, code: code);
 
   @override
   Widget build(BuildContext context) {
@@ -257,9 +258,8 @@ class PlaceInText extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final base = DefaultTextStyle.of(context).style.merge(style);
-    final hasCode = code != null && code!.isNotEmpty;
     final spoken = [
-      hasCode ? '$name, $code' : name,
+      placeSpokenOf(name: name, code: code),
       if (after != null) after!,
     ].join();
     final parts = message(_marker).split(_marker);

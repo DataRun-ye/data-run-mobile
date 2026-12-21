@@ -948,7 +948,12 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
           for (final column in columns)
             DataCell(column.id == SummaryColumn.group
                 ? Tooltip(
-                    message: title,
+                    // A place's whole in the order the row shows it.
+                    message: switch (row.group.placeName) {
+                      final name? when !totals =>
+                        placeShownOf(name: name, code: row.group.code),
+                      _ => title,
+                    },
                     // Two lines, then cut: the whole label on long-press.
                     // A place: its name, then its code, smaller; the name
                     // cut first.

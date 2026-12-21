@@ -14,7 +14,12 @@ String placeLabelOf({String? code, String? name, required String id}) {
 String placeNameOf({String? name, required String id}) =>
     name == null || name.trim().isEmpty ? id : name;
 
-/// A place in a line of text a screen shows (a title's context): its name,
-/// then its code, as `PlaceLabel` orders them.
+/// A place in a line of text a screen shows (a title's context, a
+/// tooltip): its name, then its code, as `PlaceLabel` orders them.
 String placeShownOf({required String name, String? code}) =>
     code == null || code.isEmpty ? name : '$name $code';
+
+/// A place as a screen reader says it: "name, code", as `PlaceLabel`
+/// shows it.
+String placeSpokenOf({required String name, String? code}) =>
+    code == null || code.isEmpty ? name : '$name, $code';

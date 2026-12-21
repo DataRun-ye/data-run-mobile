@@ -1057,6 +1057,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Sync Summary Title",
     ),
     "synced": MessageLookupByLibrary.simpleMessage("Sync"),
+    "syncedJustNow": MessageLookupByLibrary.simpleMessage("just now"),
     "syncingConfiguration": MessageLookupByLibrary.simpleMessage(
       "Syncing Configuration",
     ),

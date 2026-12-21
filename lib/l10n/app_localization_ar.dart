@@ -532,6 +532,9 @@ class AppLocalizationsAr extends AppLocalizations {
   String get noSyncYet => 'لم يحدث بعد';
 
   @override
+  String get syncedJustNow => 'الآن';
+
+  @override
   String get syncNow => 'زامن الآن';
 
   @override

@@ -171,6 +171,7 @@
   "openSettings": "فتح الإعدادات",
   "internetIsConnected": "متصل بالإنترنت",
   "noSyncYet": "لم يحدث بعد",
+  "syncedJustNow": "الآن",
   "syncNow": "زامن الآن",
   "syncSettings": "المزامنة",
   "saveAndEditNext": "حفظ ثم التالي",

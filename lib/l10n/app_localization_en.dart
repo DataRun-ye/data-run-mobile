@@ -530,6 +530,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get noSyncYet => 'No sync yet';
 
   @override
+  String get syncedJustNow => 'just now';
+
+  @override
   String get syncNow => 'Sync now';
 
   @override

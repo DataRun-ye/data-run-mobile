@@ -89,11 +89,15 @@ class DrawerSyncItem extends ConsumerWidget {
   }
 }
 
-/// When the session last synced, as time ago; or that there was none yet. A time in the future (a phone clock corrected backwards since)
-/// reads as now, never as a negative age.
+/// When the session last synced, as time ago; or that there was none yet.
+/// Under a minute ago it reads «الآن» (just now), never «منذ 0 ثانية»; a
+/// time in the future (a phone clock corrected backwards since) reads as
+/// now too, never as a negative age.
 String lastSyncText(BuildContext context, DateTime? lastSyncTime) {
   if (lastSyncTime == null) return S.of(context).noSyncYet;
   final now = DateTime.now();
-  return timeago.format(lastSyncTime.isAfter(now) ? now : lastSyncTime,
-      locale: Intl.getCurrentLocale());
+  if (now.difference(lastSyncTime) < const Duration(minutes: 1)) {
+    return S.of(context).syncedJustNow;
+  }
+  return timeago.format(lastSyncTime, locale: Intl.getCurrentLocale());
 }

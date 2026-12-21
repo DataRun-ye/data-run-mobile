@@ -962,6 +962,12 @@ abstract class AppLocalizations {
   /// **'No sync yet'**
   String get noSyncYet;
 
+  /// No description provided for @syncedJustNow.
+  ///
+  /// In en, this message translates to:
+  /// **'just now'**
+  String get syncedJustNow;
+
   /// No description provided for @syncNow.
   ///
   /// In en, this message translates to:

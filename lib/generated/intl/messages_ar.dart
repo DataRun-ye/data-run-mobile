@@ -1032,6 +1032,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "syncSummaryTitle": MessageLookupByLibrary.simpleMessage("ملخص المزامنة"),
     "synced": MessageLookupByLibrary.simpleMessage("مزامنة"),
+    "syncedJustNow": MessageLookupByLibrary.simpleMessage("الآن"),
     "syncingConfiguration": MessageLookupByLibrary.simpleMessage(
       "إعدادات المزامنة",
     ),

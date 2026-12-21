@@ -43,6 +43,18 @@ void main() {
     expect(find.text('اكتمل'), findsNothing);
   });
 
+  testWidgets(
+      'a sync completed under a minute ago reads «الآن», never «منذ 0 ثانية»',
+      (tester) async {
+    await tester.runAsync(() =>
+        SyncMetadataRepository.forSession(prefs, () => testSession)
+            .recordRunEnd(SyncRunOutcome.complete));
+    await openTab(tester);
+
+    expect(find.text('الآن'), findsOneWidget);
+    expect(find.textContaining('ثاني'), findsNothing);
+  });
+
   testWidgets('before any sync it says there was none yet', (tester) async {
     await openTab(tester);
 

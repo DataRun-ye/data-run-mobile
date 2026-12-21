@@ -1294,6 +1294,11 @@ class S {
     return Intl.message('No sync yet', name: 'noSyncYet', desc: '', args: []);
   }
 
+  /// `just now`
+  String get syncedJustNow {
+    return Intl.message('just now', name: 'syncedJustNow', desc: '', args: []);
+  }
+
   /// `Sync now`
   String get syncNow {
     return Intl.message('Sync now', name: 'syncNow', desc: '', args: []);

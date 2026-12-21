@@ -538,25 +538,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get noSyncYet => 'لم يحدث بعد';
 
   @override
-  String get daily => 'يومي';
-
-  @override
-  String get everyTwoDays => 'كل يومين';
-
-  @override
-  String get weekly => 'اسبوعي';
-
-  @override
-  String get everyFifteenDays => 'كل 15 يوم';
-
-  @override
-  String get monthly => 'شهري';
-
-  @override
   String get syncNow => 'التحديث الآن';
-
-  @override
-  String get syncInterval => 'ظبط فترة التحديث التلقائي';
 
   @override
   String get syncSettings => 'التحديث التلقائي';

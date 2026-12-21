@@ -974,47 +974,11 @@ abstract class AppLocalizations {
   /// **'No sync yet'**
   String get noSyncYet;
 
-  /// No description provided for @daily.
-  ///
-  /// In en, this message translates to:
-  /// **'Daily'**
-  String get daily;
-
-  /// No description provided for @everyTwoDays.
-  ///
-  /// In en, this message translates to:
-  /// **'Every two days'**
-  String get everyTwoDays;
-
-  /// No description provided for @weekly.
-  ///
-  /// In en, this message translates to:
-  /// **'Weekly'**
-  String get weekly;
-
-  /// No description provided for @everyFifteenDays.
-  ///
-  /// In en, this message translates to:
-  /// **'Every 15 days'**
-  String get everyFifteenDays;
-
-  /// No description provided for @monthly.
-  ///
-  /// In en, this message translates to:
-  /// **'Monthly'**
-  String get monthly;
-
   /// No description provided for @syncNow.
   ///
   /// In en, this message translates to:
   /// **'Sync Now'**
   String get syncNow;
-
-  /// No description provided for @syncInterval.
-  ///
-  /// In en, this message translates to:
-  /// **'Sync Interval'**
-  String get syncInterval;
 
   /// No description provided for @syncSettings.
   ///

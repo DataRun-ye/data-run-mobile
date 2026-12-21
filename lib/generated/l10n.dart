@@ -1314,54 +1314,9 @@ class S {
     return Intl.message('No sync yet', name: 'noSyncYet', desc: '', args: []);
   }
 
-  /// `Daily`
-  String get daily {
-    return Intl.message('Daily', name: 'daily', desc: '', args: []);
-  }
-
-  /// `Every two days`
-  String get everyTwoDays {
-    return Intl.message(
-      'Every two days',
-      name: 'everyTwoDays',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Weekly`
-  String get weekly {
-    return Intl.message('Weekly', name: 'weekly', desc: '', args: []);
-  }
-
-  /// `Every 15 days`
-  String get everyFifteenDays {
-    return Intl.message(
-      'Every 15 days',
-      name: 'everyFifteenDays',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Monthly`
-  String get monthly {
-    return Intl.message('Monthly', name: 'monthly', desc: '', args: []);
-  }
-
   /// `Sync Now`
   String get syncNow {
     return Intl.message('Sync Now', name: 'syncNow', desc: '', args: []);
-  }
-
-  /// `Sync Interval`
-  String get syncInterval {
-    return Intl.message(
-      'Sync Interval',
-      name: 'syncInterval',
-      desc: '',
-      args: [],
-    );
   }
 
   /// `Sync Settings`

@@ -536,25 +536,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get noSyncYet => 'No sync yet';
 
   @override
-  String get daily => 'Daily';
-
-  @override
-  String get everyTwoDays => 'Every two days';
-
-  @override
-  String get weekly => 'Weekly';
-
-  @override
-  String get everyFifteenDays => 'Every 15 days';
-
-  @override
-  String get monthly => 'Monthly';
-
-  @override
   String get syncNow => 'Sync Now';
-
-  @override
-  String get syncInterval => 'Sync Interval';
 
   @override
   String get syncSettings => 'Sync Settings';

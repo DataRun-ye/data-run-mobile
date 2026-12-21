@@ -92,6 +92,11 @@ Future<_i174.GetIt> setupGlobalDependencies(
       () => _i492.SyncMetadataRepository(gh<_i460.SharedPreferences>()));
   gh.factory<_i139.SessionStorage>(
       () => _i139.SessionStorage(storage: gh<_i460.SharedPreferences>()));
+  gh.factory<_i658.SyncScheduler>(() => _i658.SyncScheduler(
+        metadataRepo: gh<_i492.SyncMetadataRepository>(),
+        connectivity: gh<_i658.ConnectivityService>(),
+        settings: gh<_i559.AppSettingsStore>(),
+      ));
   gh.lazySingleton<_i48.TokenRefresher>(() => _i48.TokenRefresher(
         gh<_i702.TokenStorage>(),
         gh<_i64.AuthApi>(),
@@ -100,10 +105,6 @@ Future<_i174.GetIt> setupGlobalDependencies(
         tokenStorage: gh<_i702.TokenStorage>(),
         sessionStorage: gh<_i139.SessionStorage>(),
         prefs: gh<_i460.SharedPreferences>(),
-      ));
-  gh.factory<_i658.SyncScheduler>(() => _i658.SyncScheduler(
-        metadataRepo: gh<_i492.SyncMetadataRepository>(),
-        connectivity: gh<_i658.ConnectivityService>(),
       ));
   gh.lazySingleton<_i261.AuthManager>(() => _i261.AuthManager(
         authStorage: gh<_i324.AuthStorage>(),

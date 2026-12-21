@@ -291,7 +291,6 @@ class MessageLookup extends MessageLookupByLibrary {
       "العملية الحالية:",
     ),
     "currentUsername": MessageLookupByLibrary.simpleMessage("المستخدم الحالي"),
-    "daily": MessageLookupByLibrary.simpleMessage("يومي"),
     "dashboard": MessageLookupByLibrary.simpleMessage("الرئيسية"),
     "dataElements": MessageLookupByLibrary.simpleMessage("عناصر البيانات"),
     "dataFieldHint": MessageLookupByLibrary.simpleMessage("اختر تاريخًا"),
@@ -370,8 +369,6 @@ class MessageLookup extends MessageLookupByLibrary {
       "خطأ وقت الإرسال",
     ),
     "errorSummary": MessageLookupByLibrary.simpleMessage("ملخص الأخطاء"),
-    "everyFifteenDays": MessageLookupByLibrary.simpleMessage("كل 15 يوم"),
-    "everyTwoDays": MessageLookupByLibrary.simpleMessage("كل يومين"),
     "failed": MessageLookupByLibrary.simpleMessage("فشل"),
     "failureCount": MessageLookupByLibrary.simpleMessage("عدد الإخفاقات"),
     "fetchUpdates": MessageLookupByLibrary.simpleMessage("مزامنة إعدادات"),
@@ -536,7 +533,6 @@ class MessageLookup extends MessageLookupByLibrary {
     "mobile": MessageLookupByLibrary.simpleMessage("رقم الموبايل"),
     "modified": MessageLookupByLibrary.simpleMessage("التعديل"),
     "month": m24,
-    "monthly": MessageLookupByLibrary.simpleMessage("شهري"),
     "months": MessageLookupByLibrary.simpleMessage("أشهر"),
     "negativeIntegerFieldHint": MessageLookupByLibrary.simpleMessage(
       "أدخل عددًا صحيحًا سالبًا",
@@ -960,9 +956,6 @@ class MessageLookup extends MessageLookupByLibrary {
     "syncFormData": MessageLookupByLibrary.simpleMessage(
       "مزامنة بيانات الاستمارة",
     ),
-    "syncInterval": MessageLookupByLibrary.simpleMessage(
-      "ظبط فترة التحديث التلقائي",
-    ),
     "syncNow": MessageLookupByLibrary.simpleMessage("التحديث الآن"),
     "syncProgressDashboard": MessageLookupByLibrary.simpleMessage(
       "مزامنة إعدادات المستخدم",
@@ -1053,7 +1046,6 @@ class MessageLookup extends MessageLookupByLibrary {
     "viewList": MessageLookupByLibrary.simpleMessage("عرض القائمة"),
     "warning": MessageLookupByLibrary.simpleMessage("تنبيه"),
     "week": m67,
-    "weekly": MessageLookupByLibrary.simpleMessage("اسبوعي"),
     "year": m68,
     "years": MessageLookupByLibrary.simpleMessage("سنوات"),
     "yearsMonths": MessageLookupByLibrary.simpleMessage("أشهر/سنوات"),

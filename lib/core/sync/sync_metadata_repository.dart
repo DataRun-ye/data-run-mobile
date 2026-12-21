@@ -1,6 +1,5 @@
 import 'package:datarunmobile/app/di/injection.dart';
 import 'package:datarunmobile/core/auth/auth_manager.dart';
-import 'package:datarunmobile/core/sync/model/sync_interval.dart';
 import 'package:datarunmobile/core/user_session/user_session.dart';
 import 'package:injectable/injectable.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -9,8 +8,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 ///
 /// Both describe one session's local data, so they are kept per session
 /// ([UserSession.localId]): a practice session and the real session of the same
-/// account each keep their own, as do two accounts on one phone. The sync
-/// interval is a phone setting and stays shared.
+/// account each keep their own, as do two accounts on one phone. The interval
+/// between syncs is the server's (`AppSettings.syncIntervalHours`).
 @injectable
 class SyncMetadataRepository {
   SyncMetadataRepository(this._prefs) : _activeSession = _currentSession;
@@ -23,8 +22,11 @@ class SyncMetadataRepository {
   /// under the bare names; a real session still reads those until it records
   /// its own, so updating the app does not force a sync.
   static const String LAST_SYNC_TIME = 'last_sync_time';
-  static const String SYNC_INTERVAL = 'sync_interval';
   static const String SYNC_DONE = 'sync_done';
+
+  /// The interval the Settings screen's dropdown kept up to 6.1.2; nothing
+  /// reads it since 6.1.3, and a successful sync forgets it.
+  static const String _choiceKeptUpTo612 = 'sync_interval';
 
   final SharedPreferences _prefs;
   final UserSession? Function() _activeSession;
@@ -43,6 +45,7 @@ class SyncMetadataRepository {
       _prefs.setBool(_key(SYNC_DONE, session.localId), true),
       _prefs.setInt(_key(LAST_SYNC_TIME, session.localId),
           DateTime.now().millisecondsSinceEpoch),
+      _prefs.remove(_choiceKeptUpTo612),
     ]);
   }
 
@@ -56,10 +59,6 @@ class SyncMetadataRepository {
     ]);
   }
 
-  Future<bool> setSyncInterval(SyncInterval interval) async {
-    return _prefs.setInt(SYNC_INTERVAL, interval.milliseconds);
-  }
-
   DateTime? get lastSyncTime {
     final millis = getLastSyncTimeMillis();
     return millis == null ? null : DateTime.fromMillisecondsSinceEpoch(millis);
@@ -70,14 +69,6 @@ class SyncMetadataRepository {
     if (session == null) return null;
     return _prefs.getInt(_key(LAST_SYNC_TIME, session.localId)) ??
         (session.practice ? null : _prefs.getInt(LAST_SYNC_TIME));
-  }
-
-  SyncInterval getSyncInterval() {
-    final intervalMs = _prefs.getInt(SyncMetadataRepository.SYNC_INTERVAL) ??
-        SyncInterval.biweekly.milliseconds;
-    return SyncInterval.values.firstWhere(
-        (interval) => interval.milliseconds == intervalMs,
-        orElse: () => SyncInterval.biweekly);
   }
 
   bool get isInitialSyncDone {

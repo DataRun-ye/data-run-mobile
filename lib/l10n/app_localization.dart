@@ -2342,6 +2342,24 @@ abstract class AppLocalizations {
   /// **'Cancel Syncing'**
   String get cancelSyncing;
 
+  /// No description provided for @syncNotCompleted.
+  ///
+  /// In en, this message translates to:
+  /// **'The sync did not complete'**
+  String get syncNotCompleted;
+
+  /// No description provided for @syncNotCompletedWhat.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not update: {names}.'**
+  String syncNotCompletedWhat(String names);
+
+  /// No description provided for @syncNotCompletedNext.
+  ///
+  /// In en, this message translates to:
+  /// **'What is on the phone stays, and you can work with it. Tap Sync now to try again; if it keeps happening, tell your supervisor.'**
+  String get syncNotCompletedNext;
+
   /// No description provided for @warning.
   ///
   /// In en, this message translates to:

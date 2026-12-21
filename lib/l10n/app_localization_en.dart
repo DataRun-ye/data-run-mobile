@@ -1343,6 +1343,18 @@ class AppLocalizationsEn extends AppLocalizations {
   String get cancelSyncing => 'Cancel Syncing';
 
   @override
+  String get syncNotCompleted => 'The sync did not complete';
+
+  @override
+  String syncNotCompletedWhat(String names) {
+    return 'Could not update: $names.';
+  }
+
+  @override
+  String get syncNotCompletedNext =>
+      'What is on the phone stays, and you can work with it. Tap Sync now to try again; if it keeps happening, tell your supervisor.';
+
+  @override
   String get warning => 'Warning';
 
   @override

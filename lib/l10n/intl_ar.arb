@@ -449,6 +449,16 @@
   "refusedOtherForm": "لم يقبل السيرفر هذا السجل: لدى السيرفر سجل آخر بالرقم نفسه في استمارة أخرى. أبلغ مشرفك.",
   "refusedChangeNotSaved": "استُلم هذا السجل من قبل، ولم يُحفظ تعديلك. اطلب من مشرفك تصحيحه.",
   "cancelSyncing": "إيقاف والمزامنة لاحقًا",
+  "syncNotCompleted": "لم تكتمل المزامنة",
+  "syncNotCompletedWhat": "تعذّر تحديث: {names}.",
+  "@syncNotCompletedWhat": {
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "syncNotCompletedNext": "ما على الهاتف باقٍ، ويمكنك العمل به. اضغط «زامن الآن» للمحاولة مرة أخرى؛ وإن تكرر فأبلغ مشرفك.",
   "warning": "تنبيه",
   "selectMonth": "اختر الشهر",
   "selectWeek": "اختر الإسبوع",

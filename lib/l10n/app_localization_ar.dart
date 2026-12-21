@@ -1348,6 +1348,18 @@ class AppLocalizationsAr extends AppLocalizations {
   String get cancelSyncing => 'إيقاف والمزامنة لاحقًا';
 
   @override
+  String get syncNotCompleted => 'لم تكتمل المزامنة';
+
+  @override
+  String syncNotCompletedWhat(String names) {
+    return 'تعذّر تحديث: $names.';
+  }
+
+  @override
+  String get syncNotCompletedNext =>
+      'ما على الهاتف باقٍ، ويمكنك العمل به. اضغط «زامن الآن» للمحاولة مرة أخرى؛ وإن تكرر فأبلغ مشرفك.';
+
+  @override
   String get warning => 'تنبيه';
 
   @override

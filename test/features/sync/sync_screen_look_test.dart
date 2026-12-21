@@ -79,6 +79,31 @@ void main() {
     expect(find.text('قوائم الأماكن'), findsOneWidget);
   });
 
+  testWidgets(
+      'a sync that did not complete says so in plain words, names what did '
+      'not update and the next step; «زامن الآن» is the one primary, '
+      '«الرئيسة» a text button', (tester) async {
+    await open(tester, Brightness.light, _state(completed: true));
+
+    expect(find.text('لم تكتمل المزامنة'), findsOneWidget);
+    expect(
+        find.text('تعذّر تحديث: الاستمارات. ما على الهاتف باقٍ، ويمكنك '
+            'العمل به. اضغط «زامن الآن» للمحاولة مرة أخرى؛ وإن تكرر فأبلغ '
+            'مشرفك.'),
+        findsOneWidget);
+    expect(find.text('فشل مزامنة'), findsNothing);
+    expect(
+        find.ancestor(
+            of: find.text('زامن الآن'), matching: find.byType(ElevatedButton)),
+        findsOneWidget);
+    expect(
+        find.ancestor(
+            of: find.text('الرئيسة'), matching: find.byType(TextButton)),
+        findsOneWidget);
+    expect(find.byType(ElevatedButton), findsOneWidget,
+        reason: 'one primary');
+  });
+
   test(
       'in English every resource\'s row is a title, its first letter a '
       'capital, as the others', () {
@@ -114,11 +139,24 @@ void main() {
 
       await tester.pumpWidget(const SizedBox());
       await open(tester, brightness, _state(completed: true));
+      for (final words in [
+        find.text(S.current.syncNotCompleted),
+        find.byKey(const ValueKey('sync-not-completed-next')),
+      ]) {
+        expect(contrastRatio(textColor(tester, words), screen(tester)),
+            greaterThanOrEqualTo(4.5),
+            reason: 'that the sync did not complete, and the next step');
+      }
       expect(
-          contrastRatio(textColor(tester, find.text(S.current.syncFailed)),
+          contrastRatio(
+              textColor(
+                  tester,
+                  find.descendant(
+                      of: find.byType(TextButton),
+                      matching: find.text(S.current.home))),
               screen(tester)),
           greaterThanOrEqualTo(4.5),
-          reason: 'that the sync failed');
+          reason: '«الرئيسة», a text button on the screen');
       final failure = tester.widget<Icon>(find.descendant(
           of: find.byType(CircularPercentIndicator),
           matching: find.byIcon(Icons.error_outline)));

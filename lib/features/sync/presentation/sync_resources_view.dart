@@ -37,6 +37,13 @@ class _SyncResourcesViewState extends ConsumerState<SyncResourcesView> {
     final dark = cs.brightness == Brightness.dark;
     final background = dark ? cs.surface : cs.primary;
     final foreground = dark ? cs.onSurface : cs.onPrimary;
+    final notCompleted =
+        global != null && global.completed && !global.overallState.isSuccess;
+    // What did not update, by name: every resource that did not succeed.
+    final notUpdated = [
+      for (final item in items)
+        if (!item.state.isSuccess) Intl.message(item.name),
+    ];
     final ButtonStyle overrideFocusColor = ButtonStyle(
       backgroundColor:
           WidgetStateProperty.resolveWith<Color>((Set<WidgetState> states) {
@@ -65,14 +72,37 @@ class _SyncResourcesViewState extends ConsumerState<SyncResourcesView> {
                     failureColor: legibleOn(cs.error, background, ratio: 3),
                   ),
                 ),
-                if (global.completed && !global.overallState.isSuccess)
+                // That it did not complete, what did not update, and the
+                // next step, in plain words.
+                if (notCompleted)
                   Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-                    child: Text(
-                      S.of(context).syncFailed,
-                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                            color: foreground,
-                          ),
+                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+                    child: Column(
+                      children: [
+                        Text(
+                          S.of(context).syncNotCompleted,
+                          textAlign: TextAlign.center,
+                          style: Theme.of(context)
+                              .textTheme
+                              .titleMedium
+                              ?.copyWith(color: foreground),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          [
+                            if (notUpdated.isNotEmpty)
+                              S.of(context).syncNotCompletedWhat(
+                                  notUpdated.join(S.of(context).listSeparator)),
+                            S.of(context).syncNotCompletedNext,
+                          ].join(' '),
+                          key: const ValueKey('sync-not-completed-next'),
+                          textAlign: TextAlign.center,
+                          style: Theme.of(context)
+                              .textTheme
+                              .bodyMedium
+                              ?.copyWith(color: foreground),
+                        ),
+                      ],
                     ),
                   ),
                 Wrap(
@@ -80,7 +110,9 @@ class _SyncResourcesViewState extends ConsumerState<SyncResourcesView> {
                   spacing: 8,
                   runSpacing: 8,
                   children: [
-                    if (global.completed && !global.overallState.isSuccess)
+                    // After a failure the next step, «زامن الآن», is the
+                    // one primary; «الرئيسة» steps back to a text button.
+                    if (notCompleted)
                       ElevatedButton.icon(
                         style: overrideFocusColor,
                         onPressed: ref
@@ -89,23 +121,34 @@ class _SyncResourcesViewState extends ConsumerState<SyncResourcesView> {
                         icon: const Icon(Icons.refresh),
                         label: Text(S.of(context).syncNow),
                       ),
-                    ElevatedButton.icon(
-                      style: overrideFocusColor,
-                      // Home leaves the run on; cancel stops it.
-                      onPressed: global.completed
-                          ? ref
-                              .read(syncResourcesControllerProvider.notifier)
-                              .leaveSync
-                          : ref
-                              .read(syncResourcesControllerProvider.notifier)
-                              .cancelSync,
-                      icon: Icon(global.completed ? Icons.home : Icons.close),
-                      label: Text(
-                        global.completed
-                            ? S.of(context).home
-                            : S.of(context).cancelSyncing,
+                    if (notCompleted)
+                      TextButton.icon(
+                        style: TextButton.styleFrom(
+                            foregroundColor: foreground, iconColor: foreground),
+                        onPressed: ref
+                            .read(syncResourcesControllerProvider.notifier)
+                            .leaveSync,
+                        icon: const Icon(Icons.home),
+                        label: Text(S.of(context).home),
+                      )
+                    else
+                      ElevatedButton.icon(
+                        style: overrideFocusColor,
+                        // Home leaves the run on; cancel stops it.
+                        onPressed: global.completed
+                            ? ref
+                                .read(syncResourcesControllerProvider.notifier)
+                                .leaveSync
+                            : ref
+                                .read(syncResourcesControllerProvider.notifier)
+                                .cancelSync,
+                        icon: Icon(global.completed ? Icons.home : Icons.close),
+                        label: Text(
+                          global.completed
+                              ? S.of(context).home
+                              : S.of(context).cancelSyncing,
+                        ),
                       ),
-                    ),
                   ],
                 ),
               ],

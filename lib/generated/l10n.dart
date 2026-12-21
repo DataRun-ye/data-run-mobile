@@ -3216,6 +3216,36 @@ class S {
     );
   }
 
+  /// `The sync did not complete`
+  String get syncNotCompleted {
+    return Intl.message(
+      'The sync did not complete',
+      name: 'syncNotCompleted',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Could not update: {names}.`
+  String syncNotCompletedWhat(String names) {
+    return Intl.message(
+      'Could not update: $names.',
+      name: 'syncNotCompletedWhat',
+      desc: '',
+      args: [names],
+    );
+  }
+
+  /// `What is on the phone stays, and you can work with it. Tap Sync now to try again; if it keeps happening, tell your supervisor.`
+  String get syncNotCompletedNext {
+    return Intl.message(
+      'What is on the phone stays, and you can work with it. Tap Sync now to try again; if it keeps happening, tell your supervisor.',
+      name: 'syncNotCompletedNext',
+      desc: '',
+      args: [],
+    );
+  }
+
   /// `Warning`
   String get warning {
     return Intl.message('Warning', name: 'warning', desc: '', args: []);

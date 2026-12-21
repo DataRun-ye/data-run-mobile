@@ -537,6 +537,16 @@
   "refusedOtherForm": "The server refused this record: it holds another record with the same number in a different form. Tell your supervisor.",
   "refusedChangeNotSaved": "This record was already received. Your change was not saved. Ask your supervisor to correct it.",
   "cancelSyncing": "Cancel Syncing",
+  "syncNotCompleted": "The sync did not complete",
+  "syncNotCompletedWhat": "Could not update: {names}.",
+  "@syncNotCompletedWhat": {
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "syncNotCompletedNext": "What is on the phone stays, and you can work with it. Tap Sync now to try again; if it keeps happening, tell your supervisor.",
   "warning": "Warning",
   "selectMonth": "Select Month",
   "selectWeek": "Select Week",

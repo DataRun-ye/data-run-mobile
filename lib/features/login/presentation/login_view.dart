@@ -1,5 +1,6 @@
 import 'package:datarunmobile/app/di/injection.dart';
 import 'package:datarunmobile/core/auth/auth_manager.dart';
+import 'package:datarunmobile/core/update/app_update_check.dart';
 import 'package:datarunmobile/core/sync/sync_metadata_repository.dart';
 import 'package:datarunmobile/core/user_session/user_session.dart';
 import 'package:datarunmobile/data/password_visibility.provider.dart';
@@ -52,109 +53,114 @@ class _LoginViewState extends ConsumerState<LoginView> {
       formGroup: _controller.form,
       child: Scaffold(
         body: SafeArea(
-          child: Container(
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topRight,
-                end: Alignment.bottomLeft,
-                colors: [cs.primary, cs.onPrimary],
+          // Google Play's answer reaches the login too: a required update
+          // declined stops it, as it stops the home; a downloaded one is
+          // offered here.
+          child: AppUpdateCheck(
+            child: Container(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topRight,
+                  end: Alignment.bottomLeft,
+                  colors: [cs.primary, cs.onPrimary],
+                ),
               ),
-            ),
-            child: Center(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.all(24.0),
-                child: Card(
-                  elevation: 8,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(16),
-                  ),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 20,
-                      vertical: 30,
+              child: Center(
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.all(24.0),
+                  child: Card(
+                    elevation: 8,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(16),
                     ),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        const LoginViewHeader(),
-                        const SizedBox(height: 40),
-                        if (_practiceDayEnded) ...[
-                          const PracticeDayEndedNotice(),
-                          const SizedBox(height: 16),
-                        ],
-                        Text(
-                          S.of(context).login,
-                          textAlign: TextAlign.center,
-                          style: Theme.of(context)
-                              .textTheme
-                              .headlineSmall
-                              ?.copyWith(
-                                color: cs.primary,
-                                fontWeight: FontWeight.bold,
-                              ),
-                        ),
-                        const SizedBox(height: 24),
-                        ReactiveTextField<String>(
-                          onTapOutside: username.hasFocus
-                              ? (event) => username.unfocus()
-                              : null,
-                          formControl: username,
-                          keyboardType: TextInputType.number,
-                          inputFormatters: digitsOnlyInputFormatters,
-                          decoration: InputDecoration(
-                            labelText: S.of(context).username,
-                            helperText: S.of(context).digitsOnly,
-                            prefixIcon: Icon(Icons.person, color: cs.primary),
-                          ),
-                        ),
-                        const SizedBox(height: 16),
-                        ReactiveTextField<String>(
-                          formControl: password,
-                          keyboardType: TextInputType.number,
-                          inputFormatters: digitsOnlyInputFormatters,
-                          obscureText: isPasswordObscured,
-                          decoration: InputDecoration(
-                            labelText: S.of(context).password,
-                            helperText: S.of(context).digitsOnly,
-                            prefixIcon: Icon(Icons.lock, color: cs.primary),
-                            suffixIcon: IconButton(
-                              icon: Icon(
-                                isPasswordObscured
-                                    ? Icons.visibility
-                                    : Icons.visibility_off,
-                                color: cs.primary,
-                              ),
-                              onPressed: () => ref
-                                  .read(passwordVisibilityProvider.notifier)
-                                  .toggle(),
-                            ),
-                          ),
-                        ),
-                        const SizedBox(height: 8),
-                        ReactiveSwitchListTile(
-                          formControlName: 'practice',
-                          contentPadding: EdgeInsets.zero,
-                          secondary: Icon(Icons.school, color: cs.primary),
-                          title: Text(S.of(context).practice),
-                          subtitle: Text(S.of(context).practiceHint),
-                        ),
-                        const SizedBox(height: 16),
-                        Wrap(
-                          spacing: 8,
-                          runSpacing: 8,
-                          children: [
-                            LoginViewSubmitButton(
-                              onPressed: _controller.userLogin,
-                              label: S.of(context).login,
-                            ),
-                            if (AppEnvironment.isDev)
-                              DemoLoginSubmitButton(
-                                onPressed: _controller.demoLogin,
-                                label: S.of(context).demoLogin,
-                              ),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 20,
+                        vertical: 30,
+                      ),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const LoginViewHeader(),
+                          const SizedBox(height: 40),
+                          if (_practiceDayEnded) ...[
+                            const PracticeDayEndedNotice(),
+                            const SizedBox(height: 16),
                           ],
-                        ),
-                      ],
+                          Text(
+                            S.of(context).login,
+                            textAlign: TextAlign.center,
+                            style: Theme.of(context)
+                                .textTheme
+                                .headlineSmall
+                                ?.copyWith(
+                                  color: cs.primary,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                          ),
+                          const SizedBox(height: 24),
+                          ReactiveTextField<String>(
+                            onTapOutside: username.hasFocus
+                                ? (event) => username.unfocus()
+                                : null,
+                            formControl: username,
+                            keyboardType: TextInputType.number,
+                            inputFormatters: digitsOnlyInputFormatters,
+                            decoration: InputDecoration(
+                              labelText: S.of(context).username,
+                              helperText: S.of(context).digitsOnly,
+                              prefixIcon: Icon(Icons.person, color: cs.primary),
+                            ),
+                          ),
+                          const SizedBox(height: 16),
+                          ReactiveTextField<String>(
+                            formControl: password,
+                            keyboardType: TextInputType.number,
+                            inputFormatters: digitsOnlyInputFormatters,
+                            obscureText: isPasswordObscured,
+                            decoration: InputDecoration(
+                              labelText: S.of(context).password,
+                              helperText: S.of(context).digitsOnly,
+                              prefixIcon: Icon(Icons.lock, color: cs.primary),
+                              suffixIcon: IconButton(
+                                icon: Icon(
+                                  isPasswordObscured
+                                      ? Icons.visibility
+                                      : Icons.visibility_off,
+                                  color: cs.primary,
+                                ),
+                                onPressed: () => ref
+                                    .read(passwordVisibilityProvider.notifier)
+                                    .toggle(),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          ReactiveSwitchListTile(
+                            formControlName: 'practice',
+                            contentPadding: EdgeInsets.zero,
+                            secondary: Icon(Icons.school, color: cs.primary),
+                            title: Text(S.of(context).practice),
+                            subtitle: Text(S.of(context).practiceHint),
+                          ),
+                          const SizedBox(height: 16),
+                          Wrap(
+                            spacing: 8,
+                            runSpacing: 8,
+                            children: [
+                              LoginViewSubmitButton(
+                                onPressed: _controller.userLogin,
+                                label: S.of(context).login,
+                              ),
+                              if (AppEnvironment.isDev)
+                                DemoLoginSubmitButton(
+                                  onPressed: _controller.demoLogin,
+                                  label: S.of(context).demoLogin,
+                                ),
+                            ],
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                 ),

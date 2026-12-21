@@ -167,6 +167,30 @@ void main() {
     expect(navigation.shown, [Routes.loginView]);
     expect(synced, isEmpty);
   });
+
+  test(
+      'Google Play is asked for an update first, before the session opens: '
+      'a session that never opens still gets it', () async {
+    final steps = <String>[];
+    unawaited(StartupCoordinator(
+      authManager: _Auth(true, opening: () {
+        steps.add('session');
+        return Completer<void>().future;
+      }),
+      syncScheduler: SyncScheduler(
+        metadataRepo: metadata,
+        connectivity: _Connectivity(Future.value(true)),
+        settings: AppSettingsStore.forSession(prefs, () => session),
+      ),
+      navigationService: navigation,
+      sessionSync: () => sync,
+      checkForUpdate: () => steps.add('update check'),
+    ).run());
+    await Future<void>.delayed(Duration.zero);
+
+    expect(steps, ['update check', 'session']);
+    expect(navigation.shown, isEmpty, reason: 'the session is still opening');
+  });
 }
 
 class _Resource extends AbstractDatasource<dynamic> {
@@ -215,12 +239,15 @@ class _Connectivity implements ConnectivityService {
 }
 
 class _Auth extends ChangeNotifier implements AuthManager {
-  _Auth(this.signedIn);
+  _Auth(this.signedIn, {this.opening});
 
   final bool signedIn;
 
+  /// Opening the stored session, when it does more than succeed at once.
+  final Future<void> Function()? opening;
+
   @override
-  Future<void> initialize() async {}
+  Future<void> initialize() async => opening?.call();
 
   @override
   bool isAuthenticated() => signedIn;

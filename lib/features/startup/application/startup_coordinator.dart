@@ -7,6 +7,7 @@ import 'package:datarunmobile/core/logging/new_app_logging.dart';
 import 'package:datarunmobile/core/sync/sync_scheduler.dart';
 import 'package:datarunmobile/core/sync_manager/sync_manager.dart';
 import 'package:datarunmobile/core/telemetry/app_telemetry.dart';
+import 'package:datarunmobile/core/update/app_update_check.dart';
 import 'package:stacked_services/stacked_services.dart';
 
 /// Where the app opens. Signed in, the session's first sync blocks, on the
@@ -14,16 +15,23 @@ import 'package:stacked_services/stacked_services.dart';
 /// later runs behind the home, which shows at once
 /// ([SyncScheduler.startIfDue]), unless the server's `backgroundSync` is
 /// off, when it blocks too.
+///
+/// Google Play is asked for an update first, before the session opens
+/// ([AppUpdateCheck.startOnce]): a fault in opening it, repeated on every
+/// start, could otherwise keep the person on the login screen with no way
+/// to the fix.
 class StartupCoordinator {
   StartupCoordinator({
     required AuthManager authManager,
     required SyncScheduler syncScheduler,
     required NavigationService navigationService,
     required SyncManager Function() sessionSync,
+    void Function() checkForUpdate = AppUpdateCheck.startOnce,
   })  : _authManager = authManager,
         _syncScheduler = syncScheduler,
         _navigationService = navigationService,
-        _sessionSync = sessionSync;
+        _sessionSync = sessionSync,
+        _checkForUpdate = checkForUpdate;
 
   final AuthManager _authManager;
   final SyncScheduler _syncScheduler;
@@ -32,7 +40,10 @@ class StartupCoordinator {
   /// The signed-in session's sync, read once a session is open.
   final SyncManager Function() _sessionSync;
 
+  final void Function() _checkForUpdate;
+
   Future<void> run() async {
+    _checkForUpdate();
     try {
       await _authManager.initialize();
       await AppTelemetry.captureDevelopmentStartupCheck();

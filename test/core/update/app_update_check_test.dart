@@ -1,10 +1,18 @@
+import 'package:datarunmobile/app/di/injection.dart';
+import 'package:datarunmobile/core/auth/auth_manager.dart';
+import 'package:datarunmobile/core/network/if_online_abstract.provider.dart';
+import 'package:datarunmobile/core/sync/sync_metadata_repository.dart';
 import 'package:datarunmobile/core/update/app_update_check.dart';
+import 'package:datarunmobile/features/login/presentation/login_view.dart';
 import 'package:datarunmobile/generated/l10n.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:in_app_update/in_app_update.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:stacked_services/stacked_services.dart';
 
 void main() {
   AppUpdateAction decide({
@@ -205,6 +213,45 @@ void main() {
       }
     });
 
+    testWidgets(
+        'declined while the login shows (a session that cannot open): the '
+        'login stops too, with the update button', (tester) async {
+      play = required(declined);
+      await appLocator.reset();
+      SharedPreferences.setMockInitialValues({});
+      final prefs = await SharedPreferences.getInstance();
+      appLocator
+        ..registerSingleton<AuthManager>(_SignedOut())
+        ..registerSingleton<NavigationService>(NavigationService())
+        ..registerSingleton<SyncMetadataRepository>(
+            SyncMetadataRepository.forSession(prefs, () => null));
+      addTearDown(appLocator.reset);
+      await tester.pumpWidget(ProviderScope(
+        overrides: [isOnlineProvider.overrideWith((ref) => Stream.value(true))],
+        child: MaterialApp(
+          locale: const Locale('ar'),
+          localizationsDelegates: const [
+            S.delegate,
+            GlobalMaterialLocalizations.delegate,
+            GlobalCupertinoLocalizations.delegate,
+            GlobalWidgetsLocalizations.delegate,
+          ],
+          supportedLocales: S.delegate.supportedLocales,
+          home: const LoginView(),
+        ),
+      ));
+      await tester.pumpAndSettle();
+      expect(find.text(S.current.username), findsOneWidget);
+
+      await checkNow(tester);
+
+      expect(find.text(S.current.updateRequired), findsOneWidget);
+      expect(find.widgetWithText(FilledButton, S.current.updateNow),
+          findsOneWidget);
+      expect(find.text(S.current.username), findsNothing,
+          reason: 'no login while a required update is declined');
+    });
+
     testWidgets('declined, then Play unavailable on the retry: work carries on',
         (tester) async {
       play = required(declined);
@@ -219,8 +266,39 @@ void main() {
     });
   });
 
+  testWidgets(
+      'the run\'s answer reaches every screen it wraps: a download finished '
+      'while the login showed is offered on the home', (tester) async {
+    AppUpdateCheck.resetForTest();
+    addTearDown(AppUpdateCheck.resetForTest);
+    Widget app(Widget screen) => MaterialApp(
+          localizationsDelegates: const [
+            S.delegate,
+            GlobalMaterialLocalizations.delegate,
+            GlobalWidgetsLocalizations.delegate,
+          ],
+          supportedLocales: S.delegate.supportedLocales,
+          home: Scaffold(body: screen),
+        );
+    await tester.pumpWidget(app(const AppUpdateCheck(child: Text('login'))));
+    final restart = find.text(S.current.restartToUpdate);
+    tester
+        .state<AppUpdateCheckState>(find.byType(AppUpdateCheck))
+        .offerRestart();
+    await tester.pump();
+    expect(restart, findsOneWidget);
+
+    // The login gives way to the home, a screen of its own.
+    await tester.pumpWidget(app(const SizedBox.shrink()));
+    await tester.pumpWidget(app(const AppUpdateCheck(child: Text('home'))));
+    expect(find.text('home'), findsOneWidget);
+    expect(restart, findsOneWidget);
+  });
+
   testWidgets('the restart offer stays on the home screen, never over a form',
       (tester) async {
+    AppUpdateCheck.resetForTest();
+    addTearDown(AppUpdateCheck.resetForTest);
     final navigator = GlobalKey<NavigatorState>();
     await tester.pumpWidget(
       MaterialApp(
@@ -256,6 +334,15 @@ void main() {
     await tester.pumpAndSettle();
     expect(restart, findsOneWidget);
   });
+}
+
+/// No session: the login screen.
+class _SignedOut extends ChangeNotifier implements AuthManager {
+  @override
+  bool get practiceDayEnded => false;
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
 const _requiredUpdateInfo = {

@@ -48,8 +48,14 @@ bool requiredUpdateBlocksWork(AppUpdateResult result) =>
 /// [decideAppUpdate]. Installs that did not come from Google Play, and phones
 /// without a connection, skip the check silently.
 ///
-/// The restart offer is a bar on the screen this widget wraps (the home
-/// screen), not a snack bar over whatever screen is open: restarting drops
+/// The app asks as it starts ([startOnce], from the splash), before a
+/// session opens: a fault in opening one (an upgrade of the phone's data
+/// that fails on every start leaves the person on the login screen) never
+/// keeps a required update away. Play's answer is the run's, shown by every
+/// screen this widget wraps: the login and the home.
+///
+/// The restart offer is a bar on the screen this widget wraps (the login,
+/// the home), not a snack bar over whatever screen is open: restarting drops
 /// anything not yet saved, so it is offered only where no form is open.
 ///
 /// A required update the person declines on Play's screen replaces that
@@ -65,39 +71,32 @@ class AppUpdateCheck extends StatefulWidget {
   static bool _checkedThisRun = false;
 
   /// The person declined a required update in this run. Kept for the run,
-  /// not by one screen, so that a home screen built again (after logging out
-  /// and in, say) stays stopped while Play is asked only once per start.
+  /// not by one screen, so that a screen built again (the home after the
+  /// login, or after logging out and in) stays stopped while Play is asked
+  /// only once per start.
   static bool _requiredUpdateDeclined = false;
 
-  /// Forgets this run's check, for tests that start the app over.
-  @visibleForTesting
-  static void resetForTest() {
-    _checkedThisRun = false;
-    _requiredUpdateDeclined = false;
+  /// Google Play has downloaded an update in this run: the restart is
+  /// offered on whichever wrapped screen shows, however long ago the
+  /// download began.
+  static bool _updateReady = false;
+
+  static StreamSubscription<InstallStatus>? _installStates;
+
+  /// Tells the wrapped screens that this run's answer changed.
+  static final ValueNotifier<int> _answered = ValueNotifier(0);
+
+  /// Asks Google Play, once per app start and on Android only. The splash
+  /// calls it before a session opens; a wrapped screen calls it too, for
+  /// a start that did not.
+  static void startOnce() {
+    if (_checkedThisRun || !Platform.isAndroid) return;
+    _checkedThisRun = true;
+    unawaited(_check());
   }
 
-  @override
-  State<AppUpdateCheck> createState() => AppUpdateCheckState();
-}
-
-class AppUpdateCheckState extends State<AppUpdateCheck> {
-  StreamSubscription<InstallStatus>? _installStates;
-  bool _updateReady = false;
-  bool _checking = false;
-
-  @override
-  void initState() {
-    super.initState();
-    if (!AppUpdateCheck._checkedThisRun && Platform.isAndroid) {
-      AppUpdateCheck._checkedThisRun = true;
-      WidgetsBinding.instance.addPostFrameCallback((_) => check());
-    }
-  }
-
-  /// Asks Google Play and acts on its answer. Runs once per app start on
-  /// Android; tests call it directly.
-  @visibleForTesting
-  Future<void> check() async {
+  /// Asks Google Play and acts on its answer.
+  static Future<void> _check() async {
     try {
       final info = await InAppUpdate.checkForUpdate();
       final action = decideAppUpdate(
@@ -116,11 +115,11 @@ class AppUpdateCheckState extends State<AppUpdateCheck> {
           _stopWork(requiredUpdateBlocksWork(result));
         case AppUpdateAction.offer:
           _installStates ??= InAppUpdate.installUpdateListener.listen((status) {
-            if (status == InstallStatus.downloaded) offerRestart();
+            if (status == InstallStatus.downloaded) _offerRestart();
           });
           await InAppUpdate.startFlexibleUpdate();
         case AppUpdateAction.install:
-          offerRestart();
+          _offerRestart();
       }
     } catch (error) {
       // Play unavailable or failing: never stop work on its account.
@@ -129,27 +128,66 @@ class AppUpdateCheckState extends State<AppUpdateCheck> {
     }
   }
 
-  void _stopWork(bool stop) {
-    AppUpdateCheck._requiredUpdateDeclined = stop;
+  static void _stopWork(bool stop) {
+    _requiredUpdateDeclined = stop;
+    _answered.value++;
+  }
+
+  static void _offerRestart() {
+    if (_updateReady) return;
+    _updateReady = true;
+    _answered.value++;
+  }
+
+  /// Forgets this run's check, for tests that start the app over.
+  @visibleForTesting
+  static void resetForTest() {
+    _checkedThisRun = false;
+    _requiredUpdateDeclined = false;
+    _updateReady = false;
+    _installStates?.cancel();
+    _installStates = null;
+  }
+
+  @override
+  State<AppUpdateCheck> createState() => AppUpdateCheckState();
+}
+
+class AppUpdateCheckState extends State<AppUpdateCheck> {
+  bool _checking = false;
+
+  @override
+  void initState() {
+    super.initState();
+    AppUpdateCheck._answered.addListener(_onAnswer);
+    if (!AppUpdateCheck._checkedThisRun && Platform.isAndroid) {
+      WidgetsBinding.instance
+          .addPostFrameCallback((_) => AppUpdateCheck.startOnce());
+    }
+  }
+
+  void _onAnswer() {
     if (mounted) setState(() {});
   }
+
+  /// Asks Google Play and acts on its answer, for tests.
+  @visibleForTesting
+  Future<void> check() => AppUpdateCheck._check();
 
   /// The notice's button: asks Play again.
   Future<void> _askAgain() async {
     setState(() => _checking = true);
     try {
-      await check();
+      await AppUpdateCheck._check();
     } finally {
       if (mounted) setState(() => _checking = false);
     }
   }
 
-  /// Shows the restart bar once Google Play has downloaded the update.
+  /// Shows the restart bar, as once Google Play has downloaded the update;
+  /// for tests.
   @visibleForTesting
-  void offerRestart() {
-    if (!mounted || _updateReady) return;
-    setState(() => _updateReady = true);
-  }
+  void offerRestart() => AppUpdateCheck._offerRestart();
 
   Future<void> _restart() async {
     try {
@@ -161,7 +199,7 @@ class AppUpdateCheckState extends State<AppUpdateCheck> {
 
   @override
   void dispose() {
-    _installStates?.cancel();
+    AppUpdateCheck._answered.removeListener(_onAnswer);
     super.dispose();
   }
 
@@ -173,7 +211,7 @@ class AppUpdateCheckState extends State<AppUpdateCheck> {
     return Column(
       children: [
         Expanded(child: widget.child),
-        if (_updateReady) UpdateReadyBar(onRestart: _restart),
+        if (AppUpdateCheck._updateReady) UpdateReadyBar(onRestart: _restart),
       ],
     );
   }

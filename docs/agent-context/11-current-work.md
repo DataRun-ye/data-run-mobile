@@ -55,7 +55,20 @@ active code, tests, and its focused context map before acting.
   first start's time, the home, the place list, a form's choices, a
   draft and a sent record, then a sync. Since schema 11 the update cannot
   be rolled back to 6.1.2's code (09, "Production Compatibility
-  Boundary"): a fault after publishing is fixed forward.
+  Boundary"): a fault after publishing is fixed forward. Do this canary
+  first, on a phone of a real campaign account.
+- Release safety (review C2, F7), since a fault is fixed forward only:
+  - a staged rollout at a small percentage first, watching GlitchTip and
+    Play vitals for login failures, start crashes and upgrade (migration)
+    errors before widening it;
+  - a halt of the rollout on any such error;
+  - a `release/6.1.4` fix-forward branch ready from the 6.1.3 tag, with a
+    fix rolled out as a required update (in-app update priority 4 or 5,
+    through the Play Developer API): since 6.1.3 Play is asked as the app
+    starts, before a session opens (09), so it reaches a phone stuck on
+    the login screen.
+  - For the next release: report a failed upgrade as its own crash-report
+    event.
 
 ## Temporary In 6.1.3, Removed In The Next Release
 

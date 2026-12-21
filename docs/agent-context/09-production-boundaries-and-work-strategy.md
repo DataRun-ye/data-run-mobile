@@ -734,6 +734,16 @@ value. A rollback after 6.1.3 reaches phones is a new build of 6.1.3's
 code, never a re-release of an older version's code. Before schema 11,
 6.1.2 could open a 6.1.3 database (schemas 8 to 10 only added).
 
+Since 6.1.3 the app asks Google Play for an update as it starts, before a
+session opens (`StartupCoordinator.run` calls `AppUpdateCheck.startOnce`
+first), and Play's answer is the run's, shown on the login as on the home:
+a required update (in-app update priority 4 or 5, set through the Play
+Developer API at rollout) declined stops both behind its notice and
+button; a downloaded one is offered as a restart on either. So a fix
+rolled out as required reaches a phone whose session cannot open, which
+before 6.1.3 stayed on the login screen with the check unreached (review
+C2, F7). Up to 6.1.2 the check ran only in the home.
+
 ## Evolution Rule
 
 New feature work must not silently deepen a known ownership or boundary problem.

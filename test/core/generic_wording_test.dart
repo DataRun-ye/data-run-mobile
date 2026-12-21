@@ -46,7 +46,7 @@ void main() {
     const strays = {
       'ar': ['وحدات تنظيمية', 'وحدة تنظيمية', 'النماذج', 'مدخلات', 'الكيان',
           'التحديث الآن', 'النموذج', 'المهام', 'مهمة', 'الخادم',
-          'مسؤول النظام'],
+          'مسؤول النظام', 'الموبايل'],
       'en': ['Organisation Unit', 'Form Templates', 'Saved Instances',
           'Entity', 'Sync Now', 'ssignment'],
     };

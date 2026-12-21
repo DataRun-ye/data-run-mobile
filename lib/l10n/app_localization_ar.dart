@@ -521,7 +521,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get accountInformation => 'معلومات الحساب';
 
   @override
-  String get mobile => 'رقم الموبايل';
+  String get mobile => 'رقم الهاتف';
 
   @override
   String get openSettings => 'فتح الإعدادات';

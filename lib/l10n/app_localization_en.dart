@@ -518,7 +518,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get accountInformation => 'Account Information';
 
   @override
-  String get mobile => 'Mobile';
+  String get mobile => 'Phone number';
 
   @override
   String get openSettings => 'Open settings';

@@ -1264,9 +1264,9 @@ class S {
     );
   }
 
-  /// `Mobile`
+  /// `Phone number`
   String get mobile {
-    return Intl.message('Mobile', name: 'mobile', desc: '', args: []);
+    return Intl.message('Phone number', name: 'mobile', desc: '', args: []);
   }
 
   /// `Open settings`

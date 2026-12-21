@@ -573,7 +573,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "maximumAllowedLengthIsError": m28,
     "merged": MessageLookupByLibrary.simpleMessage("Merged"),
     "middleName": MessageLookupByLibrary.simpleMessage("Middle Name"),
-    "mobile": MessageLookupByLibrary.simpleMessage("Mobile"),
+    "mobile": MessageLookupByLibrary.simpleMessage("Phone number"),
     "modified": MessageLookupByLibrary.simpleMessage("Modified"),
     "month": m29,
     "months": MessageLookupByLibrary.simpleMessage("Months"),

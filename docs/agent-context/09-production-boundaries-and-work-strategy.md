@@ -180,7 +180,8 @@ Use the strict comment-out labels in `05-classification-reconciliation.md`. Reva
   - «سجل» / «السجلات»: a record, what a form makes; never «مدخلات».
   - «عنصر» / «القائمة»: an entry of a place's list, and the list.
   - «الهاتف»: the phone. Only a desktop build's own messages say «الجهاز»
-    (it cannot scan, or share a file).
+    (it cannot scan, or share a file). A person's number is «رقم
+    الهاتف», never «الموبايل».
   - «المزامنة», and «زامن الآن» to start one; «مشاركة» to share.
   - «الفريق» and its code: a team, never a person; «النشاط»: an
     activity.

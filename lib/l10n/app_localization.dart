@@ -941,7 +941,7 @@ abstract class AppLocalizations {
   /// No description provided for @mobile.
   ///
   /// In en, this message translates to:
-  /// **'Mobile'**
+  /// **'Phone number'**
   String get mobile;
 
   /// No description provided for @openSettings.

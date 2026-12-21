@@ -1,3 +1,7 @@
+import 'dart:math' as math;
+
+import 'package:data_table_2/data_table_2.dart';
+import 'package:datarunmobile/commons/custom_widgets/table_pager.dart';
 import 'package:datarunmobile/core/form/element_template/field_template.entity.dart';
 import 'package:datarunmobile/core/form/element_template/get_item_local_string.dart';
 import 'package:datarunmobile/core/common/confirmation_service.dart';
@@ -38,13 +42,17 @@ class RepeatTable extends StatefulHookConsumerWidget {
 }
 
 class RepeatTableState extends ConsumerState<RepeatTable> {
-  final _tableKey = GlobalKey<PaginatedDataTableState>();
   late final RepeatTableDataSource _dataSource;
   late final RepeatSection _repeatInstance;
 
-  int defaultRowsPerPage = 5;
-  int _firstRowIndex = 0;
-  int _rowsPerPage = 5;
+  /// The table's page, which the app's pager ([TablePager]) moves.
+  final _paginator = PaginatorController();
+
+  /// The rows a page, as the pager last set them: the table's height
+  /// follows them.
+  int _rowsPerPage = _rowsPerPageChoices.first;
+
+  static const _rowsPerPageChoices = [5, 10, 25, 50];
 
   Future<void> onEdit(RepeatItemInstance itemInstance) async {
     final formInstance = appLocator<FormInstance>();
@@ -83,14 +91,14 @@ class RepeatTableState extends ConsumerState<RepeatTable> {
   }
 
   void _moveToLastAvailablePage() {
+    if (!_paginator.isAttached) return;
     final rowCount = _dataSource.rowCount;
     final lastPageStart =
         rowCount == 0 ? 0 : ((rowCount - 1) ~/ _rowsPerPage) * _rowsPerPage;
-    if (_firstRowIndex <= lastPageStart) {
+    if (_paginator.currentRowIndex <= lastPageStart) {
       return;
     }
-    _firstRowIndex = lastPageStart;
-    _tableKey.currentState?.pageTo(lastPageStart);
+    _paginator.goToRow(lastPageStart);
   }
 
   @override
@@ -114,6 +122,7 @@ class RepeatTableState extends ConsumerState<RepeatTable> {
 
   @override
   void dispose() {
+    _paginator.dispose();
     _dataSource.dispose();
     super.dispose();
   }
@@ -136,112 +145,186 @@ class RepeatTableState extends ConsumerState<RepeatTable> {
         ..sort((a, b) => a.order.compareTo(b.order));
     }, [_repeatInstance.elementPath]);
 
-    final rowsPerPage = useState(defaultRowsPerPage);
+    final theme = Theme.of(context);
+    final scaler = MediaQuery.textScalerOf(context);
+    final textScale = scaler.scale(1).clamp(1.0, 2.0).toDouble();
+    // The headers wrap on two lines at a large text size, as the records
+    // table's; a row holds a line of the text size.
+    final headingStyle = DataTableTheme.of(context).headingTextStyle ??
+        theme.textTheme.titleSmall!;
+    final headingLine = scaler.scale(headingStyle.fontSize ?? 14) *
+        (headingStyle.height ?? 1.43);
+    final headingRowHeight =
+        math.max(56, (2 * headingLine + 8).ceilToDouble()).toDouble();
+    final dataStyle =
+        DataTableTheme.of(context).dataTextStyle ?? theme.textTheme.bodyMedium!;
+    final dataLine =
+        scaler.scale(dataStyle.fontSize ?? 14) * (dataStyle.height ?? 1.43);
+    final dataRowHeight = math
+        .max(kMinInteractiveDimension, (dataLine + 12).ceilToDouble())
+        .toDouble();
+    const horizontalMargin = 16.0;
+    const columnSpacing = 12.0;
+    double widthOf(String text, TextStyle style) => (TextPainter(
+          text: TextSpan(text: text, style: style),
+          textDirection: Directionality.of(context),
+          textScaler: scaler,
+          maxLines: 1,
+        )..layout())
+            .width;
+    // The row's number and the two buttons take what their heading and
+    // content need; a value's column 96 dp, wider with the text, and wider
+    // still when the screen has room. A narrow phone scrolls the table
+    // sideways.
+    final digits = '0' * math.max(3, '${_dataSource.rowCount}'.length);
+    final numberWidth =
+        math.max(widthOf('#', headingStyle), widthOf(digits, dataStyle)) +
+            columnSpacing;
+    double buttonWidth(String heading) =>
+        math.max(kMinInteractiveDimension, widthOf(heading, headingStyle)) +
+        columnSpacing;
+    final columns = _buildColumns(tableColumns, context,
+        editMode: _dataSource.editable,
+        numberWidth: numberWidth,
+        buttonWidth: buttonWidth);
+    final fixedWidth = columns.fold<double>(
+        0, (sum, column) => sum + ((column as DataColumn2).fixedWidth ?? 0));
+    // The checkbox column and the table's margins, as the package counts
+    // them.
+    const checkboxAndMargins =
+        2 * horizontalMargin + Checkbox.width + horizontalMargin;
+    final minWidth = checkboxAndMargins +
+        fixedWidth +
+        tableColumns.length * 96 * textScale +
+        1;
+
+    final table = PaginatedDataTable2(
+      controller: _paginator,
+      // The table's own pager scrolled sideways at a large text size: the
+      // app's ([TablePager]) is under it.
+      hidePaginator: true,
+      wrapInCard: false,
+      // A page with fewer rows keeps its height as empty space, not as
+      // blank rows with checkboxes that read as rows to fill.
+      renderEmptyRowsInTheEnd: false,
+      onSelectAll: _dataSource.editable
+          ? (selected) => _dataSource.setSelectedRange(
+                _paginator.currentRowIndex,
+                _rowsPerPage,
+                selected ?? false,
+              )
+          : null,
+      // The table draws its actions' icons at 54 % (IconTheme
+      // opacity): each icon here is drawn whole, in its button's own
+      // colour, as every other button's.
+      actions: [
+        if (_dataSource.editable && _dataSource.selectedRowCount > 0)
+          IconButton(
+            tooltip: S.of(context).deleteSelected(_dataSource.selectedRowCount),
+            onPressed: () => _confirmAndDelete(_dataSource.selectedItems),
+            icon: const _Whole(Icon(Icons.delete_sweep, color: Colors.red)),
+          ),
+        ElevatedButton(
+          onPressed: _dataSource.editable
+              ? () async {
+                  final formWasDirty = formInstance.form.dirty;
+                  final formWasTouched = formInstance.form.touched;
+                  final repeatItem =
+                      formInstance.onAddRepeatedItem(_repeatInstance);
+                  _dataSource.replaceItems(_repeatInstance.elements);
+
+                  await _showEditPanel(
+                    context,
+                    formInstance,
+                    repeatItem,
+                    isNew: true,
+                    formWasDirtyBeforeEdit: formWasDirty,
+                    formWasTouchedBeforeEdit: formWasTouched,
+                  );
+                }
+              : null,
+          child: const _Whole(Icon(Icons.add)),
+        ),
+      ],
+      header: Text(
+        '${_repeatInstance.label}',
+        softWrap: true,
+      ),
+      rowsPerPage: _rowsPerPage,
+      availableRowsPerPage: _rowsPerPageChoices,
+      onRowsPerPageChanged: (rows) {
+        if (rows != null) setState(() => _rowsPerPage = rows);
+      },
+      columns: columns,
+      source: _dataSource,
+      minWidth: minWidth,
+      headingRowHeight: headingRowHeight,
+      dataRowHeight: dataRowHeight,
+      horizontalMargin: horizontalMargin,
+      columnSpacing: columnSpacing,
+      // The package paints its checkboxes in a bare ThemeData of its own,
+      // Material's purple baseline: they take the app's.
+      headingCheckboxTheme: theme.checkboxTheme,
+      datarowCheckboxTheme: theme.checkboxTheme,
+    );
 
     return Opacity(
       opacity: _dataSource.editable ? 1 : 0.5,
       child: Padding(
         padding: const EdgeInsets.all(8.0),
-        child: PaginatedDataTable(
-          key: _tableKey,
-          primary: true,
-          showFirstLastButtons: true,
-          // A page with fewer rows keeps its height as empty space, not as
-          // blank rows with checkboxes that read as rows to fill.
-          showEmptyRows: false,
-          onPageChanged: (firstRowIndex) {
-            _firstRowIndex = firstRowIndex;
-          },
-          onSelectAll: _dataSource.editable
-              ? (selected) => _dataSource.setSelectedRange(
-                    _firstRowIndex,
-                    rowsPerPage.value,
-                    selected ?? false,
-                  )
-              : null,
-          // The table draws its actions' icons at 54 % (IconTheme
-          // opacity): each icon here is drawn whole, in its button's own
-          // colour, as every other button's.
-          actions: [
-            if (_dataSource.editable && _dataSource.selectedRowCount > 0)
-              IconButton(
-                tooltip:
-                    S.of(context).deleteSelected(_dataSource.selectedRowCount),
-                onPressed: () => _confirmAndDelete(_dataSource.selectedItems),
-                icon: const _Whole(Icon(Icons.delete_sweep, color: Colors.red)),
+        child: Card(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              // A page's rows show whole: the package's header (64 dp),
+              // the headings and the rows a page, and the bottom border.
+              SizedBox(
+                height:
+                    64 + headingRowHeight + _rowsPerPage * dataRowHeight + 2,
+                child: table,
               ),
-            ElevatedButton(
-              onPressed: _dataSource.editable
-                  ? () async {
-                      final formWasDirty = formInstance.form.dirty;
-                      final formWasTouched = formInstance.form.touched;
-                      final repeatItem =
-                          formInstance.onAddRepeatedItem(_repeatInstance);
-                      _dataSource.replaceItems(_repeatInstance.elements);
-
-                      await _showEditPanel(
-                        context,
-                        formInstance,
-                        repeatItem,
-                        isNew: true,
-                        formWasDirtyBeforeEdit: formWasDirty,
-                        formWasTouchedBeforeEdit: formWasTouched,
-                      );
-                    }
-                  : null,
-              child: const _Whole(Icon(Icons.add)),
-            ),
-          ],
-          header: Text(
-            '${_repeatInstance.label}',
-            softWrap: true,
+              TablePager(
+                controller: _paginator,
+                choices: _rowsPerPageChoices,
+              ),
+            ],
           ),
-          rowsPerPage: rowsPerPage.value,
-          availableRowsPerPage: <int>[
-            defaultRowsPerPage,
-            defaultRowsPerPage * 2,
-            defaultRowsPerPage * 5,
-            defaultRowsPerPage * 10
-          ],
-          onRowsPerPageChanged: (rows) {
-            if (rows != null) {
-              _rowsPerPage = rows;
-              rowsPerPage.value = rows;
-            }
-          },
-          columns: _buildColumns(tableColumns, context,
-              editMode: _dataSource.editable),
-          source: _dataSource,
         ),
       ),
     );
   }
 
   List<DataColumn> _buildColumns(
-      List<FieldTemplate> tableColumns, BuildContext context,
-      {bool editMode = true}) {
+    List<FieldTemplate> tableColumns,
+    BuildContext context, {
+    bool editMode = true,
+    required double numberWidth,
+    required double Function(String heading) buttonWidth,
+  }) {
     return [
-      const DataColumn(label: Text('#')),
+      DataColumn2(label: const Text('#'), fixedWidth: numberWidth),
       ...tableColumns
           .asMap()
           .entries
-          .map((e) => DataColumn(
+          .map((e) => DataColumn2(
               label: Text(
                   '${getItemLocalString(e.value.label.unlock, defaultString: e.value.name)}'),
               numeric: e.value.type.isNumeric))
           .toList(),
       if (editMode)
-        DataColumn(
+        DataColumn2(
+            fixedWidth: buttonWidth(S.of(context).edit),
             label: Text(
-          S.of(context).edit,
-          softWrap: true,
-        )),
+              S.of(context).edit,
+              softWrap: true,
+            )),
       if (editMode)
-        DataColumn(
+        DataColumn2(
+            fixedWidth: buttonWidth(S.of(context).delete),
             label: Text(
-          S.of(context).delete,
-          softWrap: true,
-        )),
+              S.of(context).delete,
+              softWrap: true,
+            )),
     ];
   }
 

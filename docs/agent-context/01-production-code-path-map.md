@@ -111,7 +111,7 @@ Active render path:
 - `lib/features/form_submission/presentation/section/section.widget.dart` recursively renders nested `Section`, `RepeatSection`, and `FieldInstance`.
 - `lib/features/form_submission/presentation/section/repeat_table_sliver.dart` wraps a `RepeatTable` in a sliver/sticky header.
 - `lib/features/form_submission/presentation/section/repeat_table.widget.dart` defines active `RepeatTable`.
-- `lib/features/form_submission/presentation/section/repeat_table.widget.dart` uses `PaginatedDataTable`.
+- `lib/features/form_submission/presentation/section/repeat_table.widget.dart` uses `PaginatedDataTable2` (data_table_2) with the app's pager, `TablePager`.
 - `lib/features/form_submission/presentation/section/repeat_table_rows_source.dart` provides rows from in-memory `RepeatItemInstance` objects.
 
 Active add/edit/delete path:
@@ -211,7 +211,7 @@ High risk:
 Medium risk:
 
 - Repeat table UI:
-  - `PaginatedDataTable` displays pages, but `RepeatTableDataSource` still holds all row instances in memory.
+  - `PaginatedDataTable2` displays pages, but `RepeatTableDataSource` still holds all row instances in memory.
   - Wide repeat sections render one column per immediate child field, which can create very wide tables.
 - Dependency evaluation:
   - Dependency resolution walks parent sections and can fall back to walking the full tree.

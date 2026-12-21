@@ -1613,8 +1613,13 @@ class AppLocalizationsAr extends AppLocalizations {
   String get recordMoveTitle => 'نقل السجل';
 
   @override
+  String placementFrom(String place) {
+    return 'من: $place';
+  }
+
+  @override
   String recordMoveTo(String place) {
-    return 'نقل هذا السجل إلى: $place؟';
+    return 'إلى: $place';
   }
 
   @override

@@ -2864,10 +2864,16 @@ abstract class AppLocalizations {
   /// **'Move the record'**
   String get recordMoveTitle;
 
+  /// No description provided for @placementFrom.
+  ///
+  /// In en, this message translates to:
+  /// **'From: {place}'**
+  String placementFrom(String place);
+
   /// No description provided for @recordMoveTo.
   ///
   /// In en, this message translates to:
-  /// **'Move this record to: {place}?'**
+  /// **'To: {place}'**
   String recordMoveTo(String place);
 
   /// No description provided for @recordEntriesGo.

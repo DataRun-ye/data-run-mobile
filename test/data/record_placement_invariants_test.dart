@@ -337,10 +337,13 @@ Future<void> _scenario(int seed) async {
   String? moved, splitFrom, splitInto;
   final steps = 2 + random.nextInt(4);
   for (var step = 0; step < steps; step++) {
-    // Half the time a change is followed by a list sync.
+    // Half the time a change is followed by a list sync, and that sync by
+    // another change.
     final roll = lastStep == 'changed' && random.nextBool()
         ? 0
-        : random.nextInt(10);
+        : lastStep == 'synced after a change'
+            ? 9
+            : random.nextInt(10);
     if (roll < 3) {
       await _listSync(db, server);
       if (lastStep == 'changed') lastStep = 'synced after a change';
@@ -352,8 +355,10 @@ Future<void> _scenario(int seed) async {
     } else {
       final records = await db.select(db.dataInstances).get();
       var record = records[random.nextInt(records.length)];
-      var target =
-          ['a-b', 'a-b', 'a-a', 'a-a2', 'a-v', 'a-e'][random.nextInt(6)];
+      // Records start in A: B is where most changes can go; A's two
+      // assignments are the way back, and a change within A is refused.
+      const targets = ['a-b', 'a-b', 'a-b', 'a-a', 'a-a2', 'a-v', 'a-e'];
+      var target = targets[random.nextInt(targets.length)];
       var splitting = random.nextBool();
       // Sequences: a moved record split next, a split's new record moved
       // back to where it came from.

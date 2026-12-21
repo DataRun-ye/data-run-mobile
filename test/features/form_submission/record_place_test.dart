@@ -1,5 +1,6 @@
 import 'package:datarunmobile/commons/custom_widgets/choice_sheet.dart';
 import 'package:datarunmobile/core/util/contrast.dart';
+import 'package:datarunmobile/data/record_placement.dart';
 import 'package:datarunmobile/database/app_database.dart';
 import 'package:datarunmobile/di/injection.dart';
 import 'package:datarunmobile/features/form_submission/presentation/form_flow_bootstrapper.dart';
@@ -220,6 +221,11 @@ void main() {
         find.descendant(
             of: sheet, matching: find.textContaining('River District')),
         findsOneWidget);
+    expect(
+        find.descendant(
+            of: sheet, matching: find.textContaining(teamLabelOf('7'))),
+        findsNothing,
+        reason: 'no other line has this place: the team tells nothing');
     await tester.tap(lines.first);
     await settle(tester);
 

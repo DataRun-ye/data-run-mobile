@@ -161,6 +161,9 @@ void main() {
       await tester.pumpAndSettle();
 
       final confirm = find.byKey(const ValueKey('record-split-confirm'));
+      expect(find.text(S.current.placementFrom('Place 0415 (0415)')),
+          findsOneWidget,
+          reason: 'the source, to check both');
       expect(find.text(S.current.splitTo(2, 'Place 0412 (0412)')),
           findsOneWidget);
       expect(find.text(S.current.splitBothDrafts), findsOneWidget);

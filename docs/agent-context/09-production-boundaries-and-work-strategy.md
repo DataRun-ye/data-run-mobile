@@ -332,13 +332,16 @@ assignment list's rule and the add grant).
   (`otherPlaces`); the place was not just picked from a sheet that named
   it (the summary's picker, the question's own «اختر مكانًا آخر»). The
   answers: «ابدأ», or «اختر مكانًا آخر» (the other places, each line its
-  code and name over its nearest parent and team), whose pick starts at
+  code and name over its nearest parent, and its team where the place
+  repeats), whose pick starts at
   once. A tap outside leaves the question up; back leaves it and makes no
   record. Every way to a new record goes through `FormFlowBootstrapper`,
   which asks (`placePicked` from the summary's picker).
-- A record that never left the phone can move to another assignment the
-  add rules offer its form on whose grant holds the add permission (the
-  server serves a place's list only with it; `placementTargets`), from the
+- A record that never left the phone can move to an assignment of another
+  place the add rules offer its form on whose grant holds the add
+  permission (the server serves a place's list only with it;
+  `placementTargets`): never to another team's assignment of its own place,
+  which would change only the team. From the
   records table's selection header: «نقل» and «تقسيم», labelled, for one
   selected record; with more selected they stay, drawn unavailable, and a
   tap says to select one. The table's app bar implies no drawer icon: the
@@ -360,10 +363,11 @@ assignment list's rule and the add grant).
   moved record or rows use go to the new place, and the upload defines them
   there. A pick from the old place's list (or an entry not on the phone),
   or an added entry another record, or a row staying behind, uses too,
-  blocks the change with its name and what to do. In the same place
-  nothing blocks and no entry moves. "Uses" reads as the list sync's keep
-  rule reads it (`findRecordsUsing`). Each change is one transaction that
-  checks again; a send prepared meanwhile wins.
+  blocks the change with its name and what to do. An entry already in the
+  new place neither moves nor blocks. "Uses" reads as the list sync's keep
+  rule reads it (`findRecordsUsing`). The confirmation names the place the
+  record leaves and the one it goes to. Each change is one transaction
+  that checks again; a send prepared meanwhile wins.
 
 ### Repeat Editing And Performance
 

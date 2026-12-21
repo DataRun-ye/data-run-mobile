@@ -211,17 +211,19 @@ class RecordPlacement {
   }
 
   /// The assignments a record of [formId] on [assignmentId] may move to, or
-  /// split rows to: [otherTargets] whose grant holds the add permission.
-  /// The server serves a place's list only with it (its list endpoint,
-  /// 6.5.12), and a record that changes place needs the new place's list;
-  /// an edit-only grant never gets one.
+  /// split rows to: [otherPlaces], so the place changes (another team's
+  /// assignment of the same place is none: a move or a split is not a change
+  /// of team), whose grant holds the add permission. The server serves a
+  /// place's list only with it (its list endpoint, 6.5.12), and a record
+  /// that changes place needs the new place's list; an edit-only grant never
+  /// gets one.
   Future<List<AddTarget>> placementTargets({
     required String assignmentId,
     required String formId,
   }) async =>
       [
         for (final target
-            in await otherTargets(assignmentId: assignmentId, formId: formId))
+            in await otherPlaces(assignmentId: assignmentId, formId: formId))
           if (target.addPermission) target,
       ];
 

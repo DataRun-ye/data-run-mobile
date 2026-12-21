@@ -140,9 +140,10 @@ Future<bool> confirmPlacement(
     false;
 
 /// Moves the record [recordId] to another place, tap by tap: the places the
-/// add rules offer its form on, searched by place and team; what blocks
-/// it, said plainly; else one confirmation naming the new place and how
-/// many entries added on this phone go with it. True when it moved.
+/// record may go to ([RecordPlacement.placementTargets]), searched by
+/// place; what blocks it, said plainly; else one confirmation naming the
+/// place it leaves, the place it goes to and how many entries added on
+/// this phone go with it. True when it moved.
 Future<bool> moveRecordToAnotherPlace(
   BuildContext context, {
   required AppDatabase database,
@@ -180,9 +181,10 @@ Future<bool> _moveRecord(
 
   final plan =
       await placement.planMove(recordId: recordId, toAssignment: target);
+  final from = await placement.placeLineOf(assignmentId: record.assignment!);
   final line = await placement.placeLineOf(assignmentId: target);
   if (!context.mounted) return false;
-  if (!plan.allowed || line == null) {
+  if (!plan.allowed || line == null || from == null) {
     await showPlacementBlocks(context, plan.blocks);
     return false;
   }
@@ -191,6 +193,7 @@ Future<bool> _moveRecord(
     context,
     title: s.recordMoveTitle,
     lines: [
+      s.placementFrom(placeLineText(from)),
       s.recordMoveTo(placeLineText(line)),
       if (plan.movingEntries.isNotEmpty)
         s.recordEntriesGo(plan.movingEntries.length),
@@ -307,9 +310,11 @@ class _SplitRecordScreenState extends State<SplitRecordScreen> {
       rowKeys: _chosen,
       toAssignment: target,
     );
+    final from = await placement.placeLineOf(
+        assignmentId: widget.record.assignment!);
     final line = await placement.placeLineOf(assignmentId: target);
     if (!mounted) return false;
-    if (!plan.allowed || line == null) {
+    if (!plan.allowed || line == null || from == null) {
       await showPlacementBlocks(context, plan.blocks);
       return false;
     }
@@ -318,6 +323,7 @@ class _SplitRecordScreenState extends State<SplitRecordScreen> {
       context,
       title: s.recordSplit,
       lines: [
+        s.placementFrom(placeLineText(from)),
         s.splitTo(_chosen.length, placeLineText(line)),
         s.splitBothDrafts,
         if (plan.movingEntries.isNotEmpty)

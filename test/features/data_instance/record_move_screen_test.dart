@@ -140,6 +140,9 @@ void main() {
 
       final confirm = find.byKey(const ValueKey('record-move-confirm'));
       expect(confirm, findsOneWidget);
+      expect(find.text(S.current.placementFrom('Place 0415 (0415)')),
+          findsOneWidget,
+          reason: 'the source, to check both');
       expect(find.text(S.current.recordMoveTo('Place 0412 (0412)')),
           findsOneWidget);
       expect(find.text(S.current.recordEntriesGo(1)), findsOneWidget);

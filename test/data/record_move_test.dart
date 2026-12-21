@@ -308,22 +308,30 @@ void main() {
   });
 
   test(
-      'two teams, one place: a record moves to the other team\'s assignment '
-      'there with no block, its entries in their place', () async {
+      'two teams, one place: the other team\'s assignment there is no target: '
+      'a move or a split changes the place, never only the team', () async {
     await storeTestAssignment(db,
         assignment: 'a-east-9', orgUnit: 'ou-east', team: 'team-9');
     await grantForm(db, 'a-east-9', listForm);
-    await record('rec00000001', ['sEast000001', 'pEast000001']);
-    await record('rec00000002', ['pEast000001']);
+    await record('rec00000001', ['pEast000001', 'pEast000002']);
 
-    final plan = await placement.move(
+    expect(
+        [
+          for (final t in await placement.placementTargets(
+              assignmentId: 'a-east', formId: listForm))
+            t.assignment,
+        ],
+        ['a-north']);
+    final move = await placement.planMove(
         recordId: 'rec00000001', toAssignment: 'a-east-9');
-
-    expect(plan.placeChanges, isFalse);
-    expect(plan.movingEntries, isEmpty);
-    expect((await stored('rec00000001')).assignment, 'a-east-9');
-    expect((await entry('sEast000001')).orgUnitUid, 'ou-east');
-    expect((await entry('pEast000001')).orgUnitUid, 'ou-east');
+    expect(move.blocks.single.kind, PlacementBlockKind.notOffered);
+    final split = await placement.planSplit(
+        recordId: 'rec00000001',
+        repeatPath: listRows,
+        rowKeys: {'row0'},
+        toAssignment: 'a-east-9');
+    expect(split.blocks.single.kind, PlacementBlockKind.notOffered);
+    expect((await stored('rec00000001')).assignment, 'a-east');
   });
 
   test('a send prepared between the check and the move wins: nothing moves',

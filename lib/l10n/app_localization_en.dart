@@ -1617,8 +1617,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get recordMoveTitle => 'Move the record';
 
   @override
+  String placementFrom(String place) {
+    return 'From: $place';
+  }
+
+  @override
   String recordMoveTo(String place) {
-    return 'Move this record to: $place?';
+    return 'To: $place';
   }
 
   @override

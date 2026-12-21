@@ -524,7 +524,15 @@
   "placeCheckNoOther": "لا يوجد مكان آخر يمكن إضافة سجل من هذه الاستمارة فيه.",
   "recordMove": "نقل إلى مكان آخر",
   "recordMoveTitle": "نقل السجل",
-  "recordMoveTo": "نقل هذا السجل إلى: {place}؟",
+  "placementFrom": "من: {place}",
+  "@placementFrom": {
+    "placeholders": {
+      "place": {
+        "type": "String"
+      }
+    }
+  },
+  "recordMoveTo": "إلى: {place}",
   "@recordMoveTo": {
     "placeholders": {
       "place": {

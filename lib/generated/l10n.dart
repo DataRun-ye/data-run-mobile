@@ -3920,10 +3920,20 @@ class S {
     );
   }
 
-  /// `Move this record to: {place}?`
+  /// `From: {place}`
+  String placementFrom(String place) {
+    return Intl.message(
+      'From: $place',
+      name: 'placementFrom',
+      desc: '',
+      args: [place],
+    );
+  }
+
+  /// `To: {place}`
   String recordMoveTo(String place) {
     return Intl.message(
-      'Move this record to: $place?',
+      'To: $place',
       name: 'recordMoveTo',
       desc: '',
       args: [place],

@@ -291,6 +291,16 @@ void main() {
     final sheet = find.byType(ChoiceSheet<String>);
     final lines = find.descendant(of: sheet, matching: find.byType(ListTile));
     expect(lines, findsNWidgets(4), reason: 'North, South, East twice');
+    // The team only where the place repeats: East's two lines (team 9 has
+    // no code on the phone), never North's or South's, also team 7's.
+    expect(
+        find.descendant(
+            of: sheet, matching: find.textContaining(teamLabelOf(null))),
+        findsNWidgets(2));
+    expect(
+        find.descendant(
+            of: sheet, matching: find.textContaining(teamLabelOf('7'))),
+        findsOneWidget);
     expect(navigation.opened, isEmpty);
     await tester.tap(find.descendant(of: sheet, matching: find.text('0413 الجنوب')));
     await tester.pumpAndSettle();
@@ -298,8 +308,9 @@ void main() {
     await unmountRecordsScreen(tester);
   });
 
-  /// The picker's one line, naming the village and the team, and nothing
-  /// opened until it is tapped (N2).
+  /// The picker's one line, naming the village, not the [team]: no other
+  /// line has the place, so the team tells nothing apart; nothing opened
+  /// until it is tapped (N2).
   Future<void> expectOneLinePicker(WidgetTester tester,
       {required String village,
       required String team,
@@ -312,8 +323,8 @@ void main() {
     expect(lines, findsOneWidget);
     expect(find.descendant(of: lines, matching: find.text(village)),
         findsOneWidget);
-    expect(find.descendant(of: lines, matching: find.text(team)),
-        findsOneWidget);
+    expect(find.descendant(of: lines, matching: find.textContaining(team)),
+        findsNothing);
     expect(navigation.opened, isEmpty, reason: 'not opened unseen');
     await tester.tap(lines);
     await tester.pumpAndSettle();

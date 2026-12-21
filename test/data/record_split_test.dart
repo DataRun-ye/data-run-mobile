@@ -373,6 +373,7 @@ void main() {
       ValueType.GeoJson,
       ValueType.Calculated,
       ValueType.ScannedCode,
+      ValueType.Unknown,
     };
     // A new type fails here until it is classified.
     expect({...copied, ...leftEmpty}, ValueType.values.toSet());

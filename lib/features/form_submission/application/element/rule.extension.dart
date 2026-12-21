@@ -83,7 +83,9 @@ extension ApplyAction on RuleAction {
 
   /// Sets [element] to the rule's value in the type its input holds, as a
   /// field's default is given (FormElementControlBuilder.valueFor): the
-  /// server keeps the value as a text. No value clears the field. A value
+  /// server keeps the value as a text. A rule with no value does nothing:
+  /// it clears no answer (nothing may clear a field; clearing, if ever
+  /// wanted, would be an action of its own, server to-do 20). A value
   /// the field cannot hold is left out and logged, the field keeping its
   /// answer ([_holds]): it threw before, or was saved and uploaded unseen.
   /// A multiple choice and a list entry take none: the server defines no
@@ -97,6 +99,11 @@ extension ApplyAction on RuleAction {
           'not a field the form can build.');
       return;
     }
+    if (assignedValue == null) {
+      logWarning('${element.elementPath}, Assign left out: it has no value, '
+          'and clears nothing.');
+      return;
+    }
     final type = element.template.type;
     if (type == ValueType.SelectMulti || type == ValueType.Reference) {
       logWarning('${element.elementPath}, Assign left out: a ${type.name} '
@@ -105,7 +112,7 @@ extension ApplyAction on RuleAction {
     }
     final value =
         FormElementControlBuilder.valueFor(element.template, assignedValue);
-    if (assignedValue != null && (value == null || !_holds(element, value))) {
+    if (value == null || !_holds(element, value)) {
       logWarning('${element.elementPath}, Assign left out: its value does '
           'not fit a ${type.name} field.');
       return;

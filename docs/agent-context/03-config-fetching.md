@@ -255,7 +255,7 @@ only that:
   Infinity, a code none of a choice's options holds, a date that does not
   parse; a multiple choice and a list entry take none until the server
   defines their format (server to-do 20); a rule on a section is left
-  out; no value clears the field),
+  out; a rule with no value does nothing: it clears no answer),
   `message` (an Error rule's text); per validation rule:
   `expression`, `validationMessage`.
 

@@ -161,4 +161,16 @@ void main() {
     });
     expect(jsonEncode(values), isNotEmpty, reason: 'no NaN to save');
   });
+
+  test('an Assign rule without a value does nothing: it clears no answer', () {
+    final values = applyRules([
+      assigned('note', 'Text', null),
+      assigned('count', 'Integer', null),
+    ], initialValue: {
+      'note': 'kept',
+      'count': 7,
+    });
+
+    expect(values, {'trigger': 'go', 'note': 'kept', 'count': 7});
+  });
 }

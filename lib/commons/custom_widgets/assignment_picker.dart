@@ -18,26 +18,26 @@ Future<String?> pickAssignment(
     perPlace.update(target.orgUnit, (n) => n + 1, ifAbsent: () => 1);
   }
   return showChoiceSheet<String>(
-      context,
-      [
-        for (final target in targets)
-          SheetChoice(
-            label: target.orgUnitLabel,
-            subtitle: _orNull([
-              if (target.parentName case final parent?) parent,
-              if (perPlace[target.orgUnit]! > 1) target.teamLabel,
-            ].join(' · ')),
-            value: target.assignment,
-            selected: target.assignment == current,
-            searchText: [
-              target.orgUnitLabel,
-              if (target.parentName case final parent?) parent,
-              target.teamLabel,
-            ].join(' '),
-          ),
-      ],
-      searchable: true,
-    );
+    context,
+    [
+      for (final target in targets)
+        SheetChoice(
+          label: target.orgUnitLabel,
+          subtitle: _orNull([
+            if (target.parentName case final parent?) parent,
+            if (perPlace[target.orgUnit]! > 1) target.teamLabel,
+          ].join(' · ')),
+          value: target.assignment,
+          selected: target.assignment == current,
+          searchText: [
+            target.orgUnitLabel,
+            if (target.parentName case final parent?) parent,
+            target.teamLabel,
+          ].join(' '),
+        ),
+    ],
+    searchable: true,
+  );
 }
 
 String? _orNull(String text) => text.isEmpty ? null : text;

@@ -99,8 +99,7 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
   /// The share of the screen the person may drag the group column to.
   static const _groupDragMaxShare = 0.75;
 
-  late final _preferences =
-      SummaryPreferences(appLocator<SharedPreferences>());
+  late final _preferences = SummaryPreferences(appLocator<SharedPreferences>());
 
   /// The group column's width as the person dragged it, kept per form;
   /// null fits the column to its labels.
@@ -520,8 +519,8 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
   }) {
     final localizations = MaterialLocalizations.of(context);
     return Padding(
-      padding: EdgeInsetsDirectional.fromSTEB(
-          8, 0, _canAdd ? _addRoom - 8 : 8, 0),
+      padding:
+          EdgeInsetsDirectional.fromSTEB(8, 0, _canAdd ? _addRoom - 8 : 8, 0),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.end,
         children: [
@@ -750,7 +749,8 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
             !_searchFocus.hasFocus)
           notice(Icons.search, s.summarySearchTotals),
         if (summary.totals.lacksColumns > 0)
-          notice(Icons.history, s.summaryOlderVersions(summary.totals.lacksColumns),
+          notice(Icons.history,
+              s.summaryOlderVersions(summary.totals.lacksColumns),
               color: warning),
       ],
     );
@@ -773,8 +773,7 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
             when choices.isNotEmpty)
           for (final choice in choices)
             _Column(SummaryColumn.value(value.path, choice: choice.id),
-                '${value.label}: ${_valueLabel(choice)}',
-                kind: value.kind)
+                '${value.label}: ${_valueLabel(choice)}', kind: value.kind)
         else
           _Column(SummaryColumn.value(value.path), value.label,
               kind: value.kind),
@@ -878,8 +877,8 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
       // that the header and the totals row take more than half the table:
       // fewer states a line make every row as tall as the totals' states
       // (N3, at a large text size). Never narrower than it fits.
-      final metrics = _StateCounts.measure(context, summary.totals,
-          style: cellStyle);
+      final metrics =
+          _StateCounts.measure(context, summary.totals, style: cellStyle);
       // The header's height on two lines: 8 dp around its text, at least
       // the table's 48.
       final headerLine = headers.sizeOf('Agعـ').height;
@@ -903,8 +902,7 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
       }
       final groupDragMax = math.max(
           math.max(_groupMinWidth, fittedWidth),
-          math.min(
-              constraints.maxWidth * _groupDragMaxShare - horizontalMargin,
+          math.min(constraints.maxWidth * _groupDragMaxShare - horizontalMargin,
               besideStates(perLineAtWidest)));
       final groupWidth =
           _groupWidthSet?.clamp(_groupMinWidth, groupDragMax) ?? fittedWidth;
@@ -969,9 +967,10 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
       // their widths), each up to its maximum, so that on a wide screen a
       // value stays near its row's label; when they do not, they keep
       // their minimums and scroll sideways under the pinned column.
-      final room =
-          constraints.maxWidth - 2 * horizontalMargin - 1 - groupWidth;
-      final dataWidths = _shareWidth(minimums, oneLine,
+      final room = constraints.maxWidth - 2 * horizontalMargin - 1 - groupWidth;
+      final dataWidths = _shareWidth(
+          minimums,
+          oneLine,
           [for (final minimum in minimums) summaryColumnMaxWidth(minimum)],
           constraints.maxWidth.isFinite ? room : 0);
       final columnWidths = [groupWidth, ...dataWidths];
@@ -982,8 +981,7 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
           headers.sizeOf(column.label).width >
               columnWidths[index] - headerPadding(index),
       ].any((wraps) => wraps);
-      final headingHeight =
-          twoLineHeaders ? twoLineHeading : _headingRowHeight;
+      final headingHeight = twoLineHeaders ? twoLineHeading : _headingRowHeight;
       // Every column fixed: the table adds the margins at both ends, and
       // needs a little more than the columns to lay them out.
       final tableWidth = columnWidths.sum + 2 * horizontalMargin + 1;
@@ -1152,8 +1150,9 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
     return _headers = widths;
   }
 
-  void _open(SummarySource source, SummaryRow row, String title,
-      SummaryKey groupBy, {required bool totals}) {
+  void _open(
+      SummarySource source, SummaryRow row, String title, SummaryKey groupBy,
+      {required bool totals}) {
     final places = {
       for (final assignment in row.assignments)
         source.labels.places[assignment]?.orgUnit ?? assignment,
@@ -1216,7 +1215,8 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
   /// The «تصفية وترتيب» sheet on the current choices. Each change applies
   /// as it is made, the summary updating behind the sheet; closing it, any
   /// way, keeps them.
-  Future<void> _openControls(SummarySource source) => showModalBottomSheet<void>(
+  Future<void> _openControls(SummarySource source) =>
+      showModalBottomSheet<void>(
         context: context,
         isScrollControlled: true,
         useSafeArea: true,
@@ -1314,8 +1314,7 @@ class _ControlsSheetState extends State<_ControlsSheet> {
             ? const ISetConst({})
             : states));
 
-    Widget section(String title, List<Widget> chips, {String? hint}) =>
-        Padding(
+    Widget section(String title, List<Widget> chips, {String? hint}) => Padding(
           padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1326,8 +1325,8 @@ class _ControlsSheetState extends State<_ControlsSheet> {
               if (hint != null) ...[
                 const SizedBox(height: 4),
                 Text(hint,
-                    style: theme.textTheme.bodySmall?.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant)),
+                    style: theme.textTheme.bodySmall
+                        ?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
               ],
             ],
           ),
@@ -1412,41 +1411,43 @@ class _ControlsSheetState extends State<_ControlsSheet> {
                           _set(draft.copyWith(ascending: ascending)),
                     ),
                 ]),
-                section(s.status, [
-                  FilterChip(
-                    key: const ValueKey('summary-state-all'),
-                    label: Text(s.all),
-                    selected: draft.states.isEmpty,
-                    onSelected: (_) => setStates(const ISetConst({})),
-                  ),
-                  for (final state in InstanceSyncStatus.displayOrder)
-                    FilterChip(
-                      key: ValueKey('summary-state-choice-${state.name}'),
-                      label: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          StatusIcon(
-                              syncState: state,
-                              size: 16,
-                              showTooltip: false,
-                              spins: false),
-                          const SizedBox(width: 4),
-                          Text(syncStateLabel(state)),
-                        ],
+                section(
+                    s.status,
+                    [
+                      FilterChip(
+                        key: const ValueKey('summary-state-all'),
+                        label: Text(s.all),
+                        selected: draft.states.isEmpty,
+                        onSelected: (_) => setStates(const ISetConst({})),
                       ),
-                      selected: ticked.contains(state),
-                      // The last ticked state stays, drawn enabled so that
-                      // it reads: a summary keeps records.
-                      onSelected: (_) {
-                        if (ticked.length == 1 && ticked.contains(state)) {
-                          return;
-                        }
-                        setStates(ticked.contains(state)
-                            ? ticked.remove(state)
-                            : ticked.add(state));
-                      },
-                    ),
-                ],
+                      for (final state in InstanceSyncStatus.displayOrder)
+                        FilterChip(
+                          key: ValueKey('summary-state-choice-${state.name}'),
+                          label: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              StatusIcon(
+                                  syncState: state,
+                                  size: 16,
+                                  showTooltip: false,
+                                  spins: false),
+                              const SizedBox(width: 4),
+                              Text(syncStateLabel(state)),
+                            ],
+                          ),
+                          selected: ticked.contains(state),
+                          // The last ticked state stays, drawn enabled so that
+                          // it reads: a summary keeps records.
+                          onSelected: (_) {
+                            if (ticked.length == 1 && ticked.contains(state)) {
+                              return;
+                            }
+                            setStates(ticked.contains(state)
+                                ? ticked.remove(state)
+                                : ticked.add(state));
+                          },
+                        ),
+                    ],
                     // While one state is left, the sheet says why its chip
                     // does not untick.
                     hint: ticked.length == 1 ? s.summaryOneStateStays : null),
@@ -1577,8 +1578,7 @@ class _StateCounts extends StatelessWidget {
     final fits = maxWidth.isFinite
         ? ((maxWidth + _gap) / (metrics.item + _gap)).floor()
         : _maxPerLine;
-    return sizeFor(
-        metrics, math.max(1, math.min(fits, mostPerLine(metrics))));
+    return sizeFor(metrics, math.max(1, math.min(fits, mostPerLine(metrics))));
   }
 
   /// The most states a line holds: three, or fewer when the totals hold
@@ -1589,8 +1589,7 @@ class _StateCounts extends StatelessWidget {
   /// The width and the height of the totals' states at [perLine] a line.
   static ({double width, double height}) sizeFor(
       _StateMetrics metrics, int perLine) {
-    final lines =
-        metrics.kinds == 0 ? 1 : (metrics.kinds / perLine).ceil();
+    final lines = metrics.kinds == 0 ? 1 : (metrics.kinds / perLine).ceil();
     return (
       width: perLine * metrics.item + (perLine - 1) * _gap,
       height: lines * metrics.line + (lines - 1) * _runSpacing,
@@ -1847,8 +1846,7 @@ class _TextWidths {
         return size;
       });
 
-  double of(String text, {bool bold = false}) =>
-      sizeOf(text, bold: bold).width;
+  double of(String text, {bool bold = false}) => sizeOf(text, bold: bold).width;
 
   final _wrapped = <(String, int), double>{};
 
@@ -1888,8 +1886,8 @@ class _TextWidths {
 /// The widest a data column grows on a wide screen: twice its content
 /// [minimum], at most [summaryColumnWidthCap] dp, never narrower than its
 /// content.
-double summaryColumnMaxWidth(double minimum) => math.max(
-    minimum, math.min(summaryColumnWidthCap, 2 * minimum));
+double summaryColumnMaxWidth(double minimum) =>
+    math.max(minimum, math.min(summaryColumnWidthCap, 2 * minimum));
 
 /// The cap, in dp, on a data column's whole width on a wide screen; a
 /// column whose content is wider keeps its content's width
@@ -1913,8 +1911,7 @@ List<double> _shareWidth(List<double> minimums, List<double> oneLine,
   final needed = short.sum;
   final toOneLine = needed <= 0 ? 0.0 : math.min(1.0, extra / needed);
   final widths = [
-    for (final (i, minimum) in minimums.indexed)
-      minimum + short[i] * toOneLine,
+    for (final (i, minimum) in minimums.indexed) minimum + short[i] * toOneLine,
   ];
   extra -= needed * toOneLine;
   // In proportion to their widths, among those below their maximum, until

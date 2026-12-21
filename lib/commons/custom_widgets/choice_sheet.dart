@@ -67,8 +67,8 @@ class _ChoiceSheetState<T> extends State<ChoiceSheet<T>> {
   /// searches do.
   late final List<String> _folded = [
     for (final choice in widget.choices)
-      SearchFolding.fold(choice.searchText ??
-          '${choice.label} ${choice.subtitle ?? ''}'),
+      SearchFolding.fold(
+          choice.searchText ?? '${choice.label} ${choice.subtitle ?? ''}'),
   ];
 
   /// The lines shown, by their index in the choices: those that hold every
@@ -125,8 +125,7 @@ class _ChoiceSheetState<T> extends State<ChoiceSheet<T>> {
     // its text with 8 dp above and below, and at least 56 dp, or 72 with a
     // second line (Material 3).
     final titleStyle = tiles.titleTextStyle ?? theme.textTheme.bodyLarge;
-    final subtitleStyle =
-        tiles.subtitleTextStyle ?? theme.textTheme.bodyMedium;
+    final subtitleStyle = tiles.subtitleTextStyle ?? theme.textTheme.bodyMedium;
     final title = _textLine(context, titleStyle);
     final lineHeight = choices.any((choice) => choice.subtitle != null)
         ? math.max(72.0, 16 + title + _textLine(context, subtitleStyle))
@@ -135,12 +134,12 @@ class _ChoiceSheetState<T> extends State<ChoiceSheet<T>> {
     // text between 16 dp before and 24 after, a check 40 dp more.
     double heightOf(SheetChoice<T> choice) {
       final width = media.size.width - 40 - (choice.selected ? 40 : 0);
-      final text = _textHeight(context, choice.label, titleStyle,
-              width: width) +
-          (choice.subtitle == null
-              ? 0
-              : _textHeight(context, choice.subtitle!, subtitleStyle,
-                  width: width));
+      final text =
+          _textHeight(context, choice.label, titleStyle, width: width) +
+              (choice.subtitle == null
+                  ? 0
+                  : _textHeight(context, choice.subtitle!, subtitleStyle,
+                      width: width));
       return math.max(choice.subtitle == null ? 56.0 : 72.0, 16 + text);
     }
 
@@ -149,7 +148,8 @@ class _ChoiceSheetState<T> extends State<ChoiceSheet<T>> {
         : choices.length * lineHeight;
     // The search field: its text, padding and border, within its margins.
     final searchHeight = widget.searchable
-        ? 16 + math.max(48.0, 24 + _textLine(context, theme.textTheme.bodyLarge))
+        ? 16 +
+            math.max(48.0, 24 + _textLine(context, theme.textTheme.bodyLarge))
         : 0.0;
     // As tall as every line, so a search does not move the field.
     final height = math.min(

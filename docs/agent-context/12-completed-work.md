@@ -30,10 +30,26 @@ releases, and focused context maps as evidence.
   the review measured); `83252d11` says "no value clears the field, as
   before", which reads as the opposite and was the choice `c1ecea6a`
   reversed (a rule with no value now does nothing).
+- UI batch, from `0232400a`: one table pager for the records and repeat
+  tables (first, last, the count above the buttons at 360 dp, a new size
+  keeping the rows in view); the repeat table pages with it, shows a row
+  just added, has no title of its own and labelled actions; the records
+  header's actions labelled, the dial gone; the login in the theme's
+  colours; Assign values a field cannot hold, or none, left out; the
+  update check guarded at startup and timed on «تحديث»; opaque pinned
+  bands; the sync screen scrolls as one; one «نقل» for a record or its
+  rows; the save question only for stored rows, the row editor's inside
+  its row; a soft empty-repeat warning before final (temporary); the
+  drawer's sync behind the home, with details and «إيقاف».
 - Slips in the UI batch, from `0232400a`: `3cda8917`'s "records 21 to 25
   missing" means the table's rows 21 to 25; `2fbd7884` counts "34 and
   10" tests, the second run passed 8; `83ce433a` counts 82, its run
-  passed 83.
+  passed 83; `5be35b92` counts 28, its run passed 18; `b2c461a2` counts
+  nine new strings, they are eight, and its run's "six other test files"
+  were the other records-screen test files and two folders
+  (form_summary, record_export). `ad188a01` and `d0a848ee` swept in the
+  formatting of files they did not change; `a481519c` and `5be35b92`
+  put it back.
 
 ## 2026-11-19
 

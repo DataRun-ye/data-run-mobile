@@ -586,6 +586,17 @@ A bounded slice is closed only when:
 7. The focused map changes only when evidence changed.
 8. Unresolved policy remains explicit instead of being implemented by assumption.
 
+A failing test lands in the same commit as its fix, with the failure it
+showed quoted in the message, so every commit passes (`AGENTS.md`). Four
+commits of `release/6.1.3`, older than that rule, land a test ahead of its
+fix and fail by design; `git bisect skip` them:
+
+- `c191479e`, `26e63ca2` and `405a0299`: two tests of `record_move_test`
+  (an entry another record's send carried, both routes) fail until
+  `b9b2087e`;
+- `074f74cb`: two tests of `record_split_rows_visibility_test` (the
+  Progress repeat and the number repeat) fail until `cd0df3e4`.
+
 Future agents should start here, then read only the focused map for the
 boundary being changed. Read `11-current-work.md` only for current priority and
 `12-completed-work.md` only when historical provenance is needed. A

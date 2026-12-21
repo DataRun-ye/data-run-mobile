@@ -154,6 +154,22 @@ void main() {
     expect(outcome.log.skippedRows, 2);
   });
 
+  test(
+      'a field\'s defaultValue of any JSON type is read, its version '
+      'stored', () async {
+    // The server's defaultValue is an Object (FormDataElementConf).
+    final answer = sampleAnswer('formTemplateVersions');
+    final fields = fieldsOf(versionsOf(answer)[1]);
+    fields[3]['defaultValue'] = 2;
+    fields[0]['defaultValue'] = {'today': true};
+
+    final outcome = await sync(answer);
+
+    expect(outcome.state, SyncProgressState.SUCCEEDED);
+    expect(await stored(), both);
+    expect(outcome.log.isEmpty, isTrue, reason: outcome.log.summary());
+  });
+
   test('a version without its versionNumber is skipped, the others stored',
       () async {
     final answer = sampleAnswer('formTemplateVersions');

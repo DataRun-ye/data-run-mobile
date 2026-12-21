@@ -162,26 +162,6 @@ class FormElementControlBuilder {
     dynamic initialValue,
   ) {
     switch (elementTemplate.type) {
-      case ValueType.Integer:
-      case ValueType.IntegerPositive:
-      case ValueType.IntegerNegative:
-      case ValueType.IntegerZeroOrPositive:
-        if (initialValue != null) {
-          return initialValue;
-        }
-        final defaultValue = elementTemplate.defaultValue;
-        return defaultValue == null || defaultValue is int
-            ? defaultValue
-            : int.tryParse(defaultValue.toString());
-      case ValueType.Number:
-      case ValueType.Percentage:
-        if (initialValue != null) {
-          return initialValue;
-        }
-        final defaultValue = elementTemplate.defaultValue;
-        return defaultValue == null || defaultValue is int
-            ? defaultValue
-            : double.tryParse(defaultValue.toString());
       case ValueType.SelectMulti:
         return initialValue == null
             ? <String>[]
@@ -189,7 +169,55 @@ class FormElementControlBuilder {
                 ? initialValue.cast<String>()
                 : <String>[initialValue];
       default:
-        return initialValue ?? elementTemplate.defaultValue;
+        return initialValue ?? defaultFor(elementTemplate);
+    }
+  }
+
+  /// The field's `defaultValue`, any JSON value as the server keeps it, in
+  /// the type its input holds: a whole number for an integer, a decimal for
+  /// a number, a boolean for a yes/no, a text for a text; none when it
+  /// cannot be one (a text that is no number, an object, a list).
+  static Object? defaultFor(FieldTemplate elementTemplate) {
+    final value = elementTemplate.defaultValue;
+    if (value == null) return null;
+    switch (elementTemplate.type) {
+      case ValueType.Integer:
+      case ValueType.IntegerPositive:
+      case ValueType.IntegerNegative:
+      case ValueType.IntegerZeroOrPositive:
+        return switch (value) {
+          int() => value,
+          num() when value == value.roundToDouble() => value.toInt(),
+          String() => int.tryParse(value.trim()),
+          _ => null,
+        };
+      case ValueType.Number:
+      case ValueType.Percentage:
+        return switch (value) {
+          num() => value.toDouble(),
+          String() => double.tryParse(value.trim()),
+          _ => null,
+        };
+      case ValueType.Boolean:
+      case ValueType.TrueOnly:
+      case ValueType.YesNo:
+        return switch (value) {
+          bool() => value,
+          String() => switch (value.trim().toLowerCase()) {
+              'true' => true,
+              'false' => false,
+              _ => null,
+            },
+          _ => null,
+        };
+      case ValueType.Calculated:
+        return value;
+      default:
+        return switch (value) {
+          String() => value,
+          num() || bool() => '$value',
+          _ => null,
+        };
     }
   }
 }

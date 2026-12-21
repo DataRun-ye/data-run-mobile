@@ -212,11 +212,10 @@ class FieldTemplate extends Template {
       parent: json['parent'],
       resourceMetadataSchema: json['resourceMetadataSchema'],
       valueTypeRendering: valueTypeRendering,
-      defaultValue: json['defaultValue'] != null
-          ? json['defaultValue'] is String
-              ? json['defaultValue']
-              : json['defaultValue'] as String
-          : null,
+      // Any JSON value (the server's FormDataElementConf.defaultValue is an
+      // Object), kept as read: the form gives it its input's type
+      // (FormElementControlBuilder.initialFieldValue), or none.
+      defaultValue: json['defaultValue'],
       appearance: appearance,
       aggregation: aggregation,
     );

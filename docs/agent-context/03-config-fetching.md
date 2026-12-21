@@ -225,7 +225,8 @@ decision).
 The form engine's element parser (`FieldTemplate.fromJson`,
 `SectionTemplate.fromJson`) reads, per field: `id`, `name`, `type`, `code`,
 `description`, `path`, `parent`, `order`, `mandatory`, `readOnly`,
-`showInSummary`, `optionSet`, `choiceFilter`, `calculation`, `defaultValue`,
+`showInSummary`, `optionSet`, `choiceFilter`, `calculation`, `defaultValue` (any
+JSON value, given its input's type when a new record starts, else none),
 `valueTypeRendering`, `resourceMetadataSchema`, `rules`, `validationRule`,
 `label`, `properties` (its `aggregation`), `appearance`, `displayAttributes`,
 `attributeType`, `gs1Enabled`, `listName`, `optionMap`, `aggregation`; per

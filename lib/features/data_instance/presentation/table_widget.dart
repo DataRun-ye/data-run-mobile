@@ -12,6 +12,7 @@ import 'package:datarunmobile/features/data_instance/presentation/paginated_tabl
 import 'package:datarunmobile/features/data_instance/presentation/submission_failure_dialog.dart';
 import 'package:datarunmobile/features/data_instance/presentation/table_columns_build_extension.dart';
 import 'package:fast_immutable_collections/fast_immutable_collections.dart';
+import 'package:flutter/foundation.dart' show setEquals;
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -25,6 +26,7 @@ class PaginatedItemsTable extends ConsumerStatefulWidget {
     this.assignmentId,
     this.recordIds,
     this.showOrgUnit = false,
+    this.onPlaces,
     this.header,
     this.actions,
     this.disabledCellColor,
@@ -36,8 +38,12 @@ class PaginatedItemsTable extends ConsumerStatefulWidget {
   /// Only these records, when given: the records behind a summary row.
   final ISet<String>? recordIds;
 
-  /// A column names each record's place: the records span places.
+  /// A column names each record's place until the first page is read;
+  /// then whenever the records shown span places, as each load finds.
   final bool showOrgUnit;
+
+  /// The places of the records shown, after each load.
+  final void Function(Set<String> places)? onPlaces;
   final Widget? header;
 
   /// What the header offers beside it, and beside the count of the
@@ -54,6 +60,12 @@ class _PaginatedItemsTableState extends ConsumerState<PaginatedItemsTable>
     with TableColumnsBuildExtension, ReloadWhenShown {
   late final PaginatorController _paginator;
   late final PaginatedTableSource _source;
+
+  /// The places of the records shown, from the last load; null before.
+  Set<String>? _places;
+
+  bool get _showOrgUnit =>
+      _places == null ? widget.showOrgUnit : _places!.length > 1;
   StreamSubscription<void>? _recordChanges;
 
   // Track the last‐seen values
@@ -165,12 +177,21 @@ class _PaginatedItemsTableState extends ConsumerState<PaginatedItemsTable>
       assignmentId: widget.assignmentId,
       recordIds: widget.recordIds,
     ));
-    final result = await appLocator<SubmissionTableService>().fetchByFilter(
+    final service = appLocator<SubmissionTableService>();
+    final result = await service.fetchByFilter(
       filter,
       page: pageIndex,
       pageSize: pageSize,
     );
+    // What the records shown span, read again with every page: a record
+    // moved, or one added since, may sit in another place.
+    final places = await service.placesByFilter(filter);
     if (!mounted || loadGeneration != _loadGeneration) return;
+    if (!setEquals(places, _places)) {
+      setState(() => _places = places);
+      _source.showOrgUnit = _showOrgUnit;
+      widget.onPlaces?.call(places);
+    }
 
     final total = result.totalCount;
     final lastFirstRow = (total - 1).clamp(0, total) ~/ pageSize * pageSize;
@@ -209,7 +230,7 @@ class _PaginatedItemsTableState extends ConsumerState<PaginatedItemsTable>
     final tableAppearance = ref.watch(tableAppearanceControllerProvider);
     final cs = Theme.of(context).colorScheme;
     final columns = buildColumns(widget.templateModel, ref, tableAppearance,
-        showOrgUnit: widget.showOrgUnit);
+        showOrgUnit: _showOrgUnit);
     final compact = tableAppearance.compact;
     final minTableWidth = (columns.length * (compact ? 100.0 : 130.0));
 

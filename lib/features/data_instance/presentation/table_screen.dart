@@ -30,6 +30,7 @@ class TableScreen extends HookConsumerWidget {
     this.assignmentId,
     this.recordIds,
     this.title,
+    this.titlePlace,
     this.showOrgUnit = false,
     this.onAdd,
   });
@@ -44,7 +45,12 @@ class TableScreen extends HookConsumerWidget {
   /// the summary row's group.
   final String? title;
 
-  /// A column names each record's place: the records span places.
+  /// The place [title] names, when it names one: the summary row of a
+  /// place.
+  final String? titlePlace;
+
+  /// A column names each record's place until the table has read its
+  /// records; then whenever they span places.
   final bool showOrgUnit;
 
   /// What "add" does on a table of given records, which has no assignment
@@ -74,6 +80,13 @@ class TableScreen extends HookConsumerWidget {
     // the table, where it would catch the taps meant for that screen: a
     // record action closes it first.
     final dial = useValueNotifier(true);
+    // The places of the records shown, from the table's last load: a title
+    // that names a place stays only while every record shown is in it.
+    final places = useState<Set<String>?>(null);
+    final shownPlaces = places.value;
+    final titleHolds = titlePlace == null ||
+        shownPlaces == null ||
+        shownPlaces.every((place) => place == titlePlace);
     void clearSelection() => ref
         .read(tableControllerProvider(
           formId: formId,
@@ -181,12 +194,13 @@ class TableScreen extends HookConsumerWidget {
                       assignmentId: assignmentId,
                       recordIds: recordIds,
                       showOrgUnit: showOrgUnit,
+                      onPlaces: (shown) => places.value = shown,
                       actions: recordActions(context),
                       header: Row(
                         children: [
                           Expanded(
                             child: Text(
-                              title == null
+                              title == null || !titleHolds
                                   ? formLabel
                                   : '$formLabel · $title',
                               overflow: TextOverflow.ellipsis,

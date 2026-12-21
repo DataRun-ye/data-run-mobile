@@ -5,12 +5,15 @@ import 'package:datarunmobile/di/injection.dart';
 import 'package:datarunmobile/features/data_instance/application/submission_table_service.dart';
 import 'package:datarunmobile/features/data_instance/presentation/table_screen.dart';
 import 'package:datarunmobile/features/form/application/form_provider.dart';
+import 'package:datarunmobile/generated/l10n.dart';
+import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
 import 'package:fast_immutable_collections/fast_immutable_collections.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../support/app_theme.dart';
 import '../../support/records_harness.dart';
 import '../../support/summary_forms.dart';
 
@@ -119,6 +122,124 @@ void main() {
     expect(find.text('44'), findsNothing);
     expect(tester.takeException(), isNull);
 
+    await unmountRecordsScreen(tester);
+  });
+
+  Future<void> wait(WidgetTester tester) async {
+    for (var i = 0; i < 6; i++) {
+      await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 40)));
+      await tester.pump(const Duration(milliseconds: 20));
+    }
+  }
+
+  Future<void> moveTo(WidgetTester tester, String id, String assignment) async {
+    await tester.runAsync(() => (db.update(db.dataInstances)
+          ..where((r) => r.id.equals(id)))
+        .write(DataInstancesCompanion(assignment: Value(assignment))));
+    await wait(tester);
+  }
+
+  testWidgets(
+      'a place\'s row: once a record shown is in another place, the place '
+      'column shows and the title no longer names the place; both come back '
+      'with the record', (tester) async {
+    final form = (await tester.runAsync(() async {
+      final form = await storeHouseholdForm(db);
+      await storeRecords();
+      return form;
+    }))!;
+    await pumpRecordsScreen(
+      tester,
+      TableScreen(
+        formId: form.id,
+        recordIds: ISet(const ['r1', 'r2']),
+        title: '0412 North',
+        titlePlace: 'ou-north',
+      ),
+      overrides: [
+        formTemplateProvider(formId: form.id).overrideWith((ref) async => form),
+      ],
+      settle: false,
+    );
+    await wait(tester);
+    expect(find.text('Distribution · 0412 North'), findsOneWidget);
+    expect(find.text('Place'), findsNothing);
+
+    await moveTo(tester, 'r2', 'a-south');
+    expect(find.text('Place'), findsOneWidget,
+        reason: 'the records shown span places');
+    expect(find.text('0413 South'), findsOneWidget);
+    expect(find.textContaining('0412 North'), findsOneWidget,
+        reason: 'only in the place column, not the title');
+    expect(find.text('Distribution'), findsOneWidget);
+
+    await moveTo(tester, 'r2', 'a-north');
+    expect(find.text('Place'), findsNothing);
+    expect(find.text('Distribution · 0412 North'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    await unmountRecordsScreen(tester);
+  });
+
+  testWidgets(
+      'at 360 dp, text 2.0, Arabic, dark: the place column comes and the '
+      'title gives up the place without overflow', (tester) async {
+    final form = (await tester.runAsync(() async {
+      final form = await storeHouseholdForm(db);
+      await storeRecords();
+      return form;
+    }))!;
+    tester.platformDispatcher.textScaleFactorTestValue = 2.0;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await pumpRecordsScreen(
+      tester,
+      TableScreen(
+        formId: form.id,
+        recordIds: ISet(const ['r1', 'r2']),
+        title: '0412 North',
+        titlePlace: 'ou-north',
+      ),
+      overrides: [
+        formTemplateProvider(formId: form.id).overrideWith((ref) async => form),
+      ],
+      locale: const Locale('ar'),
+      screen: const Size(360, 640),
+      theme: appTheme(brightness: Brightness.dark),
+      settle: false,
+    );
+    await wait(tester);
+    await moveTo(tester, 'r2', 'a-south');
+    expect(find.text(S.current.place), findsOneWidget);
+    expect(find.textContaining('· 0412 North'), findsNothing);
+    expect(tester.takeException(), isNull);
+    await unmountRecordsScreen(tester);
+  });
+
+  testWidgets(
+      'a title that names no place (a day) stays when the records come to span '
+      'places; the place column shows', (tester) async {
+    final form = (await tester.runAsync(() async {
+      final form = await storeHouseholdForm(db);
+      await storeRecords();
+      return form;
+    }))!;
+    await pumpRecordsScreen(
+      tester,
+      TableScreen(
+        formId: form.id,
+        recordIds: ISet(const ['r1', 'r2']),
+        title: 'Day one',
+      ),
+      overrides: [
+        formTemplateProvider(formId: form.id).overrideWith((ref) async => form),
+      ],
+      settle: false,
+    );
+    await wait(tester);
+    expect(find.text('Place'), findsNothing);
+    await moveTo(tester, 'r2', 'a-south');
+    expect(find.text('Place'), findsOneWidget);
+    expect(find.text('Distribution · Day one'), findsOneWidget);
     await unmountRecordsScreen(tester);
   });
 

@@ -176,6 +176,7 @@ class StackedRouter extends _i1.RouterBase {
             assignmentId: args.assignmentId,
             recordIds: args.recordIds,
             title: args.title,
+            titlePlace: args.titlePlace,
             showOrgUnit: args.showOrgUnit,
             onAdd: args.onAdd),
         settings: data,
@@ -391,6 +392,7 @@ class TableScreenArguments {
     this.assignmentId,
     this.recordIds,
     this.title,
+    this.titlePlace,
     this.showOrgUnit = false,
     this.onAdd,
   });
@@ -405,13 +407,15 @@ class TableScreenArguments {
 
   final String? title;
 
+  final String? titlePlace;
+
   final bool showOrgUnit;
 
   final void Function(_i10.BuildContext)? onAdd;
 
   @override
   String toString() {
-    return '{"key": "$key", "formId": "$formId", "assignmentId": "$assignmentId", "recordIds": "$recordIds", "title": "$title", "showOrgUnit": "$showOrgUnit", "onAdd": "$onAdd"}';
+    return '{"key": "$key", "formId": "$formId", "assignmentId": "$assignmentId", "recordIds": "$recordIds", "title": "$title", "titlePlace": "$titlePlace", "showOrgUnit": "$showOrgUnit", "onAdd": "$onAdd"}';
   }
 
   @override
@@ -422,6 +426,7 @@ class TableScreenArguments {
         other.assignmentId == assignmentId &&
         other.recordIds == recordIds &&
         other.title == title &&
+        other.titlePlace == titlePlace &&
         other.showOrgUnit == showOrgUnit &&
         other.onAdd == onAdd;
   }
@@ -433,6 +438,7 @@ class TableScreenArguments {
         assignmentId.hashCode ^
         recordIds.hashCode ^
         title.hashCode ^
+        titlePlace.hashCode ^
         showOrgUnit.hashCode ^
         onAdd.hashCode;
   }
@@ -581,6 +587,7 @@ extension NavigatorStateExtension on _i13.NavigationService {
     String? assignmentId,
     _i12.ISet<String>? recordIds,
     String? title,
+    String? titlePlace,
     bool showOrgUnit = false,
     void Function(_i10.BuildContext)? onAdd,
     int? routerId,
@@ -596,6 +603,7 @@ extension NavigatorStateExtension on _i13.NavigationService {
             assignmentId: assignmentId,
             recordIds: recordIds,
             title: title,
+            titlePlace: titlePlace,
             showOrgUnit: showOrgUnit,
             onAdd: onAdd),
         id: routerId,
@@ -746,6 +754,7 @@ extension NavigatorStateExtension on _i13.NavigationService {
     String? assignmentId,
     _i12.ISet<String>? recordIds,
     String? title,
+    String? titlePlace,
     bool showOrgUnit = false,
     void Function(_i10.BuildContext)? onAdd,
     int? routerId,
@@ -761,6 +770,7 @@ extension NavigatorStateExtension on _i13.NavigationService {
             assignmentId: assignmentId,
             recordIds: recordIds,
             title: title,
+            titlePlace: titlePlace,
             showOrgUnit: showOrgUnit,
             onAdd: onAdd),
         id: routerId,

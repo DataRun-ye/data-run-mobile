@@ -90,9 +90,10 @@ void main() {
     await tester.runAsync(() => db.dataInstancesDao.markFinal('r-draft'));
     await settle(tester);
 
-    // The page's count and rows, and the screen's own badges for the
-    // assignment's form: no statement per row.
-    expect(counter.selects, 3);
+    // The page's count, rows and places (whether they span places), and
+    // the screen's own badges for the assignment's form: no statement per
+    // row.
+    expect(counter.selects, 4);
     expect(find.byIcon(Icons.edit_note), findsNothing);
     expect(tester.takeException(), isNull);
     await unmountRecordsScreen(tester);

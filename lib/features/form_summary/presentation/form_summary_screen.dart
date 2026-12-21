@@ -1117,6 +1117,10 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
         formId: widget.formId,
         recordIds: ISet(row.recordIds),
         title: title,
+        // A place's row names its place, while its records stay in it.
+        titlePlace: !totals && groupBy.kind == SummaryKeyKind.orgUnit
+            ? row.group.id
+            : null,
         showOrgUnit: places.length > 1,
         onAdd: (context) => _add(context, row, groupBy, totals: totals),
       ),

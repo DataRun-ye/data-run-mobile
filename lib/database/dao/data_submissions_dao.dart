@@ -576,6 +576,28 @@ class DataInstancesDao extends DatabaseAccessor<AppDatabase>
     return filter;
   }
 
+  /// The places (org units) of the records [filterModel] keeps, as the
+  /// records table lists them: what tells whether they span places.
+  Future<Set<String>> selectPlaces(SubmissionsFilter filterModel) async {
+    final a = alias(assignments, 'a');
+    final ou = alias(orgUnits, 'ou');
+    final f = alias(formTemplates, 'f');
+    final fv = alias(formTemplateVersions, 'fv');
+    final query = selectOnly(dataInstances, distinct: true).join([
+      ...RecordPlacement.recordJoins(dataInstances, a, ou),
+      innerJoin(fv, fv.id.equalsExp(dataInstances.templateVersion),
+          useColumns: false),
+      innerJoin(f, f.id.equalsExp(fv.template), useColumns: false),
+    ])
+      ..addColumns([a.orgUnit])
+      ..where(_buildFilter(filterModel));
+    if (filterModel.searchTerm.isNotNullOrEmpty) {
+      final pattern = '%${filterModel.searchTerm!.toLowerCase()}%';
+      query.where(ou.name.like(pattern) | ou.code.like(pattern));
+    }
+    return {for (final row in await query.get()) row.read(a.orgUnit)!};
+  }
+
   Selectable<int> countSubmissions(SubmissionsFilter? filterModel) {
     final a = alias(assignments, 'a');
     final ou = alias(orgUnits, 'ou');

@@ -18,7 +18,8 @@ class PaginatedTableSource extends DataTableSource {
   List<SubmissionSummary> _data = [];
   final FormTemplateModel templateModel;
   final String? assignmentId;
-  final bool showOrgUnit;
+  /// A cell names each record's place: the records shown span places.
+  bool showOrgUnit;
   final Function(SubmissionSummary submission)? onEdit;
   final Function(SubmissionSummary submission)? onFailedSyncClicked;
   final Function(String submission)? onSelectedItem;

@@ -141,6 +141,9 @@ void main() {
     await settle(tester, rounds: 3);
     await tester.pumpAndSettle();
 
+    expect(tester.widget<TableScreen>(find.byType(TableScreen)).titlePlace,
+        'ou-north',
+        reason: 'a place\'s row names its place while its records stay');
     expect(find.byType(ChoiceSheet<String>), findsNothing);
     expect(navigation.opened, [(householdForm, 'a-north')]);
     expect(navigation.placePicked, [false],
@@ -250,6 +253,9 @@ void main() {
     await groupByEntryDay(tester);
     // The first day holds North's and East's records only.
     await openRow(tester, '2026-05-01');
+    expect(tester.widget<TableScreen>(find.byType(TableScreen)).titlePlace,
+        isNull,
+        reason: 'a day names no place');
 
     await tester.tap(addFinder());
     await settle(tester, rounds: 3);

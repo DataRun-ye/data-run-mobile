@@ -33,6 +33,10 @@ class SubmissionTableService {
   Selectable<int> countByFilter(SubmissionsFilter filter) =>
       _db.dataInstancesDao.countSubmissions(filter);
 
+  /// The places of the records [filter] keeps, all pages.
+  Future<Set<String>> placesByFilter(SubmissionsFilter filter) =>
+      _db.dataInstancesDao.selectPlaces(filter);
+
   /// Fires after each write to the stored records: a save, a state change, a
   /// new or deleted record. A save that keeps the number of records fires
   /// too, so a reader of values listens here, not to a count.

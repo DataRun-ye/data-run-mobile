@@ -5,6 +5,7 @@ import 'package:datarunmobile/database/shared/assignment_status.dart';
 import 'package:datarunmobile/database/shared/submission_status.dart';
 import 'package:datarunmobile/datasource/base_datasource.dart';
 import 'package:datarunmobile/datasource/metadata_datasource.dart';
+import 'package:datarunmobile/datasource/readers/row_reader.dart';
 import 'package:drift/drift.dart';
 
 class AssignmentDatasource extends BaseDataSource<$AssignmentsTable, Assignment>
@@ -80,18 +81,17 @@ class AssignmentDatasource extends BaseDataSource<$AssignmentsTable, Assignment>
     final response = await apiClient.request(
         resourceName: versionResourcePath, method: 'get');
 
-    final raw = response.data;
-
-    /// expecting paged list ({ apiResourceName: [...] }),
-    final List<dynamic> dataItems =
-        raw?['assignments']?.toList() ?? <dynamic>[];
+    // An answer without its list fails the grants' step, which keeps every
+    // stored grant: it never reads as "no grants".
+    final dataItems = answerList(response.data, 'assignments');
 
     // Mapped in slices, the screen let draw between them: a supervisor's
     // answer holds thousands of grants.
     final assignmentForms = <AssignmentForm>[];
     var sinceYield = 0;
     for (final item in dataItems) {
-      final access = _AssignmentWithAccess.fromJson(item);
+      final access =
+          _AssignmentWithAccess.fromJson(item as Map<String, dynamic>);
       assignmentForms.addAll(access.accessibleForms);
       sinceYield += access.accessibleForms.length + 1;
       if (sinceYield >= syncSliceSize) {

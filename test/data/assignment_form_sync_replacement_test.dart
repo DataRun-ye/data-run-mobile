@@ -60,6 +60,24 @@ void main() {
     expect(events.last.syncProgressState, SyncProgressState.PARTIAL_ERROR);
   });
 
+  test('a grants answer without its list keeps every stored grant', () async {
+    appLocator.registerSingleton<HttpClient<dynamic>>(
+      _AssignmentHttpClient(
+        assignments: [_assignmentJson('assignment-1')],
+        formsBody: <String, dynamic>{'paged': false},
+      ),
+    );
+    final events = <SyncProgressEvent>[];
+
+    await AssignmentDatasource().syncWithRemote(progressCallback: events.add);
+
+    expect(
+      await database.select(database.assignmentForms).get(),
+      hasLength(1),
+    );
+    expect(events.last.syncProgressState, SyncProgressState.PARTIAL_ERROR);
+  });
+
   test('a successful empty answer means the user has no assignments', () async {
     appLocator.registerSingleton<HttpClient<dynamic>>(_AssignmentHttpClient());
 
@@ -162,6 +180,7 @@ class _AssignmentHttpClient extends HttpClient<dynamic> {
     this.failAssignments = false,
     this.assignments = const [],
     this.assignmentsBody,
+    this.formsBody,
   });
 
   final bool failForms;
@@ -170,6 +189,9 @@ class _AssignmentHttpClient extends HttpClient<dynamic> {
 
   /// The whole assignments answer, when it is not `{assignments: [...]}`.
   final Map<String, dynamic>? assignmentsBody;
+
+  /// The whole grants answer, when it is not `{assignments: []}`.
+  final Map<String, dynamic>? formsBody;
   final List<String> requestedResources = [];
 
   @override
@@ -193,7 +215,7 @@ class _AssignmentHttpClient extends HttpClient<dynamic> {
     }
     final responseData = resourceName == 'assignments?paged=false'
         ? assignmentsBody ?? <String, dynamic>{'assignments': assignments}
-        : <String, dynamic>{'assignments': []};
+        : formsBody ?? <String, dynamic>{'assignments': []};
     return Response<dynamic>(
       data: responseData,
       statusCode: 200,

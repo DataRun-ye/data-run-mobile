@@ -13,8 +13,9 @@ import 'package:timeago/timeago.dart' as timeago;
 /// The drawer's sync: a tap opens the sync screen (online), which shows
 /// the session's sync and starts one when none is on. Its lines follow the
 /// session's last run, not its first: a run on («جارٍ المزامنة…»), or one
-/// that did not complete («لم تكتمل آخر مزامنة»); then when the last one
-/// that completed ran; and «غير متصل» offline.
+/// that did not complete («لم تكتمل آخر مزامنة»); then when the phone last
+/// synced, whichever resource (one that keeps failing does not age it);
+/// and «غير متصل» offline.
 class DrawerSyncItem extends ConsumerWidget {
   const DrawerSyncItem({super.key});
 
@@ -51,7 +52,7 @@ class DrawerSyncItem extends ConsumerWidget {
                     style:
                         theme.textTheme.bodyMedium?.copyWith(color: cs.error)),
               Text(
-                  '${s.lastSync}: ${lastSyncText(context, metadata.lastSyncTime)}',
+                  '${s.lastSync}: ${lastSyncText(context, metadata.latestResourceSync)}',
                   style: quiet),
               if (connected == false) Text(s.noInternetAccess, style: quiet),
             ],
@@ -80,8 +81,7 @@ class DrawerSyncItem extends ConsumerWidget {
   }
 }
 
-/// When the session's last sync completed, as time ago; or that there was
-/// none yet. A time in the future (a phone clock corrected backwards since)
+/// When the session last synced, as time ago; or that there was none yet. A time in the future (a phone clock corrected backwards since)
 /// reads as now, never as a negative age.
 String lastSyncText(BuildContext context, DateTime? lastSyncTime) {
   if (lastSyncTime == null) return S.of(context).noSyncYet;

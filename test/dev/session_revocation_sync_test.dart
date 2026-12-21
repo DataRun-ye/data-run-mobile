@@ -341,6 +341,17 @@ class _NoRecord implements SyncMetadataRepository {
   Future<void> recordRunEnd(SyncRunOutcome outcome) async {}
 
   @override
+  Future<bool> recordResources({
+    required Iterable<String> all,
+    required Iterable<String> ran,
+    required Set<String> succeeded,
+  }) async =>
+      false;
+
+  @override
+  Set<String> get resourcesToRetry => const {};
+
+  @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 

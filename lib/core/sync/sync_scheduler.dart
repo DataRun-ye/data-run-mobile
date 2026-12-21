@@ -36,12 +36,18 @@ class SyncScheduler {
   /// [AppSettings.backgroundSync]; off, a due sync blocks at start.
   bool get runsBehindScreens => _settings.current.backgroundSync;
 
-  /// Whether a sync is due behind the screens: an hour ([retryGap]) since
-  /// the session's last run started, and its first sync not done, or the
-  /// server's interval ([AppSettings.syncIntervalHours], 24 hours by
-  /// default) since its last successful sync, or that sync dated in the
-  /// future. Asks no network.
-  bool get isDue {
+  /// Whether a sync is due behind the screens ([due]). Asks no network.
+  bool get isDue => due != null;
+
+  /// What a sync due behind the screens runs, if one is, an hour
+  /// ([retryGap]) after the session's last run started:
+  /// - every resource ([DueSync.all]) when the server's interval
+  ///   ([AppSettings.syncIntervalHours], 24 hours by default) has passed
+  ///   since every resource last synced ([SyncMetadataRepository.lastSyncTime]),
+  ///   or that time is in the future;
+  /// - else the resources whose last run failed ([DueSync.failed]);
+  /// - else, before the session's first sync completes, every resource.
+  DueSync? get due {
     final lastAttempt = _metadataRepo.lastAttemptTime;
     final now = DateTime.now();
     // A last run "in the future" says the phone's clock moved back: no
@@ -49,15 +55,22 @@ class SyncScheduler {
     if (lastAttempt != null &&
         !lastAttempt.isAfter(now) &&
         now.difference(lastAttempt) < retryGap) {
-      return false;
+      return null;
     }
-    if (!firstSyncDone) return true;
-    final lastSync = _metadataRepo.lastSyncTime;
-    // A last success "in the future" says the phone's clock was ahead and
-    // has been corrected: due now, or none might run until the clock
-    // catches up. The run stamps both times again with the corrected clock.
-    if (lastSync == null || lastSync.isAfter(now)) return true;
-    return now.difference(lastSync) > _settings.current.syncInterval;
+    if (firstSyncDone) {
+      final lastSync = _metadataRepo.lastSyncTime;
+      // A last success "in the future" says the phone's clock was ahead and
+      // has been corrected: due now, or none might run until the clock
+      // catches up. The run stamps the times again with the corrected
+      // clock.
+      if (lastSync == null ||
+          lastSync.isAfter(now) ||
+          now.difference(lastSync) > _settings.current.syncInterval) {
+        return DueSync.all;
+      }
+    }
+    if (_metadataRepo.resourcesToRetry.isNotEmpty) return DueSync.failed;
+    return firstSyncDone ? null : DueSync.all;
   }
 
   /// Whether a sync blocks at start: online, and the session's first sync
@@ -75,11 +88,25 @@ class SyncScheduler {
   Future<bool> startIfDue(SyncManager sync) async {
     if (!runsBehindScreens || !isDue || sync.isRunning) return false;
     if (!await _connectivity.isOnline) return false;
-    if (!isDue || sync.isRunning) return false;
-    unawaited(sync.syncAll().catchError((Object error, StackTrace stackTrace) {
+    final due = this.due;
+    if (due == null || sync.isRunning) return false;
+    final run = switch (due) {
+      DueSync.all => sync.syncAll(),
+      DueSync.failed => sync.retryFailed(),
+    };
+    unawaited(run.catchError((Object error, StackTrace stackTrace) {
       logError('The sync behind the screens stopped',
           source: error, stackTrace: stackTrace);
     }));
     return true;
   }
+}
+
+/// What a sync due behind the screens runs ([SyncScheduler.due]).
+enum DueSync {
+  /// Every resource.
+  all,
+
+  /// The resources whose last run failed.
+  failed,
 }

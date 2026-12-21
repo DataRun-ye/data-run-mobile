@@ -4,7 +4,7 @@ import 'package:datarunmobile/features/home/presentation/drawer/app_drawer_sync_
 import 'package:datarunmobile/generated/l10n.dart';
 import 'package:flutter/material.dart';
 
-/// The Settings screen's sync tab: when the session's last sync completed.
+/// The Settings screen's sync tab: when the session last synced.
 /// The time between syncs is the server's (`syncIntervalHours`).
 class SyncSettingTabView extends StatelessWidget {
   const SyncSettingTabView({super.key});
@@ -18,15 +18,15 @@ class SyncSettingTabView extends StatelessWidget {
         Text(S.of(context).syncSettings,
             style: Theme.of(context).textTheme.titleLarge),
 
-        // When the last sync completed, as the drawer says it: a sync that
-        // fails records nothing, so a status would keep reading "done".
+        // When the phone last synced, as the drawer says it, whichever
+        // resource: one that keeps failing does not age it.
         Card(
           child: ListTile(
             leading: Icon(Icons.sync,
                 color: Theme.of(context).colorScheme.onSurfaceVariant),
             title: Text(S.of(context).lastSync),
-            subtitle:
-                Text(lastSyncText(context, syncMetadataRepo.lastSyncTime)),
+            subtitle: Text(
+                lastSyncText(context, syncMetadataRepo.latestResourceSync)),
           ),
         ),
 

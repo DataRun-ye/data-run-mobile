@@ -173,6 +173,89 @@ void main() {
     expect(metadata.lastRunCompleted, isFalse);
   });
 
+  /// The session's sync over two resources: `projects` succeeds;
+  /// `referenceEntries` fails while [listsFail] says so. Each sync is a
+  /// new one, as after the app's restart: what it knows comes from the
+  /// phone's records.
+  late List<String> asked;
+  var listsFail = true;
+  SyncManager twoResources() {
+    final sync = SyncManager(
+      operationTracker: SessionOperationTracker(),
+      settings: _NoSettings(),
+      metadata: SyncMetadataRepository.forSession(prefs, () => session),
+      resources: [
+        _Scripted('projects', () => asked.add('projects'), fails: () => false),
+        _Scripted('referenceEntries', () => asked.add('referenceEntries'),
+            fails: () => listsFail),
+      ],
+    );
+    addTearDown(sync.onDispose);
+    return sync;
+  }
+
+  Future<void> trigger() async {
+    final sync = twoResources();
+    if (await scheduler().startIfDue(sync)) await _settle(sync);
+  }
+
+  test(
+      'after a partial run, the next automatic one asks only the resources '
+      'that failed, even after the app restarts', () async {
+    asked = [];
+    listsFail = true;
+    // A complete run two hours ago; a sync from the sync screen now, whose
+    // lists fail.
+    await lastSyncedAgo(const Duration(hours: 2));
+    await twoResources().syncAll();
+    expect(asked, ['projects', 'referenceEntries']);
+
+    asked.clear();
+    listsFail = false;
+    await lastAttemptAgo(const Duration(minutes: 61));
+    await trigger();
+
+    expect(asked, ['referenceEntries']);
+    final metadata = SyncMetadataRepository.forSession(prefs, () => session);
+    expect(metadata.lastRunCompleted, isTrue,
+        reason: 'every resource has synced since the last complete run');
+    expect(DateTime.now().difference(metadata.lastSyncTime!),
+        lessThan(const Duration(minutes: 1)));
+  });
+
+  test(
+      'after a partial run, a full run once the server\'s interval has '
+      'passed since every resource last synced', () async {
+    asked = [];
+    listsFail = true;
+    await lastSyncedAgo(const Duration(hours: 25));
+    await trigger();
+    asked.clear();
+    // The interval has passed since the last complete run (25 h ago); the
+    // failed resource is not all that is old.
+    await lastAttemptAgo(const Duration(minutes: 61));
+    await trigger();
+
+    expect(asked, ['projects', 'referenceEntries']);
+  });
+
+  test(
+      'one resource that keeps failing never makes the phone look never '
+      'synced: the last sync is when the others last synced', () async {
+    asked = [];
+    listsFail = true;
+    await lastSyncedAgo(const Duration(days: 5));
+    await trigger();
+
+    final metadata = SyncMetadataRepository.forSession(prefs, () => session);
+    expect(metadata.lastRunCompleted, isFalse);
+    expect(DateTime.now().difference(metadata.lastSyncTime!).inDays, 5,
+        reason: 'the last run in which every resource synced');
+    expect(DateTime.now().difference(metadata.latestResourceSync!),
+        lessThan(const Duration(minutes: 1)),
+        reason: 'projects synced just now');
+  });
+
   test('offline, nothing is due; before the first sync, one is', () async {
     await lastSyncedAgo(const Duration(days: 3));
     expect(await scheduler(online: false).shouldSync(), isFalse);
@@ -200,6 +283,34 @@ Future<void> _settle(SyncManager sync) async {
     await Future<void>.delayed(Duration.zero);
   }
   expect(sync.isRunning, isFalse);
+}
+
+/// A resource that fails while [fails] says so.
+class _Scripted extends AbstractDatasource<dynamic> {
+  _Scripted(this.resourceName, this.onAsked, {required this.fails});
+
+  @override
+  final String resourceName;
+  final void Function() onAsked;
+  final bool Function() fails;
+
+  @override
+  Future<List<Insertable<dynamic>>> syncWithRemote({
+    SyncConfig? options,
+    ProgressCallback? progressCallback,
+    bool Function()? isCancelled,
+  }) async {
+    onAsked();
+    progressCallback?.call(SyncProgressEvent(
+      resourceName: resourceName,
+      syncProgressState:
+          fails() ? SyncProgressState.FAILED : SyncProgressState.SUCCEEDED,
+      message: fails() ? 'server error' : 'saved',
+      percentage: 100,
+      completed: true,
+    ));
+    return const [];
+  }
 }
 
 /// A resource whose every fetch fails.

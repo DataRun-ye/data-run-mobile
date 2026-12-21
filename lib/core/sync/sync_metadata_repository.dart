@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:datarunmobile/app/di/injection.dart';
 import 'package:datarunmobile/core/auth/auth_manager.dart';
 import 'package:datarunmobile/core/user_session/user_session.dart';
@@ -54,6 +56,15 @@ class SyncMetadataRepository {
   /// which a phone clock corrected backwards would misorder. Since 6.1.3.
   static const String LAST_RUN_OUTCOME = 'last_run_outcome';
 
+  /// When each resource last synced (a JSON object of resource names to
+  /// milliseconds since the epoch): the status is per resource, so one that
+  /// keeps failing does not make the others look old. Since 6.1.3.
+  static const String RESOURCES_SYNCED = 'resources_synced';
+
+  /// The resources whose last run did not succeed: the next automatic run
+  /// asks only these, unless a full one is due. Since 6.1.3.
+  static const String RESOURCES_TO_RETRY = 'resources_to_retry';
+
   /// The interval the Settings screen's dropdown kept up to 6.1.2; nothing
   /// reads it since 6.1.3, and a successful sync forgets it.
   static const String _choiceKeptUpTo612 = 'sync_interval';
@@ -68,20 +79,93 @@ class SyncMetadataRepository {
 
   static String _key(String name, String localId) => '$name:$localId';
 
-  /// Records how the active session's run that started last ended; a
-  /// [SyncRunOutcome.complete] run is also its last successful sync.
+  /// Records which resources a run [ran] and which of them [succeeded],
+  /// among the session's [all]: each one's last sync, and those to retry
+  /// ([resourcesToRetry]). Returns whether every one of [all] has synced
+  /// since its last failure: the sync is then complete.
+  Future<bool> recordResources({
+    required Iterable<String> all,
+    required Iterable<String> ran,
+    required Set<String> succeeded,
+  }) async {
+    final session = _activeSession();
+    if (session == null) return false;
+    final names = all.toSet();
+    final now = DateTime.now().millisecondsSinceEpoch;
+    final synced = {
+      for (final MapEntry(:key, :value) in _resourcesSynced(session).entries)
+        if (names.contains(key)) key: value,
+      for (final name in succeeded) name: now,
+    };
+    final toRetry = {
+      ...resourcesToRetry,
+      for (final name in ran)
+        if (!succeeded.contains(name)) name,
+    }
+      ..removeAll(succeeded)
+      ..retainAll(names);
+    await Future.wait([
+      _prefs.setString(
+          _key(RESOURCES_SYNCED, session.localId), jsonEncode(synced)),
+      _prefs.setStringList(
+          _key(RESOURCES_TO_RETRY, session.localId), toRetry.toList()),
+    ]);
+    return toRetry.isEmpty && names.every(synced.containsKey);
+  }
+
+  /// Records how the active session's run that started last ended. A
+  /// [SyncRunOutcome.complete] run is also its last successful sync, dated
+  /// by the resource that synced longest ago ([lastSyncTime]).
   Future<void> recordRunEnd(SyncRunOutcome outcome) async {
     final session = _activeSession();
     if (session == null) return;
+    final synced = _resourcesSynced(session).values;
+    final completeSince = synced.isEmpty
+        ? DateTime.now().millisecondsSinceEpoch
+        : synced.reduce((a, b) => a < b ? a : b);
     await Future.wait([
       _prefs.setString(_key(LAST_RUN_OUTCOME, session.localId), outcome.name),
       if (outcome == SyncRunOutcome.complete) ...[
         _prefs.setBool(_key(SYNC_DONE, session.localId), true),
-        _prefs.setInt(_key(LAST_SYNC_TIME, session.localId),
-            DateTime.now().millisecondsSinceEpoch),
+        _prefs.setInt(_key(LAST_SYNC_TIME, session.localId), completeSince),
         _prefs.remove(_choiceKeptUpTo612),
       ],
     ]);
+  }
+
+  Map<String, int> _resourcesSynced(UserSession session) {
+    final raw = _prefs.getString(_key(RESOURCES_SYNCED, session.localId));
+    if (raw == null) return const {};
+    try {
+      return {
+        for (final MapEntry(:key, :value)
+            in (jsonDecode(raw) as Map<String, dynamic>).entries)
+          if (value is int) key: value,
+      };
+    } on FormatException {
+      return const {};
+    }
+  }
+
+  /// The resources whose last run did not succeed, for the active session.
+  Set<String> get resourcesToRetry {
+    final session = _activeSession();
+    if (session == null) return const {};
+    return {
+      ...?_prefs.getStringList(_key(RESOURCES_TO_RETRY, session.localId)),
+    };
+  }
+
+  /// When a resource of the active session last synced, whichever: the
+  /// phone synced then, even when one resource keeps failing. Before 6.1.3
+  /// ([RESOURCES_SYNCED] not kept), the last successful sync.
+  DateTime? get latestResourceSync {
+    final session = _activeSession();
+    if (session == null) return null;
+    final synced = _resourcesSynced(session).values;
+    if (synced.isEmpty) return lastSyncTime;
+    return DateTime.fromMillisecondsSinceEpoch(
+        synced.reduce((a, b) => a > b ? a : b));
   }
 
   /// Records that a sync run of the active session starts now: until it
@@ -132,9 +216,13 @@ class SyncMetadataRepository {
       _prefs.remove(_key(LAST_SYNC_TIME, localId)),
       _prefs.remove(_key(LAST_ATTEMPT_TIME, localId)),
       _prefs.remove(_key(LAST_RUN_OUTCOME, localId)),
+      _prefs.remove(_key(RESOURCES_SYNCED, localId)),
+      _prefs.remove(_key(RESOURCES_TO_RETRY, localId)),
     ]);
   }
 
+  /// Since when every resource of the active session has synced: its last
+  /// complete run, or the one whose retries completed it.
   DateTime? get lastSyncTime {
     final millis = getLastSyncTimeMillis();
     return millis == null ? null : DateTime.fromMillisecondsSinceEpoch(millis);

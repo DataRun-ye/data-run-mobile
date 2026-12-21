@@ -17,7 +17,8 @@ import 'package:get_it/get_it.dart';
 /// trigger starts and every screen observes. It runs the session's
 /// configuration [resources], in their order, one run at a time: a second
 /// trigger during a run joins it. It records how each run ends in
-/// [SyncMetadataRepository] ([SyncRunOutcome]); no screen does.
+/// [SyncMetadataRepository] ([SyncRunOutcome]), and each resource's result,
+/// so a later run can ask only those that failed; no screen does.
 ///
 /// It takes its resources from the one who builds it, the session's scope,
 /// never from whatever scope is on top when it is built: an open form
@@ -38,6 +39,9 @@ class SyncManager extends Disposable {
         ) {
     globalState =
         SyncProgressGlobalState.initial(totalResources: totalResources);
+    // What an earlier run left to retry, before the app's restart too.
+    _retryableResources.addAll(
+        _metadata.resourcesToRetry.where(_remoteDataSourcesMap.containsKey));
   }
 
   final IMap<String, AbstractDatasource<dynamic>> _remoteDataSourcesMap;
@@ -180,6 +184,8 @@ class SyncManager extends Disposable {
     return _startRun(_remoteDataSourcesMap.keys.toList());
   }
 
+  /// Runs the resources whose last run did not succeed: those of this
+  /// session's runs, and those the phone recorded before the app's restart.
   Future<void> retryFailed() {
     final resources =
         _remoteDataSourcesMap.keys.where(_retryableResources.contains).toList();
@@ -199,7 +205,15 @@ class SyncManager extends Disposable {
       _stored = false;
       try {
         await _syncResources(resources);
-        await _metadata.recordRunEnd(_outcome());
+        final complete = await _metadata.recordResources(
+          all: _remoteDataSourcesMap.keys,
+          ran: resources,
+          succeeded: {
+            for (final name in resources)
+              if (_resourceStates[name]?.state.isSuccess ?? false) name,
+          },
+        );
+        await _metadata.recordRunEnd(_outcome(complete: complete));
       } finally {
         if (_stored && !_configurationChanged.isClosed) {
           _configurationChanged.add(null);
@@ -218,11 +232,10 @@ class SyncManager extends Disposable {
     return run;
   }
 
-  /// How the run that just ended went.
-  SyncRunOutcome _outcome() {
-    if (globalState.completed && globalState.overallState.isSuccess) {
-      return SyncRunOutcome.complete;
-    }
+  /// How the run that just ended went: [complete] when every resource has
+  /// synced since its last failure, a retry's included.
+  SyncRunOutcome _outcome({required bool complete}) {
+    if (complete) return SyncRunOutcome.complete;
     if (_cancelled) return SyncRunOutcome.cancelled;
     return _stored ? SyncRunOutcome.partial : SyncRunOutcome.failed;
   }

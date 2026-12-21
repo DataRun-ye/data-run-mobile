@@ -94,6 +94,7 @@ today's servers answer 404, which the app reads as "no settings"):
 | `startConfirmation` | boolean | `true` | `true`, `false` | `false` makes a new record without the question that confirms its place. |
 | `home` | string | `"forms"` | `"forms"`, `"places"` | `"places"` opens the current activity's place list over the home, as before 6.1.3 (temporary, as the place list is). |
 | `syncIntervalHours` | integer | `24` | 1 to 720 | The hours after a successful sync when the next is due at app start. |
+| `share` | boolean | `true` | `true`, `false` | `false` hides «مشاركة»: the summary's and the records table's export of this phone's records. |
 
 - A name the app does not know is ignored, so the server may add names
   before the apps that read them ship.

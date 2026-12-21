@@ -22,7 +22,10 @@ import 'package:datarunmobile/features/data_instance/application/submission_tabl
 import 'package:datarunmobile/features/data_instance/application/table.providers.dart';
 import 'package:datarunmobile/features/data_instance/presentation/cell_widgets/table_header_label.dart';
 import 'package:datarunmobile/features/data_instance/presentation/table_screen.dart';
+import 'package:datarunmobile/core/settings/app_settings.dart';
+import 'package:datarunmobile/features/activity_forms/application/activities.dart';
 import 'package:datarunmobile/features/activity_forms/presentation/start_new_record.dart';
+import 'package:datarunmobile/features/record_export/record_export.dart';
 import 'package:datarunmobile/features/form/application/form_provider.dart';
 import 'package:datarunmobile/features/form_submission/presentation/widgets/status_icon.dart';
 import 'package:datarunmobile/app/stacked/app.router.dart';
@@ -273,6 +276,8 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
     final source = _source;
     final hiding = _hidingFilters;
     final collapsed = !_searching && _barCollapses(context, formLabel);
+    // The server's `share` setting off hides «مشاركة».
+    final share = appSettings.share;
     return AppBar(
       title: _searching
           ? TextField(
@@ -308,27 +313,40 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
           tooltip: s.summaryViewAndFilter,
           onPressed: source == null ? null : () => _openControls(source),
         ),
-        if (!_searching && !collapsed)
+        if (!_searching && !collapsed && !share)
           IconButton(
             key: const ValueKey('summary-this-phone'),
             tooltip: s.summaryThisPhoneOnly,
             icon: const Icon(Icons.info_outline),
             onPressed: _explainThisPhone,
           ),
-        if (collapsed)
+        // «مشاركة» and the ⓘ's note, labelled, in one menu: the bar keeps
+        // three icons beside the form's name.
+        if (collapsed || (share && !_searching))
           PopupMenuButton<VoidCallback>(
             key: const ValueKey('summary-more'),
             tooltip: localizations.showMenuTooltip,
             onSelected: (action) => action(),
             itemBuilder: (context) => [
-              PopupMenuItem(
-                key: const ValueKey('summary-search-open'),
-                value: _openSearch,
-                child: ListTile(
-                  leading: const Icon(Icons.search),
-                  title: Text(localizations.searchFieldLabel),
+              if (collapsed)
+                PopupMenuItem(
+                  key: const ValueKey('summary-search-open'),
+                  value: _openSearch,
+                  child: ListTile(
+                    leading: const Icon(Icons.search),
+                    title: Text(localizations.searchFieldLabel),
+                  ),
                 ),
-              ),
+              if (share)
+                PopupMenuItem(
+                  key: const ValueKey('summary-share'),
+                  value: () => _share(formLabel),
+                  enabled: source != null,
+                  child: ListTile(
+                    leading: const Icon(Icons.share_outlined),
+                    title: Text(s.share),
+                  ),
+                ),
               PopupMenuItem(
                 key: const ValueKey('summary-this-phone'),
                 value: _explainThisPhone,
@@ -344,6 +362,97 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
   }
 
   void _openSearch() => setState(() => _searching = true);
+
+  /// Shares what the summary shows ([RecordExport]): its rows and totals,
+  /// in its columns, the states counted one column each, with its
+  /// grouping, filters and search applied, every page; and a short text
+  /// of its totals. A cell the screen leaves blank ([summaryNoValue]) is
+  /// blank, a 0 is 0.
+  Future<void> _share(String formLabel) async {
+    final source = _source;
+    if (source == null) return;
+    final s = S.of(context);
+    final groupBy = source.keyOf(_choices.groupBy) ?? source.keys.first;
+    final shown = _shownFor(source, groupBy);
+    final summary = shown.summary;
+    final columns = [
+      for (final column in _columnsFor(source, groupBy))
+        if (column.id != SummaryColumn.notSent) column,
+    ];
+    const states = InstanceSyncStatus.displayOrder;
+    String cell(_Column column, SummaryRow row) {
+      final text = _cellText(column, row, totals: false);
+      return text == null || text == summaryNoValue ? '' : text;
+    }
+
+    List<String> line(SummaryRow row, String title) => [
+          title,
+          for (final column in columns.skip(1)) cell(column, row),
+          for (final state in states) '${row.states[state] ?? 0}',
+        ];
+    final activities = await readActivities(appLocator<AppDatabase>());
+    if (!mounted) return;
+    final activity = activities
+            .firstWhereOrNull((a) => a.id == widget.activityId)
+            ?.displayLabel ??
+        '';
+    final teams = {
+      for (final row in shown.rows)
+        for (final assignment in row.assignments)
+          if (source.labels.places[assignment] case final place?)
+            place.teamLabel,
+    }.toList()
+      ..sort();
+    final localizations = MaterialLocalizations.of(context);
+    final filters = [
+      if (_choices.states.isNotEmpty)
+        '${s.status}: ${_statesLabel(_choices.states)}',
+      for (final MapEntry(key: keyId, value: valueId)
+          in _choices.keyValues.entries)
+        if (source.keyOf(keyId) case final key?)
+          '${_keyLabel(key)}: ${_valueLabel(_valueOf(source, key, valueId))}',
+      if (_choices.search.isNotEmpty)
+        '${localizations.searchFieldLabel}: ${_choices.search}',
+    ];
+    final at = DateTime.now();
+    final totals = summary.totals;
+    await exportSharer.share(RecordExport(
+      fileName: exportFileName(formLabel, at),
+      csv: csvOf([
+        ...exportHeader(
+          form: formLabel,
+          activity: activity,
+          teams: teams,
+          at: at,
+          grouping: _keyLabel(groupBy),
+          filters: filters.isEmpty ? s.all : filters.join(' · '),
+        ),
+        [
+          for (final column in columns) column.label,
+          for (final state in states) syncStateLabel(state),
+        ],
+        line(totals, s.summaryTotal(summary.groupCount)),
+        for (final row in shown.rows) line(row, _valueLabel(row.group)),
+      ]),
+      text: exportText(
+        form: formLabel,
+        activity: activity,
+        at: at,
+        totals: [
+          [
+            for (final column in columns.skip(1))
+              if (cell(column, totals) case final value when value.isNotEmpty)
+                '${column.label}: $value',
+          ].join(' · '),
+          [
+            for (final state in states)
+              if (totals.states[state] case final count? when count > 0)
+                '${syncStateLabel(state)} $count',
+          ].join(' · '),
+        ].where((line) => line.isNotEmpty).toList(),
+      ),
+    ));
+  }
 
   /// Whether [name] does not fit on one line beside the back button and
   /// the bar's three icons, as the bar lays them out: its title then gets

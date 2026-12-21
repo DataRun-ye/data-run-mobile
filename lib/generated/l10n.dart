@@ -3500,10 +3500,10 @@ class S {
     );
   }
 
-  /// `This phone's entries only`
+  /// `This phone's records only`
   String get summaryThisPhoneOnly {
     return Intl.message(
-      'This phone\'s entries only',
+      'This phone\'s records only',
       name: 'summaryThisPhoneOnly',
       desc: '',
       args: [],
@@ -3628,6 +3628,21 @@ class S {
       desc: '',
       args: [],
     );
+  }
+
+  /// `Share`
+  String get share {
+    return Intl.message('Share', name: 'share', desc: '', args: []);
+  }
+
+  /// `Form`
+  String get shareForm {
+    return Intl.message('Form', name: 'shareForm', desc: '', args: []);
+  }
+
+  /// `Shared at`
+  String get sharedAt {
+    return Intl.message('Shared at', name: 'sharedAt', desc: '', args: []);
   }
 
   /// `View and filter`

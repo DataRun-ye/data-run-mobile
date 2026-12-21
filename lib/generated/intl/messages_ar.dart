@@ -855,6 +855,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "serverUrl": MessageLookupByLibrary.simpleMessage("رابط السيرفر"),
     "sessionExpired": m51,
     "settings": MessageLookupByLibrary.simpleMessage("إعدادات"),
+    "share": MessageLookupByLibrary.simpleMessage("مشاركة"),
+    "shareForm": MessageLookupByLibrary.simpleMessage("الاستمارة"),
+    "sharedAt": MessageLookupByLibrary.simpleMessage("وقت المشاركة"),
     "sheetDone": MessageLookupByLibrary.simpleMessage("تم"),
     "showLess": MessageLookupByLibrary.simpleMessage("عرض أقل"),
     "showMore": MessageLookupByLibrary.simpleMessage("عرض المزيد"),
@@ -965,7 +968,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "بحث: الإجمالي يجمع الصفوف المطابقة فقط",
     ),
     "summaryThisPhoneOnly": MessageLookupByLibrary.simpleMessage(
-      "مدخلات هذا الجهاز فقط",
+      "سجلات هذا الهاتف فقط",
     ),
     "summaryThisPhoneOnlyDetail": MessageLookupByLibrary.simpleMessage(
       "يجمع الملخص السجلات المحفوظة على هذا الجهاز فقط. سجلات الأجهزة الأخرى لا تظهر هنا، حتى بعد إرسالها.",

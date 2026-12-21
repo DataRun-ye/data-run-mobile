@@ -251,9 +251,12 @@ void main() {
     expect(find.byKey(const ValueKey('summary-search')), findsNothing);
     // The search offered: its icon, or its line in the bar's menu.
     expect(
-        find.byKey(const ValueKey('summary-search-open')).evaluate().length +
-            find.byKey(const ValueKey('summary-more')).evaluate().length,
-        1);
+        find
+                .byKey(const ValueKey('summary-search-open'))
+                .evaluate()
+                .isNotEmpty ||
+            find.byKey(const ValueKey('summary-more')).evaluate().isNotEmpty,
+        isTrue);
     expect(totalsRecords(tester), '6', reason: 'every record');
     expect(groupWidth(tester), fitted);
     final prefs = appLocator<SharedPreferences>();

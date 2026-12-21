@@ -151,21 +151,22 @@ void main() {
 
   testWidgets(
       'on a 360 x 640 phone in Arabic at text 1.0, 1.3 and 2.0, the bar holds '
-      'the search, the «تصفية وترتيب» button and the ⓘ, the search and the '
-      'ⓘ in one menu when the name needs their room, and the table takes '
-      'the rest of the screen', (tester) async {
+      'the search, the «العرض والتصفية» button and a menu of «مشاركة» and the '
+      'ⓘ\'s note, the search in the menu too when the name needs its room, '
+      'and the table takes the rest of the screen', (tester) async {
     final form = (await tester.runAsync(store))!;
     for (final scale in [1.0, 1.3, 2.0]) {
       textSize(tester, scale);
       await open(tester, form);
       expect(tester.takeException(), isNull, reason: 'text $scale');
+      // Collapsed: the search went into the menu («مشاركة» and the ⓘ's
+      // note are there anyway).
       final collapsed =
-          find.byKey(const ValueKey('summary-more')).evaluate().isNotEmpty;
+          find.byKey(const ValueKey('summary-search-open')).evaluate().isEmpty;
       for (final key in [
         if (!collapsed) 'summary-search-open',
         'summary-filters',
-        if (!collapsed) 'summary-this-phone',
-        if (collapsed) 'summary-more',
+        'summary-more',
       ]) {
         final button = find.byKey(ValueKey(key));
         expect(button, findsOneWidget, reason: key);
@@ -952,8 +953,10 @@ void main() {
       final whole = lines == 1
           ? oneLine <= paragraph.size.width + 0.5
           : !paragraph.didExceedMaxLines;
+      // Collapsed: the search went into the menu («مشاركة» and the ⓘ's
+      // note are there anyway).
       final collapsed =
-          find.byKey(const ValueKey('summary-more')).evaluate().isNotEmpty;
+          find.byKey(const ValueKey('summary-search-open')).evaluate().isEmpty;
       final bar = tester.getRect(find.byType(AppBar));
       // ignore: avoid_print
       print('$reason: title ${tester.getSize(title).width.toStringAsFixed(0)}'
@@ -970,7 +973,7 @@ void main() {
       // The icons give way before the name is cut.
       if (!whole) expect(collapsed, isTrue, reason: '$reason: cut first');
       if (collapsed) {
-        expect(find.byKey(const ValueKey('summary-search-open')), findsNothing);
+        expect(find.byKey(const ValueKey('summary-more')), findsOneWidget);
       }
       if (collapsed && i == 2) {
         await tester.tap(find.byKey(const ValueKey('summary-more')));

@@ -31,6 +31,7 @@ class AppSettings {
     this.startConfirmation = true,
     this.home = HomeLayout.forms,
     this.syncIntervalHours = 24,
+    this.share = true,
   });
 
   /// Reads the server's object: each known name in its own type, anything
@@ -57,6 +58,7 @@ class AppSettings {
               hours <= maxSyncIntervalHours
           ? hours
           : defaults.syncIntervalHours,
+      share: flag('share') ?? defaults.share,
     );
   }
 
@@ -79,6 +81,9 @@ class AppSettings {
   final int syncIntervalHours;
 
   Duration get syncInterval => Duration(hours: syncIntervalHours);
+
+  /// Off hides «مشاركة»: the summary's and the records table's.
+  final bool share;
 }
 
 /// The settings features read, at once: the active session's stored

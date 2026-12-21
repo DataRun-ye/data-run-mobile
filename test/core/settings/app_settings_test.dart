@@ -36,7 +36,7 @@ void main() {
 
   group('reading the server\'s object', () {
     test('the defaults: move and split on, the place question on, forms, a '
-        'sync a day', () {
+        'sync a day, sharing on', () {
       for (final settings in [
         AppSettings.defaults,
         AppSettings.fromJson(const {}),
@@ -46,6 +46,7 @@ void main() {
         expect(settings.home, HomeLayout.forms);
         expect(settings.syncIntervalHours, 24);
         expect(settings.syncInterval, const Duration(hours: 24));
+        expect(settings.share, isTrue);
       }
     });
 
@@ -55,17 +56,19 @@ void main() {
         'startConfirmation': false,
         'home': 'places',
         'syncIntervalHours': 48,
+        'share': false,
       });
 
       expect(settings.moveSplit, isFalse);
       expect(settings.startConfirmation, isFalse);
       expect(settings.home, HomeLayout.places);
       expect(settings.syncIntervalHours, 48);
+      expect(settings.share, isFalse);
     });
 
     test('a name the app does not know is ignored', () {
       final settings = AppSettings.fromJson(const {
-        'share': false,
+        'laterSetting': false,
         'backgroundSync': false,
         'moveSplit': false,
       });
@@ -80,12 +83,14 @@ void main() {
         'startConfirmation': 0,
         'home': 'Places',
         'syncIntervalHours': '48',
+        'share': 'false',
       });
 
       expect(settings.moveSplit, isTrue);
       expect(settings.startConfirmation, isTrue);
       expect(settings.home, HomeLayout.forms);
       expect(settings.syncIntervalHours, 24);
+      expect(settings.share, isTrue);
     });
 
     test('the sync interval holds from 1 to 720 hours, a whole number', () {

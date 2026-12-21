@@ -871,6 +871,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "serverUrl": MessageLookupByLibrary.simpleMessage("Server URL"),
     "sessionExpired": m51,
     "settings": MessageLookupByLibrary.simpleMessage("Settings"),
+    "share": MessageLookupByLibrary.simpleMessage("Share"),
+    "shareForm": MessageLookupByLibrary.simpleMessage("Form"),
+    "sharedAt": MessageLookupByLibrary.simpleMessage("Shared at"),
     "sheetDone": MessageLookupByLibrary.simpleMessage("Done"),
     "showLess": MessageLookupByLibrary.simpleMessage("Show less"),
     "showMore": MessageLookupByLibrary.simpleMessage("Show more"),
@@ -983,7 +986,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Searched: the totals add up the rows found only",
     ),
     "summaryThisPhoneOnly": MessageLookupByLibrary.simpleMessage(
-      "This phone\'s entries only",
+      "This phone\'s records only",
     ),
     "summaryThisPhoneOnlyDetail": MessageLookupByLibrary.simpleMessage(
       "The summary adds up the records stored on this phone only. Records made on other phones do not show here, even after they are sent.",

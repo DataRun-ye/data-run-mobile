@@ -1462,7 +1462,7 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
-  String get summaryThisPhoneOnly => 'مدخلات هذا الجهاز فقط';
+  String get summaryThisPhoneOnly => 'سجلات هذا الهاتف فقط';
 
   @override
   String summaryUnreadable(Object count) {
@@ -1508,6 +1508,15 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get summarySearchTotals => 'بحث: الإجمالي يجمع الصفوف المطابقة فقط';
+
+  @override
+  String get share => 'مشاركة';
+
+  @override
+  String get shareForm => 'الاستمارة';
+
+  @override
+  String get sharedAt => 'وقت المشاركة';
 
   @override
   String get summaryViewAndFilter => 'العرض والتصفية';

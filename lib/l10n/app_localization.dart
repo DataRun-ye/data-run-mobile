@@ -2585,7 +2585,7 @@ abstract class AppLocalizations {
   /// No description provided for @summaryThisPhoneOnly.
   ///
   /// In en, this message translates to:
-  /// **'This phone\'s entries only'**
+  /// **'This phone\'s records only'**
   String get summaryThisPhoneOnly;
 
   /// No description provided for @summaryUnreadable.
@@ -2659,6 +2659,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Searched: the totals add up the rows found only'**
   String get summarySearchTotals;
+
+  /// No description provided for @share.
+  ///
+  /// In en, this message translates to:
+  /// **'Share'**
+  String get share;
+
+  /// No description provided for @shareForm.
+  ///
+  /// In en, this message translates to:
+  /// **'Form'**
+  String get shareForm;
+
+  /// No description provided for @sharedAt.
+  ///
+  /// In en, this message translates to:
+  /// **'Shared at'**
+  String get sharedAt;
 
   /// No description provided for @summaryViewAndFilter.
   ///

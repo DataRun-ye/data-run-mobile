@@ -1461,7 +1461,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get summaryThisPhoneOnly => 'This phone\'s entries only';
+  String get summaryThisPhoneOnly => 'This phone\'s records only';
 
   @override
   String summaryUnreadable(Object count) {
@@ -1508,6 +1508,15 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get summarySearchTotals =>
       'Searched: the totals add up the rows found only';
+
+  @override
+  String get share => 'Share';
+
+  @override
+  String get shareForm => 'Form';
+
+  @override
+  String get sharedAt => 'Shared at';
 
   @override
   String get summaryViewAndFilter => 'View and filter';

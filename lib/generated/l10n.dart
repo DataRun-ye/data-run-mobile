@@ -3382,16 +3382,6 @@ class S {
     );
   }
 
-  /// `Apply Filters`
-  String get applyFilters {
-    return Intl.message(
-      'Apply Filters',
-      name: 'applyFilters',
-      desc: '',
-      args: [],
-    );
-  }
-
   /// `Today`
   String get today {
     return Intl.message('Today', name: 'today', desc: '', args: []);

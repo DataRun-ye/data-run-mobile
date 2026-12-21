@@ -1393,9 +1393,6 @@ class AppLocalizationsAr extends AppLocalizations {
   String get includeDeleted => 'تضمين المحذوف';
 
   @override
-  String get applyFilters => 'تطبيق';
-
-  @override
   String get today => 'اليوم';
 
   @override

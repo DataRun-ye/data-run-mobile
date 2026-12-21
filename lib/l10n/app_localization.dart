@@ -2486,12 +2486,6 @@ abstract class AppLocalizations {
   /// **'Include deleted'**
   String get includeDeleted;
 
-  /// No description provided for @applyFilters.
-  ///
-  /// In en, this message translates to:
-  /// **'Apply Filters'**
-  String get applyFilters;
-
   /// No description provided for @today.
   ///
   /// In en, this message translates to:

@@ -193,7 +193,6 @@ class MessageLookup extends MessageLookupByLibrary {
     "appName": MessageLookupByLibrary.simpleMessage("Datarun"),
     "appVersion": MessageLookupByLibrary.simpleMessage("إصدار التطبيق"),
     "appearance": MessageLookupByLibrary.simpleMessage("المظهر"),
-    "applyFilters": MessageLookupByLibrary.simpleMessage("تطبيق"),
     "assigned": MessageLookupByLibrary.simpleMessage("مهام"),
     "assignedAssignments": MessageLookupByLibrary.simpleMessage("مهام"),
     "assignedTeam": MessageLookupByLibrary.simpleMessage("فريقك"),

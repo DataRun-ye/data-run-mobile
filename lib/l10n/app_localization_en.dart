@@ -1397,9 +1397,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get includeDeleted => 'Include deleted';
 
   @override
-  String get applyFilters => 'Apply Filters';
-
-  @override
   String get today => 'Today';
 
   @override

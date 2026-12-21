@@ -104,8 +104,17 @@ void main() {
     await open(tester, form);
     final s = S.current;
 
+    // As on the summary: in the bar's menu, beside the ⓘ's note.
+    await tester.tap(find.byKey(const ValueKey('records-more')));
+    await settle(tester, rounds: 3);
+    await tester.pumpAndSettle();
     final share = find.byKey(const ValueKey('records-share'));
     expect(find.descendant(of: share, matching: find.text(s.share)),
+        findsOneWidget);
+    expect(
+        find.descendant(
+            of: find.byKey(const ValueKey('records-this-phone')),
+            matching: find.text(s.summaryThisPhoneOnly)),
         findsOneWidget);
     await tester.tap(share);
     await settle(tester, rounds: 3);
@@ -150,15 +159,34 @@ void main() {
     final form = (await tester.runAsync(store))!;
     await open(tester, form);
     final share = find.byKey(const ValueKey('records-share'));
-    if (share.evaluate().isEmpty) {
-      await tester.tap(find.byKey(const ValueKey('records-more')));
-      await settle(tester, rounds: 3);
-    }
+    await tester.tap(find.byKey(const ValueKey('records-more')));
+    await settle(tester, rounds: 3);
+    await tester.pumpAndSettle();
     await tester.tap(share);
     await tester.tap(share, warnIfMissed: false);
     await settle(tester);
     await tester.pumpAndSettle();
     expect(sharer.shared, hasLength(1));
+    await unmountRecordsScreen(tester);
+  });
+
+  testWidgets(
+      'the ⓘ in the menu says only this phone\'s records count, as the '
+      'summary\'s does', (tester) async {
+    final form = (await tester.runAsync(store))!;
+    await open(tester, form);
+
+    await tester.tap(find.byKey(const ValueKey('records-more')));
+    await settle(tester, rounds: 3);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('records-this-phone')));
+    await settle(tester, rounds: 3);
+    await tester.pumpAndSettle();
+    expect(
+        find.descendant(
+            of: find.byType(AlertDialog),
+            matching: find.text(S.current.summaryThisPhoneOnlyDetail)),
+        findsOneWidget);
     await unmountRecordsScreen(tester);
   });
 
@@ -171,7 +199,10 @@ void main() {
     await open(tester, form);
 
     expect(find.byKey(const ValueKey('records-share')), findsNothing);
+    expect(find.byKey(const ValueKey('records-more')), findsNothing);
     expect(find.text(S.current.share), findsNothing);
+    // The ⓘ stays, on the bar, as on the summary.
+    expect(find.byKey(const ValueKey('records-this-phone')), findsOneWidget);
     await unmountRecordsScreen(tester);
   });
 }

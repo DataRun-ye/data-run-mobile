@@ -420,9 +420,16 @@ void main() {
       await tester.tap(find.byType(Checkbox).at(ticked));
       await wait(tester, rounds: 3);
       expect(drawerIcon, findsNothing, reason: '$ticked selected');
+      // The bar's one icon is its menu («مشاركة» and the ⓘ's note), the
+      // same whatever is selected.
       expect(find.descendant(of: appBar, matching: find.byType(IconButton)),
-          findsNothing,
+          findsOneWidget,
           reason: 'no icon whose meaning changes with the selection');
+      expect(
+          find.descendant(
+              of: find.byKey(const ValueKey('records-more')),
+              matching: find.byType(IconButton)),
+          findsOneWidget);
     }
     await tester.tap(find.byTooltip(S.current.filters));
     await tester.pumpAndSettle();

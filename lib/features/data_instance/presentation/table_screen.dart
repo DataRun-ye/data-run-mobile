@@ -21,6 +21,7 @@ import 'package:datarunmobile/database/shared/submission_status.dart';
 import 'package:datarunmobile/features/form/application/form_provider.dart';
 import 'package:datarunmobile/features/form_submission/presentation/widgets/status_icon.dart';
 import 'package:datarunmobile/features/record_export/record_export.dart';
+import 'package:datarunmobile/features/record_export/this_phone_menu.dart';
 import 'package:datarunmobile/features/sync_badges/sync_status_badges_view.dart';
 import 'package:datarunmobile/generated/l10n.dart';
 import 'package:fast_immutable_collections/fast_immutable_collections.dart';
@@ -177,16 +178,31 @@ class TableScreen extends HookConsumerWidget {
         // implies no drawer icon, whose meaning would change with the
         // selection.
         automaticallyImplyActions: false,
+        // As on the summary: «مشاركة» and the ⓘ's note, labelled, in the
+        // bar's menu; the server's `share` setting off hides «مشاركة», and
+        // the ⓘ shows on the bar.
         actions: [
-          // The server's `share` setting off hides it.
           if (appSettings.share)
-            _ShareAction(
-              onPressed: () => _shareRecords(context, ref,
-                  formId: formId,
-                  assignmentId: assignmentId,
-                  recordIds: recordIds,
-                  title: title),
-            ),
+            PopupMenuButton<VoidCallback>(
+              key: const ValueKey('records-more'),
+              tooltip: MaterialLocalizations.of(context).showMenuTooltip,
+              onSelected: (action) => action(),
+              // The lines act in the screen's context: the menu's is gone
+              // once a line is chosen.
+              itemBuilder: (_) => [
+                shareMenuItem(context,
+                    key: const ValueKey('records-share'),
+                    onShare: () => _shareRecords(context, ref,
+                        formId: formId,
+                        assignmentId: assignmentId,
+                        recordIds: recordIds,
+                        title: title)),
+                thisPhoneOnlyMenuItem(context,
+                    key: const ValueKey('records-this-phone')),
+              ],
+            )
+          else
+            const ThisPhoneOnlyButton(key: ValueKey('records-this-phone')),
         ],
       ),
       endDrawer: FilterDrawer(
@@ -328,39 +344,6 @@ class TableScreen extends HookConsumerWidget {
             )),
       ],
       persistentFooterAlignment: AlignmentDirectional.centerEnd,
-    );
-  }
-}
-
-/// «مشاركة» on the bar: labelled, or an icon named by its tooltip at a
-/// text size above 1.3, as the home's «الأماكن».
-class _ShareAction extends StatelessWidget {
-  const _ShareAction({required this.onPressed});
-
-  final VoidCallback onPressed;
-
-  @override
-  Widget build(BuildContext context) {
-    final s = S.of(context);
-    if (MediaQuery.textScalerOf(context).scale(1) > 1.3) {
-      return IconButton(
-        key: const ValueKey('records-share'),
-        tooltip: s.share,
-        onPressed: onPressed,
-        icon: const Icon(Icons.share_outlined),
-      );
-    }
-    return TextButton.icon(
-      key: const ValueKey('records-share'),
-      // In the bar's own colour, as the home's «الأماكن».
-      style: TextButton.styleFrom(
-        foregroundColor: AppBarTheme.of(context).foregroundColor ??
-            Theme.of(context).colorScheme.onPrimary,
-        padding: const EdgeInsets.symmetric(horizontal: 12),
-      ),
-      onPressed: onPressed,
-      icon: const Icon(Icons.share_outlined),
-      label: Text(s.share),
     );
   }
 }

@@ -27,6 +27,7 @@ import 'package:datarunmobile/core/settings/app_settings.dart';
 import 'package:datarunmobile/features/activity_forms/application/activities.dart';
 import 'package:datarunmobile/features/activity_forms/presentation/start_new_record.dart';
 import 'package:datarunmobile/features/record_export/record_export.dart';
+import 'package:datarunmobile/features/record_export/this_phone_menu.dart';
 import 'package:datarunmobile/features/form/application/form_provider.dart';
 import 'package:datarunmobile/features/form_submission/presentation/widgets/status_icon.dart';
 import 'package:datarunmobile/app/stacked/app.router.dart';
@@ -315,12 +316,7 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
           onPressed: source == null ? null : () => _openControls(source),
         ),
         if (!_searching && !collapsed && !share)
-          IconButton(
-            key: const ValueKey('summary-this-phone'),
-            tooltip: s.summaryThisPhoneOnly,
-            icon: const Icon(Icons.info_outline),
-            onPressed: _explainThisPhone,
-          ),
+          const ThisPhoneOnlyButton(key: ValueKey('summary-this-phone')),
         // «مشاركة» and the ⓘ's note, labelled, in one menu: the bar keeps
         // three icons beside the form's name.
         if (collapsed || (share && !_searching))
@@ -328,7 +324,9 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
             key: const ValueKey('summary-more'),
             tooltip: localizations.showMenuTooltip,
             onSelected: (action) => action(),
-            itemBuilder: (context) => [
+            // The lines act in the screen's context: the menu's is gone
+            // once a line is chosen.
+            itemBuilder: (_) => [
               if (collapsed)
                 PopupMenuItem(
                   key: const ValueKey('summary-search-open'),
@@ -339,23 +337,12 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
                   ),
                 ),
               if (share)
-                PopupMenuItem(
-                  key: const ValueKey('summary-share'),
-                  value: () => _share(formLabel),
-                  enabled: source != null,
-                  child: ListTile(
-                    leading: const Icon(Icons.share_outlined),
-                    title: Text(s.share),
-                  ),
-                ),
-              PopupMenuItem(
-                key: const ValueKey('summary-this-phone'),
-                value: _explainThisPhone,
-                child: ListTile(
-                  leading: const Icon(Icons.info_outline),
-                  title: Text(s.summaryThisPhoneOnly),
-                ),
-              ),
+                shareMenuItem(context,
+                    key: const ValueKey('summary-share'),
+                    onShare: () => _share(formLabel),
+                    enabled: source != null),
+              thisPhoneOnlyMenuItem(context,
+                  key: const ValueKey('summary-this-phone')),
             ],
           ),
       ],
@@ -533,22 +520,6 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
     });
     _preferences.clear(widget.formId);
   }
-
-  Future<void> _explainThisPhone() => showDialog<void>(
-        context: context,
-        builder: (context) => AlertDialog(
-          icon: const Icon(Icons.info_outline),
-          title: Text(S.of(context).summaryThisPhoneOnly),
-          content: Text(S.of(context).summaryThisPhoneOnlyDetail),
-          scrollable: true,
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(context).pop(),
-              child: Text(MaterialLocalizations.of(context).closeButtonLabel),
-            ),
-          ],
-        ),
-      );
 
   Widget _body(BuildContext context, String formLabel) {
     final source = _source;

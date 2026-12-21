@@ -610,7 +610,6 @@
   "placeCheckStart": "Start",
   "placeCheckChooseAnother": "Choose another place",
   "placeCheckNoOther": "There is no other place where a record of this form can be added.",
-  "recordActions": "Record actions",
   "recordMove": "Move to another place",
   "recordMoveTitle": "Move the record",
   "recordMoveTo": "Move this record to: {place}?",

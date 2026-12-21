@@ -74,67 +74,89 @@ class TableScreen extends HookConsumerWidget {
     // the table, where it would catch the taps meant for that screen: a
     // record action closes it first.
     final dial = useValueNotifier(true);
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(S.of(context).userSavedInstances),
-        actions: [
-          // A record not yet received by the server can change place.
-          if (selected.length == 1)
-            PopupMenuButton<void Function()>(
-              key: const ValueKey('record-actions'),
-              tooltip: S.of(context).recordActions,
-              onSelected: (action) {
+    void clearSelection() => ref
+        .read(tableControllerProvider(
+          formId: formId,
+          assignmentId: assignmentId,
+        ).notifier)
+        .clearSelection();
+    // The record actions, labelled, in the table's selection header while
+    // records are selected. They act on one record; with more they stay,
+    // drawn unavailable, and a tap says why.
+    List<Widget>? recordActions(BuildContext context) {
+      if (selected.isEmpty) return null;
+      final s = S.of(context);
+      final one = selected.length == 1;
+      Widget action(Key key, IconData icon, String label, String tooltip,
+              Future<bool> Function() change) =>
+          Tooltip(
+            message: one ? tooltip : s.placementOneRecord,
+            child: TextButton.icon(
+              key: key,
+              style: one
+                  ? null
+                  : TextButton.styleFrom(
+                      foregroundColor:
+                          cs.onSurface.withValues(alpha: 0.38)),
+              onPressed: () async {
+                if (!one) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(content: Text(s.placementOneRecord)));
+                  return;
+                }
+                // The open dial lies in the app's overlay, above any screen
+                // pushed over the table.
                 dial.value = false;
-                action();
+                if (await change()) clearSelection();
               },
-              itemBuilder: (context) => [
-                PopupMenuItem(
-                  key: const ValueKey('record-move'),
-                  value: () async {
-                    final moved = await moveRecordToAnotherPlace(
-                      context,
+              icon: Icon(icon),
+              label: Text(label),
+            ),
+          );
+      // The header is one fixed row: the pair takes at most 60 % of it,
+      // the count of the selected records the rest, and shrinks only when
+      // its labels would not fit, never overflowing.
+      return [
+        ConstrainedBox(
+          constraints: BoxConstraints(
+              maxWidth: MediaQuery.sizeOf(context).width * 0.6),
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                action(
+                  const ValueKey('record-move'),
+                  Icons.edit_location_alt_outlined,
+                  s.recordMoveAction,
+                  s.recordMove,
+                  () => moveRecordToAnotherPlace(context,
                       database: appLocator<AppDatabase>(),
-                      recordId: selected.single,
-                    );
-                    if (moved) {
-                      ref
-                          .read(tableControllerProvider(
-                            formId: formId,
-                            assignmentId: assignmentId,
-                          ).notifier)
-                          .clearSelection();
-                    }
-                  },
-                  child: ListTile(
-                    leading: const Icon(Icons.edit_location_alt_outlined),
-                    title: Text(S.of(context).recordMove),
-                  ),
+                      recordId: selected.single),
                 ),
-                PopupMenuItem(
-                  key: const ValueKey('record-split'),
-                  value: () async {
-                    final split = await splitRecordToAnotherPlace(
-                      context,
+                action(
+                  const ValueKey('record-split'),
+                  Icons.call_split,
+                  s.splitAction,
+                  s.recordSplit,
+                  () => splitRecordToAnotherPlace(context,
                       database: appLocator<AppDatabase>(),
-                      recordId: selected.single,
-                    );
-                    if (split) {
-                      ref
-                          .read(tableControllerProvider(
-                            formId: formId,
-                            assignmentId: assignmentId,
-                          ).notifier)
-                          .clearSelection();
-                    }
-                  },
-                  child: ListTile(
-                    leading: const Icon(Icons.call_split),
-                    title: Text(S.of(context).recordSplit),
-                  ),
+                      recordId: selected.single),
                 ),
               ],
             ),
-        ],
+          ),
+        ),
+      ];
+    }
+
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(S.of(context).userSavedInstances),
+        // The filters open from the footer's one filter button; the bar
+        // implies no drawer icon, whose meaning would change with the
+        // selection.
+        automaticallyImplyActions: false,
       ),
       endDrawer: FilterDrawer(
         formId: formId,
@@ -159,6 +181,7 @@ class TableScreen extends HookConsumerWidget {
                       assignmentId: assignmentId,
                       recordIds: recordIds,
                       showOrgUnit: showOrgUnit,
+                      actions: recordActions(context),
                       header: Row(
                         children: [
                           Expanded(

@@ -647,7 +647,6 @@ class MessageLookup extends MessageLookupByLibrary {
     "projects": MessageLookupByLibrary.simpleMessage("Projects"),
     "reassigned": MessageLookupByLibrary.simpleMessage("Reassigned"),
     "receiveTimeout": m26,
-    "recordActions": MessageLookupByLibrary.simpleMessage("Record actions"),
     "recordEntriesGo": m27,
     "recordMove": MessageLookupByLibrary.simpleMessage("Move to another place"),
     "recordMoveAction": MessageLookupByLibrary.simpleMessage("Move"),

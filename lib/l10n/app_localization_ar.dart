@@ -1607,9 +1607,6 @@ class AppLocalizationsAr extends AppLocalizations {
       'لا يوجد مكان آخر يمكن إضافة سجل من هذه الاستمارة فيه.';
 
   @override
-  String get recordActions => 'إجراءات السجل';
-
-  @override
   String get recordMove => 'نقل إلى مكان آخر';
 
   @override

@@ -1611,9 +1611,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'There is no other place where a record of this form can be added.';
 
   @override
-  String get recordActions => 'Record actions';
-
-  @override
   String get recordMove => 'Move to another place';
 
   @override

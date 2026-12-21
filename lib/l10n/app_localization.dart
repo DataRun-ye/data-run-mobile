@@ -2852,12 +2852,6 @@ abstract class AppLocalizations {
   /// **'There is no other place where a record of this form can be added.'**
   String get placeCheckNoOther;
 
-  /// No description provided for @recordActions.
-  ///
-  /// In en, this message translates to:
-  /// **'Record actions'**
-  String get recordActions;
-
   /// No description provided for @recordMove.
   ///
   /// In en, this message translates to:

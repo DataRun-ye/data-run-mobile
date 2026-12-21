@@ -104,8 +104,6 @@ void main() {
     await wait(tester);
     await tester.tap(find.byType(Checkbox).last);
     await wait(tester, rounds: 3);
-    await tester.tap(find.byKey(const ValueKey('record-actions')));
-    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('record-split')));
     await wait(tester);
     await tester.pumpAndSettle();

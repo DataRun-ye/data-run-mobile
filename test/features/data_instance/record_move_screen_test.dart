@@ -1,4 +1,5 @@
 import 'package:datarunmobile/commons/custom_widgets/choice_sheet.dart';
+import 'package:datarunmobile/core/util/contrast.dart';
 import 'package:datarunmobile/database/app_database.dart';
 import 'package:datarunmobile/database/shared/form_template_model.dart';
 import 'package:datarunmobile/database/shared/submission_status.dart';
@@ -10,9 +11,11 @@ import 'package:datarunmobile/generated/l10n.dart';
 import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../support/app_theme.dart';
 import '../../support/placement_forms.dart';
 import '../../support/records_harness.dart';
 
@@ -82,7 +85,8 @@ void main() {
   Future<void> openTable(WidgetTester tester, FormTemplateModel form,
       {Size screen = const Size(360, 640),
       Locale locale = const Locale('ar'),
-      double textScale = 1}) async {
+      double textScale = 1,
+      ThemeData? theme}) async {
     tester.platformDispatcher.textScaleFactorTestValue = textScale;
     addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
     await pumpRecordsScreen(
@@ -93,19 +97,20 @@ void main() {
       ],
       locale: locale,
       screen: screen,
+      theme: theme,
       settle: false,
     );
     await wait(tester);
   }
 
+  final moveAction = find.byKey(const ValueKey('record-move'));
+  final splitAction = find.byKey(const ValueKey('record-split'));
+
   Future<void> selectTheRecordAndMove(WidgetTester tester) async {
-    expect(find.byKey(const ValueKey('record-actions')), findsNothing,
-        reason: 'offered for one selected record only');
+    expect(moveAction, findsNothing, reason: 'offered once a record is ticked');
     await tester.tap(find.byType(Checkbox).last);
     await wait(tester, rounds: 3);
-    await tester.tap(find.byKey(const ValueKey('record-actions')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('record-move')));
+    await tester.tap(moveAction);
     await wait(tester);
     await tester.pumpAndSettle();
   }
@@ -159,6 +164,131 @@ void main() {
       await unmountRecordsScreen(tester);
     });
   }
+
+  for (final (screen, scale, locale) in [
+    (const Size(360, 640), 1.0, const Locale('ar')),
+    (const Size(360, 640), 1.3, const Locale('ar')),
+    (const Size(360, 640), 2.0, const Locale('ar')),
+    (const Size(1280, 800), 1.0, const Locale('en')),
+  ]) {
+    testWidgets(
+        'the selection header names the record actions «نقل» and «تقسيم», on '
+        'screen (${screen.width.toInt()}, text $scale, '
+        '${locale.languageCode})', (tester) async {
+      final form =
+          (await tester.runAsync(() => store(entries: ['pEast000001'])))!;
+      await openTable(tester, form,
+          screen: screen, locale: locale, textScale: scale);
+      expect(moveAction, findsNothing);
+      await tester.tap(find.byType(Checkbox).last);
+      await wait(tester, rounds: 3);
+      expect(tester.takeException(), isNull);
+      for (final (action, label) in [
+        (moveAction, S.current.recordMoveAction),
+        (splitAction, S.current.splitAction),
+      ]) {
+        expect(action, findsOneWidget);
+        expect(find.descendant(of: action, matching: find.text(label)),
+            findsOneWidget);
+        expect(isOnScreen(tester, action, screen), isTrue, reason: label);
+      }
+      await unmountRecordsScreen(tester);
+    });
+  }
+
+  for (final brightness in Brightness.values) {
+    testWidgets(
+        'the header\'s actions read 4.5:1 or more on the selection header in '
+        'the app\'s ${brightness.name} theme', (tester) async {
+      final form =
+          (await tester.runAsync(() => store(entries: ['pEast000001'])))!;
+      await openTable(tester, form, theme: appTheme(brightness: brightness));
+      await tester.tap(find.byType(Checkbox).last);
+      await wait(tester, rounds: 3);
+      final header = Theme.of(tester.element(find.byType(TableScreen)))
+          .secondaryHeaderColor;
+      for (final label in [S.current.recordMoveAction, S.current.splitAction]) {
+        final paragraph = tester.renderObject<RenderParagraph>(find.descendant(
+            of: find.byType(TextButton), matching: find.text(label)));
+        expect(contrastRatio(paragraph.text.style!.color!, header),
+            greaterThanOrEqualTo(4.5),
+            reason: label);
+      }
+      await unmountRecordsScreen(tester);
+    });
+  }
+
+  testWidgets(
+      'the app bar holds no implied drawer icon, whatever is selected; the '
+      'footer\'s filter button is the one way to the filters',
+      (tester) async {
+    final form = (await tester.runAsync(() async {
+      final form = await store(entries: ['pEast000001']);
+      await db.into(db.dataInstances).insert(DataInstancesCompanion.insert(
+            id: 'rec00000002',
+            formTemplate: listForm,
+            templateVersion: testVersionId(listForm, 1),
+            assignment: const Value('a-east'),
+            syncState: InstanceSyncStatus.draft,
+            isToUpdate: false,
+            formData: const Value({'main': {'workDay': '2026-05-02'}}),
+          ));
+      return form;
+    }))!;
+    await openTable(tester, form);
+    final appBar = find.byType(AppBar);
+    final drawerIcon = find.descendant(
+        of: appBar, matching: find.byType(EndDrawerButton));
+    expect(drawerIcon, findsNothing);
+    for (var ticked = 1; ticked <= 2; ticked++) {
+      await tester.tap(find.byType(Checkbox).at(ticked));
+      await wait(tester, rounds: 3);
+      expect(drawerIcon, findsNothing, reason: '$ticked selected');
+      expect(
+          find.descendant(of: appBar, matching: find.byType(IconButton)),
+          findsNothing,
+          reason: 'no icon whose meaning changes with the selection');
+    }
+    await tester.tap(find.byTooltip(S.current.filters));
+    await tester.pumpAndSettle();
+    expect(find.byType(Drawer), findsOneWidget);
+    await unmountRecordsScreen(tester);
+  });
+
+  testWidgets(
+      'two selected: the actions stay, drawn unavailable; a tap says to '
+      'select one record', (tester) async {
+    final form = (await tester.runAsync(() async {
+      final form = await store(entries: ['pEast000001']);
+      await db.into(db.dataInstances).insert(DataInstancesCompanion.insert(
+            id: 'rec00000002',
+            formTemplate: listForm,
+            templateVersion: testVersionId(listForm, 1),
+            assignment: const Value('a-east'),
+            syncState: InstanceSyncStatus.draft,
+            isToUpdate: false,
+            formData: const Value({'main': {'workDay': '2026-05-02'}}),
+          ));
+      return form;
+    }))!;
+    await openTable(tester, form, textScale: 2.0);
+    await tester.tap(find.byType(Checkbox).at(1));
+    await tester.tap(find.byType(Checkbox).at(2));
+    await wait(tester, rounds: 3);
+    expect(moveAction, findsOneWidget);
+    expect(splitAction, findsOneWidget);
+    expect(tester.takeException(), isNull);
+    for (final action in [moveAction, splitAction]) {
+      await tester.tap(action);
+      await wait(tester, rounds: 2);
+      expect(find.text(S.current.placementOneRecord), findsOneWidget);
+      expect(find.byType(ChoiceSheet<String>), findsNothing);
+      ScaffoldMessenger.of(tester.element(find.byType(TableScreen)))
+          .removeCurrentSnackBar();
+      await tester.pumpAndSettle();
+    }
+    await unmountRecordsScreen(tester);
+  });
 
   testWidgets(
       'a failure other than a block (the phone\'s database refuses the '

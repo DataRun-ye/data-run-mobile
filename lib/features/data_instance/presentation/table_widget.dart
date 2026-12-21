@@ -26,6 +26,7 @@ class PaginatedItemsTable extends ConsumerStatefulWidget {
     this.recordIds,
     this.showOrgUnit = false,
     this.header,
+    this.actions,
     this.disabledCellColor,
   });
 
@@ -38,6 +39,10 @@ class PaginatedItemsTable extends ConsumerStatefulWidget {
   /// A column names each record's place: the records span places.
   final bool showOrgUnit;
   final Widget? header;
+
+  /// What the header offers beside it, and beside the count of the
+  /// selected records once some are.
+  final List<Widget>? actions;
   final WidgetStateProperty<Color?>? disabledCellColor;
 
   @override
@@ -211,6 +216,7 @@ class _PaginatedItemsTableState extends ConsumerState<PaginatedItemsTable>
     return PaginatedDataTable2(
       dragStartBehavior: DragStartBehavior.down,
       header: widget.header,
+      actions: widget.actions,
       controller: _paginator,
       source: _source,
       columns: columns,

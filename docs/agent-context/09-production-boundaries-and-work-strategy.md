@@ -339,7 +339,10 @@ assignment list's rule and the add grant).
 - A record that never left the phone can move to another assignment the
   add rules offer its form on whose grant holds the add permission (the
   server serves a place's list only with it; `placementTargets`), from the
-  records table's menu for one selected record. Its data and state are
+  records table's selection header: «نقل» and «تقسيم», labelled, for one
+  selected record; with more selected they stay, drawn unavailable, and a
+  tap says to select one. The table's app bar implies no drawer icon: the
+  footer's filter button is the one way to the filters. Its data and state are
   unchanged. Rows of its repeats (nested rows with them) can split into a
   new record (a new uid, the original's form version, a draft) on such an
   assignment: their metadata is made anew by `RepeatMetadataNormalizer`,

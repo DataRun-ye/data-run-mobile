@@ -3900,16 +3900,6 @@ class S {
     );
   }
 
-  /// `Record actions`
-  String get recordActions {
-    return Intl.message(
-      'Record actions',
-      name: 'recordActions',
-      desc: '',
-      args: [],
-    );
-  }
-
   /// `Move to another place`
   String get recordMove {
     return Intl.message(

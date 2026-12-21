@@ -522,7 +522,6 @@
   "placeCheckStart": "ابدأ",
   "placeCheckChooseAnother": "اختر مكانًا آخر",
   "placeCheckNoOther": "لا يوجد مكان آخر يمكن إضافة سجل من هذه الاستمارة فيه.",
-  "recordActions": "إجراءات السجل",
   "recordMove": "نقل إلى مكان آخر",
   "recordMoveTitle": "نقل السجل",
   "recordMoveTo": "نقل هذا السجل إلى: {place}؟",

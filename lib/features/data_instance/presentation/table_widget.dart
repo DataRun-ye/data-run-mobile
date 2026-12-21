@@ -135,8 +135,7 @@ class _PaginatedItemsTableState extends ConsumerState<PaginatedItemsTable>
     // Under the form it opened, it reloads once when it shows again.
     _recordChanges = appLocator<SubmissionTableService>()
         .watchRecordChanges()
-        .listen((_) =>
-            reloadWhenShown(() => _reloadCurrentPage(force: true)));
+        .listen((_) => reloadWhenShown(() => _reloadCurrentPage(force: true)));
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) _reloadCurrentPage(force: true);
     });

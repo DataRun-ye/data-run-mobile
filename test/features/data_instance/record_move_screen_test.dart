@@ -101,7 +101,8 @@ void main() {
       tester,
       TableScreen(formId: listForm, assignmentId: 'a-east'),
       overrides: [
-        formTemplateProvider(formId: listForm).overrideWith((ref) async => form),
+        formTemplateProvider(formId: listForm)
+            .overrideWith((ref) async => form),
       ],
       locale: locale,
       screen: screen,
@@ -150,11 +151,11 @@ void main() {
       expect(confirm, findsOneWidget);
       expect(find.byKey(const ValueKey('list-matches')), findsNothing,
           reason: 'North\'s list holds no such name');
-      expect(find.text(S.current.placementFrom('0415 Place 0415')),
-          findsOneWidget,
+      expect(
+          find.text(S.current.placementFrom('0415 Place 0415')), findsOneWidget,
           reason: 'the source, to check both');
-      expect(find.text(S.current.recordMoveTo('0412 Place 0412')),
-          findsOneWidget);
+      expect(
+          find.text(S.current.recordMoveTo('0412 Place 0412')), findsOneWidget);
       expect(find.text(S.current.recordEntriesGo(1)), findsOneWidget);
       await tester.ensureVisible(confirm);
       expect(isOnScreen(tester, confirm, screen), isTrue);
@@ -163,15 +164,15 @@ void main() {
       await wait(tester);
 
       final record = (await tester.runAsync(() => (db.select(db.dataInstances)
-                ..where((r) => r.id.equals('rec00000001')))
-              .getSingle()))!;
+            ..where((r) => r.id.equals('rec00000001')))
+          .getSingle()))!;
       expect(record.assignment, 'a-north');
       final entry = (await tester.runAsync(() => (db.select(db.referenceEntries)
-                ..where((r) => r.uid.equals('pEast000001')))
-              .getSingle()))!;
+            ..where((r) => r.uid.equals('pEast000001')))
+          .getSingle()))!;
       expect(entry.orgUnitUid, 'ou-north');
-      expect(find.text(S.current.recordMoved('0412 Place 0412')),
-          findsOneWidget);
+      expect(
+          find.text(S.current.recordMoved('0412 Place 0412')), findsOneWidget);
       // East's table no longer holds it.
       expect(find.text('7'), findsNothing);
       await unmountRecordsScreen(tester);
@@ -333,8 +334,7 @@ void main() {
 
   testWidgets(
       'the app bar holds no implied drawer icon, whatever is selected; the '
-      'footer\'s filter button is the one way to the filters',
-      (tester) async {
+      'footer\'s filter button is the one way to the filters', (tester) async {
     final form = (await tester.runAsync(() async {
       final form = await store(entries: ['pEast000001']);
       await db.into(db.dataInstances).insert(DataInstancesCompanion.insert(
@@ -344,21 +344,22 @@ void main() {
             assignment: const Value('a-east'),
             syncState: InstanceSyncStatus.draft,
             isToUpdate: false,
-            formData: const Value({'main': {'workDay': '2026-05-02'}}),
+            formData: const Value({
+              'main': {'workDay': '2026-05-02'}
+            }),
           ));
       return form;
     }))!;
     await openTable(tester, form);
     final appBar = find.byType(AppBar);
-    final drawerIcon = find.descendant(
-        of: appBar, matching: find.byType(EndDrawerButton));
+    final drawerIcon =
+        find.descendant(of: appBar, matching: find.byType(EndDrawerButton));
     expect(drawerIcon, findsNothing);
     for (var ticked = 1; ticked <= 2; ticked++) {
       await tester.tap(find.byType(Checkbox).at(ticked));
       await wait(tester, rounds: 3);
       expect(drawerIcon, findsNothing, reason: '$ticked selected');
-      expect(
-          find.descendant(of: appBar, matching: find.byType(IconButton)),
+      expect(find.descendant(of: appBar, matching: find.byType(IconButton)),
           findsNothing,
           reason: 'no icon whose meaning changes with the selection');
     }
@@ -380,7 +381,9 @@ void main() {
             assignment: const Value('a-east'),
             syncState: InstanceSyncStatus.draft,
             isToUpdate: false,
-            formData: const Value({'main': {'workDay': '2026-05-02'}}),
+            formData: const Value({
+              'main': {'workDay': '2026-05-02'}
+            }),
           ));
       return form;
     }))!;
@@ -427,8 +430,8 @@ void main() {
 
     Future<DataInstance> theRecord(WidgetTester tester) async =>
         (await tester.runAsync(() => (db.select(db.dataInstances)
-                  ..where((r) => r.id.equals('rec00000001')))
-                .getSingle()))!;
+              ..where((r) => r.id.equals('rec00000001')))
+            .getSingle()))!;
 
     for (final (screen, scale, locale, brightness) in [
       (const Size(360, 640), 1.0, const Locale('ar'), Brightness.light),
@@ -455,8 +458,8 @@ void main() {
             find.text(S.current.listMatchInList('Added Entry')), 100,
             scrollable: find.descendant(
                 of: matchScreen, matching: find.byType(Scrollable)));
-        expect(find.text(S.current.listMatchAdded('Added Entry')),
-            findsOneWidget);
+        expect(
+            find.text(S.current.listMatchAdded('Added Entry')), findsOneWidget);
         expect(find.text(S.current.listMatchInList('Added Entry')),
             findsOneWidget);
         expect(tester.widget<FilledButton>(carryOn).onPressed, isNull,
@@ -478,13 +481,12 @@ void main() {
         await wait(tester);
         final record = await theRecord(tester);
         expect(record.assignment, 'a-north');
-        expect(
-            [
-              for (final row
-                  in (record.formData!['visits'] as Map)['rows'] as List)
-                (row as Map)['entry'],
-            ],
-            ['sNorth00001']);
+        expect([
+          for (final row in (record.formData!['visits'] as Map)['rows'] as List)
+            (row as Map)['entry'],
+        ], [
+          'sNorth00001'
+        ]);
         await unmountRecordsScreen(tester);
       });
     }
@@ -506,8 +508,8 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('record-move-confirm')));
       await wait(tester);
       final entry = (await tester.runAsync(() => (db.select(db.referenceEntries)
-                ..where((r) => r.uid.equals('pEast000001')))
-              .getSingle()))!;
+            ..where((r) => r.uid.equals('pEast000001')))
+          .getSingle()))!;
       expect(entry.orgUnitUid, 'ou-north');
       await unmountRecordsScreen(tester);
     });
@@ -571,20 +573,20 @@ void main() {
     expect(tester.takeException(), isNull);
     expect(find.byKey(const ValueKey('placement-failed')), findsOneWidget);
     final record = (await tester.runAsync(() => (db.select(db.dataInstances)
-              ..where((r) => r.id.equals('rec00000001')))
-            .getSingle()))!;
+          ..where((r) => r.id.equals('rec00000001')))
+        .getSingle()))!;
     expect(record.assignment, 'a-east');
     final entry = (await tester.runAsync(() => (db.select(db.referenceEntries)
-              ..where((r) => r.uid.equals('pEast000001')))
-            .getSingle()))!;
+          ..where((r) => r.uid.equals('pEast000001')))
+        .getSingle()))!;
     expect(entry.orgUnitUid, 'ou-east');
   });
 
   testWidgets(
       'a pick from the place\'s list blocks the move: the reason names it, '
       'and nothing moves', (tester) async {
-    final form = (await tester.runAsync(
-        () => store(entries: ['pEast000001', 'sEast000001'])))!;
+    final form = (await tester
+        .runAsync(() => store(entries: ['pEast000001', 'sEast000001'])))!;
     await openTable(tester, form, textScale: 2.0);
     await selectTheRecordAndMove(tester);
     await tester.tap(find
@@ -608,8 +610,8 @@ void main() {
     await tester.ensureVisible(ok);
     expect(isOnScreen(tester, ok, const Size(360, 640)), isTrue);
     final record = (await tester.runAsync(() => (db.select(db.dataInstances)
-              ..where((r) => r.id.equals('rec00000001')))
-            .getSingle()))!;
+          ..where((r) => r.id.equals('rec00000001')))
+        .getSingle()))!;
     expect(record.assignment, 'a-east');
     await tester.tap(find.text(
         MaterialLocalizations.of(tester.element(find.byType(AlertDialog)))
@@ -681,10 +683,8 @@ Color paintedBehind(WidgetTester tester, Finder finder) {
     if (color != null) return color;
     node = node.parent;
   }
-  final barrier = tester
-      .widgetList<ModalBarrier>(find.byType(ModalBarrier))
-      .last
-      .color!;
+  final barrier =
+      tester.widgetList<ModalBarrier>(find.byType(ModalBarrier)).last.color!;
   final page = Theme.of(tester.element(finder)).scaffoldBackgroundColor;
   return Color.alphaBlend(barrier, page);
 }

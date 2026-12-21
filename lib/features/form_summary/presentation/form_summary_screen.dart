@@ -1053,6 +1053,11 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
       // Every column fixed: the table adds the margins at both ends, and
       // needs a little more than the columns to lay them out.
       final tableWidth = columnWidths.sum + 2 * horizontalMargin + 1;
+      _revealSortOnOpening(sortIndex, dataWidths,
+          visible: math.min(constraints.maxWidth, tableWidth) -
+              2 * horizontalMargin -
+              groupWidth,
+          margin: horizontalMargin);
       final table = DataTable2(
         bottomMargin: _canAdd ? _addRoom : null,
         scrollController: _vertical,
@@ -1142,6 +1147,27 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
           ),
         ],
       );
+    });
+  }
+
+  /// The summary opened on a kept sort has shown its column.
+  bool _sortRevealed = false;
+
+  /// On opening, a kept sort on a column off the screen scrolls that
+  /// column into view: its header's arrow is the only thing that says in
+  /// what order the rows are. [dataWidths] are the scrolling columns',
+  /// [visible] the room they get beside the pinned group column.
+  void _revealSortOnOpening(int sortIndex, List<double> dataWidths,
+      {required double visible, required double margin}) {
+    if (_sortRevealed) return;
+    _sortRevealed = true;
+    if (sortIndex < 1) return;
+    final end = dataWidths.take(sortIndex).sum + margin;
+    if (end <= visible) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !_horizontal.hasClients) return;
+      final position = _horizontal.position;
+      _horizontal.jumpTo((end - visible).clamp(0.0, position.maxScrollExtent));
     });
   }
 

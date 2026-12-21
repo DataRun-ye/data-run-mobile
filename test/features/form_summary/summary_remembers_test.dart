@@ -5,6 +5,8 @@ import 'package:datarunmobile/database/shared/submission_status.dart';
 import 'package:datarunmobile/di/injection.dart';
 import 'package:datarunmobile/features/data_instance/presentation/cell_widgets/table_header_label.dart';
 import 'package:datarunmobile/features/form/application/form_provider.dart';
+import 'package:datarunmobile/features/form_summary/application/form_summary.dart';
+import 'package:datarunmobile/features/form_summary/application/summary_preferences.dart';
 import 'package:datarunmobile/features/form_summary/presentation/form_summary_screen.dart';
 import 'package:datarunmobile/generated/l10n.dart';
 import 'package:drift/native.dart';
@@ -194,6 +196,44 @@ void main() {
     expect(tester.takeException(), isNull);
     await unmountRecordsScreen(tester);
   });
+
+  for (final locale in const [Locale('ar'), Locale('en')]) {
+    testWidgets(
+        'a kept sort on a column off a 360 dp screen opens with that '
+        'column\'s header, and its arrow, in view '
+        '(${locale.languageCode})', (tester) async {
+      final (form, _) = (await tester.runAsync(store))!;
+      await tester.runAsync(() =>
+          SummaryPreferences(appLocator<SharedPreferences>()).setSort(
+              form.id, SummaryColumn.value('$householdRows.yes01'), false));
+      await pumpRecordsScreen(
+        tester,
+        FormSummaryScreen(activityId: testActivity, formId: form.id),
+        locale: locale,
+        screen: const Size(360, 640),
+        overrides: [
+          formTemplateProvider(formId: form.id)
+              .overrideWith((ref) async => form),
+        ],
+        settle: false,
+      );
+      await settle(tester);
+      await tester.pumpAndSettle();
+
+      final sorted = table(tester).sortColumnIndex!;
+      expect(
+          (table(tester).columns[sorted].label as TableHeaderLabel).label,
+          'Has a net');
+      final header = tester.getRect(find
+          .descendant(
+              of: find.byType(DataTable2), matching: find.text('Has a net'))
+          .first);
+      expect(header.left, greaterThanOrEqualTo(0), reason: '$header');
+      expect(header.right, lessThanOrEqualTo(360), reason: '$header');
+      expect(tester.takeException(), isNull);
+      await unmountRecordsScreen(tester);
+    });
+  }
 
   double groupWidth(WidgetTester tester) =>
       (table(tester).columns.first as DataColumn2).fixedWidth!;

@@ -64,7 +64,7 @@ final class DataInstanceFilterProvider
 }
 
 String _$dataInstanceFilterHash() =>
-    r'74becc16759dc0ca76c04078d2348c82c31e80e1';
+    r'592869e0428bb17117d4c4811b174b5b7022785b';
 
 final class DataInstanceFilterFamily extends $Family
     with

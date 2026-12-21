@@ -7,7 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   for (final sourceVersion in [3, 4, 5, 6]) {
-    test('schema $sourceVersion migrates to 9 without losing cached work',
+    test('schema $sourceVersion migrates to 10 without losing cached work',
         () async {
       final database = _openProductionDatabase(sourceVersion: sourceVersion);
       addTearDown(database.close);
@@ -17,7 +17,7 @@ void main() {
           .map((row) => row.read<int>('user_version'))
           .getSingle();
 
-      expect(version, 9);
+      expect(version, 10);
 
       final actualTables = await _tableNames(database);
       for (final table in database.allTables) {
@@ -54,7 +54,13 @@ void main() {
       expect(actualTables, contains('reference_entries'));
       expect(
         await _columnNames(database, 'reference_entries'),
-        {'uid', 'org_unit_uid', 'display_name', 'added_on_phone'},
+        {
+          'uid',
+          'org_unit_uid',
+          'display_name',
+          'added_on_phone',
+          'definition_sent_date',
+        },
       );
       expect(
         await _indexColumns(
@@ -77,7 +83,7 @@ void main() {
     });
   }
 
-  test('schema 7, as this branch creates it, migrates to 9', () async {
+  test('schema 7, as this branch creates it, migrates to 10', () async {
     final schema =
         File('test/fixtures/database/schema_v7.sql').readAsStringSync();
     final database = AppDatabase(
@@ -98,7 +104,7 @@ void main() {
   // A start killed between the two leaves the uid column at version 7; so
   // does a downgrade to 6.1.2, which sets user_version back to 7 and keeps
   // the column. The next start runs the step again.
-  test('schema 7 with the uid column already added migrates to 9', () async {
+  test('schema 7 with the uid column already added migrates to 10', () async {
     final schema =
         File('test/fixtures/database/schema_v7.sql').readAsStringSync();
     final database = AppDatabase(
@@ -160,7 +166,7 @@ void main() {
   // statement. A start killed before it, or a downgrade that sets
   // user_version back, leaves every step's change at the old version; the
   // next start runs every step from that version again.
-  for (final sourceVersion in [3, 4, 5, 6, 7, 8]) {
+  for (final sourceVersion in [3, 4, 5, 6, 7, 8, 9]) {
     test(
         'the upgrade from schema $sourceVersion runs twice on one database '
         'file',
@@ -172,7 +178,7 @@ void main() {
   test('every upgrade step runs twice on one database file',
       () => _expectUpgradeRunsTwice(3, setBackTo: 1));
 
-  test("schema 8 migrates to 9: a stored entry counts as the server's",
+  test("schema 8 migrates to 10: a stored entry counts as the server's",
       () async {
     final database = AppDatabase(
       executor: NativeDatabase.memory(setup: _schema8Setup()),
@@ -186,12 +192,13 @@ void main() {
     expect(entry.displayName, 'Stored Entry');
     expect(entry.addedOnPhone, isNull,
         reason: 'stored before 6.1.3: unknown, treated as the server list');
+    expect(entry.definitionSentDate, isNull);
   });
 
   // drift writes user_version = 9 after the step, in a separate statement.
   // A start killed between the two, or a downgrade that sets user_version
   // back to 8, leaves the column at version 8 with its markers.
-  test('schema 8 with the marker column already added migrates to 9',
+  test('schema 8 with the marker column already added migrates to 10',
       () async {
     final database = AppDatabase(
       executor: NativeDatabase.memory(setup: (rawDatabase) {
@@ -249,6 +256,105 @@ void main() {
     expect(markers, {'stored00001': null, 'added000001': true});
   });
 
+  test(
+      'schema 9 migrates to 10: an entry added on this phone that a record '
+      'a send dated holds takes the earliest such date; every other entry '
+      'stays without one', () async {
+    final database = AppDatabase(
+      executor: NativeDatabase.memory(setup: _schema9Setup()),
+      userId: 'migration-test-user',
+    );
+    addTearDown(database.close);
+
+    await _expectCurrentSchemaAsNewInstall(database);
+    expect(await _definitionSentDates(database), {
+      'stored00001': null, // the server's: it never moves
+      'added000001': DateTime.utc(2026, 12, 2, 8), // the earlier of two
+      'added000002': null, // only a record never sent holds it
+      'added000003': null, // nothing holds it
+      'added000004': DateTime.utc(2026, 12, 4, 8), // a deleted record's row
+    });
+    final markers = {
+      for (final entry
+          in await database.select(database.referenceEntries).get())
+        entry.uid: entry.addedOnPhone,
+    };
+    expect(markers, {
+      'stored00001': null,
+      'added000001': true,
+      'added000002': true,
+      'added000003': true,
+      'added000004': true,
+    }, reason: 'the markers are kept as they were');
+  });
+
+  // drift writes user_version = 10 after the step, in a separate statement.
+  // A start killed between the two, or a downgrade that sets user_version
+  // back to 9, leaves the column at version 9 with the dates sends wrote.
+  test(
+      'schema 9 with the date column already added keeps a stored date and '
+      'dates only the entries without one', () async {
+    final database = AppDatabase(
+      executor: NativeDatabase.memory(setup: (rawDatabase) {
+        _schema9Setup()(rawDatabase);
+        rawDatabase.execute('ALTER TABLE reference_entries '
+            'ADD COLUMN definition_sent_date TEXT NULL;');
+        rawDatabase.execute('UPDATE reference_entries '
+            "SET definition_sent_date = '2026-11-30T08:00:00.000Z' "
+            "WHERE uid = 'added000001';");
+        rawDatabase.execute('PRAGMA user_version = 9;');
+      }),
+      userId: 'migration-test-user',
+    );
+    addTearDown(database.close);
+
+    await _expectCurrentSchemaAsNewInstall(database);
+    expect(await _definitionSentDates(database), {
+      'stored00001': null,
+      'added000001': DateTime.utc(2026, 11, 30, 8),
+      'added000002': null,
+      'added000003': null,
+      'added000004': DateTime.utc(2026, 12, 4, 8),
+    });
+  });
+
+  test('the schema-10 step runs twice on one database file', () async {
+    final directory = Directory.systemTemp.createTempSync('schema10_rerun_');
+    addTearDown(() => directory.deleteSync(recursive: true));
+    final file = File('${directory.path}/app.sqlite');
+
+    final first = AppDatabase(
+      executor: NativeDatabase(file, setup: _schema9Setup()),
+      userId: 'migration-test-user',
+    );
+    await _expectCurrentSchemaAsNewInstall(first);
+    // As a send dates the entry its upload defines.
+    await (first.update(first.referenceEntries)
+          ..where((row) => row.uid.equals('added000002')))
+        .write(ReferenceEntriesCompanion(
+            definitionSentDate: Value(DateTime.utc(2026, 12, 5, 8))));
+    final dated = await _definitionSentDates(first);
+    await first.close();
+
+    final second = AppDatabase(
+      executor: NativeDatabase(file, setup: (rawDatabase) {
+        rawDatabase.execute('PRAGMA user_version = 9;');
+      }),
+      userId: 'migration-test-user',
+    );
+    addTearDown(second.close);
+
+    await _expectCurrentSchemaAsNewInstall(second);
+    expect(await _definitionSentDates(second), dated);
+    expect(dated, {
+      'stored00001': null,
+      'added000001': DateTime.utc(2026, 12, 2, 8),
+      'added000002': DateTime.utc(2026, 12, 5, 8),
+      'added000003': null,
+      'added000004': DateTime.utc(2026, 12, 4, 8),
+    });
+  });
+
   test('schema 3 upgrade preserves populated unowned party tables', () async {
     final database = _openProductionDatabase(
       sourceVersion: 3,
@@ -272,14 +378,14 @@ void main() {
       variables: [const Variable('legacy-party-set')],
     ).getSingle();
 
-    expect(version, 9);
+    expect(version, 10);
     expect(partySet.read<String>('name'), 'Preserved');
   });
 }
 
-/// Upgrades a database at [sourceVersion] to 9 and stores what the syncs
+/// Upgrades a database at [sourceVersion] to 10 and stores what the syncs
 /// store, sets user_version back to [setBackTo] with every change kept, and
-/// opens it again: it opens at 9, every table as a new install creates it,
+/// opens it again: it opens at 10, every table as a new install creates it,
 /// every row kept.
 Future<void> _expectUpgradeRunsTwice(
   int sourceVersion, {
@@ -295,6 +401,7 @@ Future<void> _expectUpgradeRunsTwice(
       setup: switch (sourceVersion) {
         7 => _schema7Setup(),
         8 => _schema8Setup(),
+        9 => _schema9Setup(),
         _ => _productionSetup(sourceVersion),
       },
     ),
@@ -417,6 +524,29 @@ DatabaseSetup _schema8Setup() {
   };
 }
 
+/// Writes schema 9 as this branch creates it, with synthetic rows: list
+/// entries, one of the server's and four added on this phone, and records,
+/// sent (dated) or not, that hold them, in rows and nested rows.
+DatabaseSetup _schema9Setup() {
+  final schema =
+      File('test/fixtures/database/schema_v9.sql').readAsStringSync();
+  return (rawDatabase) {
+    rawDatabase.execute(schema);
+    rawDatabase.execute(_schema7Rows);
+    rawDatabase.execute(_schema9Rows);
+    rawDatabase.execute('PRAGMA user_version = 9;');
+  };
+}
+
+/// Each list entry's [ReferenceEntry.definitionSentDate], by uid, in UTC.
+Future<Map<String, DateTime?>> _definitionSentDates(
+        AppDatabase database) async =>
+    {
+      for (final entry
+          in await database.select(database.referenceEntries).get())
+        entry.uid: entry.definitionSentDate?.toUtc(),
+    };
+
 Future<Set<String>> _tableNames(AppDatabase database) async {
   final rows = await database.customSelect('''
     SELECT name
@@ -455,7 +585,7 @@ Future<Set<String>> _columnShapes(
   };
 }
 
-/// The database opens at version 9, every table as a new install creates it.
+/// The database opens at version 10, every table as a new install creates it.
 Future<void> _expectCurrentSchemaAsNewInstall(AppDatabase database) async {
   final created =
       AppDatabase(executor: NativeDatabase.memory(), userId: 'created');
@@ -465,7 +595,7 @@ Future<void> _expectCurrentSchemaAsNewInstall(AppDatabase database) async {
       .customSelect('PRAGMA user_version;')
       .map((row) => row.read<int>('user_version'))
       .getSingle();
-  expect(version, 9);
+  expect(version, 10);
   for (final table in database.allTables) {
     expect(
       await _columnShapes(database, table.actualTableName),
@@ -550,4 +680,43 @@ INSERT INTO teams (id, activity)
 VALUES ('team-1', 'activity-1');
 INSERT INTO managed_teams (id, code, activity, managed_by)
 VALUES ('01JFZ573000000000000000000', '573', 'activity-1', 'team-1');
+''';
+
+const _schema9Rows = '''
+INSERT INTO org_units (id, translations, name, path, level)
+VALUES ('village0001', '[]', 'Village One', ',village0001', 1);
+INSERT INTO assignments (id, activity, team, org_unit, sync_state)
+VALUES ('assignment1', 'activity-1', 'team-1', 'village0001', 'synced');
+INSERT INTO form_templates (id, version_uid, version_number, name)
+VALUES ('form-1', 'version-1', 1, 'Form');
+INSERT INTO form_template_versions
+  (id, template, version_number, fields, sections, options)
+VALUES ('version-1', 'form-1', 1, '[]', '[]', '[]');
+INSERT INTO reference_entries (uid, org_unit_uid, display_name, added_on_phone)
+VALUES
+  ('stored00001', 'village0001', 'Stored Entry', NULL),
+  ('added000001', 'village0001', 'Sent Twice', 1),
+  ('added000002', 'village0001', 'Never Sent', 1),
+  ('added000003', 'village0001', 'Nothing Holds It', 1),
+  ('added000004', 'village0001', 'Deleted Record', 1);
+INSERT INTO data_instances
+  (id, deleted, form_template, template_version, assignment,
+   start_entry_time, form_data, sync_state, last_sync_date, is_to_update)
+VALUES
+  ('sent0000001', 0, 'form-1', 'version-1', 'assignment1',
+   '2026-12-01T07:00:00.000Z',
+   '{"rows":[{"house":"added000001","members":[{"member":"stored00001"}]}]}',
+   'synced', '2026-12-03T08:00:00.000Z', 1),
+  ('sent0000002', 0, 'form-1', 'version-1', 'assignment1',
+   '2026-12-01T07:00:00.000Z',
+   '{"rows":[{"house":"added000001"}]}',
+   'syncFailed', '2026-12-02T08:00:00.000Z', 0),
+  ('draft000001', 0, 'form-1', 'version-1', 'assignment1',
+   '2026-12-01T07:00:00.000Z',
+   '{"rows":[{"house":"added000002"}]}',
+   'draft', NULL, 0),
+  ('deleted0001', 1, 'form-1', 'version-1', 'assignment1',
+   '2026-12-01T07:00:00.000Z',
+   '{"rows":[{"house":"stored00001","members":[{"member":"added000004"}]}]}',
+   'synced', '2026-12-04T08:00:00.000Z', 1);
 ''';

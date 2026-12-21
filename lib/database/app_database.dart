@@ -44,7 +44,7 @@ class AppDatabase extends _$AppDatabase {
   final String userId;
 
   @override
-  int get schemaVersion => 9;
+  int get schemaVersion => 10;
 
   // Every step can run again. drift writes the new user_version after the
   // whole upgrade, in a separate statement; a start killed before it, or a
@@ -90,8 +90,37 @@ class AppDatabase extends _$AppDatabase {
             await _addColumnIfMissing(m, referenceEntries,
                 referenceEntries.addedOnPhone as GeneratedColumn);
           }
+          if (from < 10) {
+            await _addColumnIfMissing(m, referenceEntries,
+                referenceEntries.definitionSentDate as GeneratedColumn);
+            await _dateDefinitionsSentBefore10();
+          }
         },
       );
+
+  /// Schema 10's best effort for the entries stored before it, which no
+  /// send dated: an entry added on this phone that a record dated by a send
+  /// (`last_sync_date`, written before its request) holds, read as the list
+  /// sync's keep rule reads a record's use, takes the earliest such date; a
+  /// send may have carried its definition by then. An entry whose sending
+  /// record was deleted, or edited away from it, before this step cannot be
+  /// known, and stays null. An entry already dated keeps its date, so the
+  /// step can run again.
+  Future<void> _dateDefinitionsSentBefore10() => customStatement('''
+    WITH sent(uid, at) AS (
+      SELECT value.value, min(record.last_sync_date)
+      FROM data_instances AS record, json_tree(record.form_data) AS value
+      WHERE record.last_sync_date IS NOT NULL
+        AND json_valid(record.form_data)
+        AND value.type = 'text' AND length(value.value) = 11
+      GROUP BY value.value)
+    UPDATE reference_entries
+    SET definition_sent_date =
+      (SELECT at FROM sent WHERE sent.uid = reference_entries.uid)
+    WHERE added_on_phone = 1
+      AND definition_sent_date IS NULL
+      AND uid IN (SELECT uid FROM sent);
+  ''');
 
   Future<void> _addColumnIfMissing(
     Migrator m,

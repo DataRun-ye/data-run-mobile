@@ -2,6 +2,7 @@ import 'package:datarunmobile/app/di/injection.dart';
 import 'package:datarunmobile/core/auth/session_operation_tracker.dart';
 import 'package:datarunmobile/core/http/http_client.dart';
 import 'package:datarunmobile/core/sync/model/sync_progress_event.dart';
+import 'package:datarunmobile/core/settings/app_settings.dart';
 import 'package:datarunmobile/core/sync_manager/sync_manager.dart';
 import 'package:datarunmobile/database/app_database.dart';
 import 'package:datarunmobile/data/reference_entry_repository.dart';
@@ -424,7 +425,7 @@ void main() {
         repository: _FixedScopeRepository(database, client.scopes),
       ),
     );
-    manager = SyncManager(SessionOperationTracker());
+    manager = SyncManager(SessionOperationTracker(), _NoSettings());
     addTearDown(manager.onDispose);
 
     await manager.syncAll();
@@ -644,4 +645,13 @@ class _VillagesHttpClient extends HttpClient<dynamic> {
       _inFlight--;
     }
   }
+}
+
+/// A run without the server's settings: they are not what this tests.
+class _NoSettings implements AppSettingsReader {
+  @override
+  Future<void> refresh() async {}
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }

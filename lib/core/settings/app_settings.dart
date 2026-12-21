@@ -1,0 +1,148 @@
+import 'dart:convert';
+
+import 'package:datarunmobile/app/di/injection.dart';
+import 'package:datarunmobile/core/auth/auth_manager.dart';
+import 'package:datarunmobile/core/http/http_client.dart';
+import 'package:datarunmobile/core/logging/new_app_logging.dart';
+import 'package:datarunmobile/core/user_session/user_session.dart';
+import 'package:injectable/injectable.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+/// The settings the server names for the app, each typed, with a default
+/// built into the app: what the app does when the server names none, names
+/// a value the app cannot use, or cannot be reached. The contract is in
+/// `docs/agent-context/03-config-fetching.md` ("Server-Named Settings").
+///
+/// A setting comes with its feature: none is read before the feature it
+/// switches exists on the phone.
+class AppSettings {
+  const AppSettings({
+    this.moveSplit = true,
+    this.startConfirmation = true,
+    this.syncIntervalHours = 24,
+  });
+
+  /// Reads the server's object: each known name in its own type, anything
+  /// else its default; a name the app does not know is ignored.
+  factory AppSettings.fromJson(Map<String, dynamic> json) {
+    bool? flag(String name) =>
+        switch (json[name]) { bool value => value, _ => null };
+    final hours = switch (json['syncIntervalHours']) {
+      int value => value,
+      double value when value == value.truncateToDouble() => value.toInt(),
+      _ => null,
+    };
+    return AppSettings(
+      moveSplit: flag('moveSplit') ?? defaults.moveSplit,
+      startConfirmation:
+          flag('startConfirmation') ?? defaults.startConfirmation,
+      syncIntervalHours: hours != null &&
+              hours >= minSyncIntervalHours &&
+              hours <= maxSyncIntervalHours
+          ? hours
+          : defaults.syncIntervalHours,
+    );
+  }
+
+  /// The settings when the server named none.
+  static const defaults = AppSettings();
+
+  static const minSyncIntervalHours = 1;
+  static const maxSyncIntervalHours = 720;
+
+  /// Off hides a record's move and split.
+  final bool moveSplit;
+
+  /// Off makes a new record without the question that confirms its place.
+  final bool startConfirmation;
+
+  /// The time after a sync when the next one is due, in hours: 1 to 720.
+  final int syncIntervalHours;
+
+  Duration get syncInterval => Duration(hours: syncIntervalHours);
+}
+
+/// The settings features read, at once: the active session's stored
+/// settings ([AppSettingsStore.current]), or the defaults where no store is
+/// registered.
+AppSettings get appSettings => appLocator.isRegistered<AppSettingsStore>()
+    ? appLocator<AppSettingsStore>().current
+    : AppSettings.defaults;
+
+/// The server's last answer for the active session, kept on the phone and
+/// read without waiting.
+///
+/// Kept per session ([UserSession.localId]), as the sync's own record is: the
+/// server answers for the account it is asked as, and a practice session
+/// keeps its own.
+@injectable
+class AppSettingsStore {
+  AppSettingsStore(this._prefs) : _activeSession = _currentSession;
+
+  /// For tests: reads the active session from [activeSession].
+  AppSettingsStore.forSession(this._prefs, this._activeSession);
+
+  /// Keyed by this name, ':' and the session's [UserSession.localId].
+  static const String key = 'app_settings';
+
+  final SharedPreferences _prefs;
+  final UserSession? Function() _activeSession;
+
+  static UserSession? _currentSession() =>
+      appLocator.isRegistered<AuthManager>()
+          ? appLocator<AuthManager>().activeUserSession
+          : null;
+
+  /// The settings of the server's last answer; the defaults before any.
+  AppSettings get current {
+    final session = _activeSession();
+    final stored =
+        session == null ? null : _prefs.getString('$key:${session.localId}');
+    if (stored == null) return AppSettings.defaults;
+    try {
+      return switch (jsonDecode(stored)) {
+        Map<String, dynamic> answer => AppSettings.fromJson(answer),
+        _ => AppSettings.defaults,
+      };
+    } on FormatException {
+      return AppSettings.defaults;
+    }
+  }
+
+  /// Keeps [answer], the server's whole object, for the active session.
+  Future<void> keep(Map<String, dynamic> answer) async {
+    final session = _activeSession();
+    if (session == null) return;
+    await _prefs.setString('$key:${session.localId}', jsonEncode(answer));
+  }
+}
+
+/// Reads the server's settings (`GET /api/v1/appSettings`) and keeps them.
+@injectable
+class AppSettingsReader {
+  AppSettingsReader(this._client, this._store);
+
+  static const String resourceName = 'appSettings';
+
+  final HttpClient<dynamic> _client;
+  final AppSettingsStore _store;
+
+  /// Asks the server for its settings and keeps an answer that is a JSON
+  /// object. Any error, a 404 included (servers before the route answer
+  /// 404), and any other answer keep the settings as they were: the last
+  /// answer kept, or the defaults. Never throws.
+  Future<void> refresh() async {
+    try {
+      final response =
+          await _client.request(resourceName: resourceName, method: 'get');
+      final answer = response.data;
+      if (answer is Map) {
+        await _store.keep(Map<String, dynamic>.from(answer));
+      } else {
+        logInfo('App settings: the answer is not an object; kept as they were');
+      }
+    } catch (error) {
+      logInfo('App settings not read; kept as they were', source: error);
+    }
+  }
+}

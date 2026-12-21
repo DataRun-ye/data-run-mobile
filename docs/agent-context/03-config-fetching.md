@@ -72,6 +72,58 @@ Why this matters: changing registration order or list membership changes what th
 
 Current strict correction: `OuLevelDatasource` and `UserFormAccessesDatasource` execute because they are registered, but no production read of their local tables is proven. Do not count them as core merely to preserve a nine-item list.
 
+## Server-Named Settings (6.1.3)
+
+Since 6.1.3 the app reads named settings from the server, so the server can
+switch a feature off or tune it without an app release. Owner:
+`lib/core/settings/app_settings.dart` (`AppSettings`, `AppSettingsStore`,
+`AppSettingsReader`); tests `test/core/settings/app_settings_test.dart` and
+`test/core/sync/app_settings_sync_test.dart`.
+
+**The contract, for the server to implement** (no server serves it yet;
+today's servers answer 404, which the app reads as "no settings"):
+
+- Route: `GET /api/v1/appSettings`, authenticated as every other route of
+  the sync (the session's bearer token; the app also sends `X-App-Version`).
+- Answer: `200` with one JSON object of named settings, for the account
+  asked as. A name may be left out.
+
+| Name | Type | Default | Accepted | Effect |
+| --- | --- | --- | --- | --- |
+| `moveSplit` | boolean | `true` | `true`, `false` | `false` hides a record's move and split. |
+| `startConfirmation` | boolean | `true` | `true`, `false` | `false` makes a new record without the question that confirms its place. |
+| `syncIntervalHours` | integer | `24` | 1 to 720 | The hours after a successful sync when the next is due at app start. |
+
+- A name the app does not know is ignored, so the server may add names
+  before the apps that read them ship.
+- A name left out, or a value of another type or outside its bounds, is that
+  setting's default (a whole number written as `48.0` is read as 48). One bad
+  value changes only its own setting.
+- The object is the server's whole statement: a `200` replaces what the
+  phone kept, so a name the server stops sending returns to its default.
+- Any error keeps what the phone last kept (or the defaults): a 404, any
+  other status, no connection, a timeout, or a `200` whose body is not a
+  JSON object. A revoked session is left to the sync's resources, which
+  handle it as before.
+- A setting comes with its feature: no name is added to the app before the
+  feature it switches exists on the phone, so each name above has a
+  feature in this release.
+
+**On the phone:**
+
+- Read first in every sync run (`SyncManager`, for a whole sync and for a
+  retry of failed resources), before any resource. It is no resource: no
+  sync-screen row, no progress, and never a failed sync. A cancel during the
+  read stops the run before any resource, as a cancel between resources
+  does.
+- Kept in the app's preferences per session (`app_settings:<localId>`, as
+  the sync's own record): the server answers for the account asked as, and a
+  practice session keeps its own. Kept as the server's object, read through
+  the same rules each time.
+- Features read them at once (`appSettings`, synchronous): the active
+  session's kept settings, or the defaults before any answer, without a
+  session, or where no store is registered.
+
 ## Generic Fetch-Parse-Persist Algorithm
 
 Active implementation: `lib/datasource/base_datasource.dart`.

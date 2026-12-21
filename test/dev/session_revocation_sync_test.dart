@@ -6,6 +6,7 @@ import 'package:datarunmobile/core/exception/http_errors.dart';
 import 'package:datarunmobile/core/sync/model/sync_config.dart';
 import 'package:datarunmobile/core/sync/model/sync_progress_event.dart';
 import 'package:datarunmobile/core/sync/sync_logger.dart';
+import 'package:datarunmobile/core/settings/app_settings.dart';
 import 'package:datarunmobile/core/sync_manager/sync_manager.dart';
 import 'package:datarunmobile/datasource/abstract_datasource.dart';
 import 'package:dio/dio.dart' hide ProgressCallback;
@@ -37,7 +38,7 @@ void main() {
     appLocator
       ..registerFactory<AbstractDatasource<dynamic>>(() => rejected)
       ..registerFactory<AbstractDatasource<dynamic>>(() => later);
-    final manager = SyncManager(operationTracker);
+    final manager = SyncManager(operationTracker, _NoSettings());
     addTearDown(() async {
       await manager.onDispose();
     });
@@ -77,7 +78,7 @@ void main() {
     appLocator
       ..registerFactory<AbstractDatasource<dynamic>>(() => first)
       ..registerFactory<AbstractDatasource<dynamic>>(() => finalResource);
-    final manager = SyncManager(operationTracker);
+    final manager = SyncManager(operationTracker, _NoSettings());
     addTearDown(manager.onDispose);
 
     final sync = manager.syncAll();
@@ -121,7 +122,7 @@ void main() {
     appLocator
       ..registerFactory<AbstractDatasource<dynamic>>(() => failed)
       ..registerFactory<AbstractDatasource<dynamic>>(() => succeeded);
-    final manager = SyncManager(operationTracker);
+    final manager = SyncManager(operationTracker, _NoSettings());
     addTearDown(manager.onDispose);
 
     await manager.syncAll();
@@ -168,7 +169,7 @@ void main() {
     appLocator
       ..registerFactory<AbstractDatasource<dynamic>>(() => failsOnce)
       ..registerFactory<AbstractDatasource<dynamic>>(() => alwaysSucceeds);
-    final manager = SyncManager(operationTracker);
+    final manager = SyncManager(operationTracker, _NoSettings());
     addTearDown(manager.onDispose);
 
     await manager.syncAll();
@@ -202,7 +203,7 @@ void main() {
     appLocator
       ..registerFactory<AbstractDatasource<dynamic>>(() => first)
       ..registerFactory<AbstractDatasource<dynamic>>(() => later);
-    final manager = SyncManager(operationTracker);
+    final manager = SyncManager(operationTracker, _NoSettings());
     addTearDown(manager.onDispose);
 
     final sync = manager.syncAll();
@@ -228,7 +229,7 @@ void main() {
     appLocator
       ..registerFactory<AbstractDatasource<dynamic>>(() => unavailable)
       ..registerFactory<AbstractDatasource<dynamic>>(() => later);
-    final manager = SyncManager(operationTracker);
+    final manager = SyncManager(operationTracker, _NoSettings());
     addTearDown(manager.onDispose);
 
     await manager.syncAll();
@@ -282,6 +283,15 @@ class _FakeDatasource implements AbstractDatasource<dynamic> {
     await onSync?.call(progressCallback);
     return const [];
   }
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+/// A run without the server's settings: they are not what this tests.
+class _NoSettings implements AppSettingsReader {
+  @override
+  Future<void> refresh() async {}
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);

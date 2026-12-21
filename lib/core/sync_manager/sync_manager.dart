@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:datarunmobile/core/logging/new_app_logging.dart';
 import 'package:datarunmobile/core/auth/session_operation_tracker.dart';
 import 'package:datarunmobile/core/exception/http_errors.dart';
+import 'package:datarunmobile/core/settings/app_settings.dart';
 import 'package:datarunmobile/core/sync/model/sync_progress_event.dart';
 import 'package:datarunmobile/datasource/abstract_datasource.dart';
 import 'package:datarunmobile/app/di/injection.dart';
@@ -14,7 +15,7 @@ import 'package:injectable/injectable.dart';
 
 @injectable
 class SyncManager extends Disposable {
-  SyncManager(this._operationTracker)
+  SyncManager(this._operationTracker, this._settings)
       : _remoteDataSourcesMap = IMap.fromIterable(
           appLocator.getAll<AbstractDatasource<dynamic>>(),
           keyMapper: (resource) => resource.resourceName,
@@ -23,6 +24,9 @@ class SyncManager extends Disposable {
 
   final IMap<String, AbstractDatasource<dynamic>> _remoteDataSourcesMap;
   final SessionOperationTracker _operationTracker;
+
+  /// The server's settings, read first in every run ([AppSettingsReader]).
+  final AppSettingsReader _settings;
 
   int get totalResources => _remoteDataSourcesMap.length;
   int get retryableResourceCount => _retryableResources.length;
@@ -141,6 +145,15 @@ class SyncManager extends Disposable {
         SyncProgressGlobalState.initial(totalResources: resources.length);
     _completedResources = 0;
     _failedResources = 0;
+
+    // The server's settings first. They are no resource: whatever the
+    // answer, an error or a 404 included, the stored settings stay and the
+    // run goes on, neither failed nor shown. A cancel meanwhile stops it.
+    await _settings.refresh();
+    if (_cancelRequested) {
+      _cancelRemaining(resources, reason: 'Sync cancelled');
+      return;
+    }
 
     for (var resourceIndex = 0;
         resourceIndex < resources.length;

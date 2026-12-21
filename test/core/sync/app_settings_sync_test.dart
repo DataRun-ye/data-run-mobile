@@ -1,0 +1,169 @@
+import 'dart:async';
+
+import 'package:datarunmobile/app/di/injection.dart';
+import 'package:datarunmobile/core/auth/session_operation_tracker.dart';
+import 'package:datarunmobile/core/exception/http_errors.dart';
+import 'package:datarunmobile/core/http/http_client.dart';
+import 'package:datarunmobile/core/settings/app_settings.dart';
+import 'package:datarunmobile/core/sync/model/sync_config.dart';
+import 'package:datarunmobile/core/sync/model/sync_progress_event.dart';
+import 'package:datarunmobile/core/sync/sync_logger.dart';
+import 'package:datarunmobile/core/sync_manager/sync_manager.dart';
+import 'package:datarunmobile/core/user_session/user_session.dart';
+import 'package:datarunmobile/datasource/abstract_datasource.dart';
+import 'package:dio/dio.dart' hide ProgressCallback;
+import 'package:drift/drift.dart' show Insertable;
+import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+/// A sync run reads the server's settings first; whatever the answer, the
+/// run goes on and the settings never make it fail.
+void main() {
+  const session = UserSession(
+    id: 'user-1',
+    username: 'field-user',
+    activated: true,
+    authorities: ['ROLE_USER'],
+    activityUIDs: [],
+    userTeamsUIDs: [],
+    managedTeamsUIDs: [],
+    userGroupsUIDs: [],
+    userFormsUIDs: [],
+  );
+
+  late SharedPreferences prefs;
+  late List<String> requests;
+  late AppSettingsStore store;
+
+  setUp(() async {
+    await appLocator.reset();
+    appLocator.enableRegisteringMultipleInstancesOfOneType();
+    SharedPreferences.setMockInitialValues({});
+    prefs = await SharedPreferences.getInstance();
+    store = AppSettingsStore.forSession(prefs, () => session);
+    requests = [];
+    for (final name in ['first', 'second']) {
+      appLocator.registerFactory<AbstractDatasource<dynamic>>(
+          () => _Resource(name, requests));
+    }
+  });
+
+  tearDown(appLocator.reset);
+
+  SyncManager managerAnswering(Object? Function(RequestOptions) answer) =>
+      SyncManager(SessionOperationTracker(),
+          AppSettingsReader(_Server(answer, requests), store));
+
+  test('the settings are read first, then each resource, and kept', () async {
+    final manager = managerAnswering((_) => {'syncIntervalHours': 6});
+    addTearDown(manager.onDispose);
+
+    await manager.syncAll();
+
+    expect(requests, ['appSettings', 'first', 'second']);
+    expect(store.current.syncIntervalHours, 6);
+    expect(manager.globalState.overallState, SyncProgressState.SUCCEEDED);
+  });
+
+  for (final (what, answer) in [
+    (
+      'a 404 (servers before the route)',
+      (RequestOptions options) => throw NetworkHttpError.error(
+          Response(requestOptions: options, statusCode: 404, data: '')),
+    ),
+    (
+      'no connection',
+      (RequestOptions options) => throw NetworkHttpError.fromDioException(
+          DioException(
+              requestOptions: options,
+              type: DioExceptionType.connectionError)),
+    ),
+  ]) {
+    test('$what keeps the last settings and never fails the sync', () async {
+      await store.keep({'startConfirmation': false});
+      final manager = managerAnswering(answer);
+      addTearDown(manager.onDispose);
+
+      await manager.syncAll();
+
+      expect(requests, ['appSettings', 'first', 'second']);
+      expect(store.current.startConfirmation, isFalse);
+      expect(manager.globalState.completedResources, 2);
+      expect(manager.globalState.failedResources, 0);
+      expect(manager.globalState.totalResources, 2,
+          reason: 'the settings are no resource of the sync screen');
+      expect(manager.globalState.overallState, SyncProgressState.SUCCEEDED);
+    });
+  }
+
+  test('a cancel while the settings are read stops the run before any '
+      'resource', () async {
+    final answered = Completer<Object?>();
+    final manager = SyncManager(
+        SessionOperationTracker(),
+        AppSettingsReader(
+            _Server((_) => answered.future, requests), store));
+    addTearDown(manager.onDispose);
+
+    final run = manager.syncAll();
+    await Future<void>.delayed(Duration.zero);
+    manager.cancel();
+    answered.complete({'moveSplit': false});
+    await run;
+
+    expect(requests, ['appSettings']);
+    expect(store.current.moveSplit, isFalse);
+    expect(manager.retryableResourceCount, 2);
+  });
+}
+
+class _Server extends HttpClient<dynamic> {
+  _Server(this.answer, this.requests);
+
+  final Object? Function(RequestOptions options) answer;
+  final List<String> requests;
+
+  @override
+  Future<Response<dynamic>> request({
+    required String resourceName,
+    String? path,
+    required String method,
+    Object? data,
+    Map<String, dynamic>? headers,
+  }) async {
+    requests.add(resourceName);
+    final options = RequestOptions(path: '/api/v1/$resourceName');
+    return Response(
+        requestOptions: options,
+        statusCode: 200,
+        data: await answer(options));
+  }
+}
+
+class _Resource implements AbstractDatasource<dynamic> {
+  _Resource(this.resourceName, this.requests);
+
+  @override
+  final String resourceName;
+  final List<String> requests;
+
+  @override
+  Future<List<Insertable<dynamic>>> syncWithRemote({
+    SyncConfig? options,
+    ProgressCallback? progressCallback,
+    bool Function()? isCancelled,
+  }) async {
+    requests.add(resourceName);
+    progressCallback?.call(SyncProgressEvent(
+      resourceName: resourceName,
+      syncProgressState: SyncProgressState.SUCCEEDED,
+      message: 'done',
+      percentage: 100,
+      completed: true,
+    ));
+    return const [];
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}

@@ -33,6 +33,7 @@ import 'package:datarunmobile/core/network/reactive_connectivity_service.dart'
     as _i658;
 import 'package:datarunmobile/core/secure_storage/storage_service.dart'
     as _i550;
+import 'package:datarunmobile/core/settings/app_settings.dart' as _i559;
 import 'package:datarunmobile/core/sync/sync_metadata_repository.dart' as _i492;
 import 'package:datarunmobile/core/sync/sync_scheduler.dart' as _i658;
 import 'package:datarunmobile/core/sync_manager/sync_manager.dart' as _i602;
@@ -85,10 +86,10 @@ Future<_i174.GetIt> setupGlobalDependencies(
   gh.factory<_i595.HintProvider>(() => const _i1066.HintProviderImpl());
   gh.factory<_i702.TokenStorage>(
       () => sdkModule.getTokenStorage(gh<_i550.StorageService>()));
+  gh.factory<_i559.AppSettingsStore>(
+      () => _i559.AppSettingsStore(gh<_i460.SharedPreferences>()));
   gh.factory<_i492.SyncMetadataRepository>(
       () => _i492.SyncMetadataRepository(gh<_i460.SharedPreferences>()));
-  gh.factory<_i602.SyncManager>(
-      () => _i602.SyncManager(gh<_i160.SessionOperationTracker>()));
   gh.factory<_i139.SessionStorage>(
       () => _i139.SessionStorage(storage: gh<_i460.SharedPreferences>()));
   gh.lazySingleton<_i48.TokenRefresher>(() => _i48.TokenRefresher(
@@ -124,6 +125,14 @@ Future<_i174.GetIt> setupGlobalDependencies(
   );
   gh.factory<_i680.HttpClient<dynamic>>(
       () => _i832.DefaultHttpAdapter(gh<_i361.Dio>()));
+  gh.factory<_i559.AppSettingsReader>(() => _i559.AppSettingsReader(
+        gh<_i680.HttpClient<dynamic>>(),
+        gh<_i559.AppSettingsStore>(),
+      ));
+  gh.factory<_i602.SyncManager>(() => _i602.SyncManager(
+        gh<_i160.SessionOperationTracker>(),
+        gh<_i559.AppSettingsReader>(),
+      ));
   return getIt;
 }
 

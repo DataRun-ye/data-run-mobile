@@ -141,7 +141,10 @@ class _FormCard extends StatelessWidget {
                 IconButton.filledTonal(
                   key: const ValueKey('form-card-add'),
                   tooltip: s.newRecord,
-                  icon: const Icon(Icons.add),
+                  // In the button's own "on" colour: the app's icon theme
+                  // (outlineVariant) would otherwise paint it, at 1.1:1 on
+                  // the light theme's tonal fill.
+                  icon: Icon(Icons.add, color: cs.onSecondaryContainer),
                   onPressed: () => startNewRecord(context,
                       activityId: activityId, formId: card.formId),
                 ),

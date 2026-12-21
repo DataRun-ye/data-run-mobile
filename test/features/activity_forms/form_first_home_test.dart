@@ -1,5 +1,6 @@
 import 'package:datarunmobile/app/stacked/app.router.dart';
 import 'package:datarunmobile/commons/custom_widgets/choice_sheet.dart';
+import 'package:datarunmobile/core/util/contrast.dart';
 import 'package:datarunmobile/database/app_database.dart';
 import 'package:datarunmobile/database/shared/form_template_model.dart';
 import 'package:datarunmobile/database/shared/submission_status.dart';
@@ -18,6 +19,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:stacked_services/stacked_services.dart';
 
+import '../../support/app_theme.dart';
 import '../../support/records_harness.dart';
 import '../../support/summary_forms.dart';
 
@@ -322,6 +324,39 @@ void main() {
       await unmountRecordsScreen(tester);
     });
   });
+
+  for (final brightness in Brightness.values) {
+    testWidgets(
+        'in the app\'s ${brightness.name} theme a card\'s "+" reads 3:1 or '
+        'more on its fill, and its unsent count 4.5:1 on its own',
+        (tester) async {
+      await tester.runAsync(store);
+      await pumpRecordsScreen(tester, const HomeWrapperPage(),
+          locale: const Locale('ar'),
+          screen: const Size(360, 640),
+          settle: false,
+          theme: appTheme(brightness: brightness));
+      await settle(tester);
+      final cs =
+          Theme.of(tester.element(find.byType(HomeWrapperPage))).colorScheme;
+
+      final plus = IconTheme.of(tester.element(find.descendant(
+              of: find.byKey(const ValueKey('form-card-add')),
+              matching: find.byIcon(Icons.add))))
+          .color;
+      final icon = tester.widget<Icon>(find.descendant(
+          of: find.byKey(const ValueKey('form-card-add')),
+          matching: find.byIcon(Icons.add)));
+      expect(contrastRatio(icon.color ?? plus!, cs.secondaryContainer),
+          greaterThanOrEqualTo(3));
+      final pill = tester.widget<Text>(find.descendant(
+          of: find.byKey(const ValueKey('form-card-not-sent')),
+          matching: find.byType(Text)));
+      expect(contrastRatio(pill.style!.color!, cs.secondaryContainer),
+          greaterThanOrEqualTo(4.5));
+      await unmountRecordsScreen(tester);
+    });
+  }
 
   group('several activities', () {
     testWidgets(

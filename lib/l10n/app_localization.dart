@@ -2114,6 +2114,12 @@ abstract class AppLocalizations {
   /// **'Places'**
   String get orgUnits;
 
+  /// No description provided for @referenceEntries.
+  ///
+  /// In en, this message translates to:
+  /// **'Place lists'**
+  String get referenceEntries;
+
   /// No description provided for @downloaded.
   ///
   /// In en, this message translates to:

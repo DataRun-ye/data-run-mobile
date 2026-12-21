@@ -1208,6 +1208,9 @@ class AppLocalizationsAr extends AppLocalizations {
   String get orgUnits => 'الأماكن';
 
   @override
+  String get referenceEntries => 'قوائم الأماكن';
+
+  @override
   String get downloaded => 'حفظ';
 
   @override

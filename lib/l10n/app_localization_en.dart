@@ -1204,6 +1204,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get orgUnits => 'Places';
 
   @override
+  String get referenceEntries => 'Place lists';
+
+  @override
   String get downloaded => 'Downloaded';
 
   @override

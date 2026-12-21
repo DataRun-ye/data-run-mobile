@@ -410,6 +410,7 @@
   "options": "خيارات",
   "dataElements": "عناصر البيانات",
   "orgUnits": "الأماكن",
+  "referenceEntries": "قوائم الأماكن",
   "downloaded": "حفظ",
   "currentOperations": "العملية الحالية:",
   "appTitle": "Datarun",

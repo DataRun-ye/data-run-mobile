@@ -1,15 +1,22 @@
+import 'package:datarunmobile/core/http/http_client.dart';
 import 'package:datarunmobile/core/sync/model/sync_progress_event.dart';
 import 'package:datarunmobile/core/sync_manager/sync_progress_global_state.dart';
 import 'package:datarunmobile/core/sync_manager/sync_resource_status.dart';
 import 'package:datarunmobile/core/util/contrast.dart';
+import 'package:datarunmobile/database/app_database.dart';
+import 'package:datarunmobile/datasource/abstract_datasource.dart';
+import 'package:datarunmobile/di/init_active_session_scope.dart';
 import 'package:datarunmobile/features/sync/application/sync_resources.controller.dart';
 import 'package:datarunmobile/features/sync/presentation/sync_resources_view.dart';
 import 'package:datarunmobile/generated/l10n.dart';
+import 'package:dio/dio.dart';
+import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:get_it/get_it.dart';
 import 'package:percent_indicator/circular_percent_indicator.dart';
 
 import '../../support/app_theme.dart';
@@ -55,6 +62,20 @@ void main() {
   Color textColor(WidgetTester tester, Finder text) =>
       tester.renderObject<RenderParagraph>(text).text.style!.color!;
 
+  testWidgets(
+      'every resource the session syncs is named in words, the household '
+      'lists «قوائم الأماكن»; no row shows a resource\'s key', (tester) async {
+    final names = _sessionResources();
+    expect(names, contains('referenceEntries'));
+
+    await open(tester, Brightness.light, _state(completed: true, names: names));
+
+    for (final name in names) {
+      expect(find.text(name), findsNothing, reason: name);
+    }
+    expect(find.text('قوائم الأماكن'), findsOneWidget);
+  });
+
   for (final brightness in Brightness.values) {
     testWidgets(
         'the ${brightness.name} theme: the screen is the '
@@ -93,26 +114,58 @@ void main() {
   }
 }
 
-/// A sync of two resources: running, or done with one failed.
-SyncResourcesState _state({required bool completed}) {
+/// The resources the session syncs, in its order.
+List<String> _sessionResources() {
+  final getIt = GetIt.asNewInstance()
+    ..enableRegisteringMultipleInstancesOfOneType();
+  final database =
+      AppDatabase(executor: NativeDatabase.memory(), userId: 'labels');
+  getIt
+    ..registerSingleton<AppDatabase>(database)
+    ..registerSingleton<HttpClient<dynamic>>(_NoHttp());
+  registerUserConfigurationDatasources(getIt);
+  final names = [
+    for (final resource in getIt.getAll<AbstractDatasource<dynamic>>())
+      resource.resourceName,
+  ];
+  database.close();
+  return names;
+}
+
+class _NoHttp extends HttpClient<dynamic> {
+  @override
+  Future<Response<dynamic>> request({
+    required String resourceName,
+    String? path,
+    required String method,
+    Object? data,
+    Map<String, dynamic>? headers,
+  }) =>
+      throw StateError('no request is made');
+}
+
+/// A sync of [names] (two resources by default): running, or done with
+/// the second failed.
+SyncResourcesState _state(
+    {required bool completed,
+    List<String> names = const ['orgUnits', 'formTemplates']}) {
   final global = SyncProgressGlobalState(
     overallPercentage: completed ? 100 : 50,
     overallState:
         completed ? SyncProgressState.PARTIAL_ERROR : SyncProgressState.RUNNING,
-    totalResources: 2,
-    completedResources: completed ? 2 : 1,
+    totalResources: names.length,
+    completedResources: completed ? names.length : names.length - 1,
     failedResources: completed ? 1 : 0,
     completed: completed,
   );
   return SyncResourcesState(globalState: global, resourceStates: {
-    for (final (name, ok) in [
-      ('orgUnits', true),
-      ('formTemplates', !completed)
-    ])
+    for (final (index, name) in names.indexed)
       name: SyncResourceStatus(
         name: name,
-        state: ok ? SyncProgressState.SUCCEEDED : SyncProgressState.FAILED,
-        message: ok ? 'saved' : 'failed',
+        state: index != 1 || !completed
+            ? SyncProgressState.SUCCEEDED
+            : SyncProgressState.FAILED,
+        message: index != 1 || !completed ? 'saved' : 'failed',
         percentage: 100,
         completed: true,
         syncedResources: 3,

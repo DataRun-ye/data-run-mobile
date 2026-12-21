@@ -796,6 +796,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "referenceConfigurationUnavailable": MessageLookupByLibrary.simpleMessage(
       "Reference configuration is unavailable",
     ),
+    "referenceEntries": MessageLookupByLibrary.simpleMessage("Place lists"),
     "referenceExistsMessage": m49,
     "referenceExistsSelectedMessage": m50,
     "referenceExistsTitle": MessageLookupByLibrary.simpleMessage(

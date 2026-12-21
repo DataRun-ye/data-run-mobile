@@ -2891,6 +2891,16 @@ class S {
     return Intl.message('Places', name: 'orgUnits', desc: '', args: []);
   }
 
+  /// `Place lists`
+  String get referenceEntries {
+    return Intl.message(
+      'Place lists',
+      name: 'referenceEntries',
+      desc: '',
+      args: [],
+    );
+  }
+
   /// `Downloaded`
   String get downloaded {
     return Intl.message('Downloaded', name: 'downloaded', desc: '', args: []);

@@ -499,6 +499,7 @@
   "options": "Options",
   "dataElements": "Data Elements",
   "orgUnits": "Places",
+  "referenceEntries": "Place lists",
   "downloaded": "Downloaded",
   "currentOperations": "Current Operations:",
   "showLess": "Show less",

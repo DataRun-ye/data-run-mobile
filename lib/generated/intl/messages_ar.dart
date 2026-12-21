@@ -785,6 +785,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "referenceConfigurationUnavailable": MessageLookupByLibrary.simpleMessage(
       "إعدادات المرجع غير متاحة",
     ),
+    "referenceEntries": MessageLookupByLibrary.simpleMessage("قوائم الأماكن"),
     "referenceExistsMessage": m49,
     "referenceExistsSelectedMessage": m50,
     "referenceExistsTitle": MessageLookupByLibrary.simpleMessage(

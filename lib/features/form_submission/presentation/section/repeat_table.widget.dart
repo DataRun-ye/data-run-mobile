@@ -310,13 +310,10 @@ class RepeatTableState extends ConsumerState<RepeatTable> {
               onSave: () async {
                 // A save of the record deletes what a rule hides; asked
                 // first. A row of a row saves with its row, later.
-                if (enclosingSession == null &&
-                    !await confirmSaveDeletingHidden(context, formInstance)) {
+                if (!await saveRowAskingFirst(context, session,
+                    enclosingSession: enclosingSession)) {
                   return false;
                 }
-                await session.save(
-                  enclosingSession: enclosingSession,
-                );
                 _dataSource.replaceItems(_repeatInstance.elements);
                 return true;
               },

@@ -1,4 +1,5 @@
 import 'package:collection/collection.dart';
+import 'package:datarunmobile/database/app_database.dart';
 import 'package:datarunmobile/features/form_submission/application/element/form_element.dart';
 import 'package:datarunmobile/features/form_submission/application/element/form_instance.dart';
 
@@ -47,10 +48,14 @@ class RepeatRowEditSession {
     return isNew ? RepeatRowBackAction.discard : RepeatRowBackAction.close;
   }
 
-  Future<void> save({RepeatRowEditSession? enclosingSession}) async {
+  /// Saves the record, unless the row is a row of a row ([enclosingSession]),
+  /// which saves with its row; over [stored], the record as just read
+  /// ([FormInstance.readStored]), when given.
+  Future<void> save(
+      {RepeatRowEditSession? enclosingSession, DataInstance? stored}) async {
     parent.elementControl.markAsTouched();
     if (enclosingSession == null) {
-      await formInstance.saveFormData();
+      await formInstance.saveFormData(stored: stored);
     }
   }
 

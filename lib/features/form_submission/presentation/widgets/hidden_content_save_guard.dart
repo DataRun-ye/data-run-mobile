@@ -1,5 +1,7 @@
+import 'package:datarunmobile/database/app_database.dart';
 import 'package:datarunmobile/features/form_submission/application/element/form_instance.dart';
 import 'package:datarunmobile/features/form_submission/application/hidden_stored_content.dart';
+import 'package:datarunmobile/features/form_submission/application/repeat_row_edit_session.dart';
 import 'package:datarunmobile/generated/l10n.dart';
 import 'package:flutter/material.dart';
 
@@ -18,41 +20,58 @@ enum HiddenContentAnswer {
 }
 
 /// Before a save of [formInstance]: when it would delete content the record
-/// holds as stored that a rule now hides ([FormInstance.hiddenStoredContent]),
+/// holds as stored that a rule now hides ([FormInstance.hiddenContentIn]),
 /// asks, naming each ([HiddenContentSaveDialog]). Answers
-/// [HiddenContentAnswer.save] at once when nothing would be deleted. With
-/// [leaving] (the form screen's back) it also offers to leave without
-/// saving.
-Future<HiddenContentAnswer> askBeforeDeletingHidden(
+/// [HiddenContentAnswer.save] at once when nothing would be deleted, with
+/// the record as stored: read once, for the question and the save that
+/// follows at once. With [leaving] (the form screen's back) it also offers
+/// to leave without saving.
+Future<({HiddenContentAnswer answer, DataInstance? stored})> _ask(
     BuildContext context, FormInstance formInstance,
     {bool leaving = false}) async {
-  final hidden = await formInstance.hiddenStoredContent();
-  if (hidden.isEmpty) return HiddenContentAnswer.save;
-  if (!context.mounted) return HiddenContentAnswer.keepEditing;
+  final stored = await formInstance.readStored();
+  final hidden = formInstance.hiddenContentIn(stored);
+  if (hidden.isEmpty) return (answer: HiddenContentAnswer.save, stored: stored);
+  if (!context.mounted) {
+    return (answer: HiddenContentAnswer.keepEditing, stored: null);
+  }
   final answer = await showDialog<HiddenContentAnswer>(
     context: context,
     builder: (_) => HiddenContentSaveDialog(hidden: hidden, leaving: leaving),
   );
-  return answer ?? HiddenContentAnswer.keepEditing;
+  // The person took their time: the save reads the record again.
+  return (answer: answer ?? HiddenContentAnswer.keepEditing, stored: null);
 }
 
-/// The row editor's save: whether to save ([askBeforeDeletingHidden]),
-/// at once when nothing would be deleted, else only on «احذفها واحفظ».
-Future<bool> confirmSaveDeletingHidden(
-        BuildContext context, FormInstance formInstance) async =>
-    await askBeforeDeletingHidden(context, formInstance) ==
-    HiddenContentAnswer.save;
+/// The row editor's save of [session]'s row: asks first ([_ask]), then
+/// saves on [HiddenContentAnswer.save]. A row of a row saves with its row
+/// ([enclosingSession]), later, so only the outer row's save asks. Returns
+/// whether it saved; the row editor stays open when not.
+Future<bool> saveRowAskingFirst(
+    BuildContext context, RepeatRowEditSession session,
+    {RepeatRowEditSession? enclosingSession}) async {
+  if (enclosingSession != null) {
+    await session.save(enclosingSession: enclosingSession);
+    return true;
+  }
+  final (:answer, :stored) = await _ask(context, session.formInstance);
+  if (answer != HiddenContentAnswer.save) return false;
+  await session.save(stored: stored);
+  return true;
+}
 
 /// The form screen's save (its save button, and back with errors or edits,
-/// [leaving]): asks first ([askBeforeDeletingHidden]), then saves on
+/// [leaving]): asks first ([_ask]), then saves on
 /// [HiddenContentAnswer.save]. Returns the answer; the form stays open,
 /// unsaved, on [HiddenContentAnswer.keepEditing].
 Future<HiddenContentAnswer> saveFormAskingFirst(
     BuildContext context, FormInstance formInstance,
     {bool leaving = false}) async {
-  final answer =
-      await askBeforeDeletingHidden(context, formInstance, leaving: leaving);
-  if (answer == HiddenContentAnswer.save) await formInstance.saveFormData();
+  final (:answer, :stored) =
+      await _ask(context, formInstance, leaving: leaving);
+  if (answer == HiddenContentAnswer.save) {
+    await formInstance.saveFormData(stored: stored);
+  }
   return answer;
 }
 

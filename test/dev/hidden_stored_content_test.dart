@@ -9,11 +9,13 @@ import 'package:datarunmobile/features/form_submission/application/element/form_
 import 'package:datarunmobile/features/form_submission/application/element/form_instance.dart';
 import 'package:datarunmobile/features/form_submission/application/element/form_metadata.dart';
 import 'package:datarunmobile/features/form_submission/application/field_context_registry.dart';
+import 'package:datarunmobile/features/form_submission/application/hidden_stored_content.dart';
 import 'package:datarunmobile/features/form_submission/presentation/widgets/hidden_content_save_guard.dart';
 import 'package:datarunmobile/generated/l10n.dart';
 import 'package:drift/drift.dart' show Value;
 import 'package:flutter/widgets.dart' show Locale;
 import 'package:drift/native.dart';
+import 'package:collection/collection.dart' show DelegatingList;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:reactive_forms/reactive_forms.dart';
 
@@ -250,6 +252,24 @@ void main() {
     }
 
     test(
+        'the walk reads each stored row a bounded number of times: its '
+        'cost grows with the rows, not their square', () async {
+      status = await storeStatusForm(db);
+      for (final n in [100, 400]) {
+        final stored = statusRecord('IN_PROGRESS', units: n);
+        final graph = await openStatus(stored);
+        final units = _CountingList(
+            (stored[statusDetails] as Map)['units'] as List<dynamic>);
+        HiddenStoredContent.of(graph.root, {
+          ...stored,
+          statusDetails: {...stored[statusDetails] as Map, 'units': units},
+        });
+        expect(units.reads, lessThanOrEqualTo(2 * n), reason: '$n rows');
+        graph.instance.dispose();
+      }
+    });
+
+    test(
         'every repeat under a hidden section is named, one in a section '
         'inside it too; one with no stored row is not', () async {
       await S.load(const Locale('en'));
@@ -415,4 +435,37 @@ void main() {
     fieldKeysRegistery: FieldContextRegistry(),
   );
   return (instance: instance, root: root);
+}
+
+/// A list that counts the reads of its rows.
+class _CountingList extends DelegatingList<dynamic> {
+  _CountingList(super.base);
+
+  int reads = 0;
+
+  @override
+  dynamic operator [](int index) {
+    reads++;
+    return super[index];
+  }
+
+  @override
+  Iterator<dynamic> get iterator => _CountingIterator(super.iterator, this);
+}
+
+class _CountingIterator implements Iterator<dynamic> {
+  _CountingIterator(this._base, this._list);
+
+  final Iterator<dynamic> _base;
+  final _CountingList _list;
+
+  @override
+  dynamic get current => _base.current;
+
+  @override
+  bool moveNext() {
+    final more = _base.moveNext();
+    if (more) _list.reads++;
+    return more;
+  }
 }

@@ -12,10 +12,12 @@ import 'package:datarunmobile/features/form_submission/application/element/form_
 import 'package:datarunmobile/features/form_submission/application/element/form_metadata.dart';
 import 'package:datarunmobile/features/form_submission/application/field_context_registry.dart';
 import 'package:datarunmobile/features/form_submission/application/form_scope.dart';
+import 'package:datarunmobile/features/form_submission/application/repeat_row_edit_session.dart';
 import 'package:datarunmobile/features/form_submission/presentation/form_submission_screen.widget.dart';
 import 'package:datarunmobile/features/form_submission/presentation/widgets/hidden_content_save_guard.dart';
 import 'package:datarunmobile/generated/l10n.dart';
-import 'package:drift/drift.dart' show Value;
+import 'package:drift/drift.dart'
+    show ApplyInterceptor, QueryExecutor, QueryInterceptor, Value;
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart' show RenderParagraph;
@@ -36,6 +38,7 @@ void main() {
   late FormTemplateModel form;
   late FormTemplateRepository repository;
   late ({FormInstance instance, Section root}) graph;
+  late _RecordReads reads;
 
   final dialog = find.byKey(const ValueKey('hidden-content-save'));
   final keepEditing = find.byKey(const ValueKey('hidden-content-keep-editing'));
@@ -45,7 +48,10 @@ void main() {
 
   setUp(() async {
     await appLocator.reset();
-    db = AppDatabase(executor: NativeDatabase.memory(), userId: 'guard-test');
+    reads = _RecordReads();
+    db = AppDatabase(
+        executor: NativeDatabase.memory().interceptWith(reads),
+        userId: 'guard-test');
     appLocator.registerSingleton<AppDatabase>(db);
     form = await storeTestForm(db, 'form-guard',
         label: 'Visit',
@@ -154,12 +160,43 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('nothing hidden: no question, the save goes', (tester) async {
+  testWidgets(
+      'nothing hidden: no question, the save goes, the record read once '
+      'for the question and the save', (tester) async {
     final results = await pumpHost(tester);
+    reads.records = 0;
     await tapSave(tester);
     expect(dialog, findsNothing);
     expect(results, [HiddenContentAnswer.save]);
+    expect(reads.records, 1);
     expect(((await storedData(tester))['rows'] as List), hasLength(3));
+  });
+
+  testWidgets(
+      'the row editor\'s save, nothing hidden: the record read once for the '
+      'question and the save', (tester) async {
+    final rows = graph.root.element('rows') as RepeatSection;
+    final row = rows.elements.first;
+    graph.instance.materializeRepeatItem(row);
+    final session = RepeatRowEditSession(
+        formInstance: graph.instance, parent: rows, item: row, isNew: false);
+    (row.element('count') as FieldInstance<int>).updateValue(9);
+    final saved = <bool>[];
+    await tester.pumpWidget(MaterialApp(
+      home: Builder(
+        builder: (context) => FilledButton(
+          onPressed: () async =>
+              saved.add(await saveRowAskingFirst(context, session)),
+          child: const Text('Save the row'),
+        ),
+      ),
+    ));
+    reads.records = 0;
+    await tester.tap(find.text('Save the row'));
+    await settle(tester);
+    expect(saved, [true]);
+    expect(reads.records, 1);
+    expect(((await storedData(tester))['rows'] as List).first['count'], 9);
   });
 
   for (final (screen, scale, locale, brightness) in [
@@ -424,10 +461,11 @@ void main() {
   }
 
   test(
-      'a record of 600 stored rows: what a save would delete is told at '
-      'once', () async {
+      'a record of 2,000 stored rows: what a save would delete is told at '
+      'once, when the repeat shows (every row walked) and when it hides '
+      'them', () async {
     final rows = [
-      for (var i = 0; i < 600; i++) {'_id': 'row$i', 'count': i},
+      for (var i = 0; i < 2000; i++) {'_id': 'row$i', 'count': i},
     ];
     final big = <String, dynamic>{
       'main': {'status': 'DONE'},
@@ -439,15 +477,20 @@ void main() {
     graph.instance.dispose();
     graph = _build(
         FormTemplateRepository.inMemory(formTemplateModel: form), big);
-    hideTheRows();
 
-    final watch = Stopwatch()..start();
-    final hidden = await graph.instance.hiddenStoredContent();
-    watch.stop();
+    final shown = Stopwatch()..start();
+    expect(await graph.instance.hiddenStoredContent(), isEmpty);
+    shown.stop();
+    hideTheRows();
+    final hidden = Stopwatch()..start();
+    final content = await graph.instance.hiddenStoredContent();
+    hidden.stop();
     // ignore: avoid_print
-    print('hidden content of 600 rows: ${watch.elapsedMilliseconds} ms');
-    expect(hidden.single.rows, 600);
-    expect(watch.elapsed, lessThan(const Duration(seconds: 2)));
+    print('hidden content of 2,000 rows: shown ${shown.elapsedMilliseconds} '
+        'ms, hidden ${hidden.elapsedMilliseconds} ms');
+    expect(content.single.rows, 2000);
+    expect(shown.elapsed, lessThan(const Duration(seconds: 2)));
+    expect(hidden.elapsed, lessThan(const Duration(seconds: 2)));
   });
 }
 
@@ -502,4 +545,19 @@ Color _paintedBehind(Element element) {
     return true;
   });
   return behind!;
+}
+
+/// Counts the reads of a record's row (`data_instances`).
+class _RecordReads extends QueryInterceptor {
+  int records = 0;
+
+  @override
+  Future<List<Map<String, Object?>>> runSelect(
+      QueryExecutor executor, String statement, List<Object?> args) {
+    if (statement.contains('"data_instances"') ||
+        statement.contains(' data_instances')) {
+      records++;
+    }
+    return executor.runSelect(statement, args);
+  }
 }

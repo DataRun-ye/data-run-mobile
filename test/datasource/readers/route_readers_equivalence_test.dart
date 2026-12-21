@@ -263,8 +263,8 @@ void main() {
     });
 
     test(
-        'formTemplates: a label changed, a description the server cleared; '
-        'the versionNumber, unread, holds its placeholder', () async {
+        'formTemplates: a label changed, a description the server cleared',
+        () async {
       final first = sampleAnswer('formTemplates');
       await storeNow((db) => db.formTemplates,
           itemsOf(first, 'formTemplates').map(LegacyReaders.formTemplate));
@@ -283,8 +283,6 @@ void main() {
           (db) => db.formTemplates, forms.map(LegacyReaders.formTemplate));
       await expectSameColumns((db) => db.formTemplates,
           {'id', 'name', 'label', 'description'});
-      expect(await column((db) => db.formTemplates, (row) => row.versionNumber),
-          [0, 0]);
     });
 
     test(

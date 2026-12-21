@@ -72,8 +72,8 @@ void main() {
       appLocator.registerSingleton<AppDatabase>(database);
       service = FormTemplateListService(optionSetService: OptionSetService());
       await database.customStatement('''
-        INSERT INTO form_templates (id, version_number, name)
-        VALUES ('stock', 2, 'Stock');
+        INSERT INTO form_templates (id, name)
+        VALUES ('stock', 'Stock');
       ''');
       for (final (id, number, allowFuture) in [
         ('stock-v1', 1, false),

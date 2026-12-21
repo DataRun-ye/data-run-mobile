@@ -856,7 +856,7 @@ const _columnsDroppedIn11 = {
     'completed_date',
     'updated_at_client',
   },
-  'form_templates': {'version_uid'},
+  'form_templates': {'version_uid', 'version_number'},
 };
 
 const _syntheticProductionRows = '''

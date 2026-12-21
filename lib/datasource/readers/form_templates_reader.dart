@@ -11,16 +11,15 @@ import 'package:drift/drift.dart' show Value;
 ///
 /// Not read: `versionUid` (no feature reads it: the household lists' sync
 /// asks each form's newest stored version, the one its new records use;
-/// since schema 11 the phone stores none), `versionNumber` (no reader:
-/// the screens show the stored version's own number; its column, still
-/// required, is stored 0), `deleted`, `deletedAt` (a listed form is stored
-/// enabled, as before; the server sends no `disabled`), `code`,
-/// `displayName`, translations and dates.
+/// since schema 11 the phone stores none), `versionNumber` (the screens
+/// show the stored version's own number; since schema 11 the phone stores
+/// none), `deleted`, `deletedAt` (a listed form is stored enabled, as
+/// before; the server sends no `disabled`), `code`, `displayName`,
+/// translations and dates.
 abstract final class FormTemplatesReader {
   static FormTemplatesCompanion read(RowReader row) =>
       FormTemplatesCompanion.insert(
         id: row.text('uid'),
-        versionNumber: 0,
         name: row.text('name'),
         label: row.column('label', row.labels),
         description: row.column('description', row.optionalText),

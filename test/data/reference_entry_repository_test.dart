@@ -668,8 +668,8 @@ Future<void> _seedReferenceAssignment(AppDatabase database) async {
     VALUES
       ('assignment-1', 'activity-1', 'team-1', 'org-1', 0);
     INSERT INTO form_templates
-      (id, version_number, name)
-    VALUES ('form-1', 1, 'Reference form');
+      (id, name)
+    VALUES ('form-1', 'Reference form');
   ''');
   await database.into(database.formTemplateVersions).insert(
         FormTemplateVersion(

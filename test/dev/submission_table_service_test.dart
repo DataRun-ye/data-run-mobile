@@ -191,7 +191,6 @@ Future<void> _seedSubmissionTable(AppDatabase db) async {
       db.formTemplates,
       FormTemplatesCompanion.insert(
         id: 'form-1',
-        versionNumber: 1,
         name: 'Form',
       ),
     );

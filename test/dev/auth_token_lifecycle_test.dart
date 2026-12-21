@@ -1005,8 +1005,8 @@ Future<void> _waitFor(bool Function() condition) async {
 
 Future<void> _insertSendable(AppDatabase database, List<String> ids) async {
   await database.customStatement('''
-    INSERT INTO form_templates (id, version_number, name)
-    VALUES ('form-1', 1, 'Session upload form');
+    INSERT INTO form_templates (id, name)
+    VALUES ('form-1', 'Session upload form');
   ''');
   await database.into(database.formTemplateVersions).insert(
         FormTemplateVersion(

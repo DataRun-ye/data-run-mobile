@@ -17,7 +17,7 @@ import 'package:datarunmobile/features/data_instance/application/submission_uplo
 import 'package:datarunmobile/features/form/application/map_value_to_display.dart';
 import 'package:datarunmobile/generated/l10n.dart';
 import 'package:dio/dio.dart';
-import 'package:drift/drift.dart' show Value;
+import 'package:drift/drift.dart' show BooleanExpressionOperators, ComparableExpr, Value;
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -92,14 +92,15 @@ Future<FormTemplateModel> storeTestForm(
 }) async {
   final versionId = testVersionId(formId, version);
   await db.transaction(() async {
-    final current = await (db.select(db.formTemplates)
-          ..where((f) => f.id.equals(formId)))
-        .getSingleOrNull();
-    if (current == null || current.versionNumber < version) {
+    final newest = await (db.select(db.formTemplateVersions)
+          ..where((v) =>
+              v.template.equals(formId) &
+              v.versionNumber.isBiggerOrEqualValue(version)))
+        .get();
+    if (newest.isEmpty) {
       await db.into(db.formTemplates).insertOnConflictUpdate(
             FormTemplatesCompanion.insert(
               id: formId,
-              versionNumber: version,
               name: formId,
               label: label == null
                   ? const Value.absent()

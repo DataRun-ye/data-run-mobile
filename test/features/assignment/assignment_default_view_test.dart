@@ -174,8 +174,8 @@ void main() {
 Future<void> _insertRecordsInEveryState(
     AppDatabase db, String assignment) async {
   await db.customStatement('''
-    INSERT INTO form_templates (id, version_number, name)
-    VALUES ('form-1', 1, 'View test form');
+    INSERT INTO form_templates (id, name)
+    VALUES ('form-1', 'View test form');
   ''');
   await db.into(db.formTemplateVersions).insert(
         FormTemplateVersion(

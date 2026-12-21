@@ -34,7 +34,7 @@ void main() {
       batch.insertAll(db.formTemplates, [
         for (final f in ['form-a', 'form-b'])
           FormTemplatesCompanion.insert(
-              id: f, versionNumber: 1, name: f),
+              id: f, name: f),
       ]);
       batch.insertAll(db.assignments, [
         AssignmentsCompanion.insert(

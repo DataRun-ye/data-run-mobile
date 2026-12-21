@@ -148,6 +148,21 @@ void main() {
     await unmountRecordsScreen(tester);
   });
 
+  testWidgets(
+      'the warning slides down at its full width: only its height grows, '
+      'its text never squeezed into a narrow box', (tester) async {
+    await openHome(tester);
+
+    ServerClock.instance.skew.value = const Duration(days: 2);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+
+    final slot =
+        find.ancestor(of: warning, matching: find.byType(AnimatedSize));
+    expect(tester.getSize(slot).width, 360, reason: 'mid-slide');
+    await unmountRecordsScreen(tester);
+  });
+
   for (final (brightness, scale) in [
     (Brightness.light, 1.0),
     (Brightness.dark, 1.0),

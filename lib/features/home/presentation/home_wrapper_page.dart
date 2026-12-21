@@ -222,17 +222,22 @@ class _HomeWrapperPageState extends State<HomeWrapperPage>
                       : const Duration(milliseconds: 250),
                   curve: Curves.easeOut,
                   alignment: AlignmentDirectional.topCenter,
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      ConstrainedBox(
-                        constraints: BoxConstraints(
-                            maxHeight: constraints.maxHeight * 0.4),
-                        child: const PhoneClockWarning(),
-                      ),
-                      // The phone's data old: a quiet line under it.
-                      const PhoneDataOld(),
-                    ],
+                  // At the full width, empty or not: only the height
+                  // grows, never the box from the middle.
+                  child: SizedBox(
+                    width: double.infinity,
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        ConstrainedBox(
+                          constraints: BoxConstraints(
+                              maxHeight: constraints.maxHeight * 0.4),
+                          child: const PhoneClockWarning(),
+                        ),
+                        // The phone's data old: a quiet line under it.
+                        const PhoneDataOld(),
+                      ],
+                    ),
                   ),
                 ),
                 Expanded(child: _content(home, current)),

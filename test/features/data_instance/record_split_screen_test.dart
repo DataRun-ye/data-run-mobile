@@ -238,6 +238,22 @@ void main() {
   });
 
   testWidgets(
+      'on a wide screen a row\'s checkbox stays near its text: the rows keep '
+      'a readable width', (tester) async {
+    final form = (await tester.runAsync(store))!;
+    await openSplit(tester, form, screen: const Size(1920, 1080));
+    final row = find.byKey(const ValueKey('split-row-row0'));
+    expect(tester.getSize(row).width, lessThanOrEqualTo(720));
+    final box = tester.getRect(
+        find.descendant(of: row, matching: find.byType(Checkbox)));
+    final text = tester.getRect(find.descendant(
+        of: row, matching: find.text('Added One · Count: 0')));
+    expect((box.center.dx - text.center.dx).abs(), lessThan(720));
+    expect(tester.takeException(), isNull);
+    await unmountRecordsScreen(tester);
+  });
+
+  testWidgets(
       'every row chosen: the place cannot be chosen, and the screen says '
       'why', (tester) async {
     final form = (await tester.runAsync(store))!;

@@ -340,6 +340,10 @@ class SplitRecordScreen extends StatefulWidget {
   State<SplitRecordScreen> createState() => _SplitRecordScreenState();
 }
 
+/// The widest the split screen's rows grow: a line read at a glance, its
+/// checkbox near its text.
+const _readableWidth = 640.0;
+
 class _SplitRecordScreenState extends State<SplitRecordScreen> {
   late SplitRepeat _repeat = widget.repeats.first;
   final Set<String> _chosen = {};
@@ -432,52 +436,61 @@ class _SplitRecordScreenState extends State<SplitRecordScreen> {
       appBar: AppBar(title: Text(s.recordSplit)),
       // The text and the repeat's choice scroll with the rows: at a large
       // text size on a small phone they would leave the rows no room.
-      body: ListView.builder(
-        itemCount: _repeat.rows.length + 1,
-        itemBuilder: (context, i) {
-          if (i == 0) {
-            return Padding(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Text(s.splitChooseRows, style: theme.textTheme.bodyLarge),
-                  if (widget.repeats.length > 1)
-                    DropdownButton<SplitRepeat>(
-                      key: const ValueKey('split-repeat'),
-                      isExpanded: true,
-                      value: _repeat,
-                      items: [
-                        for (final repeat in widget.repeats)
-                          DropdownMenuItem(
-                              value: repeat, child: Text(repeat.label)),
-                      ],
-                      onChanged: (repeat) => setState(() {
-                        if (repeat == null || repeat == _repeat) return;
-                        _repeat = repeat;
-                        _chosen.clear();
-                      }),
-                    ),
-                ],
-              ),
-            );
-          }
-          final row = _repeat.rows[i - 1];
-          return CheckboxListTile(
-            key: ValueKey('split-row-${row.key}'),
-            value: _chosen.contains(row.key),
-            onChanged: (on) => setState(() =>
-                on == true ? _chosen.add(row.key) : _chosen.remove(row.key)),
-            // A row with no values is named by its number once.
-            title: Text(row.text.isEmpty ? s.splitRow(row.index) : row.text),
-            subtitle: row.text.isEmpty && row.innerRows == 0
-                ? null
-                : Text([
-                    if (row.text.isNotEmpty) s.splitRow(row.index),
-                    if (row.innerRows > 0) s.splitInnerRows(row.innerRows),
-                  ].join(' ')),
-          );
-        },
+      // On a wide screen the rows keep a readable width, each checkbox
+      // near its text.
+      body: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: _readableWidth),
+          child: ListView.builder(
+            itemCount: _repeat.rows.length + 1,
+            itemBuilder: (context, i) {
+              if (i == 0) {
+                return Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Text(s.splitChooseRows, style: theme.textTheme.bodyLarge),
+                      if (widget.repeats.length > 1)
+                        DropdownButton<SplitRepeat>(
+                          key: const ValueKey('split-repeat'),
+                          isExpanded: true,
+                          value: _repeat,
+                          items: [
+                            for (final repeat in widget.repeats)
+                              DropdownMenuItem(
+                                  value: repeat, child: Text(repeat.label)),
+                          ],
+                          onChanged: (repeat) => setState(() {
+                            if (repeat == null || repeat == _repeat) return;
+                            _repeat = repeat;
+                            _chosen.clear();
+                          }),
+                        ),
+                    ],
+                  ),
+                );
+              }
+              final row = _repeat.rows[i - 1];
+              return CheckboxListTile(
+                key: ValueKey('split-row-${row.key}'),
+                value: _chosen.contains(row.key),
+                onChanged: (on) => setState(() => on == true
+                    ? _chosen.add(row.key)
+                    : _chosen.remove(row.key)),
+                // A row with no values is named by its number once.
+                title:
+                    Text(row.text.isEmpty ? s.splitRow(row.index) : row.text),
+                subtitle: row.text.isEmpty && row.innerRows == 0
+                    ? null
+                    : Text([
+                        if (row.text.isNotEmpty) s.splitRow(row.index),
+                        if (row.innerRows > 0) s.splitInnerRows(row.innerRows),
+                      ].join(' ')),
+              );
+            },
+          ),
+        ),
       ),
       bottomNavigationBar: SafeArea(
         child: Padding(

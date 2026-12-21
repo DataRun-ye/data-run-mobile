@@ -603,7 +603,8 @@ record's place joins it through the owner (`orgUnitJoin`, `recordJoins`,
 - Logout/revocation drains active configuration/upload cleanup before closing the user database scope.
 - Configuration sync is sequential and local writes are retained resource by resource.
 - Failed or partial runs do not mark configuration globally ready or advance successful-sync metadata.
-- Retry reruns only failed/unattempted resources. Leaving stops after the active request.
+- Retry reruns only failed/unattempted resources. Leaving the sync screen leaves the run on; its cancel, or the session's end, stops it after the active request.
+- Since 6.1.3 the session has one sync (`SyncManager`, in the session's scope), which every trigger runs and every screen observes. The first sync after login blocks on the sync screen; a due sync (the server's `syncIntervalHours` since the last success, and an hour since the last run started) runs behind the home at start and when the app returns to the foreground, unless the server's `backgroundSync` is off. The home shows a thin line under its bar while a run is on, and reads again what a run stored once it shows (the place list too, keeping its page); the drawer's sync item says a run is on, or that the last did not complete, with the last completed sync's time; the phone clock's warning is on the home (`PhoneClockWarning`). A run nobody cancels may drop a place's list entries only under the keep rule's first three guards (10, decision D1 (a)).
 - Whole-resource `paged=false` transfer remains; delta/versioned transfer requires a server contract.
 
 ### Access And Deletion

@@ -141,7 +141,7 @@ Active:
   - The generated Stacked router and navigation/dialog services remain active.
   - No hand-written active screen now extends `StackedView` or a Stacked viewmodel; routed widgets remain registered through the generated router.
 - Configuration sync presentation:
-  - `lib/features/sync/application/sync_resources.controller.dart` subscribes to `SyncManager.progressStream`, projects per-resource/global status through an auto-dispose Riverpod notifier, records completion metadata, and navigates home.
+  - `lib/features/sync/application/sync_resources.controller.dart` observes the session's `SyncManager` (its progress and state), projects per-resource/global status through an auto-dispose Riverpod notifier, and navigates home; the manager records completion, and a run goes on when the screen goes.
 - GetIt/Stacked locator:
   - `lib/app/di/injection.dart` sets `appLocator`.
   - `lib/core/auth/auth_manager.dart` manages per-user database scope.

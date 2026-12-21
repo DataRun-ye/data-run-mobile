@@ -370,9 +370,9 @@ when all of these hold:
   transaction);
 - no form is open (`anyFormOpen` in `form_scope.dart`): a pick or an added
   household lives only in the form until it is saved;
-- the run is not cancelled: by the sync screen's «إيقاف والمزامنة لاحقًا», or by the
-  session's end (a logout, a practice day's end, a session revoked or
-  expired). A cancel stops the run: no village starts after it, and no
+- the run is not cancelled: by the sync screen's «إيقاف والمزامنة
+  لاحقًا», or by the session's end (a logout, a practice day's end, a
+  session revoked or expired). A cancel stops the run: no village starts after it, and no
   village's list is replaced.
 
 A run nobody cancels, as a sync behind the home is while the person

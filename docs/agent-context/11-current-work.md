@@ -25,6 +25,11 @@ active code, tests, and its focused context map before acting.
   phone, a share from the summary's and the records table's «مشاركة»:
   share_plus 12.0.2 is new in 6.1.3, and its debug manifest adds only its
   provider and its receiver (review A–B, I4).
+- A device smoke of the sync behind the home on a slow phone (background
+  sync study, 2026-12-21, §8.2): time a team's run and a large
+  supervisor's; scroll during a supervisor's run and watch for dropped
+  frames (its JSON is mapped on the UI isolate); save a form while the run
+  is in its assignments step; log out during a run.
 
 ## Temporary In 6.1.3, Removed In The Next Release
 

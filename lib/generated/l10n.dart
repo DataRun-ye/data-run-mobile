@@ -4726,6 +4726,16 @@ class S {
       args: [count],
     );
   }
+
+  /// `Tap the email or the number to copy it`
+  String get aboutTapToCopy {
+    return Intl.message(
+      'Tap the email or the number to copy it',
+      name: 'aboutTapToCopy',
+      desc: '',
+      args: [],
+    );
+  }
 }
 
 class AppLocalizationDelegate extends LocalizationsDelegate<S> {

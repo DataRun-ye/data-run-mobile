@@ -3373,6 +3373,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{count, plural, =1{1 row} other{{count} rows}}'**
   String rowsAPage(int count);
+
+  /// No description provided for @aboutTapToCopy.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap the email or the number to copy it'**
+  String get aboutTapToCopy;
 }
 
 class _AppLocalizationsDelegate

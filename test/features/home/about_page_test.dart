@@ -1,3 +1,4 @@
+import 'package:datarunmobile/core/util/contrast.dart';
 import 'package:datarunmobile/data/app_about_info.provider.dart';
 import 'package:datarunmobile/features/home/presentation/drawer/about_page.dart';
 import 'package:datarunmobile/generated/l10n.dart';
@@ -7,6 +8,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import '../../support/app_theme.dart';
 
 /// The About card in three titled sections: «عن التطبيق», the app for the
 /// programme with its version; «للتواصل», the programme and its email;
@@ -37,9 +40,11 @@ void main() {
     messenger.setMockMethodCallHandler(SystemChannels.platform, null);
   });
 
-  Future<void> pumpAbout(WidgetTester tester, {required Locale locale}) async {
+  Future<void> pumpAbout(WidgetTester tester,
+      {required Locale locale, ThemeData? theme}) async {
     await tester.pumpWidget(ProviderScope(
       child: MaterialApp(
+        theme: theme,
         localizationsDelegates: const [
           S.delegate,
           GlobalMaterialLocalizations.delegate,
@@ -188,5 +193,33 @@ void main() {
       expect(laidOut(tester, confirmation, phone), phone,
           reason: 'the phone reads left to right in the confirmation too');
     });
+  }
+
+  for (final (locale, hint) in [
+    (const Locale('ar'), 'اضغط على البريد أو الرقم لنسخه'),
+    (const Locale('en'), 'Tap the email or the number to copy it'),
+  ]) {
+    for (final brightness in Brightness.values) {
+      testWidgets(
+          '${locale.languageCode}, ${brightness.name}: one muted line under '
+          'the contacts says a tap copies them, 4.5:1 or more; no icon',
+          (tester) async {
+        await pumpAbout(tester,
+            locale: locale, theme: appTheme(brightness: brightness));
+
+        final line = find.text(hint);
+        expect(line, findsOneWidget);
+        expect(tester.getRect(line).top,
+            greaterThan(tester.getRect(find.text(phone)).bottom),
+            reason: 'under the contacts');
+        final cs = appTheme(brightness: brightness).colorScheme;
+        final color =
+            tester.renderObject<RenderParagraph>(line).text.style!.color!;
+        expect(color, cs.onSurfaceVariant, reason: 'muted');
+        final page = Theme.of(tester.element(line)).scaffoldBackgroundColor;
+        expect(contrastRatio(color, page), greaterThanOrEqualTo(4.5));
+        expect(find.byIcon(Icons.copy), findsNothing);
+      });
+    }
   }
 }

@@ -2065,4 +2065,7 @@ class AppLocalizationsAr extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get aboutTapToCopy => 'اضغط على البريد أو الرقم لنسخه';
 }

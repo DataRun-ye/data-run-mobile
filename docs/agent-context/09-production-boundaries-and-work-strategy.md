@@ -524,7 +524,10 @@ record's place joins it through the owner (`orgUnitJoin`, `recordJoins`,
   it in either theme) over «Datarun», in Latin letters in every language
   (`appName`, `lib/core/app_identity.dart`), as the splash writes it
   (it wrote «DATARUN» until the review fixes). The programme keeps its
-  localized name (`nmcpYemen`) on the About card. The round illustration
+  localized name (`nmcpYemen`) on the About card, whose email and phone
+  are copied on a tap that a snack bar confirms; with no copy icon (the
+  owner's choice), one muted line under them says so («اضغط على البريد أو
+  الرقم لنسخه», since the review fixes). The round illustration
   (`assets/launcher_icon/header_logo_white.png`) went; nothing else drew
   it. The launcher icon is unchanged.
   Its «تدريب» row shows the icon, the word and the switch only; what

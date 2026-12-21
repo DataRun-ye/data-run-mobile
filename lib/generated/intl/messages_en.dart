@@ -226,6 +226,9 @@ class MessageLookup extends MessageLookupByLibrary {
   final messages = _notInlinedMessages(_notInlinedMessages);
   static Map<String, Function> _notInlinedMessages(_) => <String, Function>{
     "about": MessageLookupByLibrary.simpleMessage("About"),
+    "aboutTapToCopy": MessageLookupByLibrary.simpleMessage(
+      "Tap the email or the number to copy it",
+    ),
     "accept": MessageLookupByLibrary.simpleMessage("Accept"),
     "acceptCode": MessageLookupByLibrary.simpleMessage("Accept code?"),
     "accountDisabled": MessageLookupByLibrary.simpleMessage(

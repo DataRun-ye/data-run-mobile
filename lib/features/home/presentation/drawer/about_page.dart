@@ -15,7 +15,8 @@ const _programmeEmail = 'info@nmcpye.org';
 /// - «للتواصل»: the programme, its email copied on a tap;
 /// - «التطوير»: the developer, his phone copied on a tap, its digits left to
 ///   right.
-/// No copy icon: the line itself is the tap.
+/// No copy icon (the owner's choice): the line itself is the tap, and one
+/// muted line under the contacts says so.
 class AboutPage extends ConsumerWidget {
   const AboutPage({super.key, required this.appAbout});
 
@@ -50,6 +51,14 @@ class AboutPage extends ConsumerWidget {
           icon: Icons.developer_mode,
           title: s.developerName,
           value: _developerPhone,
+        ),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
+          child: Text(
+            s.aboutTapToCopy,
+            style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                color: Theme.of(context).colorScheme.onSurfaceVariant),
+          ),
         ),
       ],
     );

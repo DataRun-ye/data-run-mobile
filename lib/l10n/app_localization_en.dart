@@ -2031,4 +2031,7 @@ class AppLocalizationsEn extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get aboutTapToCopy => 'Tap the email or the number to copy it';
 }

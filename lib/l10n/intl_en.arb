@@ -957,5 +957,6 @@
         "type": "int"
       }
     }
-  }
+  },
+  "aboutTapToCopy": "Tap the email or the number to copy it"
 }

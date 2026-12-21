@@ -55,6 +55,11 @@ class SyncManager extends Disposable {
   final Set<String> _retryableResources = {};
   Future<void>? _activeRun;
   bool _cancelRequested = false;
+
+  /// The run stops at its next step: the person cancelled it, or the
+  /// session is ending (a logout, a practice day's end, a session revoked
+  /// or expired), which waits for it.
+  bool get _cancelled => _cancelRequested || _operationTracker.isStopping;
   bool _disposed = false;
   bool _hasRun = false;
   final Map<String, SyncResourceStatus> _resourceStates = {};
@@ -120,7 +125,7 @@ class SyncManager extends Disposable {
     try {
       await remoteSource?.syncWithRemote(
         progressCallback: recordProgress,
-        isCancelled: () => _cancelRequested,
+        isCancelled: () => _cancelled,
       );
       if (!finalized) {
         recordProgress(SyncProgressEvent(
@@ -162,7 +167,10 @@ class SyncManager extends Disposable {
   Future<void> _startRun(List<String> resources) {
     final activeRun = _activeRun;
     if (activeRun != null) return activeRun;
-    if (resources.isEmpty) return Future.value();
+    // A trigger once the session ends starts nothing.
+    if (resources.isEmpty || _operationTracker.isStopping) {
+      return Future.value();
+    }
 
     late final Future<void> run;
     run = _operationTracker.track(() async {
@@ -206,7 +214,7 @@ class SyncManager extends Disposable {
       _cancelRemaining(resources, reason: 'Connection unavailable');
       return;
     }
-    if (_cancelRequested) {
+    if (_cancelled) {
       _cancelRemaining(resources, reason: 'Sync cancelled');
       return;
     }
@@ -235,7 +243,7 @@ class SyncManager extends Disposable {
         }
       }
 
-      if (_cancelRequested) {
+      if (_cancelled) {
         _cancelRemaining(
           resources.skip(resourceIndex + 1),
           reason: 'Sync cancelled',

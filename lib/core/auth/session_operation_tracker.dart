@@ -26,6 +26,10 @@ class SessionOperationTracker {
     }
   }
 
+  /// Whether the session is ending: no operation starts, and a long one
+  /// (the sync) stops at its next step.
+  bool get isStopping => !_acceptingOperations;
+
   Future<void> stopAndWaitForIdle() {
     _acceptingOperations = false;
     if (_activeOperations == 0) return Future.value();

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:datarunmobile/app/di/injection.dart';
 import 'package:datarunmobile/core/auth/session_operation_tracker.dart';
 import 'package:datarunmobile/core/http/http_client.dart';
@@ -395,6 +397,52 @@ void main() {
       client.requestedVillages.length,
       lessThan(12),
       reason: 'villages after the failure must not start',
+    );
+  });
+
+  test(
+      'a session that ends stops the household lists before the next '
+      'village, and replaces none', () async {
+    final tracker = SessionOperationTracker();
+    final client = _VillagesHttpClient(
+      villages: 12,
+      entriesPerVillage: 1,
+      // Villages 0 to 3 are requested at once; the person logs out as the
+      // first answer arrives, before any village's replace.
+      beforeAnswer: (village) async {
+        if (village == 0) unawaited(tracker.stopAndWaitForIdle());
+      },
+    );
+    for (var village = 0; village < 12; village++) {
+      await _seedEntry(database, 'x${village.toString().padLeft(10, '0')}',
+          'Household Not Listed Here', 'org-$village');
+    }
+    final manager = SyncManager(
+      operationTracker: tracker,
+      metadata: _NoRecord(),
+      settings: _NoSettings(),
+      resources: [
+        ReferenceEntryDatasource(
+          database,
+          client,
+          anyFormOpen: anyFormOpen,
+          repository: _FixedScopeRepository(database, client.scopes),
+        ),
+      ],
+    );
+    addTearDown(manager.onDispose);
+
+    await manager.syncAll();
+
+    expect(client.requestedVillages, [0, 1, 2, 3],
+        reason: 'no village starts once the session ends');
+    expect(
+      await _uids(database),
+      {
+        for (var village = 0; village < 12; village++)
+          'x${village.toString().padLeft(10, '0')}',
+      },
+      reason: 'no list is replaced once the session ends, even one in flight',
     );
   });
 

@@ -42,6 +42,7 @@ void main() {
   late Map<String, Completer<void>> held;
   late SyncMetadataRepository metadata;
   late _Navigation navigation;
+  late SessionOperationTracker tracker;
 
   setUp(() async {
     await appLocator.reset();
@@ -61,8 +62,8 @@ void main() {
       appLocator.registerFactory<AbstractDatasource<dynamic>>(
           () => _Resource(name, synced, held));
     }
-    registerSessionSync(appLocator,
-        operationTracker: SessionOperationTracker());
+    tracker = SessionOperationTracker();
+    registerSessionSync(appLocator, operationTracker: tracker);
   });
 
   tearDown(() async {
@@ -115,6 +116,35 @@ void main() {
 
     expect(metadata.isInitialSyncDone, isTrue);
     expect(metadata.lastSyncTime, isNotNull);
+  });
+
+  test(
+      'a session that ends stops the sync after the resource in flight, and '
+      'ends once it has', () async {
+    final second = hold('second');
+    final run = appLocator<SyncManager>().syncAll();
+    await until(() => synced.contains('second'));
+
+    // What a logout, a practice day's end or a revoked session does.
+    var ended = false;
+    final idle = tracker.stopAndWaitForIdle().then((_) => ended = true);
+    await Future<void>.delayed(Duration.zero);
+    expect(ended, isFalse, reason: 'the resource in flight goes on');
+    second.complete();
+    await Future.wait([run, idle]);
+
+    expect(synced, ['first', 'second'], reason: 'nothing after it');
+    expect(metadata.isInitialSyncDone, isFalse);
+  });
+
+  test('a trigger once the session has ended starts nothing, and says nothing',
+      () async {
+    await tracker.stopAndWaitForIdle();
+
+    await appLocator<SyncManager>().syncAll();
+
+    expect(synced, isEmpty);
+    expect(appLocator<SyncManager>().isRunning, isFalse);
   });
 
   Future<void> openScreen(WidgetTester tester) async {

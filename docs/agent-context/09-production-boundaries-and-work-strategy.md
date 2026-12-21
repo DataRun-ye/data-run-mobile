@@ -518,7 +518,9 @@ record's place joins it through the owner (`orgUnitJoin`, `recordJoins`,
   (on by default; `03-config-fetching.md`, "Server-Named Settings"). The
   table's app bar implies no drawer icon: the
   footer's filter button is the one way to the filters. Its data and state are
-  unchanged. Rows of its repeats (nested rows with them) can split into a
+  unchanged. Rows of its repeats (nested rows with them), each listed by
+  up to three of its values as the form shows them (a choice by its
+  label, a yes/no in words), can split into a
   new record (a new uid, the original's form version, a draft) on such an
   assignment: their metadata is made anew by `RepeatMetadataNormalizer`,
   outside the rows the new record takes the values that describe the

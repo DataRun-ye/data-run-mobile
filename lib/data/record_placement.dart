@@ -480,6 +480,7 @@ class RecordPlacement {
           {for (final o in source.occurrences.take(_maxLookupIds)) o.uid}))
         entry.uid: entry.displayName,
     };
+    final choices = await _choiceLabels(source.template);
     final repeats = <SplitRepeat>[];
     for (final (path, section) in _topRepeats(source.template.elementTree)) {
       final rows = _rowsAt(data, path);
@@ -493,7 +494,7 @@ class RecordPlacement {
             SplitRow(
               key: _rowKey(row, position),
               index: position + 1,
-              text: _rowText(row, section, source.template, names),
+              text: _rowText(row, section, names, choices),
               innerRows: _countRows(row),
             ),
         ],
@@ -1059,12 +1060,40 @@ class RecordPlacement {
         _ => const {},
       };
 
+  /// The labels of the options of [template]'s choice fields, by option set
+  /// and code, in the person's language, from the option sets stored on
+  /// the phone: what a select field shows.
+  Future<Map<String, Map<String, String>>> _choiceLabels(
+      FormTemplateModel template) async {
+    final sets = {
+      for (final field in template.fields.whereType<FieldTemplate>())
+        if ((field.type == ValueType.SelectOne ||
+                field.type == ValueType.SelectMulti) &&
+            field.optionSet != null)
+          field.optionSet!,
+    };
+    if (sets.isEmpty) return const {};
+    final options = await (_database.select(_database.dataOptions)
+          ..where((option) => option.optionSet.isIn(sets)))
+        .get();
+    final labels = <String, Map<String, String>>{};
+    for (final option in options) {
+      (labels[option.optionSet] ??= {})[option.code] =
+          getItemLocalString(option.label, defaultString: option.name);
+    }
+    return labels;
+  }
+
   /// A row as a short line: up to three of its own field values, its list
   /// entries first, by name (what tells rows apart), then the others in
-  /// the form's order, each after its field's label, a choice by its
-  /// code.
-  static String _rowText(Map<dynamic, dynamic> row, SectionTemplate section,
-      FormTemplateModel template, Map<String, String> entryNames) {
+  /// the form's order, each after its field's label, as the form shows
+  /// them: a choice by its label ([choices]; a code no option holds as it
+  /// is), a yes/no in words.
+  static String _rowText(
+      Map<dynamic, dynamic> row,
+      SectionTemplate section,
+      Map<String, String> entryNames,
+      Map<String, Map<String, String>> choices) {
     final entries = <String>[];
     final others = <String>[];
     for (final field in section.children.whereType<FieldTemplate>()) {
@@ -1074,7 +1103,19 @@ class RecordPlacement {
         entries.add(entryNames['$value'] ?? '$value');
         continue;
       }
-      final shown = '$value';
+      final labels = choices[field.optionSet] ?? const {};
+      final shown = switch (field.type) {
+        ValueType.SelectOne => labels['$value'] ?? '$value',
+        ValueType.SelectMulti => [
+            for (final code in value is List ? value : [value])
+              labels['$code'] ?? '$code',
+          ].join(Intl.message(', ', name: 'listSeparator')),
+        ValueType.Boolean || ValueType.TrueOnly || ValueType.YesNo =>
+          value == true || '$value' == 'true'
+              ? Intl.message('Yes', name: 'yes')
+              : Intl.message('No', name: 'no'),
+        _ => '$value',
+      };
       final label = getItemLocalString(field.label.unlock,
           defaultString: field.name ?? '');
       others.add(label.isEmpty ? shown : '$label: $shown');

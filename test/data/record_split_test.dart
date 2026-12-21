@@ -121,6 +121,60 @@ void main() {
   });
 
   test(
+      'a row names a choice by its label, a multiple choice by its labels, '
+      'a yes/no in words, as the form shows them, never their codes',
+      () async {
+    await S.load(const Locale('en'));
+    await storeTestOptionSet(
+        db, 'os-kind', {'k1': 'Resident', 'k2': 'Visitor'});
+    await storeTestOptionSet(
+        db, 'os-part', {'pa': 'Part A', 'pb': 'Part B', 'pc': 'Part C'});
+    await storeTestForm(db, 'form-choice',
+        label: 'Choices',
+        sections: [
+          testSection('visits'),
+          testSection('visits.rows', repeatable: true, label: 'Rows'),
+        ],
+        fields: [
+          testField('knd01', 'kind', 'SelectOne', 'visits.rows', 'Kind',
+              optionSet: 'os-kind'),
+          testField('prt01', 'parts', 'SelectMulti', 'visits.rows', 'Parts',
+              optionSet: 'os-part'),
+          testField('prs01', 'present', 'YesNo', 'visits.rows', 'Present'),
+        ]);
+    await grantForm(db, 'a-east', 'form-choice');
+    await db.into(db.dataInstances).insert(DataInstancesCompanion.insert(
+          id: 'rec00000002',
+          formTemplate: 'form-choice',
+          templateVersion: testVersionId('form-choice', 1),
+          assignment: const Value('a-east'),
+          syncState: InstanceSyncStatus.draft,
+          isToUpdate: false,
+          formData: const Value({
+            'visits': {
+              'rows': [
+                {
+                  '_id': 'rowA',
+                  'kind': 'k2',
+                  'parts': ['pa', 'pc'],
+                  'present': true,
+                },
+                {'_id': 'rowB', 'kind': 'gone', 'present': false},
+              ],
+            },
+          }),
+        ));
+
+    final rows = (await placement.splitRepeatsOf('rec00000002')).single.rows;
+
+    expect([for (final r in rows) r.text], [
+      'Kind: Visitor · Parts: Part A, Part C · Present: Yes',
+      // A code no option of its set holds shows as it is.
+      'Kind: gone · Present: No',
+    ]);
+  });
+
+  test(
       'rows A and C go to a new record in the other place, nested rows and '
       'added entries with them; metadata is made anew; the rest stays',
       () async {

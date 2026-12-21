@@ -529,7 +529,7 @@ signature). Then the server may:
 6. Resolved: an optional value the server clears is cleared on the phone (absent is written as none); one present but unreadable keeps the stored value (`RowReader.column`).
 7. Resolved (C2): a version's own `options` are not read, so a version that carries them is stored. Option properties and per-option filters are a future design.
 8. A rollback to 6.1.2's code is impossible once a phone ran 6.1.3 (schema 11); see "Schema 11".
-9. The move and split's row text shows a choice's code, not its label: it looked the label up in the version's own options, which no version carries (and which C2 stopped reading). Showing the label needs the stored option sets, a change of its own.
+9. Resolved (final look pass): the split's row text names a choice by its label, read from the stored option sets of the form's choice fields (`RecordPlacement._choiceLabels`), a multiple choice by its labels and a yes/no in words; a code no option of its set holds shows as it is. Before, it looked the label up in the version's own options, which no version carries, and showed the code.
 
 ## Do Not Touch Until Understood
 

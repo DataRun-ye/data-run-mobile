@@ -120,6 +120,13 @@ sealed class FormElementInstance<T> {
 
   bool get mandatory => _elementState.mandatory;
 
+  /// A field this app cannot show ([FieldInstance], of a type the form does
+  /// not build): the person cannot give it a value, so neither its template
+  /// nor a rule (Show, Mandatory, Error, its validation rule) makes it
+  /// mandatory or gives it an error, and it never blocks completion. Its
+  /// value is kept as it is.
+  bool get unsupported => false;
+
   String? get elementPath => name == null ? null : pathBuilder(name!);
 
   String pathBuilder(String pathItem) =>
@@ -242,7 +249,7 @@ sealed class FormElementInstance<T> {
       return;
     }
 
-    final templateMandatory = _template.mandatory;
+    final templateMandatory = _template.mandatory && !unsupported;
     updateStatus(
         _elementState.copyWith(hidden: false, mandatory: templateMandatory),
         emitEvent: emitEvent);
@@ -262,6 +269,10 @@ sealed class FormElementInstance<T> {
 
   void markAsMandatory({bool updateParent = true, bool emitEvent = true}) {
     logDebug('1.${elementPath}, markAsMandatory: ${_getDebugState()}.');
+    if (unsupported) {
+      logDebug('_.${elementPath}, markAsMandatory, return: unsupported.');
+      return;
+    }
     if (mandatory && _hasRequiredValidator) {
       logDebug('_.${elementPath}, markAsMandatory, return: already mandatory.');
       return;
@@ -329,7 +340,7 @@ sealed class FormElementInstance<T> {
     bool updateParent = true,
     bool emitEvent = true,
   }) {
-    if (ruleErrors[key] == value) {
+    if (unsupported || ruleErrors[key] == value) {
       return;
     }
     _updateRuleErrors(

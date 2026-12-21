@@ -18,6 +18,9 @@ class FieldInstance<T> extends FormElementInstance<T> {
   FieldTemplate get template => _template as FieldTemplate;
 
   @override
+  bool get unsupported => !template.type.isSupportedField;
+
+  @override
   Iterable<RuleAction> get elementRuleActions => template.validationRule == null
       ? super.elementRuleActions
       : super
@@ -58,7 +61,10 @@ class FieldInstance<T> extends FormElementInstance<T> {
 
   @override
   Map<String, dynamic> _collectErrors(_FormValidationPass validationPass) {
-    if (hidden) {
+    // An unsupported field's stored value is not validated either: in a
+    // repeat's row not open for editing, its type's own validator (an
+    // email's) would otherwise give it an error the person cannot mend.
+    if (hidden || unsupported) {
       return const {};
     }
 

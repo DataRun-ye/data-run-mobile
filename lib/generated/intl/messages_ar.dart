@@ -872,7 +872,6 @@ class MessageLookup extends MessageLookupByLibrary {
     "startDate": MessageLookupByLibrary.simpleMessage("تاريخ البدء"),
     "startingSync": MessageLookupByLibrary.simpleMessage("بدء التحديث"),
     "status": MessageLookupByLibrary.simpleMessage("الحالة"),
-    "submissionDataEntry": MessageLookupByLibrary.simpleMessage("بيانات"),
     "submissionDeleteNotAllowed": MessageLookupByLibrary.simpleMessage(
       "لا يمكنك حذف هذا السجل من السيرفر. أبلغ مشرفك.",
     ),
@@ -898,7 +897,6 @@ class MessageLookup extends MessageLookupByLibrary {
     "submissionHouseholdUnknown": MessageLookupByLibrary.simpleMessage(
       "لم يقبل السيرفر هذا السجل: فيه عنصر قائمة لا يعرفه السيرفر. عدّل السجل واختره من القائمة أو أضفه من جديد، ثم اجعله نهائياً وأرسله.",
     ),
-    "submissionInitialData": MessageLookupByLibrary.simpleMessage("الرئيسة"),
     "submissionMadeByOtherUser": MessageLookupByLibrary.simpleMessage(
       "لا يمكنك تعديل هذا السجل: أدخله مستخدم آخر. أبلغ مشرفك.",
     ),

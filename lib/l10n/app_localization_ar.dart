@@ -328,12 +328,6 @@ class AppLocalizationsAr extends AppLocalizations {
   String get searchOrgUnitsHelpText => 'البحث عن مكان...';
 
   @override
-  String get submissionInitialData => 'الرئيسة';
-
-  @override
-  String get submissionDataEntry => 'بيانات';
-
-  @override
   String get notifications => 'تنبيهات';
 
   @override

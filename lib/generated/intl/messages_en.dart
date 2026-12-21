@@ -890,7 +890,6 @@ class MessageLookup extends MessageLookupByLibrary {
     "startDate": MessageLookupByLibrary.simpleMessage("Start Date"),
     "startingSync": MessageLookupByLibrary.simpleMessage("Starting sync..."),
     "status": MessageLookupByLibrary.simpleMessage("Status"),
-    "submissionDataEntry": MessageLookupByLibrary.simpleMessage("Data"),
     "submissionDeleteNotAllowed": MessageLookupByLibrary.simpleMessage(
       "You may not delete this record on the server. Tell your supervisor.",
     ),
@@ -916,7 +915,6 @@ class MessageLookup extends MessageLookupByLibrary {
     "submissionHouseholdUnknown": MessageLookupByLibrary.simpleMessage(
       "The server did not accept this record: an entry in it is unknown to the server. Edit the record, choose it from the list or add it again, then make it final and send it.",
     ),
-    "submissionInitialData": MessageLookupByLibrary.simpleMessage("Main"),
     "submissionMadeByOtherUser": MessageLookupByLibrary.simpleMessage(
       "You may not change this record: another user entered it. Tell your supervisor.",
     ),

@@ -13,7 +13,6 @@ import 'package:datarunmobile/features/form_submission/application/element/form_
 import 'package:datarunmobile/features/form_submission/application/form_scope.dart';
 import 'package:datarunmobile/features/form_submission/application/submission_list.provider.dart';
 import 'package:datarunmobile/features/form_submission/presentation/form_entry_view_silver.widget.dart';
-import 'package:datarunmobile/features/form_submission/presentation/form_initial_view.widget.dart';
 import 'package:datarunmobile/features/form_submission/presentation/record_place.dart';
 import 'package:datarunmobile/features/form_submission/presentation/hooks/scroll_controller_for_animation.dart';
 import 'package:datarunmobile/features/form_submission/presentation/widgets/bottom_sheet.widget.dart';
@@ -32,10 +31,8 @@ class FormSubmissionScreen extends StatefulHookConsumerWidget {
     required this.formId,
     required this.versionId,
     this.assignmentId,
-    this.currentPageIndex = 0,
   });
 
-  final int currentPageIndex;
   final String? assignmentId;
   final String submissionId;
   final String formId;
@@ -79,7 +76,6 @@ class FormSubmissionScreenState extends ConsumerState<FormSubmissionScreen> {
                 versionUid: widget.versionId),
             child: FormTabScreen(
               enabled: canEdit,
-              currentPageIndex: widget.currentPageIndex,
               submissionId: widget.submissionId,
             ),
           );
@@ -91,11 +87,9 @@ class FormTabScreen extends StatefulHookConsumerWidget {
   const FormTabScreen({
     super.key,
     required this.submissionId,
-    this.currentPageIndex = 0,
     this.enabled = true,
   });
 
-  final int currentPageIndex;
   final bool enabled;
   final String submissionId;
 
@@ -117,21 +111,12 @@ class _SubmissionTabScreenState extends ConsumerState<FormTabScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final currentPageIndex = useState(widget.currentPageIndex);
     final hideFabAnimController = useAnimationController(
         duration: kThemeAnimationDuration, initialValue: 1);
     final scrollController =
         useScrollControllerForAnimation(hideFabAnimController);
 
     final formInstance = appLocator<FormInstance>();
-
-    final _buildBody = <Widget>[
-      const FormInitialView(),
-      FormInstanceEntryViewSliver(
-        scrollController: scrollController,
-        submissionId: widget.submissionId,
-      ),
-    ];
 
     return PopScope(
       canPop: false,
@@ -148,22 +133,6 @@ class _SubmissionTabScreenState extends ConsumerState<FormTabScreen> {
                 appLocator<FormTemplateRepository>().template.label,
                 defaultString:
                     appLocator<FormTemplateRepository>().template.name))),
-        bottomNavigationBar: NavigationBar(
-          onDestinationSelected: (int index) => currentPageIndex.value = index,
-          indicatorColor: Colors.amber,
-          selectedIndex: currentPageIndex.value,
-          destinations: <Widget>[
-            NavigationDestination(
-              selectedIcon: const Icon(Icons.home),
-              icon: const Icon(Icons.home_outlined),
-              label: S.of(context).submissionInitialData,
-            ),
-            NavigationDestination(
-              icon: const Badge(child: Icon(Icons.data_array)),
-              label: S.of(context).submissionDataEntry,
-            )
-          ],
-        ),
         body: SafeArea(
           child: Column(
             children: [
@@ -178,13 +147,9 @@ class _SubmissionTabScreenState extends ConsumerState<FormTabScreen> {
                       : null,
                 ),
               Expanded(
-                child: Stack(
-                  children: [
-                    IndexedStack(
-                      index: currentPageIndex.value,
-                      children: _buildBody,
-                    ),
-                  ],
+                child: FormInstanceEntryViewSliver(
+                  scrollController: scrollController,
+                  submissionId: widget.submissionId,
                 ),
               ),
             ],
@@ -207,7 +172,9 @@ class _SubmissionTabScreenState extends ConsumerState<FormTabScreen> {
             ),
           ),
         ),
-        floatingActionButtonLocation: FloatingActionButtonLocation.centerDocked,
+        // It floats where it was docked: over the form's end, which scrolls
+        // clear of it.
+        floatingActionButtonLocation: FloatingActionButtonLocation.centerFloat,
       ),
     );
   }

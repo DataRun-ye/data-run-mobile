@@ -95,7 +95,6 @@ class FormFlowBootstrapperController {
         formId: dataInstance.formTemplate,
         versionId: dataInstance.templateVersion,
         assignmentId: dataInstance.assignment,
-        currentPageIndex: assignmentId != null ? 1 : 0,
       );
     } catch (_) {
       if (dataInstance?.id != null &&

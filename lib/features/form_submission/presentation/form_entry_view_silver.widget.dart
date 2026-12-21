@@ -43,6 +43,11 @@ class FormInstanceEntryViewSliver extends HookConsumerWidget {
           }
           return const SliverToBoxAdapter();
         }),
+        // Room under the last field for the save button floating over it:
+        // the button (56) and its margin above and below.
+        const SliverToBoxAdapter(
+          child: SizedBox(height: 56 + 2 * kFloatingActionButtonMargin),
+        ),
       ];
     }
 

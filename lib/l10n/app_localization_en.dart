@@ -324,12 +324,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get searchOrgUnitsHelpText => 'Search Org Units...';
 
   @override
-  String get submissionInitialData => 'Main';
-
-  @override
-  String get submissionDataEntry => 'Data';
-
-  @override
   String get notifications => 'Notifications';
 
   @override

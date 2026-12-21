@@ -572,18 +572,6 @@ abstract class AppLocalizations {
   /// **'Search Org Units...'**
   String get searchOrgUnitsHelpText;
 
-  /// No description provided for @submissionInitialData.
-  ///
-  /// In en, this message translates to:
-  /// **'Main'**
-  String get submissionInitialData;
-
-  /// No description provided for @submissionDataEntry.
-  ///
-  /// In en, this message translates to:
-  /// **'Data'**
-  String get submissionDataEntry;
-
   /// No description provided for @notifications.
   ///
   /// In en, this message translates to:

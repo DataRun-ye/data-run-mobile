@@ -338,6 +338,19 @@ void main() {
     }
 
     testWidgets(
+        'opens on the form\'s fields: no tab bar, and no «الرئيسة» tab, '
+        'which showed only a placeholder', (tester) async {
+      await openForm(tester);
+
+      expect(find.byType(NavigationBar), findsNothing);
+      expect(find.byType(Placeholder), findsNothing);
+      expect(find.text('Visit status'), findsOneWidget,
+          reason: 'the form\'s first field shows at once');
+      expect(find.byType(FloatingActionButton), findsOneWidget,
+          reason: 'the save button floats over the form');
+    });
+
+    testWidgets(
         'back with an edit that hides stored rows: the question offers '
         '«اخرج دون حفظ», which leaves and keeps the record as stored; '
         '«متابعة التعديل» stays', (tester) async {

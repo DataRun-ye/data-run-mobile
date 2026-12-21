@@ -145,8 +145,6 @@
   "orgUnitInputLabel": "Select Org Unit",
   "orgUnitDialogTitle": "Search for and Select OrgUnit",
   "searchOrgUnitsHelpText": "Search Org Units...",
-  "submissionInitialData": "Main",
-  "submissionDataEntry": "Data",
   "notifications": "Notifications",
   "fullName": "Full Name",
   "firstName": "First Name",

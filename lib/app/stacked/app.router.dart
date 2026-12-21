@@ -147,8 +147,7 @@ class StackedRouter extends _i1.RouterBase {
             submissionId: args.submissionId,
             formId: args.formId,
             versionId: args.versionId,
-            assignmentId: args.assignmentId,
-            currentPageIndex: args.currentPageIndex),
+            assignmentId: args.assignmentId),
         settings: data,
       );
     },
@@ -294,7 +293,6 @@ class FormSubmissionScreenArguments {
     required this.formId,
     required this.versionId,
     this.assignmentId,
-    this.currentPageIndex = 0,
   });
 
   final _i10.Key? key;
@@ -307,11 +305,9 @@ class FormSubmissionScreenArguments {
 
   final String? assignmentId;
 
-  final int currentPageIndex;
-
   @override
   String toString() {
-    return '{"key": "$key", "submissionId": "$submissionId", "formId": "$formId", "versionId": "$versionId", "assignmentId": "$assignmentId", "currentPageIndex": "$currentPageIndex"}';
+    return '{"key": "$key", "submissionId": "$submissionId", "formId": "$formId", "versionId": "$versionId", "assignmentId": "$assignmentId"}';
   }
 
   @override
@@ -321,8 +317,7 @@ class FormSubmissionScreenArguments {
         other.submissionId == submissionId &&
         other.formId == formId &&
         other.versionId == versionId &&
-        other.assignmentId == assignmentId &&
-        other.currentPageIndex == currentPageIndex;
+        other.assignmentId == assignmentId;
   }
 
   @override
@@ -331,8 +326,7 @@ class FormSubmissionScreenArguments {
         submissionId.hashCode ^
         formId.hashCode ^
         versionId.hashCode ^
-        assignmentId.hashCode ^
-        currentPageIndex.hashCode;
+        assignmentId.hashCode;
   }
 }
 
@@ -533,7 +527,6 @@ extension NavigatorStateExtension on _i13.NavigationService {
     required String formId,
     required String versionId,
     String? assignmentId,
-    int currentPageIndex = 0,
     int? routerId,
     bool preventDuplicates = true,
     Map<String, String>? parameters,
@@ -546,8 +539,7 @@ extension NavigatorStateExtension on _i13.NavigationService {
             submissionId: submissionId,
             formId: formId,
             versionId: versionId,
-            assignmentId: assignmentId,
-            currentPageIndex: currentPageIndex),
+            assignmentId: assignmentId),
         id: routerId,
         preventDuplicates: preventDuplicates,
         parameters: parameters,
@@ -700,7 +692,6 @@ extension NavigatorStateExtension on _i13.NavigationService {
     required String formId,
     required String versionId,
     String? assignmentId,
-    int currentPageIndex = 0,
     int? routerId,
     bool preventDuplicates = true,
     Map<String, String>? parameters,
@@ -713,8 +704,7 @@ extension NavigatorStateExtension on _i13.NavigationService {
             submissionId: submissionId,
             formId: formId,
             versionId: versionId,
-            assignmentId: assignmentId,
-            currentPageIndex: currentPageIndex),
+            assignmentId: assignmentId),
         id: routerId,
         preventDuplicates: preventDuplicates,
         parameters: parameters,

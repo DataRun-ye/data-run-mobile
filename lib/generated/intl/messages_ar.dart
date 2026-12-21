@@ -265,6 +265,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "ضبط جلسة المستخدم...",
     ),
     "chooseForm": MessageLookupByLibrary.simpleMessage("اختر الاستمارة"),
+    "choosePlace": MessageLookupByLibrary.simpleMessage("اختر المكان"),
     "clearFilters": MessageLookupByLibrary.simpleMessage("إلغا التصفية"),
     "clearSearch": MessageLookupByLibrary.simpleMessage("إفراغ البحث"),
     "close": MessageLookupByLibrary.simpleMessage("إغلاق"),
@@ -861,7 +862,6 @@ class MessageLookup extends MessageLookupByLibrary {
     "splitCannotUndo": MessageLookupByLibrary.simpleMessage(
       "لا يمكن التراجع عن التقسيم.",
     ),
-    "splitChoosePlace": MessageLookupByLibrary.simpleMessage("اختر المكان"),
     "splitChooseRows": MessageLookupByLibrary.simpleMessage(
       "اختر الصفوف التي تنتقل إلى سجل جديد في مكان آخر. يبقى الباقي في هذا السجل.",
     ),

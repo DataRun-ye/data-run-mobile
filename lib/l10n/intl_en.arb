@@ -780,7 +780,7 @@
       }
     }
   },
-  "splitChoosePlace": "Choose the place",
+  "choosePlace": "Choose the place",
   "splitTo": "{count, plural, =1{1 row goes to a new record in: {place}.} other{{count} rows go to a new record in: {place}.}}",
   "@splitTo": {
     "placeholders": {

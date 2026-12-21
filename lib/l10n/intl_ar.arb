@@ -689,7 +689,7 @@
       }
     }
   },
-  "splitChoosePlace": "اختر المكان",
+  "choosePlace": "اختر المكان",
   "splitTo": "{count, plural, =1{ينتقل صف واحد إلى سجل جديد في: {place}.} =2{ينتقل صفّان إلى سجل جديد في: {place}.} few{تنتقل {count} صفوف إلى سجل جديد في: {place}.} many{ينتقل {count} صفًا إلى سجل جديد في: {place}.} other{ينتقل {count} صف إلى سجل جديد في: {place}.}}",
   "@splitTo": {
     "placeholders": {

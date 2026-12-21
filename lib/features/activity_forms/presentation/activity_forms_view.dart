@@ -148,7 +148,9 @@ class _FormCard extends StatelessWidget {
                     FilledButton.tonalIcon(
                       key: const ValueKey('form-card-add'),
                       onPressed: () => startNewRecord(context,
-                          activityId: activityId, formId: card.formId),
+                          activityId: activityId,
+                          formId: card.formId,
+                          formLabel: label),
                       icon: const Icon(Icons.add),
                       label: Text(s.addNew),
                     ),

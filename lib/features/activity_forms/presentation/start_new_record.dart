@@ -10,17 +10,21 @@ import 'package:stacked_services/stacked_services.dart';
 /// A form's "+": a new record of [formId] in [activityId], where the add
 /// rule offers it ([readNewRecordTargets]). With one place (one
 /// assignment), the form opens at once and the place question applies as
-/// on every start. With several, the place picker lists them (code, name,
-/// nearest parent; the team where a place repeats), the places worked
-/// today first; a pick names the place, so the form opens without asking
+/// on every start. With several, the place picker, titled «اختر المكان»
+/// over [formLabel], lists them (code, name, nearest parent; the team
+/// where a place repeats), the places worked today first, each tagged
+/// «اليوم»; a pick names the place, so the form opens without asking
 /// again.
 Future<void> startNewRecord(
   BuildContext context, {
   required String activityId,
   required String formId,
+  required String formLabel,
 }) async {
-  final targets = await readNewRecordTargets(appLocator<AppDatabase>(),
-      activityId: activityId, formId: formId);
+  final (:targets, :today) = await readNewRecordTargets(
+      appLocator<AppDatabase>(),
+      activityId: activityId,
+      formId: formId);
   if (!context.mounted) return;
   if (targets.isEmpty) {
     ScaffoldMessenger.of(context)
@@ -30,7 +34,8 @@ Future<void> startNewRecord(
   final atOnce = targets.length == 1;
   final assignment = atOnce
       ? targets.single.assignment
-      : await pickAssignment(context, targets);
+      : await pickAssignment(context, targets,
+          title: S.of(context).choosePlace, subtitle: formLabel, today: today);
   if (assignment == null) return;
   appLocator<NavigationService>().navigateToFormFlowBootstrapper(
     formId: formId,

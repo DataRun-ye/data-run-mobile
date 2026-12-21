@@ -147,12 +147,17 @@ Future<List<ActivityFormCard>> readActivityFormCards(
   return [...onPhone, ...missing];
 }
 
+/// Where a new record of a form can be made, ordered for the person
+/// picking ([readNewRecordTargets]), and the places among them where a
+/// record of the form was made today on this phone: those come first.
+typedef NewRecordTargets = ({List<AddTarget> targets, Set<String> today});
+
 /// Where a new record of [formId] can be made in [activityId]
 /// ([readAddTargets]), ordered for the person picking: the places where
 /// a record of the form was made today on this phone first, then the
 /// others, each part by the place's label (its code, then its name), then
 /// by team.
-Future<List<AddTarget>> readNewRecordTargets(
+Future<NewRecordTargets> readNewRecordTargets(
   AppDatabase db, {
   required String activityId,
   required String formId,
@@ -160,7 +165,7 @@ Future<List<AddTarget>> readNewRecordTargets(
 }) async {
   final targets =
       await readAddTargets(db, activityId: activityId, formId: formId);
-  if (targets.length < 2) return targets;
+  if (targets.length < 2) return (targets: targets, today: const <String>{});
   final records = db.dataInstances;
   final assignments = db.assignments;
   final today = _dayOf(now ?? DateTime.now());
@@ -184,10 +189,13 @@ Future<List<AddTarget>> readNewRecordTargets(
     return place != 0 ? place : a.teamLabel.compareTo(b.teamLabel);
   }
 
-  return [
-    ...targets.where((t) => workedToday.contains(t.orgUnit)).toList()
-      ..sort(byLabel),
-    ...targets.where((t) => !workedToday.contains(t.orgUnit)).toList()
-      ..sort(byLabel),
-  ];
+  return (
+    targets: [
+      ...targets.where((t) => workedToday.contains(t.orgUnit)).toList()
+        ..sort(byLabel),
+      ...targets.where((t) => !workedToday.contains(t.orgUnit)).toList()
+        ..sort(byLabel),
+    ],
+    today: workedToday,
+  );
 }

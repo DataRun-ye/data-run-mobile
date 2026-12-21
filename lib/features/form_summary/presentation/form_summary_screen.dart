@@ -249,7 +249,9 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
                 key: const ValueKey('summary-add'),
                 tooltip: S.of(context).newRecord,
                 onPressed: () => startNewRecord(context,
-                    activityId: widget.activityId, formId: widget.formId),
+                    activityId: widget.activityId,
+                    formId: widget.formId,
+                    formLabel: formLabel),
                 child: const Icon(Icons.add),
               )
             : null,
@@ -1190,9 +1192,14 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
       return;
     }
     final atOnce = addOpensAtOnce(candidates, row, groupBy, totals: totals);
+    final form = _form;
     final assignment = atOnce
         ? candidates.single.assignment
-        : await pickAssignment(context, candidates);
+        : await pickAssignment(context, candidates,
+            title: S.of(context).choosePlace,
+            subtitle: form == null
+                ? null
+                : getItemLocalString(form.label, defaultString: form.name));
     if (assignment == null) return;
     // As the assignment list's form sheet opens it. A place picked from the
     // sheet, which names it, is not asked about again.

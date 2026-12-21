@@ -261,6 +261,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Checking session...",
     ),
     "chooseForm": MessageLookupByLibrary.simpleMessage("Choose a form"),
+    "choosePlace": MessageLookupByLibrary.simpleMessage("Choose the place"),
     "clearFilters": MessageLookupByLibrary.simpleMessage("Clear Filters"),
     "clearSearch": MessageLookupByLibrary.simpleMessage("Clear the search"),
     "close": MessageLookupByLibrary.simpleMessage("Close"),
@@ -876,9 +877,6 @@ class MessageLookup extends MessageLookupByLibrary {
     "splitAction": MessageLookupByLibrary.simpleMessage("Split"),
     "splitCannotUndo": MessageLookupByLibrary.simpleMessage(
       "A split cannot be undone.",
-    ),
-    "splitChoosePlace": MessageLookupByLibrary.simpleMessage(
-      "Choose the place",
     ),
     "splitChooseRows": MessageLookupByLibrary.simpleMessage(
       "Choose the rows that go to a new record in another place. The rest stays in this record.",

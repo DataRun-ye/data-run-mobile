@@ -12,6 +12,7 @@ class SheetChoice<T> {
     this.selected = false,
     this.subtitle,
     this.searchText,
+    this.tag,
   });
 
   final String label;
@@ -21,6 +22,9 @@ class SheetChoice<T> {
   final bool selected;
   final String? subtitle;
 
+  /// A short word at the line's end that sets it apart (as «اليوم»).
+  final String? tag;
+
   /// What a search finds the line by, as its name and code; the label and
   /// the subtitle when not given.
   final String? searchText;
@@ -28,19 +32,25 @@ class SheetChoice<T> {
 
 /// A modal sheet of [choices]; the chosen line's value, or null when the
 /// sheet is closed without a choice. A [searchable] sheet has a search
-/// field over its lines.
+/// field over its lines; a [title] (over its [subtitle]) heads it.
 ///
 /// Only the lines on screen are built: a sheet can list thousands.
 Future<T?> showChoiceSheet<T>(
   BuildContext context,
   List<SheetChoice<T>> choices, {
   bool searchable = false,
+  String? title,
+  String? subtitle,
 }) =>
     showModalBottomSheet<T>(
       context: context,
       isScrollControlled: true,
       builder: (context) => SafeArea(
-          child: ChoiceSheet<T>(choices: choices, searchable: searchable)),
+          child: ChoiceSheet<T>(
+              choices: choices,
+              searchable: searchable,
+              title: title,
+              subtitle: subtitle)),
     );
 
 class ChoiceSheet<T> extends StatefulWidget {
@@ -48,10 +58,14 @@ class ChoiceSheet<T> extends StatefulWidget {
     super.key,
     required this.choices,
     this.searchable = false,
+    this.title,
+    this.subtitle,
   });
 
   final List<SheetChoice<T>> choices;
   final bool searchable;
+  final String? title;
+  final String? subtitle;
 
   @override
   State<ChoiceSheet<T>> createState() => _ChoiceSheetState<T>();
@@ -109,6 +123,20 @@ class _ChoiceSheetState<T> extends State<ChoiceSheet<T>> {
     return height.ceilToDouble();
   }
 
+  /// How wide [text] is in [style] at the person's text size, on one line.
+  double _textWidth(BuildContext context, String text, TextStyle? style) {
+    final painter = TextPainter(
+      text: TextSpan(text: text, style: style),
+      textDirection: Directionality.of(context),
+      textScaler: MediaQuery.textScalerOf(context),
+      locale: Localizations.maybeLocaleOf(context),
+      maxLines: 1,
+    )..layout();
+    final width = painter.width;
+    painter.dispose();
+    return width.ceilToDouble();
+  }
+
   /// A sheet of up to this many lines is sized by each line's own height,
   /// its texts wrapped as the line wraps them; a longer one fills its
   /// share of the screen anyway.
@@ -130,10 +158,18 @@ class _ChoiceSheetState<T> extends State<ChoiceSheet<T>> {
     final lineHeight = choices.any((choice) => choice.subtitle != null)
         ? math.max(72.0, 16 + title + _textLine(context, subtitleStyle))
         : math.max(56.0, 16 + title);
+    // A tag's width: its text in its pill.
+    final tagStyle = theme.textTheme.labelMedium;
+    double tagWidth(String? tag) =>
+        tag == null ? 0 : 16 + 16 + _textWidth(context, tag, tagStyle);
     // A short sheet's lines one by one, as a list tile lays them out: its
-    // text between 16 dp before and 24 after, a check 40 dp more.
+    // text between 16 dp before and 24 after, a check 40 dp more, a tag its
+    // own width.
     double heightOf(SheetChoice<T> choice) {
-      final width = media.size.width - 40 - (choice.selected ? 40 : 0);
+      final width = media.size.width -
+          40 -
+          (choice.selected ? 40 : 0) -
+          tagWidth(choice.tag);
       final text =
           _textHeight(context, choice.label, titleStyle, width: width) +
               (choice.subtitle == null
@@ -151,11 +187,27 @@ class _ChoiceSheetState<T> extends State<ChoiceSheet<T>> {
         ? 16 +
             math.max(48.0, 24 + _textLine(context, theme.textTheme.bodyLarge))
         : 0.0;
+    // The heading: its title and subtitle, wrapped, with their padding.
+    final textWidth = media.size.width - 32;
+    final headingHeight = widget.title == null && widget.subtitle == null
+        ? 0.0
+        : 20 +
+            (widget.title == null
+                ? 0
+                : _textHeight(
+                    context, widget.title!, theme.textTheme.titleMedium,
+                    width: textWidth)) +
+            (widget.subtitle == null
+                ? 0
+                : _textHeight(
+                    context, widget.subtitle!, theme.textTheme.bodyMedium,
+                    width: textWidth));
     // As tall as every line, so a search does not move the field.
     final height = math.min(
         allLines,
         (media.size.height - media.viewInsets.bottom) * _maxShare -
-            searchHeight);
+            searchHeight -
+            headingHeight);
     final count = shown?.length ?? choices.length;
     final list = SizedBox(
       height: math.max(height, lineHeight),
@@ -165,23 +217,63 @@ class _ChoiceSheetState<T> extends State<ChoiceSheet<T>> {
               itemCount: count,
               itemBuilder: (context, index) {
                 final choice = choices[shown?[index] ?? index];
+                final tag = choice.tag;
+                final check = choice.selected ? const Icon(Icons.check) : null;
                 return ListTile(
                   title: Text(choice.label),
                   subtitle:
                       choice.subtitle == null ? null : Text(choice.subtitle!),
-                  trailing: choice.selected ? const Icon(Icons.check) : null,
+                  trailing: tag == null
+                      ? check
+                      : Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            _Tag(text: tag, style: tagStyle),
+                            if (check != null) ...[
+                              const SizedBox(width: 16),
+                              check,
+                            ],
+                          ],
+                        ),
                   onTap: () => Navigator.of(context).pop(choice.value),
                 );
               },
             ),
     );
-    if (!widget.searchable) return list;
+    final heading = widget.title == null && widget.subtitle == null
+        ? null
+        : Padding(
+            key: const ValueKey('choice-sheet-heading'),
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (widget.title case final title?)
+                  Text(title, style: theme.textTheme.titleMedium),
+                if (widget.subtitle case final subtitle?)
+                  Text(subtitle,
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                          color: theme.colorScheme.onSurfaceVariant)),
+              ],
+            ),
+          );
+    if (!widget.searchable) {
+      return heading == null
+          ? list
+          : Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [heading, list],
+            );
+    }
     return Padding(
       // Above the keyboard.
       padding: EdgeInsets.only(bottom: media.viewInsets.bottom),
       child: Column(
         mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          if (heading != null) heading,
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
             child: TextField(
@@ -198,6 +290,31 @@ class _ChoiceSheetState<T> extends State<ChoiceSheet<T>> {
           ),
           list,
         ],
+      ),
+    );
+  }
+}
+
+/// A line's tag: a short word in a pill, in the scheme's tonal pair (as
+/// the home card's unsent count).
+class _Tag extends StatelessWidget {
+  const _Tag({required this.text, required this.style});
+
+  final String text;
+  final TextStyle? style;
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: cs.secondaryContainer,
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+        child:
+            Text(text, style: style?.copyWith(color: cs.onSecondaryContainer)),
       ),
     );
   }

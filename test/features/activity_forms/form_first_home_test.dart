@@ -22,6 +22,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:stacked_services/stacked_services.dart';
 
 import '../../support/app_theme.dart';
+import '../../support/placement_forms.dart';
 import '../../support/records_harness.dart';
 import '../../support/summary_forms.dart';
 
@@ -288,6 +289,57 @@ void main() {
       expect(navigation.opened, [(householdForm, 'a-north')]);
       expect(navigation.placePicked, [false]);
       expect(placeList, findsNothing);
+      await unmountRecordsScreen(tester);
+    });
+
+    testWidgets(
+        'the "+" picker is titled «اختر المكان» over the form\'s label; each '
+        'line names its place over its nearest parent, and the places worked '
+        'today carry «اليوم»', (tester) async {
+      await tester.runAsync(() async {
+        await store();
+        await storeTestPlace(db, 'ou-district', name: 'المديرية', code: '04');
+        for (final (place, name, code) in [
+          ('ou-north', 'الشمال', '0412'),
+          ('ou-south', 'الجنوب', '0413'),
+        ]) {
+          await storeTestPlace(db, place,
+              name: name, code: code, level: 2, parents: ['ou-district']);
+        }
+      });
+      await openHome(tester, screen: const Size(360, 800));
+
+      await tester.tap(find.byKey(const ValueKey('form-card-add')));
+      await settle(tester);
+      await tester.pumpAndSettle();
+      final sheet = find.byType(ChoiceSheet<String>);
+      final heading = find.descendant(
+          of: sheet,
+          matching: find.byKey(const ValueKey('choice-sheet-heading')));
+      expect(
+          find.descendant(
+              of: heading, matching: find.text(S.current.choosePlace)),
+          findsOneWidget);
+      expect(find.descendant(of: heading, matching: find.text('Distribution')),
+          findsOneWidget);
+
+      ListTile line(String place, {int at = 0}) => tester
+          .widgetList<ListTile>(
+              find.descendant(of: sheet, matching: find.byType(ListTile)))
+          .where((tile) => (tile.title as Text).data == place)
+          .elementAt(at);
+      bool tagged(String place) => find
+          .descendant(
+              of: find.byWidget(line(place)),
+              matching: find.text(S.current.today))
+          .evaluate()
+          .isNotEmpty;
+      expect((line('0412 الشمال').subtitle as Text?)?.data, 'المديرية');
+      expect((line('0413 الجنوب').subtitle as Text?)?.data, 'المديرية');
+      expect(tagged('0412 الشمال'), isTrue, reason: 'a record made today');
+      expect(tagged('0413 الجنوب'), isFalse);
+      expect(tagged('0410 التل'), isFalse);
+      expect(tester.takeException(), isNull);
       await unmountRecordsScreen(tester);
     });
 

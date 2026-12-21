@@ -4249,10 +4249,10 @@ class S {
   }
 
   /// `Choose the place`
-  String get splitChoosePlace {
+  String get choosePlace {
     return Intl.message(
       'Choose the place',
-      name: 'splitChoosePlace',
+      name: 'choosePlace',
       desc: '',
       args: [],
     );

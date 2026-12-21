@@ -3038,11 +3038,11 @@ abstract class AppLocalizations {
   /// **'{count, plural, =1{with 1 inner row} other{with {count} inner rows}}'**
   String splitInnerRows(int count);
 
-  /// No description provided for @splitChoosePlace.
+  /// No description provided for @choosePlace.
   ///
   /// In en, this message translates to:
   /// **'Choose the place'**
-  String get splitChoosePlace;
+  String get choosePlace;
 
   /// No description provided for @splitTo.
   ///

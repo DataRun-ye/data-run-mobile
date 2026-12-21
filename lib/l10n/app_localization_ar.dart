@@ -1788,7 +1788,7 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
-  String get splitChoosePlace => 'اختر المكان';
+  String get choosePlace => 'اختر المكان';
 
   @override
   String splitTo(int count, String place) {

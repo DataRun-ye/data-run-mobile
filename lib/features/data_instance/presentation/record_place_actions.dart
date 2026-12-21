@@ -687,7 +687,7 @@ class _SplitRecordScreenState extends State<SplitRecordScreen> {
                 key: const ValueKey('split-choose-place'),
                 onPressed: _valid && !_busy ? _choosePlace : null,
                 icon: const Icon(Icons.edit_location_alt_outlined),
-                label: Text(s.splitChoosePlace),
+                label: Text(s.choosePlace),
               ),
             ],
           ),

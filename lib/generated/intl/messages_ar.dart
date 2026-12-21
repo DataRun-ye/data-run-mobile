@@ -100,7 +100,7 @@ class MessageLookup extends MessageLookupByLibrary {
   static String m32(year) => "من عام ${year}";
 
   static String m33(phoneTime, serverTime) =>
-      "الهاتف يعرض ${phoneTime} والخادم ${serverTime}.";
+      "الهاتف يعرض ${phoneTime} والسيرفر ${serverTime}.";
 
   static String m34(age) => "لم تُحدَّث بيانات الهاتف منذ ${age}";
 
@@ -155,7 +155,8 @@ class MessageLookup extends MessageLookupByLibrary {
   static String m53(error) =>
       "الإتصال بالسيرفر يستغرق وقتًا طويلًا، حاول مرة أخرى: ${error}";
 
-  static String m54(error) => "خطأ في الخادم: ${error}.";
+  static String m54(error) =>
+      "خطأ في السيرفر: ${error}. حاول مرة أخرى بعد قليل.";
 
   static String m55(error) => "انتهت صلاحية الجلسة: ${error}.";
 
@@ -250,8 +251,8 @@ class MessageLookup extends MessageLookupByLibrary {
     "appName": MessageLookupByLibrary.simpleMessage("Datarun"),
     "appVersion": MessageLookupByLibrary.simpleMessage("إصدار التطبيق"),
     "appearance": MessageLookupByLibrary.simpleMessage("المظهر"),
-    "assignmentDetail": MessageLookupByLibrary.simpleMessage("تفاصيل المهمة"),
-    "assignments": MessageLookupByLibrary.simpleMessage("المهام"),
+    "assignmentDetail": MessageLookupByLibrary.simpleMessage("تفاصيل المكان"),
+    "assignments": MessageLookupByLibrary.simpleMessage("أماكن العمل"),
     "authInvalidCredentials": MessageLookupByLibrary.simpleMessage(
       "كلمة المرور أو اسم المستخدم غير صحيح",
     ),
@@ -873,7 +874,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "serverError": m54,
     "serverRetainedSubmissionsCannotBeDeleted":
         MessageLookupByLibrary.simpleMessage(
-          "يتم الاحتفاظ بالسجلات التي أُرسلت إلى الخادم أو الجاري إرسالها على هذا الهاتف. لم يتم حذف أي سجل.",
+          "السجلات التي أُرسلت إلى السيرفر أو يجري إرسالها تبقى على هذا الهاتف. لم يُحذف أي سجل.",
         ),
     "serverUrl": MessageLookupByLibrary.simpleMessage("رابط السيرفر"),
     "sessionExpired": m55,
@@ -925,13 +926,13 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "submissionError": m63,
     "submissionFormMissing": MessageLookupByLibrary.simpleMessage(
-      "لا تحتوي هذه الاستمارة على النموذج أو إصدار النموذج. أعد فتح الاستمارة واحفظها مرة أخرى.",
+      "لا يحمل هذا السجل استمارته أو نسخة استمارته. افتح السجل واحفظه مرة أخرى.",
     ),
     "submissionFormNotAllowed": MessageLookupByLibrary.simpleMessage(
-      "لا تملك صلاحية إرسال هذه الاستمارة في هذه المهمة. زامن الإعدادات، وإن تكرر فأبلغ مشرفك.",
+      "لا تملك صلاحية إرسال هذه الاستمارة في هذا المكان. زامن الإعدادات، وإن تكرر فأبلغ مشرفك.",
     ),
     "submissionFormVersionConflict": MessageLookupByLibrary.simpleMessage(
-      "أُنشئت هذه الاستمارة باستخدام إصدار مختلف من النموذج ولا يمكن تحديثها.",
+      "أُنشئ هذا السجل بنسخة أخرى من الاستمارة، ولا يمكن تحديثه. أبلغ مشرفك.",
     ),
     "submissionFormVersionNotOnServer": MessageLookupByLibrary.simpleMessage(
       "لم يقبل السيرفر هذا السجل: نسخة الاستمارة التي أُدخل بها غير موجودة على السيرفر، فلن يفيد إرساله من جديد. أخبر مشرفك.",
@@ -949,25 +950,25 @@ class MessageLookup extends MessageLookupByLibrary {
       "لا يمكنك تعديل هذا السجل: أدخله مستخدم آخر. أبلغ مشرفك.",
     ),
     "submissionNotFound": MessageLookupByLibrary.simpleMessage(
-      "لم تعد هذه الاستمارة موجودة على الخادم.",
+      "لم يعد هذا السجل موجودًا على السيرفر. أبلغ مشرفك.",
     ),
     "submissionOutOfScope": MessageLookupByLibrary.simpleMessage(
-      "لا يمكنك تعديل هذا السجل: لم يعد ضمن مهمة واستمارة مسموح لك بها. أبلغ مشرفك.",
+      "لا يمكنك تعديل هذا السجل: لم يعد ضمن مكان واستمارة مسموح لك بهما. أبلغ مشرفك.",
     ),
     "submissionRejected": MessageLookupByLibrary.simpleMessage(
-      "رفض الخادم هذه الاستمارة. راجع بياناتها ثم حاول مرة أخرى.",
+      "رفض السيرفر هذا السجل. راجع بياناته ثم أرسله مرة أخرى.",
     ),
     "submissionServerError": MessageLookupByLibrary.simpleMessage(
       "خطأ في السيرفر: لم يُحفظ هذا السجل. أرسله من جديد لاحقاً؛ وإن تكرر الفشل فأخبر مشرفك.",
     ),
     "submissionTeamAccessDenied": MessageLookupByLibrary.simpleMessage(
-      "لم يعد لديك صلاحية الوصول إلى فريق هذه الاستمارة. زامن الإعدادات أو تواصل مع مسؤول النظام.",
+      "لم تعد لك صلاحية على فريق هذا السجل. زامن الإعدادات، وإن تكرر فأبلغ مشرفك.",
     ),
     "submissionTeamMissing": MessageLookupByLibrary.simpleMessage(
-      "لا تحتوي هذه الاستمارة على الفريق. أعد فتح الاستمارة واحفظها مرة أخرى.",
+      "لا يحمل هذا السجل فريقه. افتح السجل واحفظه مرة أخرى.",
     ),
     "submissionTeamUnavailable": MessageLookupByLibrary.simpleMessage(
-      "لم يعد فريق هذه الاستمارة متاحًا. زامن الإعدادات أو تواصل مع مسؤول النظام.",
+      "لم يعد فريق هذا السجل متاحًا. زامن الإعدادات، وإن تكرر فأبلغ مشرفك.",
     ),
     "successCount": MessageLookupByLibrary.simpleMessage("عدد النجاحات"),
     "summary": MessageLookupByLibrary.simpleMessage("ملخص"),
@@ -975,7 +976,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "summaryAddFilter": MessageLookupByLibrary.simpleMessage("إضافة تصفية"),
     "summaryAllBut": m64,
     "summaryCannotAddHere": MessageLookupByLibrary.simpleMessage(
-      "لا توجد هنا مهمة يمكن إضافة سجل جديد من هذه الاستمارة إليها",
+      "لا يمكنك إضافة سجل جديد من هذه الاستمارة في هذا المكان",
     ),
     "summaryCouldNotLoad": MessageLookupByLibrary.simpleMessage(
       "تعذر عرض الملخص",
@@ -1096,7 +1097,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "أدخل اسم مستخدم",
     ),
     "validationError": MessageLookupByLibrary.simpleMessage(
-      "يرجى تصحيح الأخطاء في النموذج قبل المتابعة.",
+      "يرجى تصحيح الأخطاء في الاستمارة قبل المتابعة.",
     ),
     "validationErrorMessage": MessageLookupByLibrary.simpleMessage("خطأ تحقق"),
     "valueMustBeGreaterThanOrEqualToError": m73,

@@ -45,9 +45,10 @@ void main() {
       'text names a place, a form, records or the sync otherwise', () {
     const strays = {
       'ar': ['وحدات تنظيمية', 'وحدة تنظيمية', 'النماذج', 'مدخلات', 'الكيان',
-          'التحديث الآن'],
+          'التحديث الآن', 'النموذج', 'المهام', 'مهمة', 'الخادم',
+          'مسؤول النظام'],
       'en': ['Organisation Unit', 'Form Templates', 'Saved Instances',
-          'Entity', 'Sync Now'],
+          'Entity', 'Sync Now', 'ssignment'],
     };
     for (final MapEntry(key: language, value: words) in strays.entries) {
       final texts = (jsonDecode(
@@ -61,6 +62,28 @@ void main() {
             key: text,
       }, isEmpty, reason: language);
     }
+  });
+
+  test(
+      'a record the server answers about is «هذا السجل», never «هذه '
+      'الاستمارة»: a form is what it was made with', () {
+    final ar = (jsonDecode(File('lib/l10n/intl_ar.arb').readAsStringSync())
+        as Map<String, dynamic>);
+    const aboutARecord = [
+      'submissionRejected',
+      'submissionFormMissing',
+      'submissionTeamMissing',
+      'submissionTeamUnavailable',
+      'submissionTeamAccessDenied',
+      'submissionFormVersionConflict',
+      'submissionNotFound',
+    ];
+    expect({
+      for (final key in aboutARecord)
+        if (!(ar[key] as String).contains('هذا السجل') ||
+            (ar[key] as String).contains('هذه الاستمارة'))
+          key: ar[key],
+    }, isEmpty);
   });
 
   test('the phone is «الهاتف»: no text calls it «الجهاز»', () {

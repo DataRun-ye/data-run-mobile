@@ -153,7 +153,7 @@ class MessageLookup extends MessageLookupByLibrary {
 
   static String m53(error) => "send timeout: ${error}";
 
-  static String m54(error) => "Server error: ${error}.";
+  static String m54(error) => "Server error: ${error}. Try again in a while.";
 
   static String m55(error) => "Session expired: ${error}.";
 
@@ -249,10 +249,8 @@ class MessageLookup extends MessageLookupByLibrary {
     "appName": MessageLookupByLibrary.simpleMessage("Datarun"),
     "appVersion": MessageLookupByLibrary.simpleMessage("App Version"),
     "appearance": MessageLookupByLibrary.simpleMessage("Appearance"),
-    "assignmentDetail": MessageLookupByLibrary.simpleMessage(
-      "Assignment Detail",
-    ),
-    "assignments": MessageLookupByLibrary.simpleMessage("Assignments"),
+    "assignmentDetail": MessageLookupByLibrary.simpleMessage("Place details"),
+    "assignments": MessageLookupByLibrary.simpleMessage("Work places"),
     "authInvalidCredentials": MessageLookupByLibrary.simpleMessage(
       "Invalid login credentials provided.",
     ),
@@ -946,13 +944,13 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "submissionError": m63,
     "submissionFormMissing": MessageLookupByLibrary.simpleMessage(
-      "This submission is missing its form or form version. Reopen the form and save it again.",
+      "This record is missing its form or form version. Open the record and save it again.",
     ),
     "submissionFormNotAllowed": MessageLookupByLibrary.simpleMessage(
-      "You may not send this form for this assignment. Sync the settings; if it keeps happening, tell your supervisor.",
+      "You may not send this form in this place. Sync the settings; if it keeps happening, tell your supervisor.",
     ),
     "submissionFormVersionConflict": MessageLookupByLibrary.simpleMessage(
-      "This submission was created with a different form version and cannot be updated.",
+      "This record was made with another version of the form and cannot be updated. Tell your supervisor.",
     ),
     "submissionFormVersionNotOnServer": MessageLookupByLibrary.simpleMessage(
       "The server did not accept this record: the form version it was entered on is not on the server, so sending it again will not help. Tell your supervisor.",
@@ -970,25 +968,25 @@ class MessageLookup extends MessageLookupByLibrary {
       "You may not change this record: another user entered it. Tell your supervisor.",
     ),
     "submissionNotFound": MessageLookupByLibrary.simpleMessage(
-      "This submission no longer exists on the server.",
+      "This record no longer exists on the server. Tell your supervisor.",
     ),
     "submissionOutOfScope": MessageLookupByLibrary.simpleMessage(
-      "You may not change this record: it is no longer in an assignment and form you may send. Tell your supervisor.",
+      "You may not change this record: it is no longer in a place and form you may send. Tell your supervisor.",
     ),
     "submissionRejected": MessageLookupByLibrary.simpleMessage(
-      "The server rejected this submission. Review its data and try again.",
+      "The server refused this record. Review its data, then send it again.",
     ),
     "submissionServerError": MessageLookupByLibrary.simpleMessage(
       "Server error: this record was not saved. Send it again later; if it keeps failing, tell your supervisor.",
     ),
     "submissionTeamAccessDenied": MessageLookupByLibrary.simpleMessage(
-      "You no longer have access to the team for this submission. Synchronize configuration or contact your administrator.",
+      "You no longer have access to this record\'s team. Sync the settings; if it keeps happening, tell your supervisor.",
     ),
     "submissionTeamMissing": MessageLookupByLibrary.simpleMessage(
-      "This submission is missing its team. Reopen the form and save it again.",
+      "This record is missing its team. Open the record and save it again.",
     ),
     "submissionTeamUnavailable": MessageLookupByLibrary.simpleMessage(
-      "The team for this submission is no longer available. Synchronize configuration or contact your administrator.",
+      "The team of this record is no longer available. Sync the settings; if it keeps happening, tell your supervisor.",
     ),
     "successCount": MessageLookupByLibrary.simpleMessage("Success Count"),
     "summary": MessageLookupByLibrary.simpleMessage("Summary"),
@@ -996,7 +994,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "summaryAddFilter": MessageLookupByLibrary.simpleMessage("Add a filter"),
     "summaryAllBut": m64,
     "summaryCannotAddHere": MessageLookupByLibrary.simpleMessage(
-      "No assignment here can take a new record of this form",
+      "You cannot add a new record of this form in this place",
     ),
     "summaryCouldNotLoad": MessageLookupByLibrary.simpleMessage(
       "The summary could not be shown",

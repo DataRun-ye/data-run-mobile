@@ -64,31 +64,31 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get submissionRejected =>
-      'The server rejected this submission. Review its data and try again.';
+      'The server refused this record. Review its data, then send it again.';
 
   @override
   String get submissionFormMissing =>
-      'This submission is missing its form or form version. Reopen the form and save it again.';
+      'This record is missing its form or form version. Open the record and save it again.';
 
   @override
   String get submissionTeamMissing =>
-      'This submission is missing its team. Reopen the form and save it again.';
+      'This record is missing its team. Open the record and save it again.';
 
   @override
   String get submissionTeamUnavailable =>
-      'The team for this submission is no longer available. Synchronize configuration or contact your administrator.';
+      'The team of this record is no longer available. Sync the settings; if it keeps happening, tell your supervisor.';
 
   @override
   String get submissionTeamAccessDenied =>
-      'You no longer have access to the team for this submission. Synchronize configuration or contact your administrator.';
+      'You no longer have access to this record\'s team. Sync the settings; if it keeps happening, tell your supervisor.';
 
   @override
   String get submissionFormVersionConflict =>
-      'This submission was created with a different form version and cannot be updated.';
+      'This record was made with another version of the form and cannot be updated. Tell your supervisor.';
 
   @override
   String get submissionNotFound =>
-      'This submission no longer exists on the server.';
+      'This record no longer exists on the server. Tell your supervisor.';
 
   @override
   String get submissionFormVersionNotOnServer =>
@@ -112,11 +112,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get submissionFormNotAllowed =>
-      'You may not send this form for this assignment. Sync the settings; if it keeps happening, tell your supervisor.';
+      'You may not send this form in this place. Sync the settings; if it keeps happening, tell your supervisor.';
 
   @override
   String get submissionOutOfScope =>
-      'You may not change this record: it is no longer in an assignment and form you may send. Tell your supervisor.';
+      'You may not change this record: it is no longer in a place and form you may send. Tell your supervisor.';
 
   @override
   String get submissionDeleteNotAllowed =>
@@ -660,7 +660,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get forms => 'Forms';
 
   @override
-  String get assignmentDetail => 'Assignment Detail';
+  String get assignmentDetail => 'Place details';
 
   @override
   String get activity => 'Activity';
@@ -1115,7 +1115,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String serverError(Object error) {
-    return 'Server error: $error.';
+    return 'Server error: $error. Try again in a while.';
   }
 
   @override
@@ -1186,7 +1186,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get dataSubmission => 'Data Submission';
 
   @override
-  String get assignments => 'Assignments';
+  String get assignments => 'Work places';
 
   @override
   String get optionSets => 'Option Sets';
@@ -1540,7 +1540,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get summaryCannotAddHere =>
-      'No assignment here can take a new record of this form';
+      'You cannot add a new record of this form in this place';
 
   @override
   String get summaryRowNoMatch =>

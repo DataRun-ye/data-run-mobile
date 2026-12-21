@@ -184,9 +184,15 @@ Use the strict comment-out labels in `05-classification-reconciliation.md`. Reva
   - «المزامنة», and «زامن الآن» to start one; «مشاركة» to share.
   - «الفريق» and its code: a team, never a person; «النشاط»: an
     activity.
-  - Left as they are: «المهام» (assignments) on the sync screen, and
-    «النموذج» for a form's definition in three rare error messages about a
-    record's form version.
+  - An assignment is shown as its place: «في هذا المكان», «تفاصيل
+    المكان»; where the app must tell a team's places from every place,
+    «أماكن العمل» (the sync screen's row; "Work places"). Never «المهام»
+    or «مهمة».
+  - A form's version: «نسخة الاستمارة» («إصدار» is the app's); never
+    «النموذج». A record the server answers about is «هذا السجل», never
+    «هذه الاستمارة».
+  - «السيرفر»: the server, never «الخادم»; «مشرفك»: whom to tell,
+    never «مسؤول النظام».
 - Since 6.1.3 the assignment list reads one row per assignment, its form
   counts added up by the database (`AssignmentsDao.allAssignments`; an
   assignment's own forms are read where shown), the table shows 20 rows a

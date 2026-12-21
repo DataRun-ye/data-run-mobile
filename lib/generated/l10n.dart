@@ -195,70 +195,70 @@ class S {
     );
   }
 
-  /// `The server rejected this submission. Review its data and try again.`
+  /// `The server refused this record. Review its data, then send it again.`
   String get submissionRejected {
     return Intl.message(
-      'The server rejected this submission. Review its data and try again.',
+      'The server refused this record. Review its data, then send it again.',
       name: 'submissionRejected',
       desc: '',
       args: [],
     );
   }
 
-  /// `This submission is missing its form or form version. Reopen the form and save it again.`
+  /// `This record is missing its form or form version. Open the record and save it again.`
   String get submissionFormMissing {
     return Intl.message(
-      'This submission is missing its form or form version. Reopen the form and save it again.',
+      'This record is missing its form or form version. Open the record and save it again.',
       name: 'submissionFormMissing',
       desc: '',
       args: [],
     );
   }
 
-  /// `This submission is missing its team. Reopen the form and save it again.`
+  /// `This record is missing its team. Open the record and save it again.`
   String get submissionTeamMissing {
     return Intl.message(
-      'This submission is missing its team. Reopen the form and save it again.',
+      'This record is missing its team. Open the record and save it again.',
       name: 'submissionTeamMissing',
       desc: '',
       args: [],
     );
   }
 
-  /// `The team for this submission is no longer available. Synchronize configuration or contact your administrator.`
+  /// `The team of this record is no longer available. Sync the settings; if it keeps happening, tell your supervisor.`
   String get submissionTeamUnavailable {
     return Intl.message(
-      'The team for this submission is no longer available. Synchronize configuration or contact your administrator.',
+      'The team of this record is no longer available. Sync the settings; if it keeps happening, tell your supervisor.',
       name: 'submissionTeamUnavailable',
       desc: '',
       args: [],
     );
   }
 
-  /// `You no longer have access to the team for this submission. Synchronize configuration or contact your administrator.`
+  /// `You no longer have access to this record's team. Sync the settings; if it keeps happening, tell your supervisor.`
   String get submissionTeamAccessDenied {
     return Intl.message(
-      'You no longer have access to the team for this submission. Synchronize configuration or contact your administrator.',
+      'You no longer have access to this record\'s team. Sync the settings; if it keeps happening, tell your supervisor.',
       name: 'submissionTeamAccessDenied',
       desc: '',
       args: [],
     );
   }
 
-  /// `This submission was created with a different form version and cannot be updated.`
+  /// `This record was made with another version of the form and cannot be updated. Tell your supervisor.`
   String get submissionFormVersionConflict {
     return Intl.message(
-      'This submission was created with a different form version and cannot be updated.',
+      'This record was made with another version of the form and cannot be updated. Tell your supervisor.',
       name: 'submissionFormVersionConflict',
       desc: '',
       args: [],
     );
   }
 
-  /// `This submission no longer exists on the server.`
+  /// `This record no longer exists on the server. Tell your supervisor.`
   String get submissionNotFound {
     return Intl.message(
-      'This submission no longer exists on the server.',
+      'This record no longer exists on the server. Tell your supervisor.',
       name: 'submissionNotFound',
       desc: '',
       args: [],
@@ -315,20 +315,20 @@ class S {
     );
   }
 
-  /// `You may not send this form for this assignment. Sync the settings; if it keeps happening, tell your supervisor.`
+  /// `You may not send this form in this place. Sync the settings; if it keeps happening, tell your supervisor.`
   String get submissionFormNotAllowed {
     return Intl.message(
-      'You may not send this form for this assignment. Sync the settings; if it keeps happening, tell your supervisor.',
+      'You may not send this form in this place. Sync the settings; if it keeps happening, tell your supervisor.',
       name: 'submissionFormNotAllowed',
       desc: '',
       args: [],
     );
   }
 
-  /// `You may not change this record: it is no longer in an assignment and form you may send. Tell your supervisor.`
+  /// `You may not change this record: it is no longer in a place and form you may send. Tell your supervisor.`
   String get submissionOutOfScope {
     return Intl.message(
-      'You may not change this record: it is no longer in an assignment and form you may send. Tell your supervisor.',
+      'You may not change this record: it is no longer in a place and form you may send. Tell your supervisor.',
       name: 'submissionOutOfScope',
       desc: '',
       args: [],
@@ -1574,10 +1574,10 @@ class S {
     return Intl.message('Forms', name: 'forms', desc: '', args: []);
   }
 
-  /// `Assignment Detail`
+  /// `Place details`
   String get assignmentDetail {
     return Intl.message(
-      'Assignment Detail',
+      'Place details',
       name: 'assignmentDetail',
       desc: '',
       args: [],
@@ -2676,10 +2676,10 @@ class S {
     );
   }
 
-  /// `Server error: {error}.`
+  /// `Server error: {error}. Try again in a while.`
   String serverError(Object error) {
     return Intl.message(
-      'Server error: $error.',
+      'Server error: $error. Try again in a while.',
       name: 'serverError',
       desc: '',
       args: [error],
@@ -2851,9 +2851,9 @@ class S {
     );
   }
 
-  /// `Assignments`
+  /// `Work places`
   String get assignments {
-    return Intl.message('Assignments', name: 'assignments', desc: '', args: []);
+    return Intl.message('Work places', name: 'assignments', desc: '', args: []);
   }
 
   /// `Option Sets`
@@ -3654,10 +3654,10 @@ class S {
     );
   }
 
-  /// `No assignment here can take a new record of this form`
+  /// `You cannot add a new record of this form in this place`
   String get summaryCannotAddHere {
     return Intl.message(
-      'No assignment here can take a new record of this form',
+      'You cannot add a new record of this form in this place',
       name: 'summaryCannotAddHere',
       desc: '',
       args: [],

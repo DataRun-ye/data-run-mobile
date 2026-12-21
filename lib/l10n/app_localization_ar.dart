@@ -62,34 +62,35 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
-  String get validationError => 'يرجى تصحيح الأخطاء في النموذج قبل المتابعة.';
+  String get validationError => 'يرجى تصحيح الأخطاء في الاستمارة قبل المتابعة.';
 
   @override
   String get submissionRejected =>
-      'رفض الخادم هذه الاستمارة. راجع بياناتها ثم حاول مرة أخرى.';
+      'رفض السيرفر هذا السجل. راجع بياناته ثم أرسله مرة أخرى.';
 
   @override
   String get submissionFormMissing =>
-      'لا تحتوي هذه الاستمارة على النموذج أو إصدار النموذج. أعد فتح الاستمارة واحفظها مرة أخرى.';
+      'لا يحمل هذا السجل استمارته أو نسخة استمارته. افتح السجل واحفظه مرة أخرى.';
 
   @override
   String get submissionTeamMissing =>
-      'لا تحتوي هذه الاستمارة على الفريق. أعد فتح الاستمارة واحفظها مرة أخرى.';
+      'لا يحمل هذا السجل فريقه. افتح السجل واحفظه مرة أخرى.';
 
   @override
   String get submissionTeamUnavailable =>
-      'لم يعد فريق هذه الاستمارة متاحًا. زامن الإعدادات أو تواصل مع مسؤول النظام.';
+      'لم يعد فريق هذا السجل متاحًا. زامن الإعدادات، وإن تكرر فأبلغ مشرفك.';
 
   @override
   String get submissionTeamAccessDenied =>
-      'لم يعد لديك صلاحية الوصول إلى فريق هذه الاستمارة. زامن الإعدادات أو تواصل مع مسؤول النظام.';
+      'لم تعد لك صلاحية على فريق هذا السجل. زامن الإعدادات، وإن تكرر فأبلغ مشرفك.';
 
   @override
   String get submissionFormVersionConflict =>
-      'أُنشئت هذه الاستمارة باستخدام إصدار مختلف من النموذج ولا يمكن تحديثها.';
+      'أُنشئ هذا السجل بنسخة أخرى من الاستمارة، ولا يمكن تحديثه. أبلغ مشرفك.';
 
   @override
-  String get submissionNotFound => 'لم تعد هذه الاستمارة موجودة على الخادم.';
+  String get submissionNotFound =>
+      'لم يعد هذا السجل موجودًا على السيرفر. أبلغ مشرفك.';
 
   @override
   String get submissionFormVersionNotOnServer =>
@@ -113,11 +114,11 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get submissionFormNotAllowed =>
-      'لا تملك صلاحية إرسال هذه الاستمارة في هذه المهمة. زامن الإعدادات، وإن تكرر فأبلغ مشرفك.';
+      'لا تملك صلاحية إرسال هذه الاستمارة في هذا المكان. زامن الإعدادات، وإن تكرر فأبلغ مشرفك.';
 
   @override
   String get submissionOutOfScope =>
-      'لا يمكنك تعديل هذا السجل: لم يعد ضمن مهمة واستمارة مسموح لك بها. أبلغ مشرفك.';
+      'لا يمكنك تعديل هذا السجل: لم يعد ضمن مكان واستمارة مسموح لك بهما. أبلغ مشرفك.';
 
   @override
   String get submissionDeleteNotAllowed =>
@@ -661,7 +662,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get forms => 'استمارات';
 
   @override
-  String get assignmentDetail => 'تفاصيل المهمة';
+  String get assignmentDetail => 'تفاصيل المكان';
 
   @override
   String get activity => 'النشاط';
@@ -805,7 +806,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String phoneClockWrongTimes(String phoneTime, String serverTime) {
-    return 'الهاتف يعرض $phoneTime والخادم $serverTime.';
+    return 'الهاتف يعرض $phoneTime والسيرفر $serverTime.';
   }
 
   @override
@@ -1119,7 +1120,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String serverError(Object error) {
-    return 'خطأ في الخادم: $error.';
+    return 'خطأ في السيرفر: $error. حاول مرة أخرى بعد قليل.';
   }
 
   @override
@@ -1190,7 +1191,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get dataSubmission => 'بيانات مرسلة';
 
   @override
-  String get assignments => 'المهام';
+  String get assignments => 'أماكن العمل';
 
   @override
   String get optionSets => 'مجموعات الاختيار';
@@ -1423,7 +1424,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get serverRetainedSubmissionsCannotBeDeleted =>
-      'يتم الاحتفاظ بالسجلات التي أُرسلت إلى الخادم أو الجاري إرسالها على هذا الهاتف. لم يتم حذف أي سجل.';
+      'السجلات التي أُرسلت إلى السيرفر أو يجري إرسالها تبقى على هذا الهاتف. لم يُحذف أي سجل.';
 
   @override
   String draftsNotSent(int count) {
@@ -1547,7 +1548,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get summaryCannotAddHere =>
-      'لا توجد هنا مهمة يمكن إضافة سجل جديد من هذه الاستمارة إليها';
+      'لا يمكنك إضافة سجل جديد من هذه الاستمارة في هذا المكان';
 
   @override
   String get summaryRowNoMatch =>

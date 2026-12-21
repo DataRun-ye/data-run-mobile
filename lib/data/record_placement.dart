@@ -1,5 +1,3 @@
-import 'dart:math' show min;
-
 import 'package:datarunmobile/core/code_generator.dart';
 import 'package:datarunmobile/core/data_instance/repeat_metadata_normalizer.dart';
 import 'package:datarunmobile/core/form/element_template/field_template.entity.dart';
@@ -9,6 +7,7 @@ import 'package:datarunmobile/core/form/element_template/template.dart';
 import 'package:datarunmobile/data/assignment_form_grants.dart';
 import 'package:datarunmobile/data/reference_entry_repository.dart';
 import 'package:datarunmobile/database/app_database.dart';
+import 'package:datarunmobile/database/dao/assignments_dao.dart';
 import 'package:datarunmobile/database/extensions/form_template_version.extension.dart';
 import 'package:datarunmobile/database/shared/form_template_model.dart';
 import 'package:datarunmobile/database/shared/submission_status.dart';
@@ -20,8 +19,10 @@ import 'package:drift/drift.dart'
         Expression,
         HasResultSet,
         Join,
+        JoinedSelectStatement,
         OrderingTerm,
         Value,
+        existsQuery,
         innerJoin,
         leftOuterJoin;
 import 'package:intl/intl.dart';
@@ -1056,13 +1057,47 @@ class AddTarget {
   final String teamLabel;
 }
 
-/// The assignments of [activityId] on which a new record of [formId] can
-/// be made, by the assignment list's own rule: an assignment the list
-/// shows (its own statement, [AssignmentsDao.allAssignments]: enabled, in
+/// Where a new record of [formId] can be made, in [activityId], as one
+/// statement over the assignments, by the assignment list's own rule: an
+/// assignment the list shows ([AssignmentsDao.listedWhere]: enabled, in
 /// the activity), granted the form with a grant that can add a record
-/// ([grantAllowsAdding], as the server decides), whose form is stored on
-/// the phone (the list's form sheet offers only those). In the list's
-/// order.
+/// ([grantAllowsAddingWhere], as the server decides), the form stored on
+/// the phone (the list's form sheet offers only those). Each assignment's
+/// place joins [orgUnits] ([RecordPlacement.orgUnitJoin]), and [joins]
+/// after it; the columns are the reader's. One row per assignment, read
+/// in one pass: [readAddTargets] and the summary's places read this rule
+/// and no other.
+JoinedSelectStatement<HasResultSet, dynamic> selectAddTargets(
+  AppDatabase db, {
+  required String activityId,
+  required String formId,
+  required $OrgUnitsTable orgUnits,
+  List<Join<HasResultSet, dynamic>> joins = const [],
+  bool distinct = false,
+}) {
+  final assignments = db.assignments;
+  final grants = db.assignmentForms;
+  final forms = db.formTemplates;
+  return db.selectOnly(assignments, distinct: distinct).join([
+    innerJoin(
+        grants,
+        grants.assignment.equalsExp(assignments.id) &
+            grants.form.equals(formId),
+        useColumns: false),
+    RecordPlacement.orgUnitJoin(assignments, orgUnits, useColumns: false),
+    ...joins,
+  ])
+    ..where(assignments.activity.equals(activityId) &
+        AssignmentsDao.listedWhere(assignments) &
+        grantAllowsAddingWhere(grants) &
+        existsQuery(db.selectOnly(forms)
+          ..addColumns([forms.id])
+          ..where(forms.id.equals(formId))));
+}
+
+/// The assignments of [activityId] on which a new record of [formId] can
+/// be made ([selectAddTargets]), in the assignment list's order, each with
+/// its place's nearest parent and its team's name.
 ///
 /// No other rule: this is the list's access, not a path around it.
 Future<List<AddTarget>> readAddTargets(
@@ -1070,76 +1105,57 @@ Future<List<AddTarget>> readAddTargets(
   required String activityId,
   required String formId,
 }) async {
-  final stored = await (db.selectOnly(db.formTemplates)
-        ..addColumns([db.formTemplates.id])
-        ..where(db.formTemplates.id.equals(formId)))
-      .getSingleOrNull();
-  if (stored == null) return const [];
+  final assignments = db.assignments;
   final grants = db.assignmentForms;
-  final granted = {
-    for (final row in await (db.selectOnly(grants)
-          ..addColumns([grants.assignment, grants.canAddSubmissions])
-          ..where(grants.form.equals(formId) & grantAllowsAddingWhere(grants)))
-        .get())
-      row.read(grants.assignment)!:
-          row.read(grants.canAddSubmissions) == true,
+  final orgUnits = db.orgUnits;
+  final parents = db.alias(db.orgUnits, 'parent_unit');
+  final teams = db.teams;
+  final rows = await (selectAddTargets(db,
+          activityId: activityId,
+          formId: formId,
+          orgUnits: orgUnits,
+          joins: [
+            leftOuterJoin(parents, parents.id.equalsExp(orgUnits.parent),
+                useColumns: false),
+            leftOuterJoin(teams, teams.id.equalsExp(assignments.team),
+                useColumns: false),
+          ])
+        ..addColumns([
+          assignments.id,
+          assignments.orgUnit,
+          assignments.team,
+          orgUnits.code,
+          orgUnits.name,
+          parents.name,
+          teams.code,
+          grants.canAddSubmissions,
+        ])
+        ..orderBy(AssignmentsDao.listOrder(assignments, orgUnits)))
+      .get();
+  if (rows.isEmpty) return const [];
+  // A supervisor's managed teams name their assignments by uid.
+  final managedCodes = {
+    for (final team in await db.select(db.managedTeams).get())
+      if (team.uid != null) team.uid!: team.code,
   };
-  if (granted.isEmpty) return const [];
-  final listed =
-      await db.assignmentsDao.allAssignments(activityId: activityId);
-  final parents = await _nearestParentNames(db, {
-    for (final assignment in listed)
-      if (granted.containsKey(assignment.id)) assignment.orgUnit.id,
-  });
   return [
-    for (final assignment in listed)
-      if (granted.containsKey(assignment.id))
+    for (final row in rows)
+      if (row.read(assignments.orgUnit) case final orgUnit?)
         AddTarget(
-          assignment: assignment.id,
-          orgUnit: assignment.orgUnit.id,
-          orgUnitCode: assignment.orgUnit.code,
-          orgUnitLabel: [assignment.orgUnit.code, assignment.orgUnit.name]
-              .where((part) => part != null && part.isNotEmpty)
-              .join(' '),
-          parentName: parents[assignment.orgUnit.id],
-          team: assignment.team.id,
-          teamLabel: teamLabelOf(assignment.team.code),
-          addPermission: granted[assignment.id]!,
+          assignment: row.read(assignments.id)!,
+          orgUnit: orgUnit,
+          orgUnitCode: row.read(orgUnits.code),
+          orgUnitLabel: [
+            row.read(orgUnits.code),
+            row.read(orgUnits.name) ?? orgUnit,
+          ].where((part) => part != null && part.isNotEmpty).join(' '),
+          parentName: row.read(parents.name),
+          team: row.read(assignments.team)!,
+          teamLabel: teamLabelOf(row.read(teams.code) ??
+              managedCodes[row.read(assignments.team)]),
+          addPermission: row.read(grants.canAddSubmissions) == true,
         ),
   ];
-}
-
-/// The name of each of [orgUnits]' parent on the phone, by org unit; one
-/// whose parent is not on the phone is left out.
-Future<Map<String, String>> _nearestParentNames(
-    AppDatabase db, Set<String> orgUnits) async {
-  final units = db.orgUnits;
-  final parentOf = <String, String>{};
-  final ids = orgUnits.toList(growable: false);
-  for (var start = 0; start < ids.length; start += 500) {
-    final chunk = ids.sublist(start, min(start + 500, ids.length));
-    for (final row in await (db.selectOnly(units)
-          ..addColumns([units.id, units.parent])
-          ..where(units.id.isIn(chunk) & units.parent.isNotNull()))
-        .get()) {
-      parentOf[row.read(units.id)!] = row.read(units.parent)!;
-    }
-  }
-  final parentIds = parentOf.values.toSet().toList(growable: false);
-  final names = <String, String>{};
-  for (var start = 0; start < parentIds.length; start += 500) {
-    final chunk = parentIds.sublist(start, min(start + 500, parentIds.length));
-    for (final row in await (db.selectOnly(units)
-          ..addColumns([units.id, units.name])
-          ..where(units.id.isIn(chunk)))
-        .get()) {
-      names[row.read(units.id)!] = row.read(units.name)!;
-    }
-  }
-  return {
-    for (final MapEntry(key: unit, value: parent) in parentOf.entries)
-      if (names[parent] case final name?) unit: name,
-  };
 }
 
 /// A team as the app names it: «الفريق» and its code.

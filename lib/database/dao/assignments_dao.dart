@@ -13,6 +13,23 @@ class AssignmentsDao extends DatabaseAccessor<AppDatabase>
     with _$AssignmentsDaoMixin {
   AssignmentsDao(AppDatabase db) : super(db);
 
+  /// Whether the assignment list shows [assignments]' row: one not
+  /// disabled. The add rule reads it too (`selectAddTargets`), so the two
+  /// cannot part.
+  static Expression<bool> listedWhere($AssignmentsTable assignments) =>
+      assignments.disabled.equals(true).not();
+
+  /// The list's one fixed order, so it holds still as it is searched:
+  /// oldest instance date first, then by place code and id.
+  static List<OrderingTerm> listOrder(
+          $AssignmentsTable assignments, $OrgUnitsTable orgUnits) =>
+      [
+        OrderingTerm(
+            expression: assignments.instanceDate, nulls: NullsOrder.last),
+        OrderingTerm(expression: orgUnits.code, nulls: NullsOrder.last),
+        OrderingTerm(expression: assignments.id),
+      ];
+
   /// The enabled assignments, of [activityId] when given, oldest instance
   /// date first, then by village code and id: one row each, with its
   /// village, team and activity, how many forms it is granted, how many of
@@ -59,15 +76,9 @@ class AssignmentsDao extends DatabaseAccessor<AppDatabase>
         stored,
         addable,
       ])
-      ..where(assignments.disabled.equals(true).not())
+      ..where(listedWhere(assignments))
       ..groupBy([assignments.id])
-      // One fixed order, so the list holds still as it is searched.
-      ..orderBy([
-        OrderingTerm(
-            expression: assignments.instanceDate, nulls: NullsOrder.last),
-        OrderingTerm(expression: orgUnits.code, nulls: NullsOrder.last),
-        OrderingTerm(expression: assignments.id),
-      ]);
+      ..orderBy(listOrder(assignments, orgUnits));
     if (activityId != null) {
       query.where(assignments.activity.equals(activityId));
     }

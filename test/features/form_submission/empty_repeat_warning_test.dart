@@ -126,9 +126,9 @@ void main() {
 
   for (final brightness in Brightness.values) {
     testWidgets(
-        'the sheet says it in a line, «"Members" فارغ», 4.5:1 or more in the '
-        '${brightness.name} theme, and «بيانات نهائية» still marks the record '
-        'final', (tester) async {
+        'the sheet says it in a soft line, «"Members" فارغ», on the tertiary '
+        'container, 4.5:1 or more in the ${brightness.name} theme, and «بيانات '
+        'نهائية» still marks the record final', (tester) async {
       final root = build({'status': 'DONE', ...rows});
       final dialog = const ConfigureFormCompletionDialog()(root);
       expect(dialog.emptyRepeats, ['Members', 'Visits']);
@@ -173,6 +173,11 @@ void main() {
               tester.renderObject<RenderParagraph>(line).text.style!.color!,
               (box.decoration! as BoxDecoration).color!),
           greaterThanOrEqualTo(4.5));
+      // A soft warning: the scheme's tertiary pair, not the error's.
+      final cs = appTheme(brightness: brightness).colorScheme;
+      expect((box.decoration! as BoxDecoration).color, cs.tertiaryContainer);
+      expect(tester.renderObject<RenderParagraph>(line).text.style!.color,
+          cs.onTertiaryContainer);
       await tester.tap(find.text(S.current.finalData).last);
       await tester.pumpAndSettle();
       expect(chosen, FormBottomDialogActionType.MarkAsFinal);

@@ -34,24 +34,25 @@ class QBottomSheetDialog extends StatelessWidget {
           ),
           const SizedBox(height: 30),
           // A repeat that shows and holds no row, named before the record
-          // is marked final: a warning, never a block (temporary, until a
-          // form can declare a minimum).
+          // is marked final: a soft warning, never a block (temporary,
+          // until a form can declare a minimum), in the scheme's tertiary
+          // pair, as the login's notice, not the error's.
           for (final label in completionDialogModel.emptyRepeats)
             Container(
               key: ValueKey('empty-repeat-$label'),
               margin: const EdgeInsets.only(bottom: 8),
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
               decoration: BoxDecoration(
-                color: cs.errorContainer,
+                color: cs.tertiaryContainer,
                 borderRadius: BorderRadius.circular(8),
               ),
               child: Row(
                 children: [
-                  Icon(Icons.warning_amber_rounded, color: cs.onErrorContainer),
+                  Icon(Icons.info_outline, color: cs.onTertiaryContainer),
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(S.of(context).repeatEmpty(label),
-                        style: TextStyle(color: cs.onErrorContainer)),
+                        style: TextStyle(color: cs.onTertiaryContainer)),
                   ),
                 ],
               ),

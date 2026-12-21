@@ -54,139 +54,143 @@ class MessageLookup extends MessageLookupByLibrary {
   static String m14(count) =>
       "${Intl.plural(count, zero: 'no forms available', one: '1 form available', two: '2 forms available', other: '${count} forms available')}";
 
-  static String m15(element, names) =>
+  static String m15(count) => "Not sent ${count}";
+
+  static String m16(element, names) =>
       "${element} uses fields that do not exist: ${names}";
 
-  static String m16(names) => "hidden by the answer to ${names}";
+  static String m17(count) => "Today ${count}";
 
-  static String m17(count) =>
+  static String m18(names) => "hidden by the answer to ${names}";
+
+  static String m19(count) =>
       "${Intl.plural(count, one: 'in 1 row', other: 'in ${count} rows')}";
 
-  static String m18(count) =>
+  static String m20(count) =>
       "${Intl.plural(count, one: '1 row', other: '${count} rows')}";
 
-  static String m19(error) => "Invalid data: ${error}.";
+  static String m21(error) => "Invalid data: ${error}.";
 
-  static String m20(name) => "Added on this phone: ${name}";
+  static String m22(name) => "Added on this phone: ${name}";
 
-  static String m21(name) => "In the list: ${name}";
+  static String m23(name) => "In the list: ${name}";
 
-  static String m22(place) =>
+  static String m24(place) =>
       "These list entries were added on this phone, and ${place}\'s list holds an entry of the same name. For each, choose «From the list» or «Keep it new».";
 
-  static String m23(error) => "The maximum allowed length is ${error}.";
+  static String m25(error) => "The maximum allowed length is ${error}.";
 
-  static String m24(count) =>
+  static String m26(count) =>
       "${Intl.plural(count, zero: ' ', one: '1 Month', two: '2 Months', few: '${count} Years', other: '${count} Months')}";
 
-  static String m25(error) => "No active database found: ${error}.";
+  static String m27(error) => "No active database found: ${error}.";
 
-  static String m26(error) => "user details not fetched from server: ${error}.";
+  static String m28(error) => "user details not fetched from server: ${error}.";
 
-  static String m27(year) => "Of ${year}";
+  static String m29(year) => "Of ${year}";
 
-  static String m28(phoneTime, serverTime) =>
+  static String m30(phoneTime, serverTime) =>
       "The phone\'s date or time is wrong: the phone shows ${phoneTime}, the server ${serverTime}. Correct it in the phone settings, otherwise forms record wrong dates.";
 
-  static String m29(place) => "You are recording in: ${place}. Is that right?";
+  static String m31(place) => "You are recording in: ${place}. Is that right?";
 
-  static String m30(count) =>
+  static String m32(count) =>
       "${Intl.plural(count, one: '1 entry not on this phone', other: '${count} entries not on this phone')}";
 
-  static String m31(place) => "From: ${place}";
-
-  static String m32(names) =>
-      "It holds entries of its place\'s list, which cannot go to another place: ${names}. Remove them from the record, move the record, then open it and choose the matching ones from the new place\'s list.";
-
-  static String m33(names) =>
-      "Whether these rows show depends on ${names}, which a new record cannot take: there they could be hidden, and lost when it is saved. Move the whole record if all its rows belong to the other place; otherwise ask your supervisor.";
+  static String m33(place) => "From: ${place}";
 
   static String m34(names) =>
-      "It holds list entries added on this phone that another record uses too: ${names}. An entry is in one place only: remove it from one of them.";
+      "It holds entries of its place\'s list, which cannot go to another place: ${names}. Remove them from the record, move the record, then open it and choose the matching ones from the new place\'s list.";
 
   static String m35(names) =>
+      "Whether these rows show depends on ${names}, which a new record cannot take: there they could be hidden, and lost when it is saved. Move the whole record if all its rows belong to the other place; otherwise ask your supervisor.";
+
+  static String m36(names) =>
+      "It holds list entries added on this phone that another record uses too: ${names}. An entry is in one place only: remove it from one of them.";
+
+  static String m37(names) =>
       "It holds list entries added on this phone that a row staying in this record uses too: ${names}. An entry is in one place only: take the rows that use it along, or remove it from one of them.";
 
-  static String m36(error) => "receive timeout: ${error}";
+  static String m38(error) => "receive timeout: ${error}";
 
-  static String m37(count) =>
+  static String m39(count) =>
       "List entries taken from the new place\'s list instead of those added on this phone: ${count}.";
 
-  static String m38(count) =>
+  static String m40(count) =>
       "List entries added on this phone that only it uses go with it: ${count}.";
 
-  static String m39(place) => "To: ${place}";
+  static String m41(place) => "To: ${place}";
 
-  static String m40(place) => "The record was moved to ${place}.";
+  static String m42(place) => "The record was moved to ${place}.";
 
-  static String m41(name) =>
+  static String m43(name) =>
       "${name} is already in the list. Use it instead of adding a new one?";
 
-  static String m42(name) =>
+  static String m44(name) =>
       "${name} is already in the list and already selected in this form. Add a new one with the same name anyway?";
 
-  static String m43(name, date) =>
+  static String m45(name, date) =>
       "${name} was recorded on ${date} in another form. Record it again?";
 
-  static String m44(date) => "Recorded on ${date}";
+  static String m46(date) => "Recorded on ${date}";
 
-  static String m45(error) => "send timeout: ${error}";
+  static String m47(error) => "send timeout: ${error}";
 
-  static String m46(error) => "Server error: ${error}.";
+  static String m48(error) => "Server error: ${error}.";
 
-  static String m47(error) => "Session expired: ${error}.";
+  static String m49(error) => "Session expired: ${error}.";
 
-  static String m48(chosen, total) => "${chosen} of ${total}";
+  static String m50(chosen, total) => "${chosen} of ${total}";
 
-  static String m49(place) =>
+  static String m51(place) =>
       "A new record was made in ${place}. Both records are drafts.";
 
-  static String m50(count) =>
+  static String m52(count) =>
       "${Intl.plural(count, one: 'with 1 inner row', other: 'with ${count} inner rows')}";
 
-  static String m51(fields) =>
+  static String m53(fields) =>
       "Left empty in the new record, to fill before making it final: ${fields}.";
 
-  static String m52(count) =>
+  static String m54(count) =>
       "${Intl.plural(count, one: '1 row stays in this record.', other: '${count} rows stay in this record.')}";
 
-  static String m53(index) => "Row ${index}";
+  static String m55(index) => "Row ${index}";
 
-  static String m54(count, place) =>
+  static String m56(count, place) =>
       "${Intl.plural(count, one: '1 row goes to a new record in: ${place}.', other: '${count} rows go to a new record in: ${place}.')}";
 
-  static String m55(error) =>
+  static String m57(error) =>
       "An Error Was Encountered during for submission:\n ${error}";
 
-  static String m56(states) => "All but ${states}";
+  static String m58(states) => "All but ${states}";
 
-  static String m57(count) =>
+  static String m59(count) =>
       "${count} records are on an older version of the form: some of their columns are empty";
 
-  static String m58(groups) => "Total (${groups})";
+  static String m60(groups) => "Total (${groups})";
 
-  static String m59(count) => "${count} records could not be read";
+  static String m61(count) => "${count} records could not be read";
 
-  static String m60(error) => "Error While Trying to Sync data ${error}.";
+  static String m62(error) => "Error While Trying to Sync data ${error}.";
 
-  static String m61(count) =>
+  static String m63(count) =>
       "${Intl.plural(count, zero: 'No Syncable submissions', one: '1 submission', two: '2 submissions', other: '${count} submissions')}";
 
-  static String m62(error) => "System Files Access Error: ${error}";
+  static String m64(error) => "System Files Access Error: ${error}";
 
-  static String m63(error) => "Unauthorized Access to end point: ${error}.";
+  static String m65(error) => "Unauthorized Access to end point: ${error}.";
 
-  static String m64(error) => "Error: ${error}.";
+  static String m66(error) => "Error: ${error}.";
 
-  static String m65(error) =>
+  static String m67(error) =>
       "The value must be greater than or equal to ${error}.";
 
-  static String m66(error) =>
+  static String m68(error) =>
       "The value must be less than or equal to ${error}.";
 
-  static String m67(weekNum) => "Week ${weekNum}";
+  static String m69(weekNum) => "Week ${weekNum}";
 
-  static String m68(count) =>
+  static String m70(count) =>
       "${Intl.plural(count, zero: ' ', one: '1 Year', two: '2 Years', few: '${count} Years', other: '${count} Years')}";
 
   final messages = _notInlinedMessages(_notInlinedMessages);
@@ -205,6 +209,12 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "activities": MessageLookupByLibrary.simpleMessage("Activities"),
     "activity": MessageLookupByLibrary.simpleMessage("Activity"),
+    "activityFormsCouldNotLoad": MessageLookupByLibrary.simpleMessage(
+      "The forms could not be shown. Open the app again; if it happens again, tell your supervisor.",
+    ),
+    "activityNoForms": MessageLookupByLibrary.simpleMessage(
+      "You have no forms in this activity. Sync the settings; if none show, tell your supervisor.",
+    ),
     "addAnItem": MessageLookupByLibrary.simpleMessage("Add an Item"),
     "addNew": MessageLookupByLibrary.simpleMessage("Add New"),
     "addNewItem": MessageLookupByLibrary.simpleMessage("Add new item"),
@@ -395,15 +405,23 @@ class MessageLookup extends MessageLookupByLibrary {
     "formContainsSomeErrors": MessageLookupByLibrary.simpleMessage(
       "Form contains some errors",
     ),
+    "formNotOnPhone": MessageLookupByLibrary.simpleMessage(
+      "A form not on this phone",
+    ),
+    "formNotOnPhoneNext": MessageLookupByLibrary.simpleMessage(
+      "Sync to get it",
+    ),
+    "formNotSentCount": m15,
     "formPermissions": MessageLookupByLibrary.simpleMessage("Permission"),
     "formSetupErrorTitle": MessageLookupByLibrary.simpleMessage(
       "This form has a setup error: some checks or conditions will not work. Report it to your supervisor.",
     ),
-    "formSetupUnknownFields": m15,
+    "formSetupUnknownFields": m16,
     "formSummaryView": MessageLookupByLibrary.simpleMessage(
       "Form Summary View",
     ),
     "formTemplates": MessageLookupByLibrary.simpleMessage("Form Templates"),
+    "formTodayCount": m17,
     "forms": MessageLookupByLibrary.simpleMessage("Forms"),
     "formsAssigned": MessageLookupByLibrary.simpleMessage("Forms"),
     "fullName": MessageLookupByLibrary.simpleMessage("Full Name"),
@@ -429,11 +447,11 @@ class MessageLookup extends MessageLookupByLibrary {
     "hiddenCheckFailedTitle": MessageLookupByLibrary.simpleMessage(
       "Could not check before saving",
     ),
-    "hiddenDropBecause": m16,
+    "hiddenDropBecause": m18,
     "hiddenDropDeleteAndSave": MessageLookupByLibrary.simpleMessage(
       "Delete them and save",
     ),
-    "hiddenDropInRows": m17,
+    "hiddenDropInRows": m19,
     "hiddenDropIntro": MessageLookupByLibrary.simpleMessage(
       "An answer now hides the following, which this record holds. Saving now deletes it:",
     ),
@@ -449,7 +467,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "hiddenDropLeaveNote": MessageLookupByLibrary.simpleMessage(
       "Leaving without saving keeps the record as last saved; your unsaved edits are lost.",
     ),
-    "hiddenDropRows": m18,
+    "hiddenDropRows": m20,
     "hiddenDropTitle": MessageLookupByLibrary.simpleMessage(
       "Saving deletes hidden data",
     ),
@@ -471,7 +489,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "internetIsConnected": MessageLookupByLibrary.simpleMessage(
       "internet Is Connected",
     ),
-    "invalidData": m19,
+    "invalidData": m21,
     "invalidScannedCode": MessageLookupByLibrary.simpleMessage(
       "Invalid scanned code!",
     ),
@@ -499,13 +517,13 @@ class MessageLookup extends MessageLookupByLibrary {
       "Deletes the practice data from this phone",
     ),
     "level": MessageLookupByLibrary.simpleMessage("Level"),
-    "listMatchAdded": m20,
+    "listMatchAdded": m22,
     "listMatchAllFromList": MessageLookupByLibrary.simpleMessage(
       "From the list for all",
     ),
     "listMatchContinue": MessageLookupByLibrary.simpleMessage("Continue"),
-    "listMatchInList": m21,
-    "listMatchIntro": m22,
+    "listMatchInList": m23,
+    "listMatchIntro": m24,
     "listMatchKeepNew": MessageLookupByLibrary.simpleMessage("Keep it new"),
     "listMatchTitle": MessageLookupByLibrary.simpleMessage(
       "Names already in the new place\'s list",
@@ -529,12 +547,12 @@ class MessageLookup extends MessageLookupByLibrary {
     "managed": MessageLookupByLibrary.simpleMessage("Managed"),
     "markAsFinalData": MessageLookupByLibrary.simpleMessage("Make form Final?"),
     "materialVersion": MessageLookupByLibrary.simpleMessage("Material Version"),
-    "maximumAllowedLengthIsError": m23,
+    "maximumAllowedLengthIsError": m25,
     "merged": MessageLookupByLibrary.simpleMessage("Merged"),
     "middleName": MessageLookupByLibrary.simpleMessage("Middle Name"),
     "mobile": MessageLookupByLibrary.simpleMessage("Mobile"),
     "modified": MessageLookupByLibrary.simpleMessage("Modified"),
-    "month": m24,
+    "month": m26,
     "months": MessageLookupByLibrary.simpleMessage("Months"),
     "negativeIntegerFieldHint": MessageLookupByLibrary.simpleMessage(
       "Enter a negative integer",
@@ -546,9 +564,13 @@ class MessageLookup extends MessageLookupByLibrary {
       "Request timed out. Please try again.",
     ),
     "newItem": MessageLookupByLibrary.simpleMessage("New Item"),
+    "newRecord": MessageLookupByLibrary.simpleMessage("New record"),
+    "newRecordNowhere": MessageLookupByLibrary.simpleMessage(
+      "There is no place to add a record of this form. Sync the settings; if it happens again, tell your supervisor.",
+    ),
     "nmcpYemen": MessageLookupByLibrary.simpleMessage("NMCP Yemen"),
     "no": MessageLookupByLibrary.simpleMessage("No"),
-    "noActiveDatabaseFound": m25,
+    "noActiveDatabaseFound": m27,
     "noActivitiesYet": MessageLookupByLibrary.simpleMessage(
       "No activities yet",
     ),
@@ -573,7 +595,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "noSubmissions": MessageLookupByLibrary.simpleMessage("No Submissions"),
     "noSyncYet": MessageLookupByLibrary.simpleMessage("No sync yet"),
     "noSyncsYet": MessageLookupByLibrary.simpleMessage("No Syncs Yet"),
-    "noUserDetailsFetchedFromServer": m26,
+    "noUserDetailsFetchedFromServer": m28,
     "noValue": MessageLookupByLibrary.simpleMessage("No value"),
     "notNow": MessageLookupByLibrary.simpleMessage("Not Now"),
     "notSent": MessageLookupByLibrary.simpleMessage("Not sent"),
@@ -599,7 +621,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "objectAccessDenied": MessageLookupByLibrary.simpleMessage(
       "objectAccessDenied",
     ),
-    "ofYear": m27,
+    "ofYear": m29,
     "ok": MessageLookupByLibrary.simpleMessage("OK"),
     "oneLetterFieldHint": MessageLookupByLibrary.simpleMessage(
       "Enter a Letter",
@@ -627,6 +649,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "orgunitFieldHint": MessageLookupByLibrary.simpleMessage(
       "Select an OrgUnit",
     ),
+    "otherActivitiesNotSent": MessageLookupByLibrary.simpleMessage(
+      "Records not sent in another activity",
+    ),
     "ouLevels": MessageLookupByLibrary.simpleMessage("OU Levels"),
     "password": MessageLookupByLibrary.simpleMessage("password"),
     "percentageFieldHint": MessageLookupByLibrary.simpleMessage(
@@ -641,7 +666,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "personInformation": MessageLookupByLibrary.simpleMessage(
       "Person Information",
     ),
-    "phoneClockWrong": m28,
+    "phoneClockWrong": m30,
     "phoneNumberFieldHint": MessageLookupByLibrary.simpleMessage(
       "Enter a phone number",
     ),
@@ -655,7 +680,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "placeCheckNoOther": MessageLookupByLibrary.simpleMessage(
       "There is no other place where a record of this form can be added.",
     ),
-    "placeCheckRecordingIn": m29,
+    "placeCheckRecordingIn": m31,
     "placeCheckStart": MessageLookupByLibrary.simpleMessage("Start"),
     "placeCheckTitle": MessageLookupByLibrary.simpleMessage(
       "Confirm the place",
@@ -664,15 +689,15 @@ class MessageLookup extends MessageLookupByLibrary {
       "Not possible now",
     ),
     "placementChecking": MessageLookupByLibrary.simpleMessage("Checking…"),
-    "placementEntriesNotOnPhone": m30,
+    "placementEntriesNotOnPhone": m32,
     "placementFailed": MessageLookupByLibrary.simpleMessage(
       "Nothing was changed. Try again.",
     ),
-    "placementFrom": m31,
+    "placementFrom": m33,
     "placementListChanged": MessageLookupByLibrary.simpleMessage(
       "The new place\'s list just changed, so nothing was changed. Try again.",
     ),
-    "placementListEntries": m32,
+    "placementListEntries": m34,
     "placementNotAllowed": MessageLookupByLibrary.simpleMessage(
       "A record can be moved or split only before it is first sent. This one has been sent, or is being sent, and the server may have it: ask your supervisor to correct its place.",
     ),
@@ -685,12 +710,13 @@ class MessageLookup extends MessageLookupByLibrary {
     "placementRowsChoice": MessageLookupByLibrary.simpleMessage(
       "Choose at least one row, and leave at least one.",
     ),
-    "placementRowsVisibility": m33,
-    "placementSharedEntries": m34,
-    "placementSharedEntriesRows": m35,
+    "placementRowsVisibility": m35,
+    "placementSharedEntries": m36,
+    "placementSharedEntriesRows": m37,
     "placementUnreadable": MessageLookupByLibrary.simpleMessage(
       "This record, its form version or its place cannot be read on this phone. Sync, then try again.",
     ),
+    "placesList": MessageLookupByLibrary.simpleMessage("Places"),
     "pleaseEnterAValidEmailAddress": MessageLookupByLibrary.simpleMessage(
       "enter a valid email address.",
     ),
@@ -719,14 +745,14 @@ class MessageLookup extends MessageLookupByLibrary {
     "progressFieldHint": MessageLookupByLibrary.simpleMessage("fieldHintText"),
     "projects": MessageLookupByLibrary.simpleMessage("Projects"),
     "reassigned": MessageLookupByLibrary.simpleMessage("Reassigned"),
-    "receiveTimeout": m36,
-    "recordEntriesFromList": m37,
-    "recordEntriesGo": m38,
+    "receiveTimeout": m38,
+    "recordEntriesFromList": m39,
+    "recordEntriesGo": m40,
     "recordMove": MessageLookupByLibrary.simpleMessage("Move to another place"),
     "recordMoveAction": MessageLookupByLibrary.simpleMessage("Move"),
     "recordMoveTitle": MessageLookupByLibrary.simpleMessage("Move the record"),
-    "recordMoveTo": m39,
-    "recordMoved": m40,
+    "recordMoveTo": m41,
+    "recordMoved": m42,
     "recordSplit": MessageLookupByLibrary.simpleMessage("Split the record"),
     "records": MessageLookupByLibrary.simpleMessage("Records"),
     "referenceAddAnyway": MessageLookupByLibrary.simpleMessage("Add anyway"),
@@ -739,8 +765,8 @@ class MessageLookup extends MessageLookupByLibrary {
     "referenceConfigurationUnavailable": MessageLookupByLibrary.simpleMessage(
       "Reference configuration is unavailable",
     ),
-    "referenceExistsMessage": m41,
-    "referenceExistsSelectedMessage": m42,
+    "referenceExistsMessage": m43,
+    "referenceExistsSelectedMessage": m44,
     "referenceExistsTitle": MessageLookupByLibrary.simpleMessage(
       "Already in the list",
     ),
@@ -753,11 +779,11 @@ class MessageLookup extends MessageLookupByLibrary {
     "referenceRecordAgain": MessageLookupByLibrary.simpleMessage(
       "Record again",
     ),
-    "referenceRecordAgainMessage": m43,
+    "referenceRecordAgainMessage": m45,
     "referenceRecordAgainTitle": MessageLookupByLibrary.simpleMessage(
       "Already recorded",
     ),
-    "referenceRecordedOn": m44,
+    "referenceRecordedOn": m46,
     "referenceUidInvalid": MessageLookupByLibrary.simpleMessage(
       "The selected reference is invalid",
     ),
@@ -831,16 +857,16 @@ class MessageLookup extends MessageLookupByLibrary {
     "selectYear": MessageLookupByLibrary.simpleMessage("Select Year"),
     "selected": MessageLookupByLibrary.simpleMessage("selected"),
     "send": MessageLookupByLibrary.simpleMessage("Send"),
-    "sendTimeout": m45,
+    "sendTimeout": m47,
     "sent": MessageLookupByLibrary.simpleMessage("Sent"),
     "serial": MessageLookupByLibrary.simpleMessage("Serial"),
-    "serverError": m46,
+    "serverError": m48,
     "serverRetainedSubmissionsCannotBeDeleted":
         MessageLookupByLibrary.simpleMessage(
           "Records already sent to the server or currently being sent are retained on this device. No records were deleted.",
         ),
     "serverUrl": MessageLookupByLibrary.simpleMessage("Server URL"),
-    "sessionExpired": m47,
+    "sessionExpired": m49,
     "settings": MessageLookupByLibrary.simpleMessage("Settings"),
     "sheetDone": MessageLookupByLibrary.simpleMessage("Done"),
     "showLess": MessageLookupByLibrary.simpleMessage("Show less"),
@@ -859,13 +885,13 @@ class MessageLookup extends MessageLookupByLibrary {
     "splitChooseRows": MessageLookupByLibrary.simpleMessage(
       "Choose the rows that go to a new record in another place. The rest stays in this record.",
     ),
-    "splitChosen": m48,
-    "splitDone": m49,
+    "splitChosen": m50,
+    "splitDone": m51,
     "splitDraftsNext": MessageLookupByLibrary.simpleMessage(
       "Both records become drafts: open each and make it final to send it.",
     ),
-    "splitInnerRows": m50,
-    "splitLeftEmpty": m51,
+    "splitInnerRows": m52,
+    "splitLeftEmpty": m53,
     "splitNoRows": MessageLookupByLibrary.simpleMessage(
       "This record has no rows to split.",
     ),
@@ -873,15 +899,15 @@ class MessageLookup extends MessageLookupByLibrary {
       "This record has only one row, so it cannot be split. To take all of it to another place, use «Move».",
     ),
     "splitOpenNew": MessageLookupByLibrary.simpleMessage("Open it"),
-    "splitRest": m52,
-    "splitRow": m53,
-    "splitTo": m54,
+    "splitRest": m54,
+    "splitRow": m55,
+    "splitTo": m56,
     "startingSync": MessageLookupByLibrary.simpleMessage("Starting sync..."),
     "status": MessageLookupByLibrary.simpleMessage("Status"),
     "submissionDeleteNotAllowed": MessageLookupByLibrary.simpleMessage(
       "You may not delete this record on the server. Tell your supervisor.",
     ),
-    "submissionError": m55,
+    "submissionError": m57,
     "submissionFormMissing": MessageLookupByLibrary.simpleMessage(
       "This submission is missing its form or form version. Reopen the form and save it again.",
     ),
@@ -930,7 +956,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "successCount": MessageLookupByLibrary.simpleMessage("Success Count"),
     "summary": MessageLookupByLibrary.simpleMessage("Summary"),
     "summaryAddFilter": MessageLookupByLibrary.simpleMessage("Add a filter"),
-    "summaryAllBut": m56,
+    "summaryAllBut": m58,
     "summaryAscending": MessageLookupByLibrary.simpleMessage("Ascending"),
     "summaryCannotAddHere": MessageLookupByLibrary.simpleMessage(
       "No assignment here can take a new record of this form",
@@ -949,7 +975,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "summaryOfRecords": MessageLookupByLibrary.simpleMessage(
       "Summary of records",
     ),
-    "summaryOlderVersions": m57,
+    "summaryOlderVersions": m59,
     "summaryOneStateStays": MessageLookupByLibrary.simpleMessage(
       "At least one state stays ticked.",
     ),
@@ -966,9 +992,12 @@ class MessageLookup extends MessageLookupByLibrary {
     "summaryThisPhoneOnlyDetail": MessageLookupByLibrary.simpleMessage(
       "The summary adds up the records stored on this phone only. Records made on other phones do not show here, even after they are sent.",
     ),
-    "summaryTotal": m58,
-    "summaryUnreadable": m59,
-    "syncError": m60,
+    "summaryTotal": m60,
+    "summaryUnreadable": m61,
+    "switchActivity": MessageLookupByLibrary.simpleMessage(
+      "Change the activity",
+    ),
+    "syncError": m62,
     "syncErrors": MessageLookupByLibrary.simpleMessage("Sync Errors"),
     "syncFailed": MessageLookupByLibrary.simpleMessage("Sync Failed"),
     "syncFormData": MessageLookupByLibrary.simpleMessage("Sync Form Data"),
@@ -977,7 +1006,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Sync Progress Dashboard",
     ),
     "syncSettings": MessageLookupByLibrary.simpleMessage("Sync Settings"),
-    "syncSubmissions": m61,
+    "syncSubmissions": m63,
     "syncSummaryLoadError": MessageLookupByLibrary.simpleMessage(
       "Sync Summary Load Error",
     ),
@@ -990,7 +1019,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "syncingData": MessageLookupByLibrary.simpleMessage("Syncing Data"),
     "syncingEvents": MessageLookupByLibrary.simpleMessage("Syncing Events"),
-    "systemFilesAccessError": m62,
+    "systemFilesAccessError": m64,
     "tableAppearance": MessageLookupByLibrary.simpleMessage("Table Appearance"),
     "tableControl": MessageLookupByLibrary.simpleMessage("Table Control"),
     "team": MessageLookupByLibrary.simpleMessage("Team"),
@@ -1017,9 +1046,9 @@ class MessageLookup extends MessageLookupByLibrary {
       "Toggle List/Table View",
     ),
     "trueOnlyFieldHint": MessageLookupByLibrary.simpleMessage("fieldHintText"),
-    "unauthorizedAccessToEndPoint": m63,
+    "unauthorizedAccessToEndPoint": m65,
     "undo": MessageLookupByLibrary.simpleMessage("Undo"),
-    "unexpected": m64,
+    "unexpected": m66,
     "unitIntervalFieldHint": MessageLookupByLibrary.simpleMessage(
       "Enter unit Interval",
     ),
@@ -1056,8 +1085,8 @@ class MessageLookup extends MessageLookupByLibrary {
     "validationErrorMessage": MessageLookupByLibrary.simpleMessage(
       "Validation Error Message",
     ),
-    "valueMustBeGreaterThanOrEqualToError": m65,
-    "valueMustBeLessThanOrEqualToError": m66,
+    "valueMustBeGreaterThanOrEqualToError": m67,
+    "valueMustBeLessThanOrEqualToError": m68,
     "version": MessageLookupByLibrary.simpleMessage("Version"),
     "view": MessageLookupByLibrary.simpleMessage("View"),
     "viewAvailableForms": MessageLookupByLibrary.simpleMessage(
@@ -1067,8 +1096,8 @@ class MessageLookup extends MessageLookupByLibrary {
     "viewErrors": MessageLookupByLibrary.simpleMessage("View Errors"),
     "viewList": MessageLookupByLibrary.simpleMessage("View List"),
     "warning": MessageLookupByLibrary.simpleMessage("Warning"),
-    "week": m67,
-    "year": m68,
+    "week": m69,
+    "year": m70,
     "years": MessageLookupByLibrary.simpleMessage("Years"),
     "yearsMonths": MessageLookupByLibrary.simpleMessage("Y/M"),
     "yes": MessageLookupByLibrary.simpleMessage("Yes"),

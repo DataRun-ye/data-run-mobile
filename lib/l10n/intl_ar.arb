@@ -736,5 +736,16 @@
   "splitNoRows": "لا توجد في هذا السجل صفوف يمكن تقسيمها.",
   "summaryOneStateStays": "تبقى حالة واحدة على الأقل.",
   "referenceClearChoice": "إزالة الاختيار",
-  "clearSearch": "إفراغ البحث"
+  "clearSearch": "إفراغ البحث",
+  "placesList": "الأماكن",
+  "newRecord": "سجل جديد",
+  "formNotSentCount": "غير مرسلة {count}",
+  "formTodayCount": "اليوم {count}",
+  "formNotOnPhone": "استمارة غير متاحة على هذا الهاتف",
+  "formNotOnPhoneNext": "زامن للحصول عليها",
+  "activityNoForms": "لا توجد لك استمارات في هذا النشاط. زامن الإعدادات، وإن لم تظهر فأخبر مشرفك.",
+  "activityFormsCouldNotLoad": "تعذّر عرض الاستمارات. أعد فتح التطبيق، وإن تكرر ذلك فأخبر مشرفك.",
+  "switchActivity": "تغيير النشاط",
+  "otherActivitiesNotSent": "سجلات غير مرسلة في نشاط آخر",
+  "newRecordNowhere": "لا يوجد مكان تضيف فيه سجلاً من هذه الاستمارة. زامن الإعدادات، وإن تكرر ذلك فأخبر مشرفك."
 }

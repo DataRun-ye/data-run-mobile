@@ -21,8 +21,8 @@ Use the strict comment-out classification in `05-classification-reconciliation.m
 - `lib/main.dart` sets `Routes.splashView` as the initial route.
 - `lib/app/stacked/app.dart` registers current Stacked routes: `HomeWrapperPage`, `LoginView`, `SplashView`, `SettingsView`, `SyncResourcesView`, `FormSubmissionScreen`, `FormFlowBootstrapper`, and `TableScreen`. Repeat row editing is opened directly from the active table and is not a generated route.
 - `lib/features/startup/application/startup_coordinator.dart` routes authenticated users to sync or home, and unauthenticated users to login.
-- `lib/features/home/presentation/home_wrapper_page.dart` shows `ActivityListView` as the home body.
-- `lib/features/activity/presentation/activity_list_view.dart` opens `AssignmentScreen` from an activity card through a direct Flutter `MaterialPageRoute`; it is active but not in the generated Stacked route list.
+- `lib/features/home/presentation/home_wrapper_page.dart` is the home: the current activity's forms (`lib/features/activity_forms/presentation/activity_forms_view.dart`), the activity switched from the bar's title. A form card opens `FormSummaryScreen` and its "+" the form flow (`start_new_record.dart`). Since 6.1.3 there is no activity list screen.
+- `lib/features/activity_forms/presentation/places_list_button.dart` (temporary, 6.1.3 only) opens `AssignmentScreen` through a direct Flutter `MaterialPageRoute`; it is not in the generated Stacked route list.
 - `lib/features/assignment/presentation/assignment_screen.dart` opens a form's summary through `openFormSummary` (`lib/features/form_summary/presentation/summary_form_chooser.dart`) on a direct `MaterialPageRoute`. `FormSummaryScreen` opens `TableScreen` on a summary row's records the same way, with `recordIds`, `title` and `showVillage`; the assignment detail page still opens `TableScreen` for one village through `navigateToTableScreen`.
 
 Obsolete-looking or inactive:

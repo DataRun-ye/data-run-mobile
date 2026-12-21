@@ -1,0 +1,195 @@
+import 'package:datarunmobile/features/activity_forms/application/activity_forms.dart';
+import 'package:datarunmobile/features/activity_forms/presentation/start_new_record.dart';
+import 'package:datarunmobile/features/form_summary/presentation/form_summary_screen.dart';
+import 'package:datarunmobile/generated/l10n.dart';
+import 'package:flutter/material.dart';
+
+/// An activity's forms, one card each ([readActivityFormCards]): a tap
+/// opens the form's summary; its "+" starts a new record
+/// ([startNewRecord]).
+class ActivityFormsView extends StatelessWidget {
+  const ActivityFormsView({
+    super.key,
+    required this.activityId,
+    required this.cards,
+  });
+
+  final String activityId;
+  final List<ActivityFormCard> cards;
+
+  /// A card's narrowest width before the cards go side by side.
+  static const _cardWidth = 360.0;
+
+  @override
+  Widget build(BuildContext context) {
+    if (cards.isEmpty) {
+      return _Message(
+        key: const ValueKey('activity-no-forms'),
+        icon: Icons.description_outlined,
+        text: S.of(context).activityNoForms,
+      );
+    }
+    // On a wide screen the cards go side by side, as many as fit.
+    return LayoutBuilder(builder: (context, constraints) {
+      const gap = 8.0;
+      final columns =
+          (constraints.maxWidth / _cardWidth).floor().clamp(1, 3).toInt();
+      final width = (constraints.maxWidth - gap * (columns + 1)) / columns;
+      return SingleChildScrollView(
+        padding: const EdgeInsets.all(gap),
+        child: Wrap(
+          spacing: gap,
+          runSpacing: gap,
+          children: [
+            for (final card in cards)
+              SizedBox(
+                width: width,
+                child: _FormCard(
+                    key: ValueKey('form-card-${card.formId}'),
+                    activityId: activityId,
+                    card: card),
+              ),
+          ],
+        ),
+      );
+    });
+  }
+}
+
+class _FormCard extends StatelessWidget {
+  const _FormCard({super.key, required this.activityId, required this.card});
+
+  final String activityId;
+  final ActivityFormCard card;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = S.of(context);
+    final theme = Theme.of(context);
+    final cs = theme.colorScheme;
+    final label = card.label;
+    if (label == null) {
+      // Granted, not on the phone: nothing opens until a sync brings it.
+      return Card(
+        margin: EdgeInsets.zero,
+        child: ListTile(
+          contentPadding: const EdgeInsets.symmetric(horizontal: 16),
+          leading:
+              Icon(Icons.cloud_download_outlined, color: cs.onSurfaceVariant),
+          title: Text(s.formNotOnPhone,
+              style: theme.textTheme.titleMedium
+                  ?.copyWith(color: cs.onSurfaceVariant)),
+          subtitle: Text(s.formNotOnPhoneNext,
+              style: theme.textTheme.bodyMedium
+                  ?.copyWith(color: cs.onSurfaceVariant)),
+        ),
+      );
+    }
+    final counts = card.counts;
+    return Card(
+      margin: EdgeInsets.zero,
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: () => Navigator.of(context).push(MaterialPageRoute(
+          builder: (_) =>
+              FormSummaryScreen(activityId: activityId, formId: card.formId),
+        )),
+        child: Padding(
+          padding: const EdgeInsetsDirectional.fromSTEB(16, 12, 8, 12),
+          child: Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(label,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.titleMedium),
+                    const SizedBox(height: 8),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 4,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        Text(s.formTodayCount(counts.today),
+                            key: const ValueKey('form-card-today'),
+                            style: theme.textTheme.bodyMedium
+                                ?.copyWith(color: cs.onSurfaceVariant)),
+                        if (counts.notSent > 0)
+                          DecoratedBox(
+                            key: const ValueKey('form-card-not-sent'),
+                            decoration: BoxDecoration(
+                              color: cs.secondaryContainer,
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 8, vertical: 2),
+                              child: Text(s.formNotSentCount(counts.notSent),
+                                  style: theme.textTheme.bodyMedium?.copyWith(
+                                      color: cs.onSecondaryContainer)),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+              if (card.canAdd) ...[
+                const SizedBox(width: 8),
+                IconButton.filledTonal(
+                  key: const ValueKey('form-card-add'),
+                  tooltip: s.newRecord,
+                  icon: const Icon(Icons.add),
+                  onPressed: () => startNewRecord(context,
+                      activityId: activityId, formId: card.formId),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A plain message in the middle of the screen: what is the case, and what
+/// to do.
+class _Message extends StatelessWidget {
+  const _Message({super.key, required this.icon, required this.text});
+
+  final IconData icon;
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Center(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(icon,
+                  size: 40,
+                  color: Theme.of(context).colorScheme.onSurfaceVariant),
+              const SizedBox(height: 12),
+              Text(text,
+                  textAlign: TextAlign.center,
+                  style: Theme.of(context).textTheme.bodyLarge),
+            ],
+          ),
+        ),
+      );
+}
+
+/// What the home shows when its forms could not be read, or no activity is
+/// enabled: [text] in the middle of the screen.
+class HomeMessage extends StatelessWidget {
+  const HomeMessage({super.key, required this.icon, required this.text});
+
+  final IconData icon;
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => _Message(icon: icon, text: text);
+}

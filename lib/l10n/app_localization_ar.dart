@@ -1865,4 +1865,44 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get clearSearch => 'إفراغ البحث';
+
+  @override
+  String get placesList => 'الأماكن';
+
+  @override
+  String get newRecord => 'سجل جديد';
+
+  @override
+  String formNotSentCount(int count) {
+    return 'غير مرسلة $count';
+  }
+
+  @override
+  String formTodayCount(int count) {
+    return 'اليوم $count';
+  }
+
+  @override
+  String get formNotOnPhone => 'استمارة غير متاحة على هذا الهاتف';
+
+  @override
+  String get formNotOnPhoneNext => 'زامن للحصول عليها';
+
+  @override
+  String get activityNoForms =>
+      'لا توجد لك استمارات في هذا النشاط. زامن الإعدادات، وإن لم تظهر فأخبر مشرفك.';
+
+  @override
+  String get activityFormsCouldNotLoad =>
+      'تعذّر عرض الاستمارات. أعد فتح التطبيق، وإن تكرر ذلك فأخبر مشرفك.';
+
+  @override
+  String get switchActivity => 'تغيير النشاط';
+
+  @override
+  String get otherActivitiesNotSent => 'سجلات غير مرسلة في نشاط آخر';
+
+  @override
+  String get newRecordNowhere =>
+      'لا يوجد مكان تضيف فيه سجلاً من هذه الاستمارة. زامن الإعدادات، وإن تكرر ذلك فأخبر مشرفك.';
 }

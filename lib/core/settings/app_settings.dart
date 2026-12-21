@@ -8,6 +8,16 @@ import 'package:datarunmobile/core/user_session/user_session.dart';
 import 'package:injectable/injectable.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+/// What an activity opens on ([AppSettings.home]).
+enum HomeLayout {
+  /// The activity's forms: the home.
+  forms,
+
+  /// The activity's place list, opened over the home, as the app opened an
+  /// activity before 6.1.3.
+  places,
+}
+
 /// The settings the server names for the app, each typed, with a default
 /// built into the app: what the app does when the server names none, names
 /// a value the app cannot use, or cannot be reached. The contract is in
@@ -19,6 +29,7 @@ class AppSettings {
   const AppSettings({
     this.moveSplit = true,
     this.startConfirmation = true,
+    this.home = HomeLayout.forms,
     this.syncIntervalHours = 24,
   });
 
@@ -36,6 +47,11 @@ class AppSettings {
       moveSplit: flag('moveSplit') ?? defaults.moveSplit,
       startConfirmation:
           flag('startConfirmation') ?? defaults.startConfirmation,
+      home: switch (json['home']) {
+        'forms' => HomeLayout.forms,
+        'places' => HomeLayout.places,
+        _ => defaults.home,
+      },
       syncIntervalHours: hours != null &&
               hours >= minSyncIntervalHours &&
               hours <= maxSyncIntervalHours
@@ -55,6 +71,9 @@ class AppSettings {
 
   /// Off makes a new record without the question that confirms its place.
   final bool startConfirmation;
+
+  /// What an activity opens on.
+  final HomeLayout home;
 
   /// The time after a sync when the next one is due, in hours: 1 to 720.
   final int syncIntervalHours;

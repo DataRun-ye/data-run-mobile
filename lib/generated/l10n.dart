@@ -4401,6 +4401,106 @@ class S {
       args: [],
     );
   }
+
+  /// `Places`
+  String get placesList {
+    return Intl.message('Places', name: 'placesList', desc: '', args: []);
+  }
+
+  /// `New record`
+  String get newRecord {
+    return Intl.message('New record', name: 'newRecord', desc: '', args: []);
+  }
+
+  /// `Not sent {count}`
+  String formNotSentCount(int count) {
+    return Intl.message(
+      'Not sent $count',
+      name: 'formNotSentCount',
+      desc: '',
+      args: [count],
+    );
+  }
+
+  /// `Today {count}`
+  String formTodayCount(int count) {
+    return Intl.message(
+      'Today $count',
+      name: 'formTodayCount',
+      desc: '',
+      args: [count],
+    );
+  }
+
+  /// `A form not on this phone`
+  String get formNotOnPhone {
+    return Intl.message(
+      'A form not on this phone',
+      name: 'formNotOnPhone',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Sync to get it`
+  String get formNotOnPhoneNext {
+    return Intl.message(
+      'Sync to get it',
+      name: 'formNotOnPhoneNext',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `You have no forms in this activity. Sync the settings; if none show, tell your supervisor.`
+  String get activityNoForms {
+    return Intl.message(
+      'You have no forms in this activity. Sync the settings; if none show, tell your supervisor.',
+      name: 'activityNoForms',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `The forms could not be shown. Open the app again; if it happens again, tell your supervisor.`
+  String get activityFormsCouldNotLoad {
+    return Intl.message(
+      'The forms could not be shown. Open the app again; if it happens again, tell your supervisor.',
+      name: 'activityFormsCouldNotLoad',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Change the activity`
+  String get switchActivity {
+    return Intl.message(
+      'Change the activity',
+      name: 'switchActivity',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Records not sent in another activity`
+  String get otherActivitiesNotSent {
+    return Intl.message(
+      'Records not sent in another activity',
+      name: 'otherActivitiesNotSent',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `There is no place to add a record of this form. Sync the settings; if it happens again, tell your supervisor.`
+  String get newRecordNowhere {
+    return Intl.message(
+      'There is no place to add a record of this form. Sync the settings; if it happens again, tell your supervisor.',
+      name: 'newRecordNowhere',
+      desc: '',
+      args: [],
+    );
+  }
 }
 
 class AppLocalizationDelegate extends LocalizationsDelegate<S> {

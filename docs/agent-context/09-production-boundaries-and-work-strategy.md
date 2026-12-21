@@ -178,7 +178,8 @@ Use the strict comment-out labels in `05-classification-reconciliation.md`. Reva
   follow it; the detail page still lists every stored form for its
   records, and the list's "available / granted" label is unchanged.
 - Since 6.1.3 a form's summary (`lib/features/form_summary/`) opens from
-  the summary icon of an activity's assignment list: the only form with
+  the form's card on the home (below), and, while the place list lasts,
+  from the summary icon of an activity's place list: the only form with
   records on the phone there, or the one picked from the activity's forms.
   It is read-only, reads no network and writes nothing.
   - It shows this phone's records only, and says so in an ⓘ in its bar:
@@ -342,6 +343,53 @@ Use the strict comment-out labels in `05-classification-reconciliation.md`. Reva
   - The pass decodes each record's JSON once, off the screen's isolate
     (`runSummaryPass`); measured in the volume test at 1,000 and 3,000
     records and with 200-row repeats.
+
+### The Home: An Activity's Forms (6.1.3)
+
+The owner's decision (b) of 2026-12-21, with the same day's design: the
+home is the current activity's forms; the activity is their context, not a
+screen (`lib/features/home/presentation/home_wrapper_page.dart`,
+`lib/features/activity_forms/`; tests
+`test/features/activity_forms/form_first_home_test.dart`).
+
+- The bar's title is the current activity's name, on one line with an
+  ellipsis. With one enabled activity (98.7 % of users) it is plain text.
+  With several, a ▾ follows it: a tap opens a sheet of the enabled
+  activities by name, each with its records not sent when there are any;
+  a pick switches the home. The ▾ carries a badge while another activity
+  holds records not sent. There is no activity list screen.
+- The home opens on the activity last shown, kept per user
+  (`CurrentActivityStore`, `home_activity:<localId>`), while it is enabled;
+  else on the first enabled by name. An activity disabled since drops out
+  and the home falls back. With none enabled the home says so.
+- One card per form of the activity the add rule grants
+  (`addGrantWhere`: an enabled assignment, an add or edit grant) or that
+  this phone holds records of there (`readActivityFormCards`), by label.
+  A card shows the form's label, «اليوم N» (made on this phone today) and
+  «غير مرسلة N» when N > 0 (draft, final, failed or being sent, as the
+  summary counts; records whose assignment and version are on the phone:
+  `readRecordCounts`), and a "+" when the form is stored and granted to
+  add. A tap opens the form's summary directly, with no chooser. A form
+  granted but not on the phone shows as «استمارة غير متاحة على هذا الهاتف»
+  · «زامن للحصول عليها», with no tap and no "+". The counts follow every
+  write to the stored records (once when the home shows again).
+- "+" (`startNewRecord`): with one place (one assignment) the form opens
+  at once and the place question applies as on every start; with several,
+  the place picker (code, name, nearest parent; the team where a place
+  repeats), the places where a record of the form was made today first,
+  then by label (`readNewRecordTargets`); a pick skips the question.
+- **Temporary, this release only:** «الأماكن» in the bar opens the
+  activity's old place list (`PlacesListButton`), one tap away while the
+  forms home is new to the field. The next app release removes it with
+  the list (option (c)). The main path (home, a summary or "+", the form)
+  never goes through it, which the home's test proves. Build nothing new
+  on it.
+- The server's `home` setting at `"places"` opens the current activity's
+  place list over the home, as the app opened an activity before 6.1.3;
+  back returns to the forms (`03-config-fetching.md`, "Server-Named
+  Settings"). The default, `"forms"`, opens the forms.
+- The bar no longer shows the app's major version: the drawer's version
+  item does.
 
 ### A Record's Place: Prevention, Move And Split
 

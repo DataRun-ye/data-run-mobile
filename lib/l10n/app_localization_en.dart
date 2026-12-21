@@ -1848,4 +1848,44 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get clearSearch => 'Clear the search';
+
+  @override
+  String get placesList => 'Places';
+
+  @override
+  String get newRecord => 'New record';
+
+  @override
+  String formNotSentCount(int count) {
+    return 'Not sent $count';
+  }
+
+  @override
+  String formTodayCount(int count) {
+    return 'Today $count';
+  }
+
+  @override
+  String get formNotOnPhone => 'A form not on this phone';
+
+  @override
+  String get formNotOnPhoneNext => 'Sync to get it';
+
+  @override
+  String get activityNoForms =>
+      'You have no forms in this activity. Sync the settings; if none show, tell your supervisor.';
+
+  @override
+  String get activityFormsCouldNotLoad =>
+      'The forms could not be shown. Open the app again; if it happens again, tell your supervisor.';
+
+  @override
+  String get switchActivity => 'Change the activity';
+
+  @override
+  String get otherActivitiesNotSent => 'Records not sent in another activity';
+
+  @override
+  String get newRecordNowhere =>
+      'There is no place to add a record of this form. Sync the settings; if it happens again, tell your supervisor.';
 }

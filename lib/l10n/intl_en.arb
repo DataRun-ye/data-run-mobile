@@ -827,5 +827,30 @@
   "splitNoRows": "This record has no rows to split.",
   "summaryOneStateStays": "At least one state stays ticked.",
   "referenceClearChoice": "Remove the choice",
-  "clearSearch": "Clear the search"
+  "clearSearch": "Clear the search",
+  "placesList": "Places",
+  "newRecord": "New record",
+  "formNotSentCount": "Not sent {count}",
+  "@formNotSentCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "formTodayCount": "Today {count}",
+  "@formTodayCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "formNotOnPhone": "A form not on this phone",
+  "formNotOnPhoneNext": "Sync to get it",
+  "activityNoForms": "You have no forms in this activity. Sync the settings; if none show, tell your supervisor.",
+  "activityFormsCouldNotLoad": "The forms could not be shown. Open the app again; if it happens again, tell your supervisor.",
+  "switchActivity": "Change the activity",
+  "otherActivitiesNotSent": "Records not sent in another activity",
+  "newRecordNowhere": "There is no place to add a record of this form. Sync the settings; if it happens again, tell your supervisor."
 }

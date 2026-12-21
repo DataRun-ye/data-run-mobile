@@ -40,6 +40,8 @@ import 'package:datarunmobile/core/sync_manager/sync_manager.dart' as _i602;
 import 'package:datarunmobile/core/user_session/session_storage.dart' as _i139;
 import 'package:datarunmobile/data/form_template_list_service.dart' as _i760;
 import 'package:datarunmobile/data/option_set_service.dart' as _i158;
+import 'package:datarunmobile/features/activity_forms/application/current_activity.dart'
+    as _i91;
 import 'package:datarunmobile/features/form/application/map_value_to_display.dart'
     as _i244;
 import 'package:dio/dio.dart' as _i361;
@@ -90,6 +92,8 @@ Future<_i174.GetIt> setupGlobalDependencies(
       () => _i559.AppSettingsStore(gh<_i460.SharedPreferences>()));
   gh.factory<_i492.SyncMetadataRepository>(
       () => _i492.SyncMetadataRepository(gh<_i460.SharedPreferences>()));
+  gh.factory<_i91.CurrentActivityStore>(
+      () => _i91.CurrentActivityStore(gh<_i460.SharedPreferences>()));
   gh.factory<_i139.SessionStorage>(
       () => _i139.SessionStorage(storage: gh<_i460.SharedPreferences>()));
   gh.factory<_i658.SyncScheduler>(() => _i658.SyncScheduler(

@@ -35,14 +35,15 @@ void main() {
   });
 
   group('reading the server\'s object', () {
-    test('the defaults: move and split on, the place question on, a sync a '
-        'day', () {
+    test('the defaults: move and split on, the place question on, forms, a '
+        'sync a day', () {
       for (final settings in [
         AppSettings.defaults,
         AppSettings.fromJson(const {}),
       ]) {
         expect(settings.moveSplit, isTrue);
         expect(settings.startConfirmation, isTrue);
+        expect(settings.home, HomeLayout.forms);
         expect(settings.syncIntervalHours, 24);
         expect(settings.syncInterval, const Duration(hours: 24));
       }
@@ -52,11 +53,13 @@ void main() {
       final settings = AppSettings.fromJson(const {
         'moveSplit': false,
         'startConfirmation': false,
+        'home': 'places',
         'syncIntervalHours': 48,
       });
 
       expect(settings.moveSplit, isFalse);
       expect(settings.startConfirmation, isFalse);
+      expect(settings.home, HomeLayout.places);
       expect(settings.syncIntervalHours, 48);
     });
 
@@ -75,11 +78,13 @@ void main() {
       final settings = AppSettings.fromJson(const {
         'moveSplit': 'false',
         'startConfirmation': 0,
+        'home': 'Places',
         'syncIntervalHours': '48',
       });
 
       expect(settings.moveSplit, isTrue);
       expect(settings.startConfirmation, isTrue);
+      expect(settings.home, HomeLayout.forms);
       expect(settings.syncIntervalHours, 24);
     });
 

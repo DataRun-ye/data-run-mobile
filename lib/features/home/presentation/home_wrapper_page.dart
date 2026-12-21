@@ -1,41 +1,262 @@
+import 'dart:async';
+
+import 'package:datarunmobile/app/di/injection.dart';
+import 'package:datarunmobile/commons/custom_widgets/choice_sheet.dart';
+import 'package:datarunmobile/commons/custom_widgets/reload_when_shown.dart';
+import 'package:datarunmobile/core/settings/app_settings.dart';
 import 'package:datarunmobile/core/update/app_update_check.dart';
-import 'package:datarunmobile/data/app_about_info.provider.dart';
-import 'package:datarunmobile/features/activity/presentation/activity_list_view.dart';
+import 'package:datarunmobile/database/app_database.dart';
+import 'package:datarunmobile/database/shared/activity_model.dart';
+import 'package:datarunmobile/features/activity/application/activity_list.provider.dart';
+import 'package:datarunmobile/features/activity_forms/application/activity_forms.dart';
+import 'package:datarunmobile/features/activity_forms/application/current_activity.dart';
+import 'package:datarunmobile/features/activity_forms/presentation/activity_forms_view.dart';
+import 'package:datarunmobile/features/activity_forms/presentation/places_list_button.dart';
+import 'package:datarunmobile/features/data_instance/application/submission_table_service.dart';
 import 'package:datarunmobile/features/home/presentation/drawer/app_drawer.dart';
 import 'package:datarunmobile/generated/l10n.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-class HomeWrapperPage extends ConsumerWidget {
+/// The app's home: the forms of the current activity
+/// ([ActivityFormsView]). The activity is the forms' context, not a screen:
+/// its name is the bar's title; with several enabled, a ▾ beside it opens
+/// a sheet of them, each with its records not sent, and a badge on the ▾
+/// says another activity holds some. The home opens on the activity last
+/// shown (kept per user, [CurrentActivityStore]), or the first enabled.
+///
+/// The server's `home` setting at "places" opens the current activity's
+/// place list over the home, as the app opened an activity before 6.1.3.
+class HomeWrapperPage extends StatefulWidget {
   const HomeWrapperPage({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final majorVersion = ref.watch(appAboutInfoProvider).when(
-          data: (appInfo) => appInfo.version.split('.').first,
-          error: (_, __) => null,
-          loading: () => null,
-        );
+  State<HomeWrapperPage> createState() => _HomeWrapperPageState();
+}
 
+class _HomeWrapperPageState extends State<HomeWrapperPage>
+    with ReloadWhenShown {
+  StreamSubscription<void>? _changes;
+  _Home? _home;
+  Object? _error;
+  bool _loading = false;
+  bool _stale = false;
+
+  /// The place list was opened over the home for the "places" setting.
+  bool _placesOpened = false;
+
+  AppDatabase get _db => appLocator<AppDatabase>();
+
+  CurrentActivityStore get _kept => appLocator<CurrentActivityStore>();
+
+  @override
+  void initState() {
+    super.initState();
+    _reload();
+    // The counts follow every write to the stored records; under another
+    // screen, once when the home shows again.
+    _changes = appLocator<SubmissionTableService>()
+        .watchRecordChanges()
+        .listen((_) => reloadWhenShown(_reload));
+  }
+
+  @override
+  void dispose() {
+    _changes?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _reload() async {
+    if (_loading) {
+      _stale = true;
+      return;
+    }
+    _loading = true;
+    try {
+      do {
+        _stale = false;
+        final home = await _read();
+        if (!mounted) return;
+        setState(() {
+          _home = home;
+          _error = null;
+        });
+      } while (_stale && mounted);
+      _openPlacesIfSet();
+    } catch (error) {
+      if (mounted) setState(() => _error = error);
+    } finally {
+      _loading = false;
+    }
+  }
+
+  Future<_Home> _read() async {
+    final enabled = [
+      for (final activity in await loadActivityList(_db))
+        if (!activity.disabled) activity,
+    ]..sort((a, b) => a.displayLabel.compareTo(b.displayLabel));
+    final counts = await readRecordCounts(_db);
+    final current = _kept.pick(enabled);
+    return _Home(
+      activities: enabled,
+      current: current,
+      counts: counts,
+      cards: current == null
+          ? const []
+          : await readActivityFormCards(_db,
+              activityId: current.id, counts: counts[current.id] ?? const {}),
+    );
+  }
+
+  /// With the server's `home` at "places", the current activity's place
+  /// list opens over the home once, as the app opened an activity before.
+  void _openPlacesIfSet() {
+    final current = _home?.current;
+    if (_placesOpened ||
+        current == null ||
+        appSettings.home != HomeLayout.places ||
+        !mounted) {
+      return;
+    }
+    _placesOpened = true;
+    openPlacesList(context, current.id);
+  }
+
+  Future<void> _switchActivity(_Home home) async {
+    final s = S.of(context);
+    final chosen = await showChoiceSheet<String>(context, [
+      for (final activity in home.activities)
+        SheetChoice(
+          label: activity.displayLabel,
+          value: activity.id,
+          selected: activity.id == home.current?.id,
+          subtitle: switch (notSentIn(home.counts[activity.id])) {
+            0 => null,
+            final notSent => s.formNotSentCount(notSent),
+          },
+        ),
+    ]);
+    if (chosen == null || chosen == home.current?.id || !mounted) return;
+    await _kept.keep(chosen);
+    _placesOpened = false;
+    await _reload();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = S.of(context);
+    final home = _home;
+    final current = home?.current;
     return Scaffold(
       appBar: AppBar(
-        title: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(S.of(context).home),
-            if (majorVersion != null) ...[
-              const SizedBox(width: 8),
-              Badge(
-                backgroundColor: Theme.of(context).colorScheme.tertiary,
-                textColor: Theme.of(context).colorScheme.onTertiary,
-                label: Text('v$majorVersion'),
-              ),
-            ],
-          ],
-        ),
+        title: home == null
+            ? null
+            : current == null
+                ? Text(s.home)
+                : _ActivityTitle(
+                    name: current.displayLabel,
+                    onSwitch: home.activities.length > 1
+                        ? () => _switchActivity(home)
+                        : null,
+                    notSentElsewhere: home.activities.any((activity) =>
+                        activity.id != current.id &&
+                        notSentIn(home.counts[activity.id]) > 0),
+                  ),
+        actions: [
+          if (current != null) PlacesListButton(activityId: current.id),
+        ],
       ),
       drawer: const AppDrawer(),
-      body: const SafeArea(child: AppUpdateCheck(child: ActivityListView())),
+      body: SafeArea(
+        child: AppUpdateCheck(
+          child: _error != null
+              ? HomeMessage(
+                  icon: Icons.error_outline, text: s.activityFormsCouldNotLoad)
+              : home == null
+                  ? const Center(child: CircularProgressIndicator())
+                  : current == null
+                      ? HomeMessage(
+                          icon: Icons.inbox_outlined, text: s.noActivitiesYet)
+                      : ActivityFormsView(
+                          key: ValueKey('activity-forms-${current.id}'),
+                          activityId: current.id,
+                          cards: home.cards,
+                        ),
+        ),
+      ),
+    );
+  }
+}
+
+/// What the home shows, read at once.
+class _Home {
+  const _Home({
+    required this.activities,
+    required this.current,
+    required this.counts,
+    required this.cards,
+  });
+
+  /// The enabled activities, by name.
+  final List<ActivityModel> activities;
+  final ActivityModel? current;
+  final Map<String, Map<String, FormRecordCounts>> counts;
+  final List<ActivityFormCard> cards;
+}
+
+/// The current activity's name, the bar's title: on one line, cut with an
+/// ellipsis (the sheet shows it whole). With several activities, a ▾ after
+/// it opens their sheet ([onSwitch]); its badge says another activity holds
+/// records not sent.
+class _ActivityTitle extends StatelessWidget {
+  const _ActivityTitle({
+    required this.name,
+    required this.onSwitch,
+    required this.notSentElsewhere,
+  });
+
+  final String name;
+  final VoidCallback? onSwitch;
+  final bool notSentElsewhere;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Text(name,
+        key: const ValueKey('activity-name'),
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis);
+    final onSwitch = this.onSwitch;
+    if (onSwitch == null) return text;
+    final s = S.of(context);
+    final cs = Theme.of(context).colorScheme;
+    return Tooltip(
+      message: notSentElsewhere
+          ? '${s.switchActivity} · ${s.otherActivitiesNotSent}'
+          : s.switchActivity,
+      child: InkWell(
+        key: const ValueKey('activity-switch'),
+        onTap: onSwitch,
+        borderRadius: BorderRadius.circular(8),
+        child: ConstrainedBox(
+          constraints:
+              const BoxConstraints(minHeight: kMinInteractiveDimension),
+          child: Padding(
+            padding: const EdgeInsetsDirectional.only(start: 4),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Flexible(child: text),
+                Badge(
+                  key: const ValueKey('activity-switch-badge'),
+                  isLabelVisible: notSentElsewhere,
+                  backgroundColor: cs.error,
+                  smallSize: 8,
+                  child: const Icon(Icons.arrow_drop_down),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
     );
   }
 }

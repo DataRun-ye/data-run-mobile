@@ -19,6 +19,14 @@ active code, tests, and its focused context map before acting.
   first. It owns repeat checks for those numbers: the generic `warnIfRepeated`
   field flag was removed in 6.1.1.
 
+## Temporary In 6.1.3, Removed In The Next Release
+
+- «الأماكن», the home bar's button to the activity's old place list
+  (`PlacesListButton`), and the place list behind it, with the server's
+  `home: "places"` setting that opens it: kept one tap away for 6.1.3 only
+  (the owner's decision (b) of 2026-12-21). The next app release removes
+  them (option (c)); see `09`, "The Home: An Activity's Forms".
+
 ## Next: Operational UX
 
 1. Add a local read-only work projection without a schema or server change.

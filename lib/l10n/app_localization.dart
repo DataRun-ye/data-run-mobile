@@ -3139,6 +3139,72 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Clear the search'**
   String get clearSearch;
+
+  /// No description provided for @placesList.
+  ///
+  /// In en, this message translates to:
+  /// **'Places'**
+  String get placesList;
+
+  /// No description provided for @newRecord.
+  ///
+  /// In en, this message translates to:
+  /// **'New record'**
+  String get newRecord;
+
+  /// No description provided for @formNotSentCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Not sent {count}'**
+  String formNotSentCount(int count);
+
+  /// No description provided for @formTodayCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Today {count}'**
+  String formTodayCount(int count);
+
+  /// No description provided for @formNotOnPhone.
+  ///
+  /// In en, this message translates to:
+  /// **'A form not on this phone'**
+  String get formNotOnPhone;
+
+  /// No description provided for @formNotOnPhoneNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync to get it'**
+  String get formNotOnPhoneNext;
+
+  /// No description provided for @activityNoForms.
+  ///
+  /// In en, this message translates to:
+  /// **'You have no forms in this activity. Sync the settings; if none show, tell your supervisor.'**
+  String get activityNoForms;
+
+  /// No description provided for @activityFormsCouldNotLoad.
+  ///
+  /// In en, this message translates to:
+  /// **'The forms could not be shown. Open the app again; if it happens again, tell your supervisor.'**
+  String get activityFormsCouldNotLoad;
+
+  /// No description provided for @switchActivity.
+  ///
+  /// In en, this message translates to:
+  /// **'Change the activity'**
+  String get switchActivity;
+
+  /// No description provided for @otherActivitiesNotSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Records not sent in another activity'**
+  String get otherActivitiesNotSent;
+
+  /// No description provided for @newRecordNowhere.
+  ///
+  /// In en, this message translates to:
+  /// **'There is no place to add a record of this form. Sync the settings; if it happens again, tell your supervisor.'**
+  String get newRecordNowhere;
 }
 
 class _AppLocalizationsDelegate

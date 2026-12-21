@@ -1,3 +1,7 @@
+import 'package:datarunmobile/core/auth/session_operation_tracker.dart';
+import 'package:datarunmobile/core/settings/app_settings.dart';
+import 'package:datarunmobile/core/sync/sync_metadata_repository.dart';
+import 'package:datarunmobile/core/sync_manager/sync_manager.dart';
 import 'package:datarunmobile/commons/custom_widgets/screen_title.dart';
 import 'package:datarunmobile/app/stacked/app.router.dart';
 import 'package:datarunmobile/commons/custom_widgets/choice_sheet.dart';
@@ -150,6 +154,16 @@ void main() {
               .overrideWith((ref) async => householdModel),
         ]);
     await settle(tester);
+  }
+
+  /// Puts a session's sync that counts the runs asked of it in place of the
+  /// idle one; read it after a tap ([_CountingSync.runs]).
+  _CountingSync countRuns() {
+    final sync = _CountingSync(prefs);
+    appLocator
+      ..unregister<SyncManager>()
+      ..registerSingleton<SyncManager>(sync);
+    return sync;
   }
 
   final switcher = find.byKey(const ValueKey('activity-switch'));
@@ -660,6 +674,7 @@ void main() {
           await store();
           await grant('a-south', 'form-also-not-here');
         });
+        final sync = countRuns();
         await pumpRecordsScreen(tester, const HomeWrapperPage(),
             locale: const Locale('ar'),
             screen: const Size(360, 640),
@@ -686,7 +701,9 @@ void main() {
             .tap(find.descendant(of: missing, matching: find.text(s.syncNow)));
         await tester.pump();
         if (online) {
-          expect(navigation.replacedWith, [Routes.syncResourcesView]);
+          // Behind the home, as the drawer's: no sync screen.
+          expect(navigation.replacedWith, isEmpty);
+          expect(sync.runs, 1);
         } else {
           expect(navigation.replacedWith, isEmpty);
           expect(find.text(s.noConnectionMessage), findsOneWidget);
@@ -703,6 +720,7 @@ void main() {
           of: find.text(S.current.syncNow),
           matching: find.byWidgetPredicate((widget) => widget is FilledButton));
 
+      final sync = countRuns();
       Future<void> home({required Future<void> Function() given}) async {
         await tester.runAsync(given);
         await pumpRecordsScreen(tester, const HomeWrapperPage(),
@@ -720,7 +738,9 @@ void main() {
       expect(find.text(S.current.noActivitiesYet), findsOneWidget);
       await tester.tap(syncNow());
       await tester.pump();
-      expect(navigation.replacedWith, [Routes.syncResourcesView]);
+      // Behind the home, as the drawer's: no sync screen.
+      expect(navigation.replacedWith, isEmpty);
+      expect(sync.runs, 1);
       await unmountRecordsScreen(tester);
 
       // An activity with no form for the person.
@@ -730,8 +750,8 @@ void main() {
       expect(find.text(S.current.activityNoForms), findsOneWidget);
       await tester.tap(syncNow());
       await tester.pump();
-      expect(navigation.replacedWith,
-          [Routes.syncResourcesView, Routes.syncResourcesView]);
+      expect(navigation.replacedWith, isEmpty);
+      expect(sync.runs, 2);
       await unmountRecordsScreen(tester);
     });
 
@@ -948,4 +968,28 @@ class _FailingReads extends QueryInterceptor {
     if (on) throw StateError('the database cannot be read');
     return executor.runSelect(statement, args);
   }
+}
+
+/// A session's sync that counts the runs asked of it and runs none.
+class _CountingSync extends SyncManager {
+  _CountingSync(SharedPreferences prefs)
+      : super(
+          operationTracker: SessionOperationTracker(),
+          settings: _NoSettings(),
+          metadata: SyncMetadataRepository.forSession(prefs, () => testSession),
+          resources: const [],
+        );
+
+  var runs = 0;
+
+  @override
+  Future<void> syncAll() async => runs++;
+}
+
+class _NoSettings implements AppSettingsReader {
+  @override
+  Future<void> refresh() async {}
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }

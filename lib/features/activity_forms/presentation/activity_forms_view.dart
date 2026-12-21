@@ -1,13 +1,11 @@
-import 'package:datarunmobile/app/di/injection.dart';
-import 'package:datarunmobile/app/stacked/app.router.dart';
 import 'package:datarunmobile/core/network/if_online_abstract.provider.dart';
+import 'package:datarunmobile/features/sync/application/start_sync.dart';
 import 'package:datarunmobile/features/activity_forms/application/activity_forms.dart';
 import 'package:datarunmobile/features/activity_forms/presentation/start_new_record.dart';
 import 'package:datarunmobile/features/form_summary/presentation/form_summary_screen.dart';
 import 'package:datarunmobile/generated/l10n.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:stacked_services/stacked_services.dart';
 
 /// An activity's forms, one card each ([readActivityFormCards]): a tap, or
 /// its «الملخص», opens the form's summary; its «جديد» starts a new record
@@ -213,9 +211,12 @@ class _MissingFormsCard extends StatelessWidget {
   }
 }
 
-/// «زامن الآن»: the sync the drawer's «مزامنة إعدادات» starts, the sync
-/// screen in place of the current one; offline, it says to connect first
-/// and starts none. [tonal] on a card, as the card's «جديد».
+/// «زامن الآن»: the sync the drawer's «زامن الآن» starts, run as an
+/// automatic one is ([startSyncNow]): behind the home, its bar's line and
+/// ring showing it; the sync screen only when the server's
+/// `backgroundSync` is off (and the first sync after login, which is not
+/// this button's). Offline, it says to connect first and starts none.
+/// [tonal] on a card, as the card's «جديد».
 ///
 /// It asks whether the phone reaches the server when it shows, and again
 /// at a tap when it did not then ([isOnlineNowProvider]): never every 3 s
@@ -246,7 +247,7 @@ class SyncNowButton extends ConsumerWidget {
             .showSnackBar(SnackBar(content: Text(s.noConnectionMessage)));
         return;
       }
-      appLocator<NavigationService>().replaceWithSyncResourcesView();
+      startSyncNow();
     }
 
     const icon = Icon(Icons.sync);

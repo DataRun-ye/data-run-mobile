@@ -1,6 +1,15 @@
 import 'dart:async';
 
 import 'package:datarunmobile/app/stacked/app.router.dart';
+import 'package:datarunmobile/core/auth/session_operation_tracker.dart';
+import 'package:datarunmobile/core/settings/app_settings.dart';
+import 'package:datarunmobile/core/sync/model/sync_config.dart';
+import 'package:datarunmobile/core/sync/model/sync_progress_event.dart';
+import 'package:datarunmobile/core/sync/sync_logger.dart';
+import 'package:datarunmobile/core/sync/sync_metadata_repository.dart';
+import 'package:datarunmobile/core/sync_manager/sync_manager.dart';
+import 'package:datarunmobile/datasource/abstract_datasource.dart';
+import 'package:drift/drift.dart' show Insertable;
 import 'package:datarunmobile/core/network/reactive_connectivity_service.dart';
 import 'package:datarunmobile/database/app_database.dart';
 import 'package:datarunmobile/di/injection.dart';
@@ -19,11 +28,16 @@ import '../../support/records_harness.dart';
 /// «زامن الآن» on the home (no activity, no form, forms not on the phone,
 /// the phone's data old) asks whether the phone reaches the server when it
 /// shows and when it is tapped: never every 3 s while it shows, which the
-/// connection's watch does (a ping each time).
+/// connection's watch does (a ping each time). Reached, it runs the sync
+/// behind the home, as the drawer's does; the sync screen only with the
+/// server's `backgroundSync` off.
 void main() {
   late AppDatabase db;
   late _Connectivity connectivity;
   late _Navigation navigation;
+
+  /// How many runs the session's sync started: its one resource counts.
+  late int runs;
 
   setUp(() async {
     await appLocator.reset();
@@ -33,7 +47,15 @@ void main() {
     final prefs = await SharedPreferences.getInstance();
     connectivity = _Connectivity();
     navigation = _Navigation();
+    runs = 0;
     appLocator
+      ..unregister<SyncManager>()
+      ..registerSingleton<SyncManager>(SyncManager(
+        operationTracker: SessionOperationTracker(),
+        settings: _NoSettings(),
+        metadata: SyncMetadataRepository.forSession(prefs, () => testSession),
+        resources: [_Counted(() => runs++)],
+      ))
       ..registerSingleton<ConnectivityService>(connectivity)
       ..registerSingleton<NavigationService>(navigation)
       ..registerSingleton<CurrentActivityStore>(
@@ -91,28 +113,79 @@ void main() {
   });
 
   testWidgets(
-      'offline when it showed, online at the tap: it opens the sync screen',
-      (tester) async {
+      'offline when it showed, online at the tap: it runs the sync behind '
+      'the home', (tester) async {
     connectivity.online = false;
     await openHome(tester);
     connectivity.online = true;
 
     await tapSyncNow(tester);
 
-    expect(navigation.replacedWith, [Routes.syncResourcesView]);
+    expect(navigation.replacedWith, isEmpty, reason: 'no sync screen');
+    expect(runs, 1);
     await unmountRecordsScreen(tester);
   });
 
-  testWidgets('online when it showed, a tap opens the sync screen at once',
-      (tester) async {
+  testWidgets(
+      'online when it showed, a tap runs the sync behind the home at once, '
+      'as the drawer\'s does: no sync screen', (tester) async {
     await openHome(tester);
 
     await tapSyncNow(tester);
 
     expect(connectivity.checks, 1, reason: 'no wait on a second check');
-    expect(navigation.replacedWith, [Routes.syncResourcesView]);
+    expect(navigation.replacedWith, isEmpty, reason: 'no sync screen');
+    expect(runs, 1);
     await unmountRecordsScreen(tester);
   });
+
+  testWidgets(
+      'with the server\'s backgroundSync off, a tap opens the sync screen, '
+      'as an automatic sync then does', (tester) async {
+    await keepTestSettings({'backgroundSync': false});
+    await openHome(tester);
+
+    await tapSyncNow(tester);
+
+    expect(navigation.replacedWith, [Routes.syncResourcesView]);
+    expect(runs, 0);
+    await unmountRecordsScreen(tester);
+  });
+}
+
+class _NoSettings implements AppSettingsReader {
+  @override
+  Future<void> refresh() async {}
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+/// A resource that counts its runs and succeeds at once.
+class _Counted extends AbstractDatasource<dynamic> {
+  _Counted(this.counted);
+
+  final void Function() counted;
+
+  @override
+  String get resourceName => 'activities';
+
+  @override
+  Future<List<Insertable<dynamic>>> syncWithRemote({
+    SyncConfig? options,
+    ProgressCallback? progressCallback,
+    bool Function()? isCancelled,
+  }) async {
+    counted();
+    progressCallback?.call(SyncProgressEvent(
+      resourceName: resourceName,
+      syncProgressState: SyncProgressState.SUCCEEDED,
+      message: 'saved',
+      percentage: 100,
+      completed: true,
+    ));
+    return const [];
+  }
 }
 
 class _Connectivity implements ConnectivityService {

@@ -77,7 +77,8 @@ class _RecordPlaceBarState extends State<RecordPlaceBar>
     super.dispose();
   }
 
-  Future<PlaceLine?> _read() => RecordPlacement(widget.database).placeLineOf(
+  Future<PlaceLine?> _read() =>
+      RecordPlacement(widget.database).placeLineOf(
         assignmentId: widget.assignmentId,
       );
 
@@ -94,7 +95,8 @@ class _RecordPlaceBarState extends State<RecordPlaceBar>
     final initial = widget.initialLine;
     return FutureBuilder<PlaceLine?>(
       future: _line,
-      initialData: initial?.assignment == widget.assignmentId ? initial : null,
+      initialData:
+          initial?.assignment == widget.assignmentId ? initial : null,
       builder: (context, snapshot) {
         final line = snapshot.data;
         if (line == null) return const SizedBox.shrink();
@@ -130,7 +132,8 @@ class _RecordPlaceBarState extends State<RecordPlaceBar>
                       horizontal: 16, vertical: compact ? 2 : 6),
                   child: Row(
                     children: [
-                      Icon(Icons.place_outlined, size: 20, color: foreground),
+                      Icon(Icons.place_outlined,
+                          size: 20, color: foreground),
                       const SizedBox(width: 8),
                       Expanded(
                         child: Column(

@@ -2,6 +2,8 @@ import 'package:datarunmobile/app/di/injection.dart';
 import 'package:datarunmobile/app/stacked/app.router.dart';
 import 'package:datarunmobile/app/theme/color_scheme_extension.dart';
 import 'package:datarunmobile/core/auth/auth_manager.dart';
+import 'package:datarunmobile/data/record_placement.dart' show teamLabelOf;
+import 'package:datarunmobile/database/app_database.dart';
 import 'package:datarunmobile/features/home/presentation/drawer/app_drawer_sync_item.dart';
 import 'package:datarunmobile/features/home/presentation/drawer/app_drawer_version_item.dart';
 import 'package:datarunmobile/features/home/presentation/practice_bar.dart';
@@ -9,13 +11,25 @@ import 'package:datarunmobile/generated/l10n.dart';
 import 'package:flutter/material.dart';
 import 'package:stacked_services/stacked_services.dart';
 
-class AppDrawer extends StatelessWidget {
+class AppDrawer extends StatefulWidget {
   const AppDrawer({super.key});
+
+  @override
+  State<AppDrawer> createState() => _AppDrawerState();
+}
+
+class _AppDrawerState extends State<AppDrawer> {
+  final _user = appLocator<AuthManager>().activeUserSession;
+
+  /// The person's own teams, by code, as the app names them («الفريق 7»):
+  /// read once, when the drawer opens.
+  late final Future<String?> _ownTeams = _readOwnTeams(_user?.userTeamsUIDs);
 
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
-    final user = appLocator<AuthManager>().activeUserSession;
+    final user = _user;
+    final name = user?.firstName ?? '-';
     return Drawer(
       child: ListView(
         padding: EdgeInsets.zero,
@@ -24,7 +38,14 @@ class AppDrawer extends StatelessWidget {
             decoration: BoxDecoration(
               color: cs.isDark ? cs.onSecondary : cs.primary,
             ),
-            accountName: Text(user?.firstName ?? '-'),
+            // The person and their own team beside the name, by code only.
+            accountName: FutureBuilder<String?>(
+              future: _ownTeams,
+              builder: (context, teams) => Text(
+                teams.data == null ? name : '$name · ${teams.data}',
+                key: const ValueKey('drawer-account-name'),
+              ),
+            ),
             accountEmail: Text(user?.username ?? '-'),
             currentAccountPicture: CircleAvatar(
               child: Text(user?.firstName?.substring(0, 1) ?? '-'),
@@ -61,4 +82,16 @@ class AppDrawer extends StatelessWidget {
       ),
     );
   }
+}
+
+/// The teams [teamIds] by their codes, in order, as one line; null for
+/// none on the phone.
+Future<String?> _readOwnTeams(List<String>? teamIds) async {
+  if (teamIds == null || teamIds.isEmpty) return null;
+  final db = appLocator<AppDatabase>();
+  final teams =
+      await (db.select(db.teams)..where((t) => t.id.isIn(teamIds))).get();
+  if (teams.isEmpty) return null;
+  return ([for (final team in teams) teamLabelOf(team.code)]..sort())
+      .join(S.current.listSeparator);
 }

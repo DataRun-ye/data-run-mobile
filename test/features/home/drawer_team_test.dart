@@ -1,0 +1,104 @@
+import 'package:datarunmobile/core/auth/auth_manager.dart';
+import 'package:datarunmobile/core/network/if_online_abstract.provider.dart';
+import 'package:datarunmobile/core/sync/sync_metadata_repository.dart';
+import 'package:datarunmobile/core/user_session/user_session.dart';
+import 'package:datarunmobile/data/app_about_info.provider.dart';
+import 'package:datarunmobile/database/app_database.dart';
+import 'package:datarunmobile/di/injection.dart';
+import 'package:datarunmobile/features/home/presentation/drawer/app_drawer.dart';
+import 'package:drift/native.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../../support/records_harness.dart';
+
+/// The drawer's header names the person and their own team, by code
+/// (never another person): what the home's activity card said until
+/// c43d6fc5. Every name and code is invented.
+void main() {
+  late AppDatabase db;
+
+  const person = UserSession(
+    id: 'user-1',
+    username: '700000001',
+    firstName: 'مستخدم تجريبي',
+    activated: true,
+    authorities: ['ROLE_USER'],
+    activityUIDs: [testActivity],
+    userTeamsUIDs: ['team-own'],
+    managedTeamsUIDs: [],
+    userGroupsUIDs: [],
+    userFormsUIDs: [],
+  );
+
+  setUp(() async {
+    await appLocator.reset();
+    SharedPreferences.setMockInitialValues({});
+    db = AppDatabase(executor: NativeDatabase.memory(), userId: 'test-user');
+    await registerRecordsServices(db);
+    final prefs = await SharedPreferences.getInstance();
+    appLocator
+      ..registerSingleton<AuthManager>(_SignedIn(person))
+      ..registerSingleton<SyncMetadataRepository>(
+          SyncMetadataRepository.forSession(prefs, () => testSession));
+    await storeTestTeam(db, 'team-own', code: '7');
+    await storeTestTeam(db, 'team-other', code: '9');
+  });
+
+  tearDown(() async {
+    await db.close();
+    await appLocator.reset();
+  });
+
+  testWidgets(
+      'the header names the person and their own team by code, no other '
+      'team', (tester) async {
+    await pumpRecordsScreen(
+      tester,
+      Scaffold(appBar: AppBar(), drawer: const AppDrawer()),
+      locale: const Locale('ar'),
+      screen: const Size(360, 640),
+      settle: false,
+      overrides: [
+        isOnlineProvider.overrideWith((ref) => Stream.value(true)),
+        appAboutInfoProvider.overrideWith((ref) async => AppAbout(
+            appName: 'Datarun',
+            packageName: 'org.example.datarun',
+            version: '6.1.3',
+            buildNumber: '60')),
+      ],
+    );
+    await tester.tap(find.byType(DrawerButton));
+    for (var i = 0; i < 6; i++) {
+      await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 20)));
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+
+    final header = find.byType(UserAccountsDrawerHeader);
+    expect(
+        find.descendant(
+            of: header, matching: find.textContaining('مستخدم تجريبي')),
+        findsOneWidget);
+    expect(
+        find.descendant(of: header, matching: find.textContaining('الفريق 7')),
+        findsOneWidget);
+    expect(find.descendant(of: header, matching: find.textContaining('9')),
+        findsNothing);
+    expect(tester.takeException(), isNull);
+    await unmountRecordsScreen(tester);
+  });
+}
+
+class _SignedIn extends ChangeNotifier implements AuthManager {
+  _SignedIn(this.session);
+
+  final UserSession session;
+
+  @override
+  UserSession? get activeUserSession => session;
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}

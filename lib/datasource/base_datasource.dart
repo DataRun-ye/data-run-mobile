@@ -1,9 +1,11 @@
+import 'package:collection/collection.dart';
 import 'package:datarunmobile/core/exception/http_errors.dart';
 import 'package:datarunmobile/core/http/http_client.dart';
 import 'package:datarunmobile/core/logging/new_app_logging.dart';
 import 'package:datarunmobile/core/sync/model/sync_config.dart';
 import 'package:datarunmobile/core/sync/model/sync_progress_event.dart';
 import 'package:datarunmobile/core/sync/sync_logger.dart';
+import 'package:datarunmobile/core/sync/sync_slices.dart';
 import 'package:datarunmobile/database/app_database.dart';
 import 'package:datarunmobile/database/converters/custom_serializer.dart';
 import 'package:datarunmobile/database/dao/sync_summaries_dao.dart';
@@ -129,15 +131,18 @@ abstract class BaseDataSource<T extends TableInfo<T, D>,
     logger(message: 'identifiers');
 
     // 3) Map & collect IDs
-    // Map JSON → your D objects, and collect the server’s “live” IDs
+    // Map JSON → your D objects, and collect the server’s “live” IDs, in
+    // slices, the screen let draw between them; one progress event once
+    // all are mapped.
     final mapped = <D>[];
     final liveIds = <String>[];
-    for (var item in rawJson) {
+    for (var index = 0; index < rawJson.length; index++) {
+      if (index > 0 && index % syncSliceSize == 0) await yieldToScreen();
+      final item = rawJson[index];
       try {
         final entity = mapRemoteItem(item);
         mapped.add(entity);
         liveIds.add(extractId(item) as String);
-        logger(percentage: 60, message: liveIds.length.toString());
       } catch (e) {
         logError('Mapping error: `$resourcePath`, for uid=`${item['uid']}`',
             source: e);
@@ -152,13 +157,17 @@ abstract class BaseDataSource<T extends TableInfo<T, D>,
         );
       }
     }
+    logger(percentage: 60, message: '${liveIds.length} mapped');
 
-    // Transaction (upserts + disable)
+    // Transaction (upserts + disable), the rows handed to the database in
+    // batches of [syncSliceSize], one transaction still.
     try {
       await db.transaction(() async {
         if (mapped.isNotEmpty) {
           logger(message: 'persisting $resourceName');
-          await db.batch((b) => b.insertAllOnConflictUpdate(table, mapped));
+          for (final slice in mapped.slices(syncSliceSize)) {
+            await db.batch((b) => b.insertAllOnConflictUpdate(table, slice));
+          }
         }
 
         // let subclass write any extra tables it successfully fetched
@@ -176,7 +185,7 @@ abstract class BaseDataSource<T extends TableInfo<T, D>,
             syncErrors.where((e) => e.type == SyncStage.fetch).isEmpty;
         if (answered &&
             (liveIds.isNotEmpty || (rawJson.isEmpty && emptyAnswerMeansNone))) {
-          logger(message: 'disable ${liveIds} Stale items');
+          logger(message: 'disable stale items (${liveIds.length} live)');
 
           // disable anything not in liveIds only if no errors
           await disableStale(liveIds);
@@ -269,12 +278,24 @@ abstract class BaseDataSource<T extends TableInfo<T, D>,
   @protected
   Future<void> persistExtraEntities(List<CompanionInsert> extra) async {
     if (extra.isEmpty) return;
-    await db.batch((batch) {
-      batch.deleteAll(extra.first.table);
-      for (final item in extra) {
-        batch.insertAllOnConflictUpdate(item.table, [item.entity]);
-      }
-    });
+    await replaceExtraRows(extra.first.table, extra);
+  }
+
+  /// Replaces every row of [table] with [extra], inside the caller's
+  /// transaction: the delete, then the rows in batches of [syncSliceSize].
+  @protected
+  Future<void> replaceExtraRows(
+    TableInfo<Table, dynamic> table,
+    List<CompanionInsert> extra,
+  ) async {
+    await db.batch((batch) => batch.deleteAll(table));
+    for (final slice in extra.slices(syncSliceSize)) {
+      await db.batch((batch) {
+        for (final item in slice) {
+          batch.insertAllOnConflictUpdate(item.table, [item.entity]);
+        }
+      });
+    }
   }
 
   /// Step 3a: map one JSON item → to Drift entity.

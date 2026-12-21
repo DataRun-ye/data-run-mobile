@@ -1,3 +1,4 @@
+import 'package:datarunmobile/core/sync/sync_slices.dart';
 import 'package:datarunmobile/database/app_database.dart';
 import 'package:datarunmobile/database/converters/converters.dart';
 import 'package:datarunmobile/database/shared/assignment_status.dart';
@@ -85,23 +86,25 @@ class AssignmentDatasource extends BaseDataSource<$AssignmentsTable, Assignment>
     final List<dynamic> dataItems =
         raw?['assignments']?.toList() ?? <dynamic>[];
 
-    final assignmentModels =
-        dataItems.map((item) => _AssignmentWithAccess.fromJson(item)).toList();
-
-    final assignmentForms =
-        assignmentModels.expand((t) => t.accessibleForms).toList();
+    // Mapped in slices, the screen let draw between them: a supervisor's
+    // answer holds thousands of grants.
+    final assignmentForms = <AssignmentForm>[];
+    var sinceYield = 0;
+    for (final item in dataItems) {
+      final access = _AssignmentWithAccess.fromJson(item);
+      assignmentForms.addAll(access.accessibleForms);
+      sinceYield += access.accessibleForms.length + 1;
+      if (sinceYield >= syncSliceSize) {
+        sinceYield = 0;
+        await yieldToScreen();
+      }
+    }
     return assignmentForms;
   }
 
   @override
-  Future<void> persistExtraEntities(List<CompanionInsert> extra) async {
-    await db.batch((batch) {
-      batch.deleteAll(db.assignmentForms);
-      for (final item in extra) {
-        batch.insertAllOnConflictUpdate(item.table, [item.entity]);
-      }
-    });
-  }
+  Future<void> persistExtraEntities(List<CompanionInsert> extra) =>
+      replaceExtraRows(db.assignmentForms, extra);
 
   @override
   $AssignmentsTable get table => db.assignments;

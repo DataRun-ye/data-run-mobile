@@ -19,6 +19,10 @@ import 'package:flutter_test/flutter_test.dart';
 /// off the screen's isolate); what is left on it is the mapping, the
 /// progress events and handing the rows to the database's isolate.
 ///
+/// The step works in slices (`sync_slices.dart`): a yield every 500 items
+/// mapped, drift's batches of 500 rows in the one transaction, and one
+/// progress event per step, not per row.
+///
 /// Times are printed (`SCALE ...`), not asserted: on a loaded machine one
 /// stall can take seconds. Counts are asserted. Every id is invented.
 void main() {
@@ -75,6 +79,8 @@ void main() {
           'progress events ${events.length}');
 
       expect(events.last.syncProgressState, SyncProgressState.SUCCEEDED);
+      expect(events.length, lessThan(20),
+          reason: 'one progress event per step, not one per row');
       expect(await db.select(db.assignments).get(), hasLength(places));
       expect(await db.select(db.assignmentForms).get(), hasLength(grants));
     }

@@ -2,6 +2,7 @@ import 'package:datarunmobile/database/app_database.dart';
 import 'package:datarunmobile/database/converters/converters.dart';
 import 'package:datarunmobile/datasource/base_datasource.dart';
 import 'package:datarunmobile/datasource/metadata_datasource.dart';
+import 'package:datarunmobile/datasource/readers/read_log.dart';
 import 'package:drift/drift.dart';
 
 class DataFormTemplateDatasource
@@ -13,7 +14,7 @@ class DataFormTemplateDatasource
   /// fetch versions async and emit as CompanionInsert
   @override
   Future<List<CompanionInsert>> extractExtraEntities(
-      List<Map<String, dynamic>> raw) async {
+      List<Map<String, dynamic>> raw, ReadLog log) async {
     final items = await _getFormVersions();
     return items
         .map((v) => CompanionInsert(db.formTemplateVersions, v))

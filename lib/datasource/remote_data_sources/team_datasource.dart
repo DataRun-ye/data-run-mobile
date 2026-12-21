@@ -2,6 +2,7 @@ import 'package:datarunmobile/database/app_database.dart';
 import 'package:datarunmobile/database/converters/converters.dart';
 import 'package:datarunmobile/datasource/base_datasource.dart';
 import 'package:datarunmobile/datasource/metadata_datasource.dart';
+import 'package:datarunmobile/datasource/readers/read_log.dart';
 import 'package:drift/drift.dart';
 
 class TeamDatasource extends BaseDataSource<$TeamsTable, Team>
@@ -15,7 +16,7 @@ class TeamDatasource extends BaseDataSource<$TeamsTable, Team>
   /// saves) and its `uid` (what assignments refer to), both as sent.
   @override
   Future<List<CompanionInsert>> extractExtraEntities(
-      List<Map<String, dynamic>> raw) async {
+      List<Map<String, dynamic>> raw, ReadLog log) async {
     final inserts = <CompanionInsert>[];
     for (var item in raw) {
       final managed = (item['managedTeams'] as List? ?? []).map((t) {

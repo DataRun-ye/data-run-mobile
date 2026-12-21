@@ -129,7 +129,7 @@ abstract class BaseDataSource<T extends TableInfo<T, D>,
     if (!fetchFailed && (rawJson.isNotEmpty || fetchExtraWhenPrimaryEmpty)) {
       try {
         // A hook, let subclass extract any “auxiliary” entities
-        extra = await extractExtraEntities(rawJson);
+        extra = await extractExtraEntities(rawJson, readLog);
         extraFetchSucceeded = true;
         logger(percentage: 40, message: extra.length.toString());
       } on RevokeTokenException {
@@ -289,7 +289,7 @@ abstract class BaseDataSource<T extends TableInfo<T, D>,
   /// Now async
   @protected
   Future<List<CompanionInsert>> extractExtraEntities(
-      List<Map<String, dynamic>> raw) async {
+      List<Map<String, dynamic>> raw, ReadLog log) async {
     return [];
   }
 

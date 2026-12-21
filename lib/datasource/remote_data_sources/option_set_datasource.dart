@@ -4,6 +4,7 @@ import 'package:datarunmobile/database/app_database.dart';
 import 'package:datarunmobile/database/converters/custom_serializer.dart';
 import 'package:datarunmobile/datasource/base_datasource.dart';
 import 'package:datarunmobile/datasource/metadata_datasource.dart';
+import 'package:datarunmobile/datasource/readers/read_log.dart';
 import 'package:drift/drift.dart';
 
 class OptionSetDatasource
@@ -15,7 +16,7 @@ class OptionSetDatasource
   /// pull out Options companions
   @override
   Future<List<CompanionInsert>> extractExtraEntities(
-      List<Map<String, dynamic>> raw) async {
+      List<Map<String, dynamic>> raw, ReadLog log) async {
     final inserts = <CompanionInsert>[];
 
     for (final item in raw) {

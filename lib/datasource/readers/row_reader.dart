@@ -89,6 +89,14 @@ class RowReader {
     _skip(key, value);
   }
 
+  /// An optional boolean a feature decides on (an access flag): none when
+  /// absent; another type skips the row, so its stored copy stays.
+  bool? flag(String key) {
+    final value = json[key];
+    if (value == null || value is bool) return value as bool?;
+    _skip(key, value);
+  }
+
   /// An optional boolean; another type is left out.
   bool? optionalFlag(String key) {
     final value = json[key];

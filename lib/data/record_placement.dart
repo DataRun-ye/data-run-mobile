@@ -503,6 +503,68 @@ class RecordPlacement {
     return repeats;
   }
 
+  /// The rows of the repeat [repeatPath] of the record [recordId] that hold
+  /// no entry the list of the record's place gave (nor one not on the
+  /// phone), by row key: the rows added on this phone, which could go to
+  /// [toAssignment]'s place when the whole record cannot
+  /// ([PlacementBlockKind.placeListEntries]). An entry already in the new
+  /// place, or added on this phone in the old one and never sent, does not
+  /// hold a row back. Empty when the record cannot change place. Writes
+  /// nothing; the move of the rows checks again what else blocks.
+  Future<Set<String>> rowsWithoutListPicks({
+    required String recordId,
+    required String repeatPath,
+    required String toAssignment,
+  }) async {
+    final source = await _readSource(recordId);
+    if (source is! _Source) return const {};
+    final toOrgUnit = (await orgUnitsOf({toAssignment}))[toAssignment];
+    final rows = _rowsAt(source.record.formData ?? const {}, repeatPath);
+    if (toOrgUnit == null || rows == null) return const {};
+    final uids = {for (final o in source.occurrences) o.uid};
+    final entries = <String, ReferenceEntry>{};
+    final list = uids.toList(growable: false);
+    for (var start = 0; start < list.length; start += _maxLookupIds) {
+      final end = start + _maxLookupIds;
+      for (final entry in await ReferenceEntryRepository(_database).findByUids(
+          list.sublist(start, end > list.length ? list.length : end).toSet())) {
+        entries[entry.uid] = entry;
+      }
+    }
+    bool movable(String uid) {
+      final entry = entries[uid];
+      if (entry == null) return false;
+      return entry.orgUnitUid == toOrgUnit ||
+          (entry.addedOnPhone == true &&
+              entry.definitionSentDate == null &&
+              entry.orgUnitUid == source.orgUnit);
+    }
+
+    // The entries a row uses: its values, at any depth, that are entries
+    // the record uses.
+    Iterable<String> used(Object? value) sync* {
+      switch (value) {
+        case String() when uids.contains(value):
+          yield value;
+        case List():
+          for (final item in value) {
+            yield* used(item);
+          }
+        case Map():
+          for (final item in value.values) {
+            yield* used(item);
+          }
+        default:
+          break;
+      }
+    }
+
+    return {
+      for (final (position, row) in rows.indexed)
+        if (row is Map && used(row).every(movable)) _rowKey(row, position),
+    };
+  }
+
   /// What splitting the rows [rowKeys] of the repeat [repeatPath] off the
   /// record [recordId], into a new record on [toAssignment], does, or what
   /// blocks it; writes nothing.

@@ -521,15 +521,31 @@ record's place joins it through the owner (`orgUnitJoin`, `recordJoins`,
   place the add rules offer its form on whose grant holds the add
   permission (the server serves a place's list only with it;
   `placementTargets`): never to another team's assignment of its own place,
-  which would change only the team. From the
-  records table's selection header: «نقل» and «تقسيم», labelled, for one
-  selected record; with more selected they stay, drawn unavailable, and a
-  tap says to select one. The server's `moveSplit` setting off hides both
-  (on by default; `03-config-fetching.md`, "Server-Named Settings"). Every
+  which would change only the team. Moving the whole record and moving
+  some of its rows are one action, «نقل», the only word the person reads
+  (since 6.1.3; «تقسيم» left the UI, its code names stay; new docs say
+  "move rows"). From the records table's selection header, labelled, for
+  one selected record; with more selected it stays, drawn unavailable, and
+  a tap says to select one. The server's `moveSplit` setting (its name
+  kept in the contract) off hides it (on by default;
+  `03-config-fetching.md`, "Server-Named Settings"). The flow
+  (`moveRecordToAnotherPlace`): when the form has a repeat with two rows
+  or more, a sheet «نقل السجل» asks what moves, «السجل كله» or «صفوف من
+  "…"» for each such repeat (else the whole record, unasked); rows are
+  ticked on their list, all of them being the whole record (never an
+  empty one left); the place; what blocks it, said plainly; the list's
+  matches; one confirmation (from, to, what moves and what stays; for
+  rows, that the original returns to draft, the values left empty and
+  that it cannot be undone); the result with «افتحه». When only picks from
+  the place's list hold the whole record back and some rows hold none
+  (`RecordPlacement.rowsWithoutListPicks`), the block says so and offers
+  «انقل الصفوف المضافة على الهاتف فقط»: those rows come ticked, and
+  «متابعة» goes on to the place already chosen. Cancel at any step writes
+  nothing. Every
   action on selected records is a labelled button in that header, under
   the count, wrapping as the text grows: «إرسال» (drawn unavailable when
   none is ready to send, a tap saying how many drafts were not sent),
-  «نقل», «تقسيم», «حذف» (asks first) and «إلغاء» (clears the selection);
+  «نقل», «حذف» (asks first) and «إلغاء» (clears the selection);
   nothing floats over the table while records are selected, and the
   floating "+" returns once none is. The header takes at most 45 % of the
   table's height; past that it scrolls. The
@@ -537,7 +553,7 @@ record's place joins it through the owner (`orgUnitJoin`, `recordJoins`,
   footer's filter button is the one way to the filters. Its data and state are
   unchanged. Rows of its repeats (nested rows with them), each listed by
   up to three of its values as the form shows them (a choice by its
-  label, a yes/no in words), can split into a
+  label, a yes/no in words), can move into a
   new record (a new uid, the original's form version, a draft) on such an
   assignment: their metadata is made anew by `RepeatMetadataNormalizer`,
   outside the rows the new record takes the values that describe the
@@ -555,14 +571,14 @@ record's place joins it through the owner (`orgUnitJoin`, `recordJoins`,
   record, and its first save, back included, drops them. Rows that read an
   element of another repeat, a section, or a name the engine finds only by
   searching the whole form (its answer depends on the rows that exist)
-  cannot be split (`rowsVisibility`, which says to move the whole record or
-  ask the supervisor). A value its type copies is left empty when the new
+  cannot move apart (`rowsVisibility`, which says to move the whole record
+  or ask the supervisor). A value its type copies is left empty when the new
   record would hide it: a Show or Hide rule of its own, or of a section
   holding it, reads a value the new record does not hold as the original
   does (`RecordPlacement._hiddenInNew`); copied, it would be stored
   hidden and unseen, and the new record's first save would ask about it.
   Its
-  confirmation says, line by line, that a split cannot be undone, the
+  confirmation says, line by line, that moving rows cannot be undone, the
   place left and the new record's place, how many rows stay, that both
   must be made final again, and, in one line, the values the new record
   leaves empty, to fill before it is made final; then the

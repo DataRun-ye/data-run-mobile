@@ -2882,6 +2882,54 @@ abstract class AppLocalizations {
   /// **'Move to another place'**
   String get recordMove;
 
+  /// No description provided for @moveWholeRecord.
+  ///
+  /// In en, this message translates to:
+  /// **'The whole record'**
+  String get moveWholeRecord;
+
+  /// No description provided for @moveWholeRecordHint.
+  ///
+  /// In en, this message translates to:
+  /// **'It moves with all its rows'**
+  String get moveWholeRecordHint;
+
+  /// No description provided for @moveRowsOf.
+  ///
+  /// In en, this message translates to:
+  /// **'Rows of \"{repeat}\"'**
+  String moveRowsOf(String repeat);
+
+  /// No description provided for @moveRowsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'They go to a new record in the other place; the rest stays here'**
+  String get moveRowsHint;
+
+  /// No description provided for @moveAddedRowsOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Move only the rows added on the phone'**
+  String get moveAddedRowsOnly;
+
+  /// No description provided for @placementListEntriesRows.
+  ///
+  /// In en, this message translates to:
+  /// **'It holds entries of its place\'s list, which cannot go to another place: {names}. You can move only the rows added on the phone: they go to the new place in a new record, and the list\'s rows stay in this record.'**
+  String placementListEntriesRows(String names);
+
+  /// No description provided for @recordMoveAll.
+  ///
+  /// In en, this message translates to:
+  /// **'The whole record moves, with all its rows.'**
+  String get recordMoveAll;
+
+  /// No description provided for @moveContinue.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue'**
+  String get moveContinue;
+
   /// No description provided for @recordMoveTitle.
   ///
   /// In en, this message translates to:
@@ -2987,7 +3035,7 @@ abstract class AppLocalizations {
   /// No description provided for @placementNotAllowed.
   ///
   /// In en, this message translates to:
-  /// **'A record can be moved or split only before it is first sent. This one has been sent, or is being sent, and the server may have it: ask your supervisor to correct its place.'**
+  /// **'A record, whole or some of its rows, can be moved only before it is first sent. This one has been sent, or is being sent, and the server may have it: ask your supervisor to correct its place.'**
   String get placementNotAllowed;
 
   /// No description provided for @placementFailed.
@@ -3125,19 +3173,19 @@ abstract class AppLocalizations {
   /// No description provided for @placementOneRecord.
   ///
   /// In en, this message translates to:
-  /// **'Select one record to move or split it.'**
+  /// **'Select one record to move it.'**
   String get placementOneRecord;
 
   /// No description provided for @recordSplit.
   ///
   /// In en, this message translates to:
-  /// **'Split the record'**
+  /// **'Move rows of the record'**
   String get recordSplit;
 
   /// No description provided for @splitChooseRows.
   ///
   /// In en, this message translates to:
-  /// **'Choose the rows that go to a new record in another place. The rest stays in this record.'**
+  /// **'Choose the rows that go to a new record in another place. The rest stays in this record. If you choose them all, the whole record moves.'**
   String get splitChooseRows;
 
   /// No description provided for @splitChosen.
@@ -3179,7 +3227,7 @@ abstract class AppLocalizations {
   /// No description provided for @splitCannotUndo.
   ///
   /// In en, this message translates to:
-  /// **'A split cannot be undone.'**
+  /// **'Moving rows cannot be undone.'**
   String get splitCannotUndo;
 
   /// No description provided for @splitRest.
@@ -3209,7 +3257,7 @@ abstract class AppLocalizations {
   /// No description provided for @splitAction.
   ///
   /// In en, this message translates to:
-  /// **'Split'**
+  /// **'Move'**
   String get splitAction;
 
   /// No description provided for @splitDone.
@@ -3217,18 +3265,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'A new record was made in {place}. Both records are drafts.'**
   String splitDone(String place);
-
-  /// No description provided for @splitOneRow.
-  ///
-  /// In en, this message translates to:
-  /// **'This record has only one row, so it cannot be split. To take all of it to another place, use «Move».'**
-  String get splitOneRow;
-
-  /// No description provided for @splitNoRows.
-  ///
-  /// In en, this message translates to:
-  /// **'This record has no rows to split.'**
-  String get splitNoRows;
 
   /// No description provided for @summaryOneStateStays.
   ///

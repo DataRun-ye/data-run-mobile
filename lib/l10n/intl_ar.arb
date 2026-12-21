@@ -569,6 +569,28 @@
   "placeCheckChooseAnother": "اختر مكانًا آخر",
   "placeCheckNoOther": "لا يوجد مكان آخر يمكن إضافة سجل من هذه الاستمارة فيه.",
   "recordMove": "نقل إلى مكان آخر",
+  "moveWholeRecord": "السجل كله",
+  "moveWholeRecordHint": "ينتقل بكل صفوفه",
+  "moveRowsOf": "صفوف من \"{repeat}\"",
+  "@moveRowsOf": {
+    "placeholders": {
+      "repeat": {
+        "type": "String"
+      }
+    }
+  },
+  "moveRowsHint": "تنتقل إلى سجل جديد في المكان الآخر، ويبقى الباقي هنا",
+  "moveAddedRowsOnly": "انقل الصفوف المضافة على الهاتف فقط",
+  "placementListEntriesRows": "فيه عناصر من قائمة مكانه لا تنتقل إلى مكان آخر: {names}. يمكنك نقل الصفوف المضافة على الهاتف فقط: تنتقل إلى المكان الجديد في سجل جديد، وتبقى صفوف القائمة في هذا السجل.",
+  "@placementListEntriesRows": {
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "recordMoveAll": "ينتقل السجل كله، بكل صفوفه.",
+  "moveContinue": "متابعة",
   "recordMoveTitle": "نقل السجل",
   "placementFrom": "من: {place}",
   "@placementFrom": {
@@ -642,7 +664,7 @@
   },
   "placementChecking": "جارٍ التحقق…",
   "placementBlockedTitle": "غير ممكن الآن",
-  "placementNotAllowed": "يمكن نقل السجل أو تقسيمه قبل أول إرسال له فقط. هذا السجل أُرسل أو يُرسل الآن، وقد يكون عند السيرفر: اطلب من مشرفك تصحيح مكانه.",
+  "placementNotAllowed": "يمكن نقل السجل، كله أو صفوف منه، قبل أول إرسال له فقط. هذا السجل أُرسل أو يُرسل الآن، وقد يكون عند السيرفر: اطلب من مشرفك تصحيح مكانه.",
   "placementFailed": "لم يتغير شيء. حاول مرة أخرى.",
   "placementUnreadable": "تعذرت قراءة هذا السجل أو نسخة استمارته أو مكانه على هذا الهاتف. زامن ثم حاول مرة أخرى.",
   "placementNotOffered": "لا يمكن إضافة سجل من هذه الاستمارة في ذلك المكان. اختر مكانًا آخر.",
@@ -721,9 +743,9 @@
   "hiddenDropLeaveNote": "الخروج دون حفظ يُبقي السجل كما حُفظ آخر مرة، وتضيع تعديلاتك التي لم تُحفظ.",
   "hiddenCheckFailedTitle": "تعذّر التحقق قبل الحفظ",
   "hiddenCheckFailedBody": "لم يُحفظ شيء: تعذّر معرفة ما سيحذفه الحفظ من هذا السجل. اخرج دون حفظ ثم افتح السجل مرة أخرى، وإن تكرر ذلك فاطلب من مشرفك.",
-  "placementOneRecord": "حدد سجلًا واحدًا لنقله أو تقسيمه.",
-  "recordSplit": "تقسيم السجل",
-  "splitChooseRows": "اختر الصفوف التي تنتقل إلى سجل جديد في مكان آخر. يبقى الباقي في هذا السجل.",
+  "placementOneRecord": "حدد سجلًا واحدًا لنقله.",
+  "recordSplit": "نقل صفوف من السجل",
+  "splitChooseRows": "اختر الصفوف التي تنتقل إلى سجل جديد في مكان آخر. يبقى الباقي في هذا السجل. إن اخترتها كلها انتقل السجل كله.",
   "splitChosen": "{chosen} من {total}",
   "@splitChosen": {
     "placeholders": {
@@ -771,7 +793,7 @@
       }
     }
   },
-  "splitCannotUndo": "لا يمكن التراجع عن التقسيم.",
+  "splitCannotUndo": "لا يمكن التراجع عن نقل الصفوف.",
   "splitRest": "{count, plural, =1{يبقى صف واحد في هذا السجل.} =2{يبقى صفّان في هذا السجل.} few{تبقى {count} صفوف في هذا السجل.} many{يبقى {count} صفًا في هذا السجل.} other{يبقى {count} صف في هذا السجل.}}",
   "@splitRest": {
     "placeholders": {
@@ -790,7 +812,7 @@
       }
     }
   },
-  "splitAction": "تقسيم",
+  "splitAction": "نقل",
   "splitDone": "أُنشئ سجل جديد في {place}. السجلان مسودتان.",
   "@splitDone": {
     "placeholders": {
@@ -799,8 +821,6 @@
       }
     }
   },
-  "splitOneRow": "في هذا السجل صف واحد فقط، فلا يُقسَّم. لنقله كله إلى مكان آخر استعمل «نقل».",
-  "splitNoRows": "لا توجد في هذا السجل صفوف يمكن تقسيمها.",
   "summaryOneStateStays": "تبقى حالة واحدة على الأقل.",
   "referenceClearChoice": "إزالة الاختيار",
   "clearSearch": "إفراغ البحث",

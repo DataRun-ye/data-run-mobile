@@ -3939,6 +3939,81 @@ class S {
     );
   }
 
+  /// `The whole record`
+  String get moveWholeRecord {
+    return Intl.message(
+      'The whole record',
+      name: 'moveWholeRecord',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `It moves with all its rows`
+  String get moveWholeRecordHint {
+    return Intl.message(
+      'It moves with all its rows',
+      name: 'moveWholeRecordHint',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Rows of "{repeat}"`
+  String moveRowsOf(String repeat) {
+    return Intl.message(
+      'Rows of "$repeat"',
+      name: 'moveRowsOf',
+      desc: '',
+      args: [repeat],
+    );
+  }
+
+  /// `They go to a new record in the other place; the rest stays here`
+  String get moveRowsHint {
+    return Intl.message(
+      'They go to a new record in the other place; the rest stays here',
+      name: 'moveRowsHint',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Move only the rows added on the phone`
+  String get moveAddedRowsOnly {
+    return Intl.message(
+      'Move only the rows added on the phone',
+      name: 'moveAddedRowsOnly',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `It holds entries of its place's list, which cannot go to another place: {names}. You can move only the rows added on the phone: they go to the new place in a new record, and the list's rows stay in this record.`
+  String placementListEntriesRows(String names) {
+    return Intl.message(
+      'It holds entries of its place\'s list, which cannot go to another place: $names. You can move only the rows added on the phone: they go to the new place in a new record, and the list\'s rows stay in this record.',
+      name: 'placementListEntriesRows',
+      desc: '',
+      args: [names],
+    );
+  }
+
+  /// `The whole record moves, with all its rows.`
+  String get recordMoveAll {
+    return Intl.message(
+      'The whole record moves, with all its rows.',
+      name: 'recordMoveAll',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Continue`
+  String get moveContinue {
+    return Intl.message('Continue', name: 'moveContinue', desc: '', args: []);
+  }
+
   /// `Move the record`
   String get recordMoveTitle {
     return Intl.message(
@@ -4104,10 +4179,10 @@ class S {
     );
   }
 
-  /// `A record can be moved or split only before it is first sent. This one has been sent, or is being sent, and the server may have it: ask your supervisor to correct its place.`
+  /// `A record, whole or some of its rows, can be moved only before it is first sent. This one has been sent, or is being sent, and the server may have it: ask your supervisor to correct its place.`
   String get placementNotAllowed {
     return Intl.message(
-      'A record can be moved or split only before it is first sent. This one has been sent, or is being sent, and the server may have it: ask your supervisor to correct its place.',
+      'A record, whole or some of its rows, can be moved only before it is first sent. This one has been sent, or is being sent, and the server may have it: ask your supervisor to correct its place.',
       name: 'placementNotAllowed',
       desc: '',
       args: [],
@@ -4340,30 +4415,30 @@ class S {
     );
   }
 
-  /// `Select one record to move or split it.`
+  /// `Select one record to move it.`
   String get placementOneRecord {
     return Intl.message(
-      'Select one record to move or split it.',
+      'Select one record to move it.',
       name: 'placementOneRecord',
       desc: '',
       args: [],
     );
   }
 
-  /// `Split the record`
+  /// `Move rows of the record`
   String get recordSplit {
     return Intl.message(
-      'Split the record',
+      'Move rows of the record',
       name: 'recordSplit',
       desc: '',
       args: [],
     );
   }
 
-  /// `Choose the rows that go to a new record in another place. The rest stays in this record.`
+  /// `Choose the rows that go to a new record in another place. The rest stays in this record. If you choose them all, the whole record moves.`
   String get splitChooseRows {
     return Intl.message(
-      'Choose the rows that go to a new record in another place. The rest stays in this record.',
+      'Choose the rows that go to a new record in another place. The rest stays in this record. If you choose them all, the whole record moves.',
       name: 'splitChooseRows',
       desc: '',
       args: [],
@@ -4436,10 +4511,10 @@ class S {
     );
   }
 
-  /// `A split cannot be undone.`
+  /// `Moving rows cannot be undone.`
   String get splitCannotUndo {
     return Intl.message(
-      'A split cannot be undone.',
+      'Moving rows cannot be undone.',
       name: 'splitCannotUndo',
       desc: '',
       args: [],
@@ -4483,9 +4558,9 @@ class S {
     );
   }
 
-  /// `Split`
+  /// `Move`
   String get splitAction {
-    return Intl.message('Split', name: 'splitAction', desc: '', args: []);
+    return Intl.message('Move', name: 'splitAction', desc: '', args: []);
   }
 
   /// `A new record was made in {place}. Both records are drafts.`
@@ -4495,26 +4570,6 @@ class S {
       name: 'splitDone',
       desc: '',
       args: [place],
-    );
-  }
-
-  /// `This record has only one row, so it cannot be split. To take all of it to another place, use «Move».`
-  String get splitOneRow {
-    return Intl.message(
-      'This record has only one row, so it cannot be split. To take all of it to another place, use «Move».',
-      name: 'splitOneRow',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `This record has no rows to split.`
-  String get splitNoRows {
-    return Intl.message(
-      'This record has no rows to split.',
-      name: 'splitNoRows',
-      desc: '',
-      args: [],
     );
   }
 

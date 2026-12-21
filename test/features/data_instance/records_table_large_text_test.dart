@@ -154,7 +154,7 @@ void main() {
           of: header, matching: find.text(S.current.recordsSelected(1)));
       expect(count, findsOneWidget);
       expect(cut(tester, count), isEmpty, reason: 'the count selected');
-      for (final action in ['record-move', 'record-split']) {
+      for (final action in ['record-move']) {
         expect(
             isOnScreen(
                 tester, find.byKey(ValueKey(action)), const Size(360, 720)),

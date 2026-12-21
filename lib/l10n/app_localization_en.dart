@@ -1657,6 +1657,35 @@ class AppLocalizationsEn extends AppLocalizations {
   String get recordMove => 'Move to another place';
 
   @override
+  String get moveWholeRecord => 'The whole record';
+
+  @override
+  String get moveWholeRecordHint => 'It moves with all its rows';
+
+  @override
+  String moveRowsOf(String repeat) {
+    return 'Rows of \"$repeat\"';
+  }
+
+  @override
+  String get moveRowsHint =>
+      'They go to a new record in the other place; the rest stays here';
+
+  @override
+  String get moveAddedRowsOnly => 'Move only the rows added on the phone';
+
+  @override
+  String placementListEntriesRows(String names) {
+    return 'It holds entries of its place\'s list, which cannot go to another place: $names. You can move only the rows added on the phone: they go to the new place in a new record, and the list\'s rows stay in this record.';
+  }
+
+  @override
+  String get recordMoveAll => 'The whole record moves, with all its rows.';
+
+  @override
+  String get moveContinue => 'Continue';
+
+  @override
   String get recordMoveTitle => 'Move the record';
 
   @override
@@ -1725,7 +1754,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get placementNotAllowed =>
-      'A record can be moved or split only before it is first sent. This one has been sent, or is being sent, and the server may have it: ask your supervisor to correct its place.';
+      'A record, whole or some of its rows, can be moved only before it is first sent. This one has been sent, or is being sent, and the server may have it: ask your supervisor to correct its place.';
 
   @override
   String get placementFailed => 'Nothing was changed. Try again.';
@@ -1836,14 +1865,14 @@ class AppLocalizationsEn extends AppLocalizations {
       'Nothing was saved: what saving would delete from this record could not be told. Leave without saving, then open the record again; if it happens again, ask your supervisor.';
 
   @override
-  String get placementOneRecord => 'Select one record to move or split it.';
+  String get placementOneRecord => 'Select one record to move it.';
 
   @override
-  String get recordSplit => 'Split the record';
+  String get recordSplit => 'Move rows of the record';
 
   @override
   String get splitChooseRows =>
-      'Choose the rows that go to a new record in another place. The rest stays in this record.';
+      'Choose the rows that go to a new record in another place. The rest stays in this record. If you choose them all, the whole record moves.';
 
   @override
   String splitChosen(int chosen, int total) {
@@ -1892,7 +1921,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get splitCannotUndo => 'A split cannot be undone.';
+  String get splitCannotUndo => 'Moving rows cannot be undone.';
 
   @override
   String splitRest(int count) {
@@ -1918,19 +1947,12 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get splitAction => 'Split';
+  String get splitAction => 'Move';
 
   @override
   String splitDone(String place) {
     return 'A new record was made in $place. Both records are drafts.';
   }
-
-  @override
-  String get splitOneRow =>
-      'This record has only one row, so it cannot be split. To take all of it to another place, use «Move».';
-
-  @override
-  String get splitNoRows => 'This record has no rows to split.';
 
   @override
   String get summaryOneStateStays => 'At least one state stays ticked.';

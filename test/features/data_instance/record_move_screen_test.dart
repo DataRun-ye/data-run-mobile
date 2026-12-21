@@ -115,7 +115,6 @@ void main() {
   }
 
   final moveAction = find.byKey(const ValueKey('record-move'));
-  final splitAction = find.byKey(const ValueKey('record-split'));
 
   Future<void> selectTheRecordAndMove(WidgetTester tester) async {
     expect(moveAction, findsNothing, reason: 'offered once a record is ticked');
@@ -192,8 +191,8 @@ void main() {
     (const Size(1280, 800), 1.0, const Locale('en')),
   ]) {
     testWidgets(
-        'the selection header names the record actions «نقل» and «تقسيم», on '
-        'screen (${screen.width.toInt()}, text $scale, '
+        'the selection header names the record\'s one «نقل», on screen; no '
+        '«تقسيم» (${screen.width.toInt()}, text $scale, '
         '${locale.languageCode})', (tester) async {
       final form =
           (await tester.runAsync(() => store(entries: ['pEast000001'])))!;
@@ -203,15 +202,14 @@ void main() {
       await tester.tap(find.byType(Checkbox).last);
       await wait(tester, rounds: 3);
       expect(tester.takeException(), isNull);
-      for (final (action, label) in [
-        (moveAction, S.current.recordMoveAction),
-        (splitAction, S.current.splitAction),
-      ]) {
-        expect(action, findsOneWidget);
-        expect(find.descendant(of: action, matching: find.text(label)),
-            findsOneWidget);
-        expect(isOnScreen(tester, action, screen), isTrue, reason: label);
-      }
+      expect(moveAction, findsOneWidget);
+      expect(
+          find.descendant(
+              of: moveAction, matching: find.text(S.current.recordMoveAction)),
+          findsOneWidget);
+      expect(isOnScreen(tester, moveAction, screen), isTrue);
+      expect(find.byKey(const ValueKey('record-split')), findsNothing);
+      expect(find.textContaining('تقسيم'), findsNothing);
       await unmountRecordsScreen(tester);
     });
   }
@@ -264,7 +262,7 @@ void main() {
       await wait(tester, rounds: 3);
       final header = Theme.of(tester.element(find.byType(TableScreen)))
           .secondaryHeaderColor;
-      for (final label in [S.current.recordMoveAction, S.current.splitAction]) {
+      for (final label in [S.current.recordMoveAction]) {
         final paragraph = tester.renderObject<RenderParagraph>(find.descendant(
             of: find.byType(TextButton), matching: find.text(label)));
         expect(contrastRatio(paragraph.text.style!.color!, header),
@@ -468,8 +466,8 @@ void main() {
   });
 
   testWidgets(
-      'two selected: the actions stay, drawn unavailable; a tap says to '
-      'select one record', (tester) async {
+      'two selected: «نقل» stays, drawn unavailable; a tap says to select '
+      'one record', (tester) async {
     final form = (await tester.runAsync(() async {
       final form = await store(entries: ['pEast000001']);
       await db.into(db.dataInstances).insert(DataInstancesCompanion.insert(
@@ -490,9 +488,8 @@ void main() {
     await tester.tap(find.byType(Checkbox).at(2));
     await wait(tester, rounds: 3);
     expect(moveAction, findsOneWidget);
-    expect(splitAction, findsOneWidget);
     expect(tester.takeException(), isNull);
-    for (final action in [moveAction, splitAction]) {
+    for (final action in [moveAction]) {
       await tester.ensureVisible(action);
       await tester.tap(action);
       await wait(tester, rounds: 2);
@@ -682,10 +679,10 @@ void main() {
   });
 
   testWidgets(
-      'a pick from the place\'s list blocks the move: the reason names it, '
-      'and nothing moves', (tester) async {
-    final form = (await tester
-        .runAsync(() => store(entries: ['pEast000001', 'sEast000001'])))!;
+      'a pick from the place\'s list blocks the whole record, alone: the '
+      'reason names it, and nothing moves', (tester) async {
+    final form =
+        (await tester.runAsync(() => store(entries: ['sEast000001'])))!;
     await openTable(tester, form, textScale: 2.0);
     await selectTheRecordAndMove(tester);
     await tester.tap(find
@@ -699,6 +696,8 @@ void main() {
     expect(find.byKey(const ValueKey('placement-blocked')), findsOneWidget);
     expect(find.text(S.current.placementListEntries('Listed Entry')),
         findsOneWidget);
+    expect(find.byKey(const ValueKey('move-added-rows')), findsNothing,
+        reason: 'no row could move');
     expect(find.byKey(const ValueKey('record-move-confirm')), findsNothing);
     // At 360 dp and text 2.0 the reason reads whole and its button is
     // reachable.
@@ -720,8 +719,8 @@ void main() {
   });
 
   testWidgets(
-      'with the server\'s moveSplit off, a ticked record offers neither move '
-      'nor split', (tester) async {
+      'with the server\'s moveSplit off, a ticked record offers no «نقل»',
+      (tester) async {
     final form = (await tester.runAsync(() async {
       await keepTestSettings({'moveSplit': false});
       return store(entries: ['pEast000001']);
@@ -732,7 +731,6 @@ void main() {
     await wait(tester, rounds: 3);
 
     expect(moveAction, findsNothing);
-    expect(splitAction, findsNothing);
     expect(tester.takeException(), isNull);
     await unmountRecordsScreen(tester);
   });

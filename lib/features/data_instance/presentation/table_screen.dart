@@ -154,11 +154,12 @@ class TableScreen extends HookConsumerWidget {
             .value ??
         const ISet<String>.empty();
     // The record actions, labelled, in the table's selection header while
-    // records are selected: send, move and split, delete, and cancel the
-    // selection. An action that cannot act on the selection stays, drawn
-    // unavailable, and a tap says why: move and split act on one record
-    // (the server's moveSplit off hides them); send only on records ready
-    // to send, and says how many selected drafts were not sent.
+    // records are selected: send, move (the whole record or some of its
+    // rows, one «نقل»), delete, and cancel the selection. An action that
+    // cannot act on the selection stays, drawn unavailable, and a tap says
+    // why: move acts on one record (the server's moveSplit off hides it);
+    // send only on records ready to send, and says how many selected
+    // drafts were not sent.
     List<Widget>? recordActions(BuildContext context) {
       if (selected.isEmpty) return null;
       final s = S.of(context);
@@ -192,7 +193,7 @@ class TableScreen extends HookConsumerWidget {
           icon: const Icon(Icons.cloud_upload_outlined),
           label: Text(s.send),
         ),
-        if (appSettings.moveSplit) ...[
+        if (appSettings.moveSplit)
           placeAction(
             const ValueKey('record-move'),
             Icons.edit_location_alt_outlined,
@@ -201,15 +202,6 @@ class TableScreen extends HookConsumerWidget {
             () => moveRecordToAnotherPlace(context,
                 database: appLocator<AppDatabase>(), recordId: selected.single),
           ),
-          placeAction(
-            const ValueKey('record-split'),
-            Icons.call_split,
-            s.splitAction,
-            s.recordSplit,
-            () => splitRecordToAnotherPlace(context,
-                database: appLocator<AppDatabase>(), recordId: selected.single),
-          ),
-        ],
         TextButton.icon(
           key: const ValueKey('records-delete'),
           style: TextButton.styleFrom(foregroundColor: cs.error),

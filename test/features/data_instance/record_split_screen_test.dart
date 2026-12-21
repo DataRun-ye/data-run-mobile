@@ -101,7 +101,8 @@ void main() {
       tester,
       TableScreen(formId: listForm, assignmentId: 'a-east'),
       overrides: [
-        formTemplateProvider(formId: listForm).overrideWith((ref) async => form),
+        formTemplateProvider(formId: listForm)
+            .overrideWith((ref) async => form),
       ],
       locale: locale,
       screen: screen,
@@ -112,14 +113,15 @@ void main() {
     await wait(tester, rounds: 3);
     // The header scrolls when its actions outgrow it (the test font, text
     // 2.0).
-    await tester.ensureVisible(find.byKey(const ValueKey('record-split')));
-    await tester.tap(find.byKey(const ValueKey('record-split')));
+    await tester.ensureVisible(find.byKey(const ValueKey('record-move')));
+    await tester.tap(find.byKey(const ValueKey('record-move')));
+    await wait(tester);
+    await tester.pumpAndSettle();
+    // The move's sheet: the whole record, or rows of its repeat.
+    await tester.tap(find.text(S.current.moveRowsOf('Rows')));
     await wait(tester);
     await tester.pumpAndSettle();
     expect(find.byType(SplitRecordScreen), findsOneWidget);
-    // The table's dial, open for the selected record, is closed: it lies
-    // in the app's overlay, above any screen pushed over the table.
-    expect(find.byIcon(Icons.delete), findsNothing);
   }
 
   Future<void> choose(WidgetTester tester, String rowKey) async {
@@ -143,8 +145,8 @@ void main() {
     (const Size(1920, 1080), 1.0, const Locale('ar')),
   ]) {
     testWidgets(
-        'select, «تقسيم السجل», tick rows, choose the place, confirm: a new '
-        'record holds them (${screen.width.toInt()}, text $scale, '
+        'select, «نقل», «صفوف من "Rows"», tick rows, choose the place, '
+        'confirm: a new record holds them (${screen.width.toInt()}, text $scale, '
         '${locale.languageCode})', (tester) async {
       final form = (await tester.runAsync(store))!;
       await openSplit(tester, form,
@@ -202,10 +204,9 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.byType(SplitRecordScreen), findsNothing);
-      expect(find.text(S.current.splitDone('0412 Place 0412')),
-          findsOneWidget);
-      final records = (await tester.runAsync(
-          () => db.select(db.dataInstances).get()))!;
+      expect(find.text(S.current.splitDone('0412 Place 0412')), findsOneWidget);
+      final records =
+          (await tester.runAsync(() => db.select(db.dataInstances).get()))!;
       expect(records, hasLength(2));
       final made = records.firstWhere((r) => r.id != 'rec00000001');
       expect(made.assignment, 'a-north');
@@ -216,13 +217,15 @@ void main() {
       expect([
         for (final row in (made.formData!['visits'] as Map)['rows'] as List)
           (row as Map)['entry'],
-      ], ['pEast000001', 'pEast000003']);
+      ], [
+        'pEast000001',
+        'pEast000003'
+      ]);
       await unmountRecordsScreen(tester);
     });
   }
 
-  testWidgets(
-      'a row with no values is named once by its number, not twice',
+  testWidgets('a row with no values is named once by its number, not twice',
       (tester) async {
     final form = (await tester.runAsync(() async {
       final form = await store();
@@ -252,10 +255,10 @@ void main() {
     await openSplit(tester, form, screen: const Size(1920, 1080));
     final row = find.byKey(const ValueKey('split-row-row0'));
     expect(tester.getSize(row).width, lessThanOrEqualTo(720));
-    final box = tester.getRect(
-        find.descendant(of: row, matching: find.byType(Checkbox)));
-    final text = tester.getRect(find.descendant(
-        of: row, matching: find.text('Added One · Count: 0')));
+    final box = tester
+        .getRect(find.descendant(of: row, matching: find.byType(Checkbox)));
+    final text = tester.getRect(
+        find.descendant(of: row, matching: find.text('Added One · Count: 0')));
     expect((box.center.dx - text.center.dx).abs(), lessThan(720));
     expect(tester.takeException(), isNull);
     await unmountRecordsScreen(tester);
@@ -298,15 +301,34 @@ void main() {
   });
 
   testWidgets(
-      'every row chosen: the place cannot be chosen, and the screen says '
-      'why', (tester) async {
+      'every row chosen is the whole record: the screen says so, and going '
+      'on moves the whole record, never leaving an empty one', (tester) async {
     final form = (await tester.runAsync(store))!;
     await openSplit(tester, form, textScale: 1.3);
     for (final key in ['row0', 'row1', 'row2']) {
       await choose(tester, key);
     }
-    expect(tester.widget<FilledButton>(choosePlace).onPressed, isNull);
-    expect(find.text(S.current.placementRowsChoice), findsOneWidget);
+    expect(find.byKey(const ValueKey('move-all-rows')), findsOneWidget);
+    expect(tester.widget<FilledButton>(choosePlace).onPressed, isNotNull);
+    await tester.tap(choosePlace);
+    await wait(tester);
+    await tester.pumpAndSettle();
+    expect(find.byType(SplitRecordScreen), findsNothing);
+    // The whole record's move: its place picker.
+    expect(find.byType(ChoiceSheet<String>), findsOneWidget);
+    await tester.tap(find
+        .descendant(
+            of: find.byType(ChoiceSheet<String>),
+            matching: find.byType(ListTile))
+        .first);
+    await wait(tester);
+    await tester.pumpAndSettle();
+    // Its list pick blocks it; no rows are offered again.
+    expect(find.text(S.current.placementListEntries('Listed Entry')),
+        findsOneWidget);
+    final records =
+        (await tester.runAsync(() => db.select(db.dataInstances).get()))!;
+    expect(records, hasLength(1), reason: 'no new record');
     await unmountRecordsScreen(tester);
   });
 
@@ -332,15 +354,14 @@ void main() {
     await wait(tester);
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('list-matches')), findsOneWidget);
-    await tester
-        .tap(find.byKey(const ValueKey('list-match-from-pEast000001')));
+    await tester.tap(find.byKey(const ValueKey('list-match-from-pEast000001')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('list-match-continue')));
     await wait(tester);
     await tester.pumpAndSettle();
     expect(find.text(S.current.recordEntriesFromList(1)), findsOneWidget);
-    await tester.ensureVisible(
-        find.byKey(const ValueKey('record-split-confirm')));
+    await tester
+        .ensureVisible(find.byKey(const ValueKey('record-split-confirm')));
     await tester.tap(find.byKey(const ValueKey('record-split-confirm')));
     await wait(tester);
     await tester.pumpAndSettle();
@@ -350,7 +371,9 @@ void main() {
     expect([
       for (final row in (made.formData!['visits'] as Map)['rows'] as List)
         (row as Map)['entry'],
-    ], ['sNorth00001']);
+    ], [
+      'sNorth00001'
+    ]);
     await unmountRecordsScreen(tester);
   });
 
@@ -384,13 +407,13 @@ void main() {
     final records =
         (await tester.runAsync(() => db.select(db.dataInstances).get()))!;
     expect(records, hasLength(1), reason: 'no new record');
-    expect(
-        ((records.single.formData!['visits'] as Map)['rows'] as List),
+    expect(((records.single.formData!['visits'] as Map)['rows'] as List),
         hasLength(3));
     await unmountRecordsScreen(tester);
   });
 
-  /// A screen whose button starts a split of [recordId], as the header does.
+  /// A screen whose button starts the move of [recordId], as the header
+  /// does.
   Future<void> pumpSplitButton(WidgetTester tester, String recordId) =>
       pumpRecordsScreen(
         tester,
@@ -398,9 +421,9 @@ void main() {
           body: Builder(
             builder: (context) => Center(
               child: FilledButton(
-                onPressed: () => splitRecordToAnotherPlace(context,
+                onPressed: () => moveRecordToAnotherPlace(context,
                     database: db, recordId: recordId),
-                child: const Text('split'),
+                child: const Text('move'),
               ),
             ),
           ),
@@ -425,17 +448,16 @@ void main() {
           ));
     });
     await pumpSplitButton(tester, 'rec00000002');
-    await tester.tap(find.text('split'));
+    await tester.tap(find.text('move'));
     await wait(tester);
     await tester.pumpAndSettle();
     expect(find.text(S.current.placementUnreadable), findsOneWidget);
-    expect(find.text(S.current.splitNoRows), findsNothing);
     expect(find.byType(SplitRecordScreen), findsNothing);
   });
 
   testWidgets(
-      'a record of one row does not open the split screen, which could never '
-      'go on: it says to move the whole record with «نقل»', (tester) async {
+      'a record of one row asks nothing of rows: «نقل» goes straight to the '
+      'place', (tester) async {
     await tester.runAsync(() async {
       await store();
       await db.into(db.dataInstances).insert(DataInstancesCompanion.insert(
@@ -455,12 +477,218 @@ void main() {
           ));
     });
     await pumpSplitButton(tester, 'rec00000002');
-    await tester.tap(find.text('split'));
+    await tester.tap(find.text('move'));
     await wait(tester);
     await tester.pumpAndSettle();
     expect(find.byType(SplitRecordScreen), findsNothing);
-    expect(find.text(S.current.splitOneRow), findsOneWidget);
-    expect(S.current.splitOneRow, contains(S.current.recordMoveAction));
+    expect(find.text(S.current.moveWholeRecord), findsNothing,
+        reason: 'no sheet');
+    expect(find.byType(ChoiceSheet<String>), findsOneWidget,
+        reason: 'the place picker');
+  });
+
+  group('one «نقل» for the record or its rows', () {
+    /// Ticks the record and taps «نقل»: the sheet asking what moves.
+    Future<void> openMove(WidgetTester tester, FormTemplateModel form) async {
+      await pumpRecordsScreen(
+        tester,
+        TableScreen(formId: listForm, assignmentId: 'a-east'),
+        overrides: [
+          formTemplateProvider(formId: listForm)
+              .overrideWith((ref) async => form),
+        ],
+        locale: const Locale('ar'),
+        screen: const Size(360, 640),
+        settle: false,
+      );
+      await wait(tester);
+      await tester.tap(find.byType(Checkbox).last);
+      await wait(tester, rounds: 3);
+      await tester.tap(find.byKey(const ValueKey('record-move')));
+      await wait(tester);
+      await tester.pumpAndSettle();
+    }
+
+    Future<void> pickFirstPlace(WidgetTester tester) async {
+      await tester.tap(find
+          .descendant(
+              of: find.byType(ChoiceSheet<String>),
+              matching: find.byType(ListTile))
+          .first);
+      await wait(tester);
+      await tester.pumpAndSettle();
+    }
+
+    Future<List<DataInstance>> records(WidgetTester tester) async =>
+        (await tester.runAsync(() => db.select(db.dataInstances).get()))!;
+
+    testWidgets(
+        'the sheet «نقل السجل» asks what moves: «السجل كله» or «صفوف من '
+        '"Rows"»; dismissed, nothing changes', (tester) async {
+      final form = (await tester.runAsync(store))!;
+      await openMove(tester, form);
+
+      expectSheetHeading(tester, S.current.recordMoveTitle);
+      expect(find.text(S.current.moveWholeRecord), findsOneWidget);
+      expect(find.text(S.current.moveRowsOf('Rows')), findsOneWidget);
+      await tester.tapAt(const Offset(180, 20));
+      await tester.pumpAndSettle();
+      expect(find.byType(ChoiceSheet<Object>), findsNothing);
+      final all = await records(tester);
+      expect(all, hasLength(1));
+      expect(all.single.assignment, 'a-east');
+      await unmountRecordsScreen(tester);
+    });
+
+    testWidgets(
+        'the whole record held back by a pick from its place\'s list, rows '
+        'added on the phone: the block says they can go alone and offers '
+        'it; they come ticked, «متابعة» goes to the place already chosen, '
+        'and a new record there holds them', (tester) async {
+      final form = (await tester.runAsync(store))!;
+      await openMove(tester, form);
+      await tester.tap(find.text(S.current.moveWholeRecord));
+      await wait(tester);
+      await tester.pumpAndSettle();
+      await pickFirstPlace(tester);
+
+      expect(find.text(S.current.placementListEntriesRows('Listed Entry')),
+          findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('move-added-rows')));
+      await wait(tester);
+      await tester.pumpAndSettle();
+      expect(find.byType(SplitRecordScreen), findsOneWidget);
+      CheckboxListTile row(String key) => tester
+          .widget<CheckboxListTile>(find.byKey(ValueKey('split-row-$key')));
+      expect([row('row0').value, row('row1').value, row('row2').value],
+          [true, false, true]);
+      expect(find.text(S.current.moveContinue), findsOneWidget);
+      await tester.tap(choosePlace);
+      await wait(tester);
+      await tester.pumpAndSettle();
+      expect(find.byType(ChoiceSheet<String>), findsNothing,
+          reason: 'the place is not asked again');
+      await tester.tap(find.byKey(const ValueKey('record-split-confirm')));
+      await wait(tester);
+      await tester.pumpAndSettle();
+
+      final all = await records(tester);
+      expect(all, hasLength(2));
+      final made = all.firstWhere((r) => r.id != 'rec00000001');
+      final kept = all.firstWhere((r) => r.id == 'rec00000001');
+      expect(made.assignment, 'a-north');
+      expect([
+        for (final r in (made.formData!['visits'] as Map)['rows'] as List)
+          (r as Map)['entry'],
+      ], [
+        'pEast000001',
+        'pEast000003'
+      ]);
+      expect(kept.assignment, 'a-east');
+      expect([
+        for (final r in (kept.formData!['visits'] as Map)['rows'] as List)
+          (r as Map)['entry'],
+      ], [
+        'sEast000001'
+      ]);
+      await unmountRecordsScreen(tester);
+    });
+
+    testWidgets(
+        'cancel at each step writes nothing: the block\'s offer, the rows\' '
+        'screen, the confirmation', (tester) async {
+      final form = (await tester.runAsync(store))!;
+      Future<void> toOffer() async {
+        await openMove(tester, form);
+        await tester.tap(find.text(S.current.moveWholeRecord));
+        await wait(tester);
+        await tester.pumpAndSettle();
+        await pickFirstPlace(tester);
+      }
+
+      Future<void> nothingChanged() async {
+        final all = await records(tester);
+        expect(all, hasLength(1));
+        expect(all.single.assignment, 'a-east');
+        expect(((all.single.formData!['visits'] as Map)['rows'] as List),
+            hasLength(3));
+        await unmountRecordsScreen(tester);
+      }
+
+      // The offer declined.
+      await toOffer();
+      await tester.tap(find.text(MaterialLocalizations.of(
+              tester.element(find.byKey(const ValueKey('move-added-rows'))))
+          .cancelButtonLabel));
+      await tester.pumpAndSettle();
+      await nothingChanged();
+
+      // The rows' screen left.
+      await toOffer();
+      await tester.tap(find.byKey(const ValueKey('move-added-rows')));
+      await wait(tester);
+      await tester.pumpAndSettle();
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.byType(SplitRecordScreen), findsNothing);
+      await nothingChanged();
+
+      // The confirmation cancelled.
+      await toOffer();
+      await tester.tap(find.byKey(const ValueKey('move-added-rows')));
+      await wait(tester);
+      await tester.pumpAndSettle();
+      await tester.tap(choosePlace);
+      await wait(tester);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(MaterialLocalizations.of(
+              tester.element(find.byKey(const ValueKey('placement-confirm'))))
+          .cancelButtonLabel));
+      await tester.pumpAndSettle();
+      await nothingChanged();
+    });
+
+    testWidgets(
+        'the whole record, no pick from a list: the confirmation says the '
+        'whole record moves; it moves, and «افتحه» opens it there',
+        (tester) async {
+      final form = (await tester.runAsync(() async {
+        final form = await store();
+        await (db.update(db.dataInstances)
+              ..where((r) => r.id.equals('rec00000001')))
+            .write(DataInstancesCompanion(
+                formData: Value({
+          'main': {'workDay': '2026-05-01'},
+          'visits': {
+            'rows': [
+              {'_id': 'row0', '_index': 1, 'entry': 'pEast000001', 'count': 0},
+              {'_id': 'row2', '_index': 2, 'entry': 'pEast000003', 'count': 2},
+            ],
+          },
+        })));
+        return form;
+      }))!;
+      await openMove(tester, form);
+      await tester.tap(find.text(S.current.moveWholeRecord));
+      await wait(tester);
+      await tester.pumpAndSettle();
+      await pickFirstPlace(tester);
+
+      expect(
+          find.descendant(
+              of: find.byKey(const ValueKey('placement-confirm')),
+              matching: find.text(S.current.recordMoveAll)),
+          findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('record-move-confirm')));
+      await wait(tester);
+      await tester.pumpAndSettle();
+      final all = await records(tester);
+      expect(all.single.assignment, 'a-north');
+      await tester.tap(find.text(S.current.splitOpenNew));
+      await tester.pump();
+      expect(navigation.opened, [('rec00000001', 'a-north')]);
+      await unmountRecordsScreen(tester);
+    });
   });
 
   testWidgets('a row with a pick from the list blocks: its name is said',

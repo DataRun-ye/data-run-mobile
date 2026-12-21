@@ -660,6 +660,28 @@
   "placeCheckChooseAnother": "Choose another place",
   "placeCheckNoOther": "There is no other place where a record of this form can be added.",
   "recordMove": "Move to another place",
+  "moveWholeRecord": "The whole record",
+  "moveWholeRecordHint": "It moves with all its rows",
+  "moveRowsOf": "Rows of \"{repeat}\"",
+  "@moveRowsOf": {
+    "placeholders": {
+      "repeat": {
+        "type": "String"
+      }
+    }
+  },
+  "moveRowsHint": "They go to a new record in the other place; the rest stays here",
+  "moveAddedRowsOnly": "Move only the rows added on the phone",
+  "placementListEntriesRows": "It holds entries of its place's list, which cannot go to another place: {names}. You can move only the rows added on the phone: they go to the new place in a new record, and the list's rows stay in this record.",
+  "@placementListEntriesRows": {
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "recordMoveAll": "The whole record moves, with all its rows.",
+  "moveContinue": "Continue",
   "recordMoveTitle": "Move the record",
   "placementFrom": "From: {place}",
   "@placementFrom": {
@@ -733,7 +755,7 @@
   },
   "placementChecking": "Checking…",
   "placementBlockedTitle": "Not possible now",
-  "placementNotAllowed": "A record can be moved or split only before it is first sent. This one has been sent, or is being sent, and the server may have it: ask your supervisor to correct its place.",
+  "placementNotAllowed": "A record, whole or some of its rows, can be moved only before it is first sent. This one has been sent, or is being sent, and the server may have it: ask your supervisor to correct its place.",
   "placementFailed": "Nothing was changed. Try again.",
   "placementUnreadable": "This record, its form version or its place cannot be read on this phone. Sync, then try again.",
   "placementNotOffered": "A record of this form cannot be added in that place. Choose another place.",
@@ -812,9 +834,9 @@
   "hiddenDropLeaveNote": "Leaving without saving keeps the record as last saved; your unsaved edits are lost.",
   "hiddenCheckFailedTitle": "Could not check before saving",
   "hiddenCheckFailedBody": "Nothing was saved: what saving would delete from this record could not be told. Leave without saving, then open the record again; if it happens again, ask your supervisor.",
-  "placementOneRecord": "Select one record to move or split it.",
-  "recordSplit": "Split the record",
-  "splitChooseRows": "Choose the rows that go to a new record in another place. The rest stays in this record.",
+  "placementOneRecord": "Select one record to move it.",
+  "recordSplit": "Move rows of the record",
+  "splitChooseRows": "Choose the rows that go to a new record in another place. The rest stays in this record. If you choose them all, the whole record moves.",
   "splitChosen": "{chosen} of {total}",
   "@splitChosen": {
     "placeholders": {
@@ -862,7 +884,7 @@
       }
     }
   },
-  "splitCannotUndo": "A split cannot be undone.",
+  "splitCannotUndo": "Moving rows cannot be undone.",
   "splitRest": "{count, plural, =1{1 row stays in this record.} other{{count} rows stay in this record.}}",
   "@splitRest": {
     "placeholders": {
@@ -881,7 +903,7 @@
       }
     }
   },
-  "splitAction": "Split",
+  "splitAction": "Move",
   "splitDone": "A new record was made in {place}. Both records are drafts.",
   "@splitDone": {
     "placeholders": {
@@ -890,8 +912,6 @@
       }
     }
   },
-  "splitOneRow": "This record has only one row, so it cannot be split. To take all of it to another place, use «Move».",
-  "splitNoRows": "This record has no rows to split.",
   "summaryOneStateStays": "At least one state stays ticked.",
   "referenceClearChoice": "Remove the choice",
   "clearSearch": "Clear the search",

@@ -19,7 +19,7 @@ import '../../support/records_harness.dart';
 import '../../support/summary_forms.dart';
 
 /// The records table with records selected: every action on them is a
-/// labelled button in its header (send, move, split, delete, cancel), none
+/// labelled button in its header (send, move, delete, cancel), none
 /// floats over the table. At 360 dp, text 1.0 and 2.0, both themes, in
 /// the fonts a phone draws. Every place and value here is invented.
 void main() {
@@ -97,15 +97,14 @@ void main() {
   const actions = [
     'records-send',
     'record-move',
-    'record-split',
     'records-delete',
     'records-cancel-selection',
   ];
 
   for (final scale in [1.0, 2.0]) {
     testWidgets(
-        'at 360 dp and text $scale, one record ticked: send, move, split, '
-        'delete and cancel are labelled buttons in the header, whole, on '
+        'at 360 dp and text $scale, one record ticked: send, move, delete '
+        'and cancel are labelled buttons in the header, whole, on '
         'screen, none over another; nothing floats over the table; cancel '
         'clears the selection and the "+" returns', (tester) async {
       await open(tester, scale: scale);
@@ -120,7 +119,6 @@ void main() {
       for (final (key, label) in [
         ('records-send', s.send),
         ('record-move', s.recordMoveAction),
-        ('record-split', s.splitAction),
         ('records-delete', s.delete),
         ('records-cancel-selection', s.cancel),
       ]) {
@@ -170,7 +168,6 @@ void main() {
       for (final label in [
         s.send,
         s.recordMoveAction,
-        s.splitAction,
         s.delete,
         s.cancel,
       ]) {

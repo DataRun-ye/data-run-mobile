@@ -1664,6 +1664,35 @@ class AppLocalizationsAr extends AppLocalizations {
   String get recordMove => 'نقل إلى مكان آخر';
 
   @override
+  String get moveWholeRecord => 'السجل كله';
+
+  @override
+  String get moveWholeRecordHint => 'ينتقل بكل صفوفه';
+
+  @override
+  String moveRowsOf(String repeat) {
+    return 'صفوف من \"$repeat\"';
+  }
+
+  @override
+  String get moveRowsHint =>
+      'تنتقل إلى سجل جديد في المكان الآخر، ويبقى الباقي هنا';
+
+  @override
+  String get moveAddedRowsOnly => 'انقل الصفوف المضافة على الهاتف فقط';
+
+  @override
+  String placementListEntriesRows(String names) {
+    return 'فيه عناصر من قائمة مكانه لا تنتقل إلى مكان آخر: $names. يمكنك نقل الصفوف المضافة على الهاتف فقط: تنتقل إلى المكان الجديد في سجل جديد، وتبقى صفوف القائمة في هذا السجل.';
+  }
+
+  @override
+  String get recordMoveAll => 'ينتقل السجل كله، بكل صفوفه.';
+
+  @override
+  String get moveContinue => 'متابعة';
+
+  @override
   String get recordMoveTitle => 'نقل السجل';
 
   @override
@@ -1732,7 +1761,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get placementNotAllowed =>
-      'يمكن نقل السجل أو تقسيمه قبل أول إرسال له فقط. هذا السجل أُرسل أو يُرسل الآن، وقد يكون عند السيرفر: اطلب من مشرفك تصحيح مكانه.';
+      'يمكن نقل السجل، كله أو صفوف منه، قبل أول إرسال له فقط. هذا السجل أُرسل أو يُرسل الآن، وقد يكون عند السيرفر: اطلب من مشرفك تصحيح مكانه.';
 
   @override
   String get placementFailed => 'لم يتغير شيء. حاول مرة أخرى.';
@@ -1851,14 +1880,14 @@ class AppLocalizationsAr extends AppLocalizations {
       'لم يُحفظ شيء: تعذّر معرفة ما سيحذفه الحفظ من هذا السجل. اخرج دون حفظ ثم افتح السجل مرة أخرى، وإن تكرر ذلك فاطلب من مشرفك.';
 
   @override
-  String get placementOneRecord => 'حدد سجلًا واحدًا لنقله أو تقسيمه.';
+  String get placementOneRecord => 'حدد سجلًا واحدًا لنقله.';
 
   @override
-  String get recordSplit => 'تقسيم السجل';
+  String get recordSplit => 'نقل صفوف من السجل';
 
   @override
   String get splitChooseRows =>
-      'اختر الصفوف التي تنتقل إلى سجل جديد في مكان آخر. يبقى الباقي في هذا السجل.';
+      'اختر الصفوف التي تنتقل إلى سجل جديد في مكان آخر. يبقى الباقي في هذا السجل. إن اخترتها كلها انتقل السجل كله.';
 
   @override
   String splitChosen(int chosen, int total) {
@@ -1917,7 +1946,7 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
-  String get splitCannotUndo => 'لا يمكن التراجع عن التقسيم.';
+  String get splitCannotUndo => 'لا يمكن التراجع عن نقل الصفوف.';
 
   @override
   String splitRest(int count) {
@@ -1946,19 +1975,12 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
-  String get splitAction => 'تقسيم';
+  String get splitAction => 'نقل';
 
   @override
   String splitDone(String place) {
     return 'أُنشئ سجل جديد في $place. السجلان مسودتان.';
   }
-
-  @override
-  String get splitOneRow =>
-      'في هذا السجل صف واحد فقط، فلا يُقسَّم. لنقله كله إلى مكان آخر استعمل «نقل».';
-
-  @override
-  String get splitNoRows => 'لا توجد في هذا السجل صفوف يمكن تقسيمها.';
 
   @override
   String get summaryOneStateStays => 'تبقى حالة واحدة على الأقل.';

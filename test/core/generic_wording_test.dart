@@ -46,9 +46,9 @@ void main() {
     const strays = {
       'ar': ['وحدات تنظيمية', 'وحدة تنظيمية', 'النماذج', 'مدخلات', 'الكيان',
           'التحديث الآن', 'النموذج', 'المهام', 'مهمة', 'الخادم',
-          'مسؤول النظام', 'الموبايل'],
+          'مسؤول النظام', 'الموبايل', 'تقسيم', 'يُقسَّم'],
       'en': ['Organisation Unit', 'Form Templates', 'Saved Instances',
-          'Entity', 'Sync Now', 'ssignment'],
+          'Entity', 'Sync Now', 'ssignment', 'Split', 'split'],
     };
     for (final MapEntry(key: language, value: words) in strays.entries) {
       final texts = (jsonDecode(

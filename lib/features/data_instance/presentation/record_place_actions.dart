@@ -1,6 +1,7 @@
 import 'package:datarunmobile/app/di/injection.dart';
 import 'package:datarunmobile/app/stacked/app.router.dart';
 import 'package:datarunmobile/commons/custom_widgets/assignment_picker.dart';
+import 'package:datarunmobile/commons/custom_widgets/choice_sheet.dart';
 import 'package:datarunmobile/core/logging/new_app_logging.dart';
 import 'package:datarunmobile/data/record_placement.dart';
 import 'package:datarunmobile/database/app_database.dart';
@@ -14,17 +15,7 @@ import 'package:stacked_services/stacked_services.dart';
 /// language, saying what to do.
 String placementBlockText(PlacementBlock block) {
   final s = S.current;
-  // The language's own separator; an entry not on the phone has no name
-  // to give, and its id tells the person nothing: it is counted.
-  String names() {
-    final named = block.names.length <= 3
-        ? block.names.join(s.listSeparator)
-        : '${block.names.take(3).join(s.listSeparator)}…';
-    return [
-      if (named.isNotEmpty) named,
-      if (block.notOnPhone > 0) s.placementEntriesNotOnPhone(block.notOnPhone),
-    ].join(s.listSeparator);
-  }
+  String names() => _blockNames(block);
   return switch (block.kind) {
     PlacementBlockKind.notAllowed => s.placementNotAllowed,
     PlacementBlockKind.unreadable => s.placementUnreadable,
@@ -40,6 +31,50 @@ String placementBlockText(PlacementBlock block) {
     PlacementBlockKind.rowsVisibility => s.placementRowsVisibility(names()),
   };
 }
+
+/// The entries [block] names, in the language's own list: three, then an
+/// ellipsis; an entry not on the phone has no name to give, and its id
+/// tells the person nothing: it is counted.
+String _blockNames(PlacementBlock block) {
+  final s = S.current;
+  final named = block.names.length <= 3
+      ? block.names.join(s.listSeparator)
+      : '${block.names.take(3).join(s.listSeparator)}…';
+  return [
+    if (named.isNotEmpty) named,
+    if (block.notOnPhone > 0) s.placementEntriesNotOnPhone(block.notOnPhone),
+  ].join(s.listSeparator);
+}
+
+/// The whole record cannot move for picks from its place's list ([block]),
+/// but rows added on the phone can: says so plainly, and offers «انقل
+/// الصفوف المضافة على الهاتف فقط». True when the person takes it.
+Future<bool> _offerAddedRows(
+        BuildContext context, PlacementBlock block) async =>
+    await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        key: const ValueKey('placement-blocked'),
+        scrollable: true,
+        icon: const Icon(Icons.block),
+        title: Text(S.of(context).placementBlockedTitle),
+        content:
+            Text(S.of(context).placementListEntriesRows(_blockNames(block))),
+        actionsOverflowDirection: VerticalDirection.up,
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: Text(MaterialLocalizations.of(context).cancelButtonLabel),
+          ),
+          FilledButton(
+            key: const ValueKey('move-added-rows'),
+            onPressed: () => Navigator.of(context).pop(true),
+            child: Text(S.of(context).moveAddedRowsOnly),
+          ),
+        ],
+      ),
+    ) ??
+    false;
 
 /// Says why the change cannot be made, every reason on its own line.
 Future<void> showPlacementBlocks(
@@ -203,60 +238,152 @@ Future<bool> confirmPlacement(
     ) ??
     false;
 
-/// Moves the record [recordId] to another place, tap by tap: the places the
-/// record may go to ([RecordPlacement.placementTargets]), searched by
-/// place; what blocks it, said plainly; else one confirmation naming the
-/// place it leaves, the place it goes to and how many entries added on
-/// this phone go with it. True when it moved.
+/// Moves the record [recordId] to another place, tap by tap: the one «نقل»
+/// for a whole record or some of its rows.
+/// 1. When the form has a repeat with two rows or more, a sheet («نقل
+///    السجل») asks what moves: «السجل كله», or «صفوف من "…"» for each such
+///    repeat; else the whole record, with no question.
+/// 2. Rows: their list, each with a checkbox ([SplitRecordScreen]); all
+///    of them ticked moves the whole record, never leaving an empty one.
+/// 3. The place ([pickAssignment]).
+/// 4. What blocks it, said plainly. When only the place's list holds the
+///    whole record back and some rows hold none of its entries, the block
+///    offers «انقل الصفوف المضافة على الهاتف فقط»: those rows, ticked.
+/// 5. The list's matches, when the new place's list names an added entry.
+/// 6. One confirmation: from, to, what moves and what stays.
+/// 7. The result, with «افتحه».
+/// True when something moved; nothing is written before the confirmation.
 Future<bool> moveRecordToAnotherPlace(
   BuildContext context, {
   required AppDatabase database,
   required String recordId,
 }) =>
     _sayingWhyNot(
-        context,
-        () => _moveRecord(context, database: database, recordId: recordId));
+        context, () => _move(context, database: database, recordId: recordId));
 
-Future<bool> _moveRecord(
+/// «السجل كله» on the move's sheet.
+class _Whole {
+  const _Whole();
+}
+
+Future<bool> _move(
   BuildContext context, {
   required AppDatabase database,
   required String recordId,
 }) async {
   final placement = RecordPlacement(database);
   final record = await database.dataInstancesDao.getById(recordId);
+  final blocks = await placement.blocksOf(recordId);
   if (!context.mounted) return false;
-  if (record == null || !RecordPlacement.canChangePlace(record)) {
+  if (record == null || blocks.isNotEmpty) {
     await showPlacementBlocks(
-        context, const [PlacementBlock(PlacementBlockKind.notAllowed)]);
+        context,
+        blocks.isEmpty
+            ? const [PlacementBlock(PlacementBlockKind.notAllowed)]
+            : blocks);
     return false;
   }
+  // Rows can move apart only with two or more: one to take, one to keep.
+  final repeats = [
+    for (final repeat in await placement.splitRepeatsOf(recordId))
+      if (repeat.rows.length > 1) repeat,
+  ];
+  if (!context.mounted) return false;
+  if (repeats.isEmpty) {
+    return _moveWhole(context, database: database, record: record);
+  }
+  final s = S.of(context);
+  final choice = await showChoiceSheet<Object>(
+    context,
+    [
+      SheetChoice(
+          label: s.moveWholeRecord,
+          subtitle: s.moveWholeRecordHint,
+          value: const _Whole()),
+      for (final repeat in repeats)
+        SheetChoice(
+            label: s.moveRowsOf(repeat.label),
+            subtitle: s.moveRowsHint,
+            value: repeat),
+    ],
+    title: s.recordMoveTitle,
+  );
+  if (choice == null || !context.mounted) return false;
+  if (choice is SplitRepeat) {
+    return _moveRows(context,
+        database: database, record: record, repeat: choice);
+  }
+  return _moveWhole(context,
+      database: database, record: record, repeats: repeats);
+}
+
+/// The places [record] may go to, picked: null when there is none (said)
+/// or none is picked.
+Future<String?> _pickTarget(BuildContext context, RecordPlacement placement,
+    AppDatabase database, DataInstance record) async {
   final targets = record.assignment == null
       ? const <AddTarget>[]
       : await placement.placementTargets(
           assignmentId: record.assignment!, formId: record.formTemplate);
-  if (!context.mounted) return false;
+  if (!context.mounted) return null;
   if (targets.isEmpty) {
     ScaffoldMessenger.maybeOf(context)?.showSnackBar(
         SnackBar(content: Text(S.of(context).placeCheckNoOther)));
-    return false;
+    return null;
   }
   final formLabel = await placement.formLabelOf(record.formTemplate);
   final picking =
       await orderForPicking(database, targets, formId: record.formTemplate);
-  if (!context.mounted) return false;
-  final target = await pickAssignment(context, picking.targets,
+  if (!context.mounted) return null;
+  return pickAssignment(context, picking.targets,
       subtitle: formLabel, today: picking.today);
-  if (target == null || !context.mounted) return false;
+}
+
+/// Moves the whole [record], to [target] when given, else to the place
+/// picked. With [repeats], a block by the place's list alone may offer the
+/// rows added on the phone instead ([_offerAddedRows]).
+Future<bool> _moveWhole(
+  BuildContext context, {
+  required AppDatabase database,
+  required DataInstance record,
+  List<SplitRepeat> repeats = const [],
+  String? target,
+}) async {
+  final placement = RecordPlacement(database);
+  final recordId = record.id;
+  final to = target ?? await _pickTarget(context, placement, database, record);
+  if (to == null || !context.mounted) return false;
 
   final (plan, from, line) = await _whileBusy(
       context,
       () async => (
-            await placement.planMove(recordId: recordId, toAssignment: target),
+            await placement.planMove(recordId: recordId, toAssignment: to),
             await placement.placeLineOf(assignmentId: record.assignment!),
-            await placement.placeLineOf(assignmentId: target),
+            await placement.placeLineOf(assignmentId: to),
           ));
   if (!context.mounted) return false;
   if (!plan.allowed || line == null || from == null) {
+    final onlyList = plan.blocks.isNotEmpty &&
+        plan.blocks.every(
+            (block) => block.kind == PlacementBlockKind.placeListEntries);
+    if (onlyList) {
+      for (final repeat in repeats) {
+        final movable = await placement.rowsWithoutListPicks(
+            recordId: recordId, repeatPath: repeat.path, toAssignment: to);
+        if (!context.mounted) return false;
+        if (movable.isEmpty || movable.length >= repeat.rows.length) continue;
+        if (!await _offerAddedRows(context, plan.blocks.first) ||
+            !context.mounted) {
+          return false;
+        }
+        return _moveRows(context,
+            database: database,
+            record: record,
+            repeat: repeat,
+            chosen: movable,
+            target: to);
+      }
+    }
     await showPlacementBlocks(context, plan.blocks);
     return false;
   }
@@ -269,6 +396,7 @@ Future<bool> _moveRecord(
     lines: [
       s.placementFrom(placeLineText(from)),
       s.recordMoveTo(placeLineText(line)),
+      s.recordMoveAll,
       ..._entryLines(s, plan, fromList),
     ],
     action: s.recordMoveAction,
@@ -278,65 +406,55 @@ Future<bool> _moveRecord(
   await _whileBusy(
       context,
       () => placement.move(
-          recordId: recordId, toAssignment: target, fromList: fromList));
+          recordId: recordId, toAssignment: to, fromList: fromList));
   if (context.mounted) {
-    ScaffoldMessenger.maybeOf(context)?.showSnackBar(
-        SnackBar(content: Text(s.recordMoved(line.label))));
+    _saidWithOpen(context, s.recordMoved(line.label),
+        record: record, assignment: to, id: recordId);
   }
   return true;
 }
 
-/// Splits rows of the record [recordId] into a new record on another
-/// assignment, tap by tap: the rows to take (a screen listing the record's
-/// rows, by repeat), the place, what blocks it said plainly, else one
-/// confirmation. True when the record was split.
-Future<bool> splitRecordToAnotherPlace(
+/// Moves rows of [repeat] of [record] into a new record in another place
+/// ([SplitRecordScreen]): [chosen] ticked to begin with, the place
+/// [target] when already picked. All of them ticked moves the whole
+/// record instead.
+Future<bool> _moveRows(
   BuildContext context, {
   required AppDatabase database,
-  required String recordId,
-}) =>
-    _sayingWhyNot(
-        context,
-        () => _splitRecord(context, database: database, recordId: recordId));
-
-Future<bool> _splitRecord(
-  BuildContext context, {
-  required AppDatabase database,
-  required String recordId,
+  required DataInstance record,
+  required SplitRepeat repeat,
+  Set<String> chosen = const {},
+  String? target,
 }) async {
-  final placement = RecordPlacement(database);
-  final record = await database.dataInstancesDao.getById(recordId);
-  final blocks = await placement.blocksOf(recordId);
-  if (!context.mounted) return false;
-  if (record == null || blocks.isNotEmpty) {
-    await showPlacementBlocks(context, blocks);
-    return false;
-  }
-  // A repeat splits only with two rows or more: one to take, one to keep.
-  final all = await placement.splitRepeatsOf(recordId);
-  final repeats = [
-    for (final repeat in all)
-      if (repeat.rows.length > 1) repeat,
-  ];
-  if (!context.mounted) return false;
-  if (repeats.isEmpty) {
-    ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(
-        content: Text(all.isEmpty
-            ? S.of(context).splitNoRows
-            : S.of(context).splitOneRow)));
-    return false;
-  }
-  final made = await Navigator.of(context).push<SplitMade>(MaterialPageRoute(
+  final made = await Navigator.of(context).push<Object>(MaterialPageRoute(
     builder: (_) => SplitRecordScreen(
       database: database,
       record: record,
-      repeats: repeats,
+      repeats: [repeat],
+      chosen: chosen,
+      target: target,
     ),
   ));
   if (made == null || !context.mounted) return false;
+  if (made is MoveWholeInstead) {
+    return _moveWhole(context,
+        database: database, record: record, target: made.target);
+  }
+  made as SplitMade;
   // The new draft is in the other place's table, out of sight: a way to it.
+  _saidWithOpen(context, S.of(context).splitDone(made.place),
+      record: record, assignment: made.assignment, id: made.id);
+  return true;
+}
+
+/// Says [message], with «افتحه» opening the record [id], now on
+/// [assignment].
+void _saidWithOpen(BuildContext context, String message,
+    {required DataInstance record,
+    required String assignment,
+    required String id}) {
   ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(
-    content: Text(S.of(context).splitDone(made.place)),
+    content: Text(message),
     duration: const Duration(seconds: 8),
     action: SnackBarAction(
       label: S.of(context).splitOpenNew,
@@ -344,12 +462,19 @@ Future<bool> _splitRecord(
           appLocator<NavigationService>().navigateToFormFlowBootstrapper(
         formId: record.formTemplate,
         versionId: record.templateVersion,
-        assignmentId: made.assignment,
-        submissionId: made.id,
+        assignmentId: assignment,
+        submissionId: id,
       ),
     ),
   ));
-  return true;
+}
+
+/// Every row ticked on the rows' screen: the whole record moves, to
+/// [target] when already picked.
+class MoveWholeInstead {
+  const MoveWholeInstead(this.target);
+
+  final String? target;
 }
 
 /// The record a split made: its id, its assignment and its place's name.
@@ -501,19 +626,31 @@ class _ListMatchesScreenState extends State<ListMatchesScreen> {
   }
 }
 
-/// The rows of a record to split off, by repeat; then the place, a check
-/// and a confirmation. Pops with the new record ([SplitMade]) once split.
+/// The rows of a record that move to a new record in another place, by
+/// repeat; then the place, a check and a confirmation. Pops with the new
+/// record ([SplitMade]) once moved, or with [MoveWholeInstead] when every
+/// row is ticked: the whole record moves then.
 class SplitRecordScreen extends StatefulWidget {
   const SplitRecordScreen({
     super.key,
     required this.database,
     required this.record,
     required this.repeats,
+    this.chosen = const {},
+    this.target,
   });
 
   final AppDatabase database;
   final DataInstance record;
   final List<SplitRepeat> repeats;
+
+  /// The rows ticked to begin with: those added on the phone, when the
+  /// place's list held the whole record back.
+  final Set<String> chosen;
+
+  /// The place already picked, when the whole record's move came first:
+  /// «متابعة» goes on to it, with no new pick.
+  final String? target;
 
   @override
   State<SplitRecordScreen> createState() => _SplitRecordScreenState();
@@ -525,13 +662,19 @@ const _readableWidth = 640.0;
 
 class _SplitRecordScreenState extends State<SplitRecordScreen> {
   late SplitRepeat _repeat = widget.repeats.first;
-  final Set<String> _chosen = {};
+  late final Set<String> _chosen = {...widget.chosen};
   bool _busy = false;
 
-  bool get _valid =>
-      _chosen.isNotEmpty && _chosen.length < _repeat.rows.length;
+  bool get _valid => _chosen.isNotEmpty;
+
+  /// Every row ticked: the whole record, never an empty one left behind.
+  bool get _whole => _chosen.length == _repeat.rows.length;
 
   Future<void> _choosePlace() async {
+    if (_whole) {
+      Navigator.of(context).pop<Object>(MoveWholeInstead(widget.target));
+      return;
+    }
     setState(() => _busy = true);
     try {
       await _sayingWhyNot(context, _split);
@@ -540,25 +683,11 @@ class _SplitRecordScreenState extends State<SplitRecordScreen> {
     }
   }
 
-  /// True once split, when the screen has popped.
+  /// True once the rows moved, when the screen has popped.
   Future<bool> _split() async {
     final placement = RecordPlacement(widget.database);
-    final targets = await placement.placementTargets(
-        assignmentId: widget.record.assignment!,
-        formId: widget.record.formTemplate);
-    if (!mounted) return false;
-    if (targets.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(S.of(context).placeCheckNoOther)));
-      return false;
-    }
-    final formLabel =
-        await placement.formLabelOf(widget.record.formTemplate);
-    final picking = await orderForPicking(widget.database, targets,
-        formId: widget.record.formTemplate);
-    if (!mounted) return false;
-    final target = await pickAssignment(context, picking.targets,
-        subtitle: formLabel, today: picking.today);
+    final target = widget.target ??
+        await _pickTarget(context, placement, widget.database, widget.record);
     if (target == null || !mounted) return false;
     final (plan, from, line) = await _whileBusy(
         context,
@@ -610,8 +739,8 @@ class _SplitRecordScreenState extends State<SplitRecordScreen> {
               fromList: fromList,
             ));
     if (mounted) {
-      Navigator.of(context).pop<SplitMade>(
-          (id: newId, assignment: target, place: line.label));
+      Navigator.of(context)
+          .pop<SplitMade>((id: newId, assignment: target, place: line.label));
     }
     return true;
   }
@@ -621,7 +750,7 @@ class _SplitRecordScreenState extends State<SplitRecordScreen> {
     final s = S.of(context);
     final theme = Theme.of(context);
     return Scaffold(
-      appBar: AppBar(title: Text(s.recordSplit)),
+      appBar: AppBar(title: Text(s.recordMoveTitle)),
       // The text and the repeat's choice scroll with the rows: at a large
       // text size on a small phone they would leave the rows no room.
       // On a wide screen the rows keep a readable width, each checkbox
@@ -691,15 +820,16 @@ class _SplitRecordScreenState extends State<SplitRecordScreen> {
             children: [
               Text(s.splitChosen(_chosen.length, _repeat.rows.length),
                   style: theme.textTheme.titleMedium),
-              if (_chosen.length == _repeat.rows.length)
-                Text(s.placementRowsChoice,
-                    style: theme.textTheme.bodyMedium
-                        ?.copyWith(color: theme.colorScheme.error)),
+              if (_whole)
+                Text(s.recordMoveAll,
+                    key: const ValueKey('move-all-rows'),
+                    style: theme.textTheme.bodyMedium),
               FilledButton.icon(
                 key: const ValueKey('split-choose-place'),
                 onPressed: _valid && !_busy ? _choosePlace : null,
                 icon: const Icon(Icons.edit_location_alt_outlined),
-                label: Text(s.choosePlace),
+                label: Text(
+                    widget.target == null ? s.choosePlace : s.moveContinue),
               ),
             ],
           ),

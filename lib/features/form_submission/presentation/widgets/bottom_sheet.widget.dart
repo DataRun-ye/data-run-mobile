@@ -16,6 +16,10 @@ class QBottomSheetDialog extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
+    // Fields to check first: the sheet's sign is the error's; ready to mark
+    // final, the primary's.
+    final errors = completionDialogModel.mainButton.action ==
+        FormBottomDialogActionType.CheckFields;
 
     return Padding(
       padding: const EdgeInsets.all(16.0),
@@ -25,7 +29,7 @@ class QBottomSheetDialog extends StatelessWidget {
           Icon(
             completionDialogModel.bottomSheetContentModel.icon,
             size: 30,
-            color: cs.error,
+            color: errors ? cs.error : cs.primary,
           ),
           const SizedBox(height: 8),
           Text(
@@ -135,8 +139,10 @@ class QBottomSheetDialog extends StatelessWidget {
             spacing: 4,
             runSpacing: 4,
             children: <Widget>[
-              _buildButton(context, completionDialogModel.secondaryButton),
-              _buildButton(context, completionDialogModel.mainButton),
+              _buildButton(context, completionDialogModel.secondaryButton,
+                  primary: false),
+              _buildButton(context, completionDialogModel.mainButton,
+                  primary: true),
             ],
           ),
           const SizedBox(height: 10),
@@ -145,19 +151,24 @@ class QBottomSheetDialog extends StatelessWidget {
     );
   }
 
-  Widget _buildButton(BuildContext context, FormCompletionButton button) {
-    return ElevatedButton.icon(
-      onPressed: () {
-        Navigator.pop(context, button.action);
-      },
-      icon: button.buttonStyle.iconData != null
-          ? Icon(button.buttonStyle.iconData)
-          : const SizedBox.shrink(),
-      label: Text(button.buttonStyle.text),
-      style: ElevatedButton.styleFrom(
-        foregroundColor: button.buttonStyle.color,
-        backgroundColor: button.buttonStyle.backgroundColor,
-      ),
-    );
+  /// The record's next step is the one primary, a filled button in the
+  /// scheme's primary pair; the way out an outlined one. Both take the
+  /// theme's colours, readable as painted in either theme (white on green
+  /// and on grey read under 3:1).
+  Widget _buildButton(BuildContext context, FormCompletionButton button,
+      {required bool primary}) {
+    void choose() => Navigator.pop(context, button.action);
+    final icon = button.buttonStyle.iconData;
+    final label = Text(button.buttonStyle.text);
+    if (primary) {
+      return icon == null
+          ? FilledButton(onPressed: choose, child: label)
+          : FilledButton.icon(
+              onPressed: choose, icon: Icon(icon), label: label);
+    }
+    return icon == null
+        ? OutlinedButton(onPressed: choose, child: label)
+        : OutlinedButton.icon(
+            onPressed: choose, icon: Icon(icon), label: label);
   }
 }

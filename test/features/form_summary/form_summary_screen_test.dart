@@ -1,4 +1,5 @@
 import 'package:data_table_2/data_table_2.dart';
+import 'package:datarunmobile/commons/custom_widgets/place_label.dart';
 import 'package:datarunmobile/database/app_database.dart';
 import 'package:datarunmobile/database/shared/form_template_model.dart';
 import 'package:datarunmobile/database/shared/submission_status.dart';
@@ -12,7 +13,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../support/app_theme.dart';
 import '../../support/place_finders.dart';
+import '../../support/real_fonts.dart';
 import '../../support/records_harness.dart';
 import '../../support/summary_controls.dart';
 import '../../support/summary_forms.dart';
@@ -192,6 +195,51 @@ void main() {
     await unmountRecordsScreen(tester);
   });
 
+  for (final (villages, scale) in [(3, 1.0), (4, 2.0), (12, 1.0)]) {
+    testWidgets(
+        '$villages places at 360x720 dp, text $scale: the last row shows '
+        'clear of the "+" once the table is at its end, and at rest when it '
+        'cannot scroll', (tester) async {
+      await tester.runAsync(loadRealFonts);
+      tester.platformDispatcher.textScaleFactorTestValue = scale;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      final form = (await tester.runAsync(
+          () => storeWideForm(villages: villages, withRecords: villages)))!;
+      await pumpRecordsScreen(
+        tester,
+        FormSummaryScreen(activityId: testActivity, formId: form.id),
+        locale: const Locale('ar'),
+        screen: const Size(360, 720),
+        theme: withRealFonts(appTheme()),
+        overrides: [
+          formTemplateProvider(formId: form.id)
+              .overrideWith((ref) async => form),
+        ],
+        settle: false,
+      );
+      await settle(tester);
+      final add = tester.getRect(find.byKey(const ValueKey('summary-add')));
+      Rect lastRow() => tester
+          .widgetList<PlaceLabel>(find.byType(PlaceLabel))
+          .map((label) => tester.getRect(find.byWidget(label)))
+          .reduce((a, b) => a.bottom > b.bottom ? a : b);
+      final body = find.descendant(
+          of: find.byType(DataTable2), matching: find.byType(Scrollable));
+      final scrolls = tester
+          .stateList<ScrollableState>(body)
+          .where((state) => state.position.axis == Axis.vertical)
+          .any((state) => state.position.maxScrollExtent > 0);
+      if (scrolls) {
+        await tester.drag(find.byType(DataTable2), const Offset(0, -6000));
+        await tester.pumpAndSettle();
+      }
+      expect(lastRow().bottom, lessThanOrEqualTo(add.top),
+          reason: 'the last place over the "+"');
+      expect(tester.takeException(), isNull);
+      await unmountRecordsScreen(tester);
+    });
+  }
+
   testWidgets(
       'past one page, the pager fits a 360 dp phone in Arabic at text size '
       '1.3, beside its buttons', (tester) async {
@@ -225,11 +273,10 @@ void main() {
     Finder inPager(Finder finder) =>
         find.descendant(of: pager, matching: finder);
     String count() => tester
-        .widget<Text>(inPager(find.byWidgetPredicate(
-            (widget) =>
-                widget is Text &&
-                // Two numbers or more: the rows shown, not the rows a page.
-                RegExp(r'\d\D+\d').hasMatch(widget.data ?? ''))))
+        .widget<Text>(inPager(find.byWidgetPredicate((widget) =>
+            widget is Text &&
+            // Two numbers or more: the rows shown, not the rows a page.
+            RegExp(r'\d\D+\d').hasMatch(widget.data ?? ''))))
         .data!;
     for (final tooltip in [
       l.firstPageTooltip,

@@ -1419,9 +1419,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get view => 'View';
 
   @override
-  String get openSpeedDial => 'Open Speed Dial';
-
-  @override
   String get noItemsFound => 'No Items Found';
 
   @override
@@ -1470,9 +1467,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get pleaseEnterAtLeastFourNameParts =>
       'please enter at least four name parts';
-
-  @override
-  String get hiddenSpeedDialIssueChangeDirection => 'Vertical Speed Dial';
 
   @override
   String get place => 'Place';

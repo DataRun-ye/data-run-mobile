@@ -483,9 +483,6 @@ class MessageLookup extends MessageLookupByLibrary {
     "hiddenDropTitle": MessageLookupByLibrary.simpleMessage(
       "Saving deletes hidden data",
     ),
-    "hiddenSpeedDialIssueChangeDirection": MessageLookupByLibrary.simpleMessage(
-      "Vertical Speed Dial",
-    ),
     "hidePassword": MessageLookupByLibrary.simpleMessage("Hide Password"),
     "hideSyncedRows": MessageLookupByLibrary.simpleMessage("Hide synced rows"),
     "home": MessageLookupByLibrary.simpleMessage("Home"),
@@ -653,7 +650,6 @@ class MessageLookup extends MessageLookupByLibrary {
     "open": MessageLookupByLibrary.simpleMessage("Open"),
     "openNewForm": MessageLookupByLibrary.simpleMessage("New"),
     "openSettings": MessageLookupByLibrary.simpleMessage("Open settings"),
-    "openSpeedDial": MessageLookupByLibrary.simpleMessage("Open Speed Dial"),
     "openingForm": MessageLookupByLibrary.simpleMessage("Opening the form…"),
     "openingFormFailed": MessageLookupByLibrary.simpleMessage(
       "The form could not be opened. Go back, then try again.",

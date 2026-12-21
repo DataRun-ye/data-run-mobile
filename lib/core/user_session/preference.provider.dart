@@ -14,8 +14,7 @@ enum Preference {
   colorSeed('colorSeed', 5),
   colorSelectionMethod('colorSelectionMethod', 'colorSeed'),
   fixedActionColumns('fixedActionColumns', false),
-  compactTableView('compactTableView', false),
-  upwardDirectionOfSpeedDial('upwardDirectionOfSpeedDial', false);
+  compactTableView('compactTableView', false);
 
   const Preference(this.key, this.defaultValue);
 

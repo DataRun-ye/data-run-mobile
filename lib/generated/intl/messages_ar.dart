@@ -477,9 +477,6 @@ class MessageLookup extends MessageLookupByLibrary {
     "hiddenDropTitle": MessageLookupByLibrary.simpleMessage(
       "الحفظ سيحذف بيانات مخفية",
     ),
-    "hiddenSpeedDialIssueChangeDirection": MessageLookupByLibrary.simpleMessage(
-      "انبثاق عمودي للأزرار",
-    ),
     "hidePassword": MessageLookupByLibrary.simpleMessage("اخفاء كلمة السر"),
     "hideSyncedRows": MessageLookupByLibrary.simpleMessage(
       "إخفاء دائم للمزامن",
@@ -649,7 +646,6 @@ class MessageLookup extends MessageLookupByLibrary {
     "open": MessageLookupByLibrary.simpleMessage("فتح"),
     "openNewForm": MessageLookupByLibrary.simpleMessage("استمارة جديدة"),
     "openSettings": MessageLookupByLibrary.simpleMessage("فتح الإعدادات"),
-    "openSpeedDial": MessageLookupByLibrary.simpleMessage("فتح الوصول السريع"),
     "openingForm": MessageLookupByLibrary.simpleMessage("جارٍ فتح الاستمارة…"),
     "openingFormFailed": MessageLookupByLibrary.simpleMessage(
       "تعذّر فتح الاستمارة. ارجع، ثم حاول مرة أخرى.",

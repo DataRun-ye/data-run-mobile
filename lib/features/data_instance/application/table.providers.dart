@@ -72,16 +72,11 @@ class TableAppearanceController extends _$TableAppearanceController {
   TableAppearance build() {
     final compactTableView =
         ref.watch(preferenceProvider(Preference.compactTableView));
-    final upwardDirectionOfSpeedDial =
-        ref.watch(preferenceProvider(Preference.upwardDirectionOfSpeedDial)) ??
-            false;
     final fixedActionColumns =
         ref.watch(preferenceProvider(Preference.fixedActionColumns));
 
     return TableAppearance(
-        fixedActionColumns: fixedActionColumns,
-        compact: compactTableView,
-        upwardDirectionOfSpeedDial: upwardDirectionOfSpeedDial);
+        fixedActionColumns: fixedActionColumns, compact: compactTableView);
   }
 
   void toggleCompact(bool? value) {
@@ -89,14 +84,6 @@ class TableAppearanceController extends _$TableAppearanceController {
     ref
         .read(preferenceProvider(Preference.compactTableView).notifier)
         .update(value ?? false);
-  }
-
-  void toggleDirectionOfSpeedDial(bool? value) {
-    // it will invalidate and update this notifier
-    ref
-        .read(
-            preferenceProvider(Preference.upwardDirectionOfSpeedDial).notifier)
-        .update(value);
   }
 
   void toggleFixedActionColumns(bool? value) {

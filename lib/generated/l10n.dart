@@ -3371,16 +3371,6 @@ class S {
     return Intl.message('View', name: 'view', desc: '', args: []);
   }
 
-  /// `Open Speed Dial`
-  String get openSpeedDial {
-    return Intl.message(
-      'Open Speed Dial',
-      name: 'openSpeedDial',
-      desc: '',
-      args: [],
-    );
-  }
-
   /// `No Items Found`
   String get noItemsFound {
     return Intl.message(
@@ -3499,16 +3489,6 @@ class S {
     return Intl.message(
       'please enter at least four name parts',
       name: 'pleaseEnterAtLeastFourNameParts',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Vertical Speed Dial`
-  String get hiddenSpeedDialIssueChangeDirection {
-    return Intl.message(
-      'Vertical Speed Dial',
-      name: 'hiddenSpeedDialIssueChangeDirection',
       desc: '',
       args: [],
     );

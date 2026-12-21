@@ -2480,12 +2480,6 @@ abstract class AppLocalizations {
   /// **'View'**
   String get view;
 
-  /// No description provided for @openSpeedDial.
-  ///
-  /// In en, this message translates to:
-  /// **'Open Speed Dial'**
-  String get openSpeedDial;
-
   /// No description provided for @noItemsFound.
   ///
   /// In en, this message translates to:
@@ -2557,12 +2551,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'please enter at least four name parts'**
   String get pleaseEnterAtLeastFourNameParts;
-
-  /// No description provided for @hiddenSpeedDialIssueChangeDirection.
-  ///
-  /// In en, this message translates to:
-  /// **'Vertical Speed Dial'**
-  String get hiddenSpeedDialIssueChangeDirection;
 
   /// No description provided for @place.
   ///

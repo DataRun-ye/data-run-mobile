@@ -1424,9 +1424,6 @@ class AppLocalizationsAr extends AppLocalizations {
   String get view => 'استعراض';
 
   @override
-  String get openSpeedDial => 'فتح الوصول السريع';
-
-  @override
   String get noItemsFound => 'لا يوجد أي عنصر';
 
   @override
@@ -1478,9 +1475,6 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get pleaseEnterAtLeastFourNameParts => 'ادخل الإسم الرباعي على الأقل';
-
-  @override
-  String get hiddenSpeedDialIssueChangeDirection => 'انبثاق عمودي للأزرار';
 
   @override
   String get place => 'المكان';

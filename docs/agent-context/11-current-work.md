@@ -1,6 +1,6 @@
 # Current Work
 
-Updated: 2026-12-21 (C2)
+Updated: 2026-12-21 (C2 fixes, final look pass)
 
 Purpose: hold only accepted current and queued work. This file is not a product,
 architecture, or code authority. Revalidate every item against production,

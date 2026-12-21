@@ -17,6 +17,12 @@ releases, and focused context maps as evidence.
   columns no feature read, rebuilding seven tables (03, "Schema 11"); the
   form elements' unread properties and a version's own options are no
   longer read; the household lists are named on the sync screen.
+- C2 fixes and the final look pass, from `2fbd5b2c`: an Assign rule's
+  value takes its field's type; the dead query, converters and
+  per-option fields removed; Play's update check runs as the app starts
+  and on the login; schema 11 ends with a VACUUM; every main screen at
+  360 dp, light, dark and text 2.0 reviewed side by side, and its texts
+  brought to the UI glossary (09).
 
 ## 2026-11-19
 

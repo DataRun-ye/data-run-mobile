@@ -84,6 +84,16 @@ has none, and reads no record. It cannot know an entry
 whose sending record was deleted, or edited away from it, before then, nor
 one a build before it moved: those stay null.
 
+Residual (verification V-L8, 2026-12-21; named, not changed): a send dates
+the entries of a record whose upload then cannot be built (its form version
+missing, an invalid list value), which is not sent. Once that record no
+longer uses such an entry, a record never sent that picks it is blocked
+from changing place as a pick from the old place's list
+(`placementListEntries`), whose advice, to choose the matching entry from
+the new place's list, cannot be followed: the server never got it. It is
+rare and safe: it blocks, and never corrupts. The person can remove the
+entry from the record, or add it again in the new place.
+
 Accepted (data review L6, 2026-12-21): an entry a phone added before
 schema 9 (6.1.2 or earlier) carries no marker either, so it counts as the
 server's although the server may not list it. The direction is safe: it

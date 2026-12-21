@@ -4,8 +4,9 @@ import 'package:datarunmobile/generated/l10n.dart';
 import 'package:flutter/material.dart';
 
 /// Asks which of [targets] to use: a searchable sheet listing each by its
-/// place (code and name) over its nearest parent, in the targets' order.
-/// The team shows only on the lines whose place repeats, where it is what
+/// place (its name, then its code, as `PlaceLabel` shows a place) over its
+/// nearest parent, in the targets' order, found by name or code. The team
+/// shows only on the lines whose place repeats, where it is what
 /// tells them apart. A sheet that names the place this way tells the
 /// person where the record goes: no question follows it. The chosen
 /// assignment's id, or null when the sheet is closed.
@@ -30,7 +31,8 @@ Future<String?> pickAssignment(
     [
       for (final target in targets)
         SheetChoice(
-          label: target.orgUnitLabel,
+          label: target.orgUnitName,
+          code: target.orgUnitCode,
           subtitle: _orNull([
             if (target.parentName case final parent?) parent,
             if (perPlace[target.orgUnit]! > 1) target.teamLabel,

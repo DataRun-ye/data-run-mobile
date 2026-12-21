@@ -14,6 +14,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../support/app_theme.dart';
+import '../../support/place_finders.dart';
 import '../../support/records_harness.dart';
 import '../../support/summary_forms.dart';
 
@@ -112,10 +113,11 @@ void main() {
     }
 
     expect(find.text('Distribution · Day one'), findsOneWidget);
-    // The place column, named generically.
+    // The place column, named generically; each place by its name, its
+    // code after it.
     expect(find.text('Place'), findsOneWidget);
-    expect(find.text('0412 North'), findsOneWidget);
-    expect(find.text('0413 South'), findsOneWidget);
+    expect(findPlace('North', code: '0412'), findsOneWidget);
+    expect(findPlace('South', code: '0413'), findsOneWidget);
     expect(find.text('11'), findsOneWidget);
     expect(find.text('33'), findsOneWidget);
     expect(find.text('22'), findsNothing);
@@ -169,9 +171,11 @@ void main() {
     await moveTo(tester, 'r2', 'a-south');
     expect(find.text('Place'), findsOneWidget,
         reason: 'the records shown span places');
-    expect(find.text('0413 South'), findsOneWidget);
-    expect(find.textContaining('0412 North'), findsOneWidget,
-        reason: 'only in the place column, not the title');
+    expect(findPlace('South', code: '0413'), findsOneWidget);
+    expect(findPlace('North', code: '0412'), findsOneWidget,
+        reason: 'in the place column');
+    expect(find.textContaining('0412 North'), findsNothing,
+        reason: 'not in the title');
     expect(find.text('Distribution'), findsOneWidget);
 
     await moveTo(tester, 'r2', 'a-north');

@@ -1595,10 +1595,13 @@ class PlaceLine {
   /// The names of the place's parents, root first.
   final List<String> parents;
 
-  /// The place as the app names it everywhere (the assignment list, the
-  /// summary, the records table, the pickers): its code, when it has one,
-  /// then its name, «0412 الاسم» ([placeLabelOf]).
+  /// The place in plain text (a log, an export): its code, when it has
+  /// one, then its name, «0412 الاسم» ([placeLabelOf]).
   String get label => placeLabelOf(code: code, name: name, id: orgUnit);
+
+  /// The place's name as a screen shows it, its code after it
+  /// (`PlaceLabel`): its id when it has no name on the phone.
+  String get displayName => placeNameOf(name: name, id: orgUnit);
 }
 
 /// A record's place cannot be told: it has no assignment, or its assignment
@@ -1619,6 +1622,7 @@ class AddTarget {
     required this.assignment,
     required this.orgUnit,
     required this.orgUnitLabel,
+    required this.orgUnitName,
     required this.team,
     required this.teamLabel,
     this.orgUnitCode,
@@ -1634,8 +1638,13 @@ class AddTarget {
   /// serves the place's list ([RecordPlacement.placementTargets]).
   final bool addPermission;
 
-  /// The place's code and name.
+  /// The place's code and name, in plain text ([placeLabelOf]): what the
+  /// targets are sorted and searched by.
   final String orgUnitLabel;
+
+  /// The place's name as a screen shows it, before its code: its id when
+  /// it has no name on the phone.
+  final String orgUnitName;
 
   /// The name of the place's nearest parent on the phone: what tells two
   /// places of one name apart.
@@ -1748,6 +1757,7 @@ Future<List<AddTarget>> readAddTargets(
               code: row.read(orgUnits.code),
               name: row.read(orgUnits.name),
               id: orgUnit),
+          orgUnitName: placeNameOf(name: row.read(orgUnits.name), id: orgUnit),
           parentName: row.read(parents.name),
           team: row.read(assignments.team)!,
           teamLabel: teamLabelOf(row.read(teams.code) ??

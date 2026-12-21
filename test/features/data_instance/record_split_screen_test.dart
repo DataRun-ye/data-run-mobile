@@ -15,6 +15,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:stacked_services/stacked_services.dart';
 
+import '../../support/place_finders.dart';
 import '../../support/placement_forms.dart';
 import '../../support/records_harness.dart';
 import '../../support/sheet_heading.dart';
@@ -180,14 +181,16 @@ void main() {
           .widgetList<Text>(find.descendant(
               of: find.byKey(const ValueKey('placement-confirm')),
               matching: find.byType(Text)))
-          .map((t) => t.data)
+          .map(plainText)
           .toList();
+      // Each place by its name, its code after it.
+      final north = shownPlace('Place 0412', code: '0412');
       expect(lines.indexOf(S.current.splitCannotUndo),
-          lessThan(lines.indexOf(S.current.splitTo(2, '0412 Place 0412'))),
+          lessThan(lines.indexOf(S.current.splitTo(2, north))),
           reason: 'said first');
       for (final line in [
-        S.current.placementFrom('0415 Place 0415'),
-        S.current.splitTo(2, '0412 Place 0412'),
+        S.current.placementFrom(shownPlace('Place 0415', code: '0415')),
+        S.current.splitTo(2, north),
         S.current.splitRest(1),
         S.current.splitDraftsNext,
       ]) {
@@ -204,7 +207,10 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.byType(SplitRecordScreen), findsNothing);
-      expect(find.text(S.current.splitDone('0412 Place 0412')), findsOneWidget);
+      expect(
+          find.text(
+              S.current.splitDone(shownPlace('Place 0412', code: '0412'))),
+          findsOneWidget);
       final records =
           (await tester.runAsync(() => db.select(db.dataInstances).get()))!;
       expect(records, hasLength(2));

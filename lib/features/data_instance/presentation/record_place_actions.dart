@@ -193,12 +193,13 @@ class PlacementBusy extends StatelessWidget {
   }
 }
 
-/// Asks to confirm a change of place: [title], what it does ([lines]),
-/// cancel or [action]. True when confirmed.
+/// Asks to confirm a change of place: [title], what it does ([lines], a
+/// text each, the first in the title's style; a place in them as
+/// [placeLineInText] shows it), cancel or [action]. True when confirmed.
 Future<bool> confirmPlacement(
   BuildContext context, {
   required String title,
-  required List<String> lines,
+  required List<Widget> lines,
   required String action,
   required Key actionKey,
 }) async =>
@@ -216,10 +217,11 @@ Future<bool> confirmPlacement(
             for (final (i, line) in lines.indexed)
               Padding(
                 padding: const EdgeInsets.only(bottom: 8),
-                child: Text(line,
-                    style: i == 0
-                        ? Theme.of(context).textTheme.titleMedium
-                        : null),
+                child: i == 0
+                    ? DefaultTextStyle.merge(
+                        style: Theme.of(context).textTheme.titleMedium,
+                        child: line)
+                    : line,
               ),
           ],
         ),
@@ -394,10 +396,10 @@ Future<bool> _moveWhole(
     context,
     title: s.recordMoveTitle,
     lines: [
-      s.placementFrom(placeLineText(from)),
-      s.recordMoveTo(placeLineText(line)),
-      s.recordMoveAll,
-      ..._entryLines(s, plan, fromList),
+      placeLineInText(s.placementFrom, from),
+      placeLineInText(s.recordMoveTo, line),
+      Text(s.recordMoveAll),
+      for (final entries in _entryLines(s, plan, fromList)) Text(entries),
     ],
     action: s.recordMoveAction,
     actionKey: const ValueKey('record-move-confirm'),
@@ -408,7 +410,7 @@ Future<bool> _moveWhole(
       () => placement.move(
           recordId: recordId, toAssignment: to, fromList: fromList));
   if (context.mounted) {
-    _saidWithOpen(context, s.recordMoved(line.label),
+    _saidWithOpen(context, placeLineInText(s.recordMoved, line),
         record: record, assignment: to, id: recordId);
   }
   return true;
@@ -442,19 +444,19 @@ Future<bool> _moveRows(
   }
   made as SplitMade;
   // The new draft is in the other place's table, out of sight: a way to it.
-  _saidWithOpen(context, S.of(context).splitDone(made.place),
+  _saidWithOpen(context, placeLineInText(S.of(context).splitDone, made.place),
       record: record, assignment: made.assignment, id: made.id);
   return true;
 }
 
 /// Says [message], with «افتحه» opening the record [id], now on
 /// [assignment].
-void _saidWithOpen(BuildContext context, String message,
+void _saidWithOpen(BuildContext context, Widget message,
     {required DataInstance record,
     required String assignment,
     required String id}) {
   ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(
-    content: Text(message),
+    content: message,
     duration: const Duration(seconds: 8),
     action: SnackBarAction(
       label: S.of(context).splitOpenNew,
@@ -477,8 +479,8 @@ class MoveWholeInstead {
   final String? target;
 }
 
-/// The record a split made: its id, its assignment and its place's name.
-typedef SplitMade = ({String id, String assignment, String place});
+/// The record a split made: its id, its assignment and its place.
+typedef SplitMade = ({String id, String assignment, PlaceLine place});
 
 /// What the confirmation says of the entries added on this phone that the
 /// change carries: how many go as they are, how many give way to the new
@@ -500,8 +502,7 @@ Future<Set<String>?> _chooseListMatches(
     BuildContext context, PlacementPlan plan, PlaceLine to) async {
   if (plan.listMatches.isEmpty) return const {};
   return Navigator.of(context).push<Set<String>>(MaterialPageRoute(
-    builder: (_) =>
-        ListMatchesScreen(matches: plan.listMatches, place: placeLineText(to)),
+    builder: (_) => ListMatchesScreen(matches: plan.listMatches, place: to),
   ));
 }
 
@@ -518,7 +519,7 @@ class ListMatchesScreen extends StatefulWidget {
   });
 
   final List<ListMatch> matches;
-  final String place;
+  final PlaceLine place;
 
   @override
   State<ListMatchesScreen> createState() => _ListMatchesScreenState();
@@ -544,7 +545,7 @@ class _ListMatchesScreenState extends State<ListMatchesScreen> {
           child: ListView(
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
             children: [
-              Text(s.listMatchIntro(widget.place),
+              placeLineInText(s.listMatchIntro, widget.place,
                   style: theme.textTheme.bodyLarge),
               const SizedBox(height: 12),
               for (final match in widget.matches)
@@ -716,14 +717,14 @@ class _SplitRecordScreenState extends State<SplitRecordScreen> {
       // Short lines: that it cannot be undone, what goes where, what
       // stays, what to do next, the values the new record leaves empty.
       lines: [
-        s.splitCannotUndo,
-        s.placementFrom(placeLineText(from)),
-        s.splitTo(_chosen.length, placeLineText(line)),
-        s.splitRest(_repeat.rows.length - _chosen.length),
-        s.splitDraftsNext,
+        Text(s.splitCannotUndo),
+        placeLineInText(s.placementFrom, from),
+        placeLineInText((place) => s.splitTo(_chosen.length, place), line),
+        Text(s.splitRest(_repeat.rows.length - _chosen.length)),
+        Text(s.splitDraftsNext),
         if (plan.leftEmpty.isNotEmpty)
-          s.splitLeftEmpty(plan.leftEmpty.join(s.listSeparator)),
-        ..._entryLines(s, plan, fromList),
+          Text(s.splitLeftEmpty(plan.leftEmpty.join(s.listSeparator))),
+        for (final entries in _entryLines(s, plan, fromList)) Text(entries),
       ],
       action: s.splitAction,
       actionKey: const ValueKey('record-split-confirm'),
@@ -740,7 +741,7 @@ class _SplitRecordScreenState extends State<SplitRecordScreen> {
             ));
     if (mounted) {
       Navigator.of(context)
-          .pop<SplitMade>((id: newId, assignment: target, place: line.label));
+          .pop<SplitMade>((id: newId, assignment: target, place: line));
     }
     return true;
   }

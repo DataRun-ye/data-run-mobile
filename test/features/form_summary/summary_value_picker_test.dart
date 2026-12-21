@@ -13,6 +13,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../support/place_finders.dart';
 import '../../support/records_harness.dart';
 import '../../support/summary_controls.dart';
 import '../../support/summary_forms.dart';
@@ -159,7 +160,8 @@ void main() {
     expect(
         find.descendant(
             of: sheet,
-            matching: find.textContaining('${code(1232)} قرية أحمد 1232')),
+            matching: find.textContaining(
+                shownPlace('قرية أحمد 1232', code: code(1232)))),
         findsOneWidget);
 
     // A name every tenth village holds: 200 matches, still lazy.
@@ -185,7 +187,7 @@ void main() {
     expect(
         find.descendant(
             of: summaryActiveLine,
-            matching: find.textContaining('${code(1234)} قرية')),
+            matching: find.textContaining('\u2066${code(1234)}\u2069')),
         findsOneWidget);
     final table = tester.widget<DataTable2>(find.byType(DataTable2));
     // The totals count that village's one record.

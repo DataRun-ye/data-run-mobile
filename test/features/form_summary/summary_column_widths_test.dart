@@ -15,6 +15,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../support/app_theme.dart';
 import '../../support/real_fonts.dart';
+import '../../support/place_finders.dart';
 import '../../support/records_harness.dart';
 import '../../support/summary_forms.dart';
 
@@ -99,8 +100,12 @@ void main() {
     return (t.columns.first as DataColumn2).fixedWidth! + t.horizontalMargin!;
   }
 
+  /// A place's label as drawn ([PlaceLabel]: its name, then its code), or
+  /// any other text; [text] in plain text, the code first.
   RenderParagraph paragraphOf(WidgetTester tester, String text) =>
-      tester.renderObject<RenderParagraph>(find.text(text).first);
+      tester.renderObject<RenderParagraph>(find
+          .descendant(of: findShown(text), matching: find.byType(RichText))
+          .first);
 
   /// The lines [text] takes where it is drawn.
   int linesOf(WidgetTester tester, String text) {
@@ -130,17 +135,19 @@ void main() {
       final paragraph = paragraphOf(tester, name);
       expect(paragraph.didExceedMaxLines, isFalse,
           reason: '$name is whole on two lines');
+      expect(paragraph.text.toPlainText(), isNot(contains('\u2026')),
+          reason: '$name is not cut');
       // Its row holds both lines.
       // The table's cell: the nearest box around the label.
       final cell = find
-          .ancestor(of: find.text(name), matching: find.byType(Container))
+          .ancestor(of: findShown(name), matching: find.byType(Container))
           .first;
       expect(tester.getRect(cell).height,
           greaterThanOrEqualTo(paragraph.size.height));
     }
     // A short name keeps one line, at the start (the right) of the screen.
     expect(linesOf(tester, '4100 الشعب'), 1);
-    expect(tester.getRect(find.text('4100 الشعب')).right,
+    expect(tester.getRect(findShown('4100 الشعب')).right,
         greaterThan(phone.width - 60));
     await unmountRecordsScreen(tester);
   });

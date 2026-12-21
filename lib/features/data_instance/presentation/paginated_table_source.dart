@@ -1,3 +1,4 @@
+import 'package:datarunmobile/commons/custom_widgets/place_label.dart';
 import 'package:datarunmobile/database/shared/form_template_model.dart';
 import 'package:datarunmobile/database/shared/submission_summary.dart';
 import 'package:datarunmobile/features/data_instance/presentation/cell_widgets/edit_action_icon_cell.dart';
@@ -109,11 +110,18 @@ class PaginatedTableSource extends DataTableSource {
     ));
   }
 
+  /// The record's place on one line: its name, then its code, the name
+  /// cut first; the whole on long-press.
   DataCell _getOrgUnitCell(SubmissionSummary d) {
-    final place = d.orgUnitLabel ?? '';
+    final name = d.orgUnitName;
     return DataCell(Tooltip(
-      message: place,
-      child: Text(place, overflow: TextOverflow.ellipsis),
+      message: d.orgUnitLabel ?? '',
+      child: name == null
+          ? const SizedBox.shrink()
+          : PlaceLabel(
+              name: name,
+              code: d.orgUnitCode,
+              layout: PlaceLabelLayout.oneLine),
     ));
   }
 

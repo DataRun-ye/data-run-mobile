@@ -495,12 +495,24 @@ record's place joins it through the owner (`orgUnitJoin`, `recordJoins`,
 `recordInPlace`); a test guards it.
 
 - The form screen names the record's place under its title, whatever its
-  level: code, name and parents, the nearest first, as an address reads
+  level: name, code and parents, the nearest first, as an address reads
   (`RecordPlaceBar`, `placeParentsText`).
-- A place is named everywhere (the pickers, the summary, the records
-  table, the exports) by its code, then its name; one without a name, or
-  not on the phone, by its id (`placeLabelOf`): a code never stands
-  alone, which a spreadsheet would read as a number and drop its zeros.
+- Since 6.1.3 a screen shows a place by its name, then its code, which is
+  supplementary, not another name: smaller, muted, in tabular digits, and
+  a place without a code by its name alone (`PlaceLabel`,
+  `lib/commons/custom_widgets/place_label.dart`; read aloud "name,
+  code"). One line cuts the name before the code; a narrow cell (the
+  summary's place column) takes two lines, the code after the name or
+  under it; a message naming a place (the place question, the «نقل»
+  confirmation and its result, the list's matches) shows it the same way
+  inside its sentence (`PlaceInText`). The pickers, the summary's rows,
+  filters and chips, the records table's place column and the place bar
+  all show it so (the place list keeps its own, until it goes). Plain text
+  keeps one form, the code then the name (`placeLabelOf`): the exports'
+  one cell «0412 الاسم», the sort, the search (by name or code) and the
+  logs. A place without a name, or not on the phone, is named by its id:
+  a code never stands alone, which a spreadsheet would read as a number
+  and drop its zeros.
 - A new record is made only after one question naming its place when all
   of these hold (`newRecordNeedsPlaceCheck`, and the caller for the last):
   the form's latest version has a list field; the place has no entry from
@@ -512,7 +524,7 @@ record's place joins it through the owner (`orgUnitJoin`, `recordJoins`,
   record is asked about: `03-config-fetching.md`, "Server-Named
   Settings"). The
   answers: «ابدأ», or «اختر مكانًا آخر» (the other places, each line its
-  code and name over its nearest parent, and its team where the place
+  name and code over its nearest parent, and its team where the place
   repeats), whose pick starts at
   once. A tap outside leaves the question up; back leaves it and makes no
   record. Every way to a new record goes through `FormFlowBootstrapper`,

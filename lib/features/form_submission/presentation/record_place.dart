@@ -1,4 +1,5 @@
 import 'package:datarunmobile/commons/custom_widgets/assignment_picker.dart';
+import 'package:datarunmobile/commons/custom_widgets/place_label.dart';
 import 'package:datarunmobile/core/settings/app_settings.dart';
 import 'package:datarunmobile/data/record_placement.dart';
 import 'package:datarunmobile/database/app_database.dart';
@@ -6,11 +7,30 @@ import 'package:datarunmobile/features/activity_forms/application/activity_forms
 import 'package:datarunmobile/generated/l10n.dart';
 import 'package:flutter/material.dart';
 
-/// A place as one line of text: its code and name, then its parents.
+/// A place as one line of plain text (a tooltip, what a screen reader
+/// says): its code and name, then its parents.
 String placeLineText(PlaceLine line) => [
       line.label,
-      if (line.parents.isNotEmpty) ' — ${placeParentsText(line)}',
+      if (placeParentsAfter(line) case final parents?) parents,
     ].join();
+
+/// A place's parents after its name and code in a line, « — …»; null when
+/// it has none on the phone.
+String? placeParentsAfter(PlaceLine line) =>
+    line.parents.isEmpty ? null : ' — ${placeParentsText(line)}';
+
+/// A message that names the place of [line] ([PlaceInText]): its name, its
+/// code after it, smaller, then its parents.
+PlaceInText placeLineInText(String Function(String place) message,
+        PlaceLine line,
+        {TextStyle? style}) =>
+    PlaceInText(
+      message: message,
+      name: line.displayName,
+      code: line.code,
+      after: placeParentsAfter(line),
+      style: style,
+    );
 
 /// A place's parents as an address reads them: the nearest first, which
 /// tells two places of one name apart, the root (which every place on the
@@ -18,9 +38,9 @@ String placeLineText(PlaceLine line) => [
 String placeParentsText(PlaceLine line) =>
     line.parents.reversed.join(S.current.listSeparator);
 
-/// The record's place on the form screen, whatever its level: its code and
-/// name, then its parents, the nearest first. Nothing while it is read,
-/// and nothing for a record without a place on the phone.
+/// The record's place on the form screen, whatever its level: its name and
+/// code ([PlaceLabel]), then its parents, the nearest first. Nothing while
+/// it is read, and nothing for a record without a place on the phone.
 class RecordPlaceBar extends StatefulWidget {
   const RecordPlaceBar({
     super.key,
@@ -44,8 +64,8 @@ class _RecordPlaceBarState extends State<RecordPlaceBar>
     with WidgetsBindingObserver {
   late Future<PlaceLine?> _line = _read();
 
-  /// The keyboard is up: one line, the code and name, leaves the form its
-  /// room. Read from the view, as the Scaffold takes the keyboard out of
+  /// The keyboard is up: one line, the name and code, leaves the form its
+  /// room, the name cut before the code. Read from the view, as the Scaffold takes the keyboard out of
   /// its body's media query, and again whenever the view's metrics change.
   /// The bar slides between its two heights, never in one jump.
   bool _compact = false;
@@ -110,7 +130,6 @@ class _RecordPlaceBarState extends State<RecordPlaceBar>
             dark ? colors.surfaceContainerHigh : colors.secondaryContainer;
         final foreground =
             dark ? colors.onSurface : colors.onSecondaryContainer;
-        final title = line.label;
         final compact = _compact;
         return Semantics(
           container: true,
@@ -140,13 +159,17 @@ class _RecordPlaceBarState extends State<RecordPlaceBar>
                           crossAxisAlignment: CrossAxisAlignment.start,
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            Text(
-                              title,
-                              maxLines: compact ? 1 : 2,
-                              overflow: TextOverflow.ellipsis,
+                            PlaceLabel(
+                              key: const ValueKey('record-place-name'),
+                              name: line.displayName,
+                              code: line.code,
+                              layout: compact
+                                  ? PlaceLabelLayout.oneLine
+                                  : PlaceLabelLayout.wrap,
                               style: theme.textTheme.titleSmall?.copyWith(
                                   color: foreground,
                                   fontWeight: FontWeight.bold),
+                              background: background,
                             ),
                             if (line.parents.isNotEmpty && !compact)
                               Text(
@@ -238,7 +261,7 @@ class _PlaceCheckDialog extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(s.placeCheckRecordingIn(placeLineText(line)),
+          placeLineInText(s.placeCheckRecordingIn, line,
               style: theme.textTheme.titleMedium),
           const SizedBox(height: 12),
           Text(s.placeCheckNoList, style: theme.textTheme.bodyMedium),

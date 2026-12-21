@@ -25,6 +25,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../support/app_theme.dart';
 import '../../support/checkbox_paint.dart';
+import '../../support/place_finders.dart';
 import '../../support/placement_forms.dart';
 import '../../support/records_harness.dart';
 import '../../support/sheet_heading.dart';
@@ -156,11 +157,16 @@ void main() {
       expect(confirm, findsOneWidget);
       expect(find.byKey(const ValueKey('list-matches')), findsNothing,
           reason: 'North\'s list holds no such name');
+      // Each place by its name, its code after it.
       expect(
-          find.text(S.current.placementFrom('0415 Place 0415')), findsOneWidget,
+          find.text(
+              S.current.placementFrom(shownPlace('Place 0415', code: '0415'))),
+          findsOneWidget,
           reason: 'the source, to check both');
       expect(
-          find.text(S.current.recordMoveTo('0412 Place 0412')), findsOneWidget);
+          find.text(
+              S.current.recordMoveTo(shownPlace('Place 0412', code: '0412'))),
+          findsOneWidget);
       expect(find.text(S.current.recordEntriesGo(1)), findsOneWidget);
       await tester.ensureVisible(confirm);
       expect(isOnScreen(tester, confirm, screen), isTrue);
@@ -177,7 +183,9 @@ void main() {
           .getSingle()))!;
       expect(entry.orgUnitUid, 'ou-north');
       expect(
-          find.text(S.current.recordMoved('0412 Place 0412')), findsOneWidget);
+          find.text(
+              S.current.recordMoved(shownPlace('Place 0412', code: '0412'))),
+          findsOneWidget);
       // East's table no longer holds it.
       expect(find.text('7'), findsNothing);
       await unmountRecordsScreen(tester);
@@ -313,8 +321,10 @@ void main() {
     await selectTheRecordAndMove(tester);
 
     final sheet = find.byType(ChoiceSheet<String>);
-    final north = find.descendant(
-        of: sheet, matching: find.widgetWithText(ListTile, '0412 Place 0412'));
+    final north = find.ancestor(
+        of: find.descendant(
+            of: sheet, matching: findPlace('Place 0412', code: '0412')),
+        matching: find.byType(ListTile));
     expect(north, findsOneWidget);
     expect(find.descendant(of: north, matching: find.text(S.current.today)),
         findsOneWidget);

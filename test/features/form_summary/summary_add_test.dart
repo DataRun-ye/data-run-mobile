@@ -20,6 +20,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:stacked_services/stacked_services.dart';
 
 import '../../support/app_theme.dart';
+import '../../support/place_finders.dart';
 import '../../support/records_harness.dart';
 import '../../support/summary_controls.dart';
 import '../../support/summary_forms.dart';
@@ -118,7 +119,7 @@ void main() {
 
   /// Taps the row named [label] and waits for its records table.
   Future<void> openRow(WidgetTester tester, String label) async {
-    await tester.tap(find.text(label).first);
+    await tester.tap(findShown(label).first);
     await settle(tester);
     await tester.pump(const Duration(milliseconds: 400));
     expect(find.byType(TableScreen), findsOneWidget);
@@ -180,7 +181,7 @@ void main() {
     final lines = [
       for (final tile in tester.widgetList<ListTile>(
           find.descendant(of: sheet, matching: find.byType(ListTile))))
-        (tile.title as Text).data,
+        plainText(tile.title),
     ];
     expect(lines.first, '0413 الجنوب', reason: 'worked today');
     expect(lines.skip(1), [
@@ -192,7 +193,7 @@ void main() {
       '0419 التل',
     ]);
     await tester.tap(
-        find.descendant(of: sheet, matching: find.text('0418 الغرب')));
+        find.descendant(of: sheet, matching: findShown('0418 الغرب')));
     await settle(tester, rounds: 3);
     await tester.pumpAndSettle();
     expect(navigation.opened, [(householdForm, 'a-west')]);
@@ -272,7 +273,7 @@ void main() {
     final form = (await tester.runAsync(storeWithEmptyPlaces))!;
     await openSummary(tester, form);
 
-    await tester.tap(find.text('0418 الغرب'));
+    await tester.tap(findShown('0418 الغرب'));
     await settle(tester, rounds: 3);
     await tester.pumpAndSettle();
 
@@ -295,7 +296,7 @@ void main() {
     final noMatch = find.text(S.current.summaryRowNoMatch);
 
     Future<void> tapRow(String label) async {
-      await tester.tap(find.text(label).first);
+      await tester.tap(findShown(label).first);
       await settle(tester, rounds: 3);
       await tester.pump(const Duration(milliseconds: 400));
     }
@@ -348,7 +349,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(sheet, findsOneWidget, reason: '$target');
       await tester
-          .tap(find.descendant(of: sheet, matching: find.text(pick)).first);
+          .tap(find.descendant(of: sheet, matching: findShown(pick)).first);
       await settle(tester, rounds: 3);
       await tester.pumpAndSettle();
       expect(sheet, findsNothing,
@@ -359,7 +360,7 @@ void main() {
         pick: '0418 الغرب');
     expect(navigation.opened, [(householdForm, 'a-west')]);
     // Hill: an empty row two teams hold.
-    await twice(find.text('0419 التل'), pick: '0419 التل');
+    await twice(findShown('0419 التل'), pick: '0419 التل');
     expect(navigation.opened, hasLength(2));
     // East's records, two teams.
     await openRow(tester, '0415 الشرق');
@@ -375,7 +376,7 @@ void main() {
     final form = (await tester.runAsync(storeWithEmptyPlaces))!;
     await openSummary(tester, form);
 
-    await tester.tap(find.text('0419 التل'));
+    await tester.tap(findShown('0419 التل'));
     await settle(tester, rounds: 3);
     await tester.pumpAndSettle();
 
@@ -451,7 +452,7 @@ void main() {
     expect(await shown(), 2);
     expect(find.text('77'), findsOneWidget);
     // South's record, made before, stays out.
-    expect(find.text('0413 الجنوب'), findsNothing);
+    expect(findShown('0413 الجنوب'), findsNothing);
     await unmountRecordsScreen(tester);
   });
 
@@ -468,7 +469,7 @@ void main() {
     final sheet = find.byType(ChoiceSheet<String>);
     final lines = find.descendant(of: sheet, matching: find.byType(ListTile));
     expect(lines, findsNWidgets(2));
-    expect(find.descendant(of: sheet, matching: find.text('0415 الشرق')),
+    expect(find.descendant(of: sheet, matching: findShown('0415 الشرق')),
         findsNWidgets(2));
     expect(navigation.opened, isEmpty);
 
@@ -532,7 +533,7 @@ void main() {
     // North, South, East twice; not the disabled one, not the one without
     // the form.
     expect(lines, findsNWidgets(4));
-    expect(find.descendant(of: sheet, matching: find.text('0413 الجنوب')),
+    expect(find.descendant(of: sheet, matching: findShown('0413 الجنوب')),
         findsOneWidget);
     expect(find.descendant(of: sheet, matching: find.textContaining('0416')),
         findsNothing);
@@ -575,7 +576,7 @@ void main() {
     final lines = [
       for (final tile in tester.widgetList<ListTile>(
           find.descendant(of: sheet, matching: find.byType(ListTile))))
-        (tile.title as Text).data,
+        plainText(tile.title),
     ];
     expect(lines, ['0413 الجنوب', '0412 الشمال', '0415 الشرق', '0415 الشرق'],
         reason: 'South, worked today, first; then by code and team');
@@ -613,7 +614,7 @@ void main() {
             of: sheet, matching: find.textContaining(teamLabelOf('7'))),
         findsOneWidget);
     expect(navigation.opened, isEmpty);
-    await tester.tap(find.descendant(of: sheet, matching: find.text('0413 الجنوب')));
+    await tester.tap(find.descendant(of: sheet, matching: findShown('0413 الجنوب')));
     await tester.pumpAndSettle();
     expect(navigation.opened, [(householdForm, 'a-south')]);
     await unmountRecordsScreen(tester);
@@ -632,7 +633,7 @@ void main() {
     final sheet = find.byType(ChoiceSheet<String>);
     final lines = find.descendant(of: sheet, matching: find.byType(ListTile));
     expect(lines, findsOneWidget);
-    expect(find.descendant(of: lines, matching: find.text(village)),
+    expect(find.descendant(of: lines, matching: findShown(village)),
         findsOneWidget);
     expect(find.descendant(of: lines, matching: find.textContaining(team)),
         findsNothing);

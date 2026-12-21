@@ -175,6 +175,7 @@ void main() {
             assignment: assignment,
             orgUnit: orgUnit,
             orgUnitLabel: orgUnit,
+            orgUnitName: orgUnit,
             team: team,
             teamLabel: team);
     final targets = [

@@ -59,6 +59,7 @@ class GroupValue {
     required this.label,
     this.order = 0,
     this.code,
+    this.placeName,
     String? sortText,
   }) : sortText = sortText ?? label;
 
@@ -77,6 +78,11 @@ class GroupValue {
   /// The value's code, when it has one apart from its label: a place's,
   /// an option's, a place's. A search finds the value by it.
   final String? code;
+
+  /// A place's name, when the value is a place (a record's, or an org unit
+  /// field's): a screen shows it, then the [code] after it (`PlaceLabel`).
+  /// [label] stays the plain text a share writes.
+  final String? placeName;
 
   bool get isNone => id.isEmpty;
 
@@ -397,6 +403,7 @@ class SummarySource {
         id: place.orgUnit,
         label: place.orgUnitLabel,
         code: place.orgUnitCode,
+        placeName: place.orgUnitName,
         sortText: '${place.orgUnitCode ?? ''} ${place.orgUnitLabel}',
       );
 
@@ -443,7 +450,8 @@ class SummarySource {
         return GroupValue(
             id: text,
             label: labels.orgUnits[text] ?? text,
-            code: labels.orgUnitCodes[text]);
+            code: labels.orgUnitCodes[text],
+            placeName: labels.orgUnits[text] ?? text);
       default:
         return GroupValue(id: text, label: text);
     }

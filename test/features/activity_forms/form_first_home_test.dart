@@ -23,6 +23,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:stacked_services/stacked_services.dart';
 
 import '../../support/app_theme.dart';
+import '../../support/place_finders.dart';
 import '../../support/placement_forms.dart';
 import '../../support/records_harness.dart';
 import '../../support/summary_forms.dart';
@@ -234,7 +235,7 @@ void main() {
       final summarySheet = find.byType(ChoiceSheet<String>);
       expect(summarySheet, findsOneWidget);
       await tester.tap(find.descendant(
-          of: summarySheet, matching: find.text('0412 الشمال')));
+          of: summarySheet, matching: findPlace('الشمال', code: '0412')));
       await settle(tester);
       await tester.pumpAndSettle();
       expect(navigation.opened, [(householdForm, 'a-north')]);
@@ -251,13 +252,13 @@ void main() {
       final lines = [
         for (final tile in tester.widgetList<ListTile>(
             find.descendant(of: sheet, matching: find.byType(ListTile))))
-          (tile.title as Text).data,
+          plainText(tile.title),
       ];
       expect(lines, ['0412 الشمال', '0410 التل', '0410 التل', '0413 الجنوب'],
           reason: 'North, worked today, first; then by code and team');
       expect(placeList, findsNothing);
 
-      await tester.tap(find.text('0413 الجنوب'));
+      await tester.tap(findPlace('الجنوب', code: '0413'));
       await settle(tester);
       await tester.pumpAndSettle();
       expect(navigation.opened,
@@ -312,8 +313,8 @@ void main() {
       await settle(tester);
       await tester.pumpAndSettle();
       expect(sheet, findsOneWidget);
-      await tester
-          .tap(find.descendant(of: sheet, matching: find.text('0413 الجنوب')));
+      await tester.tap(find.descendant(
+          of: sheet, matching: findPlace('الجنوب', code: '0413')));
       await settle(tester);
       await tester.pumpAndSettle();
       expect(sheet, findsNothing, reason: 'no second picker behind the first');
@@ -388,7 +389,7 @@ void main() {
       ListTile line(String place, {int at = 0}) => tester
           .widgetList<ListTile>(
               find.descendant(of: sheet, matching: find.byType(ListTile)))
-          .where((tile) => (tile.title as Text).data == place)
+          .where((tile) => plainText(tile.title) == place)
           .elementAt(at);
       bool tagged(String place) => find
           .descendant(

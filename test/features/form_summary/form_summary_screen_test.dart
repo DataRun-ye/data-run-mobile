@@ -12,6 +12,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../support/place_finders.dart';
 import '../../support/records_harness.dart';
 import '../../support/summary_controls.dart';
 import '../../support/summary_forms.dart';
@@ -156,16 +157,17 @@ void main() {
     expect(tester.getRect(groupHeader), groupAt);
 
     // Down: a later village comes into view; the totals row stays.
-    final lastVillage = find.text('0426 قرية 26');
+    final lastVillage = findPlace('قرية 26', code: '0426');
     expect(isOnScreen(tester, lastVillage, phone), isFalse);
     await tester.drag(find.byType(DataTable2), const Offset(0, -2000));
     await tester.pumpAndSettle();
     expect(isOnScreen(tester, lastVillage, phone), isTrue);
     expect(tester.getRect(totals), totalsAt);
-    expect(isOnScreen(tester, find.text('0401 قرية 1'), phone), isFalse);
+    expect(
+        isOnScreen(tester, findPlace('قرية 1', code: '0401'), phone), isFalse);
 
     // The form's villages without records show empty rows.
-    expect(find.text('0425 قرية 25'), findsOneWidget);
+    expect(findPlace('قرية 25', code: '0425'), findsOneWidget);
     expect(find.text('—'), findsWidgets);
     await expectSummaryThisPhoneOffered(tester);
     expect(tester.takeException(), isNull);
@@ -210,7 +212,7 @@ void main() {
     // A village's code: its row alone, its one record in the totals.
     await searchSummary(tester, '0403');
     expect(rows(), 2, reason: 'the totals row and village 3');
-    expect(find.text('0403 قرية 3'), findsOneWidget);
+    expect(findPlace('قرية 3', code: '0403'), findsOneWidget);
     expect(totalsRecords(), '1');
     expect(find.text(s.summaryTotal(1)), findsOneWidget);
     // The rows found, on every page, not only those shown (N7); said once
@@ -471,7 +473,7 @@ void main() {
     await openSummary(tester, form);
 
     expect(find.text(S.current.summaryNoMarkedFields), findsOneWidget);
-    expect(find.text('0412 North'), findsOneWidget);
+    expect(findPlace('North', code: '0412'), findsOneWidget);
     expect(find.text('2'), findsWidgets);
     expect(tester.takeException(), isNull);
     await unmountRecordsScreen(tester);

@@ -543,6 +543,10 @@ class DataInstancesDao extends DatabaseAccessor<AppDatabase>
               ? null
               : placeLabelOf(
                   code: orgUnit.code, name: orgUnit.name, id: orgUnit.id),
+          orgUnitName: orgUnit == null
+              ? null
+              : placeNameOf(name: orgUnit.name, id: orgUnit.id),
+          orgUnitCode: orgUnit?.code,
           formData: FormDataUtil.extractTemplateValue(
                   submission.formData ?? {}, formVersion.fields,
                   createdAt: submission.createdDate)

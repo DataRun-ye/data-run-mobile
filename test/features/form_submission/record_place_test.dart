@@ -1,4 +1,5 @@
 import 'package:datarunmobile/commons/custom_widgets/choice_sheet.dart';
+import 'package:datarunmobile/commons/custom_widgets/place_label.dart';
 import 'package:datarunmobile/core/util/contrast.dart';
 import 'package:datarunmobile/data/record_placement.dart';
 import 'package:datarunmobile/database/app_database.dart';
@@ -13,6 +14,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../support/app_theme.dart';
+import '../../support/place_finders.dart';
 import '../../support/placement_forms.dart';
 import '../../support/records_harness.dart';
 import '../../support/sheet_heading.dart';
@@ -127,9 +129,10 @@ void main() {
     await ask(tester);
 
     expect(dialog, findsOneWidget);
+    // The place's name, its code after it, then its parents.
     expect(
-        find.text(S.current.placeCheckRecordingIn(
-            '0415 Place 0415 — River District، Hill Governorate')),
+        find.text(S.current.placeCheckRecordingIn(shownPlace('Place 0415',
+            code: '0415', after: ' — River District، Hill Governorate'))),
         findsOneWidget);
     expect(find.text(S.current.placeCheckNoList), findsOneWidget);
     expect(find.text('ابدأ'), findsOneWidget);
@@ -232,7 +235,9 @@ void main() {
     // North only: not East itself, not the view-only West, not the
     // disabled South. By code, name and nearest parent.
     expect(lines, findsOneWidget);
-    expect(find.descendant(of: sheet, matching: find.text('0412 Place 0412')),
+    expect(
+        find.descendant(
+            of: sheet, matching: findPlace('Place 0412', code: '0412')),
         findsOneWidget);
     expect(
         find.descendant(
@@ -385,8 +390,9 @@ void main() {
       await settle(tester);
       final bar = find.byKey(const ValueKey('record-place-bar'));
       expect(bar, findsOneWidget);
-      expect(find.descendant(of: bar, matching: find.text('0415 Place 0415')),
-          findsOneWidget);
+      final place = find.descendant(
+          of: bar, matching: findPlace('Place 0415', code: '0415'));
+      expect(place, findsOneWidget);
       expect(
           find.descendant(
               of: bar,
@@ -407,10 +413,10 @@ void main() {
           find.descendant(
               of: bar, matching: find.textContaining('River District')),
           findsNothing);
-      expect(find.descendant(of: bar, matching: find.text('0415 Place 0415')),
-          findsOneWidget);
-      final line = tester.getSize(find.descendant(
-          of: bar, matching: find.text('0415 Place 0415')));
+      expect(place, findsOneWidget);
+      expect(tester.widget<PlaceLabel>(place).layout, PlaceLabelLayout.oneLine,
+          reason: 'the name cut first, the code kept');
+      final line = tester.getSize(place);
       expect(tester.getSize(bar).height, lessThanOrEqualTo(line.height + 16),
           reason: 'one line and its padding');
 
@@ -510,12 +516,23 @@ void main() {
       await settle(tester);
       final bar = find.byKey(const ValueKey('record-place-bar'));
       final fill = tester.widget<Material>(bar).color!;
-      for (final text in tester.widgetList<Text>(
-          find.descendant(of: bar, matching: find.byType(Text)))) {
-        expect(contrastRatio(text.style!.color!, fill),
-            greaterThanOrEqualTo(4.5),
-            reason: text.data);
+      // Every text as painted, the place's muted code too.
+      var texts = 0;
+      for (final paragraph in tester.renderObjectList<RenderParagraph>(
+          find.descendant(of: bar, matching: find.byType(RichText)))) {
+        paragraph.text.visitChildren((span) {
+          final color = span.style?.color;
+          if (span is TextSpan && span.text != null && color != null) {
+            texts++;
+            expect(contrastRatio(Color.alphaBlend(color, fill), fill),
+                greaterThanOrEqualTo(4.5),
+                reason: span.text);
+          }
+          return true;
+        });
       }
+      expect(texts, greaterThanOrEqualTo(3),
+          reason: 'the name, the code and the parents');
     });
   }
 

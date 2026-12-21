@@ -1,3 +1,4 @@
+import 'package:datarunmobile/commons/custom_widgets/place_label.dart';
 import 'package:datarunmobile/database/app_database.dart';
 import 'package:datarunmobile/database/shared/form_template_model.dart';
 import 'package:datarunmobile/database/shared/submission_status.dart';
@@ -145,10 +146,13 @@ void main() {
     }
   }
 
-  /// A village's code starts each table row: the rows built.
+  /// A village's code in each table row, the rows built: it starts a row
+  /// of the place list; the summary shows it after the village's name
+  /// ([PlaceLabel]).
   final villageCode = RegExp(r'^V\d{4}');
-  final villageCells = find.byWidgetPredicate(
-      (widget) => widget is Text && villageCode.hasMatch(widget.data ?? ''));
+  final villageCells = find.byWidgetPredicate((widget) =>
+      (widget is Text && villageCode.hasMatch(widget.data ?? '')) ||
+      (widget is PlaceLabel && villageCode.hasMatch(widget.code ?? '')));
 
   test('the assignment list reads one row per assignment', () async {
     await storeActivity();

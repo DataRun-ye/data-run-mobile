@@ -13,14 +13,20 @@ class SummaryOrgUnit {
   const SummaryOrgUnit({
     required this.orgUnit,
     required this.orgUnitLabel,
+    required this.orgUnitName,
     this.orgUnitCode,
   });
 
   final String orgUnit;
   final String? orgUnitCode;
 
-  /// The place's code and name, as the assignment list shows them.
+  /// The place's code and name in plain text ([placeLabelOf]): what the
+  /// rows are sorted and searched by, and what a share writes.
   final String orgUnitLabel;
+
+  /// The place's name as a row shows it, before its code (`PlaceLabel`):
+  /// its id when it has none on the phone.
+  final String orgUnitName;
 }
 
 /// Where an assignment puts its records: a place and a team.
@@ -28,6 +34,7 @@ class SummaryPlace extends SummaryOrgUnit {
   const SummaryPlace({
     required super.orgUnit,
     required super.orgUnitLabel,
+    required super.orgUnitName,
     required this.team,
     required this.teamLabel,
     super.orgUnitCode,
@@ -128,6 +135,7 @@ Future<SummaryLabels> readSummaryLabels(
         orgUnit: unit.orgUnit,
         orgUnitCode: unit.orgUnitCode,
         orgUnitLabel: unit.orgUnitLabel,
+        orgUnitName: unit.orgUnitName,
         team: team,
         teamLabel: teamLabelOf(teamCodes[team]),
       );
@@ -238,17 +246,15 @@ SummaryOrgUnit _orgUnitOf(
   final orgUnit = row.read(assignments.orgUnit)!;
   final stored = row.read(orgUnits.id) != null;
   final code = row.read(orgUnits.code);
+  final name = stored
+      ? getItemLocalString(
+          row.readWithConverter<Map<String, dynamic>?, String>(orgUnits.label),
+          defaultString: row.read(orgUnits.name))
+      : null;
   return SummaryOrgUnit(
     orgUnit: orgUnit,
     orgUnitCode: code,
-    orgUnitLabel: placeLabelOf(
-        code: code,
-        name: stored
-            ? getItemLocalString(
-                row.readWithConverter<Map<String, dynamic>?, String>(
-                    orgUnits.label),
-                defaultString: row.read(orgUnits.name))
-            : null,
-        id: orgUnit),
+    orgUnitLabel: placeLabelOf(code: code, name: name, id: orgUnit),
+    orgUnitName: placeNameOf(name: name, id: orgUnit),
   );
 }

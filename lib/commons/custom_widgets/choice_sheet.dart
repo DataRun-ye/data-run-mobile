@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:datarunmobile/commons/custom_widgets/place_label.dart';
 import 'package:datarunmobile/core/util/search_folding.dart';
 import 'package:datarunmobile/generated/l10n.dart';
 import 'package:flutter/material.dart';
@@ -13,10 +14,22 @@ class SheetChoice<T> {
     this.subtitle,
     this.searchText,
     this.tag,
+    this.code,
+    this.suffix,
   });
 
   final String label;
   final T value;
+
+  /// A place's code: the line shows [label] as a place's name, the code
+  /// after it ([PlaceLabel]).
+  final String? code;
+
+  /// What follows the label, and its code, on the line: a count, «(4)».
+  final String? suffix;
+
+  /// The line's text as one plain string: what it is measured and found by.
+  String get _text => [label, if (code != null) ' $code', suffix ?? ''].join();
 
   /// The current choice: it carries a tick.
   final bool selected;
@@ -25,8 +38,8 @@ class SheetChoice<T> {
   /// A short word at the line's end that sets it apart (as «اليوم»).
   final String? tag;
 
-  /// What a search finds the line by, as its name and code; the label and
-  /// the subtitle when not given.
+  /// What a search finds the line by, as its name and code; the label, the
+  /// code and the subtitle when not given.
   final String? searchText;
 }
 
@@ -87,7 +100,7 @@ class _ChoiceSheetState<T> extends State<ChoiceSheet<T>> {
   late final List<String> _folded = [
     for (final choice in widget.choices)
       SearchFolding.fold(
-          choice.searchText ?? '${choice.label} ${choice.subtitle ?? ''}'),
+          choice.searchText ?? '${choice._text} ${choice.subtitle ?? ''}'),
   ];
 
   /// The lines shown, by their index in the choices: those that hold every
@@ -176,7 +189,7 @@ class _ChoiceSheetState<T> extends State<ChoiceSheet<T>> {
           (choice.selected ? 40 : 0) -
           tagWidth(choice.tag);
       final text =
-          _textHeight(context, choice.label, titleStyle, width: width) +
+          _textHeight(context, choice._text, titleStyle, width: width) +
               (choice.subtitle == null
                   ? 0
                   : _textHeight(context, choice.subtitle!, subtitleStyle,
@@ -224,7 +237,12 @@ class _ChoiceSheetState<T> extends State<ChoiceSheet<T>> {
                 final tag = choice.tag;
                 final check = choice.selected ? const Icon(Icons.check) : null;
                 return ListTile(
-                  title: Text(choice.label),
+                  title: choice.code == null
+                      ? Text(choice._text)
+                      : PlaceLabel(
+                          name: choice.label,
+                          code: choice.code,
+                          suffix: choice.suffix),
                   subtitle:
                       choice.subtitle == null ? null : Text(choice.subtitle!),
                   trailing: tag == null

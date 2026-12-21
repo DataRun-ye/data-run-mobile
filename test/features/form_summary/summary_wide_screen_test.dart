@@ -14,6 +14,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../support/app_theme.dart';
 import '../../support/real_fonts.dart';
+import '../../support/place_finders.dart';
 import '../../support/records_harness.dart';
 
 /// The summary's width rule, the usual data grid's: each data column has a
@@ -402,7 +403,7 @@ void main() {
 
       // Village 2's row (1 record, a count of 6): each value within as
       // many column maximums of its label's edge as its column's place.
-      final label = cellOf(tester, find.text('042 قرية 2'));
+      final label = cellOf(tester, findShown('042 قرية 2'));
       final edge = rtl ? label.left : label.right;
       Rect inRow(String text) => find
           .text(text)

@@ -7,6 +7,7 @@ import 'package:datarunmobile/app/di/injection.dart';
 import 'package:datarunmobile/commons/custom_widgets/assignment_picker.dart';
 import 'package:datarunmobile/commons/custom_widgets/choice_sheet.dart';
 import 'package:datarunmobile/commons/custom_widgets/filter_button.dart';
+import 'package:datarunmobile/commons/custom_widgets/place_label.dart';
 import 'package:datarunmobile/commons/custom_widgets/reload_when_shown.dart';
 import 'package:datarunmobile/core/data_instance/form_data_aggregator.dart';
 import 'package:datarunmobile/core/form/element_template/get_item_local_string.dart';
@@ -669,6 +670,14 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
   String _valueLabel(GroupValue value) =>
       value.isNone ? S.of(context).noValue : value.label;
 
+  /// [message] naming [value]: a place as [PlaceLabel] shows it (its name,
+  /// its code after it), any other value as its label.
+  Widget _valueText(String Function(String value) message, GroupValue value) {
+    final name = value.placeName;
+    if (name == null || value.isNone) return Text(message(_valueLabel(value)));
+    return PlaceInText(message: message, name: name, code: value.code);
+  }
+
   /// What the state filter keeps: all; all but the states left out, when
   /// fewer are left out than kept; or the states kept.
   String _statesLabel(ISet<InstanceSyncStatus> states) {
@@ -712,10 +721,10 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
     final s = S.of(context);
     final choices = _choices;
     final defaults = SummaryChoices.defaults;
-    InputChip chip(String key, String label, VoidCallback onDeleted) =>
+    InputChip chip(String key, Widget label, VoidCallback onDeleted) =>
         InputChip(
           key: ValueKey(key),
-          label: Text(label),
+          label: label,
           deleteIcon: const Icon(Icons.close, size: 18),
           onPressed: () => _openControls(source),
           onDeleted: onDeleted,
@@ -725,19 +734,20 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
       if (choices.states.isNotEmpty)
         chip(
             'summary-chip-states',
-            '${s.status}: ${_statesLabel(choices.states)}',
+            Text('${s.status}: ${_statesLabel(choices.states)}'),
             () => _setFilters(choices.copyWith(states: const ISetConst({})))),
       for (final MapEntry(key: keyId, value: valueId)
           in choices.keyValues.entries)
         if (source.keyOf(keyId) case final key?)
           chip(
               'summary-chip-value-$keyId',
-              '${_keyLabel(key)}: ${_valueLabel(_valueOf(source, key, valueId))}',
+              _valueText((value) => '${_keyLabel(key)}: $value',
+                  _valueOf(source, key, valueId)),
               () => _setFilters(choices.copyWith(
                   keyValues: choices.keyValues.remove(keyId)))),
       // How the rows are laid out: no record left out.
       if (groupBy.id != defaults.groupBy)
-        chip('summary-chip-group', '${s.groupBy}: ${_keyLabel(groupBy)}',
+        chip('summary-chip-group', Text('${s.groupBy}: ${_keyLabel(groupBy)}'),
             () => _setLayout(defaults)),
     ];
     if (chips.isEmpty) return null;
@@ -925,14 +935,23 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
                 ? Tooltip(
                     message: title,
                     // Two lines, then cut: the whole label on long-press.
-                    child: Text(
-                      title,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: totals
-                          ? const TextStyle(fontWeight: FontWeight.bold)
-                          : null,
-                    ),
+                    // A place: its name, then its code, smaller; the name
+                    // cut first.
+                    child: switch (row.group.placeName) {
+                      final name? when !totals => PlaceLabel(
+                          name: name,
+                          code: row.group.code,
+                          layout: PlaceLabelLayout.twoLines,
+                        ),
+                      _ => Text(
+                          title,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: totals
+                              ? const TextStyle(fontWeight: FontWeight.bold)
+                              : null,
+                        ),
+                    },
                   )
                 : _cell(column, row,
                     totals: totals, background: totals ? totalsColor : null)),
@@ -1376,8 +1395,11 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
       subtitle: s.summaryAddFilter,
       [
         for (final value in source.valuesOf(key))
+          // A place by its name, its code after it.
           SheetChoice(
-            label: '${_valueLabel(value.value)} (${value.records})',
+            label: value.value.placeName ?? _valueLabel(value.value),
+            code: value.value.placeName == null ? null : value.value.code,
+            suffix: ' (${value.records})',
             value: value.id,
             selected: current[key.id] == value.id,
             searchText: '${_valueLabel(value.value)} ${value.value.code ?? ''}',
@@ -1567,8 +1589,9 @@ class _ControlsSheetState extends State<_ControlsSheet> {
                       key: ValueKey('summary-sheet-value-$keyId'),
                       contentPadding:
                           const EdgeInsetsDirectional.only(start: 16, end: 4),
-                      title: Text('${screen._keyLabel(key)}: '
-                          '${screen._valueLabel(screen._valueOf(source, key, valueId))}'),
+                      title: screen._valueText(
+                          (value) => '${screen._keyLabel(key)}: $value',
+                          screen._valueOf(source, key, valueId)),
                       trailing: IconButton(
                         tooltip: MaterialLocalizations.of(context)
                             .deleteButtonTooltip,

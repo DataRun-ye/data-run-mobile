@@ -182,26 +182,33 @@ Use the strict comment-out labels in `05-classification-reconciliation.md`. Reva
   from the summary icon of an activity's place list: the only form with
   records on the phone there, or the one picked from the activity's forms.
   It is read-only, reads no network and writes nothing.
-  - It shows this phone's records only, and says so in an ⓘ in its bar:
-    the phone holds no other team's records (push-only sync).
+  - It shows this phone's records only, and says so («سجلات هذا الهاتف
+    فقط», with an explanation) from its bar: the phone holds no other
+    team's records (push-only sync).
   - Its bar's title is the form's name; it holds a search icon, one
-    «تصفية وترتيب» button and the ⓘ. The name gets the width it needs:
+    «العرض والتصفية» button and a menu (⋮) of «مشاركة» (below) and the
+    note «سجلات هذا الهاتف فقط»; with the server's `share` setting off,
+    the note is an ⓘ on the bar instead. The name gets the width it needs:
     when it does not fit on one line beside the three icons (in the bar's
-    style, at the bar's text scale, clamped at 1.34), the search and the ⓘ
-    go into one overflow menu (⋮); a longer name wraps on two lines of the
-    smaller title style when two fit the bar, else fades; a long-press
-    shows «ملخص · » and the whole name. The button is the app's one filter
-    button (`FilterButton`: `Icons.filter_list`, a badge drawn without
-    text scaling); its badge counts the filters that leave records out
-    (the states, each value filter, the day band). It opens one sheet of
-    the grouping, the sort (a column and a direction), the states, the
-    value filters and the day band; each change applies as it is made,
-    the summary updating behind the sheet, and «تم», a tap above it, a
-    swipe down or back close it, keeping everything. Under the bar a line
-    of removable chips shows each choice off its default, first those that
-    leave records out, then the grouping and the sort, scrolling sideways
-    beside «إعادة الضبط», which stays whole at the line's end; there is no
-    line when all are default. While the search field has the focus (the
+    style, at the bar's text scale, clamped at 1.34), the search goes into
+    the menu too; a longer name wraps on two lines of the smaller title
+    style when two fit the bar, else fades; a long-press shows «ملخص · »
+    and the whole name. The button is the app's one filter button
+    (`FilterButton`: `Icons.filter_list`, a badge drawn without text
+    scaling); its badge counts the filters that leave records out (the
+    states and each value filter). It opens one sheet in two titled
+    sections over a fixed footer of «إعادة الضبط» and «تم»: «العرض», the
+    grouping as a list with one round marker per choice (kept per form),
+    and «التصفية», the states as an even grid of check items and the value
+    filters (each chosen value a row with its ✕, then a drill-in row into
+    the fields and their values). The sort is the table's: a tap on a
+    column's header. Each change applies as it is made, the summary
+    updating behind the sheet, and «تم», a tap above it, a swipe down or
+    back close it, keeping everything. Under the bar a line of removable
+    chips shows each choice off its default, first those that leave
+    records out, then the grouping, scrolling sideways beside «إعادة
+    الضبط», which stays whole at the line's end; there is no line when all
+    are default. While the search field has the focus (the
     keyboard takes half a small phone) the line and the search's notice
     step aside. The search opens a field over the bar, which closes when
     emptied, when left empty and unfocused, or on back. The table takes
@@ -213,9 +220,22 @@ Use the strict comment-out labels in `05-classification-reconciliation.md`. Reva
     rule gives the form a place. The pager's buttons and the table's last
     row (the table's bottom margin) stay clear of it.
   - «إعادة الضبط», on the line or in the sheet, restores every default
-    (by place, sorted by it, every state, no value filter, any day, no
-    search, the column fitted) and forgets the form's kept grouping, sort
-    and width.
+    (by place, sorted by it, every state, no value filter, no search, the
+    column fitted) and forgets the form's kept grouping, sort and width.
+  - «مشاركة» (`lib/features/record_export/`) shares what the summary
+    shows through the phone's share sheet (`share_plus`): a CSV file
+    (UTF-8 with a BOM, so Excel shows the Arabic) of every row, all
+    pages, with the grouping, filters and search applied, in its columns,
+    the totals row first and the states one column each (a blank cell
+    blank, a 0 a 0), after a header naming the form, the activity, the
+    teams by code (never a person), the grouping, the filters, the time
+    of sharing and «سجلات هذا الهاتف فقط»; and a short text of the form,
+    the activity, the time, the totals and «سجلات هذا الهاتف فقط». The
+    records table's «مشاركة» shares one line per record it keeps: the
+    record's id, place, day made, state and last send attempt (the mark
+    written before each send, `lastSyncDate`; blank when never sent). The
+    server's record settles a dispute; the ids find it. Read-only; the
+    server's `share` setting off hides both.
   - Rows group the form's records in the activity by the place (the org
     unit of the record's assignment, «المكان»: a village, a warehouse, a
     district...; `SummaryKeyKind.orgUnit`), the team
@@ -271,8 +291,7 @@ Use the strict comment-out labels in `05-classification-reconciliation.md`. Reva
   - Per form, in the app's preferences (`SummaryPreferences`), the summary
     keeps its grouping, its sort and its group column's width, and opens on
     them. It never keeps what leaves records out (the states, a value
-    filter, the entry-day band, the search): each opening shows every
-    record.
+    filter, the search): each opening shows every record.
   - Grouped by place, a place of the form with no kept record shows as an
     empty row: a place where a new record of this form can be made, by the
     one add rule the add picker and the place question read

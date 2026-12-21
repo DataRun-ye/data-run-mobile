@@ -7,6 +7,7 @@ import 'package:datarunmobile/core/form/element_template/template.dart';
 import 'package:datarunmobile/core/form/rule/rule.dart';
 import 'package:datarunmobile/core/form/rule/rule_action.dart';
 import 'package:datarunmobile/core/form/rule/rule_parse_extension.dart';
+import 'package:datarunmobile/core/util/place_label.dart';
 import 'package:datarunmobile/data/assignment_form_grants.dart';
 import 'package:datarunmobile/data/reference_entry_repository.dart';
 import 'package:datarunmobile/data/reference_uid.dart';
@@ -1500,9 +1501,8 @@ class PlaceLine {
 
   /// The place as the app names it everywhere (the assignment list, the
   /// summary, the records table, the pickers): its code, when it has one,
-  /// then its name, «0412 الاسم».
-  String get label =>
-      code == null || code!.isEmpty ? name : '$code $name';
+  /// then its name, «0412 الاسم» ([placeLabelOf]).
+  String get label => placeLabelOf(code: code, name: name, id: orgUnit);
 }
 
 /// A record's place cannot be told: it has no assignment, or its assignment
@@ -1648,10 +1648,10 @@ Future<List<AddTarget>> readAddTargets(
           assignment: row.read(assignments.id)!,
           orgUnit: orgUnit,
           orgUnitCode: row.read(orgUnits.code),
-          orgUnitLabel: [
-            row.read(orgUnits.code),
-            row.read(orgUnits.name) ?? orgUnit,
-          ].where((part) => part != null && part.isNotEmpty).join(' '),
+          orgUnitLabel: placeLabelOf(
+              code: row.read(orgUnits.code),
+              name: row.read(orgUnits.name),
+              id: orgUnit),
           parentName: row.read(parents.name),
           team: row.read(assignments.team)!,
           teamLabel: teamLabelOf(row.read(teams.code) ??

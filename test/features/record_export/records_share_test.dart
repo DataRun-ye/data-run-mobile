@@ -155,6 +155,32 @@ void main() {
     await unmountRecordsScreen(tester);
   });
 
+  testWidgets(
+      'no cell is a bare number with a leading zero, which a spreadsheet '
+      'reads as a number and drops its zeros: a place without a name shows '
+      'its id beside its code', (tester) async {
+    final form = (await tester.runAsync(() async {
+      final form = await store();
+      await (db.update(db.orgUnits)..where((o) => o.id.equals('ou-north')))
+          .write(const OrgUnitsCompanion(name: Value('')));
+      return form;
+    }))!;
+    await open(tester, form);
+    await tester.tap(find.byKey(const ValueKey('records-more')));
+    await settle(tester, rounds: 3);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('records-share')));
+    await settle(tester, rounds: 3);
+
+    final cells = [
+      for (final line in sharer.shared.single.csv.substring(1).split('\r\n'))
+        ...line.split(','),
+    ];
+    expect(cells.where(RegExp(r'^\s*0\d+\s*$').hasMatch), isEmpty);
+    expect(cells, contains('0412 ou-north'));
+    await unmountRecordsScreen(tester);
+  });
+
   testWidgets('the table is titled «السجلات», the app\'s word for records',
       (tester) async {
     final form = (await tester.runAsync(store))!;

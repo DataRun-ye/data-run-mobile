@@ -1,4 +1,5 @@
 import 'package:datarunmobile/core/form/element_template/get_item_local_string.dart';
+import 'package:datarunmobile/core/util/place_label.dart';
 import 'package:datarunmobile/data/record_placement.dart';
 import 'package:datarunmobile/database/app_database.dart';
 import 'package:datarunmobile/database/shared/value_type.dart';
@@ -176,8 +177,9 @@ Future<SummaryLabels> readSummaryLabels(
     for (final place in await (db.select(db.orgUnits)
           ..where((o) => o.id.isIn(placeIds)))
         .get()) {
-      placeNames[place.id] =
-          getItemLocalString(place.label, defaultString: place.name);
+      // A place without a name is named by its id (the value itself).
+      final name = getItemLocalString(place.label, defaultString: place.name);
+      if (name.trim().isNotEmpty) placeNames[place.id] = name;
       if (place.code case final code? when code.isNotEmpty) {
         placeCodes[place.id] = code;
       }
@@ -235,15 +237,18 @@ SummaryOrgUnit _orgUnitOf(
     TypedResult row, $AssignmentsTable assignments, $OrgUnitsTable orgUnits) {
   final orgUnit = row.read(assignments.orgUnit)!;
   final stored = row.read(orgUnits.id) != null;
-  final name = stored
-      ? getItemLocalString(
-          row.readWithConverter<Map<String, dynamic>?, String>(orgUnits.label),
-          defaultString: row.read(orgUnits.name))
-      : orgUnit;
   final code = row.read(orgUnits.code);
   return SummaryOrgUnit(
     orgUnit: orgUnit,
     orgUnitCode: code,
-    orgUnitLabel: code == null || code.isEmpty ? name : '$code $name',
+    orgUnitLabel: placeLabelOf(
+        code: code,
+        name: stored
+            ? getItemLocalString(
+                row.readWithConverter<Map<String, dynamic>?, String>(
+                    orgUnits.label),
+                defaultString: row.read(orgUnits.name))
+            : null,
+        id: orgUnit),
   );
 }

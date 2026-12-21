@@ -6,6 +6,7 @@ import 'package:datarunmobile/features/form/application/form_provider.dart';
 import 'package:datarunmobile/features/form_summary/presentation/form_summary_screen.dart';
 import 'package:datarunmobile/features/record_export/record_export.dart';
 import 'package:datarunmobile/generated/l10n.dart';
+import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -186,6 +187,28 @@ void main() {
           'سجلات هذا الهاتف فقط',
         ]));
     expect(tester.takeException(), isNull);
+    await unmountRecordsScreen(tester);
+  });
+
+  testWidgets(
+      'no cell is a bare number with a leading zero, which a spreadsheet '
+      'reads as a number and drops its zeros: a place without a name shows '
+      'its id beside its code', (tester) async {
+    final form = (await tester.runAsync(() async {
+      final form = await store();
+      await (db.update(db.orgUnits)..where((o) => o.id.equals('ou-west')))
+          .write(const OrgUnitsCompanion(name: Value('')));
+      return form;
+    }))!;
+    await open(tester, form);
+    await tapSummaryBarAction(tester, 'summary-share');
+    await settle(tester, rounds: 3);
+
+    final cells = [
+      for (final line in _parse(sharer.shared.single.csv.substring(1))) ...line,
+    ];
+    expect(cells.where(RegExp(r'^\s*0\d+\s*$').hasMatch), isEmpty);
+    expect(cells, contains('0418 ou-west'));
     await unmountRecordsScreen(tester);
   });
 

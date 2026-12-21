@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:datarunmobile/core/code_generator.dart';
 import 'package:datarunmobile/core/data_instance/form_data_util.dart';
+import 'package:datarunmobile/core/util/place_label.dart';
 import 'package:datarunmobile/core/data_instance/repeat_metadata_normalizer.dart';
 import 'package:datarunmobile/core/exception/failure_snapshot.dart';
 import 'package:datarunmobile/core/exception/final_refusal.dart';
@@ -536,9 +537,8 @@ class DataInstancesDao extends DatabaseAccessor<AppDatabase>
           deleted: submission.deleted,
           orgUnitLabel: orgUnit == null
               ? null
-              : [orgUnit.code, orgUnit.name]
-                  .where((part) => part != null && part.isNotEmpty)
-                  .join(' '),
+              : placeLabelOf(
+                  code: orgUnit.code, name: orgUnit.name, id: orgUnit.id),
           formData: FormDataUtil.extractTemplateValue(
                   submission.formData ?? {}, formVersion.fields,
                   createdAt: submission.createdDate)

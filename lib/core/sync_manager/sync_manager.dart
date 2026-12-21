@@ -8,7 +8,6 @@ import 'package:datarunmobile/core/sync/model/sync_progress_event.dart';
 import 'package:datarunmobile/datasource/abstract_datasource.dart';
 import 'package:datarunmobile/app/di/injection.dart';
 import 'package:datarunmobile/core/sync_manager/sync_progress_global_state.dart';
-import 'package:dio/dio.dart';
 import 'package:fast_immutable_collections/fast_immutable_collections.dart';
 import 'package:get_it/get_it.dart';
 import 'package:injectable/injectable.dart';
@@ -148,12 +147,18 @@ class SyncManager extends Disposable {
 
     // The server's settings first. They are no resource: whatever the
     // answer, an error or a 404 included, the stored settings stay and the
-    // run goes on, neither failed nor shown. A cancel meanwhile stops it,
-    // and a revoked session ends it, as a resource's does.
+    // run goes on, neither failed nor shown. A cancel meanwhile stops it;
+    // a revoked session ends it, and no connection leaves every resource
+    // to retry, as a resource's does.
     try {
       await _settings.refresh();
     } on RevokeTokenException catch (e) {
       logError('Session expired while reading the app settings', source: e);
+      return;
+    } catch (e) {
+      if (!isConnectionFailure(e)) rethrow;
+      logError('App settings: the server was not reached', source: e);
+      _cancelRemaining(resources, reason: 'Connection unavailable');
       return;
     }
     if (_cancelRequested) {
@@ -176,7 +181,7 @@ class SyncManager extends Disposable {
         return;
       } catch (e) {
         logError('Error syncing $remoteDataSource', source: e);
-        if (_isConnectivityFailure(e)) {
+        if (isConnectionFailure(e)) {
           _cancelRemaining(
             resources.skip(resourceIndex + 1),
             reason: 'Connection unavailable',
@@ -193,15 +198,6 @@ class SyncManager extends Disposable {
         return;
       }
     }
-  }
-
-  bool _isConnectivityFailure(Object error) {
-    if (error is NetworkHttpError) return error.httpErrorCode == null;
-    return error is DioException &&
-        (error.type == DioExceptionType.connectionError ||
-            error.type == DioExceptionType.connectionTimeout ||
-            error.type == DioExceptionType.receiveTimeout ||
-            error.type == DioExceptionType.sendTimeout);
   }
 
   void _cancelRemaining(

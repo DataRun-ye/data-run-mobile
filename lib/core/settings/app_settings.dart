@@ -157,9 +157,10 @@ class AppSettingsReader {
   /// 404), and any other answer keep the settings as they were: the last
   /// answer kept, or the defaults.
   ///
-  /// Throws only a revoked session ([RevokeTokenException]): the read is
-  /// the run's first request, so it is where a revocation is found, and
-  /// the run stops on it as on a resource's.
+  /// Throws only what stops a sync run wherever it is found, the read
+  /// being the run's first request: a revoked session
+  /// ([RevokeTokenException]) and a server not reached
+  /// ([isConnectionFailure]: no connection, a timeout).
   Future<void> refresh() async {
     try {
       final response =
@@ -173,6 +174,7 @@ class AppSettingsReader {
     } on RevokeTokenException {
       rethrow;
     } catch (error) {
+      if (isConnectionFailure(error)) rethrow;
       logInfo('App settings not read; kept as they were', source: error);
     }
   }

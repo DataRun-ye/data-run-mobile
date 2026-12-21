@@ -144,7 +144,6 @@ void main() {
     for (final (what, answer) in [
       ('a 404 (servers before the route)', _notFound),
       ('a server error', _serverError),
-      ('no connection', _noConnection),
       ('an answer that is not an object', (_) => ['moveSplit']),
       ('an empty answer', (_) => ''),
     ]) {
@@ -156,6 +155,18 @@ void main() {
         expect(storeFor(real).current.syncIntervalHours, 6);
       });
     }
+
+    test(
+        'no connection keeps the last answer, and throws: the sync run stops '
+        'there', () async {
+      await storeFor(real).keep({'syncIntervalHours': 6});
+
+      await expectLater(
+          AppSettingsReader(_Server(_noConnection), storeFor(real)).refresh(),
+          throwsA(predicate(isConnectionFailure)));
+
+      expect(storeFor(real).current.syncIntervalHours, 6);
+    });
 
     test('a 404 before any answer leaves the defaults', () async {
       await AppSettingsReader(_Server(_notFound), storeFor(real)).refresh();

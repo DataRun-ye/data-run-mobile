@@ -17,7 +17,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// A sync run reads the server's settings first; whatever the answer, the
-/// run goes on and the settings never make it fail.
+/// run goes on and the settings never make it fail, except where the run
+/// stops anyway: no connection ends it as a resource's does.
 void main() {
   const session = UserSession(
     id: 'user-1',
@@ -71,13 +72,6 @@ void main() {
       (RequestOptions options) => throw NetworkHttpError.error(
           Response(requestOptions: options, statusCode: 404, data: '')),
     ),
-    (
-      'no connection',
-      (RequestOptions options) => throw NetworkHttpError.fromDioException(
-          DioException(
-              requestOptions: options,
-              type: DioExceptionType.connectionError)),
-    ),
   ]) {
     test('$what keeps the last settings and never fails the sync', () async {
       await store.keep({'startConfirmation': false});
@@ -93,6 +87,31 @@ void main() {
       expect(manager.globalState.totalResources, 2,
           reason: 'the settings are no resource of the sync screen');
       expect(manager.globalState.overallState, SyncProgressState.SUCCEEDED);
+    });
+  }
+
+  for (final type in [
+    DioExceptionType.connectionError,
+    DioExceptionType.connectionTimeout,
+  ]) {
+    test(
+        'no connection to read the settings (${type.name}) ends the run as a '
+        'resource\'s does: the settings kept, no resource asked, each left '
+        'to retry', () async {
+      await store.keep({'startConfirmation': false});
+      final manager = managerAnswering((options) =>
+          throw NetworkHttpError.fromDioException(
+              DioException(requestOptions: options, type: type)));
+      addTearDown(manager.onDispose);
+
+      await manager.syncAll();
+
+      expect(requests, ['appSettings'],
+          reason: 'each resource would wait out its own timeout');
+      expect(store.current.startConfirmation, isFalse);
+      expect(manager.retryableResourceCount, 2);
+      expect(manager.globalState.completed, isTrue);
+      expect(manager.globalState.overallState, SyncProgressState.FAILED);
     });
   }
 

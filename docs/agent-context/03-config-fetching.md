@@ -105,9 +105,11 @@ today's servers answer 404, which the app reads as "no settings"):
   phone kept, so a name the server stops sending returns to its default.
 - Any error keeps what the phone last kept (or the defaults): a 404, any
   other status, no connection, a timeout, or a `200` whose body is not a
-  JSON object. A revoked session found by the read (the interceptor ends
-  the session there) stops the run before any resource, as a revocation
-  found by a resource stops it.
+  JSON object. Two of them also stop the run before any resource, as they
+  stop it when a resource meets them: a revoked session (the interceptor
+  ends the session there), and a server not reached (no connection or a
+  timeout), which leaves every resource to retry ("Connection
+  unavailable") instead of each waiting out its own timeout.
 - A setting comes with its feature: no name is added to the app before the
   feature it switches exists on the phone, so each name above has a
   feature in this release.
@@ -116,9 +118,9 @@ today's servers answer 404, which the app reads as "no settings"):
 
 - Read first in every sync run (`SyncManager`, for a whole sync and for a
   retry of failed resources), before any resource. It is no resource: no
-  sync-screen row, no progress, and never a failed sync. A cancel during the
-  read stops the run before any resource, as a cancel between resources
-  does.
+  sync-screen row and no progress; it fails a sync only where a resource
+  would have failed it too (no connection). A cancel during the read stops
+  the run before any resource, as a cancel between resources does.
 - Kept in the app's preferences per session (`app_settings:<localId>`, as
   the sync's own record): the server answers for the account asked as, and a
   practice session keeps its own. Kept as the server's object, read through

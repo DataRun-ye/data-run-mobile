@@ -7,6 +7,18 @@ class RevokeTokenException extends DioException {
   RevokeTokenException({required super.requestOptions});
 }
 
+/// Whether [error] says the server was not reached: no connection, or a
+/// connect, send or receive timeout. Every request of a sync run after it
+/// would wait out the same timeout, so the run stops there.
+bool isConnectionFailure(Object error) {
+  if (error is NetworkHttpError) return error.httpErrorCode == null;
+  return error is DioException &&
+      (error.type == DioExceptionType.connectionError ||
+          error.type == DioExceptionType.connectionTimeout ||
+          error.type == DioExceptionType.receiveTimeout ||
+          error.type == DioExceptionType.sendTimeout);
+}
+
 class NetworkHttpError extends NetworkException {
   NetworkHttpError._(
     String message, {

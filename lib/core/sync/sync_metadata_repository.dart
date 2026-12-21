@@ -56,6 +56,11 @@ class SyncMetadataRepository {
   /// which a phone clock corrected backwards would misorder. Since 6.1.3.
   static const String LAST_RUN_OUTCOME = 'last_run_outcome';
 
+  /// How many runs started since the last that completed: the wait before
+  /// the next automatic run doubles with each (`SyncScheduler.retryWait`).
+  /// Since 6.1.3.
+  static const String RUNS_SINCE_COMPLETE = 'runs_since_complete';
+
   /// When each resource last synced (a JSON object of resource names to
   /// milliseconds since the epoch): the status is per resource, so one that
   /// keeps failing does not make the others look old. Since 6.1.3.
@@ -126,6 +131,7 @@ class SyncMetadataRepository {
     await Future.wait([
       _prefs.setString(_key(LAST_RUN_OUTCOME, session.localId), outcome.name),
       if (outcome == SyncRunOutcome.complete) ...[
+        _prefs.setInt(_key(RUNS_SINCE_COMPLETE, session.localId), 0),
         _prefs.setBool(_key(SYNC_DONE, session.localId), true),
         _prefs.setInt(_key(LAST_SYNC_TIME, session.localId), completeSince),
         _prefs.remove(_choiceKeptUpTo612),
@@ -169,13 +175,16 @@ class SyncMetadataRepository {
   }
 
   /// Records that a sync run of the active session starts now: until it
-  /// ends, its outcome is [SyncRunOutcome.started].
+  /// ends, its outcome is [SyncRunOutcome.started], and it counts among
+  /// the [runsSinceComplete] until one completes.
   Future<void> recordAttempt() async {
     final session = _activeSession();
     if (session == null) return;
     await Future.wait([
       _prefs.setInt(_key(LAST_ATTEMPT_TIME, session.localId),
           DateTime.now().millisecondsSinceEpoch),
+      _prefs.setInt(
+          _key(RUNS_SINCE_COMPLETE, session.localId), runsSinceComplete + 1),
       _prefs.setString(
           _key(LAST_RUN_OUTCOME, session.localId), SyncRunOutcome.started.name),
     ]);
@@ -187,6 +196,14 @@ class SyncMetadataRepository {
     if (session == null) return null;
     final millis = _prefs.getInt(_key(LAST_ATTEMPT_TIME, session.localId));
     return millis == null ? null : DateTime.fromMillisecondsSinceEpoch(millis);
+  }
+
+  /// How many runs of the active session started since the last that
+  /// completed; 0 before any since 6.1.3.
+  int get runsSinceComplete {
+    final session = _activeSession();
+    if (session == null) return 0;
+    return _prefs.getInt(_key(RUNS_SINCE_COMPLETE, session.localId)) ?? 0;
   }
 
   /// How the active session's last run ended, as it recorded it; null
@@ -218,6 +235,7 @@ class SyncMetadataRepository {
       _prefs.remove(_key(LAST_RUN_OUTCOME, localId)),
       _prefs.remove(_key(RESOURCES_SYNCED, localId)),
       _prefs.remove(_key(RESOURCES_TO_RETRY, localId)),
+      _prefs.remove(_key(RUNS_SINCE_COMPLETE, localId)),
     ]);
   }
 

@@ -29,6 +29,20 @@ class SyncScheduler {
   /// owner's decision of 2026-12-21). A manual sync is always possible.
   static const retryGap = Duration(hours: 1);
 
+  /// The wait after the last run started before the next automatic one:
+  /// [retryGap] after a run that completed; after runs that did not, it
+  /// doubles with each (1, 2, 4, 8 hours), at most the server's interval,
+  /// so a resource that keeps failing is not asked hourly all day.
+  Duration get retryWait {
+    final runs = _metadataRepo.runsSinceComplete;
+    final interval = _settings.current.syncInterval;
+    if (_metadataRepo.lastRunCompleted || runs <= 1) {
+      return retryGap < interval ? retryGap : interval;
+    }
+    final doubled = retryGap * (1 << (runs - 1).clamp(0, 20));
+    return doubled < interval ? doubled : interval;
+  }
+
   /// Whether the session's first sync completed.
   bool get firstSyncDone => _metadataRepo.isInitialSyncDone;
 
@@ -39,8 +53,8 @@ class SyncScheduler {
   /// Whether a sync is due behind the screens ([due]). Asks no network.
   bool get isDue => due != null;
 
-  /// What a sync due behind the screens runs, if one is, an hour
-  /// ([retryGap]) after the session's last run started:
+  /// What a sync due behind the screens runs, if one is, once [retryWait]
+  /// has passed since the session's last run started:
   /// - every resource ([DueSync.all]) when the server's interval
   ///   ([AppSettings.syncIntervalHours], 24 hours by default) has passed
   ///   since every resource last synced ([SyncMetadataRepository.lastSyncTime]),
@@ -54,7 +68,7 @@ class SyncScheduler {
     // wait then, or none might run until the clock catches up.
     if (lastAttempt != null &&
         !lastAttempt.isAfter(now) &&
-        now.difference(lastAttempt) < retryGap) {
+        now.difference(lastAttempt) < retryWait) {
       return null;
     }
     if (firstSyncDone) {

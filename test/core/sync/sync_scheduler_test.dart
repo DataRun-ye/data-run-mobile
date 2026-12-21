@@ -256,6 +256,67 @@ void main() {
         reason: 'projects synced just now');
   });
 
+  test(
+      'the wait between automatic runs that do not complete doubles: 1, 2, '
+      '4, 8 hours, at most the server\'s interval; a complete run starts it '
+      'again at an hour', () async {
+    var asked = 0;
+    var fails = true;
+    SyncManager failing() {
+      final sync = SyncManager(
+        operationTracker: SessionOperationTracker(),
+        settings: _NoSettings(),
+        metadata: SyncMetadataRepository.forSession(prefs, () => session),
+        resources: [
+          _Scripted('projects', () => asked++, fails: () => fails),
+        ],
+      );
+      addTearDown(sync.onDispose);
+      return sync;
+    }
+
+    Future<bool> triggerAfter(Duration sinceLastRun) async {
+      await lastAttemptAgo(sinceLastRun);
+      final sync = failing();
+      final started = await scheduler().startIfDue(sync);
+      if (started) await _settle(sync);
+      return started;
+    }
+
+    await AppSettingsStore.forSession(prefs, () => session)
+        .keep({'syncIntervalHours': 6});
+    await lastSyncedAgo(const Duration(hours: 7));
+    final first = failing();
+    expect(await scheduler().startIfDue(first), isTrue);
+    await _settle(first);
+    expect(asked, 1, reason: 'the first failure');
+
+    for (final (wait, after) in const [
+      (Duration(hours: 1), 'one failure'),
+      (Duration(hours: 2), 'two failures'),
+      (Duration(hours: 4), 'three failures'),
+      (Duration(hours: 6), 'four failures: 8 hours, capped at the interval'),
+      (Duration(hours: 6), 'five failures'),
+    ]) {
+      expect(await triggerAfter(wait - const Duration(minutes: 1)), isFalse,
+          reason: 'not before $wait after $after');
+      expect(await triggerAfter(wait + const Duration(minutes: 1)), isTrue,
+          reason: '$wait after $after');
+    }
+    expect(asked, 6);
+
+    fails = false;
+    expect(await triggerAfter(const Duration(hours: 7)), isTrue);
+    fails = true;
+    await lastSyncedAgo(const Duration(hours: 7));
+    expect(await triggerAfter(const Duration(hours: 1, minutes: 1)), isTrue,
+        reason: 'the first failure since a complete run');
+    expect(await triggerAfter(const Duration(hours: 1, minutes: 1)), isTrue,
+        reason: 'one failure since a complete run: an hour');
+    expect(await triggerAfter(const Duration(hours: 1, minutes: 1)), isFalse,
+        reason: 'two failures: two hours');
+  });
+
   test('offline, nothing is due; before the first sync, one is', () async {
     await lastSyncedAgo(const Duration(days: 3));
     expect(await scheduler(online: false).shouldSync(), isFalse);

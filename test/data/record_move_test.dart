@@ -1,13 +1,17 @@
 import 'dart:convert';
 
 import 'package:datarunmobile/core/exception/failure_snapshot.dart';
+import 'package:datarunmobile/core/sync/sync_summary_model.dart';
 import 'package:datarunmobile/data/record_placement.dart';
 import 'package:datarunmobile/data/reference_entry_repository.dart';
 import 'package:datarunmobile/database/app_database.dart';
 import 'package:datarunmobile/database/shared/submission_status.dart';
 import 'package:datarunmobile/features/data_instance/application/reference_upload_payload_builder.dart';
+import 'package:datarunmobile/features/data_instance/presentation/record_place_actions.dart';
+import 'package:datarunmobile/generated/l10n.dart';
 import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
+import 'package:flutter/widgets.dart' show Locale;
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/placement_forms.dart';
@@ -408,10 +412,16 @@ void main() {
         'edited away after its send was received',
         () async {
           await record('sent0000001', ['pEast000001'],
-              state: InstanceSyncStatus.synced,
-              isToUpdate: true,
-              lastSyncDate: DateTime.utc(2026, 5, 2));
-          await db.dataInstancesDao.updateData('sent0000001', data: {
+              state: InstanceSyncStatus.finalized);
+          final dao = db.dataInstancesDao;
+          await dao.applyUploadResult(
+              await dao.prepareUpload(['sent0000001']),
+              ImportSummaryModel(
+                  created: const ['sent0000001'],
+                  updated: const [],
+                  failed: const {}));
+          expect((await stored('sent0000001')).isToUpdate, isTrue);
+          await dao.updateData('sent0000001', data: {
             'visits': {'rows': <Object>[]},
           });
         }
@@ -431,36 +441,39 @@ void main() {
       ),
     ]) {
       test(
-          'B1 leaves one route: another record\'s send carried the entry '
-          '($route); a record never sent picks it and moves; the list sync '
-          'gives it back to the old place. The record can follow it home',
-          () async {
+          'an entry another record\'s send carried ($route) stays where the '
+          'send left it: a record never sent that picks it cannot take it '
+          'to another place, and is told why and what to do', () async {
+        await S.load(const Locale('en'));
         await leaveIt();
         await record('rec00000001', ['pEast000001'],
             state: InstanceSyncStatus.finalized);
-        final moved = await placement.move(
+
+        final plan = await placement.planMove(
             recordId: 'rec00000001', toAssignment: 'a-north');
-        expect(moved.movingEntries, {'pEast000001'},
-            reason: 'no record on the phone uses it any more');
-
-        // The server created it in East with the other record's send.
-        await eastListSync(['sEast000001', 'pEast000001']);
-        final listed = await entry('pEast000001');
-        expect(listed.orgUnitUid, 'ou-east', reason: "the server's place wins");
-        expect(listed.addedOnPhone, isNull);
-        expect((await stored('rec00000001')).assignment, 'a-north');
-        expect((await payloadOf('rec00000001'))['referenceDefinitions'],
-            anyOf(isNull, isEmpty),
-            reason: 'stranded: its send would be refused E4119');
-
-        // The way out: back to the entry's place.
-        final back = await placement.planMove(
-            recordId: 'rec00000001', toAssignment: 'a-east');
-        expect(back.allowed, isTrue, reason: '${back.blocks.map((b) => b.kind)}');
-        expect(back.movingEntries, isEmpty);
-        await placement.move(recordId: 'rec00000001', toAssignment: 'a-east');
+        expect(plan.allowed, isFalse,
+            reason: 'the server may hold it in East: in North, the record '
+                'would be refused E4119 at every send');
+        expect(plan.movingEntries, isEmpty);
+        final block = plan.blocks.single;
+        expect(block.kind, PlacementBlockKind.placeListEntries);
+        expect(block.names, ['Name of pEast000001']);
+        expect(placementBlockText(block),
+            S.current.placementListEntries('Name of pEast000001'));
+        await expectLater(
+            placement.move(recordId: 'rec00000001', toAssignment: 'a-north'),
+            throwsA(isA<PlacementBlocked>().having((b) => b.blocks.single.kind,
+                'kind', PlacementBlockKind.placeListEntries)));
         expect((await stored('rec00000001')).assignment, 'a-east');
         expect((await entry('pEast000001')).orgUnitUid, 'ou-east');
+        expect((await entry('pEast000001')).addedOnPhone, isTrue);
+
+        // The list sync lists it where the other send created it, where the
+        // record still is: its send defines it there, as the server holds it.
+        await eastListSync(['sEast000001', 'pEast000001']);
+        expect((await entry('pEast000001')).orgUnitUid, 'ou-east');
+        expect((await entry('pEast000001')).addedOnPhone, isNull);
+        expect((await stored('rec00000001')).assignment, 'a-east');
         expect((await payloadOf('rec00000001'))['referenceDefinitions'], [
           {'uid': 'pEast000001', 'name': 'Name of pEast000001'},
         ]);

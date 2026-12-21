@@ -4035,6 +4035,18 @@ class S {
     );
   }
 
+  /// `{count, plural, =1{1 entry not on this phone} other{{count} entries not on this phone}}`
+  String placementEntriesNotOnPhone(int count) {
+    return Intl.plural(
+      count,
+      one: '1 entry not on this phone',
+      other: '$count entries not on this phone',
+      name: 'placementEntriesNotOnPhone',
+      desc: '',
+      args: [count],
+    );
+  }
+
   /// `Choose at least one row, and leave at least one.`
   String get placementRowsChoice {
     return Intl.message(

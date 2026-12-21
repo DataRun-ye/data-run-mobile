@@ -796,14 +796,18 @@ class RecordPlacement {
     final usedBy = await repository.findRecordsUsing(uids);
     final moving = <String>{};
     final fromList = <String>[];
+    var notOnPhone = 0;
     final shared = <String>[];
     for (final uid in list) {
       final entry = entries[uid];
-      final name = entry?.displayName ?? uid;
-      if (entry != null && entry.orgUnitUid == toOrgUnit) {
+      if (entry == null) {
+        notOnPhone++;
         continue;
-      } else if (entry == null ||
-          entry.addedOnPhone != true ||
+      }
+      final name = entry.displayName;
+      if (entry.orgUnitUid == toOrgUnit) {
+        continue;
+      } else if (entry.addedOnPhone != true ||
           entry.orgUnitUid != fromOrgUnit) {
         fromList.add(name);
       } else if (usedByRest.contains(uid) ||
@@ -818,8 +822,9 @@ class RecordPlacement {
       toOrgUnit: toOrgUnit,
       movingEntries: moving,
       blocks: [
-        if (fromList.isNotEmpty)
-          PlacementBlock(PlacementBlockKind.placeListEntries, names: fromList),
+        if (fromList.isNotEmpty || notOnPhone > 0)
+          PlacementBlock(PlacementBlockKind.placeListEntries,
+              names: fromList, notOnPhone: notOnPhone),
         if (shared.isNotEmpty)
           PlacementBlock(PlacementBlockKind.sharedEntries, names: shared),
       ],
@@ -873,13 +878,18 @@ enum PlacementBlockKind {
 }
 
 class PlacementBlock {
-  const PlacementBlock(this.kind, {this.names = const []});
+  const PlacementBlock(this.kind,
+      {this.names = const [], this.notOnPhone = 0});
 
   final PlacementBlockKind kind;
 
   /// The entries that block it, by name, for [PlacementBlockKind
   /// .placeListEntries] and [PlacementBlockKind.sharedEntries].
   final List<String> names;
+
+  /// How many of the entries that block it are not on the phone: they have
+  /// no name to give, and an id tells the person nothing.
+  final int notOnPhone;
 }
 
 /// What a move or a split does, or what blocks it.

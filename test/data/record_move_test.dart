@@ -142,12 +142,15 @@ void main() {
         reason: 'nothing written when blocked');
   });
 
-  test('an entry not on the phone blocks the move as a list entry', () async {
-    await record('rec00000001', ['gone0000001']);
+  test(
+      'an entry not on the phone blocks the move as a list entry, counted, '
+      'never named by its id', () async {
+    await record('rec00000001', ['gone0000001', 'gone0000002', 'sEast000001']);
     final plan = await placement.planMove(
         recordId: 'rec00000001', toAssignment: 'a-north');
     expect(plan.blocks.single.kind, PlacementBlockKind.placeListEntries);
-    expect(plan.blocks.single.names, ['gone0000001']);
+    expect(plan.blocks.single.names, ['Name of sEast000001']);
+    expect(plan.blocks.single.notOnPhone, 2);
   });
 
   test(

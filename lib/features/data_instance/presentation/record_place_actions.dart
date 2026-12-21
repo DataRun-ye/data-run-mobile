@@ -13,9 +13,17 @@ import 'package:stacked_services/stacked_services.dart';
 /// language, saying what to do.
 String placementBlockText(PlacementBlock block) {
   final s = S.current;
-  String names() => block.names.length <= 3
-      ? block.names.join('، ')
-      : '${block.names.take(3).join('، ')}…';
+  // The language's own separator; an entry not on the phone has no name
+  // to give, and its id tells the person nothing: it is counted.
+  String names() {
+    final named = block.names.length <= 3
+        ? block.names.join(s.listSeparator)
+        : '${block.names.take(3).join(s.listSeparator)}…';
+    return [
+      if (named.isNotEmpty) named,
+      if (block.notOnPhone > 0) s.placementEntriesNotOnPhone(block.notOnPhone),
+    ].join(s.listSeparator);
+  }
   return switch (block.kind) {
     PlacementBlockKind.notAllowed => s.placementNotAllowed,
     PlacementBlockKind.unreadable => s.placementUnreadable,

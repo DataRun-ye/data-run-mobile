@@ -578,6 +578,14 @@
       }
     }
   },
+  "placementEntriesNotOnPhone": "{count, plural, =1{عنصر ليس على هذا الهاتف} =2{عنصران ليسا على هذا الهاتف} few{{count} عناصر ليست على هذا الهاتف} other{{count} عنصرًا ليست على هذا الهاتف}}",
+  "@placementEntriesNotOnPhone": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "placementRowsChoice": "اختر صفًا واحدًا على الأقل، واترك صفًا واحدًا على الأقل.",
   "placementOneRecord": "حدد سجلًا واحدًا لنقله أو تقسيمه.",
   "recordSplit": "تقسيم السجل",

@@ -2936,6 +2936,12 @@ abstract class AppLocalizations {
   /// **'It holds list entries added on this phone that another record, or a row that stays in this one, uses too: {names}. An entry is in one place only: remove it from one of them, or move what uses it along.'**
   String placementSharedEntries(String names);
 
+  /// No description provided for @placementEntriesNotOnPhone.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 entry not on this phone} other{{count} entries not on this phone}}'**
+  String placementEntriesNotOnPhone(int count);
+
   /// No description provided for @placementRowsChoice.
   ///
   /// In en, this message translates to:

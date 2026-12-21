@@ -1664,6 +1664,19 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
+  String placementEntriesNotOnPhone(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count عنصرًا ليست على هذا الهاتف',
+      few: '$count عناصر ليست على هذا الهاتف',
+      two: 'عنصران ليسا على هذا الهاتف',
+      one: 'عنصر ليس على هذا الهاتف',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get placementRowsChoice =>
       'اختر صفًا واحدًا على الأقل، واترك صفًا واحدًا على الأقل.';
 

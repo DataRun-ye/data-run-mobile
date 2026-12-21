@@ -1668,6 +1668,17 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String placementEntriesNotOnPhone(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count entries not on this phone',
+      one: '1 entry not on this phone',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get placementRowsChoice =>
       'Choose at least one row, and leave at least one.';
 

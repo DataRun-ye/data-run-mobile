@@ -34,7 +34,10 @@ class _AppDrawerState extends State<AppDrawer> {
     final background = cs.isDark ? cs.onSecondary : cs.primary;
     final foreground = cs.isDark ? cs.secondary : cs.onPrimary;
     final user = _user;
-    final name = user?.firstName ?? '-';
+    // An empty or blank first name reads «-», as none does; its first
+    // letter (a whole character) is the avatar's.
+    final firstName = user?.firstName?.trim() ?? '';
+    final name = firstName.isEmpty ? '-' : firstName;
     return Drawer(
       child: ListView(
         padding: EdgeInsets.zero,
@@ -53,7 +56,7 @@ class _AppDrawerState extends State<AppDrawer> {
               children: [
                 CircleAvatar(
                   radius: 32,
-                  child: Text(user?.firstName?.substring(0, 1) ?? '-'),
+                  child: Text(name.characters.first),
                 ),
                 const SizedBox(height: 12),
                 Text(name,

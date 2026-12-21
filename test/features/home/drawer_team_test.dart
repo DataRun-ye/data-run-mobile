@@ -105,6 +105,55 @@ void main() {
       await unmountRecordsScreen(tester);
     });
   }
+
+  for (final firstName in ['', '   ']) {
+    testWidgets(
+        'a person whose first name is ${firstName.isEmpty ? 'empty' : 'blank'}: '
+        'the drawer opens, its avatar and name read «-», nothing throws',
+        (tester) async {
+      appLocator
+        ..unregister<AuthManager>()
+        ..registerSingleton<AuthManager>(_SignedIn(UserSession(
+            id: 'user-2',
+            username: '700000002',
+            firstName: firstName,
+            userTeamsUIDs: const ['team-own'])));
+      await pumpRecordsScreen(
+        tester,
+        Scaffold(appBar: AppBar(), drawer: const AppDrawer()),
+        locale: const Locale('ar'),
+        screen: const Size(360, 640),
+        settle: false,
+        overrides: [
+          isOnlineProvider.overrideWith((ref) => Stream.value(true)),
+          appAboutInfoProvider.overrideWith((ref) async => AppAbout(
+              appName: 'Datarun',
+              packageName: 'org.example.datarun',
+              version: '6.1.3',
+              buildNumber: '60')),
+        ],
+      );
+      await tester.tap(find.byType(DrawerButton));
+      for (var i = 0; i < 6; i++) {
+        await tester.runAsync(
+            () => Future<void>.delayed(const Duration(milliseconds: 20)));
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+
+      expect(tester.takeException(), isNull);
+      expect(
+          find.descendant(
+              of: find.byType(CircleAvatar), matching: find.text('-')),
+          findsOneWidget);
+      expect(
+          find.descendant(
+              of: find.byKey(const ValueKey('drawer-header')),
+              matching: find.text('-')),
+          findsNWidgets(2),
+          reason: 'the avatar and the name');
+      await unmountRecordsScreen(tester);
+    });
+  }
 }
 
 class _SignedIn extends ChangeNotifier implements AuthManager {

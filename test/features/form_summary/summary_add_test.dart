@@ -130,6 +130,71 @@ void main() {
 
   Finder addFinder() => find.byTooltip(S.current.addNewItem);
 
+  /// [store], plus West, one assignment of the own team, and Hill, held by
+  /// the own team and a managed one: both granted the form, neither with a
+  /// record.
+  Future<FormTemplateModel> storeWithEmptyPlaces() async {
+    final form = await store();
+    for (final (assignment, orgUnit, name, code, team) in [
+      ('a-west', 'ou-west', 'الغرب', '0418', 'team-own'),
+      ('a-hill-7', 'ou-hill', 'التل', '0419', 'team-own'),
+      ('a-hill-9', 'ou-hill', 'التل', '0419', 'team-9'),
+    ]) {
+      await storeTestAssignment(db,
+          assignment: assignment,
+          orgUnit: orgUnit,
+          orgUnitName: name,
+          orgUnitCode: code,
+          team: team);
+      await grant(assignment);
+    }
+    return form;
+  }
+
+  testWidgets(
+      'an empty place row held by one assignment: a tap starts a record '
+      'there at once, and the form may ask about the place', (tester) async {
+    final form = (await tester.runAsync(storeWithEmptyPlaces))!;
+    await openSummary(tester, form);
+
+    await tester.tap(find.text('0418 الغرب'));
+    await settle(tester, rounds: 3);
+    await tester.pumpAndSettle();
+
+    expect(find.byType(TableScreen), findsNothing,
+        reason: 'an empty row has no records to open');
+    expect(find.byType(ChoiceSheet<String>), findsNothing);
+    expect(navigation.opened, [(householdForm, 'a-west')]);
+    expect(navigation.placePicked, [false],
+        reason: 'no sheet named the place: the place question applies');
+    expect(tester.takeException(), isNull);
+    await unmountRecordsScreen(tester);
+  });
+
+  testWidgets(
+      'an empty place row held by two teams: a tap offers both, by place and '
+      'team; the pick starts without asking again', (tester) async {
+    final form = (await tester.runAsync(storeWithEmptyPlaces))!;
+    await openSummary(tester, form);
+
+    await tester.tap(find.text('0419 التل'));
+    await settle(tester, rounds: 3);
+    await tester.pumpAndSettle();
+
+    final sheet = find.byType(ChoiceSheet<String>);
+    expect(sheet, findsOneWidget);
+    final lines = find.descendant(of: sheet, matching: find.byType(ListTile));
+    expect(lines, findsNWidgets(2), reason: 'Hill\'s two assignments only');
+    expect(navigation.opened, isEmpty);
+
+    await tester.tap(lines.last);
+    await settle(tester, rounds: 3);
+    await tester.pumpAndSettle();
+    expect(navigation.opened.single.$2, anyOf('a-hill-7', 'a-hill-9'));
+    expect(navigation.placePicked, [true]);
+    await unmountRecordsScreen(tester);
+  });
+
   testWidgets(
       'a village held by one assignment: add opens the form on it at once',
       (tester) async {

@@ -302,7 +302,12 @@ Use the strict comment-out labels in `05-classification-reconciliation.md`. Reva
     row's records sit on first. It opens the form at once only on a place
     row whose place has one candidate and whose records all sit on it
     (`addOpensAtOnce`); otherwise the candidates are listed by place and
-    team with a search, even one; none is said. A record added there shows on that table with the row's
+    team with a search, even one; none is said. A form's empty place row,
+    which has no records to open, starts a record there itself: at once
+    when the place has one candidate (the place question then applies as
+    on every start), else the place's candidates by team, whose pick
+    starts without asking again. The totals row of a form without records
+    does nothing. A record added there shows on that table with the row's
     (`SubmissionsFilter.addedSince`). The summary keeps its filters and
     scroll while in the stack, and recomputes after any write to the
     stored records (under another screen, once when it shows again).

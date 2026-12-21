@@ -806,9 +806,14 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
       return DataRow2(
         key: totals ? const ValueKey('summary-totals') : null,
         decoration: totals ? totalsDecoration : null,
-        onTap: row.isEmpty
-            ? null
-            : () => _open(source, row, title, groupBy, totals: totals),
+        // A row opens its records; a form's empty place, which has none,
+        // starts a record there (the totals row of no record does
+        // nothing: the bar's "+" adds anywhere).
+        onTap: !row.isEmpty
+            ? () => _open(source, row, title, groupBy, totals: totals)
+            : totals
+                ? null
+                : () => _add(context, row, groupBy, totals: false),
         cells: [
           for (final column in columns)
             DataCell(column.id == SummaryColumn.group

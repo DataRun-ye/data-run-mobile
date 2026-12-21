@@ -236,6 +236,10 @@ void main() {
     }
 
     expect(atOnce(SummaryKey.orgUnit, 'ou-north', {'a-north-7'}), isTrue);
+    // A form's empty place (no record) with one target: at once; with two
+    // (two teams), shown.
+    expect(atOnce(SummaryKey.orgUnit, 'ou-north', {}), isTrue);
+    expect(atOnce(SummaryKey.orgUnit, 'ou-east', {}), isFalse);
     // Two teams, one place: never at once, wherever the records sit.
     expect(atOnce(SummaryKey.orgUnit, 'ou-east', {'a-east-7'}), isFalse);
     expect(atOnce(SummaryKey.orgUnit, 'ou-east', {'a-east-9'}), isFalse);

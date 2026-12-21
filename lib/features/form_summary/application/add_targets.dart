@@ -42,9 +42,10 @@ List<AddTarget> addCandidates(
 
 /// Whether "add" opens the one of [candidates] at once, without the
 /// picker: only on a place row whose place has that one candidate and
-/// whose records all sit on it. The person then saw its place (the row)
-/// and its team (the records'). Any other one candidate (for a team, a day,
-/// a field or the [totals], or a place whose records sit on another
+/// whose records all sit on it, or that holds no record (a form's empty
+/// place). The person then saw its place (the row) and its team (the
+/// records', or the place's only one). Any other one candidate (for a team,
+/// a day, a field or the [totals], or a place whose records sit on another
 /// assignment) is shown in the picker, by place and team, before the form
 /// opens, and so is a place with two candidates: the form's screen names
 /// only what the place's assignments tell apart.
@@ -54,5 +55,6 @@ bool addOpensAtOnce(
     !totals &&
     groupBy.kind == SummaryKeyKind.orgUnit &&
     candidates.length == 1 &&
-    row.assignments.length == 1 &&
-    row.assignments.single == candidates.single.assignment;
+    (row.assignments.isEmpty ||
+        (row.assignments.length == 1 &&
+            row.assignments.single == candidates.single.assignment));

@@ -709,7 +709,18 @@
       }
     }
   },
-  "splitBothDrafts": "The rest stays in this record. Both records become drafts: review them and make them final. The new record gets a copy of this record's values outside the rows, list entries excepted, for you to edit.",
+  "splitCannotUndo": "A split cannot be undone.",
+  "splitRest": "{count, plural, =1{1 row stays in this record.} other{{count} rows stay in this record.}}",
+  "@splitRest": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "splitDraftsNext": "Both records become drafts: open each and make it final to send it.",
+  "splitCopies": "The new record gets a copy of this record's values outside the rows, list entries excepted, for you to edit.",
+  "splitOpenNew": "Open it",
   "splitAction": "Split",
   "splitDone": "A new record was made in {place}. Both records are drafts.",
   "@splitDone": {

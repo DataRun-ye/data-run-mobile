@@ -1,3 +1,4 @@
+import 'package:datarunmobile/app/stacked/app.router.dart';
 import 'package:datarunmobile/commons/custom_widgets/choice_sheet.dart';
 import 'package:datarunmobile/database/app_database.dart';
 import 'package:datarunmobile/database/shared/form_template_model.dart';
@@ -12,6 +13,7 @@ import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:stacked_services/stacked_services.dart';
 
 import '../../support/placement_forms.dart';
 import '../../support/records_harness.dart';
@@ -21,12 +23,15 @@ import '../../support/records_harness.dart';
 /// Every place, name and value here is invented.
 void main() {
   late AppDatabase db;
+  late _RecordingNavigation navigation;
 
   setUp(() async {
     await appLocator.reset();
     SharedPreferences.setMockInitialValues({});
     db = AppDatabase(executor: NativeDatabase.memory(), userId: 'test-user');
     await registerRecordsServices(db);
+    navigation = _RecordingNavigation();
+    appLocator.registerSingleton<NavigationService>(navigation);
   });
 
   tearDown(() async {
@@ -161,12 +166,25 @@ void main() {
       await tester.pumpAndSettle();
 
       final confirm = find.byKey(const ValueKey('record-split-confirm'));
-      expect(find.text(S.current.placementFrom('Place 0415 (0415)')),
-          findsOneWidget,
-          reason: 'the source, to check both');
-      expect(find.text(S.current.splitTo(2, 'Place 0412 (0412)')),
-          findsOneWidget);
-      expect(find.text(S.current.splitBothDrafts), findsOneWidget);
+      // Short lines: that it cannot be undone, what goes where, what
+      // stays, what to do next.
+      final lines = tester
+          .widgetList<Text>(find.descendant(
+              of: find.byKey(const ValueKey('placement-confirm')),
+              matching: find.byType(Text)))
+          .map((t) => t.data)
+          .toList();
+      expect(lines.indexOf(S.current.splitCannotUndo),
+          lessThan(lines.indexOf(S.current.splitTo(2, 'Place 0412 (0412)'))),
+          reason: 'said first');
+      for (final line in [
+        S.current.placementFrom('Place 0415 (0415)'),
+        S.current.splitTo(2, 'Place 0412 (0412)'),
+        S.current.splitRest(1),
+        S.current.splitDraftsNext,
+      ]) {
+        expect(lines, contains(line));
+      }
       await tester.ensureVisible(confirm);
       expect(isOnScreen(tester, confirm, screen), isTrue);
       expect(tester.takeException(), isNull);
@@ -182,6 +200,10 @@ void main() {
       expect(records, hasLength(2));
       final made = records.firstWhere((r) => r.id != 'rec00000001');
       expect(made.assignment, 'a-north');
+      // A way to the new draft, out of sight in the other place's table.
+      await tester.tap(find.text(S.current.splitOpenNew));
+      await tester.pump();
+      expect(navigation.opened, [(made.id, 'a-north')]);
       expect([
         for (final row in (made.formData!['visits'] as Map)['rows'] as List)
           (row as Map)['entry'],
@@ -262,4 +284,25 @@ void main() {
     expect(records, hasLength(1));
     await unmountRecordsScreen(tester);
   });
+}
+
+/// Records the records the screens open instead of opening them.
+class _RecordingNavigation extends NavigationService {
+  final opened = <(String?, String?)>[];
+
+  @override
+  Future<T?>? navigateTo<T>(
+    String routeName, {
+    dynamic arguments,
+    int? id,
+    bool preventDuplicates = true,
+    Map<String, String>? parameters,
+    RouteTransitionsBuilder? transition,
+  }) {
+    if (routeName == Routes.formFlowBootstrapper &&
+        arguments is FormFlowBootstrapperArguments) {
+      opened.add((arguments.submissionId, arguments.assignmentId));
+    }
+    return Future<T?>.value();
+  }
 }

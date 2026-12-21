@@ -1717,8 +1717,29 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get splitBothDrafts =>
-      'The rest stays in this record. Both records become drafts: review them and make them final. The new record gets a copy of this record\'s values outside the rows, list entries excepted, for you to edit.';
+  String get splitCannotUndo => 'A split cannot be undone.';
+
+  @override
+  String splitRest(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count rows stay in this record.',
+      one: '1 row stays in this record.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get splitDraftsNext =>
+      'Both records become drafts: open each and make it final to send it.';
+
+  @override
+  String get splitCopies =>
+      'The new record gets a copy of this record\'s values outside the rows, list entries excepted, for you to edit.';
+
+  @override
+  String get splitOpenNew => 'Open it';
 
   @override
   String get splitAction => 'Split';

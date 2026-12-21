@@ -1717,8 +1717,31 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
-  String get splitBothDrafts =>
-      'يبقى الباقي في هذا السجل. يصبح السجلان مسودتين: راجعهما واجعلهما نهائيين. يأخذ السجل الجديد نسخة من قيم هذا السجل خارج الصفوف، عدا إدخالات القائمة، لتعدلها.';
+  String get splitCannotUndo => 'لا يمكن التراجع عن التقسيم.';
+
+  @override
+  String splitRest(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'يبقى $count صفًا في هذا السجل.',
+      few: 'تبقى $count صفوف في هذا السجل.',
+      two: 'يبقى صفّان في هذا السجل.',
+      one: 'يبقى صف واحد في هذا السجل.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get splitDraftsNext =>
+      'يصبح السجلان مسودتين: افتح كلًّا منهما واجعله نهائيًا ليُرسل.';
+
+  @override
+  String get splitCopies =>
+      'يأخذ السجل الجديد نسخة من قيم هذا السجل خارج الصفوف، عدا عناصر القائمة، لتعدلها.';
+
+  @override
+  String get splitOpenNew => 'افتحه';
 
   @override
   String get splitAction => 'تقسيم';

@@ -350,7 +350,11 @@ assignment list's rule and the add grant).
   new record (a new uid, the original's form version, a draft) on such an
   assignment: their metadata is made anew by `RepeatMetadataNormalizer`,
   values outside the repeats are copied but list entries, and the original
-  keeps the rest and becomes a draft, as any data change makes it.
+  keeps the rest and becomes a draft, as any data change makes it. Its
+  confirmation says, line by line, that a split cannot be undone, the
+  place left and the new record's place, how many rows stay, that both
+  must be made final again, and what the new record holds; then the
+  snackbar offers to open the new record («افتحه»).
 - "Never left the phone" is `lastSyncDate == null`, a draft or final
   record, not deleted, no `isToUpdate` (`RecordPlacement.canChangePlace`).
   A send writes that date when it marks the record uploading, before the

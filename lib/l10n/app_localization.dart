@@ -2990,11 +2990,35 @@ abstract class AppLocalizations {
   /// **'{count, plural, =1{1 row goes to a new record in: {place}.} other{{count} rows go to a new record in: {place}.}}'**
   String splitTo(int count, String place);
 
-  /// No description provided for @splitBothDrafts.
+  /// No description provided for @splitCannotUndo.
   ///
   /// In en, this message translates to:
-  /// **'The rest stays in this record. Both records become drafts: review them and make them final. The new record gets a copy of this record\'s values outside the rows, list entries excepted, for you to edit.'**
-  String get splitBothDrafts;
+  /// **'A split cannot be undone.'**
+  String get splitCannotUndo;
+
+  /// No description provided for @splitRest.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 row stays in this record.} other{{count} rows stay in this record.}}'**
+  String splitRest(int count);
+
+  /// No description provided for @splitDraftsNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Both records become drafts: open each and make it final to send it.'**
+  String get splitDraftsNext;
+
+  /// No description provided for @splitCopies.
+  ///
+  /// In en, this message translates to:
+  /// **'The new record gets a copy of this record\'s values outside the rows, list entries excepted, for you to edit.'**
+  String get splitCopies;
+
+  /// No description provided for @splitOpenNew.
+  ///
+  /// In en, this message translates to:
+  /// **'Open it'**
+  String get splitOpenNew;
 
   /// No description provided for @splitAction.
   ///

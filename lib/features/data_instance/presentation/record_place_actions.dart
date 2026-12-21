@@ -1,3 +1,5 @@
+import 'package:datarunmobile/app/di/injection.dart';
+import 'package:datarunmobile/app/stacked/app.router.dart';
 import 'package:datarunmobile/commons/custom_widgets/assignment_picker.dart';
 import 'package:datarunmobile/core/logging/new_app_logging.dart';
 import 'package:datarunmobile/data/record_placement.dart';
@@ -5,6 +7,7 @@ import 'package:datarunmobile/database/app_database.dart';
 import 'package:datarunmobile/features/form_submission/presentation/record_place.dart';
 import 'package:datarunmobile/generated/l10n.dart';
 import 'package:flutter/material.dart';
+import 'package:stacked_services/stacked_services.dart';
 
 /// Why a record, or part of it, cannot change place, in the person's
 /// language, saying what to do.
@@ -242,21 +245,37 @@ Future<bool> _splitRecord(
         SnackBar(content: Text(S.of(context).splitNoRows)));
     return false;
   }
-  final place = await Navigator.of(context).push<String>(MaterialPageRoute(
+  final made = await Navigator.of(context).push<SplitMade>(MaterialPageRoute(
     builder: (_) => SplitRecordScreen(
       database: database,
       record: record,
       repeats: repeats,
     ),
   ));
-  if (place == null || !context.mounted) return false;
-  ScaffoldMessenger.maybeOf(context)
-      ?.showSnackBar(SnackBar(content: Text(S.of(context).splitDone(place))));
+  if (made == null || !context.mounted) return false;
+  // The new draft is in the other place's table, out of sight: a way to it.
+  ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(
+    content: Text(S.of(context).splitDone(made.place)),
+    duration: const Duration(seconds: 8),
+    action: SnackBarAction(
+      label: S.of(context).splitOpenNew,
+      onPressed: () =>
+          appLocator<NavigationService>().navigateToFormFlowBootstrapper(
+        formId: record.formTemplate,
+        versionId: record.templateVersion,
+        assignmentId: made.assignment,
+        submissionId: made.id,
+      ),
+    ),
+  ));
   return true;
 }
 
+/// The record a split made: its id, its assignment and its place's name.
+typedef SplitMade = ({String id, String assignment, String place});
+
 /// The rows of a record to split off, by repeat; then the place, a check
-/// and a confirmation. Pops with the new place's name once split.
+/// and a confirmation. Pops with the new record ([SplitMade]) once split.
 class SplitRecordScreen extends StatefulWidget {
   const SplitRecordScreen({
     super.key,
@@ -322,10 +341,15 @@ class _SplitRecordScreenState extends State<SplitRecordScreen> {
     final confirmed = await confirmPlacement(
       context,
       title: s.recordSplit,
+      // Short lines: that it cannot be undone, what goes where, what
+      // stays, what to do next, what the new record holds.
       lines: [
+        s.splitCannotUndo,
         s.placementFrom(placeLineText(from)),
         s.splitTo(_chosen.length, placeLineText(line)),
-        s.splitBothDrafts,
+        s.splitRest(_repeat.rows.length - _chosen.length),
+        s.splitDraftsNext,
+        s.splitCopies,
         if (plan.movingEntries.isNotEmpty)
           s.recordEntriesGo(plan.movingEntries.length),
       ],
@@ -333,13 +357,16 @@ class _SplitRecordScreenState extends State<SplitRecordScreen> {
       actionKey: const ValueKey('record-split-confirm'),
     );
     if (!confirmed || !mounted) return false;
-    await placement.split(
+    final newId = await placement.split(
       recordId: widget.record.id,
       repeatPath: _repeat.path,
       rowKeys: _chosen,
       toAssignment: target,
     );
-    if (mounted) Navigator.of(context).pop(line.nameAndCode);
+    if (mounted) {
+      Navigator.of(context).pop<SplitMade>(
+          (id: newId, assignment: target, place: line.nameAndCode));
+    }
     return true;
   }
 

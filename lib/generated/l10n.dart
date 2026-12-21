@@ -4129,14 +4129,51 @@ class S {
     );
   }
 
-  /// `The rest stays in this record. Both records become drafts: review them and make them final. The new record gets a copy of this record's values outside the rows, list entries excepted, for you to edit.`
-  String get splitBothDrafts {
+  /// `A split cannot be undone.`
+  String get splitCannotUndo {
     return Intl.message(
-      'The rest stays in this record. Both records become drafts: review them and make them final. The new record gets a copy of this record\'s values outside the rows, list entries excepted, for you to edit.',
-      name: 'splitBothDrafts',
+      'A split cannot be undone.',
+      name: 'splitCannotUndo',
       desc: '',
       args: [],
     );
+  }
+
+  /// `{count, plural, =1{1 row stays in this record.} other{{count} rows stay in this record.}}`
+  String splitRest(int count) {
+    return Intl.plural(
+      count,
+      one: '1 row stays in this record.',
+      other: '$count rows stay in this record.',
+      name: 'splitRest',
+      desc: '',
+      args: [count],
+    );
+  }
+
+  /// `Both records become drafts: open each and make it final to send it.`
+  String get splitDraftsNext {
+    return Intl.message(
+      'Both records become drafts: open each and make it final to send it.',
+      name: 'splitDraftsNext',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `The new record gets a copy of this record's values outside the rows, list entries excepted, for you to edit.`
+  String get splitCopies {
+    return Intl.message(
+      'The new record gets a copy of this record\'s values outside the rows, list entries excepted, for you to edit.',
+      name: 'splitCopies',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Open it`
+  String get splitOpenNew {
+    return Intl.message('Open it', name: 'splitOpenNew', desc: '', args: []);
   }
 
   /// `Split`

@@ -426,7 +426,11 @@ screen (`lib/features/home/presentation/home_wrapper_page.dart`,
 `test/features/activity_forms/form_first_home_test.dart`).
 
 - The bar's title is the current activity's name, on one line with an
-  ellipsis. With one enabled activity (98.7 % of users) it is plain text.
+  ellipsis; an activity is named as a form is, by its label in the
+  person's language, else by its name (`displayLabel`; read again since
+  UI pass 2), here, in the sheet below and in a share's header. With one
+  enabled activity (98.7 % of users) it is plain text, whole on
+  long-press.
   With several, a ▾ follows it: a tap opens a sheet of the enabled
   activities by name, each with its records not sent when there are any;
   a pick switches the home. The ▾ carries a badge while another activity

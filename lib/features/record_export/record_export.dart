@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:datarunmobile/core/form/element_template/get_item_local_string.dart';
 import 'package:datarunmobile/app/di/injection.dart';
 import 'package:datarunmobile/core/logging/new_app_logging.dart';
 import 'package:datarunmobile/core/util/date_helper.dart';
@@ -105,7 +106,8 @@ String exportText({
 }
 
 /// The activities and the teams of [assignments], as an export names them:
-/// each activity by its name, each team by its code (never a person), in
+/// each activity by its name in the person's language (its label, else its
+/// name, as the home names it), each team by its code (never a person), in
 /// order.
 Future<({List<String> activities, List<String> teams})> readExportScope(
     AppDatabase db, Set<String> assignments) async {
@@ -119,7 +121,7 @@ Future<({List<String> activities, List<String> teams})> readExportScope(
     for (final activity in await (db.select(db.activities)
           ..where((a) => a.id.isIn(activityIds)))
         .get())
-      activity.name,
+      getItemLocalString(activity.label, defaultString: activity.name),
   ]..sort();
   // A supervisor's managed teams name their assignments by uid.
   final codes = {

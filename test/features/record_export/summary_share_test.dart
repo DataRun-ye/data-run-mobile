@@ -48,8 +48,11 @@ void main() {
   /// North: a draft whose households hold 4 people and no weight; South: a
   /// sent record of 0 people weighing 0; West: granted, no record.
   Future<FormTemplateModel> store() async {
+    // Named in the person's language, as the home names it: the label.
     await db.into(db.activities).insert(ActivitiesCompanion.insert(
-        id: testActivity, name: 'نشاط تجريبي'));
+        id: testActivity,
+        name: 'Trial activity',
+        label: const Value({'ar': 'نشاط تجريبي', 'en': 'Trial activity'})));
     await storeTestTeam(db, 'team-own', code: '7');
     final form = await storeHouseholdForm(db);
     for (final (assignment, place, name, code) in [

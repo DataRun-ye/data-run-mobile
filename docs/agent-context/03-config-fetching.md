@@ -223,7 +223,7 @@ decision).
 | `POST authenticate`, `POST refresh` | (object) | `accessToken`, `refreshToken` (else the login or the refresh fails) | | anything else, the `Authorization` header |
 | `GET myDetails` | (object) | `id`, `username` (else the login fails) | `firstName`, `mobile`, `userTeamsUIDs` (its text values) | `lastName`, `email`, `langKey`, `activated`, `imageUrl`, `authorities`, the counts, `activityUIDs`, `managedTeamsUIDs`, `userGroupsUIDs`, `userFormsUIDs` |
 | `GET appSettings` | (object) | | see "Server-Named Settings" | unknown names |
-| `GET activities?paged=false` | `activities` | `uid`, `name` | `disabled` (absent: enabled) | `project`, `code`, `label`, `startDate`, `endDate`, `validFrom`, `validTo`, `description`, `properties`, translations, dates |
+| `GET activities?paged=false` | `activities` | `uid`, `name` | `label` (text values; since 6.1.3's UI pass 2, the name in the person's language, as a form's), `disabled` (absent: enabled) | `project`, `code`, `startDate`, `endDate`, `validFrom`, `validTo`, `description`, `properties`, translations, dates |
 | `GET orgUnits?paged=false` | `orgUnits` | `uid`, `name`, `path`, `level` | `code`, `label` (text values), `parent.uid` (a parent without its uid is left out) | `ancestors`, `displayName`, translations, `properties`, dates, the collections written empty |
 | `GET optionSets?paged=false` | `optionSets` | set `uid`; per option `id`, `code`, `name`; the options' order is their place in the list | set `deletedAt`; set `options` (a set sent with none, as `[]`, `null` or no key, keeps its stored options and is reported: the server's sets always have one or more, so none sent is a broken answer, never a set emptied); option `label` (text values) | set `name`, `code`, `label`, `deleted`, `properties`; option `uid`, `displayName`; translations, dates |
 | `GET formTemplates?paged=false` | `formTemplates` | `uid`, `name` | `label` (text values), `description` | `versionUid` (the household lists' sync asks each form's newest stored version, the one its new records use), `versionNumber`, `deleted`, `deletedAt`, `code`, `displayName`, translations, dates |
@@ -323,7 +323,7 @@ Not read: anything else in the answer.
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | User session/profile | ACTIVE-SEPARATE | `POST /api/v1/authenticate`, `GET /api/v1/myDetails` | `SessionTokensReader` and `MyDetailsReader` (`session_readers.dart`); `AuthStorage` stores active user/session/tokens. | SharedPreferences/session storage/token storage; per-user DB then opens. | Not a bulk datasource refresh. | `AuthManager.login` requires profile before session activation. | High |
 | Projects | OBSOLETE-REMOVED (C2, schema 11) | `projects?paged=false`, no longer asked | None. | The `projects` table is dropped. | N/A | Nothing joined the table; `activities.project` was stored empty and read by nothing. | High |
-| Activities | ACTIVE-CORE | `activities?paged=false` | `ActivitiesReader`: uid, name, disabled. | `activities`: name, disabled, and columns no reader writes (code, label, display name, start/end dates, description: 6.1.2's values, read by no screen). No project since schema 11. | Overrides `disableStale` to set `disabled = true`. | Assignment list prefetches activity refs. | High |
+| Activities | ACTIVE-CORE | `activities?paged=false` | `ActivitiesReader`: uid, name, label, disabled. | `activities`: name, label (the home's title and sheet and the shares' header name an activity by it in the person's language, else by its name), disabled, and columns no reader writes (code, display name, start/end dates, description: 6.1.2's values, read by no screen). No project since schema 11. | Overrides `disableStale` to set `disabled = true`. | Assignment list prefetches activity refs. | High |
 | OU levels | OBSOLETE-REMOVED (C2, schema 11) | `ouLevels?paged=false`, no longer asked | None. | The `ou_levels` table is dropped. | N/A | No reader ever. | High |
 | Org units | ACTIVE-CORE | `orgUnits?paged=false` | `OrgUnitsReader`: uid, name, code, label, path, level, `parent.uid` (never the parent's internal id). | `org_units` table: name/code/path/level/parent. | No datasource `disableStale` override found. | Assignment list/detail prefetch org unit refs. | High |
 | Option sets | ACTIVE-CORE | `optionSets?paged=false` | `OptionSetsReader`: the set's uid and `deletedAt`; per option id, code, name, label, its place (order). | `data_option_sets`; child `data_options`. | No option-set stale override found. Child `data_options` is replaced by set (`replaceChildren`); a set with a skipped option, or sent with no options, keeps its stored options; a set's options leave only when replaced by a non-empty list, or with the set (absent from the answer, or deleted: a deleted set's options are not offered). | `OptionSetService.getOptions` reads local `dataOptions` and `dataOptionSets` for select fields. | High |
@@ -347,7 +347,7 @@ Not read: anything else in the answer.
 | `assignments` | `lib/database/tables/assignments.table.dart` | One row per assignment, linked to activity/team/org unit, with disabled. |
 | `assignment_forms` | `lib/database/tables/assignment_forms.table.dart` | Join/access table between assignment and form with add/view/edit/delete booleans. |
 | `org_units` | `lib/database/tables/org_units.table.dart` | Org unit hierarchy with name/code/path/level/parent. |
-| `activities` | `lib/database/tables/activities.table.dart` | Activity rows: name, disabled, and unread code, label, display name, dates and description (see "Schema 11"). |
+| `activities` | `lib/database/tables/activities.table.dart` | Activity rows: name, label, disabled, and unread code, display name, dates and description (see "Schema 11"). |
 | `teams` and `managed_teams` | `lib/database/tables/teams.table.dart`; `managed_teams.table.dart` | Team rows (keyed by uid) linked to activity; managed teams linked to managing team and activity, keyed by the server's internal id (what a Team field saves), with their uid (what assignments use) since schema 8. |
 | `data_option_sets` and `data_options` | `option_sets.table.dart`; `options.table.dart` | Option sets (id and deletedAt only since schema 11) and options: code, name, label, order, option-set FK, deletedAt. |
 | `data_instances` | `data_submissions.table.dart` | Offline submission data and synced server submissions as one whole `formData` JSON map plus sync flags. |
@@ -425,7 +425,7 @@ with nothing lost; a rollback after 6.1.3 is installed is a new build of
 no downgrade either; 09, "Production Compatibility Boundary").
 
 Kept, though no feature reads them (not in C2's list; for the next
-deletion): `activities.code`, `label`, `display_name`, `start_date`,
+deletion): `activities.code`, `display_name`, `start_date`,
 `end_date`, `description` (`code` is carried into the activity and
 assignment models; review C1 found an activity's code shown on no
 screen, which C2 did not check again); `org_units.display_name`;
@@ -488,9 +488,9 @@ signature). Then the server may:
   - `myDetails`: `lastName`, `email`, `langKey`, `activated`, `imageUrl`,
     `authorities`, the counts, `activityUIDs`, `managedTeamsUIDs`,
     `userGroupsUIDs`, `userFormsUIDs`;
-  - `activities`: `project`, `code`, `label`, `startDate`, `endDate`,
+  - `activities`: `project`, `code`, `startDate`, `endDate`,
     `validFrom`, `validTo`, `description`, `properties`, translations,
-    dates;
+    dates (`label` is read again since 6.1.3's UI pass 2);
   - `orgUnits`: `ancestors`, `displayName`, translations, `properties`,
     dates, the collections it writes empty;
   - `optionSets`: a set's `name`, `code`, `label`, `deleted`,

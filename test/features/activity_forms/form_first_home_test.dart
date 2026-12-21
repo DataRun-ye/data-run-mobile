@@ -138,9 +138,10 @@ void main() {
   }
 
   Future<void> openHome(WidgetTester tester,
-      {Size screen = const Size(360, 640)}) async {
+      {Size screen = const Size(360, 640),
+      Locale locale = const Locale('ar')}) async {
     await pumpRecordsScreen(tester, const HomeWrapperPage(),
-        locale: const Locale('ar'),
+        locale: locale,
         screen: screen,
         settle: false,
         overrides: [
@@ -502,6 +503,32 @@ void main() {
       await unmountRecordsScreen(tester);
     });
   }
+
+  testWidgets(
+      'an activity is named as a form is: its label in the person\'s '
+      'language, else its name', (tester) async {
+    await tester.runAsync(() async {
+      await store();
+      await (db.update(db.activities)..where((a) => a.id.equals(testActivity)))
+          .write(const ActivitiesCompanion(
+              label: Value({'ar': 'مسح الأسر', 'en': 'Household survey'})));
+    });
+    await openHome(tester);
+    expect(title(tester), 'مسح الأسر');
+    await unmountRecordsScreen(tester);
+
+    await openHome(tester, locale: const Locale('en'));
+    expect(title(tester), 'Household survey');
+    await unmountRecordsScreen(tester);
+
+    await tester.runAsync(() => (db.update(db.activities)
+          ..where((a) => a.id.equals(testActivity)))
+        .write(const ActivitiesCompanion(label: Value({}))));
+    await openHome(tester);
+    expect(title(tester), 'المسح', reason: 'no label: the name');
+    expect(tester.takeException(), isNull);
+    await unmountRecordsScreen(tester);
+  });
 
   group('several activities', () {
     testWidgets(

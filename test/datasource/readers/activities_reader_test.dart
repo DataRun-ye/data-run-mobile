@@ -56,6 +56,35 @@ void main() {
           containsAll(['Act0000001a', 'Act0000002b']));
     });
 
+    test(
+        'an activity\'s label is stored, its text values, as a form\'s; one '
+        'without a label stores none; a label of another shape is left out '
+        'and the stored one stays', () async {
+      Future<Map<String, Object?>> labels() async => {
+            for (final activity
+                in await database.select(database.activities).get())
+              activity.id: activity.label,
+          };
+      final answer = sampleAnswer('activities');
+      await syncResource(
+          database, ActivityDatasource.new, {'activities': answer});
+      expect(await labels(), {
+        'Act0000001a': {'ar': 'حملة الناموسيات', 'en': 'ITN campaign 2026'},
+        'Act0000002b': <String, Object?>{},
+      });
+
+      // A label of another shape, and one value of another type.
+      itemsOf(answer, 'activities').first['label'] = 'حملة';
+      itemsOf(answer, 'activities').last['label'] = {'ar': 'وحدات', 'en': 7};
+      final outcome = await syncResource(
+          database, ActivityDatasource.new, {'activities': answer});
+      expect(outcome.state, SyncProgressState.SUCCEEDED);
+      expect(await labels(), {
+        'Act0000001a': {'ar': 'حملة الناموسيات', 'en': 'ITN campaign 2026'},
+        'Act0000002b': {'ar': 'وحدات'},
+      });
+    });
+
     test('a disabled activity is stored disabled', () async {
       await syncResource(database, ActivityDatasource.new,
           {'activities': sampleAnswer('activities')});

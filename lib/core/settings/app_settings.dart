@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:datarunmobile/app/di/injection.dart';
 import 'package:datarunmobile/core/auth/auth_manager.dart';
+import 'package:datarunmobile/core/exception/http_errors.dart';
 import 'package:datarunmobile/core/http/http_client.dart';
 import 'package:datarunmobile/core/logging/new_app_logging.dart';
 import 'package:datarunmobile/core/user_session/user_session.dart';
@@ -154,7 +155,11 @@ class AppSettingsReader {
   /// Asks the server for its settings and keeps an answer that is a JSON
   /// object. Any error, a 404 included (servers before the route answer
   /// 404), and any other answer keep the settings as they were: the last
-  /// answer kept, or the defaults. Never throws.
+  /// answer kept, or the defaults.
+  ///
+  /// Throws only a revoked session ([RevokeTokenException]): the read is
+  /// the run's first request, so it is where a revocation is found, and
+  /// the run stops on it as on a resource's.
   Future<void> refresh() async {
     try {
       final response =
@@ -165,6 +170,8 @@ class AppSettingsReader {
       } else {
         logInfo('App settings: the answer is not an object; kept as they were');
       }
+    } on RevokeTokenException {
+      rethrow;
     } catch (error) {
       logInfo('App settings not read; kept as they were', source: error);
     }

@@ -148,8 +148,14 @@ class SyncManager extends Disposable {
 
     // The server's settings first. They are no resource: whatever the
     // answer, an error or a 404 included, the stored settings stay and the
-    // run goes on, neither failed nor shown. A cancel meanwhile stops it.
-    await _settings.refresh();
+    // run goes on, neither failed nor shown. A cancel meanwhile stops it,
+    // and a revoked session ends it, as a resource's does.
+    try {
+      await _settings.refresh();
+    } on RevokeTokenException catch (e) {
+      logError('Session expired while reading the app settings', source: e);
+      return;
+    }
     if (_cancelRequested) {
       _cancelRemaining(resources, reason: 'Sync cancelled');
       return;

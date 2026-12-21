@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:datarunmobile/app/di/injection.dart';
 import 'package:datarunmobile/core/auth/session_operation_tracker.dart';
 import 'package:datarunmobile/core/exception/http_errors.dart';
+import 'package:datarunmobile/core/http/http_client.dart';
 import 'package:datarunmobile/core/sync/model/sync_config.dart';
 import 'package:datarunmobile/core/sync/model/sync_progress_event.dart';
 import 'package:datarunmobile/core/sync/sync_logger.dart';
@@ -12,6 +13,7 @@ import 'package:datarunmobile/datasource/abstract_datasource.dart';
 import 'package:dio/dio.dart' hide ProgressCallback;
 import 'package:drift/drift.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
   setUp(() async {
@@ -48,6 +50,28 @@ void main() {
 
     expect(rejected.syncCalls, 1);
     expect(later.syncCalls, 0);
+  });
+
+  test(
+      'a revocation found by the settings read, the run\'s first request, '
+      'stops the run before any resource', () async {
+    SharedPreferences.setMockInitialValues({});
+    final prefs = await SharedPreferences.getInstance();
+    final first = _FakeDatasource(resourceName: 'first');
+    final second = _FakeDatasource(resourceName: 'second');
+    appLocator
+      ..registerFactory<AbstractDatasource<dynamic>>(() => first)
+      ..registerFactory<AbstractDatasource<dynamic>>(() => second);
+    final manager = SyncManager(
+        SessionOperationTracker(),
+        AppSettingsReader(
+            _RevokingServer(), AppSettingsStore.forSession(prefs, () => null)));
+    addTearDown(manager.onDispose);
+
+    await manager.syncAll();
+
+    expect(first.syncCalls + second.syncCalls, 0,
+        reason: 'no resource is asked for once the session is revoked');
   });
 
   test('global sync completes only after the final resource finishes',
@@ -286,6 +310,21 @@ class _FakeDatasource implements AbstractDatasource<dynamic> {
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+/// A server that has revoked the session: the interceptor ends it and
+/// throws, whatever is asked.
+class _RevokingServer extends HttpClient<dynamic> {
+  @override
+  Future<Response<dynamic>> request({
+    required String resourceName,
+    String? path,
+    required String method,
+    Object? data,
+    Map<String, dynamic>? headers,
+  }) async =>
+      throw RevokeTokenException(
+          requestOptions: RequestOptions(path: '/api/v1/$resourceName'));
 }
 
 /// A run without the server's settings: they are not what this tests.

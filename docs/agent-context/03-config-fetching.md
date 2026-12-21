@@ -105,8 +105,9 @@ today's servers answer 404, which the app reads as "no settings"):
   phone kept, so a name the server stops sending returns to its default.
 - Any error keeps what the phone last kept (or the defaults): a 404, any
   other status, no connection, a timeout, or a `200` whose body is not a
-  JSON object. A revoked session is left to the sync's resources, which
-  handle it as before.
+  JSON object. A revoked session found by the read (the interceptor ends
+  the session there) stops the run before any resource, as a revocation
+  found by a resource stops it.
 - A setting comes with its feature: no name is added to the app before the
   feature it switches exists on the phone, so each name above has a
   feature in this release.

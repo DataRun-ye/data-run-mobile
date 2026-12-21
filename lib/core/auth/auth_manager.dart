@@ -188,6 +188,12 @@ class AuthManager extends ChangeNotifier {
       final userSession = practice ? profile.asPractice() : profile;
       sessionUserId = userSession.localId;
 
+      // A session that is ending: its end, then its scope's closure (the
+      // practice files' deletion included) come before this session opens.
+      final sessionEnd = _sessionEnd;
+      if (sessionEnd != null) {
+        await sessionEnd.catchError((Object _) {});
+      }
       final scopeClosure = _scopeClosure;
       if (scopeClosure != null) {
         await scopeClosure;
@@ -369,35 +375,46 @@ class AuthManager extends ChangeNotifier {
     await _scopeClosure;
   }
 
+  /// How long [leavePractice] waits for the practice files to go.
+  static const practiceFilesWait = Duration(seconds: 10);
+
   /// Ends a practice session and deletes everything it stored on the phone.
   /// The real session of the same account is untouched.
+  ///
+  /// The files go once the session's operations have ended (a sync's
+  /// request in flight is cancelled at once) and its database has closed,
+  /// as part of the session's closing, which the next login waits for: a
+  /// practice login at once never opens a database whose files are then
+  /// deleted. This waits for that at most [practiceFilesWait]; the files
+  /// still go after it.
   Future<void> leavePractice() async {
     final session = _activeUserSession;
     if (session == null || !session.practice) return;
-    final localId = session.localId;
-    await logout();
-    try {
-      await UserFileManager(localId).deleteUserFiles();
-    } catch (error, stackTrace) {
-      logError(
-        'Failed to delete practice data',
-        source: error,
-        stackTrace: stackTrace,
-      );
-    }
+    await _beginSessionEnd(deleteFilesOf: session.localId);
+    await _scopeClosure?.timeout(practiceFilesWait, onTimeout: () {
+      logInfo('The practice files are still being deleted');
+    });
   }
 
   /// Invalidates a rejected session without blocking the request that detected
   /// it. The user scope closes after active sync/upload cleanup has completed.
   Future<void> expireSession() => _beginSessionEnd();
 
-  Future<void> _beginSessionEnd({bool navigateToLogin = true}) {
+  /// Ends the session, once. With [deleteFilesOf], its closing deletes
+  /// that session's files once its database has closed.
+  Future<void> _beginSessionEnd({
+    bool navigateToLogin = true,
+    String? deleteFilesOf,
+  }) {
     final currentEnd = _sessionEnd;
     if (currentEnd != null) return currentEnd;
 
     final completion = Completer<void>();
     _sessionEnd = completion.future;
-    unawaited(_performSessionEnd(navigateToLogin: navigateToLogin).then(
+    unawaited(_performSessionEnd(
+      navigateToLogin: navigateToLogin,
+      deleteFilesOf: deleteFilesOf,
+    ).then(
       (_) => completion.complete(),
       onError: (Object error, StackTrace stackTrace) {
         completion.completeError(error, stackTrace);
@@ -406,7 +423,10 @@ class AuthManager extends ChangeNotifier {
     return completion.future;
   }
 
-  Future<void> _performSessionEnd({required bool navigateToLogin}) async {
+  Future<void> _performSessionEnd({
+    required bool navigateToLogin,
+    String? deleteFilesOf,
+  }) async {
     final userId = _sessionScopeUserId ?? _activeUserIdFromStorage();
     final idle = _sessionOperationTracker.stopAndWaitForIdle();
 
@@ -449,7 +469,8 @@ class AuthManager extends ChangeNotifier {
     }
     notifyListeners();
 
-    _scopeClosure = _closeScopeWhenIdle(userId, idle);
+    _scopeClosure =
+        _closeScopeWhenIdle(userId, idle, deleteFilesOf: deleteFilesOf);
     unawaited(_scopeClosure!.catchError((Object error, StackTrace stackTrace) {
       logError(
         'Failed to close ended user scope',
@@ -469,22 +490,35 @@ class AuthManager extends ChangeNotifier {
 
   Future<void> _closeScopeWhenIdle(
     String? userId,
-    Future<void> idle,
-  ) async {
+    Future<void> idle, {
+    String? deleteFilesOf,
+  }) async {
     await idle;
-    if (userId == null) return;
-
-    if (appLocator.hasScope(userId)) {
-      // Only the user's scope. An open form's scope above it belongs to its
-      // screen, which is still on screen while the login screen slides in and
-      // closes that scope when it goes (form_scope.dart); dropping it here
-      // made that screen's last frames fail.
-      await appLocator.dropScope(userId);
-      driftRuntimeOptions.dontWarnAboutMultipleDatabases = false;
-      logDebug('Ended user session scope popped: $userId');
+    if (userId != null) {
+      if (appLocator.hasScope(userId)) {
+        // Only the user's scope. An open form's scope above it belongs to
+        // its screen, which is still on screen while the login screen
+        // slides in and closes that scope when it goes (form_scope.dart);
+        // dropping it here made that screen's last frames fail.
+        await appLocator.dropScope(userId);
+        driftRuntimeOptions.dontWarnAboutMultipleDatabases = false;
+        logDebug('Ended user session scope popped: $userId');
+      }
+      if (_sessionScopeUserId == userId) {
+        _sessionScopeUserId = null;
+      }
     }
-    if (_sessionScopeUserId == userId) {
-      _sessionScopeUserId = null;
+    // Its database is closed now.
+    if (deleteFilesOf != null) {
+      try {
+        await UserFileManager(deleteFilesOf).deleteUserFiles();
+      } catch (error, stackTrace) {
+        logError(
+          'Failed to delete practice data',
+          source: error,
+          stackTrace: stackTrace,
+        );
+      }
     }
   }
 }

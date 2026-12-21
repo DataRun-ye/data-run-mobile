@@ -36,11 +36,15 @@ import 'package:datarunmobile/features/form_submission/application/form_scope.da
 import 'package:dio/dio.dart';
 import 'package:drift/drift.dart' show QueryExecutor, Value;
 import 'package:drift/native.dart';
+import 'package:flutter/services.dart' show MethodChannel;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:stacked_services/stacked_services.dart';
 
 void main() {
+  // The test binding, for the phone's files directory in the practice
+  // test (a channel the test answers).
+  TestWidgetsFlutterBinding.ensureInitialized();
   late SharedPreferences preferences;
   late _MemoryStorageService storage;
   late TokenStorage tokenStorage;
@@ -281,6 +285,56 @@ void main() {
         reason: 'practice data stays on the phone until Leave practice');
     expect(navigationService.routes, isEmpty,
         reason: 'startup shows the login screen by itself');
+  });
+
+  test(
+      'leaving practice while a sync is in flight, then a practice login at '
+      'once: the new practice database opens only after the old practice '
+      'files are deleted', () async {
+    final files = await Directory.systemTemp.createTemp('practice-files');
+    addTearDown(() => files.delete(recursive: true));
+    // The phone's files directory answers when the test says: the old
+    // practice files are being deleted until then.
+    final deletionMayGo = Completer<void>();
+    const pathProvider = MethodChannel('plugins.flutter.io/path_provider');
+    final messenger =
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(pathProvider, (call) async {
+      await deletionMayGo.future;
+      return files.path;
+    });
+    addTearDown(() => messenger.setMockMethodCallHandler(pathProvider, null));
+    final practiceFiles =
+        Directory('${files.path}/user_data/test-user__practice');
+    final databaseFactory = _TestDatabaseFactory();
+    final filesAtOpen = <bool>[];
+    databaseFactory.onOpen = (_) => filesAtOpen.add(practiceFiles.existsSync());
+    appLocator.registerSingleton<DatabaseFactory>(
+      databaseFactory,
+      dispose: (factory) => factory.close(),
+    );
+    final authManager = createAuthManager(authApi: _LoginAuthApi());
+    await authManager.login(
+        username: 'test-user', password: 'password', practice: true);
+    await practiceFiles.create(recursive: true);
+
+    // A sync's request in flight.
+    final inFlight = Completer<void>();
+    final sync = operationTracker.track(() => inFlight.future);
+    final left = authManager.leavePractice();
+    final again = authManager.login(
+        username: 'test-user', password: 'password', practice: true);
+    await Future<void>.delayed(Duration.zero);
+    inFlight.complete();
+    await sync;
+    await Future<void>.delayed(const Duration(milliseconds: 200));
+    deletionMayGo.complete();
+    await Future.wait([left, again]);
+
+    expect(filesAtOpen, [false, false],
+        reason: 'the second practice opens on no old files');
+    expect(await practiceFiles.exists(), isFalse);
+    expect(authManager.activeUserSession?.localId, 'test-user__practice');
   });
 
   test('a practice session ends when the app returns on a later day', () async {
@@ -856,9 +910,13 @@ class _TestDatabaseFactory extends DatabaseFactory {
   var openCalls = 0;
   var closeForUserCalls = 0;
 
+  /// Told of each database the app opens, as it opens.
+  void Function(String userId)? onOpen;
+
   @override
   Future<QueryExecutor> openForUser(String userId) async {
     openCalls++;
+    onOpen?.call(userId);
     if (failOpen) {
       throw StateError('Database open failed: $userId');
     }

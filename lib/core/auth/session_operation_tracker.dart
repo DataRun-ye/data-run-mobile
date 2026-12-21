@@ -8,6 +8,15 @@ class SessionOperationTracker {
   var _activeOperations = 0;
   var _acceptingOperations = true;
   Completer<void>? _idleCompleter;
+  final _stoppingListeners = <void Function()>[];
+
+  /// Calls [listener] as the session starts ending, before it waits for
+  /// its operations: the sync cancels its requests in flight then.
+  void addStoppingListener(void Function() listener) =>
+      _stoppingListeners.add(listener);
+
+  void removeStoppingListener(void Function() listener) =>
+      _stoppingListeners.remove(listener);
 
   Future<T> track<T>(Future<T> Function() operation) async {
     if (!_acceptingOperations) {
@@ -31,7 +40,12 @@ class SessionOperationTracker {
   bool get isStopping => !_acceptingOperations;
 
   Future<void> stopAndWaitForIdle() {
-    _acceptingOperations = false;
+    if (_acceptingOperations) {
+      _acceptingOperations = false;
+      for (final listener in List.of(_stoppingListeners)) {
+        listener();
+      }
+    }
     if (_activeOperations == 0) return Future.value();
     return (_idleCompleter ??= Completer<void>()).future;
   }

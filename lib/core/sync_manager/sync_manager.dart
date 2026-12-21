@@ -3,12 +3,14 @@ import 'dart:async';
 import 'package:datarunmobile/core/logging/new_app_logging.dart';
 import 'package:datarunmobile/core/auth/session_operation_tracker.dart';
 import 'package:datarunmobile/core/exception/http_errors.dart';
+import 'package:datarunmobile/core/http/request_cancellation.dart';
 import 'package:datarunmobile/core/settings/app_settings.dart';
 import 'package:datarunmobile/core/sync/model/sync_progress_event.dart';
 import 'package:datarunmobile/core/sync/sync_metadata_repository.dart';
 import 'package:datarunmobile/core/sync_manager/sync_resource_status.dart';
 import 'package:datarunmobile/datasource/abstract_datasource.dart';
 import 'package:datarunmobile/core/sync_manager/sync_progress_global_state.dart';
+import 'package:dio/dio.dart' show CancelToken;
 import 'package:fast_immutable_collections/fast_immutable_collections.dart';
 import 'package:flutter/foundation.dart';
 import 'package:get_it/get_it.dart';
@@ -42,6 +44,7 @@ class SyncManager extends Disposable {
     // What an earlier run left to retry, before the app's restart too.
     _retryableResources.addAll(
         _metadata.resourcesToRetry.where(_remoteDataSourcesMap.containsKey));
+    _operationTracker.addStoppingListener(_cancelRequests);
   }
 
   final IMap<String, AbstractDatasource<dynamic>> _remoteDataSourcesMap;
@@ -60,6 +63,10 @@ class SyncManager extends Disposable {
   final Set<String> _retryableResources = {};
   Future<void>? _activeRun;
   bool _cancelRequested = false;
+
+  /// The current run's requests ([RequestCancellation]): a cancel, the
+  /// person's or the session's end, ends the one in flight at once.
+  CancelToken? _requests;
 
   /// The run stops at its next step: the person cancelled it, or the
   /// session is ending (a logout, a practice day's end, a session revoked
@@ -200,11 +207,14 @@ class SyncManager extends Disposable {
       return Future.value();
     }
 
+    _cancelRequested = false;
+    final requests = _requests = CancelToken();
     late final Future<void> run;
     run = _operationTracker.track(() async {
       _stored = false;
       try {
-        await _syncResources(resources);
+        await RequestCancellation.run(
+            requests, () => _syncResources(resources));
         final complete = await _metadata.recordResources(
           all: _remoteDataSourcesMap.keys,
           ran: resources,
@@ -223,6 +233,7 @@ class SyncManager extends Disposable {
       () {
         if (identical(_activeRun, run)) {
           _activeRun = null;
+          _requests = null;
           if (!_disposed) _running.value = false;
         }
       },
@@ -241,7 +252,6 @@ class SyncManager extends Disposable {
   }
 
   Future<void> _syncResources(List<String> resources) async {
-    _cancelRequested = false;
     _hasRun = true;
     _retryableResources.removeAll(resources);
     globalState =
@@ -262,6 +272,10 @@ class SyncManager extends Disposable {
       logError('Session expired while reading the app settings', source: e);
       return;
     } catch (e) {
+      if (_cancelled) {
+        _cancelRemaining(resources, reason: 'Sync cancelled');
+        return;
+      }
       if (!isConnectionFailure(e)) rethrow;
       logError('App settings: the server was not reached', source: e);
       _cancelRemaining(resources, reason: 'Connection unavailable');
@@ -287,7 +301,9 @@ class SyncManager extends Disposable {
         return;
       } catch (e) {
         logError('Error syncing $remoteDataSource', source: e);
-        if (isConnectionFailure(e)) {
+        // A cancel ends the request in flight with an error: the run
+        // stops below, not for want of a connection.
+        if (!_cancelled && isConnectionFailure(e)) {
           _cancelRemaining(
             resources.skip(resourceIndex + 1),
             reason: 'Connection unavailable',
@@ -334,16 +350,21 @@ class SyncManager extends Disposable {
     }
   }
 
-  /// Stops the run after its in-flight resource: the person asked to
-  /// (the sync screen's cancel). Leaving the screen does not.
+  /// Stops the run at once: its request in flight is cancelled, and no
+  /// resource starts after it. The person asked to (the sync screen's
+  /// cancel); leaving the screen does not.
   void cancel() {
     _cancelRequested = true;
+    _cancelRequests();
   }
+
+  void _cancelRequests() => _requests?.cancel('The sync was cancelled');
 
   @override
   Future<void> onDispose() async {
     if (_disposed) return;
     _disposed = true;
+    _operationTracker.removeStoppingListener(_cancelRequests);
     cancel();
     await _activeRun;
     logDebug('dispose sync Manager');

@@ -23,6 +23,17 @@ releases, and focused context maps as evidence.
   and on the login; schema 11 ends with a VACUUM; every main screen at
   360 dp, light, dark and text 2.0 reviewed side by side, and its texts
   brought to the UI glossary (09).
+- Commit-message slips in that range (review final pass, N9; history is
+  never rewritten): `bc41b5b3` names the update button «تحديث الآن», its
+  text is «تحديث»; `2565e9d3`'s test title says the repeat table "keeps
+  its height", the test counts checkboxes only (the heights are equal,
+  the review measured); `83252d11` says "no value clears the field, as
+  before", which reads as the opposite and was the choice `c1ecea6a`
+  reversed (a rule with no value now does nothing).
+- Slips in the UI batch, from `0232400a`: `3cda8917`'s "records 21 to 25
+  missing" means the table's rows 21 to 25; `2fbd7884` counts "34 and
+  10" tests, the second run passed 8; `83ce433a` counts 82, its run
+  passed 83.
 
 ## 2026-11-19
 

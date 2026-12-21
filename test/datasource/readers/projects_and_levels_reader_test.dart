@@ -1,6 +1,5 @@
 import 'package:datarunmobile/app/di/injection.dart';
 import 'package:datarunmobile/core/sync/model/sync_progress_event.dart';
-import 'package:datarunmobile/database/app_database.dart';
 import 'package:datarunmobile/datasource/remote_data_sources/ou_level_datasource.dart';
 import 'package:datarunmobile/datasource/remote_data_sources/project_datasource.dart';
 import 'package:flutter_test/flutter_test.dart';

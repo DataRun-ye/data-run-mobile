@@ -1,7 +1,8 @@
 import 'package:datarunmobile/database/app_database.dart';
 import 'package:datarunmobile/datasource/base_datasource.dart';
 import 'package:datarunmobile/datasource/metadata_datasource.dart';
-import 'package:drift/drift.dart';
+import 'package:datarunmobile/datasource/readers/form_permissions_reader.dart';
+import 'package:datarunmobile/datasource/readers/row_reader.dart';
 
 class UserFormAccessesDatasource
     extends BaseDataSource<$UserFormPermissionsTable, UserFormPermission>
@@ -20,12 +21,7 @@ class UserFormAccessesDatasource
   }
 
   @override
-  UserFormPermission fromApiJson(Map<String, dynamic> data,
-      {ValueSerializer? serializer}) {
-    return UserFormPermission.fromJson({
-      ...data,
-    }, serializer: serializer);
-  }
+  UserFormPermission readRow(RowReader row) => FormPermissionsReader.read(row);
 
   @override
   $UserFormPermissionsTable get table => db.userFormPermissions;

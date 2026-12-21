@@ -32,8 +32,10 @@ class CustomSerializer extends ValueSerializer {
           ?.map<DOptionSet>((e) => DOptionSet.fromJson(e))
           .toList() as T;
     } else if (typeList is List<List<FormPermission>?>) {
+      // A name this app does not know is left out, never thrown.
       return (json as List<dynamic>?)
-          ?.map<FormPermission>((e) => FormPermission.getType(e)!)
+          ?.map((e) => FormPermission.getType(e is String ? e : null))
+          .nonNulls
           .toList() as T;
     } else if (typeList is List<List<Template>?>) {
       return (json as List<dynamic>?)

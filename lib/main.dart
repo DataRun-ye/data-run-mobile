@@ -256,7 +256,10 @@ class App extends ConsumerWidget {
       textTheme: _buildShrineTextTheme(base.textTheme),
       chipTheme: base.chipTheme.copyWith(
         secondarySelectedColor: cs.primaryFixedDim,
-        checkmarkColor: DColors.Orange600,
+        // A selected chip's own "on" colour, the one its label takes, on a
+        // choice chip's selected colour and a filter chip's alike: an
+        // orange read 1.3:1 to 2.2:1 there.
+        checkmarkColor: cs.onSecondaryContainer,
         elevation: 2,
         pressElevation: 2,
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),

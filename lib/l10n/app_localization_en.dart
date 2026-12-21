@@ -1382,7 +1382,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get serverRetainedSubmissionsCannotBeDeleted =>
-      'Records already sent to the server or currently being sent are retained on this device. No records were deleted.';
+      'Records already sent to the server or currently being sent are kept on this phone. No records were deleted.';
 
   @override
   String draftsNotSent(int count) {
@@ -1523,8 +1523,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get share => 'Share';
 
   @override
-  String get shareFailed =>
-      'Sharing failed on this device. Try again, or share from the phone.';
+  String get shareFailed => 'Sharing failed. Try again.';
+
+  @override
+  String get shareUnavailable =>
+      'Sharing is not available on this device. Share from the phone.';
 
   @override
   String get shareForm => 'Form';

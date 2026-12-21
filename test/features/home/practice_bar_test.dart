@@ -162,7 +162,7 @@ void main() {
       expect(find.byType(AlertDialog), findsOneWidget);
       expect(find.text('إنهاء التدريب؟'), findsOneWidget);
       expect(
-          find.text('سيُحذف من هذا الجهاز كل ما سُجّل في التدريب، '
+          find.text('سيُحذف من هذا الهاتف كل ما سُجّل في التدريب، '
               'ولا يمكن استرجاعه. عملك الفعلي لا يتأثر.'),
           findsOneWidget,
           reason: 'the whole warning shows, nothing cut');

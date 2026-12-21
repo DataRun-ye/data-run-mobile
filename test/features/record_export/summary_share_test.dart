@@ -190,22 +190,56 @@ void main() {
   });
 
   testWidgets(
-      'a share that fails (a desktop build shares no file) says so in plain '
-      'words, and nothing breaks', (tester) async {
+      'the ⓘ\'s note names the phone «الهاتف» in its title and its text, one '
+      'word for it', (tester) async {
     final form = (await tester.runAsync(store))!;
-    sharer.fails = true;
     await open(tester, form);
 
-    await tester.tap(find.byKey(const ValueKey('summary-more')));
-    await summaryFrames(tester);
-    await tester.tap(find.byKey(const ValueKey('summary-share')));
-    await settle(tester, rounds: 3);
-    await tester.pump(const Duration(milliseconds: 400));
-
-    expect(find.text(S.current.shareFailed), findsOneWidget);
-    expect(tester.takeException(), isNull);
+    await tapSummaryBarAction(tester, 'summary-this-phone');
+    final note = find.byType(AlertDialog);
+    expect(note, findsOneWidget);
+    final texts = [
+      for (final text in tester.widgetList<Text>(
+          find.descendant(of: note, matching: find.byType(Text))))
+        if (text.data case final data?) data,
+    ];
+    expect(texts, contains(S.current.summaryThisPhoneOnly));
+    expect(texts, contains(S.current.summaryThisPhoneOnlyDetail));
+    expect(S.current.summaryThisPhoneOnlyDetail, contains('الهاتف'));
+    expect(texts.where((text) => text.contains('الجهاز')), isEmpty);
     await unmountRecordsScreen(tester);
   });
+
+  for (final (what, error, says) in [
+    (
+      'where the build shares no file (share_plus on Linux)',
+      UnimplementedError('Sharing files not supported on Linux'),
+      'لا تتاح المشاركة على هذا الجهاز. شارك من الهاتف.',
+    ),
+    (
+      'on a phone (a share sheet still open, say)',
+      StateError('prior share-sheet did not call back'),
+      'تعذرت المشاركة. حاول مرة أخرى.',
+    ),
+  ]) {
+    testWidgets(
+        'a share that fails $what says so in plain words, naming the next '
+        'step, and nothing breaks', (tester) async {
+      final form = (await tester.runAsync(store))!;
+      sharer.fails = error;
+      await open(tester, form);
+
+      await tester.tap(find.byKey(const ValueKey('summary-more')));
+      await summaryFrames(tester);
+      await tester.tap(find.byKey(const ValueKey('summary-share')));
+      await settle(tester, rounds: 3);
+      await tester.pump(const Duration(milliseconds: 400));
+
+      expect(find.text(says), findsOneWidget);
+      expect(tester.takeException(), isNull);
+      await unmountRecordsScreen(tester);
+    });
+  }
 
   testWidgets(
       'the server\'s share setting off hides «مشاركة», and on a bar with '
@@ -265,12 +299,13 @@ List<List<String>> _parse(String csv) {
 class _RecordingSharer extends ExportSharer {
   final shared = <RecordExport>[];
 
-  /// As share_plus does on Linux, sharing a file.
-  bool fails = false;
+  /// What the share throws, when it fails: as share_plus does on Linux,
+  /// sharing a file, or on a phone.
+  Object? fails;
 
   @override
   Future<void> share(RecordExport export) async {
-    if (fails) throw UnimplementedError('Sharing files not supported on Linux');
+    if (fails case final error?) throw error;
     shared.add(export);
   }
 }

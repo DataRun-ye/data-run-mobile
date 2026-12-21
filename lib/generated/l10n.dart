@@ -3317,10 +3317,10 @@ class S {
     );
   }
 
-  /// `Records already sent to the server or currently being sent are retained on this device. No records were deleted.`
+  /// `Records already sent to the server or currently being sent are kept on this phone. No records were deleted.`
   String get serverRetainedSubmissionsCannotBeDeleted {
     return Intl.message(
-      'Records already sent to the server or currently being sent are retained on this device. No records were deleted.',
+      'Records already sent to the server or currently being sent are kept on this phone. No records were deleted.',
       name: 'serverRetainedSubmissionsCannotBeDeleted',
       desc: '',
       args: [],
@@ -3650,11 +3650,21 @@ class S {
     return Intl.message('Share', name: 'share', desc: '', args: []);
   }
 
-  /// `Sharing failed on this device. Try again, or share from the phone.`
+  /// `Sharing failed. Try again.`
   String get shareFailed {
     return Intl.message(
-      'Sharing failed on this device. Try again, or share from the phone.',
+      'Sharing failed. Try again.',
       name: 'shareFailed',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Sharing is not available on this device. Share from the phone.`
+  String get shareUnavailable {
+    return Intl.message(
+      'Sharing is not available on this device. Share from the phone.',
+      name: 'shareUnavailable',
       desc: '',
       args: [],
     );

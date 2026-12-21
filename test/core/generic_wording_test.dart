@@ -40,6 +40,22 @@ void main() {
     });
   }
 
+  test('the phone is «الهاتف»: no text calls it «الجهاز»', () {
+    // The texts a build that is no phone shows (a desktop build, which
+    // cannot scan or share a file).
+    const notAPhone = {'scanningIsUnsupportedOnThisDevice', 'shareUnavailable'};
+    final texts = (jsonDecode(File('lib/l10n/intl_ar.arb').readAsStringSync())
+        as Map<String, dynamic>);
+    expect({
+      for (final MapEntry(key: key, value: text) in texts.entries)
+        if (!key.startsWith('@') &&
+            !notAPhone.contains(key) &&
+            text is String &&
+            text.contains(RegExp('الجهاز|الأجهزة|جهاز')))
+          key: text,
+    }, isEmpty);
+  });
+
   test('a list entry is never «إدخال»: the word means entering data', () {
     // The texts where «إدخال» is entering a value, or the day it was
     // entered.

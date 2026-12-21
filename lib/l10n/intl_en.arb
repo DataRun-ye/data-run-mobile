@@ -527,7 +527,7 @@
   "openSpeedDial": "Open Speed Dial",
   "noItemsFound": "No Items Found",
   "confirmDeleteItemsSelected": "{count} items will be deleted, are you sure?",
-  "serverRetainedSubmissionsCannotBeDeleted": "Records already sent to the server or currently being sent are retained on this device. No records were deleted.",
+  "serverRetainedSubmissionsCannotBeDeleted": "Records already sent to the server or currently being sent are kept on this phone. No records were deleted.",
   "draftsNotSent": "{count, plural, =1{1 draft was not sent: a draft is sent only after you open it and make it final.} other{{count} drafts were not sent: a draft is sent only after you open it and make it final.}}",
   "@draftsNotSent": {
     "description": "After a send: drafts in the selection are never sent; only a record made final is.",
@@ -574,7 +574,8 @@
   "recordId": "Record id",
   "lastSendAttempt": "Last send attempt",
   "share": "Share",
-  "shareFailed": "Sharing failed on this device. Try again, or share from the phone.",
+  "shareFailed": "Sharing failed. Try again.",
+  "shareUnavailable": "Sharing is not available on this device. Share from the phone.",
   "shareForm": "Form",
   "sharedAt": "Shared at",
   "summaryViewAndFilter": "View and filter",

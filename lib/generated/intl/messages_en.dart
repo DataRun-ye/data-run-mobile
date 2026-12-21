@@ -870,16 +870,19 @@ class MessageLookup extends MessageLookupByLibrary {
     "serverError": m50,
     "serverRetainedSubmissionsCannotBeDeleted":
         MessageLookupByLibrary.simpleMessage(
-          "Records already sent to the server or currently being sent are retained on this device. No records were deleted.",
+          "Records already sent to the server or currently being sent are kept on this phone. No records were deleted.",
         ),
     "serverUrl": MessageLookupByLibrary.simpleMessage("Server URL"),
     "sessionExpired": m51,
     "settings": MessageLookupByLibrary.simpleMessage("Settings"),
     "share": MessageLookupByLibrary.simpleMessage("Share"),
     "shareFailed": MessageLookupByLibrary.simpleMessage(
-      "Sharing failed on this device. Try again, or share from the phone.",
+      "Sharing failed. Try again.",
     ),
     "shareForm": MessageLookupByLibrary.simpleMessage("Form"),
+    "shareUnavailable": MessageLookupByLibrary.simpleMessage(
+      "Sharing is not available on this device. Share from the phone.",
+    ),
     "sharedAt": MessageLookupByLibrary.simpleMessage("Shared at"),
     "sheetDone": MessageLookupByLibrary.simpleMessage("Done"),
     "showLess": MessageLookupByLibrary.simpleMessage("Show less"),

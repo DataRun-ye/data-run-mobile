@@ -965,14 +965,14 @@ class AppLocalizationsAr extends AppLocalizations {
   String get leavePractice => 'إنهاء التدريب';
 
   @override
-  String get leavePracticeHint => 'يحذف بيانات التدريب من هذا الجهاز';
+  String get leavePracticeHint => 'يحذف بيانات التدريب من هذا الهاتف';
 
   @override
   String get leavePracticeConfirmTitle => 'إنهاء التدريب؟';
 
   @override
   String get leavePracticeConfirmBody =>
-      'سيُحذف من هذا الجهاز كل ما سُجّل في التدريب، ولا يمكن استرجاعه. عملك الفعلي لا يتأثر.';
+      'سيُحذف من هذا الهاتف كل ما سُجّل في التدريب، ولا يمكن استرجاعه. عملك الفعلي لا يتأثر.';
 
   @override
   String get practiceDayEnded =>
@@ -1380,7 +1380,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get serverRetainedSubmissionsCannotBeDeleted =>
-      'يتم الاحتفاظ بالسجلات التي أُرسلت إلى الخادم أو الجاري إرسالها على هذا الجهاز. لم يتم حذف أي سجل.';
+      'يتم الاحتفاظ بالسجلات التي أُرسلت إلى الخادم أو الجاري إرسالها على هذا الهاتف. لم يتم حذف أي سجل.';
 
   @override
   String draftsNotSent(int count) {
@@ -1523,8 +1523,11 @@ class AppLocalizationsAr extends AppLocalizations {
   String get share => 'مشاركة';
 
   @override
-  String get shareFailed =>
-      'تعذرت المشاركة من هذا الجهاز. حاول مرة أخرى، أو شارك من الهاتف.';
+  String get shareFailed => 'تعذرت المشاركة. حاول مرة أخرى.';
+
+  @override
+  String get shareUnavailable =>
+      'لا تتاح المشاركة على هذا الجهاز. شارك من الهاتف.';
 
   @override
   String get shareForm => 'الاستمارة';
@@ -1546,7 +1549,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get summaryThisPhoneOnlyDetail =>
-      'يجمع الملخص السجلات المحفوظة على هذا الجهاز فقط. سجلات الأجهزة الأخرى لا تظهر هنا، حتى بعد إرسالها.';
+      'يجمع الملخص السجلات المحفوظة على هذا الهاتف فقط. سجلات الهواتف الأخرى لا تظهر هنا، حتى بعد إرسالها.';
 
   @override
   String get listSeparator => '، ';

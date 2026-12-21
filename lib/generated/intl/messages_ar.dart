@@ -503,13 +503,13 @@ class MessageLookup extends MessageLookupByLibrary {
     "lastmodifiedDate": MessageLookupByLibrary.simpleMessage("تاريخ آخر تعديل"),
     "leavePractice": MessageLookupByLibrary.simpleMessage("إنهاء التدريب"),
     "leavePracticeConfirmBody": MessageLookupByLibrary.simpleMessage(
-      "سيُحذف من هذا الجهاز كل ما سُجّل في التدريب، ولا يمكن استرجاعه. عملك الفعلي لا يتأثر.",
+      "سيُحذف من هذا الهاتف كل ما سُجّل في التدريب، ولا يمكن استرجاعه. عملك الفعلي لا يتأثر.",
     ),
     "leavePracticeConfirmTitle": MessageLookupByLibrary.simpleMessage(
       "إنهاء التدريب؟",
     ),
     "leavePracticeHint": MessageLookupByLibrary.simpleMessage(
-      "يحذف بيانات التدريب من هذا الجهاز",
+      "يحذف بيانات التدريب من هذا الهاتف",
     ),
     "level": MessageLookupByLibrary.simpleMessage("المستوى"),
     "listMatchAdded": m23,
@@ -852,16 +852,19 @@ class MessageLookup extends MessageLookupByLibrary {
     "serverError": m50,
     "serverRetainedSubmissionsCannotBeDeleted":
         MessageLookupByLibrary.simpleMessage(
-          "يتم الاحتفاظ بالسجلات التي أُرسلت إلى الخادم أو الجاري إرسالها على هذا الجهاز. لم يتم حذف أي سجل.",
+          "يتم الاحتفاظ بالسجلات التي أُرسلت إلى الخادم أو الجاري إرسالها على هذا الهاتف. لم يتم حذف أي سجل.",
         ),
     "serverUrl": MessageLookupByLibrary.simpleMessage("رابط السيرفر"),
     "sessionExpired": m51,
     "settings": MessageLookupByLibrary.simpleMessage("إعدادات"),
     "share": MessageLookupByLibrary.simpleMessage("مشاركة"),
     "shareFailed": MessageLookupByLibrary.simpleMessage(
-      "تعذرت المشاركة من هذا الجهاز. حاول مرة أخرى، أو شارك من الهاتف.",
+      "تعذرت المشاركة. حاول مرة أخرى.",
     ),
     "shareForm": MessageLookupByLibrary.simpleMessage("الاستمارة"),
+    "shareUnavailable": MessageLookupByLibrary.simpleMessage(
+      "لا تتاح المشاركة على هذا الجهاز. شارك من الهاتف.",
+    ),
     "sharedAt": MessageLookupByLibrary.simpleMessage("وقت المشاركة"),
     "sheetDone": MessageLookupByLibrary.simpleMessage("تم"),
     "showLess": MessageLookupByLibrary.simpleMessage("عرض أقل"),
@@ -979,7 +982,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "سجلات هذا الهاتف فقط",
     ),
     "summaryThisPhoneOnlyDetail": MessageLookupByLibrary.simpleMessage(
-      "يجمع الملخص السجلات المحفوظة على هذا الجهاز فقط. سجلات الأجهزة الأخرى لا تظهر هنا، حتى بعد إرسالها.",
+      "يجمع الملخص السجلات المحفوظة على هذا الهاتف فقط. سجلات الهواتف الأخرى لا تظهر هنا، حتى بعد إرسالها.",
     ),
     "summaryTotal": m62,
     "summaryUnreadable": m63,

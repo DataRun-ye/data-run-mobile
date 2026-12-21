@@ -165,17 +165,22 @@ class ExportSharer {
   }
 }
 
-/// Hands [export] to the share sheet; a share that fails (a desktop build
-/// shares no file) says so in plain words instead of failing unseen.
+/// Hands [export] to the share sheet. A share that fails says so in plain
+/// words instead of failing unseen, with its next step: where the build
+/// shares no file (share_plus throws [UnimplementedError] on Linux), to
+/// share from the phone; anywhere else (on a phone, a share sheet still
+/// open), to try again.
 Future<void> shareRecordExport(
     BuildContext context, RecordExport export) async {
   final messenger = ScaffoldMessenger.maybeOf(context);
-  final failed = S.of(context).shareFailed;
+  final s = S.of(context);
   try {
     await exportSharer.share(export);
   } catch (error) {
     logInfo('Sharing the export failed', source: error);
-    messenger?.showSnackBar(SnackBar(content: Text(failed)));
+    messenger?.showSnackBar(SnackBar(
+        content: Text(
+            error is UnimplementedError ? s.shareUnavailable : s.shareFailed)));
   }
 }
 

@@ -2453,7 +2453,7 @@ abstract class AppLocalizations {
   /// No description provided for @serverRetainedSubmissionsCannotBeDeleted.
   ///
   /// In en, this message translates to:
-  /// **'Records already sent to the server or currently being sent are retained on this device. No records were deleted.'**
+  /// **'Records already sent to the server or currently being sent are kept on this phone. No records were deleted.'**
   String get serverRetainedSubmissionsCannotBeDeleted;
 
   /// After a send: drafts in the selection are never sent; only a record made final is.
@@ -2687,8 +2687,14 @@ abstract class AppLocalizations {
   /// No description provided for @shareFailed.
   ///
   /// In en, this message translates to:
-  /// **'Sharing failed on this device. Try again, or share from the phone.'**
+  /// **'Sharing failed. Try again.'**
   String get shareFailed;
+
+  /// No description provided for @shareUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Sharing is not available on this device. Share from the phone.'**
+  String get shareUnavailable;
 
   /// No description provided for @shareForm.
   ///

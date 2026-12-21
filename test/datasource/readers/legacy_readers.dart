@@ -1,10 +1,11 @@
 import 'package:datarunmobile/core/auth/auth_response.dart';
 import 'package:datarunmobile/core/user_session/user_session.dart';
 import 'package:datarunmobile/database/app_database.dart';
-import 'package:datarunmobile/database/converters/custom_serializer.dart';
 import 'package:datarunmobile/database/shared/assignment_status.dart';
 import 'package:datarunmobile/database/shared/submission_status.dart';
 import 'package:drift/drift.dart' show Value;
+
+import 'legacy_serializer.dart';
 
 /// The sync's readers as they were before the route readers
 /// (`lib/datasource/readers`), at 899bbb9f: what BaseDataSource.mapRemoteItem,
@@ -14,7 +15,7 @@ import 'package:drift/drift.dart' show Value;
 /// new readers with them after the old code is gone. Test code only; it
 /// throws where they threw.
 abstract final class LegacyReaders {
-  static final _serializer = CustomSerializer();
+  static final _serializer = LegacySerializer();
 
   /// BaseDataSource.mapRemoteItem's flags, before each fromApiJson.
   static Map<String, dynamic> _withFlags(Map<String, dynamic> json) => {

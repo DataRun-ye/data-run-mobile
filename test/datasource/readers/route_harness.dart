@@ -6,12 +6,13 @@ import 'package:datarunmobile/core/http/http_client.dart';
 import 'package:datarunmobile/core/sync/model/sync_config.dart';
 import 'package:datarunmobile/core/sync/model/sync_progress_event.dart';
 import 'package:datarunmobile/database/app_database.dart';
-import 'package:datarunmobile/database/converters/custom_serializer.dart';
 import 'package:datarunmobile/datasource/abstract_datasource.dart';
 import 'package:datarunmobile/datasource/readers/read_log.dart';
 import 'package:dio/dio.dart' hide ProgressCallback;
 import 'package:drift/drift.dart' hide JsonKey;
 import 'package:drift/native.dart';
+
+import 'legacy_serializer.dart';
 
 /// A route's sample answer (`test/fixtures/server_answers/<name>.json`),
 /// built from the server's code and marked with the files it was derived
@@ -107,7 +108,7 @@ List<String> columnsOf(
   Iterable<DataClass> rows,
   Set<String> columns,
 ) {
-  final serializer = CustomSerializer();
+  final serializer = LegacySerializer();
   return [
     for (final row in rows)
       jsonEncode({

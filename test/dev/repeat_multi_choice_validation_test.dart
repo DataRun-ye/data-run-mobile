@@ -196,26 +196,6 @@ void main() {
     root.dispose();
   });
 
-  test('options without an option filter remain visible', () {
-    final filteredOption = _option(
-      code: 'filtered',
-      name: 'Filtered',
-      filterExpression: "#{source} == 'yes'",
-    );
-    final unfilteredOption = _option(code: 'unfiltered', name: 'Unfiltered');
-    final filter = ChoiceFilter(
-      expression: null,
-      options: [filteredOption, unfilteredOption],
-    );
-
-    expect(filter.dependencies, ['source']);
-    expect(filter.evaluate({'source': 'no'}), [unfilteredOption]);
-    expect(
-      filter.evaluate({'source': 'yes'}),
-      [filteredOption, unfilteredOption],
-    );
-  });
-
   test('same-named repeat fields filter within their own row', () {
     final optionA = _option(code: 'choice-a', name: 'Choice A');
     final optionB = _option(code: 'choice-b', name: 'Choice B');
@@ -354,7 +334,6 @@ FormOption _option({
   required String code,
   required String name,
   Map<String, dynamic> label = const {},
-  String? filterExpression,
 }) {
   return FormOption(
     id: '$code-id',
@@ -363,7 +342,6 @@ FormOption _option({
     name: name,
     label: label,
     order: 0,
-    filterExpression: filterExpression,
   );
 }
 

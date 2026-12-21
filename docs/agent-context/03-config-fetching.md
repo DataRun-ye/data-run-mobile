@@ -209,7 +209,9 @@ decision).
   option set's stored options, filtered by the field's `choiceFilter`.
   Option properties and per-option filters are a future design: when one
   is needed, it is designed with the server (an explicit key, matched on
-  one id), not revived from this path.
+  one id), not revived from this path (FormOption's `listName`,
+  `filterExpression` and `properties`, the choice filter's per-option
+  branch and the five unused converters went after review C2).
 - No placeholder is written: the columns no feature read but a table
   required (`activities.project`, `data_option_sets.name`,
   `form_templates.version_number`, `translations` on four tables, and the

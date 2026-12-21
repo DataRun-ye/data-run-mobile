@@ -48,11 +48,8 @@ void main() {
   /// North: a draft whose households hold 4 people and no weight; South: a
   /// sent record of 0 people weighing 0; West: granted, no record.
   Future<FormTemplateModel> store() async {
-    await db
-        .into(db.projects)
-        .insert(ProjectsCompanion.insert(id: 'project-1', name: 'Project'));
     await db.into(db.activities).insert(ActivitiesCompanion.insert(
-        id: testActivity, name: 'نشاط تجريبي', project: 'project-1'));
+        id: testActivity, name: 'نشاط تجريبي'));
     await storeTestTeam(db, 'team-own', code: '7');
     final form = await storeHouseholdForm(db);
     for (final (assignment, place, name, code) in [

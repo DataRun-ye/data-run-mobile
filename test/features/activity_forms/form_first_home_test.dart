@@ -62,7 +62,6 @@ void main() {
       db.into(db.activities).insert(ActivitiesCompanion.insert(
             id: id,
             name: name,
-            project: 'project-1',
             disabled: Value(disabled),
           ));
 
@@ -76,9 +75,6 @@ void main() {
   /// sent, one sent before. With [twoActivities], a second activity whose
   /// store is granted the store form, with one record not sent.
   Future<void> store({bool twoActivities = false}) async {
-    await db
-        .into(db.projects)
-        .insert(ProjectsCompanion.insert(id: 'project-1', name: 'Project'));
     await activity(testActivity, 'المسح');
     await storeTestTeam(db, 'team-own', code: '7');
     householdModel = await storeHouseholdForm(db);
@@ -697,9 +693,6 @@ void main() {
 
       // An activity with no form for the person.
       await home(given: () async {
-        await db
-            .into(db.projects)
-            .insert(ProjectsCompanion.insert(id: 'project-1', name: 'P'));
         await activity(testActivity, 'المسح');
       });
       expect(find.text(S.current.activityNoForms), findsOneWidget);

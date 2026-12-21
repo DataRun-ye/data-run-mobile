@@ -32,9 +32,8 @@ void main() {
     await database.customStatement('''
       INSERT INTO org_units (id, translations, name, path, level)
       VALUES ('org-1', '{}', 'Org unit', '/org-1', 1);
-      INSERT INTO projects (id, translations, name) VALUES ('project-1', '{}', 'Project');
-      INSERT INTO activities (id, translations, name, project)
-      VALUES ('activity-1', '{}', 'Activity', 'project-1');
+      INSERT INTO activities (id, translations, name)
+      VALUES ('activity-1', '{}', 'Activity');
       INSERT INTO teams (id, activity) VALUES ('team-1', 'activity-1');
       INSERT INTO assignments (id, activity, team, org_unit, sync_state, disabled)
       VALUES ('assignment-1', 'activity-1', 'team-1', 'org-1', 'synced', 0);

@@ -40,8 +40,8 @@ void main() {
     });
 
     test(
-        'an activity whose project has only its internal id is stored, and '
-        'no internal id with it', () async {
+        'an activity whose project has only its internal id is stored: the '
+        'project is not read', () async {
       final answer = sampleAnswer('activities');
       itemsOf(answer, 'activities').first['project'] = {
         'id': '01JF00000000000000000PRJ02',
@@ -54,8 +54,6 @@ void main() {
       final activities = await database.select(database.activities).get();
       expect(activities.map((activity) => activity.id),
           containsAll(['Act0000001a', 'Act0000002b']));
-      expect(activities.map((activity) => activity.project),
-          isNot(contains('01JF00000000000000000PRJ02')));
     });
 
     test('a disabled activity is stored disabled', () async {

@@ -62,7 +62,7 @@ void main() {
   /// of the household form, in every state.
   Future<FormTemplateModel> storeActivity() async {
     await db.into(db.activities).insert(ActivitiesCompanion.insert(
-        id: testActivity, name: 'Campaign', project: 'project-1'));
+        id: testActivity, name: 'Campaign'));
     await storeTestTeam(db, ownTeam, code: '1');
     final form = await storeHouseholdForm(db);
     final others = [for (var f = 1; f <= 7; f++) 'form-$f'];

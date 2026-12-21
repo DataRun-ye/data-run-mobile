@@ -1177,9 +1177,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get syncSummaryTitle => 'Sync Summary Title';
 
   @override
-  String get projects => 'Projects';
-
-  @override
   String get activities => 'Activities';
 
   @override

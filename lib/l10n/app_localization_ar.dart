@@ -1181,9 +1181,6 @@ class AppLocalizationsAr extends AppLocalizations {
   String get syncSummaryTitle => 'ملخص المزامنة';
 
   @override
-  String get projects => 'المشاريع';
-
-  @override
   String get activities => 'الأنشطة';
 
   @override

@@ -52,9 +52,6 @@ void main() {
       ..registerSingleton<SyncManager>(sync)
       ..registerSingleton<CurrentActivityStore>(
           CurrentActivityStore.forSession(prefs, () => testSession));
-    await db
-        .into(db.projects)
-        .insert(ProjectsCompanion.insert(id: 'project-1', name: 'Project'));
   });
 
   tearDown(() async {
@@ -72,7 +69,7 @@ void main() {
 
   Future<void> activityGranted(String id, String name) async {
     await db.into(db.activities).insert(
-        ActivitiesCompanion.insert(id: id, name: name, project: 'project-1'));
+        ActivitiesCompanion.insert(id: id, name: name));
     await storeTestForm(db, 'form-1',
         label: 'Visits',
         sections: [testSection('main')],
@@ -150,7 +147,7 @@ void main() {
       'after a run that disables a place, the place list hides it, on the '
       'page it showed', (tester) async {
     await db.into(db.activities).insert(ActivitiesCompanion.insert(
-        id: testActivity, name: 'المسح', project: 'project-1'));
+        id: testActivity, name: 'المسح'));
     String code(int i) => '0${(100 + i).toString()}';
     for (var i = 0; i < 45; i++) {
       await storeTestAssignment(db,
@@ -202,7 +199,7 @@ void main() {
       'that place, once it shows', (tester) async {
     final form = (await tester.runAsync(() async {
       await db.into(db.activities).insert(ActivitiesCompanion.insert(
-          id: testActivity, name: 'المسح', project: 'project-1'));
+          id: testActivity, name: 'المسح'));
       final form = await visitsForm();
       for (final (assignment, code) in [('a-1', '0401'), ('a-2', '0402')]) {
         await storeTestAssignment(db,

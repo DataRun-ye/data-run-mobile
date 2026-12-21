@@ -26,9 +26,6 @@ abstract final class LegacyReaders {
         'translations': (json['translations'] as List?) ?? [],
       };
 
-  static Project project(Map<String, dynamic> json) =>
-      Project.fromJson(_withFlags(json), serializer: _serializer);
-
   static Activity activity(Map<String, dynamic> json) {
     final data = _withFlags(json);
     final project =

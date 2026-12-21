@@ -773,7 +773,6 @@ class MessageLookup extends MessageLookupByLibrary {
     "preferences": MessageLookupByLibrary.simpleMessage("Preferences"),
     "productionDate": MessageLookupByLibrary.simpleMessage("Production Date"),
     "progressFieldHint": MessageLookupByLibrary.simpleMessage("fieldHintText"),
-    "projects": MessageLookupByLibrary.simpleMessage("Projects"),
     "reassigned": MessageLookupByLibrary.simpleMessage("Reassigned"),
     "receiveTimeout": m43,
     "recordEntriesFromList": m44,

@@ -9,7 +9,6 @@ import 'package:datarunmobile/datasource/remote_data_sources/assignment_datasour
 import 'package:datarunmobile/datasource/remote_data_sources/form_template_datasource.dart';
 import 'package:datarunmobile/datasource/remote_data_sources/option_set_datasource.dart';
 import 'package:datarunmobile/datasource/remote_data_sources/org_unit_datasource.dart';
-import 'package:datarunmobile/datasource/remote_data_sources/project_datasource.dart';
 import 'package:datarunmobile/datasource/remote_data_sources/team_datasource.dart';
 import 'package:drift/drift.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -22,8 +21,7 @@ import 'route_harness.dart';
 /// same values in every column a feature uses, from the route's sample
 /// answer (test/fixtures/server_answers). The columns are those a feature
 /// reads (03-config-fetching.md, "The Consumer Contract"); a column no
-/// feature reads may differ. For projects no feature reads any: the same
-/// rows are stored, by their keys.
+/// feature reads may differ.
 ///
 /// Then a second sync over stored rows (group "a second sync"): over what
 /// the old readers stored, a changed answer leaves every column a feature
@@ -72,14 +70,6 @@ void main() {
     Map<String, Object?> answers,
   ) =>
       syncResource(now, resource, answers);
-
-  test('projects: the same rows', () async {
-    final answer = sampleAnswer('projects');
-    await syncNow(ProjectDatasource.new, {'projects': answer});
-    await storeBefore((db) => db.projects,
-        itemsOf(answer, 'projects').map(LegacyReaders.project));
-    await expectSameColumns((db) => db.projects, {'id'});
-  });
 
   test('activities: id, name, disabled', () async {
     final answer = sampleAnswer('activities');
@@ -199,9 +189,7 @@ void main() {
     ) async =>
         [for (final row in await now.select(table(now)).get()) value(row)];
 
-    test(
-        'activities: a name changed; the project, unread, holds its '
-        'placeholder', () async {
+    test('activities: a name changed', () async {
       final first = sampleAnswer('activities');
       await storeNow((db) => db.activities,
           itemsOf(first, 'activities').map(LegacyReaders.activity));
@@ -214,8 +202,6 @@ void main() {
           itemsOf(answer, 'activities').map(LegacyReaders.activity));
       await expectSameColumns(
           (db) => db.activities, {'id', 'name', 'disabled'});
-      expect(
-          await column((db) => db.activities, (row) => row.project), ['', '']);
     });
 
     test(
@@ -335,18 +321,6 @@ void main() {
           (db) => db.teams, {'id', 'code', 'activity', 'disabled'});
       await expectSameColumns((db) => db.managedTeams,
           {'id', 'code', 'activity', 'managedBy', 'uid'});
-    });
-
-    test(
-        'projects: the same rows; their unread columns hold placeholders',
-        () async {
-      final projects = sampleAnswer('projects');
-      await storeNow((db) => db.projects,
-          itemsOf(projects, 'projects').map(LegacyReaders.project));
-
-      await syncNow(ProjectDatasource.new, {'projects': projects});
-
-      expect(await column((db) => db.projects, (row) => row.name), ['', '']);
     });
 
     test(

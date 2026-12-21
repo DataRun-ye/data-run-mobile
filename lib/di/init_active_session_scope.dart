@@ -10,14 +10,12 @@ import 'package:datarunmobile/datasource/remote_data_sources/assignment_datasour
 import 'package:datarunmobile/datasource/remote_data_sources/form_template_datasource.dart';
 import 'package:datarunmobile/datasource/remote_data_sources/option_set_datasource.dart';
 import 'package:datarunmobile/datasource/remote_data_sources/org_unit_datasource.dart';
-import 'package:datarunmobile/datasource/remote_data_sources/project_datasource.dart';
 import 'package:datarunmobile/datasource/remote_data_sources/reference_entry_datasource.dart';
 import 'package:datarunmobile/datasource/remote_data_sources/team_datasource.dart';
 import 'package:datarunmobile/features/form_submission/application/form_scope.dart';
 import 'package:get_it/get_it.dart';
 
 GetIt registerUserConfigurationDatasources(GetIt getIt) {
-  getIt.registerFactory<AbstractDatasource<dynamic>>(ProjectDatasource.new);
   getIt.registerFactory<AbstractDatasource<dynamic>>(ActivityDatasource.new);
   getIt.registerFactory<AbstractDatasource<dynamic>>(OrgUnitDatasource.new);
   getIt.registerFactory<AbstractDatasource<dynamic>>(OptionSetDatasource.new);

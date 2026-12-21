@@ -760,7 +760,6 @@ class MessageLookup extends MessageLookupByLibrary {
     "preferences": MessageLookupByLibrary.simpleMessage("التفضيلات"),
     "productionDate": MessageLookupByLibrary.simpleMessage("تاريخ الانتاج"),
     "progressFieldHint": MessageLookupByLibrary.simpleMessage("أدخل تقدمًا"),
-    "projects": MessageLookupByLibrary.simpleMessage("المشاريع"),
     "reassigned": MessageLookupByLibrary.simpleMessage("إعادة تعيين فريق آخر"),
     "receiveTimeout": m43,
     "recordEntriesFromList": m44,

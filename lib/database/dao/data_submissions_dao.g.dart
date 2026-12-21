@@ -7,7 +7,6 @@ mixin _$DataInstancesDaoMixin on DatabaseAccessor<AppDatabase> {
   $FormTemplatesTable get formTemplates => attachedDatabase.formTemplates;
   $FormTemplateVersionsTable get formTemplateVersions =>
       attachedDatabase.formTemplateVersions;
-  $ProjectsTable get projects => attachedDatabase.projects;
   $ActivitiesTable get activities => attachedDatabase.activities;
   $TeamsTable get teams => attachedDatabase.teams;
   $OrgUnitsTable get orgUnits => attachedDatabase.orgUnits;
@@ -24,8 +23,6 @@ class DataInstancesDaoManager {
   $$FormTemplateVersionsTableTableManager get formTemplateVersions =>
       $$FormTemplateVersionsTableTableManager(
           _db.attachedDatabase, _db.formTemplateVersions);
-  $$ProjectsTableTableManager get projects =>
-      $$ProjectsTableTableManager(_db.attachedDatabase, _db.projects);
   $$ActivitiesTableTableManager get activities =>
       $$ActivitiesTableTableManager(_db.attachedDatabase, _db.activities);
   $$TeamsTableTableManager get teams =>

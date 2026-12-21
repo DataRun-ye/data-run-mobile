@@ -2060,12 +2060,6 @@ abstract class AppLocalizations {
   /// **'Sync Summary Title'**
   String get syncSummaryTitle;
 
-  /// No description provided for @projects.
-  ///
-  /// In en, this message translates to:
-  /// **'Projects'**
-  String get projects;
-
   /// No description provided for @activities.
   ///
   /// In en, this message translates to:

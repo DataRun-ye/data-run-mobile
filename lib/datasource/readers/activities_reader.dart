@@ -9,18 +9,16 @@ import 'package:drift/drift.dart' show Value;
 /// search; required) and `disabled` (the home hides a disabled activity;
 /// absent, it is not; unreadable, it stays as stored).
 ///
-/// Not read: `project` (no feature reads it; its column, still required,
-/// is stored empty, so the project's internal id the old fallback stored
-/// when its uid was missing can no longer be stored), `code`, `label`,
-/// `startDate`, `endDate`, `validFrom`, `validTo`, `description`,
-/// `properties`, translations and dates.
+/// Not read: `project` (no feature reads it; since schema 11 the phone
+/// stores no project), `code`, `label`, `startDate`, `endDate`,
+/// `validFrom`, `validTo`, `description`, `properties`, translations and
+/// dates.
 abstract final class ActivitiesReader {
   static ActivitiesCompanion read(RowReader row) => ActivitiesCompanion.insert(
         id: row.text('uid'),
         name: row.text('name'),
         disabled:
             row.column('disabled', (key) => row.optionalFlag(key) ?? false),
-        project: '',
         translations: const Value([]),
       );
 }

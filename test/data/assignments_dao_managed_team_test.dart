@@ -19,11 +19,9 @@ void main() {
   setUp(() async {
     db = AppDatabase(executor: NativeDatabase.memory(), userId: 'test-user');
     await db.batch((batch) {
-      batch.insert(db.projects,
-          ProjectsCompanion.insert(id: 'project', name: 'Project'));
       batch.insert(
         db.activities,
-        ActivitiesCompanion.insert(id: 'itn', name: 'ITN', project: 'project'),
+        ActivitiesCompanion.insert(id: 'itn', name: 'ITN'),
       );
       batch.insertAll(db.orgUnits, [
         OrgUnitsCompanion.insert(

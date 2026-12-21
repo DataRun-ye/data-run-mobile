@@ -2831,11 +2831,6 @@ class S {
     );
   }
 
-  /// `Projects`
-  String get projects {
-    return Intl.message('Projects', name: 'projects', desc: '', args: []);
-  }
-
   /// `Activities`
   String get activities {
     return Intl.message('Activities', name: 'activities', desc: '', args: []);

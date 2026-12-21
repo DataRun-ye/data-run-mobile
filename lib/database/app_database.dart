@@ -14,7 +14,6 @@ part 'app_database.g.dart';
 @DriftDatabase(tables: [
   Users,
   OrgUnits,
-  Projects,
   Activities,
   Teams,
   ManagedTeams,
@@ -100,12 +99,19 @@ class AppDatabase extends _$AppDatabase {
 
   /// The tables of the resources the app no longer syncs, which nothing
   /// read, that schema 11 drops (C2), with the resources' sync summaries.
-  static const droppedTables11 = ['ou_levels', 'user_form_permissions'];
-  static const droppedResources11 = ['ouLevels', 'formPermissions'];
+  static const droppedTables11 = [
+    'ou_levels',
+    'user_form_permissions',
+    'projects',
+  ];
+  static const droppedResources11 = ['ouLevels', 'formPermissions', 'projects'];
 
   /// Schema 11: what the app stored and nothing read goes (C2). Every part
-  /// can run again: a dropped table is dropped if it exists.
+  /// can run again: a table is rebuilt only while it has a column its
+  /// declaration dropped, and a dropped table is dropped if it exists.
   Future<void> _dropUnusedStorage11(Migrator m) async {
+    // The activities' project, and its foreign key to projects.
+    await _rebuildWithoutDroppedColumns(m, activities);
     for (final table in droppedTables11) {
       await m.deleteTable(table);
     }
@@ -151,6 +157,50 @@ class AppDatabase extends _$AppDatabase {
       AND uid IN (SELECT uid FROM sent);
   ''');
   }
+
+  /// Rebuilds [table] as this schema declares it when the stored table has a
+  /// column the declaration no longer has (SQLite cannot drop a column a
+  /// foreign key names, nor change a constraint): drift's alterTable makes
+  /// the declared table, copies every row's kept columns into it, drops the
+  /// old one, renames the new one, and makes the old table's indexes again,
+  /// in one transaction. An index on a dropped column is dropped first. A
+  /// table already as declared is left as it is, so the step can run again.
+  Future<void> _rebuildWithoutDroppedColumns(
+    Migrator m,
+    TableInfo<Table, dynamic> table,
+  ) async {
+    final name = table.actualTableName;
+    final declared = {for (final column in table.$columns) column.name};
+    final stored = await _columnNamesOf(name);
+    final dropped = stored.difference(declared);
+    if (dropped.isEmpty) return;
+    final indexes = await customSelect(
+      "SELECT name FROM pragma_index_list(?) WHERE origin = 'c';",
+      variables: [Variable.withString(name)],
+    ).get();
+    for (final index in indexes) {
+      final indexName = index.read<String>('name');
+      final columns = await customSelect(
+        'SELECT name FROM pragma_index_info(?);',
+        variables: [Variable.withString(indexName)],
+      ).map((row) => row.readNullable<String>('name')).get();
+      if (columns.any(dropped.contains)) {
+        await customStatement('DROP INDEX IF EXISTS "$indexName";');
+      }
+    }
+    // drift has marked TableMigration experimental since alterTable came
+    // (2.x); the migration tests pin what it does here, row for row.
+    // ignore: experimental_member_use
+    await m.alterTable(TableMigration(table));
+  }
+
+  Future<Set<String>> _columnNamesOf(String table) async => {
+        for (final row in await customSelect(
+          'SELECT name FROM pragma_table_info(?);',
+          variables: [Variable.withString(table)],
+        ).get())
+          row.read<String>('name'),
+      };
 
   Future<void> _addColumnIfMissing(
     Migrator m,

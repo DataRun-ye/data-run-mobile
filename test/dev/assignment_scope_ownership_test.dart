@@ -41,20 +41,15 @@ void main() {
   });
 
   test('assignment providers are keyed by activity id', () async {
-    await db.into(db.projects).insert(
-          ProjectsCompanion.insert(id: 'project-a', name: 'Project A'),
-        );
     await db.batch((batch) {
       batch.insertAll(db.activities, [
         ActivitiesCompanion.insert(
           id: 'activity-a',
           name: 'Activity A',
-          project: 'project-a',
         ),
         ActivitiesCompanion.insert(
           id: 'activity-b',
           name: 'Activity B',
-          project: 'project-a',
         ),
       ]);
       batch.insertAll(db.orgUnits, [

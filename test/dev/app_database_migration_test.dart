@@ -754,7 +754,31 @@ Future<void> _expectCurrentSchemaAsNewInstall(AppDatabase database) async {
       await _indexShapes(created, table.actualTableName),
       reason: "${table.actualTableName}'s indexes as a new install's",
     );
+    expect(
+      await _foreignKeys(database, table.actualTableName),
+      await _foreignKeys(created, table.actualTableName),
+      reason: "${table.actualTableName}'s foreign keys as a new install's",
+    );
   }
+}
+
+/// Each foreign key of [tableName]: its column, the table and column it
+/// names, and its actions.
+Future<Set<String>> _foreignKeys(AppDatabase database, String tableName) async {
+  final keys = await database
+      .customSelect(
+          'PRAGMA foreign_key_list("${tableName.replaceAll('"', '""')}");')
+      .get();
+  return {
+    for (final key in keys)
+      [
+        key.read<String>('from'),
+        key.read<String>('table'),
+        key.readNullable<String>('to'),
+        key.read<String>('on_update'),
+        key.read<String>('on_delete'),
+      ].join(' '),
+  };
 }
 
 /// Each index [tableName] has, by its name, its columns and whether it is
@@ -805,8 +829,8 @@ Future<List<String>> _indexColumns(
 /// The tables schema 11 drops, and the resources whose sync summaries go
 /// with them: the app no longer syncs or reads them (C2). Written out, not
 /// read from AppDatabase, so a name left out there fails here.
-const _droppedIn11 = {'ou_levels', 'user_form_permissions'};
-const _resourcesDroppedIn11 = {'ouLevels', 'formPermissions'};
+const _droppedIn11 = {'ou_levels', 'user_form_permissions', 'projects'};
+const _resourcesDroppedIn11 = {'ouLevels', 'formPermissions', 'projects'};
 
 const _syntheticProductionRows = '''
 INSERT INTO org_units (id, translations, name, path, level)

@@ -5,7 +5,7 @@ import 'package:datarunmobile/core/exception/http_errors.dart';
 import 'package:datarunmobile/database/app_database.dart';
 import 'package:datarunmobile/database/shared/sync_error.dart';
 import 'package:datarunmobile/datasource/base_datasource.dart';
-import 'package:datarunmobile/datasource/readers/projects_reader.dart';
+import 'package:datarunmobile/datasource/readers/activities_reader.dart';
 import 'package:datarunmobile/datasource/readers/row_reader.dart';
 import 'package:dio/dio.dart';
 import 'package:drift/native.dart';
@@ -63,8 +63,8 @@ void main() {
     final events = <SyncProgressEvent>[];
     final datasource = _OutcomeDatasource(
       fetch: () async => [
-        {'uid': 'broken-project'},
-        {'uid': 'other-project'},
+        {'uid': 'broken-activity', 'name': 'Broken'},
+        {'uid': 'other-activity', 'name': 'Other'},
       ],
       failMapping: true,
     );
@@ -87,7 +87,7 @@ void main() {
     final events = <SyncProgressEvent>[];
     final datasource = _OutcomeDatasource(
       fetch: () async => [
-        {'uid': 'broken-project'},
+        {'uid': 'broken-activity', 'name': 'Broken'},
         'not an object',
       ],
       failMapping: true,
@@ -103,7 +103,7 @@ void main() {
     expect(summary.successCount, 0);
     expect([for (final error in summary.errors!) error.type],
         [SyncStage.mapping, SyncStage.mapping, SyncStage.mapping]);
-    expect(await database.select(database.projects).get(), isEmpty);
+    expect(await database.select(database.activities).get(), isEmpty);
   });
 
   test('connection failures persist their outcome before stopping the queue',
@@ -136,7 +136,7 @@ void main() {
   });
 }
 
-class _OutcomeDatasource extends BaseDataSource<$ProjectsTable, Project> {
+class _OutcomeDatasource extends BaseDataSource<$ActivitiesTable, Activity> {
   _OutcomeDatasource({
     required this.fetch,
     this.failMapping = false,
@@ -149,7 +149,7 @@ class _OutcomeDatasource extends BaseDataSource<$ProjectsTable, Project> {
   String get resourceName => 'outcomes';
 
   @override
-  $ProjectsTable get table => db.projects;
+  $ActivitiesTable get table => db.activities;
 
   @override
   Future<List<Object?>> getOnlineRaw({
@@ -159,12 +159,12 @@ class _OutcomeDatasource extends BaseDataSource<$ProjectsTable, Project> {
     return fetch();
   }
 
-  /// With [failMapping], the reader cannot read `broken-project`.
+  /// With [failMapping], the reader cannot read `broken-activity`.
   @override
-  Project readRow(RowReader row) {
-    if (failMapping && row.id == 'broken-project') {
-      throw FormatException('invalid project', row.json);
+  ActivitiesCompanion readRow(RowReader row) {
+    if (failMapping && row.id == 'broken-activity') {
+      throw FormatException('invalid activity', row.json);
     }
-    return ProjectsReader.read(row);
+    return ActivitiesReader.read(row);
   }
 }

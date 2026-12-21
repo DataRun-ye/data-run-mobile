@@ -43,7 +43,6 @@ void main() {
     expect(
       resourceNames.toSet(),
       unorderedEquals({
-        'projects',
         'activities',
         'orgUnits',
         'optionSets',

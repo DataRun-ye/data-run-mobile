@@ -20,9 +20,6 @@ void main() {
       executor: NativeDatabase.memory().interceptWith(statements),
       userId: 'test-user',
     );
-    await db.into(db.projects).insert(
-          ProjectsCompanion.insert(id: 'project-1', name: 'Project'),
-        );
     for (final (id, name, disabled) in [
       ('activity-1', 'Survey', false),
       ('activity-2', 'Round two', false),
@@ -31,7 +28,6 @@ void main() {
       await db.into(db.activities).insert(ActivitiesCompanion.insert(
             id: id,
             name: name,
-            project: 'project-1',
             disabled: Value(disabled),
           ));
     }

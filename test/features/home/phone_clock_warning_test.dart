@@ -33,11 +33,8 @@ void main() {
     final prefs = await SharedPreferences.getInstance();
     appLocator.registerSingleton<CurrentActivityStore>(
         CurrentActivityStore.forSession(prefs, () => testSession));
-    await db
-        .into(db.projects)
-        .insert(ProjectsCompanion.insert(id: 'project-1', name: 'Project'));
     await db.into(db.activities).insert(ActivitiesCompanion.insert(
-        id: testActivity, name: 'المسح', project: 'project-1'));
+        id: testActivity, name: 'المسح'));
     await storeTestForm(db, 'form-1',
         label: 'زيارة المتابعة',
         sections: [testSection('main')],

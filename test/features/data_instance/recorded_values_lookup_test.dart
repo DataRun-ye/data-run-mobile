@@ -135,10 +135,8 @@ Future<void> _seed(AppDatabase database) async {
     VALUES
       ('org-1', '{}', 'Village one', '/org-1', 1),
       ('org-2', '{}', 'Village two', '/org-2', 1);
-    INSERT INTO projects (id, translations, name)
-    VALUES ('project-1', '{}', 'Project');
-    INSERT INTO activities (id, translations, name, project)
-    VALUES ('activity-1', '{}', 'Activity', 'project-1');
+    INSERT INTO activities (id, translations, name)
+    VALUES ('activity-1', '{}', 'Activity');
     INSERT INTO teams (id, activity)
     VALUES ('team-1', 'activity-1');
     INSERT INTO assignments

@@ -48,11 +48,8 @@ void main() {
 
   /// North's records: a draft never sent, one sent, one whose send failed.
   Future<FormTemplateModel> store() async {
-    await db
-        .into(db.projects)
-        .insert(ProjectsCompanion.insert(id: 'project-1', name: 'Project'));
     await db.into(db.activities).insert(ActivitiesCompanion.insert(
-        id: testActivity, name: 'نشاط تجريبي', project: 'project-1'));
+        id: testActivity, name: 'نشاط تجريبي'));
     await storeTestTeam(db, 'team-own', code: '7');
     final form = await storeHouseholdForm(db);
     await storeTestAssignment(db,

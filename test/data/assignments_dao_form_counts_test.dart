@@ -14,16 +14,10 @@ void main() {
   setUp(() async {
     db = AppDatabase(executor: NativeDatabase.memory(), userId: 'test-user');
     await db.batch((batch) {
-      batch.insert(db.projects,
-          ProjectsCompanion.insert(id: 'project', name: 'Project'));
       batch.insertAll(db.activities, [
         ActivitiesCompanion.insert(
-            id: 'campaign',
-            name: 'Campaign',
-            code: const Value('C1'),
-            project: 'project'),
-        ActivitiesCompanion.insert(
-            id: 'other', name: 'Other', project: 'project'),
+            id: 'campaign', name: 'Campaign', code: const Value('C1')),
+        ActivitiesCompanion.insert(id: 'other', name: 'Other'),
       ]);
       batch.insert(
           db.teams,

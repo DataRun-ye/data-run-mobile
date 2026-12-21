@@ -28,7 +28,8 @@ import 'route_harness.dart';
 /// uses as a first store of that answer by the old readers would, so
 /// nothing stays stale; but where the contract keeps a stored copy on
 /// purpose (a set sent without options, a team without its managed teams'
-/// list), and the columns no feature reads, which hold placeholders.
+/// list). The placeholders the readers wrote into columns no feature read
+/// went with those columns (schema 11).
 void main() {
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
   late AppDatabase now;
@@ -183,12 +184,6 @@ void main() {
     ) =>
         now.batch((b) => b.insertAllOnConflictUpdate(table(now), rows));
 
-    Future<List<Object?>> column<T extends Table, D extends DataClass>(
-      TableInfo<T, D> Function(AppDatabase) table,
-      Object? Function(D row) value,
-    ) async =>
-        [for (final row in await now.select(table(now)).get()) value(row)];
-
     test('activities: a name changed', () async {
       final first = sampleAnswer('activities');
       await storeNow((db) => db.activities,
@@ -226,8 +221,7 @@ void main() {
 
     test(
         'optionSets: a set restored (deletedAt absent), an option renamed; '
-        'a set sent without options keeps its stored ones; the set\'s name, '
-        'unread, holds its placeholder', () async {
+        'a set sent without options keeps its stored ones', () async {
       final first = sampleAnswer('optionSets');
       final firstSets = itemsOf(first, 'optionSets');
       await storeNow(
@@ -258,8 +252,6 @@ void main() {
         'order',
         'deletedAt',
       });
-      expect(
-          await column((db) => db.dataOptionSets, (row) => row.name), ['', '']);
     });
 
     test(

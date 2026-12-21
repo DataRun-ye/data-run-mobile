@@ -111,7 +111,9 @@ class AppDatabase extends _$AppDatabase {
   Future<void> _dropUnusedStorage11(Migrator m) async {
     // The activities' project, and its foreign key to projects; their
     // translations, written [] and read by nothing, as the places', the
-    // option sets' and the options'.
+    // option sets' and the options'. The option sets' name (written ''),
+    // code, label and display name (with their two indexes) and the
+    // options' display name: the sets keep their id and deletion only.
     await _rebuildWithoutDroppedColumns(m, activities);
     await _rebuildWithoutDroppedColumns(m, orgUnits);
     await _rebuildWithoutDroppedColumns(m, dataOptionSets);

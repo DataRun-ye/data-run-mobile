@@ -374,7 +374,7 @@ Future<void> _storeOptionSet(
 ) async {
   await db
       .into(db.dataOptionSets)
-      .insert(DataOptionSetsCompanion.insert(id: optionSet, name: optionSet));
+      .insert(DataOptionSetsCompanion.insert(id: optionSet));
   var order = 0;
   for (final MapEntry(key: code, value: label) in labelsByCode.entries) {
     await db.into(db.dataOptions).insert(DataOptionsCompanion.insert(

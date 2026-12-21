@@ -3416,30 +3416,6 @@ class $DataOptionSetsTable extends DataOptionSets
       type: DriftSqlType.dateTime,
       requiredDuringInsert: false,
       clientDefault: () => DateTime.now().toUtc());
-  static const VerificationMeta _displayNameMeta =
-      const VerificationMeta('displayName');
-  @override
-  late final GeneratedColumn<String> displayName = GeneratedColumn<String>(
-      'display_name', aliasedName, true,
-      type: DriftSqlType.string, requiredDuringInsert: false);
-  @override
-  late final GeneratedColumnWithTypeConverter<Map<String, dynamic>?, String>
-      label = GeneratedColumn<String>('label', aliasedName, true,
-              type: DriftSqlType.string,
-              requiredDuringInsert: false,
-              clientDefault: () => '{}')
-          .withConverter<Map<String, dynamic>?>(
-              $DataOptionSetsTable.$converterlabel);
-  static const VerificationMeta _nameMeta = const VerificationMeta('name');
-  @override
-  late final GeneratedColumn<String> name = GeneratedColumn<String>(
-      'name', aliasedName, false,
-      type: DriftSqlType.string, requiredDuringInsert: true);
-  static const VerificationMeta _codeMeta = const VerificationMeta('code');
-  @override
-  late final GeneratedColumn<String> code = GeneratedColumn<String>(
-      'code', aliasedName, true,
-      type: DriftSqlType.string, requiredDuringInsert: false);
   static const VerificationMeta _deletedAtMeta =
       const VerificationMeta('deletedAt');
   @override
@@ -3447,16 +3423,8 @@ class $DataOptionSetsTable extends DataOptionSets
       'deleted_at', aliasedName, true,
       type: DriftSqlType.dateTime, requiredDuringInsert: false);
   @override
-  List<GeneratedColumn> get $columns => [
-        id,
-        lastModifiedDate,
-        createdDate,
-        displayName,
-        label,
-        name,
-        code,
-        deletedAt
-      ];
+  List<GeneratedColumn> get $columns =>
+      [id, lastModifiedDate, createdDate, deletedAt];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
@@ -3484,22 +3452,6 @@ class $DataOptionSetsTable extends DataOptionSets
           createdDate.isAcceptableOrUnknown(
               data['created_date']!, _createdDateMeta));
     }
-    if (data.containsKey('display_name')) {
-      context.handle(
-          _displayNameMeta,
-          displayName.isAcceptableOrUnknown(
-              data['display_name']!, _displayNameMeta));
-    }
-    if (data.containsKey('name')) {
-      context.handle(
-          _nameMeta, name.isAcceptableOrUnknown(data['name']!, _nameMeta));
-    } else if (isInserting) {
-      context.missing(_nameMeta);
-    }
-    if (data.containsKey('code')) {
-      context.handle(
-          _codeMeta, code.isAcceptableOrUnknown(data['code']!, _codeMeta));
-    }
     if (data.containsKey('deleted_at')) {
       context.handle(_deletedAtMeta,
           deletedAt.isAcceptableOrUnknown(data['deleted_at']!, _deletedAtMeta));
@@ -3519,15 +3471,6 @@ class $DataOptionSetsTable extends DataOptionSets
           DriftSqlType.dateTime, data['${effectivePrefix}last_modified_date']),
       createdDate: attachedDatabase.typeMapping
           .read(DriftSqlType.dateTime, data['${effectivePrefix}created_date']),
-      displayName: attachedDatabase.typeMapping
-          .read(DriftSqlType.string, data['${effectivePrefix}display_name']),
-      label: $DataOptionSetsTable.$converterlabel.fromSql(attachedDatabase
-          .typeMapping
-          .read(DriftSqlType.string, data['${effectivePrefix}label'])),
-      name: attachedDatabase.typeMapping
-          .read(DriftSqlType.string, data['${effectivePrefix}name'])!,
-      code: attachedDatabase.typeMapping
-          .read(DriftSqlType.string, data['${effectivePrefix}code']),
       deletedAt: attachedDatabase.typeMapping
           .read(DriftSqlType.dateTime, data['${effectivePrefix}deleted_at']),
     );
@@ -3537,28 +3480,17 @@ class $DataOptionSetsTable extends DataOptionSets
   $DataOptionSetsTable createAlias(String alias) {
     return $DataOptionSetsTable(attachedDatabase, alias);
   }
-
-  static TypeConverter<Map<String, dynamic>?, String?> $converterlabel =
-      const NullAwareMapConverter();
 }
 
 class DataOptionSet extends DataClass implements Insertable<DataOptionSet> {
   final String id;
   final DateTime? lastModifiedDate;
   final DateTime? createdDate;
-  final String? displayName;
-  final Map<String, dynamic>? label;
-  final String name;
-  final String? code;
   final DateTime? deletedAt;
   const DataOptionSet(
       {required this.id,
       this.lastModifiedDate,
       this.createdDate,
-      this.displayName,
-      this.label,
-      required this.name,
-      this.code,
       this.deletedAt});
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -3569,17 +3501,6 @@ class DataOptionSet extends DataClass implements Insertable<DataOptionSet> {
     }
     if (!nullToAbsent || createdDate != null) {
       map['created_date'] = Variable<DateTime>(createdDate);
-    }
-    if (!nullToAbsent || displayName != null) {
-      map['display_name'] = Variable<String>(displayName);
-    }
-    if (!nullToAbsent || label != null) {
-      map['label'] =
-          Variable<String>($DataOptionSetsTable.$converterlabel.toSql(label));
-    }
-    map['name'] = Variable<String>(name);
-    if (!nullToAbsent || code != null) {
-      map['code'] = Variable<String>(code);
     }
     if (!nullToAbsent || deletedAt != null) {
       map['deleted_at'] = Variable<DateTime>(deletedAt);
@@ -3596,13 +3517,6 @@ class DataOptionSet extends DataClass implements Insertable<DataOptionSet> {
       createdDate: createdDate == null && nullToAbsent
           ? const Value.absent()
           : Value(createdDate),
-      displayName: displayName == null && nullToAbsent
-          ? const Value.absent()
-          : Value(displayName),
-      label:
-          label == null && nullToAbsent ? const Value.absent() : Value(label),
-      name: Value(name),
-      code: code == null && nullToAbsent ? const Value.absent() : Value(code),
       deletedAt: deletedAt == null && nullToAbsent
           ? const Value.absent()
           : Value(deletedAt),
@@ -3617,10 +3531,6 @@ class DataOptionSet extends DataClass implements Insertable<DataOptionSet> {
       lastModifiedDate:
           serializer.fromJson<DateTime?>(json['lastModifiedDate']),
       createdDate: serializer.fromJson<DateTime?>(json['createdDate']),
-      displayName: serializer.fromJson<String?>(json['displayName']),
-      label: serializer.fromJson<Map<String, dynamic>?>(json['label']),
-      name: serializer.fromJson<String>(json['name']),
-      code: serializer.fromJson<String?>(json['code']),
       deletedAt: serializer.fromJson<DateTime?>(json['deletedAt']),
     );
   }
@@ -3631,10 +3541,6 @@ class DataOptionSet extends DataClass implements Insertable<DataOptionSet> {
       'id': serializer.toJson<String>(id),
       'lastModifiedDate': serializer.toJson<DateTime?>(lastModifiedDate),
       'createdDate': serializer.toJson<DateTime?>(createdDate),
-      'displayName': serializer.toJson<String?>(displayName),
-      'label': serializer.toJson<Map<String, dynamic>?>(label),
-      'name': serializer.toJson<String>(name),
-      'code': serializer.toJson<String?>(code),
       'deletedAt': serializer.toJson<DateTime?>(deletedAt),
     };
   }
@@ -3643,10 +3549,6 @@ class DataOptionSet extends DataClass implements Insertable<DataOptionSet> {
           {String? id,
           Value<DateTime?> lastModifiedDate = const Value.absent(),
           Value<DateTime?> createdDate = const Value.absent(),
-          Value<String?> displayName = const Value.absent(),
-          Value<Map<String, dynamic>?> label = const Value.absent(),
-          String? name,
-          Value<String?> code = const Value.absent(),
           Value<DateTime?> deletedAt = const Value.absent()}) =>
       DataOptionSet(
         id: id ?? this.id,
@@ -3654,10 +3556,6 @@ class DataOptionSet extends DataClass implements Insertable<DataOptionSet> {
             ? lastModifiedDate.value
             : this.lastModifiedDate,
         createdDate: createdDate.present ? createdDate.value : this.createdDate,
-        displayName: displayName.present ? displayName.value : this.displayName,
-        label: label.present ? label.value : this.label,
-        name: name ?? this.name,
-        code: code.present ? code.value : this.code,
         deletedAt: deletedAt.present ? deletedAt.value : this.deletedAt,
       );
   DataOptionSet copyWithCompanion(DataOptionSetsCompanion data) {
@@ -3668,11 +3566,6 @@ class DataOptionSet extends DataClass implements Insertable<DataOptionSet> {
           : this.lastModifiedDate,
       createdDate:
           data.createdDate.present ? data.createdDate.value : this.createdDate,
-      displayName:
-          data.displayName.present ? data.displayName.value : this.displayName,
-      label: data.label.present ? data.label.value : this.label,
-      name: data.name.present ? data.name.value : this.name,
-      code: data.code.present ? data.code.value : this.code,
       deletedAt: data.deletedAt.present ? data.deletedAt.value : this.deletedAt,
     );
   }
@@ -3683,18 +3576,13 @@ class DataOptionSet extends DataClass implements Insertable<DataOptionSet> {
           ..write('id: $id, ')
           ..write('lastModifiedDate: $lastModifiedDate, ')
           ..write('createdDate: $createdDate, ')
-          ..write('displayName: $displayName, ')
-          ..write('label: $label, ')
-          ..write('name: $name, ')
-          ..write('code: $code, ')
           ..write('deletedAt: $deletedAt')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(id, lastModifiedDate, createdDate,
-      displayName, label, name, code, deletedAt);
+  int get hashCode => Object.hash(id, lastModifiedDate, createdDate, deletedAt);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -3702,10 +3590,6 @@ class DataOptionSet extends DataClass implements Insertable<DataOptionSet> {
           other.id == this.id &&
           other.lastModifiedDate == this.lastModifiedDate &&
           other.createdDate == this.createdDate &&
-          other.displayName == this.displayName &&
-          other.label == this.label &&
-          other.name == this.name &&
-          other.code == this.code &&
           other.deletedAt == this.deletedAt);
 }
 
@@ -3713,20 +3597,12 @@ class DataOptionSetsCompanion extends UpdateCompanion<DataOptionSet> {
   final Value<String> id;
   final Value<DateTime?> lastModifiedDate;
   final Value<DateTime?> createdDate;
-  final Value<String?> displayName;
-  final Value<Map<String, dynamic>?> label;
-  final Value<String> name;
-  final Value<String?> code;
   final Value<DateTime?> deletedAt;
   final Value<int> rowid;
   const DataOptionSetsCompanion({
     this.id = const Value.absent(),
     this.lastModifiedDate = const Value.absent(),
     this.createdDate = const Value.absent(),
-    this.displayName = const Value.absent(),
-    this.label = const Value.absent(),
-    this.name = const Value.absent(),
-    this.code = const Value.absent(),
     this.deletedAt = const Value.absent(),
     this.rowid = const Value.absent(),
   });
@@ -3734,22 +3610,13 @@ class DataOptionSetsCompanion extends UpdateCompanion<DataOptionSet> {
     required String id,
     this.lastModifiedDate = const Value.absent(),
     this.createdDate = const Value.absent(),
-    this.displayName = const Value.absent(),
-    this.label = const Value.absent(),
-    required String name,
-    this.code = const Value.absent(),
     this.deletedAt = const Value.absent(),
     this.rowid = const Value.absent(),
-  })  : id = Value(id),
-        name = Value(name);
+  }) : id = Value(id);
   static Insertable<DataOptionSet> custom({
     Expression<String>? id,
     Expression<DateTime>? lastModifiedDate,
     Expression<DateTime>? createdDate,
-    Expression<String>? displayName,
-    Expression<String>? label,
-    Expression<String>? name,
-    Expression<String>? code,
     Expression<DateTime>? deletedAt,
     Expression<int>? rowid,
   }) {
@@ -3757,10 +3624,6 @@ class DataOptionSetsCompanion extends UpdateCompanion<DataOptionSet> {
       if (id != null) 'id': id,
       if (lastModifiedDate != null) 'last_modified_date': lastModifiedDate,
       if (createdDate != null) 'created_date': createdDate,
-      if (displayName != null) 'display_name': displayName,
-      if (label != null) 'label': label,
-      if (name != null) 'name': name,
-      if (code != null) 'code': code,
       if (deletedAt != null) 'deleted_at': deletedAt,
       if (rowid != null) 'rowid': rowid,
     });
@@ -3770,20 +3633,12 @@ class DataOptionSetsCompanion extends UpdateCompanion<DataOptionSet> {
       {Value<String>? id,
       Value<DateTime?>? lastModifiedDate,
       Value<DateTime?>? createdDate,
-      Value<String?>? displayName,
-      Value<Map<String, dynamic>?>? label,
-      Value<String>? name,
-      Value<String?>? code,
       Value<DateTime?>? deletedAt,
       Value<int>? rowid}) {
     return DataOptionSetsCompanion(
       id: id ?? this.id,
       lastModifiedDate: lastModifiedDate ?? this.lastModifiedDate,
       createdDate: createdDate ?? this.createdDate,
-      displayName: displayName ?? this.displayName,
-      label: label ?? this.label,
-      name: name ?? this.name,
-      code: code ?? this.code,
       deletedAt: deletedAt ?? this.deletedAt,
       rowid: rowid ?? this.rowid,
     );
@@ -3801,19 +3656,6 @@ class DataOptionSetsCompanion extends UpdateCompanion<DataOptionSet> {
     if (createdDate.present) {
       map['created_date'] = Variable<DateTime>(createdDate.value);
     }
-    if (displayName.present) {
-      map['display_name'] = Variable<String>(displayName.value);
-    }
-    if (label.present) {
-      map['label'] = Variable<String>(
-          $DataOptionSetsTable.$converterlabel.toSql(label.value));
-    }
-    if (name.present) {
-      map['name'] = Variable<String>(name.value);
-    }
-    if (code.present) {
-      map['code'] = Variable<String>(code.value);
-    }
     if (deletedAt.present) {
       map['deleted_at'] = Variable<DateTime>(deletedAt.value);
     }
@@ -3829,10 +3671,6 @@ class DataOptionSetsCompanion extends UpdateCompanion<DataOptionSet> {
           ..write('id: $id, ')
           ..write('lastModifiedDate: $lastModifiedDate, ')
           ..write('createdDate: $createdDate, ')
-          ..write('displayName: $displayName, ')
-          ..write('label: $label, ')
-          ..write('name: $name, ')
-          ..write('code: $code, ')
           ..write('deletedAt: $deletedAt, ')
           ..write('rowid: $rowid')
           ..write(')'))
@@ -3867,12 +3705,6 @@ class $DataOptionsTable extends DataOptions
       type: DriftSqlType.dateTime,
       requiredDuringInsert: false,
       clientDefault: () => DateTime.now().toUtc());
-  static const VerificationMeta _displayNameMeta =
-      const VerificationMeta('displayName');
-  @override
-  late final GeneratedColumn<String> displayName = GeneratedColumn<String>(
-      'display_name', aliasedName, true,
-      type: DriftSqlType.string, requiredDuringInsert: false);
   @override
   late final GeneratedColumnWithTypeConverter<Map<String, dynamic>?, String>
       label = GeneratedColumn<String>('label', aliasedName, true,
@@ -3918,7 +3750,6 @@ class $DataOptionsTable extends DataOptions
         id,
         lastModifiedDate,
         createdDate,
-        displayName,
         label,
         name,
         code,
@@ -3952,12 +3783,6 @@ class $DataOptionsTable extends DataOptions
           _createdDateMeta,
           createdDate.isAcceptableOrUnknown(
               data['created_date']!, _createdDateMeta));
-    }
-    if (data.containsKey('display_name')) {
-      context.handle(
-          _displayNameMeta,
-          displayName.isAcceptableOrUnknown(
-              data['display_name']!, _displayNameMeta));
     }
     if (data.containsKey('name')) {
       context.handle(
@@ -4005,8 +3830,6 @@ class $DataOptionsTable extends DataOptions
           DriftSqlType.dateTime, data['${effectivePrefix}last_modified_date']),
       createdDate: attachedDatabase.typeMapping
           .read(DriftSqlType.dateTime, data['${effectivePrefix}created_date']),
-      displayName: attachedDatabase.typeMapping
-          .read(DriftSqlType.string, data['${effectivePrefix}display_name']),
       label: $DataOptionsTable.$converterlabel.fromSql(attachedDatabase
           .typeMapping
           .read(DriftSqlType.string, data['${effectivePrefix}label'])),
@@ -4036,7 +3859,8 @@ class DataOption extends DataClass implements Insertable<DataOption> {
   final String id;
   final DateTime? lastModifiedDate;
   final DateTime? createdDate;
-  final String? displayName;
+
+  /// The option's label by locale; [name] when a locale has none.
   final Map<String, dynamic>? label;
   final String name;
   final String code;
@@ -4047,7 +3871,6 @@ class DataOption extends DataClass implements Insertable<DataOption> {
       {required this.id,
       this.lastModifiedDate,
       this.createdDate,
-      this.displayName,
       this.label,
       required this.name,
       required this.code,
@@ -4063,9 +3886,6 @@ class DataOption extends DataClass implements Insertable<DataOption> {
     }
     if (!nullToAbsent || createdDate != null) {
       map['created_date'] = Variable<DateTime>(createdDate);
-    }
-    if (!nullToAbsent || displayName != null) {
-      map['display_name'] = Variable<String>(displayName);
     }
     if (!nullToAbsent || label != null) {
       map['label'] =
@@ -4090,9 +3910,6 @@ class DataOption extends DataClass implements Insertable<DataOption> {
       createdDate: createdDate == null && nullToAbsent
           ? const Value.absent()
           : Value(createdDate),
-      displayName: displayName == null && nullToAbsent
-          ? const Value.absent()
-          : Value(displayName),
       label:
           label == null && nullToAbsent ? const Value.absent() : Value(label),
       name: Value(name),
@@ -4113,7 +3930,6 @@ class DataOption extends DataClass implements Insertable<DataOption> {
       lastModifiedDate:
           serializer.fromJson<DateTime?>(json['lastModifiedDate']),
       createdDate: serializer.fromJson<DateTime?>(json['createdDate']),
-      displayName: serializer.fromJson<String?>(json['displayName']),
       label: serializer.fromJson<Map<String, dynamic>?>(json['label']),
       name: serializer.fromJson<String>(json['name']),
       code: serializer.fromJson<String>(json['code']),
@@ -4129,7 +3945,6 @@ class DataOption extends DataClass implements Insertable<DataOption> {
       'id': serializer.toJson<String>(id),
       'lastModifiedDate': serializer.toJson<DateTime?>(lastModifiedDate),
       'createdDate': serializer.toJson<DateTime?>(createdDate),
-      'displayName': serializer.toJson<String?>(displayName),
       'label': serializer.toJson<Map<String, dynamic>?>(label),
       'name': serializer.toJson<String>(name),
       'code': serializer.toJson<String>(code),
@@ -4143,7 +3958,6 @@ class DataOption extends DataClass implements Insertable<DataOption> {
           {String? id,
           Value<DateTime?> lastModifiedDate = const Value.absent(),
           Value<DateTime?> createdDate = const Value.absent(),
-          Value<String?> displayName = const Value.absent(),
           Value<Map<String, dynamic>?> label = const Value.absent(),
           String? name,
           String? code,
@@ -4156,7 +3970,6 @@ class DataOption extends DataClass implements Insertable<DataOption> {
             ? lastModifiedDate.value
             : this.lastModifiedDate,
         createdDate: createdDate.present ? createdDate.value : this.createdDate,
-        displayName: displayName.present ? displayName.value : this.displayName,
         label: label.present ? label.value : this.label,
         name: name ?? this.name,
         code: code ?? this.code,
@@ -4172,8 +3985,6 @@ class DataOption extends DataClass implements Insertable<DataOption> {
           : this.lastModifiedDate,
       createdDate:
           data.createdDate.present ? data.createdDate.value : this.createdDate,
-      displayName:
-          data.displayName.present ? data.displayName.value : this.displayName,
       label: data.label.present ? data.label.value : this.label,
       name: data.name.present ? data.name.value : this.name,
       code: data.code.present ? data.code.value : this.code,
@@ -4189,7 +4000,6 @@ class DataOption extends DataClass implements Insertable<DataOption> {
           ..write('id: $id, ')
           ..write('lastModifiedDate: $lastModifiedDate, ')
           ..write('createdDate: $createdDate, ')
-          ..write('displayName: $displayName, ')
           ..write('label: $label, ')
           ..write('name: $name, ')
           ..write('code: $code, ')
@@ -4201,8 +4011,8 @@ class DataOption extends DataClass implements Insertable<DataOption> {
   }
 
   @override
-  int get hashCode => Object.hash(id, lastModifiedDate, createdDate,
-      displayName, label, name, code, optionSet, order, deletedAt);
+  int get hashCode => Object.hash(id, lastModifiedDate, createdDate, label,
+      name, code, optionSet, order, deletedAt);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -4210,7 +4020,6 @@ class DataOption extends DataClass implements Insertable<DataOption> {
           other.id == this.id &&
           other.lastModifiedDate == this.lastModifiedDate &&
           other.createdDate == this.createdDate &&
-          other.displayName == this.displayName &&
           other.label == this.label &&
           other.name == this.name &&
           other.code == this.code &&
@@ -4223,7 +4032,6 @@ class DataOptionsCompanion extends UpdateCompanion<DataOption> {
   final Value<String> id;
   final Value<DateTime?> lastModifiedDate;
   final Value<DateTime?> createdDate;
-  final Value<String?> displayName;
   final Value<Map<String, dynamic>?> label;
   final Value<String> name;
   final Value<String> code;
@@ -4235,7 +4043,6 @@ class DataOptionsCompanion extends UpdateCompanion<DataOption> {
     this.id = const Value.absent(),
     this.lastModifiedDate = const Value.absent(),
     this.createdDate = const Value.absent(),
-    this.displayName = const Value.absent(),
     this.label = const Value.absent(),
     this.name = const Value.absent(),
     this.code = const Value.absent(),
@@ -4248,7 +4055,6 @@ class DataOptionsCompanion extends UpdateCompanion<DataOption> {
     required String id,
     this.lastModifiedDate = const Value.absent(),
     this.createdDate = const Value.absent(),
-    this.displayName = const Value.absent(),
     this.label = const Value.absent(),
     required String name,
     required String code,
@@ -4264,7 +4070,6 @@ class DataOptionsCompanion extends UpdateCompanion<DataOption> {
     Expression<String>? id,
     Expression<DateTime>? lastModifiedDate,
     Expression<DateTime>? createdDate,
-    Expression<String>? displayName,
     Expression<String>? label,
     Expression<String>? name,
     Expression<String>? code,
@@ -4277,7 +4082,6 @@ class DataOptionsCompanion extends UpdateCompanion<DataOption> {
       if (id != null) 'id': id,
       if (lastModifiedDate != null) 'last_modified_date': lastModifiedDate,
       if (createdDate != null) 'created_date': createdDate,
-      if (displayName != null) 'display_name': displayName,
       if (label != null) 'label': label,
       if (name != null) 'name': name,
       if (code != null) 'code': code,
@@ -4292,7 +4096,6 @@ class DataOptionsCompanion extends UpdateCompanion<DataOption> {
       {Value<String>? id,
       Value<DateTime?>? lastModifiedDate,
       Value<DateTime?>? createdDate,
-      Value<String?>? displayName,
       Value<Map<String, dynamic>?>? label,
       Value<String>? name,
       Value<String>? code,
@@ -4304,7 +4107,6 @@ class DataOptionsCompanion extends UpdateCompanion<DataOption> {
       id: id ?? this.id,
       lastModifiedDate: lastModifiedDate ?? this.lastModifiedDate,
       createdDate: createdDate ?? this.createdDate,
-      displayName: displayName ?? this.displayName,
       label: label ?? this.label,
       name: name ?? this.name,
       code: code ?? this.code,
@@ -4326,9 +4128,6 @@ class DataOptionsCompanion extends UpdateCompanion<DataOption> {
     }
     if (createdDate.present) {
       map['created_date'] = Variable<DateTime>(createdDate.value);
-    }
-    if (displayName.present) {
-      map['display_name'] = Variable<String>(displayName.value);
     }
     if (label.present) {
       map['label'] = Variable<String>(
@@ -4361,7 +4160,6 @@ class DataOptionsCompanion extends UpdateCompanion<DataOption> {
           ..write('id: $id, ')
           ..write('lastModifiedDate: $lastModifiedDate, ')
           ..write('createdDate: $createdDate, ')
-          ..write('displayName: $displayName, ')
           ..write('label: $label, ')
           ..write('name: $name, ')
           ..write('code: $code, ')
@@ -5981,10 +5779,6 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final Index templateVersionTemplateIdx = Index(
       'template_version_template_idx',
       'CREATE INDEX template_version_template_idx ON form_template_versions (template)');
-  late final Index optionSetNameIdx = Index('option_set_name_idx',
-      'CREATE INDEX option_set_name_idx ON data_option_sets (name)');
-  late final Index optionSetCodeIdx = Index('option_set_code_idx',
-      'CREATE INDEX option_set_code_idx ON data_option_sets (code)');
   late final Index optionNameIdx = Index(
       'option_name_idx', 'CREATE INDEX option_name_idx ON data_options (name)');
   late final Index optionCodeIdx = Index(
@@ -6030,8 +5824,6 @@ abstract class _$AppDatabase extends GeneratedDatabase {
         managedTeamCodIdx,
         templateVersionNumberIdx,
         templateVersionTemplateIdx,
-        optionSetNameIdx,
-        optionSetCodeIdx,
         optionNameIdx,
         optionCodeIdx,
         dataInstanceStatusIdx,
@@ -9596,10 +9388,6 @@ typedef $$DataOptionSetsTableCreateCompanionBuilder = DataOptionSetsCompanion
   required String id,
   Value<DateTime?> lastModifiedDate,
   Value<DateTime?> createdDate,
-  Value<String?> displayName,
-  Value<Map<String, dynamic>?> label,
-  required String name,
-  Value<String?> code,
   Value<DateTime?> deletedAt,
   Value<int> rowid,
 });
@@ -9608,10 +9396,6 @@ typedef $$DataOptionSetsTableUpdateCompanionBuilder = DataOptionSetsCompanion
   Value<String> id,
   Value<DateTime?> lastModifiedDate,
   Value<DateTime?> createdDate,
-  Value<String?> displayName,
-  Value<Map<String, dynamic>?> label,
-  Value<String> name,
-  Value<String?> code,
   Value<DateTime?> deletedAt,
   Value<int> rowid,
 });
@@ -9655,21 +9439,6 @@ class $$DataOptionSetsTableFilterComposer
 
   ColumnFilters<DateTime> get createdDate => $composableBuilder(
       column: $table.createdDate, builder: (column) => ColumnFilters(column));
-
-  ColumnFilters<String> get displayName => $composableBuilder(
-      column: $table.displayName, builder: (column) => ColumnFilters(column));
-
-  ColumnWithTypeConverterFilters<Map<String, dynamic>?, Map<String, dynamic>,
-          String>
-      get label => $composableBuilder(
-          column: $table.label,
-          builder: (column) => ColumnWithTypeConverterFilters(column));
-
-  ColumnFilters<String> get name => $composableBuilder(
-      column: $table.name, builder: (column) => ColumnFilters(column));
-
-  ColumnFilters<String> get code => $composableBuilder(
-      column: $table.code, builder: (column) => ColumnFilters(column));
 
   ColumnFilters<DateTime> get deletedAt => $composableBuilder(
       column: $table.deletedAt, builder: (column) => ColumnFilters(column));
@@ -9715,18 +9484,6 @@ class $$DataOptionSetsTableOrderingComposer
   ColumnOrderings<DateTime> get createdDate => $composableBuilder(
       column: $table.createdDate, builder: (column) => ColumnOrderings(column));
 
-  ColumnOrderings<String> get displayName => $composableBuilder(
-      column: $table.displayName, builder: (column) => ColumnOrderings(column));
-
-  ColumnOrderings<String> get label => $composableBuilder(
-      column: $table.label, builder: (column) => ColumnOrderings(column));
-
-  ColumnOrderings<String> get name => $composableBuilder(
-      column: $table.name, builder: (column) => ColumnOrderings(column));
-
-  ColumnOrderings<String> get code => $composableBuilder(
-      column: $table.code, builder: (column) => ColumnOrderings(column));
-
   ColumnOrderings<DateTime> get deletedAt => $composableBuilder(
       column: $table.deletedAt, builder: (column) => ColumnOrderings(column));
 }
@@ -9748,18 +9505,6 @@ class $$DataOptionSetsTableAnnotationComposer
 
   GeneratedColumn<DateTime> get createdDate => $composableBuilder(
       column: $table.createdDate, builder: (column) => column);
-
-  GeneratedColumn<String> get displayName => $composableBuilder(
-      column: $table.displayName, builder: (column) => column);
-
-  GeneratedColumnWithTypeConverter<Map<String, dynamic>?, String> get label =>
-      $composableBuilder(column: $table.label, builder: (column) => column);
-
-  GeneratedColumn<String> get name =>
-      $composableBuilder(column: $table.name, builder: (column) => column);
-
-  GeneratedColumn<String> get code =>
-      $composableBuilder(column: $table.code, builder: (column) => column);
 
   GeneratedColumn<DateTime> get deletedAt =>
       $composableBuilder(column: $table.deletedAt, builder: (column) => column);
@@ -9813,10 +9558,6 @@ class $$DataOptionSetsTableTableManager extends RootTableManager<
             Value<String> id = const Value.absent(),
             Value<DateTime?> lastModifiedDate = const Value.absent(),
             Value<DateTime?> createdDate = const Value.absent(),
-            Value<String?> displayName = const Value.absent(),
-            Value<Map<String, dynamic>?> label = const Value.absent(),
-            Value<String> name = const Value.absent(),
-            Value<String?> code = const Value.absent(),
             Value<DateTime?> deletedAt = const Value.absent(),
             Value<int> rowid = const Value.absent(),
           }) =>
@@ -9824,10 +9565,6 @@ class $$DataOptionSetsTableTableManager extends RootTableManager<
             id: id,
             lastModifiedDate: lastModifiedDate,
             createdDate: createdDate,
-            displayName: displayName,
-            label: label,
-            name: name,
-            code: code,
             deletedAt: deletedAt,
             rowid: rowid,
           ),
@@ -9835,10 +9572,6 @@ class $$DataOptionSetsTableTableManager extends RootTableManager<
             required String id,
             Value<DateTime?> lastModifiedDate = const Value.absent(),
             Value<DateTime?> createdDate = const Value.absent(),
-            Value<String?> displayName = const Value.absent(),
-            Value<Map<String, dynamic>?> label = const Value.absent(),
-            required String name,
-            Value<String?> code = const Value.absent(),
             Value<DateTime?> deletedAt = const Value.absent(),
             Value<int> rowid = const Value.absent(),
           }) =>
@@ -9846,10 +9579,6 @@ class $$DataOptionSetsTableTableManager extends RootTableManager<
             id: id,
             lastModifiedDate: lastModifiedDate,
             createdDate: createdDate,
-            displayName: displayName,
-            label: label,
-            name: name,
-            code: code,
             deletedAt: deletedAt,
             rowid: rowid,
           ),
@@ -9903,7 +9632,6 @@ typedef $$DataOptionsTableCreateCompanionBuilder = DataOptionsCompanion
   required String id,
   Value<DateTime?> lastModifiedDate,
   Value<DateTime?> createdDate,
-  Value<String?> displayName,
   Value<Map<String, dynamic>?> label,
   required String name,
   required String code,
@@ -9917,7 +9645,6 @@ typedef $$DataOptionsTableUpdateCompanionBuilder = DataOptionsCompanion
   Value<String> id,
   Value<DateTime?> lastModifiedDate,
   Value<DateTime?> createdDate,
-  Value<String?> displayName,
   Value<Map<String, dynamic>?> label,
   Value<String> name,
   Value<String> code,
@@ -9965,9 +9692,6 @@ class $$DataOptionsTableFilterComposer
 
   ColumnFilters<DateTime> get createdDate => $composableBuilder(
       column: $table.createdDate, builder: (column) => ColumnFilters(column));
-
-  ColumnFilters<String> get displayName => $composableBuilder(
-      column: $table.displayName, builder: (column) => ColumnFilters(column));
 
   ColumnWithTypeConverterFilters<Map<String, dynamic>?, Map<String, dynamic>,
           String>
@@ -10027,9 +9751,6 @@ class $$DataOptionsTableOrderingComposer
   ColumnOrderings<DateTime> get createdDate => $composableBuilder(
       column: $table.createdDate, builder: (column) => ColumnOrderings(column));
 
-  ColumnOrderings<String> get displayName => $composableBuilder(
-      column: $table.displayName, builder: (column) => ColumnOrderings(column));
-
   ColumnOrderings<String> get label => $composableBuilder(
       column: $table.label, builder: (column) => ColumnOrderings(column));
 
@@ -10083,9 +9804,6 @@ class $$DataOptionsTableAnnotationComposer
 
   GeneratedColumn<DateTime> get createdDate => $composableBuilder(
       column: $table.createdDate, builder: (column) => column);
-
-  GeneratedColumn<String> get displayName => $composableBuilder(
-      column: $table.displayName, builder: (column) => column);
 
   GeneratedColumnWithTypeConverter<Map<String, dynamic>?, String> get label =>
       $composableBuilder(column: $table.label, builder: (column) => column);
@@ -10149,7 +9867,6 @@ class $$DataOptionsTableTableManager extends RootTableManager<
             Value<String> id = const Value.absent(),
             Value<DateTime?> lastModifiedDate = const Value.absent(),
             Value<DateTime?> createdDate = const Value.absent(),
-            Value<String?> displayName = const Value.absent(),
             Value<Map<String, dynamic>?> label = const Value.absent(),
             Value<String> name = const Value.absent(),
             Value<String> code = const Value.absent(),
@@ -10162,7 +9879,6 @@ class $$DataOptionsTableTableManager extends RootTableManager<
             id: id,
             lastModifiedDate: lastModifiedDate,
             createdDate: createdDate,
-            displayName: displayName,
             label: label,
             name: name,
             code: code,
@@ -10175,7 +9891,6 @@ class $$DataOptionsTableTableManager extends RootTableManager<
             required String id,
             Value<DateTime?> lastModifiedDate = const Value.absent(),
             Value<DateTime?> createdDate = const Value.absent(),
-            Value<String?> displayName = const Value.absent(),
             Value<Map<String, dynamic>?> label = const Value.absent(),
             required String name,
             required String code,
@@ -10188,7 +9903,6 @@ class $$DataOptionsTableTableManager extends RootTableManager<
             id: id,
             lastModifiedDate: lastModifiedDate,
             createdDate: createdDate,
-            displayName: displayName,
             label: label,
             name: name,
             code: code,

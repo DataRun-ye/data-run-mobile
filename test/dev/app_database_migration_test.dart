@@ -850,8 +850,14 @@ const _resourcesDroppedIn11 = {'ouLevels', 'formPermissions', 'projects'};
 const _columnsDroppedIn11 = {
   'activities': {'project', 'translations'},
   'org_units': {'translations'},
-  'data_option_sets': {'translations'},
-  'data_options': {'translations'},
+  'data_option_sets': {
+    'translations',
+    'name',
+    'code',
+    'label',
+    'display_name',
+  },
+  'data_options': {'translations', 'display_name'},
   'assignments': {
     'instance_date',
     'sync_state',

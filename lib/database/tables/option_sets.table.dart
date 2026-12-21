@@ -1,12 +1,8 @@
 import 'package:datarunmobile/database/tables/tables.dart';
 import 'package:drift/drift.dart';
 
-@TableIndex(name: 'option_set_name_idx', columns: {#name})
-@TableIndex(name: 'option_set_code_idx', columns: {#code})
-class DataOptionSets extends Table with BaseTableMixin, IdentifiableMixin {
-  TextColumn get name => text()();
-
-  TextColumn get code => text().nullable()();
-
+/// A set of choices; its options are in [DataOptions]. Only the set's
+/// deletion is kept: a deleted set's options are not offered.
+class DataOptionSets extends Table with BaseTableMixin {
   DateTimeColumn get deletedAt => dateTime().nullable()();
 }

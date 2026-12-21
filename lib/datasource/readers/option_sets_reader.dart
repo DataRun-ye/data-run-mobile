@@ -15,8 +15,8 @@ import 'package:datarunmobile/datasource/readers/row_reader.dart';
 /// `label` (its text values); its place in the list (the order); and the
 /// set's `deletedAt`, as before.
 ///
-/// Not read: the set's `name` (no feature reads it; its column, still
-/// required, is stored empty), `code`, `label`, `deleted`, `properties`;
+/// Not read: the set's `name`, `code`, `label`, `deleted`, `properties`
+/// (no feature reads them; since schema 11 the phone stores none of them);
 /// the option's `uid`, `displayName`; translations and dates.
 abstract final class OptionSetsReader {
   static const route = 'optionSets';
@@ -25,7 +25,6 @@ abstract final class OptionSetsReader {
       DataOptionSetsCompanion.insert(
         id: row.text('uid'),
         deletedAt: row.column('deletedAt', row.optionalTime),
-        name: '',
       );
 
   /// The options of [sets], the answer's items. An option, or a set, that

@@ -16,9 +16,9 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../support/records_harness.dart';
 
 /// The records table shows a column for each field the server marks with
-/// `showInSummary`. The server emits only that name; `mainField` is its
-/// deprecated input-only predecessor, kept as a fallback for stored versions
-/// that lack `showInSummary`.
+/// `showInSummary`, the only name the server emits (`mainField`, its
+/// predecessor, the server accepts as input only, and the app no longer
+/// reads).
 ///
 /// Every form, label and value here is invented.
 void main() {
@@ -38,21 +38,14 @@ void main() {
       expect(template.showInSummary, isTrue);
     });
 
-    test('falls back to mainField when showInSummary is absent', () {
+    test(
+        'is not read from mainField, which the server never sends and the '
+        'app has not stored since 6.0.0', () {
       expect(
         FieldTemplate.fromJson(field({'mainField': true})).showInSummary,
-        isTrue,
-      );
-      expect(FieldTemplate.fromJson(field({})).showInSummary, isFalse);
-    });
-
-    test('takes showInSummary over mainField when both are present', () {
-      expect(
-        FieldTemplate.fromJson(
-          field({'showInSummary': false, 'mainField': true}),
-        ).showInSummary,
         isFalse,
       );
+      expect(FieldTemplate.fromJson(field({})).showInSummary, isFalse);
       expect(
         FieldTemplate.fromJson(
           field({'showInSummary': true, 'mainField': false}),

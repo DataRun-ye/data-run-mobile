@@ -196,10 +196,9 @@ class FieldTemplate extends Template {
       path: json['path'],
       order: json['order'] ?? 0,
       mandatory: json['mandatory'] ?? false,
-      // The server emits only `showInSummary` and accepts `mainField` as
-      // deprecated input; a version stored without `showInSummary` falls back
-      // to its `mainField`.
-      showInSummary: (json['showInSummary'] ?? json['mainField']) == true,
+      // The server emits only `showInSummary` (it accepts `mainField` as
+      // input only), and the app has stored it on every field since 6.0.0.
+      showInSummary: json['showInSummary'] == true,
       readOnly: json['readOnly'] ?? false,
       gs1Enabled: json['gs1Enabled'] ?? false,
       listName: json['listName'],

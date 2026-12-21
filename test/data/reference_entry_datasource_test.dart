@@ -447,6 +447,54 @@ void main() {
   });
 
   test(
+      'a cancel that comes while a village\'s replace waits behind another '
+      'transaction drops nothing from that village', () async {
+    final holding = Completer<void>();
+    final release = Completer<void>();
+    final client = _VillagesHttpClient(
+      villages: 1,
+      entriesPerVillage: 1,
+      // As the list arrives, a save holds the database: the village's
+      // replace waits behind it.
+      beforeAnswer: (village) async {
+        unawaited(database.transaction(() async {
+          holding.complete();
+          await release.future;
+        }));
+        await holding.future;
+      },
+    );
+    await _seedEntry(
+        database, 'x0000000000', 'Household Not Listed Here', 'org-0');
+    final manager = SyncManager(
+      operationTracker: SessionOperationTracker(),
+      metadata: _NoRecord(),
+      settings: _NoSettings(),
+      resources: [
+        ReferenceEntryDatasource(
+          database,
+          client,
+          anyFormOpen: anyFormOpen,
+          repository: _FixedScopeRepository(database, client.scopes),
+        ),
+      ],
+    );
+    addTearDown(manager.onDispose);
+
+    final run = manager.syncAll();
+    await holding.future;
+    // The answer is in; the replace has passed its check before the
+    // transaction and waits for it.
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+    manager.cancel();
+    release.complete();
+    await run;
+
+    expect(await _uids(database), contains('x0000000000'),
+        reason: 'asked again inside the transaction, the run is cancelled');
+  });
+
+  test(
       'the sync screen\'s cancel stops the household lists before the next village',
       () async {
     late final SyncManager manager;

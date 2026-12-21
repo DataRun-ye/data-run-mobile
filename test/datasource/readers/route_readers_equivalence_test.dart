@@ -1,6 +1,8 @@
 import 'package:datarunmobile/app/di/injection.dart';
 import 'package:datarunmobile/database/app_database.dart';
 import 'package:datarunmobile/datasource/abstract_datasource.dart';
+import 'package:datarunmobile/datasource/readers/read_log.dart';
+import 'package:datarunmobile/datasource/readers/reference_entries_reader.dart';
 import 'package:datarunmobile/datasource/remote_data_sources/activity_datasource.dart';
 import 'package:datarunmobile/datasource/remote_data_sources/assignment_datasource.dart';
 import 'package:datarunmobile/datasource/remote_data_sources/form_template_datasource.dart';
@@ -190,5 +192,14 @@ void main() {
         {'id', 'activity', 'team', 'orgUnit', 'instanceDate', 'disabled'});
     await expectSameColumns((db) => db.assignmentForms,
         {'assignment', 'form', 'canAddSubmissions', 'canEditSubmissions'});
+  });
+
+  test('referenceEntries: uid, orgUnitUid, displayName', () {
+    final page = sampleAnswer('referenceEntries');
+    final now = ReferenceEntriesReader.read(page, ReadLog()).entries;
+    final before =
+        itemsOf(page, 'referenceEntries').map(LegacyReaders.referenceEntry);
+    expect(columnsOf(now, {'uid', 'orgUnitUid', 'displayName'}),
+        columnsOf(before, {'uid', 'orgUnitUid', 'displayName'}));
   });
 }

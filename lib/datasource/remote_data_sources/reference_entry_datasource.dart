@@ -8,6 +8,8 @@ import 'package:datarunmobile/database/app_database.dart';
 import 'package:datarunmobile/database/shared/sync_error.dart';
 import 'package:datarunmobile/data/reference_entry_repository.dart';
 import 'package:datarunmobile/datasource/abstract_datasource.dart';
+import 'package:datarunmobile/datasource/readers/read_log.dart';
+import 'package:datarunmobile/datasource/readers/reference_entries_reader.dart';
 import 'package:dio/dio.dart' hide ProgressCallback;
 import 'package:drift/drift.dart';
 
@@ -57,6 +59,7 @@ class ReferenceEntryDatasource extends AbstractDatasource<ReferenceEntry> {
     // is replaced or dropped from. A run nobody cancels drops under the
     // other guards only (10-bounded-reference-field-plan.md).
     final cancelled = isCancelled ?? () => false;
+    final readLog = options?.readLog ?? ReadLog();
 
     try {
       final scopes = await _repository.findSyncScopes();
@@ -93,15 +96,21 @@ class ReferenceEntryDatasource extends AbstractDatasource<ReferenceEntry> {
       // arrived, so a village whose fetch fails keeps its copy as it was.
       Future<void> syncScope(ReferenceCatalogScope scope) async {
         final entries = <ReferenceEntry>[];
+        // The stored entries an entry the reader skipped keeps.
+        final keep = <String>{};
+        var keepAll = false;
         var pageNumber = 0;
         while (true) {
           if (cancelled()) return;
           final page = await _fetchPage(
             assignmentUid: scope.assignmentUid,
             pageNumber: pageNumber,
+            log: readLog,
           );
           _validatePage(page, requestedPage: pageNumber);
-          entries.addAll(page.items.map(_mapRemoteItem));
+          entries.addAll(page.entries);
+          keep.addAll(page.keep);
+          keepAll = keepAll || page.keepAll;
 
           final totalPages = page.totalPages < 1 ? 1 : page.totalPages;
           final scopeProgress = (pageNumber + 1) / totalPages;
@@ -121,7 +130,10 @@ class ReferenceEntryDatasource extends AbstractDatasource<ReferenceEntry> {
         await _repository.replaceScope(
           orgUnitUid: scope.orgUnitUid,
           entries: entries,
-          droppable: droppable.remove(scope.orgUnitUid) ?? const {},
+          droppable: keepAll
+              ? const {}
+              : (droppable.remove(scope.orgUnitUid) ?? const {})
+                  .difference(keep),
           // Asked inside the transaction, just before anything is dropped. A
           // form not open by then holds only what its record saved, and the
           // person cannot pick or add a household in it until the transaction
@@ -169,6 +181,7 @@ class ReferenceEntryDatasource extends AbstractDatasource<ReferenceEntry> {
         errors: const [],
         successful: true,
       );
+      if (options?.readLog == null) readLog.report();
       logger(
         percentage: 100,
         message: 'Saved $persistedCount references',
@@ -203,9 +216,10 @@ class ReferenceEntryDatasource extends AbstractDatasource<ReferenceEntry> {
     }
   }
 
-  Future<_ReferencePage> _fetchPage({
+  Future<ReferencePage> _fetchPage({
     required String assignmentUid,
     required int pageNumber,
+    required ReadLog log,
   }) async {
     final path = 'assignments/$assignmentUid/referenceEntries'
         '?page=$pageNumber&size=$pageSize';
@@ -213,42 +227,19 @@ class ReferenceEntryDatasource extends AbstractDatasource<ReferenceEntry> {
       resourceName: path,
       method: 'get',
     );
-    final data = response.data;
-    if (data is! Map) {
-      throw const FormatException('Reference page must be a JSON object');
-    }
-    return _ReferencePage.fromJson(Map<String, dynamic>.from(data));
-  }
-
-  ReferenceEntry _mapRemoteItem(Map<String, dynamic> json) {
-    final uid = json['uid'];
-    final orgUnitUid = json['orgUnitUid'];
-    final name = json['name'];
-    if (uid is! String ||
-        orgUnitUid is! String ||
-        name is! String ||
-        uid.isEmpty ||
-        orgUnitUid.isEmpty ||
-        name.trim().isEmpty) {
-      throw const FormatException('Reference entry is incomplete');
-    }
-    return ReferenceEntry(
-      uid: uid,
-      orgUnitUid: orgUnitUid,
-      displayName: name,
-    );
+    return ReferenceEntriesReader.read(response.data, log);
   }
 
   void _validatePage(
-    _ReferencePage page, {
+    ReferencePage page, {
     required int requestedPage,
   }) {
     if (!page.paged ||
         page.page != requestedPage ||
         page.totalPages < 0 ||
-        (page.totalPages == 0 && page.items.isNotEmpty) ||
+        (page.totalPages == 0 && page.size > 0) ||
         (page.totalPages > 0 && page.page >= page.totalPages) ||
-        page.items.length > pageSize) {
+        page.size > pageSize) {
       throw const FormatException('Reference page metadata is invalid');
     }
   }
@@ -285,44 +276,4 @@ class ReferenceEntryDatasource extends AbstractDatasource<ReferenceEntry> {
       ),
     );
   }
-}
-
-class _ReferencePage {
-  const _ReferencePage({
-    required this.paged,
-    required this.page,
-    required this.totalPages,
-    required this.items,
-  });
-
-  factory _ReferencePage.fromJson(Map<String, dynamic> json) {
-    final paged = json['paged'];
-    final page = json['page'];
-    final totalPages = json['totalPages'];
-    final rawItems = json['referenceEntries'];
-    if (paged is! bool ||
-        page is! int ||
-        totalPages is! int ||
-        rawItems is! List) {
-      throw const FormatException('Reference page metadata is incomplete');
-    }
-    return _ReferencePage(
-      paged: paged,
-      page: page,
-      totalPages: totalPages,
-      items: rawItems.map((item) {
-        if (item is! Map) {
-          throw const FormatException(
-            'Reference page item must be an object',
-          );
-        }
-        return Map<String, dynamic>.from(item);
-      }).toList(growable: false),
-    );
-  }
-
-  final bool paged;
-  final int page;
-  final int totalPages;
-  final List<Map<String, dynamic>> items;
 }

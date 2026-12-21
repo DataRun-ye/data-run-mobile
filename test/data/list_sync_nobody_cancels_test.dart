@@ -296,6 +296,9 @@ class _NoSettings implements AppSettingsReader {
 
 class _NoRecord implements SyncMetadataRepository {
   @override
+  Future<void> recordAttempt() async {}
+
+  @override
   Future<void> recordSuccessfulSync() async {}
 
   @override

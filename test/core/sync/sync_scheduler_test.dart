@@ -1,14 +1,22 @@
+import 'package:datarunmobile/core/auth/session_operation_tracker.dart';
 import 'package:datarunmobile/core/network/reactive_connectivity_service.dart';
 import 'package:datarunmobile/core/settings/app_settings.dart';
 import 'package:datarunmobile/core/sync/sync_metadata_repository.dart';
+import 'package:datarunmobile/core/sync/model/sync_config.dart';
+import 'package:datarunmobile/core/sync/model/sync_progress_event.dart';
+import 'package:datarunmobile/core/sync/sync_logger.dart';
 import 'package:datarunmobile/core/sync/sync_scheduler.dart';
+import 'package:datarunmobile/core/sync_manager/sync_manager.dart';
+import 'package:datarunmobile/datasource/abstract_datasource.dart';
+import 'package:drift/drift.dart' show Insertable;
 import 'package:datarunmobile/core/user_session/user_session.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// When a sync is due at app start: online, and the server's
-/// `syncIntervalHours` (24 by default) since the last successful sync. The
-/// phone has no interval of its own.
+/// When a sync is due: the server's `syncIntervalHours` (24 by default)
+/// since the last successful sync, and an hour since the last run started,
+/// so a run that did not complete is not tried again at once. The phone
+/// has no interval of its own.
 void main() {
   const session = UserSession(
     id: 'user-1',
@@ -73,6 +81,59 @@ void main() {
     expect(prefs.containsKey('sync_interval'), isFalse);
   });
 
+  Future<void> lastAttemptAgo(Duration ago) => prefs.setInt(
+      '${SyncMetadataRepository.LAST_ATTEMPT_TIME}:field-user',
+      DateTime.now().subtract(ago).millisecondsSinceEpoch);
+
+  test(
+      'a run that did not complete (failed, or cut off) waits an hour before '
+      'the next automatic one', () async {
+    var asked = 0;
+    final sync = SyncManager(
+      operationTracker: SessionOperationTracker(),
+      settings: _NoSettings(),
+      metadata: SyncMetadataRepository.forSession(prefs, () => session),
+      resources: [_Failing(() => asked++)],
+    );
+    addTearDown(sync.onDispose);
+    await lastSyncedAgo(const Duration(hours: 25));
+
+    expect(await scheduler().startIfDue(sync), isTrue);
+    await _settle(sync);
+    expect(asked, 1);
+    expect(sync.globalState.overallState, SyncProgressState.FAILED);
+
+    expect(await scheduler().startIfDue(sync), isFalse,
+        reason: 'it failed a moment ago');
+    await lastAttemptAgo(const Duration(minutes: 59));
+    expect(await scheduler().startIfDue(sync), isFalse);
+    await lastAttemptAgo(const Duration(minutes: 61));
+    expect(await scheduler().startIfDue(sync), isTrue);
+    await _settle(sync);
+    expect(asked, 2);
+  });
+
+  test(
+      'the session\'s first sync blocks at start whatever the last attempt; '
+      'behind the screens it waits the hour too', () async {
+    await lastAttemptAgo(const Duration(minutes: 10));
+
+    expect(await scheduler().shouldSync(), isTrue,
+        reason: 'the phone has nothing to work with yet');
+    expect(scheduler().isDue, isFalse);
+  });
+
+  test('a practice login forgets the last attempt of its session', () async {
+    final practice = session.asPractice(DateTime.now());
+    final metadata = SyncMetadataRepository.forSession(prefs, () => practice);
+    await metadata.recordAttempt();
+    expect(metadata.lastAttemptTime, isNotNull);
+
+    await metadata.clearSession(practice.localId);
+
+    expect(metadata.lastAttemptTime, isNull);
+  });
+
   test('offline, nothing is due; before the first sync, one is', () async {
     await lastSyncedAgo(const Duration(days: 3));
     expect(await scheduler(online: false).shouldSync(), isFalse);
@@ -89,6 +150,49 @@ class _Connectivity implements ConnectivityService {
 
   @override
   Future<bool> get isOnline async => online;
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+/// Lets a run that started behind the screens end.
+Future<void> _settle(SyncManager sync) async {
+  for (var turn = 0; turn < 50 && sync.isRunning; turn++) {
+    await Future<void>.delayed(Duration.zero);
+  }
+  expect(sync.isRunning, isFalse);
+}
+
+/// A resource whose every fetch fails.
+class _Failing extends AbstractDatasource<dynamic> {
+  _Failing(this.onAsked);
+
+  final void Function() onAsked;
+
+  @override
+  String get resourceName => 'projects';
+
+  @override
+  Future<List<Insertable<dynamic>>> syncWithRemote({
+    SyncConfig? options,
+    ProgressCallback? progressCallback,
+    bool Function()? isCancelled,
+  }) async {
+    onAsked();
+    progressCallback?.call(const SyncProgressEvent(
+      resourceName: 'projects',
+      syncProgressState: SyncProgressState.FAILED,
+      message: 'server error',
+      percentage: 100,
+      completed: true,
+    ));
+    return const [];
+  }
+}
+
+class _NoSettings implements AppSettingsReader {
+  @override
+  Future<void> refresh() async {}
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);

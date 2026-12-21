@@ -24,6 +24,11 @@ class SyncMetadataRepository {
   static const String LAST_SYNC_TIME = 'last_sync_time';
   static const String SYNC_DONE = 'sync_done';
 
+  /// When the session's last sync run started, whatever became of it: a
+  /// run that did not complete waits `SyncScheduler.retryGap` before the
+  /// next automatic one. Kept per session only (since 6.1.3).
+  static const String LAST_ATTEMPT_TIME = 'last_attempt_time';
+
   /// The interval the Settings screen's dropdown kept up to 6.1.2; nothing
   /// reads it since 6.1.3, and a successful sync forgets it.
   static const String _choiceKeptUpTo612 = 'sync_interval';
@@ -31,9 +36,10 @@ class SyncMetadataRepository {
   final SharedPreferences _prefs;
   final UserSession? Function() _activeSession;
 
-  static UserSession? _currentSession() => appLocator.isRegistered<AuthManager>()
-      ? appLocator<AuthManager>().activeUserSession
-      : null;
+  static UserSession? _currentSession() =>
+      appLocator.isRegistered<AuthManager>()
+          ? appLocator<AuthManager>().activeUserSession
+          : null;
 
   static String _key(String name, String localId) => '$name:$localId';
 
@@ -49,6 +55,22 @@ class SyncMetadataRepository {
     ]);
   }
 
+  /// Records that a sync run of the active session starts now.
+  Future<void> recordAttempt() async {
+    final session = _activeSession();
+    if (session == null) return;
+    await _prefs.setInt(_key(LAST_ATTEMPT_TIME, session.localId),
+        DateTime.now().millisecondsSinceEpoch);
+  }
+
+  /// When the active session's last sync run started; none before 6.1.3.
+  DateTime? get lastAttemptTime {
+    final session = _activeSession();
+    if (session == null) return null;
+    final millis = _prefs.getInt(_key(LAST_ATTEMPT_TIME, session.localId));
+    return millis == null ? null : DateTime.fromMillisecondsSinceEpoch(millis);
+  }
+
   /// Forgets a session's sync state, so the app keeps syncing it on start until
   /// a sync completes. A new practice session begins this way: what an earlier
   /// practice day recorded says nothing about the data this one will download.
@@ -56,6 +78,7 @@ class SyncMetadataRepository {
     await Future.wait([
       _prefs.remove(_key(SYNC_DONE, localId)),
       _prefs.remove(_key(LAST_SYNC_TIME, localId)),
+      _prefs.remove(_key(LAST_ATTEMPT_TIME, localId)),
     ]);
   }
 

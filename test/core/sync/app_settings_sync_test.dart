@@ -187,6 +187,9 @@ class _Resource implements AbstractDatasource<dynamic> {
 /// A run whose success is recorded nowhere: that is not what this tests.
 class _NoRecord implements SyncMetadataRepository {
   @override
+  Future<void> recordAttempt() async {}
+
+  @override
   Future<void> recordSuccessfulSync() async {}
 
   @override

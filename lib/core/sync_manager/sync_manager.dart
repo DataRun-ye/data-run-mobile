@@ -198,6 +198,8 @@ class SyncManager extends Disposable {
     _completedResources = 0;
     _failedResources = 0;
 
+    await _metadata.recordAttempt();
+
     // The server's settings first. They are no resource: whatever the
     // answer, an error or a 404 included, the stored settings stay and the
     // run goes on, neither failed nor shown. A cancel meanwhile stops it;

@@ -24,13 +24,28 @@ class SyncScheduler {
   final SyncMetadataRepository _metadataRepo;
   final AppSettingsStore _settings;
 
+  /// The least time after a run starts before the next automatic one: a
+  /// run that failed, or was cut off, is not tried again before it (the
+  /// owner's decision of 2026-12-21). A manual sync is always possible.
+  static const retryGap = Duration(hours: 1);
+
   /// Whether the session's first sync completed.
   bool get firstSyncDone => _metadataRepo.isInitialSyncDone;
 
-  /// Whether a sync is due: the session's first is not done, or the
+  /// Whether a sync is due behind the screens: an hour ([retryGap]) since
+  /// the session's last run started, and its first sync not done, or the
   /// server's interval ([AppSettings.syncIntervalHours], 24 hours by
-  /// default) has passed since its last successful sync. Asks no network.
+  /// default) since its last successful sync. Asks no network.
   bool get isDue {
+    final lastAttempt = _metadataRepo.lastAttemptTime;
+    final now = DateTime.now();
+    // A last run "in the future" says the phone's clock moved back: no
+    // wait then, or none might run until the clock catches up.
+    if (lastAttempt != null &&
+        !lastAttempt.isAfter(now) &&
+        now.difference(lastAttempt) < retryGap) {
+      return false;
+    }
     if (!firstSyncDone) return true;
     final lastSync = _metadataRepo.getLastSyncTimeMillis() ?? 0;
     final interval = _settings.current.syncInterval;
@@ -38,10 +53,11 @@ class SyncScheduler {
     return (currentTime - lastSync) > interval.inMilliseconds;
   }
 
-  /// Online, and a sync is due ([isDue]).
+  /// Whether a sync blocks at start: online, and the session's first sync
+  /// not done (whatever its last run), or a sync due ([isDue]).
   Future<bool> shouldSync() async {
     if (!await _connectivity.isOnline) return false;
-    return isDue;
+    return !firstSyncDone || isDue;
   }
 
   /// Starts [sync] behind the screens when a sync is due and the phone is

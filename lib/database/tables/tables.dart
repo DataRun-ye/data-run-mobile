@@ -14,4 +14,3 @@ export 'org_units.table.dart';
 export 'reference_entries.table.dart';
 export 'sync_summaries.dart';
 export 'teams.table.dart';
-export 'users.table.dart';

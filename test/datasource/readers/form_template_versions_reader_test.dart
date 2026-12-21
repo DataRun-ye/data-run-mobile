@@ -170,6 +170,19 @@ void main() {
     expect(outcome.log.isEmpty, isTrue, reason: outcome.log.summary());
   });
 
+  test(
+      'a field\'s attributeType, no longer read, in another type skips '
+      'nothing', () async {
+    final answer = sampleAnswer('formTemplateVersions');
+    fieldsOf(versionsOf(answer)[1])[2]['attributeType'] = 5;
+
+    final outcome = await sync(answer);
+
+    expect(outcome.state, SyncProgressState.SUCCEEDED);
+    expect(await stored(), both);
+    expect(outcome.log.isEmpty, isTrue, reason: outcome.log.summary());
+  });
+
   test('a version without its versionNumber is skipped, the others stored',
       () async {
     final answer = sampleAnswer('formTemplateVersions');

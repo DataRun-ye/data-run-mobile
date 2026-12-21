@@ -178,28 +178,6 @@ class FormInstance {
     // return updatedSubmission;
   }
 
-  // Future<DataInstance> saveSubmission() async {
-  //   final formValue = formSection.value;
-  //   final formErrors = form.errors;
-  //   logDebug('formValid: ${form.valid},formErrors: ${formErrors.toString()}');
-  //   formValue.forEach((key, value) {
-  //     _initialValue.update(
-  //       key,
-  //       (_) => value,
-  //       ifAbsent: () => value,
-  //     );
-  //   });
-  //
-  //   // formSubmission.status = _assignmentStatus;
-  //   formSubmission.formData ?? {}
-  //     ..removeWhere((k, v) => !metadata.contains(k))
-  //     ..addAll(formValue);
-  //
-  //   final updatedSubmission =
-  //       await formSubmissionList.updateSubmission(formSubmission);
-  //   return updatedSubmission;
-  // }
-
   RepeatItemInstance onAddRepeatedItem(RepeatSection parent) {
     parent.elementControl.add(
       FormControl<Map<String, Object?>>(value: const {}),

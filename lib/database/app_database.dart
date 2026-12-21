@@ -12,7 +12,6 @@ import 'package:drift/drift.dart';
 part 'app_database.g.dart';
 
 @DriftDatabase(tables: [
-  Users,
   OrgUnits,
   Activities,
   Teams,
@@ -97,12 +96,14 @@ class AppDatabase extends _$AppDatabase {
         },
       );
 
-  /// The tables of the resources the app no longer syncs, which nothing
-  /// read, that schema 11 drops (C2), with the resources' sync summaries.
+  /// The tables nothing read that schema 11 drops (C2): those of the
+  /// resources the app no longer syncs, with the resources' sync summaries,
+  /// and the users table, which nothing wrote.
   static const droppedTables11 = [
     'ou_levels',
     'user_form_permissions',
     'projects',
+    'users',
   ];
   static const droppedResources11 = ['ouLevels', 'formPermissions', 'projects'];
 

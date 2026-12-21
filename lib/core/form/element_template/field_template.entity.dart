@@ -1,7 +1,6 @@
 import 'dart:convert';
 
 import 'package:datarunmobile/core/data_instance/form_data_aggregator.dart';
-import 'package:datarunmobile/core/form/attribute_type.dart';
 import 'package:datarunmobile/core/form/element_template/get_item_local_string.dart';
 import 'package:datarunmobile/core/form/element_template/template.dart';
 import 'package:datarunmobile/core/form/rule/rule.dart';
@@ -45,7 +44,6 @@ class FieldTemplate extends Template {
 
   final String? calculation;
 
-  final AttributeType? attributeType;
   final IList<String> appearance;
   final bool gs1Enabled;
 
@@ -78,7 +76,6 @@ class FieldTemplate extends Template {
     this.choiceFilter,
     this.calculation,
     this.defaultValue,
-    this.attributeType,
     this.gs1Enabled = false,
     this.validationRule,
     this.aggregation,
@@ -186,7 +183,6 @@ class FieldTemplate extends Template {
 
     return FieldTemplate(
       type: valueType,
-      attributeType: AttributeType.getAttributeType(json['attributeType']),
       id: json['id'],
       name: json['name'],
       code: json['code'],

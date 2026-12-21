@@ -409,6 +409,48 @@ void main() {
   }
 
   testWidgets(
+      'with the keyboard up the place bar slides to one line, and back, '
+      'never in one jump: the form under the finger moves smoothly',
+      (tester) async {
+    await tester.runAsync(store);
+    await pumpRecordsScreen(
+      tester,
+      Scaffold(
+        body: Column(children: [
+          RecordPlaceBar(database: db, assignmentId: 'a-east'),
+          const Expanded(child: TextField()),
+        ]),
+      ),
+      locale: const Locale('ar'),
+      screen: const Size(360, 640),
+      settle: false,
+    );
+    await settle(tester);
+    final bar = find.byKey(const ValueKey('record-place-bar'));
+    final full = tester.getSize(bar).height;
+
+    tester.view.viewInsets = const FakeViewPadding(bottom: 640 * 3 / 2);
+    addTearDown(tester.view.resetViewInsets);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 60));
+    final sliding = tester.getSize(bar).height;
+    await tester.pump(const Duration(milliseconds: 600));
+    final compact = tester.getSize(bar).height;
+    expect(compact, lessThan(full));
+    expect(sliding, lessThan(full), reason: 'it slides at once');
+    expect(sliding, greaterThan(compact), reason: 'not in one jump');
+
+    tester.view.resetViewInsets();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 60));
+    final back = tester.getSize(bar).height;
+    await tester.pump(const Duration(milliseconds: 600));
+    expect(back, greaterThan(compact));
+    expect(back, lessThan(full), reason: 'not in one jump');
+    expect(tester.getSize(bar).height, full);
+  });
+
+  testWidgets(
       'given the place read before the form opens, the bar shows on the '
       'form\'s first frame: the form does not jump down under a finger',
       (tester) async {

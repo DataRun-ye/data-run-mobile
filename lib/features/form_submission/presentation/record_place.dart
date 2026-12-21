@@ -45,6 +45,7 @@ class _RecordPlaceBarState extends State<RecordPlaceBar>
   /// The keyboard is up: one line, the name and code, leaves the form its
   /// room. Read from the view, as the Scaffold takes the keyboard out of
   /// its body's media query, and again whenever the view's metrics change.
+  /// The bar slides between its two heights, never in one jump.
   bool _compact = false;
 
   bool _keyboardUp() => View.of(context).viewInsets.bottom > 0;
@@ -110,39 +111,46 @@ class _RecordPlaceBarState extends State<RecordPlaceBar>
             child: Material(
               key: const ValueKey('record-place-bar'),
               color: colors.secondaryContainer,
-              child: Padding(
-                padding: EdgeInsets.symmetric(
-                    horizontal: 16, vertical: compact ? 2 : 6),
-                child: Row(
-                  children: [
-                    Icon(Icons.place_outlined,
-                        size: 20, color: colors.onSecondaryContainer),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(
-                            title,
-                            maxLines: compact ? 1 : 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: theme.textTheme.titleSmall?.copyWith(
-                                color: colors.onSecondaryContainer,
-                                fontWeight: FontWeight.bold),
-                          ),
-                          if (line.parents.isNotEmpty && !compact)
+              // As the summary's line slides with the keyboard (02ef1588):
+              // the form under the finger moves smoothly.
+              child: AnimatedSize(
+                duration: const Duration(milliseconds: 200),
+                curve: Curves.easeInOut,
+                alignment: AlignmentDirectional.topCenter,
+                child: Padding(
+                  padding: EdgeInsets.symmetric(
+                      horizontal: 16, vertical: compact ? 2 : 6),
+                  child: Row(
+                    children: [
+                      Icon(Icons.place_outlined,
+                          size: 20, color: colors.onSecondaryContainer),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
                             Text(
-                              placeParentsText(line),
-                              maxLines: 1,
+                              title,
+                              maxLines: compact ? 1 : 2,
                               overflow: TextOverflow.ellipsis,
-                              style: theme.textTheme.bodySmall?.copyWith(
-                                  color: colors.onSecondaryContainer),
+                              style: theme.textTheme.titleSmall?.copyWith(
+                                  color: colors.onSecondaryContainer,
+                                  fontWeight: FontWeight.bold),
                             ),
-                        ],
+                            if (line.parents.isNotEmpty && !compact)
+                              Text(
+                                placeParentsText(line),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: theme.textTheme.bodySmall?.copyWith(
+                                    color: colors.onSecondaryContainer),
+                              ),
+                          ],
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
             ),

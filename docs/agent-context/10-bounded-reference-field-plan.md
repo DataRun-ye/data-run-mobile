@@ -370,8 +370,22 @@ when all of these hold:
   transaction);
 - no form is open (`anyFormOpen` in `form_scope.dart`): a pick or an added
   household lives only in the form until it is saved;
-- the person has not left the sync. Leaving cancels the run: no village
-  starts after it, and no village's list is replaced.
+- the run is not cancelled: by the sync screen's «إيقاف والمزامنة لاحقًا», or by the
+  session's end (a logout, a practice day's end, a session revoked or
+  expired). A cancel stops the run: no village starts after it, and no
+  village's list is replaced.
+
+A run nobody cancels, as a sync behind the home is while the person
+works, drops under the first three alone (decision D1 (a), 2026-12-21):
+they carry the safety
+(`test/data/list_sync_nobody_cancels_test.dart`: a household added, a
+draft saved, a form open, a record sent, a record moved and a record
+split, each while the run is on). One case keeps nothing: a record made
+while the run is on, with an entry the server no longer lists, sent and
+accepted before that place's replace. The entry is dropped on the phone
+while that sent record names it; it comes back when the server's list
+names it again. It needs a server deletion inside one run, and is
+pinned by the same test.
 
 Households added on the phone therefore stay available for their record's
 upload. The marker agrees: a listed entry loses it; one not listed that an

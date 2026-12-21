@@ -85,7 +85,10 @@ Use the strict comment-out labels in `05-classification-reconciliation.md`. Reva
   them `uploading` in one transaction, marking only those still final or
   failed, so a save made while a send is prepared is kept the same way.
 - `isToUpdate` is the phone's only record that the server holds a
-  submission, and the local delete guard relies on it. Since 6.1.3 an answer
+  submission, and the local delete guard relies on it. What says the
+  server may hold one is `lastSyncDate`, written when a send marks it
+  uploading, before the request: a move or a split reads that (see "A
+  Record's Place"). Since 6.1.3 an answer
   that the server holds it sets it (a success, or an E4127 refusal: "already
   received"), and nothing clears it: a failed send says
   nothing about an earlier successful one. Rows that 6.1.2 already cleared
@@ -150,8 +153,9 @@ Use the strict comment-out labels in `05-classification-reconciliation.md`. Reva
   assignment list filters nothing; it searches (its never-filled filter
   line was removed). The app's texts name no activity's own concepts: a
   place is «المكان» and a Reference entry an entry of a place's list
-  («إدخال», «القائمة»), never a village or a house; a test over both
-  string files guards it, the organisation's own name excepted.
+  («عنصر», «القائمة»), never a village or a house, and never «إدخال»,
+  which means entering data; a test over both string files guards it,
+  the organisation's own name excepted.
 - Since 6.1.3 the assignment list reads one row per assignment, its form
   counts added up by the database (`AssignmentsDao.allAssignments`; an
   assignment's own forms are read where shown), the table shows 20 rows a
@@ -332,11 +336,15 @@ Since 6.1.3 one owner, `RecordPlacement` (`lib/data/record_placement.dart`),
 answers which place a record and its list entries belong to: a record's
 place is its assignment's org unit (`data_instances.assignment`, its only
 link to a place), an entry's place its `reference_entries` org unit. It also
-holds where a new record of a form may be made (`readAddTargets`: the
-assignment list's rule and the add grant).
+holds where a new record of a form may be made, in one statement
+(`selectAddTargets`: the assignment list's rule, `AssignmentsDao
+.listedWhere`, and the add grant), which the pickers (`readAddTargets`)
+and the summary's places (`readFormPlaces`) read. SQL that names a
+record's place joins it through the owner (`orgUnitJoin`, `recordJoins`,
+`recordInPlace`); a test guards it.
 
 - The form screen names the record's place under its title, whatever its
-  level: name, code and parents, the nearest first, as an address reads
+  level: code, name and parents, the nearest first, as an address reads
   (`RecordPlaceBar`, `placeParentsText`).
 - A new record is made only after one question naming its place when all
   of these hold (`newRecordNeedsPlaceCheck`, and the caller for the last):

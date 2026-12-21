@@ -230,23 +230,17 @@ class TableScreen extends HookConsumerWidget {
                       showOrgUnit: showOrgUnit,
                       onPlaces: (shown) => places.value = shown,
                       actions: recordActions(context),
-                      header: Row(
-                        children: [
-                          Expanded(
-                            child: Text(
-                              title == null || !titleHolds
-                                  ? formLabel
-                                  : '$formLabel · $title',
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          ),
-                          // The badges count the form's records in the
-                          // place; given records are counted where they
-                          // were chosen.
-                          if (recordIds == null)
-                            SyncStatusBadgesView(
-                                formId: formId, assignmentId: assignmentId),
-                        ],
+                      header: _TableHeading(
+                        name: title == null || !titleHolds
+                            ? formLabel
+                            : '$formLabel · $title',
+                        // The badges count the form's records in the
+                        // place; given records are counted where they
+                        // were chosen.
+                        badges: recordIds == null
+                            ? SyncStatusBadgesView(
+                                formId: formId, assignmentId: assignmentId)
+                            : null,
                       ),
                     ),
                   );
@@ -344,6 +338,37 @@ class TableScreen extends HookConsumerWidget {
             )),
       ],
       persistentFooterAlignment: AlignmentDirectional.centerEnd,
+    );
+  }
+}
+
+/// The table's heading: the form's name, then its records' state badges
+/// beside it; at a text size above 1.3 the badges go under the name,
+/// which takes two lines, so neither is cut.
+class _TableHeading extends StatelessWidget {
+  const _TableHeading({required this.name, this.badges});
+
+  final String name;
+  final Widget? badges;
+
+  @override
+  Widget build(BuildContext context) {
+    final badges = this.badges;
+    if (MediaQuery.textScalerOf(context).scale(1) > 1.3) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(name, maxLines: 2, overflow: TextOverflow.ellipsis),
+          if (badges != null) badges,
+        ],
+      );
+    }
+    return Row(
+      children: [
+        Expanded(child: Text(name, overflow: TextOverflow.ellipsis)),
+        if (badges != null) badges,
+      ],
     );
   }
 }

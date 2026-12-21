@@ -18,7 +18,7 @@ mixin TableColumnsBuildExtension {
       if (showOrgUnit)
         DataColumn2(
           tooltip: S.current.place,
-          label: TableHeaderLabel(label: S.current.place),
+          label: TableHeaderLabel(label: S.current.place, maxLines: 2),
           size: ColumnSize.M,
         ),
       ..._getDynamicFormFields(templateModel, ref, appAppearance),
@@ -36,17 +36,22 @@ mixin TableColumnsBuildExtension {
                   getItemLocalString(f.label.unlock, defaultString: f.name),
               label: TableHeaderLabel(
                   label: getItemLocalString(f.label.unlock,
-                      defaultString: f.name)),
+                      defaultString: f.name),
+                  maxLines: 2),
               numeric: f.type?.isNumeric == true,
               size: appAppearance.compact ? ColumnSize.S : ColumnSize.M),
         )
         .toList();
   }
 
+  /// The state's narrow column of icons, headed by an icon named by its
+  /// tooltip: its word was cut at every text size.
   DataColumn _getStatusColumn(WidgetRef ref, TableAppearance appAppearance) {
     return DataColumn2(
       tooltip: S.current.status,
-      label: TableHeaderLabel(label: S.current.status),
+      label: Center(
+          child: Icon(Icons.cloud_sync_outlined,
+              semanticLabel: S.current.status)),
       // onSort: (i, asc) =>
       //     ref.read(tablePaginationProvider.notifier).sort('syncStatus', i, asc),
       size: ColumnSize.S,
@@ -54,10 +59,13 @@ mixin TableColumnsBuildExtension {
     );
   }
 
+  /// The edit or view action's narrow column of icons, headed as the
+  /// state's.
   DataColumn _getEditColumn(WidgetRef ref, TableAppearance appAppearance) {
     return DataColumn2(
       tooltip: S.current.editView,
-      label: TableHeaderLabel(label: S.current.editView),
+      label: Center(
+          child: Icon(Icons.edit_outlined, semanticLabel: S.current.editView)),
       size: ColumnSize.S,
       fixedWidth: appAppearance.compact || appAppearance.fixedActionColumns ? 50 : 70,
     );
@@ -68,7 +76,7 @@ mixin TableColumnsBuildExtension {
     return [
       DataColumn2(
         tooltip: S.current.created,
-        label: TableHeaderLabel(label: S.current.created),
+        label: TableHeaderLabel(label: S.current.created, maxLines: 2),
         // onSort: (i, asc) => ref
         //     .read(tablePaginationProvider.notifier)
         //     .sort('createdDate', i, asc),
@@ -76,7 +84,7 @@ mixin TableColumnsBuildExtension {
       ),
       DataColumn2(
         tooltip: S.current.modified,
-        label: TableHeaderLabel(label: S.current.modified),
+        label: TableHeaderLabel(label: S.current.modified, maxLines: 2),
         // onSort: (i, asc) => ref
         //     .read(tablePaginationProvider.notifier)
         //     .sort('lastModifiedDate', i, asc),

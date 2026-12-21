@@ -4,6 +4,7 @@ import 'package:datarunmobile/commons/custom_widgets/assignment_picker.dart';
 import 'package:datarunmobile/core/logging/new_app_logging.dart';
 import 'package:datarunmobile/data/record_placement.dart';
 import 'package:datarunmobile/database/app_database.dart';
+import 'package:datarunmobile/features/activity_forms/application/activity_forms.dart';
 import 'package:datarunmobile/features/form_submission/presentation/record_place.dart';
 import 'package:datarunmobile/generated/l10n.dart';
 import 'package:flutter/material.dart';
@@ -240,8 +241,11 @@ Future<bool> _moveRecord(
     return false;
   }
   final formLabel = await placement.formLabelOf(record.formTemplate);
+  final picking =
+      await orderForPicking(database, targets, formId: record.formTemplate);
   if (!context.mounted) return false;
-  final target = await pickAssignment(context, targets, subtitle: formLabel);
+  final target = await pickAssignment(context, picking.targets,
+      subtitle: formLabel, today: picking.today);
   if (target == null || !context.mounted) return false;
 
   final (plan, from, line) = await _whileBusy(
@@ -550,8 +554,11 @@ class _SplitRecordScreenState extends State<SplitRecordScreen> {
     }
     final formLabel =
         await placement.formLabelOf(widget.record.formTemplate);
+    final picking = await orderForPicking(widget.database, targets,
+        formId: widget.record.formTemplate);
     if (!mounted) return false;
-    final target = await pickAssignment(context, targets, subtitle: formLabel);
+    final target = await pickAssignment(context, picking.targets,
+        subtitle: formLabel, today: picking.today);
     if (target == null || !mounted) return false;
     final (plan, from, line) = await _whileBusy(
         context,

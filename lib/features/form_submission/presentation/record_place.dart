@@ -2,6 +2,7 @@ import 'package:datarunmobile/commons/custom_widgets/assignment_picker.dart';
 import 'package:datarunmobile/core/settings/app_settings.dart';
 import 'package:datarunmobile/data/record_placement.dart';
 import 'package:datarunmobile/database/app_database.dart';
+import 'package:datarunmobile/features/activity_forms/application/activity_forms.dart';
 import 'package:datarunmobile/generated/l10n.dart';
 import 'package:flutter/material.dart';
 
@@ -202,8 +203,10 @@ Future<String?> confirmNewRecordPlace(
     final others =
         await placement.otherPlaces(assignmentId: assignmentId, formId: formId);
     final formLabel = await placement.formLabelOf(formId);
+    final picking = await orderForPicking(database, others, formId: formId);
     if (!context.mounted) return null;
-    final picked = await pickAssignment(context, others, subtitle: formLabel);
+    final picked = await pickAssignment(context, picking.targets,
+        subtitle: formLabel, today: picking.today);
     if (!context.mounted) return null;
     if (picked != null) return picked;
   }

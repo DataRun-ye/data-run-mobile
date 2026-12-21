@@ -15,7 +15,6 @@ import 'package:datarunmobile/core/util/number_display.dart';
 import 'package:datarunmobile/core/util/one_at_a_time.dart';
 import 'package:datarunmobile/core/util/search_folding.dart';
 import 'package:datarunmobile/features/common_ui_element/common/ui_helpers.dart';
-import 'package:datarunmobile/data/record_placement.dart';
 import 'package:datarunmobile/database/app_database.dart';
 import 'package:datarunmobile/database/shared/form_template_model.dart';
 import 'package:datarunmobile/database/shared/submission_status.dart';
@@ -25,6 +24,7 @@ import 'package:datarunmobile/features/data_instance/presentation/cell_widgets/t
 import 'package:datarunmobile/features/data_instance/presentation/table_screen.dart';
 import 'package:datarunmobile/core/settings/app_settings.dart';
 import 'package:datarunmobile/features/activity_forms/application/activities.dart';
+import 'package:datarunmobile/features/activity_forms/application/activity_forms.dart';
 import 'package:datarunmobile/features/activity_forms/presentation/start_new_record.dart';
 import 'package:datarunmobile/features/record_export/record_export.dart';
 import 'package:datarunmobile/features/record_export/this_phone_menu.dart';
@@ -1242,8 +1242,8 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
 
   /// Opens a new record of the form on the row's place's one assignment,
   /// when its records sit on it, or on the one the person picks: place and
-  /// team, searched by name or code, the records' first ([addCandidates],
-  /// [addOpensAtOnce]). The assignments are read
+  /// team, searched by name or code, in the picker's one order
+  /// ([orderForPicking], [addCandidates], [addOpensAtOnce]). The assignments are read
   /// when asked for, by the assignment list's rule: opening the summary
   /// reads none. One start at a time ([OneAtATime.newRecord]), as the "+".
   Future<void> _add(BuildContext context, SummaryRow row, SummaryKey groupBy,
@@ -1253,8 +1253,11 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
 
   Future<void> _addAt(BuildContext context, SummaryRow row, SummaryKey groupBy,
       {required bool totals}) async {
-    final targets = await readAddTargets(appLocator<AppDatabase>(),
-        activityId: widget.activityId, formId: widget.formId);
+    // The picker's one order and «اليوم» tags, as the "+" has them.
+    final (:targets, :today) = await readNewRecordTargets(
+        appLocator<AppDatabase>(),
+        activityId: widget.activityId,
+        formId: widget.formId);
     final candidates = addCandidates(targets, row, groupBy, totals: totals);
     if (!context.mounted) return;
     if (candidates.isEmpty) {
@@ -1269,7 +1272,8 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
         : await pickAssignment(context, candidates,
             subtitle: form == null
                 ? null
-                : getItemLocalString(form.label, defaultString: form.name));
+                : getItemLocalString(form.label, defaultString: form.name),
+            today: today);
     if (assignment == null) return;
     // As the assignment list's form sheet opens it. A place picked from the
     // sheet, which names it, is not asked about again.

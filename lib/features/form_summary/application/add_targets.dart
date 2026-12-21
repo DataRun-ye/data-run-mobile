@@ -12,19 +12,13 @@ import 'package:datarunmobile/features/form_summary/application/form_summary.dar
 ///   every target;
 /// - the [totals] row, which names no place or team, every target.
 ///
-/// In each, the targets the row's records sit on come first, then the
-/// others in the list's order. None is said; [addOpensAtOnce] tells when
-/// one opens without the picker.
+/// In each, the targets keep their order: the place picker's one order
+/// ([orderForPicking]), as every place picker has it. None is said;
+/// [addOpensAtOnce] tells when one opens without the picker.
 List<AddTarget> addCandidates(
     List<AddTarget> targets, SummaryRow row, SummaryKey groupBy,
     {bool totals = false}) {
-  List<AddTarget> recordsFirst(Iterable<AddTarget> candidates) => [
-        for (final target in candidates)
-          if (row.assignments.contains(target.assignment)) target,
-        for (final target in candidates)
-          if (!row.assignments.contains(target.assignment)) target,
-      ];
-  if (totals) return recordsFirst(targets);
+  if (totals) return targets;
   bool inGroup(AddTarget target) => switch (groupBy.kind) {
         SummaryKeyKind.orgUnit => target.orgUnit == row.group.id,
         SummaryKeyKind.team => target.team == row.group.id,
@@ -37,7 +31,7 @@ List<AddTarget> addCandidates(
     ];
     if (ofRecords.length == 1) return ofRecords;
   }
-  return recordsFirst(targets.where(inGroup));
+  return targets.where(inGroup).toList();
 }
 
 /// Whether "add" opens the one of [candidates] at once, without the

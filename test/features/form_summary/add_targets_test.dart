@@ -168,9 +168,10 @@ void main() {
   });
 
   test(
-      'a row\'s candidates: a place row\'s every target there, its records\' '
-      'first; a team row\'s one assignment its records belong to, else the '
-      'team\'s; else every one', () {
+      'a row\'s candidates, in the targets\' order (the place picker\'s one '
+      'rule): a place row\'s every target there; a team row\'s one '
+      'assignment its records belong to, else the team\'s; else every one',
+      () {
     AddTarget target(String assignment, String orgUnit, String team) =>
         AddTarget(
             assignment: assignment,
@@ -194,13 +195,12 @@ void main() {
             .map((t) => t.assignment)
             .toList();
 
-    // Two teams, one place. East's records all on team 7's assignment:
-    // East's two, team 7's first; the place names no team.
+    // Two teams, one place: East's two, wherever its records sit; the
+    // place names no team.
     expect(candidates(SummaryKey.orgUnit, 'ou-east', {'a-east-7'}),
         ['a-east-7', 'a-east-9']);
-    // All on team 9's: team 9's first.
     expect(candidates(SummaryKey.orgUnit, 'ou-east', {'a-east-9'}),
-        ['a-east-9', 'a-east-7']);
+        ['a-east-7', 'a-east-9']);
     // On both: East's two.
     expect(
         candidates(SummaryKey.orgUnit, 'ou-east', {'a-east-7', 'a-east-9'}),
@@ -213,11 +213,11 @@ void main() {
         candidates(SummaryKey.team, 'team-7', {'a-east-7', 'a-north-7'}),
         ['a-east-7', 'a-north-7']);
     // A day names no assignment: every target, even when its records
-    // belong to one, theirs first.
+    // belong to one.
     expect(candidates(SummaryKey.entryDay, '2026-05-01', {'a-east-7'}),
         ['a-east-7', 'a-east-9', 'a-north-7']);
     expect(candidates(SummaryKey.entryDay, '2026-05-01', {'a-north-7'}),
-        ['a-north-7', 'a-east-7', 'a-east-9']);
+        ['a-east-7', 'a-east-9', 'a-north-7']);
     // A village no target holds: none.
     expect(candidates(SummaryKey.orgUnit, 'ou-closed', {'a-closed'}), isEmpty);
 
@@ -285,7 +285,7 @@ void main() {
         isFalse);
 
     // The totals row names no assignment, grouped by village or team: every
-    // target, as a day (N1), its records' first.
+    // target, as a day (N1).
     for (final key in [SummaryKey.orgUnit, SummaryKey.team]) {
       expect(
           addCandidates(
@@ -296,7 +296,7 @@ void main() {
                   key,
                   totals: true)
               .map((t) => t.assignment),
-          ['a-east-7', 'a-north-7', 'a-east-9'],
+          ['a-east-7', 'a-east-9', 'a-north-7'],
           reason: key.id);
     }
   });

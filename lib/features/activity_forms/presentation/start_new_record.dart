@@ -9,7 +9,7 @@ import 'package:flutter/material.dart';
 import 'package:stacked_services/stacked_services.dart';
 
 /// A form's "+": a new record of [formId] in [activityId], where the add
-/// rule offers it ([readNewRecordTargets]). With one place (one
+/// rule offers it ([readNewRecordTargets], in the picker's one order). With one place (one
 /// assignment), the form opens at once and the place question applies as
 /// on every start. With several, the place picker, titled «اختر المكان»
 /// over [formLabel], lists them (code, name, nearest parent; the team

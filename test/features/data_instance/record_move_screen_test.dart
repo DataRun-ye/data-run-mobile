@@ -296,6 +296,31 @@ void main() {
   }
 
   testWidgets(
+      'the move picker follows the one rule: a place worked today on the '
+      'phone carries «اليوم»', (tester) async {
+    final form = (await tester.runAsync(() async {
+      final form = await store(entries: ['pEast000001']);
+      await storeTestRecord(db,
+          id: 'rec00000009',
+          formId: listForm,
+          assignment: 'a-north',
+          createdDate: DateTime.now().toUtc(),
+          data: const {});
+      return form;
+    }))!;
+    await openTable(tester, form);
+    await selectTheRecordAndMove(tester);
+
+    final sheet = find.byType(ChoiceSheet<String>);
+    final north = find.descendant(
+        of: sheet, matching: find.widgetWithText(ListTile, '0412 Place 0412'));
+    expect(north, findsOneWidget);
+    expect(find.descendant(of: north, matching: find.text(S.current.today)),
+        findsOneWidget);
+    await unmountRecordsScreen(tester);
+  });
+
+  testWidgets(
       'between the pick and the confirmation a progress shows, says what it '
       'waits for, reads 3:1 as painted, and the table below takes no tap',
       (tester) async {

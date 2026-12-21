@@ -482,8 +482,9 @@ void main() {
   });
 
   testWidgets(
-      'a place two teams hold, its records on one: add offers both, the '
-      'records\' team first, and opens nothing unseen', (tester) async {
+      'a place two teams hold, its records on one: add offers both, by the '
+      'picker\'s one rule (code, name, then team), and opens nothing unseen',
+      (tester) async {
     final form = (await tester.runAsync(() async {
       final form = await store();
       await (db.delete(db.dataInstances)..where((r) => r.id.equals('r-east-9')))
@@ -500,9 +501,12 @@ void main() {
     final lines = find.descendant(of: sheet, matching: find.byType(ListTile));
     expect(lines, findsNWidgets(2));
     expect(navigation.opened, isEmpty, reason: 'not opened unseen');
-    expect(find.descendant(of: lines.first, matching: find.text(teamLabelOf('7'))),
+    // Team 9 has no code on the phone: «الفريق» comes before «الفريق 7».
+    expect(
+        find.descendant(
+            of: lines.last, matching: find.textContaining(teamLabelOf('7'))),
         findsOneWidget);
-    await tester.tap(lines.last);
+    await tester.tap(lines.first);
     await tester.pumpAndSettle();
     expect(navigation.opened, [(householdForm, 'a-east-9')]);
     await unmountRecordsScreen(tester);
@@ -542,6 +546,44 @@ void main() {
     await tester.tap(lines.first);
     await tester.pumpAndSettle();
     expect(navigation.opened, [(householdForm, 'a-south')]);
+    await unmountRecordsScreen(tester);
+  });
+
+  testWidgets(
+      'a row\'s "+" orders its picker by the one rule, the places worked '
+      'today first and tagged «اليوم», as the summary\'s "+" does',
+      (tester) async {
+    final form = (await tester.runAsync(() async {
+      final form = await store();
+      await storeTestRecord(db,
+          id: 'r-south-today',
+          formId: householdForm,
+          assignment: 'a-south',
+          createdDate: DateTime.now().toUtc(),
+          data: householdRecord(households: [household()]));
+      return form;
+    }))!;
+    await openSummary(tester, form, screen: const Size(360, 900));
+    await groupByEntryDay(tester);
+    // The first day holds North's and East's records only.
+    await openRow(tester, '2026-05-01');
+
+    await tester.tap(addFinder());
+    await settle(tester, rounds: 3);
+    await tester.pumpAndSettle();
+    final sheet = find.byType(ChoiceSheet<String>);
+    final lines = [
+      for (final tile in tester.widgetList<ListTile>(
+          find.descendant(of: sheet, matching: find.byType(ListTile))))
+        (tile.title as Text).data,
+    ];
+    expect(lines, ['0413 الجنوب', '0412 الشمال', '0415 الشرق', '0415 الشرق'],
+        reason: 'South, worked today, first; then by code and team');
+    expect(
+        find.descendant(
+            of: sheet, matching: find.text(S.current.today)),
+        findsOneWidget,
+        reason: 'South\'s line only');
     await unmountRecordsScreen(tester);
   });
 

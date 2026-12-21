@@ -147,28 +147,43 @@ Future<List<ActivityFormCard>> readActivityFormCards(
   return [...onPhone, ...missing];
 }
 
-/// Where a new record of a form can be made, ordered for the person
-/// picking ([readNewRecordTargets]), and the places among them where a
-/// record of the form was made today on this phone: those come first.
-typedef NewRecordTargets = ({List<AddTarget> targets, Set<String> today});
+/// Places to pick from, in the place picker's one order
+/// ([orderForPicking]), and the places among them where a record of the
+/// form was made today on this phone: those come first, tagged «اليوم».
+typedef PickerTargets = ({List<AddTarget> targets, Set<String> today});
 
 /// Where a new record of [formId] can be made in [activityId]
-/// ([readAddTargets]), ordered for the person picking: the places where
-/// a record of the form was made today on this phone first, then the
-/// others, each part by the place's label (its code, then its name), then
-/// by team.
-Future<NewRecordTargets> readNewRecordTargets(
+/// ([readAddTargets]), in the place picker's one order
+/// ([orderForPicking]).
+Future<PickerTargets> readNewRecordTargets(
   AppDatabase db, {
   required String activityId,
   required String formId,
   DateTime? now,
+}) async =>
+    orderForPicking(
+        db, await readAddTargets(db, activityId: activityId, formId: formId),
+        formId: formId, now: now);
+
+/// [targets] in the place picker's one order, wherever a place is picked
+/// for a record of [formId] (a new record, a move, a split, another
+/// place): the places where a record of the form was made today on this
+/// phone first, then the others, each part by the place's label (its
+/// code, then its name), then by team; with those places, which the
+/// picker tags «اليوم».
+Future<PickerTargets> orderForPicking(
+  AppDatabase db,
+  List<AddTarget> targets, {
+  required String formId,
+  DateTime? now,
 }) async {
-  final targets =
-      await readAddTargets(db, activityId: activityId, formId: formId);
-  if (targets.length < 2) return (targets: targets, today: const <String>{});
+  if (targets.isEmpty) return (targets: targets, today: const <String>{});
   final records = db.dataInstances;
   final assignments = db.assignments;
   final today = _dayOf(now ?? DateTime.now());
+  final places = {for (final target in targets) target.orgUnit};
+  // The records of the form made since the day before (a day is the
+  // phone's own), each with its assignment's place.
   final rows = await (db.selectOnly(records).join([
     innerJoin(assignments, assignments.id.equalsExp(records.assignment),
         useColumns: false),
@@ -176,13 +191,15 @@ Future<NewRecordTargets> readNewRecordTargets(
         ..addColumns([assignments.orgUnit, records.createdDate])
         ..where(records.formTemplate.equals(formId) &
             records.deleted.equals(false) &
-            assignments.activity.equals(activityId)))
+            records.createdDate
+                .isBiggerOrEqualValue(today.subtract(const Duration(days: 1)))))
       .get();
   final workedToday = {
     for (final row in rows)
-      if (row.read(records.createdDate) case final created?
-          when _dayOf(created) == today)
-        row.read(assignments.orgUnit)!,
+      if ((row.read(records.createdDate), row.read(assignments.orgUnit))
+          case (final created?, final place?)
+          when _dayOf(created) == today && places.contains(place))
+        place,
   };
   int byLabel(AddTarget a, AddTarget b) {
     final place = a.orgUnitLabel.compareTo(b.orgUnitLabel);

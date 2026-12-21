@@ -63,7 +63,8 @@ void main() {
     final events = <SyncProgressEvent>[];
     final datasource = _OutcomeDatasource(
       fetch: () async => [
-        {'uid': 'broken-project'}
+        {'uid': 'broken-project'},
+        {'uid': 'other-project'},
       ],
       failMapping: true,
     );
@@ -75,9 +76,34 @@ void main() {
     final summary = await (database.select(database.syncSummaries)
           ..where((row) => row.entity.equals('outcomes')))
         .getSingle();
-    expect(summary.successCount, 0);
+    expect(summary.successCount, 1);
     expect(summary.failureCount, 1);
     expect(summary.errors?.single.type, SyncStage.mapping);
+  });
+
+  test(
+      'an answer none of whose rows can be read fails, and stores nothing '
+      '(base_datasource.dart)', () async {
+    final events = <SyncProgressEvent>[];
+    final datasource = _OutcomeDatasource(
+      fetch: () async => [
+        {'uid': 'broken-project'},
+        'not an object',
+      ],
+      failMapping: true,
+    );
+
+    await datasource.syncWithRemote(progressCallback: events.add);
+
+    expect(events.last.syncProgressState, SyncProgressState.FAILED);
+    expect(events.last.completed, isTrue);
+    final summary = await (database.select(database.syncSummaries)
+          ..where((row) => row.entity.equals('outcomes')))
+        .getSingle();
+    expect(summary.successCount, 0);
+    expect([for (final error in summary.errors!) error.type],
+        [SyncStage.mapping, SyncStage.mapping, SyncStage.mapping]);
+    expect(await database.select(database.projects).get(), isEmpty);
   });
 
   test('connection failures persist their outcome before stopping the queue',
@@ -133,9 +159,12 @@ class _OutcomeDatasource extends BaseDataSource<$ProjectsTable, Project> {
     return fetch();
   }
 
+  /// With [failMapping], the reader cannot read `broken-project`.
   @override
   Project readRow(RowReader row) {
-    if (failMapping) throw FormatException('invalid project', row.json);
+    if (failMapping && row.id == 'broken-project') {
+      throw FormatException('invalid project', row.json);
+    }
     return ProjectsReader.read(row);
   }
 }

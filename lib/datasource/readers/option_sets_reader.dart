@@ -39,8 +39,8 @@ abstract final class OptionSetsReader {
       try {
         optionSet = set.text('uid');
       } on SkippedRow {
-        // The set itself is skipped and reported by the main read.
-        options.keepChildrenOf(null);
+        // The set itself is skipped and reported by the main read, which
+        // keeps its stored options (ChildRows.keepChildrenOfSkipped).
         continue;
       }
       // Reported once, by the set's own read.

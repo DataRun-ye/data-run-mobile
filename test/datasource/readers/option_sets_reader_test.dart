@@ -99,6 +99,24 @@ void main() {
       }),
     ]) {
       test(
+          'every set\'s options $what: the options\' step fails, every '
+          'stored option kept', () async {
+        await sync(sampleAnswer('optionSets'));
+        final answer = sampleAnswer('optionSets');
+        itemsOf(answer, 'optionSets').forEach(change);
+
+        final outcome = await sync(answer);
+
+        expect(outcome.state, SyncProgressState.PARTIAL_ERROR);
+        expect(await options(), [
+          'OSet000001a 1 yes Yes false',
+          'OSet000001a 2 no No false',
+          'OSet000002b 1 refused Refused true',
+        ]);
+        expect(outcome.log.skippedRows, 2);
+      });
+
+      test(
           'a set whose options are $what keeps its stored options, '
           'reported; the others are replaced', () async {
         await sync(sampleAnswer('optionSets'));

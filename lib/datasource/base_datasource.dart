@@ -54,11 +54,14 @@ abstract class BaseDataSource<T extends TableInfo<T, D>,
     NetworkHttpError? connectivityFailure;
     var fetchFailed = false;
     var databaseWriteFailed = false;
+    // The rows the answer listed, objects or not.
+    var answeredRows = 0;
     List<Map<String, dynamic>> rawJson = [];
     // 1) Fetch
     try {
       // Fetch the answer's list; an item that is no object is skipped.
       final items = await getOnlineRaw(options: options);
+      answeredRows = items.length;
       for (final item in items) {
         if (item is Map) {
           rawJson.add(item.cast<String, dynamic>());
@@ -156,15 +159,35 @@ abstract class BaseDataSource<T extends TableInfo<T, D>,
     }
     logger(percentage: 40, message: '${liveIds.length} mapped');
 
+    // An answer that listed rows none of which could be read is a broken
+    // answer (a key renamed, a lazy proxy, a reader's bug), not a list to
+    // store: like a failed fetch, it changes nothing stored (no row, no
+    // child, nothing disabled), and the resource fails, so it is retried and
+    // shows.
+    final unreadable = answeredRows > 0 && mapped.isEmpty;
+    if (unreadable) {
+      syncErrors.add(SyncError(
+          type: SyncStage.mapping,
+          message: 'None of the answer\'s $answeredRows rows could be read'));
+    }
+
     logger(message: 'reading the children');
 
     // 3) Read the children: what replaces them exists only once they are
     // read, so a step that failed replaces none. A skipped row's children
     // stay as stored.
     ChildReplace<Object?>? children;
-    if (!fetchFailed && (rawJson.isNotEmpty || readChildrenWhenAnswerEmpty)) {
+    if (!fetchFailed &&
+        !unreadable &&
+        (rawJson.isNotEmpty || readChildrenWhenAnswerEmpty)) {
       try {
         children = await readChildren(rawJson, readLog);
+        // Children that were there, none of which could be read: the same
+        // broken answer, one level down; the step fails, replacing none.
+        if (children != null && children.children.noneRead) {
+          throw FormatException('None of the '
+              '${children.children.skippedChildren} child rows could be read');
+        }
         children?.children
             .keepChildrenOfSkipped(skippedIds, withoutId: skippedWithoutId);
         logger(
@@ -190,6 +213,7 @@ abstract class BaseDataSource<T extends TableInfo<T, D>,
     // batches of [syncSliceSize], one transaction still.
     try {
       await db.transaction(() async {
+        if (unreadable) return;
         if (mapped.isNotEmpty) {
           logger(message: 'persisting $resourceName');
           for (final slice in mapped.slices(syncSliceSize)) {
@@ -233,7 +257,7 @@ abstract class BaseDataSource<T extends TableInfo<T, D>,
       );
     }
 
-    final finalState = fetchFailed || databaseWriteFailed
+    final finalState = fetchFailed || databaseWriteFailed || unreadable
         ? SyncProgressState.FAILED
         : syncErrors.isEmpty
             ? SyncProgressState.SUCCEEDED

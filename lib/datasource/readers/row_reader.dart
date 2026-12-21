@@ -217,9 +217,18 @@ class ChildRows<R> {
   /// The parents the reader skipped.
   final Set<String> _skippedParents = {};
 
+  /// The children skipped (or children lists not read), as [keepChildrenOf]
+  /// was told.
+  int skippedChildren = 0;
+
+  /// Whether the answer had children and none could be read: a broken
+  /// answer, which replaces none.
+  bool get noneRead => rows.isEmpty && skippedChildren > 0;
+
   /// Keeps the stored children of [parent], or all of them when it is
-  /// unknown.
+  /// unknown: one of its children, or its list of them, could not be read.
   void keepChildrenOf(String? parent) {
+    skippedChildren++;
     if (parent == null) {
       keepAll = true;
     } else {

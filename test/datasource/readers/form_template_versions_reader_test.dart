@@ -93,15 +93,20 @@ void main() {
       'form\'s stored versions stay', () async {
     await sync(sampleAnswer('formTemplateVersions'));
     final answer = sampleAnswer('formTemplateVersions');
-    versionsOf(answer).removeAt(0);
+    // The form's v1 no longer sent, its v2 broken; the other form's first
+    // version read, so the versions are replaced.
+    final other = versionsOf(answer).removeAt(0)
+      ..['uid'] = 'Ver0000003c'
+      ..['templateUid'] = 'Frm0000002b';
     fieldsOf(versionsOf(answer).first).first.remove('id');
+    versionsOf(answer).add(other);
 
     final outcome = await sync(answer);
 
     expect(outcome.state, SyncProgressState.SUCCEEDED);
     expect(outcome.log.skippedRows, 1);
     expect(outcome.log.summary(), contains("fields 'visit_date'"));
-    expect(await stored(), both);
+    expect(await stored(), [...both, 'Frm0000002b v1 1 fields']);
   });
 
   test(
@@ -131,6 +136,22 @@ void main() {
     expect(outcome.state, SyncProgressState.SUCCEEDED);
     expect(await stored(), [...both, 'Frm0000002b v1 1 fields']);
     expect(outcome.log.skippedRows, 1);
+  });
+
+  test(
+      'no version read, every one broken: the versions\' step fails, '
+      'every stored version kept', () async {
+    await sync(sampleAnswer('formTemplateVersions'));
+    final answer = sampleAnswer('formTemplateVersions');
+    for (final version in versionsOf(answer)) {
+      version.remove('versionNumber');
+    }
+
+    final outcome = await sync(answer);
+
+    expect(outcome.state, SyncProgressState.PARTIAL_ERROR);
+    expect(await stored(), both);
+    expect(outcome.log.skippedRows, 2);
   });
 
   test('a version without its versionNumber is skipped, the others stored',

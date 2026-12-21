@@ -160,6 +160,24 @@ void main() {
     expect(outcome.log.skippedRows, 1);
   });
 
+  test(
+      'no grant read, every one broken: the grants\' step fails, every '
+      'stored grant kept', () async {
+    await sync(sampleAnswer('assignmentForms'));
+    final answer = sampleAnswer('assignmentForms');
+    for (final record in records(answer)) {
+      for (final grant in grantsOf(record)) {
+        grant.remove('form');
+      }
+    }
+
+    final outcome = await sync(answer);
+
+    expect(outcome.state, SyncProgressState.PARTIAL_ERROR);
+    expect(await stored(), all);
+    expect(outcome.log.skippedRows, 3);
+  });
+
   test('a record that is no object keeps every stored grant', () async {
     await sync(sampleAnswer('assignmentForms'));
     final answer = sampleAnswer('assignmentForms');

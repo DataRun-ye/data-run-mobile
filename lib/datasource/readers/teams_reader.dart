@@ -43,8 +43,8 @@ abstract final class TeamsReader {
         managedBy = team.text('uid');
         activity = team.nestedUid('activity');
       } on SkippedRow {
-        // The team itself is skipped and reported by the main read.
-        managed.keepChildrenOf(team.id);
+        // The team itself is skipped and reported by the main read, which
+        // keeps its stored managed teams (ChildRows.keepChildrenOfSkipped).
         continue;
       }
       // The server's managed teams are EAGER: a team that manages none is

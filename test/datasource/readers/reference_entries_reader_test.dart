@@ -100,6 +100,22 @@ void main() {
     expect(log.skippedRows, 1);
   });
 
+  test(
+      'no entry read, every one broken: the lists fail, every stored entry '
+      'kept', () async {
+    await seed('a2HouseV1aa', 'House One, as stored');
+    final page = sampleAnswer('referenceEntries');
+    for (final entry in entriesOf(page)) {
+      entry.remove('name');
+    }
+
+    final (state, log) = await sync(page);
+
+    expect(state, SyncProgressState.FAILED);
+    expect(await stored(), {'a2HouseV1aa': 'House One, as stored'});
+    expect(log.skippedRows, 2);
+  });
+
   test('an entry without a uid drops nothing in its place', () async {
     await seed('a2HouseV1zz', 'House the server no longer lists');
     final page = sampleAnswer('referenceEntries');

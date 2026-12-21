@@ -54,6 +54,9 @@ class ReferenceEntryDatasource extends AbstractDatasource<ReferenceEntry> {
       resourceName: resourceName,
     );
     var persistedCount = 0;
+    // The entries the pages listed, and those read: a run whose pages listed
+    // entries none of which could be read had a broken answer, and fails.
+    var entriesListed = 0;
     // Once the run is cancelled (the sync screen's cancel, or the session's
     // end), no village starts, no further page is requested, and no list
     // is replaced or dropped from. A run nobody cancels drops under the
@@ -108,6 +111,7 @@ class ReferenceEntryDatasource extends AbstractDatasource<ReferenceEntry> {
             log: readLog,
           );
           _validatePage(page, requestedPage: pageNumber);
+          entriesListed += page.size;
           entries.addAll(page.entries);
           keep.addAll(page.keep);
           keepAll = keepAll || page.keepAll;
@@ -164,6 +168,10 @@ class ReferenceEntryDatasource extends AbstractDatasource<ReferenceEntry> {
       final failure = firstError;
       if (failure != null) {
         Error.throwWithStackTrace(failure, firstStackTrace!);
+      }
+      if (entriesListed > 0 && persistedCount == 0 && !cancelled()) {
+        throw FormatException(
+            'None of the $entriesListed household entries could be read');
       }
       if (cancelled()) {
         logger(

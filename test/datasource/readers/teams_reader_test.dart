@@ -98,6 +98,14 @@ void main() {
         await sync(sampleAnswer('teams'));
         final answer = sampleAnswer('teams');
         change(itemsOf(answer, 'teams').first);
+        // The other team's list is read, so the managed teams are replaced.
+        itemsOf(answer, 'teams')[1]['managedTeams'] = [
+          {
+            'id': '01JF00000000000000000TM015',
+            'uid': 'Tm00000015e',
+            'code': '15'
+          },
+        ];
 
         final outcome = await sync(answer);
 
@@ -105,6 +113,7 @@ void main() {
         expect(await managed(), [
           'Tm00000001a 01JF00000000000000000TM012 Tm00000012b 12',
           'Tm00000001a 01JF00000000000000000TM013 Tm00000013c 13',
+          'Tm00000014d 01JF00000000000000000TM015 Tm00000015e 15',
         ]);
         expect(outcome.log.skippedRows, 1);
         expect(
@@ -113,6 +122,28 @@ void main() {
                 'managedTeams is missing'));
       });
     }
+
+    test(
+        'no managed team read, every one broken: the managed teams\' step '
+        'fails, every stored one kept', () async {
+      await sync(sampleAnswer('teams'));
+      final answer = sampleAnswer('teams');
+      for (final team in itemsOf(answer, 'teams')) {
+        for (final managed
+            in (team['managedTeams'] as List).cast<Map<String, dynamic>>()) {
+          managed.remove('id');
+        }
+      }
+
+      final outcome = await sync(answer);
+
+      expect(outcome.state, SyncProgressState.PARTIAL_ERROR);
+      expect(await managed(), [
+        'Tm00000001a 01JF00000000000000000TM012 Tm00000012b 12',
+        'Tm00000001a 01JF00000000000000000TM013 Tm00000013c 13',
+      ]);
+      expect(outcome.log.skippedRows, 2);
+    });
 
     test('a team whose managed teams are [] now manages none', () async {
       await sync(sampleAnswer('teams'));

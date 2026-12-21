@@ -1510,6 +1510,12 @@ class AppLocalizationsAr extends AppLocalizations {
   String get summarySearchTotals => 'بحث: الإجمالي يجمع الصفوف المطابقة فقط';
 
   @override
+  String get recordId => 'رقم السجل';
+
+  @override
+  String get lastSendAttempt => 'آخر محاولة إرسال';
+
+  @override
   String get share => 'مشاركة';
 
   @override

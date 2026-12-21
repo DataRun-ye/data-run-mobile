@@ -1510,6 +1510,12 @@ class AppLocalizationsEn extends AppLocalizations {
       'Searched: the totals add up the rows found only';
 
   @override
+  String get recordId => 'Record id';
+
+  @override
+  String get lastSendAttempt => 'Last send attempt';
+
+  @override
   String get share => 'Share';
 
   @override

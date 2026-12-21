@@ -2660,6 +2660,18 @@ abstract class AppLocalizations {
   /// **'Searched: the totals add up the rows found only'**
   String get summarySearchTotals;
 
+  /// No description provided for @recordId.
+  ///
+  /// In en, this message translates to:
+  /// **'Record id'**
+  String get recordId;
+
+  /// No description provided for @lastSendAttempt.
+  ///
+  /// In en, this message translates to:
+  /// **'Last send attempt'**
+  String get lastSendAttempt;
+
   /// No description provided for @share.
   ///
   /// In en, this message translates to:

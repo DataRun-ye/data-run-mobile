@@ -3630,6 +3630,21 @@ class S {
     );
   }
 
+  /// `Record id`
+  String get recordId {
+    return Intl.message('Record id', name: 'recordId', desc: '', args: []);
+  }
+
+  /// `Last send attempt`
+  String get lastSendAttempt {
+    return Intl.message(
+      'Last send attempt',
+      name: 'lastSendAttempt',
+      desc: '',
+      args: [],
+    );
+  }
+
   /// `Share`
   String get share {
     return Intl.message('Share', name: 'share', desc: '', args: []);

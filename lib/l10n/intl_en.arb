@@ -570,6 +570,8 @@
   "nothingMatches": "Nothing matches",
   "summaryCannotAddHere": "No assignment here can take a new record of this form",
   "summarySearchTotals": "Searched: the totals add up the rows found only",
+  "recordId": "Record id",
+  "lastSendAttempt": "Last send attempt",
   "share": "Share",
   "shareForm": "Form",
   "sharedAt": "Shared at",

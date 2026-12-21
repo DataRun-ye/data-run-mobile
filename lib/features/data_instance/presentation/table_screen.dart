@@ -3,6 +3,7 @@ import 'package:datarunmobile/app/di/injection.dart';
 import 'package:datarunmobile/app/stacked/app.router.dart';
 import 'package:datarunmobile/commons/custom_widgets/async_value.widget.dart';
 import 'package:datarunmobile/core/common/confirmation_service.dart';
+import 'package:datarunmobile/commons/custom_widgets/day_band_label.dart';
 import 'package:datarunmobile/core/settings/app_settings.dart';
 import 'package:datarunmobile/data/assignment_form_grants.dart';
 import 'package:datarunmobile/database/app_database.dart';
@@ -15,13 +16,17 @@ import 'package:datarunmobile/features/data_instance/presentation/table_widget.d
 import 'package:datarunmobile/features/data_instance/presentation/widgets/action_fab.dart';
 import 'package:datarunmobile/features/data_instance/presentation/widgets/filter_bar.dart';
 import 'package:datarunmobile/features/data_instance/presentation/widgets/filter_drawer.dart';
+import 'package:datarunmobile/database/shared/submission_status.dart';
 import 'package:datarunmobile/features/form/application/form_provider.dart';
+import 'package:datarunmobile/features/form_submission/presentation/widgets/status_icon.dart';
+import 'package:datarunmobile/features/record_export/record_export.dart';
 import 'package:datarunmobile/features/sync_badges/sync_status_badges_view.dart';
 import 'package:datarunmobile/generated/l10n.dart';
 import 'package:fast_immutable_collections/fast_immutable_collections.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
+import 'package:intl/intl.dart' show DateFormat;
 import 'package:stacked_services/stacked_services.dart';
 
 class TableScreen extends HookConsumerWidget {
@@ -171,6 +176,17 @@ class TableScreen extends HookConsumerWidget {
         // implies no drawer icon, whose meaning would change with the
         // selection.
         automaticallyImplyActions: false,
+        actions: [
+          // The server's `share` setting off hides it.
+          if (appSettings.share)
+            _ShareAction(
+              onPressed: () => _shareRecords(context, ref,
+                  formId: formId,
+                  assignmentId: assignmentId,
+                  recordIds: recordIds,
+                  title: title),
+            ),
+        ],
       ),
       endDrawer: FilterDrawer(
         formId: formId,
@@ -313,6 +329,129 @@ class TableScreen extends HookConsumerWidget {
       persistentFooterAlignment: AlignmentDirectional.centerEnd,
     );
   }
+}
+
+/// «مشاركة» on the bar: labelled, or an icon named by its tooltip at a
+/// text size above 1.3, as the home's «الأماكن».
+class _ShareAction extends StatelessWidget {
+  const _ShareAction({required this.onPressed});
+
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = S.of(context);
+    if (MediaQuery.textScalerOf(context).scale(1) > 1.3) {
+      return IconButton(
+        key: const ValueKey('records-share'),
+        tooltip: s.share,
+        onPressed: onPressed,
+        icon: const Icon(Icons.share_outlined),
+      );
+    }
+    return TextButton.icon(
+      key: const ValueKey('records-share'),
+      // In the bar's own colour, as the home's «الأماكن».
+      style: TextButton.styleFrom(
+        foregroundColor: AppBarTheme.of(context).foregroundColor ??
+            Theme.of(context).colorScheme.onPrimary,
+        padding: const EdgeInsets.symmetric(horizontal: 12),
+      ),
+      onPressed: onPressed,
+      icon: const Icon(Icons.share_outlined),
+      label: Text(s.share),
+    );
+  }
+}
+
+/// Shares the records the table keeps, every page, one line each ([RecordExport]):
+/// the record's id, its place, the day it was made on the phone, its state
+/// and when the phone last tried to send it, the evidence a dispute needs
+/// (the server's record settles it, found by the id). The short text gives
+/// their number by state.
+Future<void> _shareRecords(
+  BuildContext context,
+  WidgetRef ref, {
+  required String formId,
+  String? assignmentId,
+  ISet<String>? recordIds,
+  String? title,
+}) async {
+  final s = S.of(context);
+  final localizations = MaterialLocalizations.of(context);
+  final db = appLocator<AppDatabase>();
+  final filter = ref.read(dataInstanceFilterProvider(
+    formId: formId,
+    assignmentId: assignmentId,
+    recordIds: recordIds,
+  ));
+  final form = await ref.read(formTemplateProvider(formId: formId).future);
+  final records =
+      await db.dataInstancesDao.selectable(filter, paged: false).get();
+  final scope = await readExportScope(db, {
+    if (assignmentId != null) assignmentId,
+    for (final record in records)
+      if (record.assignment case final assignment?) assignment,
+  });
+  final formLabel = getItemLocalString(form.label, defaultString: form.name);
+  final day = DateFormat('yyyy-MM-dd', 'en_US');
+  final states = {
+    for (final state in InstanceSyncStatus.displayOrder)
+      state: records.where((record) => record.syncStatus == state).length,
+  };
+  final filters = [
+    if (title != null) title,
+    if (filter.syncStates.isNotEmpty)
+      '${s.status}: ${[
+        for (final state in InstanceSyncStatus.displayOrder)
+          if (filter.syncStates.contains(state)) syncStateLabel(state),
+      ].join(' · ')}',
+    if (filter.dateFilterBand case final band?)
+      '${s.entryDay}: ${dayBandLabel(band)}',
+    if (filter.searchTerm case final search? when search.isNotEmpty)
+      '${localizations.searchFieldLabel}: $search',
+  ];
+  final at = DateTime.now();
+  final activity = scope.activities.join('، ');
+  await exportSharer.share(RecordExport(
+    fileName: exportFileName(formLabel, at),
+    csv: csvOf([
+      ...exportHeader(
+        form: formLabel,
+        activity: activity,
+        teams: scope.teams,
+        at: at,
+        filters: filters.isEmpty ? s.all : filters.join(' · '),
+      ),
+      [s.recordId, s.place, s.entryDay, s.status, s.lastSendAttempt],
+      for (final record in records)
+        [
+          record.id,
+          record.orgUnitLabel ?? '',
+          if (record.createdDate case final made?)
+            day.format(made.toLocal())
+          else
+            '',
+          syncStateLabel(record.syncStatus),
+          if (record.lastSendAttempt case final attempt?)
+            exportTime(attempt)
+          else
+            '',
+        ],
+    ]),
+    text: exportText(
+      form: formLabel,
+      activity: activity,
+      at: at,
+      totals: [
+        '${s.records}: ${records.length}',
+        [
+          for (final MapEntry(key: state, value: count) in states.entries)
+            if (count > 0) '${syncStateLabel(state)} $count',
+        ].join(' · '),
+      ].where((line) => line.isNotEmpty).toList(),
+    ),
+  ));
 }
 
 void _showProtectedDeletionMessage(BuildContext context) {

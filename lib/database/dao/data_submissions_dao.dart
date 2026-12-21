@@ -532,6 +532,7 @@ class DataInstancesDao extends DatabaseAccessor<AppDatabase>
           createdDate: submission.createdDate,
           lastModifiedDate: submission.lastModifiedDate,
           lastSyncMessage: submission.lastSyncMessage,
+          lastSendAttempt: submission.lastSyncDate,
           deleted: submission.deleted,
           orgUnitLabel: orgUnit == null
               ? null

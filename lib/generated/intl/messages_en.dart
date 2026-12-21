@@ -502,6 +502,9 @@ class MessageLookup extends MessageLookupByLibrary {
       "Sync Time",
     ),
     "lastName": MessageLookupByLibrary.simpleMessage("Last Name"),
+    "lastSendAttempt": MessageLookupByLibrary.simpleMessage(
+      "Last send attempt",
+    ),
     "lastSync": MessageLookupByLibrary.simpleMessage("Last sync time"),
     "lastThreeDays": MessageLookupByLibrary.simpleMessage("Last 3 Days"),
     "lastThreeMonths": MessageLookupByLibrary.simpleMessage("Last 3 Months"),
@@ -750,6 +753,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "receiveTimeout": m39,
     "recordEntriesFromList": m40,
     "recordEntriesGo": m41,
+    "recordId": MessageLookupByLibrary.simpleMessage("Record id"),
     "recordMove": MessageLookupByLibrary.simpleMessage("Move to another place"),
     "recordMoveAction": MessageLookupByLibrary.simpleMessage("Move"),
     "recordMoveTitle": MessageLookupByLibrary.simpleMessage("Move the record"),

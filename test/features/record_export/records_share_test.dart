@@ -1,0 +1,168 @@
+import 'package:datarunmobile/database/app_database.dart';
+import 'package:datarunmobile/database/shared/form_template_model.dart';
+import 'package:datarunmobile/database/shared/submission_status.dart';
+import 'package:datarunmobile/di/injection.dart';
+import 'package:datarunmobile/features/data_instance/presentation/table_screen.dart';
+import 'package:datarunmobile/features/form/application/form_provider.dart';
+import 'package:datarunmobile/features/record_export/record_export.dart';
+import 'package:datarunmobile/generated/l10n.dart';
+import 'package:drift/drift.dart' show Value;
+import 'package:drift/native.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../../support/records_harness.dart';
+import '../../support/summary_forms.dart';
+
+/// The records table's «مشاركة»: one line per record, the evidence a
+/// dispute needs, behind the server's `share` setting. Every place, team
+/// and value here is invented.
+void main() {
+  late AppDatabase db;
+  late _RecordingSharer sharer;
+
+  setUp(() async {
+    await appLocator.reset();
+    SharedPreferences.setMockInitialValues({});
+    db = AppDatabase(executor: NativeDatabase.memory(), userId: 'test-user');
+    await registerRecordsServices(db);
+    sharer = _RecordingSharer();
+    appLocator.registerSingleton<ExportSharer>(sharer);
+  });
+
+  tearDown(() async {
+    await db.close();
+    await appLocator.reset();
+  });
+
+  Future<void> settle(WidgetTester tester, {int rounds = 8}) async {
+    for (var i = 0; i < rounds; i++) {
+      await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 50)));
+      await tester.pump(const Duration(milliseconds: 20));
+    }
+  }
+
+  final attempt = DateTime.utc(2026, 5, 3, 9, 15);
+
+  /// North's records: a draft never sent, one sent, one whose send failed.
+  Future<FormTemplateModel> store() async {
+    await db
+        .into(db.projects)
+        .insert(ProjectsCompanion.insert(id: 'project-1', name: 'Project'));
+    await db.into(db.activities).insert(ActivitiesCompanion.insert(
+        id: testActivity, name: 'نشاط تجريبي', project: 'project-1'));
+    await storeTestTeam(db, 'team-own', code: '7');
+    final form = await storeHouseholdForm(db);
+    await storeTestAssignment(db,
+        assignment: 'a-north',
+        orgUnit: 'ou-north',
+        orgUnitName: 'الشمال',
+        orgUnitCode: '0412',
+        team: 'team-own');
+    await grantTestForm(db, householdForm, ['a-north']);
+    for (final (id, state, day, sent) in [
+      ('rec00000001', InstanceSyncStatus.draft, 1, false),
+      ('rec00000002', InstanceSyncStatus.synced, 2, true),
+      ('rec00000003', InstanceSyncStatus.syncFailed, 3, true),
+    ]) {
+      await db.into(db.dataInstances).insert(DataInstancesCompanion.insert(
+            id: id,
+            formTemplate: householdForm,
+            templateVersion: testVersionId(householdForm, 1),
+            assignment: const Value('a-north'),
+            createdDate: Value(DateTime.utc(2026, 5, day, 8)),
+            lastSyncDate: Value(sent ? attempt : null),
+            syncState: state,
+            isToUpdate: state == InstanceSyncStatus.synced,
+            formData: Value(householdRecord(households: [household()])),
+          ));
+    }
+    return form;
+  }
+
+  Future<void> open(WidgetTester tester, FormTemplateModel form) async {
+    await pumpRecordsScreen(
+      tester,
+      const TableScreen(formId: householdForm, assignmentId: 'a-north'),
+      locale: const Locale('ar'),
+      screen: const Size(360, 800),
+      overrides: [
+        formTemplateProvider(formId: form.id).overrideWith((ref) async => form),
+      ],
+      settle: false,
+    );
+    await settle(tester);
+  }
+
+  testWidgets(
+      '«مشاركة» shares one line per record: its id, place, day, state and '
+      'last send attempt, blank when it was never sent; and its number by '
+      'state', (tester) async {
+    final form = (await tester.runAsync(store))!;
+    await open(tester, form);
+    final s = S.current;
+
+    final share = find.byKey(const ValueKey('records-share'));
+    expect(find.descendant(of: share, matching: find.text(s.share)),
+        findsOneWidget);
+    await tester.tap(share);
+    await settle(tester, rounds: 3);
+
+    final export = sharer.shared.single;
+    expect(export.csv.startsWith('\uFEFF'), isTrue);
+    final lines = [
+      for (final line in export.csv.substring(1).split('\r\n')) line.split(','),
+    ];
+    expect(lines[0], [s.shareForm, 'Distribution']);
+    expect(lines[1], [s.activity, 'نشاط تجريبي']);
+    expect(lines[2], [s.teams, 'الفريق 7']);
+    expect(lines[3], [s.summaryFilter, s.all]);
+    expect(lines[4].first, s.sharedAt);
+    expect(lines[5], ['سجلات هذا الهاتف فقط']);
+    expect(lines[6], ['']);
+    expect(lines[7],
+        [s.recordId, s.place, s.entryDay, s.status, s.lastSendAttempt]);
+    final sent = exportTime(attempt);
+    expect(lines.sublist(8, 11), [
+      ['rec00000003', '0412 الشمال', '2026-05-03', s.syncFailed, sent],
+      ['rec00000002', '0412 الشمال', '2026-05-02', s.sent, sent],
+      ['rec00000001', '0412 الشمال', '2026-05-01', s.draft, ''],
+    ]);
+    expect(lines.length, 12);
+
+    expect(
+        export.text.split('\n'),
+        containsAllInOrder([
+          'Distribution',
+          'نشاط تجريبي',
+          startsWith(s.sharedAt),
+          '${s.records}: 3',
+          '${s.draft} 1 · ${s.syncFailed} 1 · ${s.sent} 1',
+          'سجلات هذا الهاتف فقط',
+        ]));
+    expect(tester.takeException(), isNull);
+    await unmountRecordsScreen(tester);
+  });
+
+  testWidgets('the server\'s share setting off hides «مشاركة»', (tester) async {
+    final form = (await tester.runAsync(() async {
+      final form = await store();
+      await keepTestSettings({'share': false});
+      return form;
+    }))!;
+    await open(tester, form);
+
+    expect(find.byKey(const ValueKey('records-share')), findsNothing);
+    expect(find.text(S.current.share), findsNothing);
+    await unmountRecordsScreen(tester);
+  });
+}
+
+class _RecordingSharer extends ExportSharer {
+  final shared = <RecordExport>[];
+
+  @override
+  Future<void> share(RecordExport export) async => shared.add(export);
+}

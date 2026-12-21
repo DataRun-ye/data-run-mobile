@@ -16,6 +16,7 @@ class SubmissionSummary with EquatableMixin {
       this.lastSyncMessage,
       required this.deleted,
       this.orgUnitLabel,
+      this.lastSendAttempt,
       IMap<String, FieldValue>? formData})
       : this.formData = formData ?? const IMapConst({});
 
@@ -33,6 +34,10 @@ class SubmissionSummary with EquatableMixin {
   /// The code and name of the village of the record's assignment.
   final String? orgUnitLabel;
 
+  /// When the phone last tried to send the record: the mark written before
+  /// each send (the table's `lastSyncDate`), not the server's receipt.
+  final DateTime? lastSendAttempt;
+
   @override
   List<Object?> get props => [
         id,
@@ -46,5 +51,6 @@ class SubmissionSummary with EquatableMixin {
         lastSyncMessage,
         deleted,
         orgUnitLabel,
+        lastSendAttempt,
       ];
 }

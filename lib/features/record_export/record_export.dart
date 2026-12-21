@@ -2,6 +2,8 @@ import 'dart:convert';
 
 import 'package:datarunmobile/app/di/injection.dart';
 import 'package:datarunmobile/core/util/date_helper.dart';
+import 'package:datarunmobile/data/record_placement.dart';
+import 'package:datarunmobile/database/app_database.dart';
 import 'package:datarunmobile/generated/l10n.dart';
 import 'package:share_plus/share_plus.dart';
 
@@ -98,6 +100,36 @@ String exportText({
     ...totals,
     s.summaryThisPhoneOnly,
   ].join('\n');
+}
+
+/// The activities and the teams of [assignments], as an export names them:
+/// each activity by its name, each team by its code (never a person), in
+/// order.
+Future<({List<String> activities, List<String> teams})> readExportScope(
+    AppDatabase db, Set<String> assignments) async {
+  if (assignments.isEmpty) return (activities: <String>[], teams: <String>[]);
+  final rows = await (db.select(db.assignments)
+        ..where((a) => a.id.isIn(assignments)))
+      .get();
+  final activityIds = {for (final row in rows) row.activity};
+  final teamIds = {for (final row in rows) row.team};
+  final activities = [
+    for (final activity in await (db.select(db.activities)
+          ..where((a) => a.id.isIn(activityIds)))
+        .get())
+      activity.name,
+  ]..sort();
+  // A supervisor's managed teams name their assignments by uid.
+  final codes = {
+    for (final team in await db.select(db.managedTeams).get())
+      if (team.uid != null) team.uid!: team.code,
+    for (final team
+        in await (db.select(db.teams)..where((t) => t.id.isIn(teamIds))).get())
+      team.id: team.code,
+  };
+  final teams = {for (final team in teamIds) teamLabelOf(codes[team])}.toList()
+    ..sort();
+  return (activities: activities, teams: teams);
 }
 
 /// A time as the exports write it: the phone's local date and minute.

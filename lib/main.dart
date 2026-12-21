@@ -245,9 +245,12 @@ class App extends ConsumerWidget {
           padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
         ),
       ),
+      // The tonal pair of the home card's "+": every floating button (the
+      // summary's and the records table's "+", the form's save) is the
+      // same button.
       floatingActionButtonTheme: FloatingActionButtonThemeData(
-        backgroundColor: cs.secondary,
-        foregroundColor: cs.onSecondary,
+        backgroundColor: cs.secondaryContainer,
+        foregroundColor: cs.onSecondaryContainer,
         elevation: 4,
       ),
       actionIconTheme: ActionIconThemeData(

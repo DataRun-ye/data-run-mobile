@@ -65,11 +65,9 @@ class ActionFAB extends ConsumerWidget {
               ? FloatingActionButton(
                   heroTag: 'add_speed-dial-hero-tag',
                   key: ValueKey('add'),
-                  tooltip: S.of(context).addNewItem,
+                  tooltip: S.of(context).newRecord,
                   onPressed: onAddNew,
                   child: Icon(Icons.add),
-                  backgroundColor: cs.primary,
-                  elevation: 8.0,
                 )
               : AsyncValueWidget(
                   loadingBuilder: () => const Center(

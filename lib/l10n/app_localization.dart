@@ -2510,12 +2510,6 @@ abstract class AppLocalizations {
   /// **'please enter at least four name parts'**
   String get pleaseEnterAtLeastFourNameParts;
 
-  /// No description provided for @addNewItem.
-  ///
-  /// In en, this message translates to:
-  /// **'Add new item'**
-  String get addNewItem;
-
   /// No description provided for @hiddenSpeedDialIssueChangeDirection.
   ///
   /// In en, this message translates to:

@@ -1423,9 +1423,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'please enter at least four name parts';
 
   @override
-  String get addNewItem => 'Add new item';
-
-  @override
   String get hiddenSpeedDialIssueChangeDirection => 'Vertical Speed Dial';
 
   @override

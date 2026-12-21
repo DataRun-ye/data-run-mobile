@@ -3430,11 +3430,6 @@ class S {
     );
   }
 
-  /// `Add new item`
-  String get addNewItem {
-    return Intl.message('Add new item', name: 'addNewItem', desc: '', args: []);
-  }
-
   /// `Vertical Speed Dial`
   String get hiddenSpeedDialIssueChangeDirection {
     return Intl.message(

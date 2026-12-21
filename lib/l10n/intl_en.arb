@@ -545,7 +545,6 @@
   "fullNameIsRequired": "A valid Full name is required.",
   "pleaseUseLettersOnly": "please use letters only",
   "pleaseEnterAtLeastFourNameParts": "please enter at least four name parts",
-  "addNewItem": "Add new item",
   "hiddenSpeedDialIssueChangeDirection": "Vertical Speed Dial",
   "place": "Place",
   "summary": "Summary",

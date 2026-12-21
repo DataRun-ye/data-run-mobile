@@ -1424,9 +1424,6 @@ class AppLocalizationsAr extends AppLocalizations {
   String get pleaseEnterAtLeastFourNameParts => 'ادخل الإسم الرباعي على الأقل';
 
   @override
-  String get addNewItem => 'إضافة عنصر جديد';
-
-  @override
   String get hiddenSpeedDialIssueChangeDirection => 'انبثاق عمودي للأزرار';
 
   @override

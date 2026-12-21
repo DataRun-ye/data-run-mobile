@@ -219,7 +219,6 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "addAnItem": MessageLookupByLibrary.simpleMessage("إضافة عنصر"),
     "addNew": MessageLookupByLibrary.simpleMessage("جديد"),
-    "addNewItem": MessageLookupByLibrary.simpleMessage("إضافة عنصر جديد"),
     "ageFieldHint": MessageLookupByLibrary.simpleMessage("أدخل العمر"),
     "all": MessageLookupByLibrary.simpleMessage("الكل"),
     "allSubmissions": MessageLookupByLibrary.simpleMessage("كل المرسلات"),

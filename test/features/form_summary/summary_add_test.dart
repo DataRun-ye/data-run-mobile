@@ -19,6 +19,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:stacked_services/stacked_services.dart';
 
+import '../../support/app_theme.dart';
 import '../../support/records_harness.dart';
 import '../../support/summary_controls.dart';
 import '../../support/summary_forms.dart';
@@ -128,7 +129,7 @@ void main() {
     await settle(tester, rounds: 3);
   }
 
-  Finder addFinder() => find.byTooltip(S.current.addNewItem);
+  Finder addFinder() => find.byTooltip(S.current.newRecord);
 
   /// [store], plus West, one assignment of the own team, and Hill, held by
   /// the own team and a managed one: both granted the form, neither with a
@@ -198,6 +199,55 @@ void main() {
     expect(navigation.placePicked, [true]);
     await unmountRecordsScreen(tester);
   });
+
+  for (final brightness in Brightness.values) {
+    testWidgets(
+        'the summary\'s floating "+" and its records table\'s are the home '
+        'card\'s "+": the tonal fill and its "on" colour, named «سجل جديد», '
+        'in the ${brightness.name} theme', (tester) async {
+      final form = (await tester.runAsync(store))!;
+      final theme = appTheme(brightness: brightness);
+      final cs = theme.colorScheme;
+      await pumpRecordsScreen(
+        tester,
+        FormSummaryScreen(activityId: testActivity, formId: form.id),
+        locale: const Locale('ar'),
+        screen: const Size(360, 640),
+        theme: theme,
+        overrides: [
+          formTemplateProvider(formId: form.id)
+              .overrideWith((ref) async => form),
+        ],
+        settle: false,
+      );
+      await settle(tester);
+
+      void expectTonal(String where) {
+        final add = find.byTooltip(S.current.newRecord);
+        expect(add, findsOneWidget, reason: where);
+        final fill = tester
+            .widget<Material>(find
+                .descendant(
+                    of: find.byType(FloatingActionButton),
+                    matching: find.byType(Material))
+                .first)
+            .color;
+        final icon = tester
+            .widget<RichText>(find.descendant(
+                of: find.byIcon(Icons.add), matching: find.byType(RichText)))
+            .text
+            .style!
+            .color;
+        expect(fill, cs.secondaryContainer, reason: '$where: its fill');
+        expect(icon, cs.onSecondaryContainer, reason: '$where: its icon');
+      }
+
+      expectTonal('the summary');
+      await openRow(tester, '0412 الشمال');
+      expectTonal('the records table');
+      await unmountRecordsScreen(tester);
+    });
+  }
 
   testWidgets(
       'a form granted nowhere to add shows no "+" in its summary; its '

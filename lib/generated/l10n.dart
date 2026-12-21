@@ -3256,6 +3256,16 @@ class S {
     );
   }
 
+  /// `"{name}" is empty`
+  String repeatEmpty(String name) {
+    return Intl.message(
+      '"$name" is empty',
+      name: 'repeatEmpty',
+      desc: '',
+      args: [name],
+    );
+  }
+
   /// `What is on the phone stays, and you can work with it. Tap Sync now to try again; if it keeps happening, tell your supervisor.`
   String get syncNotCompletedNext {
     return Intl.message(

@@ -2372,6 +2372,12 @@ abstract class AppLocalizations {
   /// **'Could not update: {names}.'**
   String syncNotCompletedWhat(String names);
 
+  /// No description provided for @repeatEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'\"{name}\" is empty'**
+  String repeatEmpty(String name);
+
   /// No description provided for @syncNotCompletedNext.
   ///
   /// In en, this message translates to:

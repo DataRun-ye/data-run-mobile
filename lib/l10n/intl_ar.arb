@@ -461,6 +461,14 @@
       }
     }
   },
+  "repeatEmpty": "\"{name}\" فارغ",
+  "@repeatEmpty": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "syncNotCompletedNext": "ما على الهاتف باقٍ، ويمكنك العمل به. اضغط «زامن الآن» للمحاولة مرة أخرى؛ وإن تكرر فأبلغ مشرفك.",
   "warning": "تنبيه",
   "selectMonth": "اختر الشهر",

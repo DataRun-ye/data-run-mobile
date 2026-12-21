@@ -549,6 +549,14 @@
       }
     }
   },
+  "repeatEmpty": "\"{name}\" is empty",
+  "@repeatEmpty": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "syncNotCompletedNext": "What is on the phone stays, and you can work with it. Tap Sync now to try again; if it keeps happening, tell your supervisor.",
   "warning": "Warning",
   "selectMonth": "Select Month",

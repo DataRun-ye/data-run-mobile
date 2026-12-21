@@ -1,5 +1,6 @@
 import 'package:datarunmobile/data/model/bottom_sheet_content_model.data.dart';
 import 'package:datarunmobile/features/form_submission/presentation/widgets/form_completion_dialog.dart';
+import 'package:datarunmobile/generated/l10n.dart';
 import 'package:flutter/material.dart';
 
 class QBottomSheetDialog extends StatelessWidget {
@@ -32,6 +33,29 @@ class QBottomSheetDialog extends StatelessWidget {
             style: Theme.of(context).textTheme.titleLarge,
           ),
           const SizedBox(height: 30),
+          // A repeat that shows and holds no row, named before the record
+          // is marked final: a warning, never a block (temporary, until a
+          // form can declare a minimum).
+          for (final label in completionDialogModel.emptyRepeats)
+            Container(
+              key: ValueKey('empty-repeat-$label'),
+              margin: const EdgeInsets.only(bottom: 8),
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              decoration: BoxDecoration(
+                color: cs.errorContainer,
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: Row(
+                children: [
+                  Icon(Icons.warning_amber_rounded, color: cs.onErrorContainer),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(S.of(context).repeatEmpty(label),
+                        style: TextStyle(color: cs.onErrorContainer)),
+                  ),
+                ],
+              ),
+            ),
           Flexible(
             child: SingleChildScrollView(
               child: Padding(

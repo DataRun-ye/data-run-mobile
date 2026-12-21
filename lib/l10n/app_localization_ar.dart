@@ -1366,6 +1366,11 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
+  String repeatEmpty(String name) {
+    return '\"$name\" فارغ';
+  }
+
+  @override
   String get syncNotCompletedNext =>
       'ما على الهاتف باقٍ، ويمكنك العمل به. اضغط «زامن الآن» للمحاولة مرة أخرى؛ وإن تكرر فأبلغ مشرفك.';
 

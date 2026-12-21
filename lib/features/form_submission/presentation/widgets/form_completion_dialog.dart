@@ -8,15 +8,21 @@ class FormCompletionDialog with EquatableMixin {
     required this.bottomSheetContentModel,
     required this.mainButton,
     required this.secondaryButton,
+    this.emptyRepeats = const [],
   });
 
   final DialogContentModel bottomSheetContentModel;
   final FormCompletionButton mainButton;
   final FormCompletionButton secondaryButton;
 
+  /// The labels of the repeats that show and hold no row, named as a soft
+  /// warning before the record is marked final. TEMPORARY: until a form can
+  /// declare a repeat's minimum (a property of the form, on the server).
+  final List<String> emptyRepeats;
+
   @override
   List<Object?> get props =>
-      [bottomSheetContentModel, mainButton, secondaryButton];
+      [bottomSheetContentModel, mainButton, secondaryButton, emptyRepeats];
 }
 
 /// data class

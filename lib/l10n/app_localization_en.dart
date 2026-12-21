@@ -1361,6 +1361,11 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String repeatEmpty(String name) {
+    return '\"$name\" is empty';
+  }
+
+  @override
   String get syncNotCompletedNext =>
       'What is on the phone stays, and you can work with it. Tap Sync now to try again; if it keeps happening, tell your supervisor.';
 

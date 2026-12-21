@@ -35,8 +35,9 @@ void main() {
   });
 
   group('reading the server\'s object', () {
-    test('the defaults: move and split on, the place question on, forms, a '
-        'sync a day, sharing on', () {
+    test(
+        'the defaults: move and split on, the place question on, forms, a '
+        'sync a day, sharing on, a due sync behind the home', () {
       for (final settings in [
         AppSettings.defaults,
         AppSettings.fromJson(const {}),
@@ -47,6 +48,7 @@ void main() {
         expect(settings.syncIntervalHours, 24);
         expect(settings.syncInterval, const Duration(hours: 24));
         expect(settings.share, isTrue);
+        expect(settings.backgroundSync, isTrue);
       }
     });
 
@@ -57,8 +59,10 @@ void main() {
         'home': 'places',
         'syncIntervalHours': 48,
         'share': false,
+        'backgroundSync': false,
       });
 
+      expect(settings.backgroundSync, isFalse);
       expect(settings.moveSplit, isFalse);
       expect(settings.startConfirmation, isFalse);
       expect(settings.home, HomeLayout.places);
@@ -69,7 +73,7 @@ void main() {
     test('a name the app does not know is ignored', () {
       final settings = AppSettings.fromJson(const {
         'laterSetting': false,
-        'backgroundSync': false,
+        'anotherLaterSetting': false,
         'moveSplit': false,
       });
 
@@ -84,8 +88,10 @@ void main() {
         'home': 'Places',
         'syncIntervalHours': '48',
         'share': 'false',
+        'backgroundSync': 'false',
       });
 
+      expect(settings.backgroundSync, isTrue);
       expect(settings.moveSplit, isTrue);
       expect(settings.startConfirmation, isTrue);
       expect(settings.home, HomeLayout.forms);
@@ -136,8 +142,7 @@ void main() {
 
       expect(client.asked, ['appSettings']);
       expect(storeFor(real).current.moveSplit, isFalse);
-      expect(
-          jsonDecode(prefs.getString('${AppSettingsStore.key}:field-user')!),
+      expect(jsonDecode(prefs.getString('${AppSettingsStore.key}:field-user')!),
           {'moveSplit': false, 'later': 1});
     });
 

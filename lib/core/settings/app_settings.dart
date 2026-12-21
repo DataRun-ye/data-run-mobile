@@ -33,6 +33,7 @@ class AppSettings {
     this.home = HomeLayout.forms,
     this.syncIntervalHours = 24,
     this.share = true,
+    this.backgroundSync = true,
   });
 
   /// Reads the server's object: each known name in its own type, anything
@@ -60,6 +61,7 @@ class AppSettings {
           ? hours
           : defaults.syncIntervalHours,
       share: flag('share') ?? defaults.share,
+      backgroundSync: flag('backgroundSync') ?? defaults.backgroundSync,
     );
   }
 
@@ -85,6 +87,12 @@ class AppSettings {
 
   /// Off hides «مشاركة»: the summary's and the records table's.
   final bool share;
+
+  /// On, a sync due at start, or when the app returns to the foreground,
+  /// runs behind the screens. Off, a sync due at start opens the sync
+  /// screen and blocks, as before 6.1.3, and none starts by itself
+  /// otherwise. The session's first sync blocks either way.
+  final bool backgroundSync;
 }
 
 /// The settings features read, at once: the active session's stored

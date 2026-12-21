@@ -113,6 +113,20 @@ void main() {
     expect(synced, isEmpty);
   });
 
+  testWidgets(
+      'the app back in the foreground, the server\'s backgroundSync off: '
+      'none', (tester) async {
+    await tester.runAsync(() => setUpSession(signedIn: true));
+    await tester.runAsync(() => lastSyncedAgo(const Duration(hours: 25)));
+    await tester.runAsync(() =>
+        AppSettingsStore.forSession(prefs, () => session)
+            .keep({'backgroundSync': false}));
+
+    await leaveAndReturn(tester);
+
+    expect(synced, isEmpty);
+  });
+
   testWidgets('the app back in the foreground, signed out: none',
       (tester) async {
     await tester.runAsync(() => setUpSession(signedIn: false));

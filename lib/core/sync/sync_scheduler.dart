@@ -32,6 +32,10 @@ class SyncScheduler {
   /// Whether the session's first sync completed.
   bool get firstSyncDone => _metadataRepo.isInitialSyncDone;
 
+  /// Whether a due sync runs behind the screens: the server's
+  /// [AppSettings.backgroundSync]; off, a due sync blocks at start.
+  bool get runsBehindScreens => _settings.current.backgroundSync;
+
   /// Whether a sync is due behind the screens: an hour ([retryGap]) since
   /// the session's last run started, and its first sync not done, or the
   /// server's interval ([AppSettings.syncIntervalHours], 24 hours by
@@ -60,12 +64,13 @@ class SyncScheduler {
     return !firstSyncDone || isDue;
   }
 
-  /// Starts [sync] behind the screens when a sync is due and the phone is
-  /// online, unless it runs already; returns once that is decided, with
+  /// Starts [sync] behind the screens when they run one
+  /// ([runsBehindScreens]), a sync is due and the phone is online, unless
+  /// it runs already; returns once that is decided, with
   /// whether it started. The run goes on by itself, and says how it went
   /// itself.
   Future<bool> startIfDue(SyncManager sync) async {
-    if (!isDue || sync.isRunning) return false;
+    if (!runsBehindScreens || !isDue || sync.isRunning) return false;
     if (!await _connectivity.isOnline) return false;
     if (!isDue || sync.isRunning) return false;
     unawaited(sync.syncAll().catchError((Object error, StackTrace stackTrace) {

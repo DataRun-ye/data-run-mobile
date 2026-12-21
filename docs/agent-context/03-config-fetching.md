@@ -93,8 +93,9 @@ today's servers answer 404, which the app reads as "no settings"):
 | `moveSplit` | boolean | `true` | `true`, `false` | `false` hides a record's move and split. |
 | `startConfirmation` | boolean | `true` | `true`, `false` | `false` makes a new record without the question that confirms its place. |
 | `home` | string | `"forms"` | `"forms"`, `"places"` | `"places"` opens the current activity's place list over the home, as before 6.1.3 (temporary, as the place list is). |
-| `syncIntervalHours` | integer | `24` | 1 to 720 | The hours after a successful sync when the next is due at app start. |
+| `syncIntervalHours` | integer | `24` | 1 to 720 | The hours after a successful sync when the next is due (at app start, or when the app returns to the foreground). |
 | `share` | boolean | `true` | `true`, `false` | `false` hides «مشاركة»: the summary's and the records table's export of this phone's records. |
+| `backgroundSync` | boolean | `true` | `true`, `false` | `false`: a sync due at app start opens the sync screen and blocks, as before 6.1.3, and the app returning to the foreground starts none. `true`: a due sync runs behind the screens. The session's first sync blocks either way. |
 
 - A name the app does not know is ignored, so the server may add names
   before the apps that read them ship.

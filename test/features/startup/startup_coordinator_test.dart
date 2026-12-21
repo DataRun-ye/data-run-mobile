@@ -143,6 +143,30 @@ void main() {
     expect(synced, isEmpty);
   });
 
+  test(
+      'the server\'s backgroundSync off: a sync due opens the sync screen, as '
+      'before, and none runs behind it', () async {
+    await lastSyncedAgo(const Duration(hours: 25));
+    await AppSettingsStore.forSession(prefs, () => session)
+        .keep({'backgroundSync': false});
+
+    await start();
+
+    expect(navigation.shown, [Routes.syncResourcesView]);
+    expect(synced, isEmpty, reason: 'the sync screen runs it');
+  });
+
+  test('the server\'s backgroundSync off, no sync due: the home', () async {
+    await lastSyncedAgo(const Duration(hours: 2));
+    await AppSettingsStore.forSession(prefs, () => session)
+        .keep({'backgroundSync': false});
+
+    await start();
+
+    expect(navigation.shown, [Routes.homeWrapperPage]);
+    expect(synced, isEmpty);
+  });
+
   test('signed out: the login', () async {
     await start(signedIn: false);
 

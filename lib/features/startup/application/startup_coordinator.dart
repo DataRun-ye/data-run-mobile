@@ -12,7 +12,8 @@ import 'package:stacked_services/stacked_services.dart';
 /// Where the app opens. Signed in, the session's first sync blocks, on the
 /// sync screen, until it completes (online; offline the home); a sync due
 /// later runs behind the home, which shows at once
-/// ([SyncScheduler.startIfDue]).
+/// ([SyncScheduler.startIfDue]), unless the server's `backgroundSync` is
+/// off, when it blocks too.
 class StartupCoordinator {
   StartupCoordinator({
     required AuthManager authManager,
@@ -37,7 +38,10 @@ class StartupCoordinator {
       await AppTelemetry.captureDevelopmentStartupCheck();
       if (!_authManager.isAuthenticated()) {
         _navigationService.replaceWithLoginView();
-      } else if (!_syncScheduler.firstSyncDone) {
+      } else if (!_syncScheduler.firstSyncDone ||
+          !_syncScheduler.runsBehindScreens) {
+        // The first sync blocks; with the server's backgroundSync off, a
+        // due one does too, as before 6.1.3.
         if (await _syncScheduler.shouldSync()) {
           _navigationService.replaceWithSyncResourcesView();
         } else {

@@ -33,8 +33,8 @@ void main() {
 
   for (final scale in [1.0, 1.3, 2.0]) {
     testWidgets(
-        'at 360 dp and text $scale the sync tab is «المزامنة», and every '
-        'tab\'s label shows whole', (tester) async {
+        'at 360 dp and text $scale the tabs are «الحساب», «المزامنة», '
+        '«المظهر» and «عن التطبيق», each label whole', (tester) async {
       await tester.runAsync(loadRealFonts);
       tester.view.devicePixelRatio = 2;
       tester.view.physicalSize = const Size(360, 720) * 2;
@@ -59,7 +59,8 @@ void main() {
 
       final tabs = find.byType(Tab);
       expect(tabs, findsNWidgets(4));
-      expect(tester.widget<Tab>(tabs.at(1)).text, 'المزامنة');
+      expect([for (final tab in tester.widgetList<Tab>(tabs)) tab.text],
+          ['الحساب', 'المزامنة', 'المظهر', 'عن التطبيق']);
       final cut = <String>[];
       for (final element in tabs.evaluate()) {
         final label = (element.widget as Tab).text!;

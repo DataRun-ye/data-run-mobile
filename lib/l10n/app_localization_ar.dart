@@ -499,7 +499,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get lastConfigurationSyncTime => 'آخر مزامنة';
 
   @override
-  String get about => 'عنا';
+  String get about => 'عن التطبيق';
 
   @override
   String get appInformation => 'معلومات التطبيق';

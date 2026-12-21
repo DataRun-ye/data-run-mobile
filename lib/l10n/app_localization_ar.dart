@@ -721,24 +721,6 @@ class AppLocalizationsAr extends AppLocalizations {
   String get clearFilters => 'إلغا التصفية';
 
   @override
-  String get assignedTeam => 'فريقك';
-
-  @override
-  String get managedTeams => 'فرق تحت إدارتك';
-
-  @override
-  String get assignedAssignments => 'مهام';
-
-  @override
-  String get managedAssignments => 'إدارة';
-
-  @override
-  String get startDate => 'تاريخ البدء';
-
-  @override
-  String get endDate => 'تاريخ الانتهاء';
-
-  @override
   String syncSubmissions(num count) {
     final intl.NumberFormat countNumberFormat = intl.NumberFormat.compact(
       locale: localeName,

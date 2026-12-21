@@ -720,24 +720,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get clearFilters => 'Clear Filters';
 
   @override
-  String get assignedTeam => 'Team';
-
-  @override
-  String get managedTeams => 'Managed Teams';
-
-  @override
-  String get assignedAssignments => 'Assignments';
-
-  @override
-  String get managedAssignments => 'Managed Assignments';
-
-  @override
-  String get startDate => 'Start Date';
-
-  @override
-  String get endDate => 'End Date';
-
-  @override
   String syncSubmissions(num count) {
     final intl.NumberFormat countNumberFormat = intl.NumberFormat.compact(
       locale: localeName,

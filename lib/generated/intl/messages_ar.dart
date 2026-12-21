@@ -224,8 +224,6 @@ class MessageLookup extends MessageLookupByLibrary {
     "appVersion": MessageLookupByLibrary.simpleMessage("إصدار التطبيق"),
     "appearance": MessageLookupByLibrary.simpleMessage("المظهر"),
     "assigned": MessageLookupByLibrary.simpleMessage("مهام"),
-    "assignedAssignments": MessageLookupByLibrary.simpleMessage("مهام"),
-    "assignedTeam": MessageLookupByLibrary.simpleMessage("فريقك"),
     "assignmentDetail": MessageLookupByLibrary.simpleMessage("تفاصيل المهمة"),
     "assignmentList": MessageLookupByLibrary.simpleMessage("قائمة المهام"),
     "assignments": MessageLookupByLibrary.simpleMessage("المهام"),
@@ -352,7 +350,6 @@ class MessageLookup extends MessageLookupByLibrary {
       "أدخل بريدًا إلكترونيًا",
     ),
     "empty": MessageLookupByLibrary.simpleMessage("فارغ"),
-    "endDate": MessageLookupByLibrary.simpleMessage("تاريخ الانتهاء"),
     "endPointNotFound": m12,
     "enterAValidNumber": MessageLookupByLibrary.simpleMessage(
       "يرجى إدخال رقم صالح.",
@@ -529,8 +526,6 @@ class MessageLookup extends MessageLookupByLibrary {
       "قم بتعيين الاستمار كنهائية حتى يتسنى لك إرسالها، أو اختر (ليس الآن) لحفظها كمسودة إلى وقت لاحق!",
     ),
     "managed": MessageLookupByLibrary.simpleMessage("إدارة"),
-    "managedAssignments": MessageLookupByLibrary.simpleMessage("إدارة"),
-    "managedTeams": MessageLookupByLibrary.simpleMessage("فرق تحت إدارتك"),
     "markAsFinalData": MessageLookupByLibrary.simpleMessage(
       "حقول مكتملة، هل تبريد تعيين هذه البيانات كنهائية وجاهزة للإرسال؟",
     ),
@@ -869,7 +864,6 @@ class MessageLookup extends MessageLookupByLibrary {
     "splitRest": m52,
     "splitRow": m53,
     "splitTo": m54,
-    "startDate": MessageLookupByLibrary.simpleMessage("تاريخ البدء"),
     "startingSync": MessageLookupByLibrary.simpleMessage("بدء التحديث"),
     "status": MessageLookupByLibrary.simpleMessage("الحالة"),
     "submissionDeleteNotAllowed": MessageLookupByLibrary.simpleMessage(

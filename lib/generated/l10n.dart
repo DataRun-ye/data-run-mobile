@@ -1739,51 +1739,6 @@ class S {
     );
   }
 
-  /// `Team`
-  String get assignedTeam {
-    return Intl.message('Team', name: 'assignedTeam', desc: '', args: []);
-  }
-
-  /// `Managed Teams`
-  String get managedTeams {
-    return Intl.message(
-      'Managed Teams',
-      name: 'managedTeams',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Assignments`
-  String get assignedAssignments {
-    return Intl.message(
-      'Assignments',
-      name: 'assignedAssignments',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Managed Assignments`
-  String get managedAssignments {
-    return Intl.message(
-      'Managed Assignments',
-      name: 'managedAssignments',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Start Date`
-  String get startDate {
-    return Intl.message('Start Date', name: 'startDate', desc: '', args: []);
-  }
-
-  /// `End Date`
-  String get endDate {
-    return Intl.message('End Date', name: 'endDate', desc: '', args: []);
-  }
-
   /// `{count, plural, =0{No Syncable submissions} =1{1 submission} =2{2 submissions} other{{count} submissions}}`
   String syncSubmissions(num count) {
     return Intl.plural(

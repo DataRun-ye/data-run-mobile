@@ -273,12 +273,6 @@
   "day": "Day",
   "toggleListTableView": "Toggle List/Table View",
   "clearFilters": "Clear Filters",
-  "assignedTeam": "Team",
-  "managedTeams": "Managed Teams",
-  "assignedAssignments": "Assignments",
-  "managedAssignments": "Managed Assignments",
-  "startDate": "Start Date",
-  "endDate": "End Date",
   "syncSubmissions": "{count, plural, =0{No Syncable submissions} =1{1 submission} =2{2 submissions} other{{count} submissions}}",
   "@syncSubmissions": {
     "description": "A plural message",

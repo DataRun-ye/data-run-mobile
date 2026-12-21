@@ -1340,42 +1340,6 @@ abstract class AppLocalizations {
   /// **'Clear Filters'**
   String get clearFilters;
 
-  /// No description provided for @assignedTeam.
-  ///
-  /// In en, this message translates to:
-  /// **'Team'**
-  String get assignedTeam;
-
-  /// No description provided for @managedTeams.
-  ///
-  /// In en, this message translates to:
-  /// **'Managed Teams'**
-  String get managedTeams;
-
-  /// No description provided for @assignedAssignments.
-  ///
-  /// In en, this message translates to:
-  /// **'Assignments'**
-  String get assignedAssignments;
-
-  /// No description provided for @managedAssignments.
-  ///
-  /// In en, this message translates to:
-  /// **'Managed Assignments'**
-  String get managedAssignments;
-
-  /// No description provided for @startDate.
-  ///
-  /// In en, this message translates to:
-  /// **'Start Date'**
-  String get startDate;
-
-  /// No description provided for @endDate.
-  ///
-  /// In en, this message translates to:
-  /// **'End Date'**
-  String get endDate;
-
   /// A plural message
   ///
   /// In en, this message translates to:

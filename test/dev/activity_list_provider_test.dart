@@ -1,105 +1,132 @@
 import 'package:datarunmobile/database/app_database.dart';
 import 'package:datarunmobile/database/shared/submission_status.dart';
+import 'package:datarunmobile/di/injection.dart';
 import 'package:datarunmobile/features/activity/application/activity_list.provider.dart';
-import 'package:drift/drift.dart' show Value;
+import 'package:datarunmobile/features/activity/presentation/activity_card.dart';
+import 'package:datarunmobile/features/activity/presentation/activity_list_view.dart';
+import 'package:drift/drift.dart'
+    show QueryExecutor, QueryInterceptor, Value, ApplyInterceptor;
 import 'package:drift/native.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../support/records_harness.dart';
+
+/// The home's activities: each named, and nothing else. A team line and
+/// counts of teams and assignments served no decision (98.7 % of users hold
+/// one activity and tap it anyway) and cost two assignment reads per
+/// activity at every home open. Every name here is invented.
 void main() {
   late AppDatabase db;
+  late _Statements statements;
 
-  setUp(() {
+  setUp(() async {
+    await appLocator.reset();
+    statements = _Statements();
     db = AppDatabase(
-      executor: NativeDatabase.memory(),
+      executor: NativeDatabase.memory().interceptWith(statements),
       userId: 'test-user',
     );
-  });
-
-  tearDown(() => db.close());
-
-  test('projects active activities with assigned and managed teams', () async {
+    appLocator.registerSingleton<AppDatabase>(db);
     await db.into(db.projects).insert(
           ProjectsCompanion.insert(id: 'project-1', name: 'Project'),
         );
-    await db.into(db.activities).insert(
-          ActivitiesCompanion.insert(
-            id: 'activity-1',
-            name: 'Activity',
+    for (final (id, name, disabled) in [
+      ('activity-1', 'Survey', false),
+      ('activity-2', 'Round two', false),
+      ('activity-off', 'Closed', true),
+    ]) {
+      await db.into(db.activities).insert(ActivitiesCompanion.insert(
+            id: id,
+            name: name,
             project: 'project-1',
-          ),
-        );
-    await db.into(db.teams).insert(
-          TeamsCompanion.insert(
-            id: 'assigned-team',
+            disabled: Value(disabled),
+          ));
+    }
+    // A team, a managed team and assignments: what the card counted.
+    await db.into(db.teams).insert(TeamsCompanion.insert(
+        id: 'own-team', activity: 'activity-1', code: const Value('A')));
+    await db.into(db.managedTeams).insert(ManagedTeamsCompanion.insert(
+          id: 'managed-team',
+          uid: const Value('managed-uid'),
+          activity: 'activity-1',
+          managedBy: 'own-team',
+          code: const Value('M'),
+        ));
+    for (final (id, team) in [('a-1', 'own-team'), ('a-2', 'managed-uid')]) {
+      await db.into(db.assignments).insert(AssignmentsCompanion.insert(
+            id: id,
             activity: 'activity-1',
-            code: const Value('A'),
-          ),
-        );
-    await db.into(db.managedTeams).insert(
-          ManagedTeamsCompanion.insert(
-            id: 'managed-team',
-            activity: 'activity-1',
-            managedBy: 'assigned-team',
-            code: const Value('M'),
-          ),
-        );
+            team: team,
+            orgUnit: 'place-$id',
+            syncState: InstanceSyncStatus.synced,
+          ));
+    }
+  });
+
+  tearDown(() async {
+    await db.close();
+    await appLocator.reset();
+  });
+
+  test('lists every activity by its name and state, reading nothing else',
+      () async {
+    statements.reads.clear();
 
     final activities = await loadActivityList(db);
 
-    expect(activities, hasLength(1));
-    expect(activities.single.id, 'activity-1');
-    expect(activities.single.assignedTeam?.id, 'assigned-team');
     expect(
-      activities.single.managedTeams.map((team) => team.id),
-      ['managed-team'],
+      activities.map((a) => (a.id, a.displayLabel, a.disabled)),
+      [
+        ('activity-1', 'Survey', false),
+        ('activity-2', 'Round two', false),
+        ('activity-off', 'Closed', true),
+      ],
     );
-    expect(activities.single.assignedAssignments, 0);
-    expect(activities.single.managedAssignments, 0);
+    expect(
+        statements.reads.where((statement) =>
+            statement.contains('assignments') || statement.contains('teams')),
+        isEmpty,
+        reason: 'no team or assignment is read to list the activities');
   });
-  test('counts each activity\'s managed assignments on its own card', () async {
-    // A managed team is stored under the server's internal id; assignments
-    // name it by its uid.
-    await db.into(db.projects).insert(
-          ProjectsCompanion.insert(id: 'project-1', name: 'Project'),
-        );
-    for (final id in ['itn', 'lsm']) {
-      await db.into(db.activities).insert(
-            ActivitiesCompanion.insert(id: id, name: id, project: 'project-1'),
-          );
-      await db.into(db.teams).insert(
-            TeamsCompanion.insert(id: 'supervisor-$id', activity: id),
-          );
-      await db.into(db.managedTeams).insert(
-            ManagedTeamsCompanion.insert(
-              id: '01JFZ${id.toUpperCase()}000000000000000000',
-              uid: Value('team-$id'),
-              activity: id,
-              managedBy: 'supervisor-$id',
-            ),
-          );
+
+  testWidgets('a card names its activity, and nothing about teams or counts',
+      (tester) async {
+    await pumpRecordsScreen(
+      tester,
+      const Scaffold(body: ActivityListView()),
+      locale: const Locale('ar'),
+      screen: const Size(360, 640),
+      settle: false,
+    );
+    for (var i = 0; i < 4; i++) {
+      await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 20)));
+      await tester.pump();
     }
-    Future<void> assignment(String id, String activity, String team,
-            {bool disabled = false}) =>
-        db.into(db.assignments).insert(
-              AssignmentsCompanion.insert(
-                id: id,
-                activity: activity,
-                team: team,
-                orgUnit: 'village-$id',
-                syncState: InstanceSyncStatus.synced,
-                disabled: Value(disabled),
-              ),
-            );
-    await assignment('itn-1', 'itn', 'team-itn');
-    await assignment('itn-2', 'itn', 'team-itn');
-    await assignment('itn-off', 'itn', 'team-itn', disabled: true);
-    await assignment('lsm-1', 'lsm', 'team-lsm');
 
-    final cards = {
-      for (final activity in await loadActivityList(db))
-        activity.id: activity.managedAssignments,
-    };
-
-    expect(cards, {'itn': 2, 'lsm': 1});
+    expect(find.byType(ActivityCard), findsNWidgets(2),
+        reason: 'the enabled activities');
+    final card = find.byType(ActivityCard).first;
+    expect(
+        tester
+            .widgetList<Text>(
+                find.descendant(of: card, matching: find.byType(Text)))
+            .map((text) => text.data),
+        ['Survey']);
+    expect(find.descendant(of: card, matching: find.byType(Icon)), findsNothing);
+    await unmountRecordsScreen(tester);
   });
+}
+
+/// Every statement the database ran.
+class _Statements extends QueryInterceptor {
+  final reads = <String>[];
+
+  @override
+  Future<List<Map<String, Object?>>> runSelect(
+      QueryExecutor executor, String statement, List<Object?> args) {
+    reads.add(statement);
+    return executor.runSelect(statement, args);
+  }
 }

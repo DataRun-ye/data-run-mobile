@@ -222,8 +222,6 @@ class MessageLookup extends MessageLookupByLibrary {
     "appVersion": MessageLookupByLibrary.simpleMessage("App Version"),
     "appearance": MessageLookupByLibrary.simpleMessage("Appearance"),
     "assigned": MessageLookupByLibrary.simpleMessage("Assigned"),
-    "assignedAssignments": MessageLookupByLibrary.simpleMessage("Assignments"),
-    "assignedTeam": MessageLookupByLibrary.simpleMessage("Team"),
     "assignmentDetail": MessageLookupByLibrary.simpleMessage(
       "Assignment Detail",
     ),
@@ -350,7 +348,6 @@ class MessageLookup extends MessageLookupByLibrary {
     "editView": MessageLookupByLibrary.simpleMessage("Edit/View"),
     "emailFieldHint": MessageLookupByLibrary.simpleMessage("Enter An Email"),
     "empty": MessageLookupByLibrary.simpleMessage("Empty"),
-    "endDate": MessageLookupByLibrary.simpleMessage("End Date"),
     "endPointNotFound": m12,
     "enterAValidNumber": MessageLookupByLibrary.simpleMessage(
       "Please enter a valid number.",
@@ -533,10 +530,6 @@ class MessageLookup extends MessageLookupByLibrary {
       "Make Form Final for Send to server, or save as draft!",
     ),
     "managed": MessageLookupByLibrary.simpleMessage("Managed"),
-    "managedAssignments": MessageLookupByLibrary.simpleMessage(
-      "Managed Assignments",
-    ),
-    "managedTeams": MessageLookupByLibrary.simpleMessage("Managed Teams"),
     "markAsFinalData": MessageLookupByLibrary.simpleMessage("Make form Final?"),
     "materialVersion": MessageLookupByLibrary.simpleMessage("Material Version"),
     "maximumAllowedLengthIsError": m23,
@@ -887,7 +880,6 @@ class MessageLookup extends MessageLookupByLibrary {
     "splitRest": m52,
     "splitRow": m53,
     "splitTo": m54,
-    "startDate": MessageLookupByLibrary.simpleMessage("Start Date"),
     "startingSync": MessageLookupByLibrary.simpleMessage("Starting sync..."),
     "status": MessageLookupByLibrary.simpleMessage("Status"),
     "submissionDeleteNotAllowed": MessageLookupByLibrary.simpleMessage(

@@ -235,12 +235,6 @@
   "day": "اليوم",
   "toggleListTableView": "تحويل بين قائمة/جدول",
   "clearFilters": "إلغا التصفية",
-  "assignedTeam": "فريقك",
-  "managedTeams": "فرق تحت إدارتك",
-  "assignedAssignments": "مهام",
-  "managedAssignments": "إدارة",
-  "startDate": "تاريخ البدء",
-  "endDate": "تاريخ الانتهاء",
   "syncSubmissions": "{count, plural, =0{لا تتوفر استمارات نهائية للمزامنة} =1{استمارة 1 للمزامنة} =2{استمارتان للمزامنة} other{{count} استمارات للمزامنة}}",
   "@syncSubmissions": {
     "description": "A plural message",

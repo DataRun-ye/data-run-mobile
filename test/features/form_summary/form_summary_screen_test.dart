@@ -278,6 +278,11 @@ void main() {
       await toggleSummaryState(tester, state);
     }
     // The last ticked state cannot be taken off: a summary keeps records.
+    // The sheet says so while one is left, so a tap that does nothing is
+    // no surprise.
+    final lastHint = find.descendant(
+        of: summaryControlsSheet, matching: find.text(s.summaryOneStateStays));
+    expect(lastHint, findsOneWidget);
     await toggleSummaryState(tester, InstanceSyncStatus.syncFailed);
     expect(
         tester
@@ -285,6 +290,7 @@ void main() {
                 find.byKey(const ValueKey('summary-state-choice-syncFailed')))
             .selected,
         isTrue);
+    expect(lastHint, findsOneWidget);
     await closeSummaryControls(tester);
     expect(summaryChipText(tester, 'summary-chip-states'),
         '${s.status}: ${s.syncFailed}');

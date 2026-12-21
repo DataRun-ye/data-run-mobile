@@ -1268,7 +1268,8 @@ class _ControlsSheetState extends State<_ControlsSheet> {
             ? const ISetConst({})
             : states));
 
-    Widget section(String title, List<Widget> chips) => Padding(
+    Widget section(String title, List<Widget> chips, {String? hint}) =>
+        Padding(
           padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1276,6 +1277,12 @@ class _ControlsSheetState extends State<_ControlsSheet> {
               Text(title, style: theme.textTheme.titleSmall),
               const SizedBox(height: 6),
               Wrap(spacing: 6, runSpacing: 4, children: chips),
+              if (hint != null) ...[
+                const SizedBox(height: 4),
+                Text(hint,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant)),
+              ],
             ],
           ),
         );
@@ -1393,7 +1400,10 @@ class _ControlsSheetState extends State<_ControlsSheet> {
                             : ticked.add(state));
                       },
                     ),
-                ]),
+                ],
+                    // While one state is left, the sheet says why its chip
+                    // does not untick.
+                    hint: ticked.length == 1 ? s.summaryOneStateStays : null),
                 section(s.filterBy, [
                   for (final MapEntry(key: keyId, value: valueId)
                       in draft.keyValues.entries)

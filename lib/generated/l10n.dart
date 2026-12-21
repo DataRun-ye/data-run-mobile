@@ -4211,6 +4211,16 @@ class S {
     );
   }
 
+  /// `At least one state stays ticked.`
+  String get summaryOneStateStays {
+    return Intl.message(
+      'At least one state stays ticked.',
+      name: 'summaryOneStateStays',
+      desc: '',
+      args: [],
+    );
+  }
+
   /// `Remove the choice`
   String get referenceClearChoice {
     return Intl.message(

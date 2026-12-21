@@ -887,6 +887,9 @@ class MessageLookup extends MessageLookupByLibrary {
       "Summary of records",
     ),
     "summaryOlderVersions": m46,
+    "summaryOneStateStays": MessageLookupByLibrary.simpleMessage(
+      "At least one state stays ticked.",
+    ),
     "summaryResizeColumn": MessageLookupByLibrary.simpleMessage(
       "Drag to resize the column; double-tap to fit it",
     ),

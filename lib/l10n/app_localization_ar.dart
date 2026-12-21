@@ -1759,6 +1759,9 @@ class AppLocalizationsAr extends AppLocalizations {
   String get splitNoRows => 'لا توجد في هذا السجل صفوف يمكن تقسيمها.';
 
   @override
+  String get summaryOneStateStays => 'تبقى حالة واحدة على الأقل.';
+
+  @override
   String get referenceClearChoice => 'إزالة الاختيار';
 
   @override

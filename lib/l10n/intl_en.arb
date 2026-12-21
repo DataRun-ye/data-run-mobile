@@ -735,6 +735,7 @@
   },
   "splitOneRow": "This record has only one row, so it cannot be split. To take all of it to another place, use «Move».",
   "splitNoRows": "This record has no rows to split.",
+  "summaryOneStateStays": "At least one state stays ticked.",
   "referenceClearChoice": "Remove the choice",
   "clearSearch": "Clear the search"
 }

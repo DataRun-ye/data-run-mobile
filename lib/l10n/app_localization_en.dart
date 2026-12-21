@@ -1757,6 +1757,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get splitNoRows => 'This record has no rows to split.';
 
   @override
+  String get summaryOneStateStays => 'At least one state stays ticked.';
+
+  @override
   String get referenceClearChoice => 'Remove the choice';
 
   @override

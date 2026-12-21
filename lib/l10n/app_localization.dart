@@ -3044,6 +3044,12 @@ abstract class AppLocalizations {
   /// **'This record has no rows to split.'**
   String get splitNoRows;
 
+  /// No description provided for @summaryOneStateStays.
+  ///
+  /// In en, this message translates to:
+  /// **'At least one state stays ticked.'**
+  String get summaryOneStateStays;
+
   /// No description provided for @referenceClearChoice.
   ///
   /// In en, this message translates to:

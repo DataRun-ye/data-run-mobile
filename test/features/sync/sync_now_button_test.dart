@@ -146,8 +146,9 @@ void main() {
     await openHome(tester);
 
     await tapSyncNow(tester);
-    expect(find.text('بدأت المزامنة'), findsOneWidget);
-    final details = find.widgetWithText(SnackBarAction, 'التفاصيل');
+    expect(find.text(S.current.syncStarted), findsOneWidget);
+    final details =
+        find.widgetWithText(SnackBarAction, S.current.syncDetails);
     expect(details, findsOneWidget);
     // The snack bar in place.
     await tester.pump(const Duration(milliseconds: 500));
@@ -180,8 +181,9 @@ void main() {
     await tester.pump();
     try {
       await tapSyncNow(tester);
-      expect(find.text('المزامنة جارية'), findsOneWidget);
-      expect(find.widgetWithText(SnackBarAction, 'التفاصيل'), findsOneWidget);
+      expect(find.text(S.current.syncAlreadyRunning), findsOneWidget);
+      expect(find.widgetWithText(SnackBarAction, S.current.syncDetails),
+          findsOneWidget);
     } finally {
       gate.complete();
       await tester.runAsync(() async {

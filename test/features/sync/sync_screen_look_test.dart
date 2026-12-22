@@ -78,7 +78,7 @@ void main() {
     for (final name in names) {
       expect(find.text(name), findsNothing, reason: name);
     }
-    expect(find.text('قوائم الأماكن'), findsOneWidget);
+    expect(find.text(S.current.referenceEntries), findsOneWidget);
   });
 
   testWidgets(
@@ -87,20 +87,19 @@ void main() {
       '«الرئيسة» a text button', (tester) async {
     await open(tester, Brightness.light, _state(completed: true));
 
-    expect(find.text('لم تكتمل المزامنة'), findsOneWidget);
+    final s = S.current;
+    expect(find.text(s.syncNotCompleted), findsOneWidget);
     expect(
-        find.text('تعذّر تحديث: الاستمارات. ما على الهاتف باقٍ، ويمكنك '
-            'العمل به. اضغط «زامن الآن» للمحاولة مرة أخرى؛ وإن تكرر فأبلغ '
-            'مشرفك.'),
+        find.text('${s.syncNotCompletedWhat(s.formTemplates)} '
+            '${s.syncNotCompletedNext}'),
         findsOneWidget);
-    expect(find.text('فشل مزامنة'), findsNothing);
+    expect(find.text(s.syncFailed), findsNothing);
     expect(
         find.ancestor(
-            of: find.text('زامن الآن'), matching: find.byType(ElevatedButton)),
+            of: find.text(s.syncNow), matching: find.byType(ElevatedButton)),
         findsOneWidget);
     expect(
-        find.ancestor(
-            of: find.text('الرئيسة'), matching: find.byType(TextButton)),
+        find.ancestor(of: find.text(s.home), matching: find.byType(TextButton)),
         findsOneWidget);
     expect(find.byType(ElevatedButton), findsOneWidget, reason: 'one primary');
   });

@@ -348,7 +348,8 @@ void main() {
     try {
       expect(
           inDetails(find.descendant(
-              of: find.byType(AppBar), matching: find.text('المزامنة'))),
+              of: find.byType(AppBar),
+              matching: find.text(S.current.syncTitle))),
           findsOneWidget,
           reason: 'the title');
       expect(inDetails(find.text(S.current.syncRunning)), findsOneWidget);
@@ -356,7 +357,9 @@ void main() {
           findsOneWidget);
       // «projects» updates now; «الأنشطة» waits its turn.
       expect(waiting, findsOneWidget);
-      expect(find.descendant(of: waiting, matching: find.text('الأنشطة')),
+      expect(
+          find.descendant(
+              of: waiting, matching: find.text(S.current.activities)),
           findsOneWidget);
       expect(
           find.descendant(

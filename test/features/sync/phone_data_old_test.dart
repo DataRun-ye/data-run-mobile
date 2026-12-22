@@ -17,6 +17,7 @@ import 'package:datarunmobile/datasource/abstract_datasource.dart';
 import 'package:datarunmobile/di/injection.dart';
 import 'package:datarunmobile/features/activity_forms/application/current_activity.dart';
 import 'package:datarunmobile/features/home/presentation/home_wrapper_page.dart';
+import 'package:datarunmobile/generated/l10n.dart';
 import 'package:drift/drift.dart' show Insertable;
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
@@ -128,8 +129,9 @@ void main() {
     await tester.runAsync(() => lastCompleteAgo(const Duration(hours: 50)));
     await openHome(tester);
 
-    expect(find.text('لم تُحدَّث بيانات الهاتف منذ يومين'), findsOneWidget);
-    expect(find.descendant(of: line, matching: find.text('زامن الآن')),
+    expect(find.text(S.current.phoneDataOld(S.current.ageDays(2))),
+        findsOneWidget);
+    expect(find.descendant(of: line, matching: find.text(S.current.syncNow)),
         findsOneWidget);
     expect(find.text('زيارة المتابعة'), findsOneWidget,
         reason: 'the forms under it');
@@ -155,7 +157,8 @@ void main() {
     });
     await openHome(tester);
 
-    expect(find.text('لم تُحدَّث بيانات الهاتف منذ 13 ساعةً'), findsOneWidget);
+    expect(find.text(S.current.phoneDataOld(S.current.ageHours(13))),
+        findsOneWidget);
     await unmountRecordsScreen(tester);
   });
 
@@ -167,8 +170,8 @@ void main() {
     await openHome(tester);
     await run(tester);
 
-    expect(
-        find.text('لم يكتمل تحديث بيانات الهاتف منذ 3 أيام'), findsOneWidget);
+    expect(find.text(S.current.phoneDataPartlyOld(S.current.ageDays(3))),
+        findsOneWidget);
     await unmountRecordsScreen(tester);
   });
 
@@ -184,7 +187,7 @@ void main() {
       await tester.runAsync(() => lastCompleteAgo(const Duration(days: 4)));
       await openHome(tester, brightness: brightness, scale: scale);
 
-      final text = find.text('لم تُحدَّث بيانات الهاتف منذ 4 أيام');
+      final text = find.text(S.current.phoneDataOld(S.current.ageDays(4)));
       final paragraph = tester.renderObject<RenderParagraph>(text);
       expect(paragraph.didExceedMaxLines, isFalse);
       final cs = appTheme(brightness: brightness).colorScheme;
@@ -217,7 +220,7 @@ void main() {
     expect(
         find.descendant(
             of: item,
-            matching: find.text('تُعاد تلقائيًا، أو اضغط للمزامنة الآن')),
+            matching: find.text(S.current.lastSyncRetriesOrTap)),
         findsOneWidget);
     await unmountRecordsScreen(tester);
   });

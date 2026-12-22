@@ -68,6 +68,26 @@ releases, and focused context maps as evidence.
   change, so the app does not compile there (`798760ec` put the files
   back); `9dd494a9`'s run names login_look_test, it was
   settings_tabs_test.
+- Review fixes of the UI batches, from `6df11bdc`: a sync the person
+  stops reads «أوقفتَ المزامنة» in its details too, with a pause in the
+  ring; the sync screen titled, its run and every resource said in words;
+  the home's «زامن الآن» confirms in a snack bar; in «نقل» every row of
+  one repeat may move while another keeps rows, the place's list rows
+  show unavailable with their reason, the rows screen and the sheet name
+  the places, no block advises removing entries; places read name first
+  in tooltips and to a screen reader, a codeless one takes two lines, and
+  a title's context grows with the text; the splash «Datarun»; the About
+  card says a tap copies; the empty-repeat warning names the next step
+  and scrolls; rows a page in words; the completion sheet's buttons
+  readable; the save question lists hidden rows the ids cannot match and
+  counts rows whatever their order; a blank activity label falls back to
+  the name.
+- Slips in the review fixes: `32d0a47f`'s "41 test files importing a
+  changed library or the place finders" are all its run's files;
+  `0078fc77`'s run was 48 files, not 54: 387 passed and
+  summary_compact_controls_test failed reading the context as plain
+  text, which the commit fixed; that file alone then passed 15, and 388
+  adds the two; `474a695d`'s run was 13 files, not 15.
 
 ## 2026-11-19
 

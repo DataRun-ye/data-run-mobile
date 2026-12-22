@@ -150,6 +150,44 @@ void main() {
       }
     });
 
+    testWidgets(
+        'at text $scale, lines with an icon at their start, their texts '
+        'wrapping beside it, show whole; the icon before the label, at its '
+        'right in Arabic', (tester) async {
+      tester.platformDispatcher.textScaleFactorTestValue = scale;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await openSheet(tester, [
+        for (var i = 0; i < 2; i++)
+          SheetChoice(
+            label: 'خيار اسمه طويل يلتف بجانب أيقونته ${i + 1}',
+            value: i,
+            icon: Icons.description_outlined,
+            subtitle: 'وصفه يلتف هو أيضًا بجانبها ${i + 1}',
+          ),
+      ]);
+      // Whole, or the list at its most and scrolling: never a short list
+      // that hides part of a line.
+      final list = find.descendant(
+          of: find.byWidgetPredicate((w) => w is ChoiceSheet),
+          matching: find.byType(ListView));
+      final heading = tester
+          .getSize(find.byKey(const ValueKey('choice-sheet-heading')))
+          .height;
+      if (tester.getSize(list).height + heading < phone.height * 0.7 - 1) {
+        expectWhole(tester, 2, 'text $scale, two lines with an icon');
+      } else {
+        expect(scale, 2.0, reason: 'only a large text size fills it');
+      }
+      final icons = find.byIcon(Icons.description_outlined);
+      expect(icons, findsNWidgets(2));
+      for (var i = 0; i < 2; i++) {
+        final label = find.textContaining('أيقونته ${i + 1}');
+        expect(tester.getRect(icons.at(i)).left,
+            greaterThanOrEqualTo(tester.getRect(label).right),
+            reason: 'line ${i + 1}: the icon at the start, the right');
+      }
+    });
+
     testWidgets('at text $scale, a sheet of 30 lines is 70 % of the screen '
         'and scrolls', (tester) async {
       tester.platformDispatcher.textScaleFactorTestValue = scale;

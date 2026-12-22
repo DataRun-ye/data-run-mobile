@@ -16,10 +16,15 @@ class SheetChoice<T> {
     this.tag,
     this.code,
     this.suffix,
+    this.icon,
   });
 
   final String label;
   final T value;
+
+  /// An icon at the line's start, before its label: what kind of thing the
+  /// line offers (a file's format, say).
+  final IconData? icon;
 
   /// A place's code: the line shows [label] as a place's name, the code
   /// after it ([PlaceLabel]).
@@ -190,11 +195,12 @@ class _ChoiceSheetState<T> extends State<ChoiceSheet<T>> {
     double tagWidth(String? tag) =>
         tag == null ? 0 : 16 + 16 + _textWidth(context, tag, tagStyle);
     // A short sheet's lines one by one, as a list tile lays them out: its
-    // text between 16 dp before and 24 after, a check 40 dp more, a tag its
-    // own width.
+    // text between 16 dp before and 24 after, an icon before it 40 dp more
+    // (24 and the 16 dp gap), a check 40 dp more, a tag its own width.
     double heightOf(SheetChoice<T> choice) {
       final width = media.size.width -
           40 -
+          (choice.icon != null ? 40 : 0) -
           (choice.selected ? 40 : 0) -
           tagWidth(choice.tag);
       final text =
@@ -246,6 +252,7 @@ class _ChoiceSheetState<T> extends State<ChoiceSheet<T>> {
                 final tag = choice.tag;
                 final check = choice.selected ? const Icon(Icons.check) : null;
                 return ListTile(
+                  leading: choice.icon == null ? null : Icon(choice.icon),
                   title: choice.code == null
                       ? Text(choice._text)
                       : PlaceLabel(

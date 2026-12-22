@@ -1,4 +1,4 @@
-import 'package:data_table_2/data_table_2.dart';
+import 'package:datarunmobile/commons/custom_widgets/lazy_table.dart';
 import 'package:datarunmobile/database/app_database.dart';
 import 'package:datarunmobile/database/shared/form_template_model.dart';
 import 'package:datarunmobile/database/shared/submission_status.dart';
@@ -14,10 +14,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../support/app_theme.dart';
-import '../../support/real_fonts.dart';
 import '../../support/place_finders.dart';
+import '../../support/real_fonts.dart';
 import '../../support/records_harness.dart';
 import '../../support/summary_forms.dart';
+import '../../support/summary_table.dart';
 
 /// The summary's columns on a 360 dp phone in Arabic, in real fonts: the
 /// group column fits its labels up to about 45 % of the screen and wraps a
@@ -91,13 +92,11 @@ void main() {
     await settle(tester);
   }
 
-  DataTable2 table(WidgetTester tester) =>
-      tester.widget<DataTable2>(find.byType(DataTable2));
+  LazyTable table(WidgetTester tester) => summaryTable(tester);
 
   /// The group column's width on screen: the table adds its start margin.
   double groupWidthOnScreen(WidgetTester tester) {
-    final t = table(tester);
-    return (t.columns.first as DataColumn2).fixedWidth! + t.horizontalMargin!;
+    return table(tester).columns.first.width;
   }
 
   /// A place's label as drawn ([PlaceLabel]: its name, then its code), or
@@ -183,7 +182,7 @@ void main() {
     await open(tester, form);
 
     final numbers = find.descendant(
-        of: find.byType(DataTable2),
+        of: summaryTableFinder,
         matching: find.byWidgetPredicate((widget) =>
             widget is Text &&
             RegExp(r'^[\d.,/ –-]+$').hasMatch(widget.data ?? '')));
@@ -202,8 +201,7 @@ void main() {
     await unmountRecordsScreen(tester);
   });
 
-  double groupWidth(WidgetTester tester) =>
-      (table(tester).columns.first as DataColumn2).fixedWidth!;
+  double groupWidth(WidgetTester tester) => summaryGroupWidth(tester);
 
   final handle = find.byKey(const ValueKey('summary-group-resize'));
   const widthKey = 'form_summary.$householdForm.groupWidth';
@@ -227,7 +225,7 @@ void main() {
     final fitted = groupWidth(tester);
 
     // The handle straddles the column's end edge, on the left in Arabic.
-    final edge = phone.width - (fitted + table(tester).horizontalMargin!);
+    final edge = phone.width - (fitted + table(tester).horizontalMargin);
     expect(tester.getCenter(handle).dx, closeTo(edge, 1));
     expect(tester.getSize(handle).width, greaterThanOrEqualTo(32));
     expect(tester.getSize(handle).height, greaterThanOrEqualTo(48));
@@ -247,7 +245,7 @@ void main() {
     await tester.drag(handle, const Offset(-400, 0));
     await tester.pumpAndSettle();
     final widest = groupWidth(tester);
-    expect(widest + table(tester).horizontalMargin!,
+    expect(widest + table(tester).horizontalMargin,
         closeTo(phone.width * 0.75, 1));
     expect(tester.takeException(), isNull);
 
@@ -274,7 +272,7 @@ void main() {
     await open(tester, form, locale: const Locale('en'), screen: desktop);
     final fitted = groupWidth(tester);
     expect(tester.getCenter(handle).dx,
-        closeTo(fitted + table(tester).horizontalMargin!, 1));
+        closeTo(fitted + table(tester).horizontalMargin, 1));
 
     // A test mouse is device 1.
     final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);

@@ -2,7 +2,7 @@ import 'dart:convert';
 import 'dart:math' as math;
 import 'dart:ui' show FramePhase, FrameTiming;
 
-import 'package:data_table_2/data_table_2.dart';
+import 'package:datarunmobile/commons/custom_widgets/lazy_table.dart';
 import 'package:datarunmobile/database/app_database.dart';
 import 'package:datarunmobile/database/shared/submission_status.dart';
 import 'package:datarunmobile/di/injection.dart';
@@ -154,7 +154,7 @@ void main() {
 
     // The records read, the pass run, the table shown.
     final opening = Stopwatch()..start();
-    while (find.byType(DataTable2).evaluate().isEmpty) {
+    while (find.byType(LazyTable).evaluate().isEmpty) {
       if (opening.elapsed > const Duration(minutes: 2)) {
         fail('The summary did not show in two minutes');
       }
@@ -170,7 +170,7 @@ void main() {
 
     // Three swipes up the page, as a finger does them: 400 dp in a fifth of
     // a second, released moving, the fling left to run out.
-    final table = tester.getRect(find.byType(DataTable2));
+    final table = tester.getRect(find.byType(LazyTable));
     final start = Offset(table.center.dx, table.top + table.height * 0.75);
     for (var swipe = 0; swipe < 3; swipe++) {
       await tester.timedDragFrom(start, const Offset(0, -400),

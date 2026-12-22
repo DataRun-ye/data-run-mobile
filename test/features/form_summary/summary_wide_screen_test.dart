@@ -1,4 +1,4 @@
-import 'package:data_table_2/data_table_2.dart';
+import 'package:datarunmobile/commons/custom_widgets/lazy_table.dart';
 import 'package:datarunmobile/database/app_database.dart';
 import 'package:datarunmobile/database/shared/form_template_model.dart';
 import 'package:datarunmobile/database/shared/submission_status.dart';
@@ -13,9 +13,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../support/app_theme.dart';
-import '../../support/real_fonts.dart';
 import '../../support/place_finders.dart';
+import '../../support/real_fonts.dart';
 import '../../support/records_harness.dart';
+import '../../support/summary_table.dart';
 
 /// The summary's width rule, the usual data grid's: each data column has a
 /// content minimum (its header on up to two lines, its widest value). When
@@ -136,7 +137,7 @@ void main() {
   /// The table cell that holds [finder], on the screen.
   Rect cellOf(WidgetTester tester, Finder finder) {
     var node = tester.renderObject(finder.first);
-    while (node.parent is! RenderTable) {
+    while (node.parent is! RenderTwoDimensionalViewport) {
       node = node.parent!;
     }
     final box = node as RenderBox;
@@ -145,17 +146,25 @@ void main() {
   }
 
   /// The table's sideways scroll.
-  ScrollPosition sideways(WidgetTester tester) => tester
-      .widget<DataTable2>(find.byType(DataTable2))
-      .horizontalScrollController!
-      .position;
+  ScrollPosition sideways(WidgetTester tester) =>
+      summaryTable(tester).horizontalController!.position;
 
   /// Every header whole, on one or two lines, and its full text in a
-  /// tooltip.
-  void expectHeadersWhole(WidgetTester tester, DataTable2 table) {
+  /// tooltip; the table scrolled sideways to each header it has not built,
+  /// then back.
+  Future<void> expectHeadersWhole(WidgetTester tester, LazyTable table) async {
+    final position = sideways(tester);
+    final scrolled = position.pixels;
     for (final column in table.columns) {
       final label = (column.label as dynamic).label as String;
       expect(column.tooltip, label);
+      for (var pixels = 0.0;
+          find.text(label).evaluate().isEmpty &&
+              pixels <= position.maxScrollExtent;
+          pixels += 100) {
+        position.jumpTo(pixels);
+        await tester.pump();
+      }
       final paragraph =
           tester.renderObject<RenderParagraph>(find.text(label).first);
       expect(paragraph.didExceedMaxLines, isFalse, reason: label);
@@ -163,30 +172,25 @@ void main() {
       expect((paragraph.size.height / line).round(), lessThanOrEqualTo(2),
           reason: label);
       expect(paragraph.size.height,
-          lessThanOrEqualTo(table.headingRowHeight! + 0.5),
+          lessThanOrEqualTo(table.headingRowHeight + 0.5),
           reason: '$label inside the header');
     }
+    position.jumpTo(scrolled);
+    await tester.pump();
   }
 
   /// The data columns' widths, after the pinned group column.
-  List<double> dataWidths(WidgetTester tester) => [
-        for (final column in tester
-            .widget<DataTable2>(find.byType(DataTable2))
-            .columns
-            .skip(1))
-          (column as DataColumn2).fixedWidth!,
-      ];
+  List<double> dataWidths(WidgetTester tester) => summaryDataWidths(tester);
 
-  double groupWidth(WidgetTester tester) => (tester
-          .widget<DataTable2>(find.byType(DataTable2))
-          .columns
-          .first as DataColumn2)
-      .fixedWidth!;
+  double groupWidth(WidgetTester tester) => summaryGroupWidth(tester);
 
   Future<void> resize(WidgetTester tester, double width) async {
     tester.view.physicalSize = Size(width * 3, 640 * 3);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 50));
+    // A table scrolled sideways, widened past its columns, eases back to
+    // its start.
+    await tester.pumpAndSettle();
   }
 
   for (final (dataColumns, scrolls) in [(2, false), (3, true), (12, true)]) {
@@ -198,7 +202,7 @@ void main() {
       const phone = Size(360, 640);
       await open(tester, form, screen: phone, locale: const Locale('ar'));
       expect(tester.takeException(), isNull);
-      final table = tester.widget<DataTable2>(find.byType(DataTable2));
+      final table = summaryTable(tester);
       final s = S.current;
       final group = cellOf(tester, find.text(s.place));
       expect(group.right, closeTo(phone.width, 0.5));
@@ -210,7 +214,7 @@ void main() {
         expect(sideways(tester).maxScrollExtent, 0);
         expect(cellOf(tester, find.text(s.status)).left, closeTo(0, 1.5));
       }
-      expectHeadersWhole(tester, table);
+      await expectHeadersWhole(tester, table);
       await unmountRecordsScreen(tester);
     });
   }
@@ -226,11 +230,9 @@ void main() {
     // On the phone the columns are at their minimums.
     final minimums = dataWidths(tester);
     final pinned = groupWidth(tester);
-    final t = tester.widget<DataTable2>(find.byType(DataTable2));
-    final needed = minimums.fold(0.0, (a, b) => a + b) +
-        pinned +
-        2 * t.horizontalMargin! +
-        1;
+    final t = summaryTable(tester);
+    final needed =
+        minimums.fold(0.0, (a, b) => a + b) + pinned + 2 * t.horizontalMargin;
     final fitting = needed.ceilToDouble();
     final s = S.current;
     // ignore: avoid_print
@@ -262,8 +264,7 @@ void main() {
       }
       expect(position.pixels, inInclusiveRange(0, position.maxScrollExtent),
           reason: reason);
-      expectHeadersWhole(
-          tester, tester.widget<DataTable2>(find.byType(DataTable2)));
+      await expectHeadersWhole(tester, summaryTable(tester));
     }
 
     await expectAt(fitting, scrolls: false);
@@ -271,8 +272,8 @@ void main() {
     // Scrolled to its end, by a drag on the totals row, then widened past
     // the boundary and back.
     await tester.dragFrom(
-        tester.getRect(find.byType(DataTable2)).topCenter +
-            Offset(0, t.headingRowHeight! + 20),
+        tester.getRect(summaryTableFinder).topCenter +
+            Offset(0, t.headingRowHeight + 20),
         const Offset(400, 0));
     await tester.pumpAndSettle();
     expect(sideways(tester).pixels, greaterThan(0));
@@ -321,7 +322,7 @@ void main() {
           final minimums = dataWidths(tester);
           await resizeTo(tester, screen);
           expect(tester.takeException(), isNull);
-          final table = tester.widget<DataTable2>(find.byType(DataTable2));
+          final table = summaryTable(tester);
           expect(table.columns, hasLength(dataColumns + 1));
 
           final s = S.current;
@@ -359,7 +360,7 @@ void main() {
               '${locale.languageCode}: ${after.toStringAsFixed(0)} dp after '
               'the last column');
           expect(sideways(tester).maxScrollExtent, 0);
-          expectHeadersWhole(tester, table);
+          await expectHeadersWhole(tester, table);
           await unmountRecordsScreen(tester);
         });
       }

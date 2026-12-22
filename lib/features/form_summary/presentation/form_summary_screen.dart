@@ -2,11 +2,11 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:collection/collection.dart';
-import 'package:data_table_2/data_table_2.dart';
 import 'package:datarunmobile/app/di/injection.dart';
 import 'package:datarunmobile/commons/custom_widgets/assignment_picker.dart';
 import 'package:datarunmobile/commons/custom_widgets/choice_sheet.dart';
 import 'package:datarunmobile/commons/custom_widgets/filter_button.dart';
+import 'package:datarunmobile/commons/custom_widgets/lazy_table.dart';
 import 'package:datarunmobile/commons/custom_widgets/place_label.dart';
 import 'package:datarunmobile/commons/custom_widgets/reload_when_shown.dart';
 import 'package:datarunmobile/commons/custom_widgets/screen_title.dart';
@@ -940,8 +940,8 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
         totals ? s.summaryTotal(summary.groupCount) : _valueLabel(row.group);
     final sortIndex = columns.indexWhere((c) => c.id == _choices.sortColumn);
     final totalsColor = summaryTotalsColor(cs);
-    // The table paints a pinned row in the header's colors and ignores its
-    // color; it paints a row's decoration, in place of its own divider.
+    // The totals row's shade and the line over it, in place of a row's
+    // divider.
     final totalsDecoration = BoxDecoration(
       color: totalsColor,
       border: Border(
@@ -949,56 +949,64 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
             width: Theme.of(context).dataTableTheme.dividerThickness ?? 1.0),
       ),
     );
+    // The table's rows: the totals, pinned under the header, then the
+    // page's rows.
+    SummaryRow rowAt(int index) =>
+        index == 0 ? summary.totals : rows[index - 1];
 
-    DataRow2 dataRow(SummaryRow row, {required bool totals}) {
+    // A row opens its records; a form's empty place, which has none,
+    // starts a record there (the totals row of no record does nothing: the
+    // bar's "+" adds anywhere). Under a filter or a search a row without a
+    // record kept may hold records left out: its 0 says nothing of the
+    // place, and a tap says so.
+    VoidCallback? onRowTap(int index) {
+      final totals = index == 0;
+      final row = rowAt(index);
       final title = titleOf(row, totals: totals);
-      return DataRow2(
-        key: totals ? const ValueKey('summary-totals') : null,
-        decoration: totals ? totalsDecoration : null,
-        // A row opens its records; a form's empty place, which has none,
-        // starts a record there (the totals row of no record does
-        // nothing: the bar's "+" adds anywhere). Under a filter or a
-        // search a row without a record kept may hold records left out:
-        // its 0 says nothing of the place, and a tap says so.
-        onTap: !row.isEmpty
-            ? () => _open(source, row, title, groupBy, totals: totals)
-            : totals
-                ? null
-                : _narrowed
-                    ? _sayNoRecordMatches
-                    : () => _add(context, row, groupBy, totals: false),
-        cells: [
-          for (final column in columns)
-            DataCell(column.id == SummaryColumn.group
-                ? Tooltip(
-                    // A place's whole in the order the row shows it.
-                    message: switch (row.group.placeName) {
-                      final name? when !totals =>
-                        placeShownOf(name: name, code: row.group.code),
-                      _ => title,
-                    },
-                    // Two lines, then cut: the whole label on long-press.
-                    // A place: its name, then its code, smaller; the name
-                    // cut first.
-                    child: switch (row.group.placeName) {
-                      final name? when !totals => PlaceLabel(
-                          name: name,
-                          code: row.group.code,
-                          layout: PlaceLabelLayout.twoLines,
-                        ),
-                      _ => Text(
-                          title,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: totals
-                              ? const TextStyle(fontWeight: FontWeight.bold)
-                              : null,
-                        ),
-                    },
-                  )
-                : _cell(column, row,
-                    totals: totals, background: totals ? totalsColor : null)),
-        ],
+      return !row.isEmpty
+          ? () => _open(source, row, title, groupBy, totals: totals)
+          : totals
+              ? null
+              : _narrowed
+                  ? _sayNoRecordMatches
+                  : () => _add(context, row, groupBy, totals: false);
+    }
+
+    Widget cellAt(int index, int columnIndex) {
+      final totals = index == 0;
+      final row = rowAt(index);
+      final column = columns[columnIndex];
+      if (column.id != SummaryColumn.group) {
+        return _cell(column, row,
+            totals: totals, background: totals ? totalsColor : null);
+      }
+      final title = titleOf(row, totals: totals);
+      return Tooltip(
+        key: totals
+            ? const ValueKey('summary-totals')
+            : ValueKey('summary-row-${row.group.id}'),
+        // A place's whole in the order the row shows it.
+        message: switch (row.group.placeName) {
+          final name? when !totals =>
+            placeShownOf(name: name, code: row.group.code),
+          _ => title,
+        },
+        // Two lines, then cut: the whole label on long-press. A place: its
+        // name, then its code, smaller; the name cut first.
+        child: switch (row.group.placeName) {
+          final name? when !totals => PlaceLabel(
+              name: name,
+              code: row.group.code,
+              layout: PlaceLabelLayout.twoLines,
+            ),
+          _ => Text(
+              title,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style:
+                  totals ? const TextStyle(fontWeight: FontWeight.bold) : null,
+            ),
+        },
       );
     }
 
@@ -1114,7 +1122,7 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
       // their widths), each up to its maximum, so that on a wide screen a
       // value stays near its row's label; when they do not, they keep
       // their minimums and scroll sideways under the pinned column.
-      final room = constraints.maxWidth - 2 * horizontalMargin - 1 - groupWidth;
+      final room = constraints.maxWidth - 2 * horizontalMargin - groupWidth;
       final dataWidths = _shareWidth(
           minimums,
           oneLine,
@@ -1129,29 +1137,28 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
               columnWidths[index] - headerPadding(index),
       ].any((wraps) => wraps);
       final headingHeight = twoLineHeaders ? twoLineHeading : _headingRowHeight;
-      // Every column fixed: the table adds the margins at both ends, and
-      // needs a little more than the columns to lay them out.
-      final tableWidth = columnWidths.sum + 2 * horizontalMargin + 1;
+      // Every column fixed, and the margins at both ends.
+      final tableWidth = columnWidths.sum + 2 * horizontalMargin;
       _revealSortOnOpening(sortIndex, dataWidths,
           visible: math.min(constraints.maxWidth, tableWidth) -
               2 * horizontalMargin -
               groupWidth,
           margin: horizontalMargin);
-      final table = DataTable2(
-        bottomMargin: _canAdd ? _addRoom : null,
-        scrollController: _vertical,
-        horizontalScrollController: _horizontal,
-        fixedLeftColumns: 1,
-        fixedTopRows: 2,
-        fixedColumnsColor: cs.surfaceContainer,
-        fixedCornerColor: cs.primaryContainer.withValues(alpha: 0.7),
-        minWidth: tableWidth,
+      final table = LazyTable(
+        bottomPadding: _canAdd ? _addRoom : 0,
+        verticalController: _vertical,
+        horizontalController: _horizontal,
+        pinnedColumnCount: 1,
+        // The totals, under the header.
+        pinnedRowCount: 1,
+        pinnedColumnsColor: cs.surfaceContainer,
+        cornerColor: cs.primaryContainer.withValues(alpha: 0.7),
         columnSpacing: columnSpacing,
         horizontalMargin: horizontalMargin,
         dataTextStyle: cellStyle,
         // Every row as tall as the totals' states need, which are the most,
         // and as two lines of a label when one takes two.
-        dataRowHeight: [
+        rowHeight: [
           compact ? 40.0 : 48.0,
           states.height + 2 * _StateCounts.rowPadding,
           if (twoLines) 2 * labelLine + 2 * _StateCounts.rowPadding,
@@ -1161,11 +1168,14 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
         sortAscending: _choices.ascending,
         columns: [
           for (final (index, column) in columns.indexed)
-            DataColumn2(
+            LazyTableColumn(
               label: TableHeaderLabel(label: column.label, maxLines: 2),
               tooltip: column.label,
-              fixedWidth: columnWidths[index],
-              onSort: (_, ascending) {
+              // Its whole width: the first and the last column with the
+              // margin at the table's edge.
+              width: columnWidths[index] +
+                  (index == 0 || index == last ? horizontalMargin : 0),
+              onSort: (ascending) {
                 setState(() {
                   _choices = _choices.copyWith(
                     ascending:
@@ -1179,28 +1189,19 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
               },
             ),
         ],
-        rows: [
-          dataRow(summary.totals, totals: true),
-          for (final row in rows) dataRow(row, totals: false),
-        ],
+        rowCount: 1 + rows.length,
+        cellBuilder: (_, row, column) => cellAt(row, column),
+        onRowTap: onRowTap,
+        rowDecoration: (row) => row == 0 ? totalsDecoration : null,
       );
-      // The table no wider than its columns, from the start edge: wider,
-      // it centred the data columns away from the pinned one. Any width
-      // the columns do not take, past their maximums, stays after the
-      // last, never between the pinned column and the data. The handle
-      // straddles
-      // the group column's end edge in the header: the header of the
-      // pinned column does not scroll.
+      // The table is no wider than its columns, from the start edge
+      // ([LazyTable]): any width the columns do not take, past their
+      // maximums, stays after the last, never between the pinned column
+      // and the data. The handle straddles the group column's end edge in
+      // the header: the header of the pinned column does not scroll.
       return Stack(
         children: [
-          Align(
-            alignment: AlignmentDirectional.topStart,
-            child: SizedBox(
-              width: math.min(constraints.maxWidth, tableWidth),
-              height: constraints.maxHeight,
-              child: table,
-            ),
-          ),
+          table,
           PositionedDirectional(
             start: horizontalMargin + groupWidth - _ResizeHandle.width / 2,
             top: 0,

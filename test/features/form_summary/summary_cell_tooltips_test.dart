@@ -1,4 +1,3 @@
-import 'package:data_table_2/data_table_2.dart';
 import 'package:datarunmobile/database/app_database.dart';
 import 'package:datarunmobile/database/shared/form_template_model.dart';
 import 'package:datarunmobile/database/shared/submission_status.dart';
@@ -13,6 +12,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../support/app_theme.dart';
 import '../../support/records_harness.dart';
 import '../../support/summary_forms.dart';
+import '../../support/summary_table.dart';
 
 /// The summary's number cells carry no tooltip: each column is as wide as
 /// its widest number, so a number shows whole and a tooltip only repeated
@@ -97,16 +97,26 @@ void main() {
     await open(tester, form);
     expect(tester.takeException(), isNull);
 
-    final table = tester.widget<DataTable2>(find.byType(DataTable2));
+    final table = summaryTable(tester);
     final columns = table.columns.length;
     expect(columns, greaterThan(4), reason: 'several number columns');
-    final messages = [
+    // The table builds the columns in view: its tooltips at its start,
+    // then at its end, each cell's once.
+    final tooltips = <Element, String>{};
+    void collect() {
       for (final element in find
-          .descendant(
-              of: find.byType(DataTable2), matching: find.byType(Tooltip))
-          .evaluate())
-        (element.widget as Tooltip).message!,
-    ];
+          .descendant(of: summaryTableFinder, matching: find.byType(Tooltip))
+          .evaluate()) {
+        tooltips[element] = (element.widget as Tooltip).message!;
+      }
+    }
+
+    collect();
+    final sideways = table.horizontalController!.position;
+    sideways.jumpTo(sideways.maxScrollExtent);
+    await tester.pump();
+    collect();
+    final messages = tooltips.values.toList();
     expect(messages.where((message) => num.tryParse(message) != null), isEmpty,
         reason: 'no tooltip repeats a number');
     // Each header; the totals' title and each place; and the one state

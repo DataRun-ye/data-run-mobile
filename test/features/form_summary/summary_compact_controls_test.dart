@@ -1,5 +1,5 @@
-import 'package:data_table_2/data_table_2.dart';
 import 'package:datarunmobile/commons/custom_widgets/choice_sheet.dart';
+import 'package:datarunmobile/commons/custom_widgets/lazy_table.dart';
 import 'package:datarunmobile/core/util/contrast.dart';
 import 'package:datarunmobile/database/app_database.dart';
 import 'package:datarunmobile/database/shared/form_template_model.dart';
@@ -19,6 +19,7 @@ import '../../support/app_theme.dart';
 import '../../support/real_fonts.dart';
 import '../../support/records_harness.dart';
 import '../../support/summary_controls.dart';
+import '../../support/summary_table.dart';
 
 /// The summary's controls on a small phone: one «تصفية وترتيب» button in
 /// the bar with a badge, its sheet, a line of the active choices shown only
@@ -129,16 +130,11 @@ void main() {
     addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
   }
 
-  DataTable2 table(WidgetTester tester) =>
-      tester.widget<DataTable2>(find.byType(DataTable2));
+  LazyTable table(WidgetTester tester) => summaryTable(tester);
 
-  String totalsRecords(WidgetTester tester) {
-    final cell = table(tester).rows.first.cells[1].child as Center;
-    return (cell.child! as Text).data!;
-  }
+  String totalsRecords(WidgetTester tester) => summaryTotalsRecords(tester);
 
-  Rect tableRect(WidgetTester tester) =>
-      tester.getRect(find.byType(DataTable2));
+  Rect tableRect(WidgetTester tester) => tester.getRect(summaryTableFinder);
 
   final appBar = find.byType(AppBar);
 
@@ -221,12 +217,12 @@ void main() {
       final t = table(tester);
       final rect = tableRect(tester);
       final needed =
-          t.headingRowHeight! + t.dataRowHeight! * (scale < 2 ? 2 : 1.5);
+          t.headingRowHeight + t.rowHeight * (scale < 2 ? 2 : 1.5);
       // ignore: avoid_print
       print('text $scale, keyboard up: table ${rect.height.toStringAsFixed(0)}'
-          ' dp; header ${t.headingRowHeight!.toStringAsFixed(0)}, totals '
+          ' dp; header ${t.headingRowHeight.toStringAsFixed(0)}, totals '
           'and ${scale < 2 ? 'a' : 'half a'} '
-          '${t.dataRowHeight!.toStringAsFixed(0)} dp row need '
+          '${t.rowHeight.toStringAsFixed(0)} dp row need '
           '${needed.toStringAsFixed(0)} dp');
       expect(rect.height, greaterThanOrEqualTo(needed), reason: 'text $scale');
       expect(rect.bottom, closeTo(phone.height - 260, 0.5));
@@ -476,7 +472,7 @@ void main() {
     await searchSummary(tester, '0403');
     expect(find.descendant(of: appBar, matching: field), findsOneWidget);
     expect(title, findsNothing, reason: 'the field is over the bar');
-    expect(table(tester).rows, hasLength(2), reason: 'the totals and 0403');
+    expect(table(tester).rowCount, 2, reason: 'the totals and 0403');
     // The notice shows once the field lets the focus go.
     expect(find.text(S.current.summarySearchTotals), findsNothing);
     FocusManager.instance.primaryFocus?.unfocus();
@@ -540,7 +536,7 @@ void main() {
 
     // The records' column, twice: largest first.
     final records = find.descendant(
-        of: find.byType(DataTable2), matching: find.text(S.current.records));
+        of: summaryTableFinder, matching: find.text(S.current.records));
     await tester.tap(records.first);
     await summaryFrames(tester);
     await tester.tap(records.first);

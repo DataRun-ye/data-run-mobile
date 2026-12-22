@@ -1,4 +1,3 @@
-import 'package:data_table_2/data_table_2.dart';
 import 'package:datarunmobile/commons/custom_widgets/choice_sheet.dart';
 import 'package:datarunmobile/database/app_database.dart';
 import 'package:datarunmobile/database/shared/form_template_model.dart';
@@ -16,9 +15,10 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../support/place_finders.dart';
 import '../../support/records_harness.dart';
+import '../../support/sheet_heading.dart';
 import '../../support/summary_controls.dart';
 import '../../support/summary_forms.dart';
-import '../../support/sheet_heading.dart';
+import '../../support/summary_table.dart';
 
 /// The summary's value sheet searches a key's values by name or code, and
 /// stays fast and lazy at 2,000 villages.
@@ -121,7 +121,7 @@ void main() {
       settle: false,
     );
     await settle(tester);
-    expect(find.byType(DataTable2), findsOneWidget);
+    expect(summaryTableFinder, findsOneWidget);
 
     await openSummaryControls(tester);
     await tapInSummaryControls(
@@ -205,10 +205,8 @@ void main() {
     });
     expect(codeSpans.single?.fontSize, lessThan(about.text.style!.fontSize!),
         reason: 'the code smaller than the name');
-    final table = tester.widget<DataTable2>(find.byType(DataTable2));
     // The totals count that village's one record.
-    final records = table.rows.first.cells[1].child as Center;
-    expect((records.child! as Text).data, '1');
+    expect(summaryTotalsRecords(tester), '1');
 
     // ignore: avoid_print
     print('value sheet search at $villages villages: by code '

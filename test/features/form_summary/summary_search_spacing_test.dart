@@ -1,4 +1,3 @@
-import 'package:data_table_2/data_table_2.dart';
 import 'package:datarunmobile/database/app_database.dart';
 import 'package:datarunmobile/database/shared/form_template_model.dart';
 import 'package:datarunmobile/database/shared/submission_status.dart';
@@ -14,6 +13,7 @@ import '../../support/app_theme.dart';
 import '../../support/real_fonts.dart';
 import '../../support/records_harness.dart';
 import '../../support/summary_controls.dart';
+import '../../support/summary_table.dart';
 
 /// The summary's search, which opens on demand in its bar: the table keeps
 /// a gap under what is above it, and nothing above it jumps when the field
@@ -96,7 +96,7 @@ void main() {
   }
 
   double tableTop(WidgetTester tester) =>
-      tester.getTopLeft(find.byType(DataTable2)).dy;
+      tester.getTopLeft(summaryTableFinder).dy;
 
   double barBottom(WidgetTester tester) =>
       tester.getBottomLeft(find.byType(AppBar)).dy;

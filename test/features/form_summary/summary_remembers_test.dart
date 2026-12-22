@@ -1,4 +1,4 @@
-import 'package:data_table_2/data_table_2.dart';
+import 'package:datarunmobile/commons/custom_widgets/lazy_table.dart';
 import 'package:datarunmobile/database/app_database.dart';
 import 'package:datarunmobile/database/shared/form_template_model.dart';
 import 'package:datarunmobile/database/shared/submission_status.dart';
@@ -17,6 +17,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../support/records_harness.dart';
 import '../../support/summary_controls.dart';
 import '../../support/summary_forms.dart';
+import '../../support/summary_table.dart';
 
 /// What a form's summary keeps from one opening to the next, after the
 /// app is closed: its grouping, its sort and its group column's width,
@@ -115,17 +116,13 @@ void main() {
         await SharedPreferences.getInstance());
   }
 
-  DataTable2 table(WidgetTester tester) =>
-      tester.widget<DataTable2>(find.byType(DataTable2));
+  LazyTable table(WidgetTester tester) => summaryTable(tester);
 
   /// The group column's header: what the rows are grouped by.
   String groupedBy(WidgetTester tester) =>
       (table(tester).columns.first.label as TableHeaderLabel).label;
 
-  String totalsRecords(WidgetTester tester) {
-    final cell = table(tester).rows.first.cells[1].child as Center;
-    return (cell.child! as Text).data!;
-  }
+  String totalsRecords(WidgetTester tester) => summaryTotalsRecords(tester);
 
   testWidgets(
       'after a restart the summary opens on its last grouping and sort, '
@@ -183,7 +180,7 @@ void main() {
     expect(totalsRecords(tester), '6', reason: 'every record');
     // The largest population first: day two's records hold 600, day
     // one's 60.
-    expect(table(tester).rows[1].cells.first.child,
+    expect(summaryCell(tester, 1, 0),
         isA<Tooltip>().having((tip) => tip.message, 'the row', 'Day two'));
 
     // Another form keeps its own: it opens on the village, unsorted.
@@ -226,7 +223,7 @@ void main() {
           'Has a net');
       final header = tester.getRect(find
           .descendant(
-              of: find.byType(DataTable2), matching: find.text('Has a net'))
+              of: summaryTableFinder, matching: find.text('Has a net'))
           .first);
       expect(header.left, greaterThanOrEqualTo(0), reason: '$header');
       expect(header.right, lessThanOrEqualTo(360), reason: '$header');
@@ -235,8 +232,7 @@ void main() {
     });
   }
 
-  double groupWidth(WidgetTester tester) =>
-      (table(tester).columns.first as DataColumn2).fixedWidth!;
+  double groupWidth(WidgetTester tester) => summaryGroupWidth(tester);
 
   /// Every choice off its default, the column widened, and a search: the
   /// grouping, the sort and the width then kept for [form].

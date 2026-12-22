@@ -23,6 +23,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../support/records_harness.dart';
 import '../support/summary_controls.dart';
 import '../support/summary_forms.dart';
+import '../support/summary_table.dart';
 
 /// The assignment list, the summary's form chooser and the form summary at
 /// the size measured on a field account (2026-12-20): one activity of 1,985
@@ -290,8 +291,8 @@ void main() {
   });
 
   testWidgets(
-      'the summary builds one page of rows, and nothing again on a frame '
-      'that changes nothing',
+      'the summary is given one page of rows and builds those in view, and '
+      'nothing again on a frame that changes nothing',
       (tester) async {
     final form = (await tester.runAsync(storeActivity))!;
     counter.reset();
@@ -334,13 +335,15 @@ void main() {
     final afterWrite = counter.take('summary-after-write', write,
         rowsBuilt: villageCells.evaluate().length);
 
-    // One page of 50 villages under the totals; the villages are read once,
-    // when the summary opens, not again after a save.
-    expect(opened.rowsBuilt, 50);
+    // One page of 50 villages under the totals, of which the table builds
+    // those in view; the villages are read once, when the summary opens,
+    // not again after a save.
+    expect(summaryTable(tester).rowCount, 1 + 50);
+    expect(opened.rowsBuilt, inExclusiveRange(0, 50));
     expect(find.text('1–50 of 2,000'), findsOneWidget);
     expect(opened.rowsRead, lessThanOrEqualTo(assignments + 60));
     expect(afterWrite.rowsRead, lessThan(60));
-    expect(afterWrite.rowsBuilt, 50);
+    expect(afterWrite.rowsBuilt, opened.rowsBuilt);
 
     // The next page, then a choice that starts again from the first.
     counter.reset();
@@ -351,7 +354,8 @@ void main() {
     counter.take('summary-next-page', nextPage,
         rowsBuilt: villageCells.evaluate().length);
     expect(find.text('51–100 of 2,000'), findsOneWidget);
-    expect(villageCells.evaluate().length, 50);
+    expect(summaryTable(tester).rowCount, 1 + 50);
+    expect(villageCells.evaluate().length, opened.rowsBuilt);
     expect(totals, findsOneWidget);
     expect(summaryBuildsForTesting, builds + 1, reason: 'after the save only');
     // A record being sent spins its icon: frames, not pumpAndSettle.

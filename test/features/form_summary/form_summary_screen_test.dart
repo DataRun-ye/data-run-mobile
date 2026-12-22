@@ -1,4 +1,4 @@
-import 'package:data_table_2/data_table_2.dart';
+import 'package:datarunmobile/commons/custom_widgets/lazy_table.dart';
 import 'package:datarunmobile/commons/custom_widgets/place_label.dart';
 import 'package:datarunmobile/database/app_database.dart';
 import 'package:datarunmobile/database/shared/form_template_model.dart';
@@ -19,6 +19,7 @@ import '../../support/real_fonts.dart';
 import '../../support/records_harness.dart';
 import '../../support/summary_controls.dart';
 import '../../support/summary_forms.dart';
+import '../../support/summary_table.dart';
 
 /// The form summary screen: one row per group, a pinned totals row, a fixed
 /// group column, sorting and filters, and a tap that opens the records
@@ -135,10 +136,10 @@ void main() {
         TextDirection.rtl);
 
     // Group, records, households, eight counts, not sent: 12 columns.
-    final table = tester.widget<DataTable2>(find.byType(DataTable2));
+    final table = summaryTable(tester);
     expect(table.columns.length, 12);
-    expect(table.fixedLeftColumns, 1);
-    expect(table.fixedTopRows, 2, reason: 'the header and the totals row');
+    expect(table.pinnedColumnCount, 1);
+    expect(table.pinnedRowCount, 1, reason: 'the totals row, under the header');
 
     // The group column sits at the start, the right edge in Arabic, and
     // names the place generically: a village, a warehouse, a district.
@@ -150,24 +151,26 @@ void main() {
     final totalsAt = tester.getRect(totals);
 
     // Sideways: the last column comes into view; the group column stays.
+    // Not on screen, or not built at all.
+    bool shows(Finder finder) =>
+        finder.evaluate().isNotEmpty && isOnScreen(tester, finder, phone);
     final last = find.text(S.current.status);
-    expect(isOnScreen(tester, last, phone), isFalse);
-    for (var i = 0; i < 12 && !isOnScreen(tester, last, phone); i++) {
-      await tester.drag(find.byType(DataTable2), const Offset(300, 0));
+    expect(shows(last), isFalse);
+    for (var i = 0; i < 12 && !shows(last); i++) {
+      await tester.drag(summaryTableFinder, const Offset(300, 0));
       await tester.pumpAndSettle();
     }
-    expect(isOnScreen(tester, last, phone), isTrue);
+    expect(shows(last), isTrue);
     expect(tester.getRect(groupHeader), groupAt);
 
     // Down: a later village comes into view; the totals row stays.
     final lastVillage = findPlace('قرية 26', code: '0426');
-    expect(isOnScreen(tester, lastVillage, phone), isFalse);
-    await tester.drag(find.byType(DataTable2), const Offset(0, -2000));
+    expect(shows(lastVillage), isFalse);
+    await tester.drag(summaryTableFinder, const Offset(0, -2000));
     await tester.pumpAndSettle();
-    expect(isOnScreen(tester, lastVillage, phone), isTrue);
+    expect(shows(lastVillage), isTrue);
     expect(tester.getRect(totals), totalsAt);
-    expect(
-        isOnScreen(tester, findPlace('قرية 1', code: '0401'), phone), isFalse);
+    expect(shows(findPlace('قرية 1', code: '0401')), isFalse);
 
     // The form's villages without records show empty rows.
     expect(findPlace('قرية 25', code: '0425'), findsOneWidget);
@@ -224,13 +227,14 @@ void main() {
           .map((label) => tester.getRect(find.byWidget(label)))
           .reduce((a, b) => a.bottom > b.bottom ? a : b);
       final body = find.descendant(
-          of: find.byType(DataTable2), matching: find.byType(Scrollable));
+          of: summaryTableFinder,
+          matching: find.byWidgetPredicate((widget) => widget is Scrollable));
       final scrolls = tester
           .stateList<ScrollableState>(body)
           .where((state) => state.position.axis == Axis.vertical)
           .any((state) => state.position.maxScrollExtent > 0);
       if (scrolls) {
-        await tester.drag(find.byType(DataTable2), const Offset(0, -6000));
+        await tester.drag(summaryTableFinder, const Offset(0, -6000));
         await tester.pumpAndSettle();
       }
       expect(lastRow().bottom, lessThanOrEqualTo(add.top),
@@ -315,14 +319,9 @@ void main() {
     final form = (await tester.runAsync(storeWideForm))!;
     await openSummary(tester, form, locale: const Locale('ar'));
     final s = S.current;
-    String totalsRecords() {
-      final table = tester.widget<DataTable2>(find.byType(DataTable2));
-      final cell = table.rows.first.cells[1].child as Center;
-      return (cell.child! as Text).data!;
-    }
+    String totalsRecords() => summaryTotalsRecords(tester);
 
-    int rows() =>
-        tester.widget<DataTable2>(find.byType(DataTable2)).rows.length;
+    int rows() => summaryTable(tester).rowCount;
     expect(totalsRecords(), '24');
     expect(find.text(s.summarySearchTotals), findsNothing);
 
@@ -363,10 +362,8 @@ void main() {
     final s = S.current;
     // The totals row's records cell, as the table is given it.
     String totalsRecords() {
-      final table = tester.widget<DataTable2>(find.byType(DataTable2));
-      expect(table.rows.first.key, const ValueKey('summary-totals'));
-      final cell = table.rows.first.cells[1].child as Center;
-      return (cell.child! as Text).data!;
+      expect(find.byKey(const ValueKey('summary-totals')), findsOneWidget);
+      return summaryTotalsRecords(tester);
     }
 
     bool ticked(String key) =>
@@ -437,20 +434,19 @@ void main() {
     await closeSummaryControls(tester);
     await settle(tester, rounds: 3);
     // Sort by the first count, largest first: its header comes into view.
-    await tester.ensureVisible(find.text('عدد الفئة رقم 1'));
-    await tester.pumpAndSettle();
+    await scrollSummaryToColumn(tester, 'عدد الفئة رقم 1');
     await tester.tap(find.text('عدد الفئة رقم 1'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('عدد الفئة رقم 1'));
     await tester.pumpAndSettle();
     // Scroll to the end of the rows.
-    await tester.drag(find.byType(DataTable2), const Offset(0, -2000));
+    await tester.drag(summaryTableFinder, const Offset(0, -2000));
     await tester.pumpAndSettle();
 
-    DataTable2 table() => tester.widget<DataTable2>(find.byType(DataTable2));
+    LazyTable table() => summaryTable(tester);
     final sortedBy = table().sortColumnIndex;
     final ascending = table().sortAscending;
-    final offset = table().scrollController!.offset;
+    final offset = table().verticalController!.offset;
     expect(sortedBy, isNotNull);
     expect(ascending, isFalse);
     expect(offset, greaterThan(0));
@@ -481,7 +477,7 @@ void main() {
         '${S.current.status}: ${S.current.summaryAllBut(S.current.sent)}');
     expect(table().sortColumnIndex, sortedBy);
     expect(table().sortAscending, ascending);
-    expect(table().scrollController!.offset, offset);
+    expect(table().verticalController!.offset, offset);
     expect(tester.takeException(), isNull);
     await unmountRecordsScreen(tester);
   });

@@ -1,7 +1,6 @@
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
-import 'package:data_table_2/data_table_2.dart';
 import 'package:datarunmobile/core/main_constants.dart';
 import 'package:datarunmobile/database/app_database.dart';
 import 'package:datarunmobile/database/shared/form_template_model.dart';
@@ -22,6 +21,7 @@ import '../../support/app_theme.dart';
 import '../../support/real_fonts.dart';
 import '../../support/records_harness.dart';
 import '../../support/summary_forms.dart';
+import '../../support/summary_table.dart';
 
 /// The summary's state column and totals row: each state's count beside
 /// the app's state icon, in the display order, states without records left
@@ -123,7 +123,7 @@ void main() {
   /// The table cell [item] lies in, on the screen.
   Rect cellOf(WidgetTester tester, Finder item) {
     var node = tester.renderObject(item);
-    while (node.parent is! RenderTable) {
+    while (node.parent is! RenderTwoDimensionalViewport) {
       node = node.parent!;
     }
     final box = node as RenderBox;
@@ -155,7 +155,7 @@ void main() {
     for (var i = 0; i < 6; i++) {
       // On the totals row: two villages leave the table's middle empty.
       await tester.dragFrom(
-          tester.getRect(find.byType(DataTable2)).topCenter +
+          tester.getRect(summaryTableFinder).topCenter +
               const Offset(0, 70),
           const Offset(300, 0));
       await tester.pump(const Duration(milliseconds: 300));
@@ -444,10 +444,7 @@ void main() {
       }
       await settle(tester);
       final handle = find.byKey(const ValueKey('summary-group-resize'));
-      final fitted =
-          (tester.widget<DataTable2>(find.byType(DataTable2)).columns.first
-                  as DataColumn2)
-              .fixedWidth!;
+      final fitted = summaryGroupWidth(tester);
       // Toward the middle: left in Arabic.
       await tester.drag(handle, const Offset(-400, 0));
       await tester.pump(const Duration(milliseconds: 300));
@@ -456,10 +453,10 @@ void main() {
         tester.view.viewInsets = FakeViewPadding(bottom: keyboard * 3);
         addTearDown(tester.view.resetViewInsets);
         await tester.pump(const Duration(milliseconds: 300));
-        final table = tester.widget<DataTable2>(find.byType(DataTable2));
-        final widest = (table.columns.first as DataColumn2).fixedWidth!;
-        final tableRect = tester.getRect(find.byType(DataTable2));
-        final pinned = table.headingRowHeight! + table.dataRowHeight!;
+        final table = summaryTable(tester);
+        final widest = summaryGroupWidth(tester);
+        final tableRect = tester.getRect(summaryTableFinder);
+        final pinned = table.headingRowHeight + table.rowHeight;
         final reason = 'keyboard $keyboard dp: column $widest dp (fitted '
             '$fitted), header and totals $pinned dp of '
             '${tableRect.height} dp';
@@ -538,10 +535,11 @@ void main() {
           settle: false,
         );
         await settle(tester);
-        final table = tester.widget<DataTable2>(find.byType(DataTable2));
+        final table = summaryTable(tester);
         expect(table.columnSpacing, 16);
         expect(table.horizontalMargin, 12);
-        expect(table.rows.first.key, const ValueKey('summary-totals'));
+        expect(table.pinnedRowCount, 1);
+        expect(find.byKey(const ValueKey('summary-totals')), findsOneWidget);
 
         // The pinned village cell of the totals; then its state cell, the
         // last, scrolled into view.

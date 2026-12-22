@@ -1,4 +1,3 @@
-import 'package:data_table_2/data_table_2.dart';
 import 'package:datarunmobile/database/app_database.dart';
 import 'package:datarunmobile/database/shared/submission_status.dart';
 import 'package:datarunmobile/di/injection.dart';
@@ -14,6 +13,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../support/records_harness.dart';
 import '../../support/summary_controls.dart';
 import '../../support/summary_forms.dart';
+import '../../support/summary_table.dart';
 
 /// Blank or zero, in the group rows and the totals row alike: a count (the
 /// records, a repeat's rows, the records by state) shows 0 when there are
@@ -109,19 +109,18 @@ void main() {
     );
     await settle(tester);
 
-    final table = tester.widget<DataTable2>(find.byType(DataTable2));
+    final table = summaryTable(tester);
     final headers = [
       for (final column in table.columns)
         (column.label as TableHeaderLabel).label,
     ];
     final s = S.current;
-    String rowName(DataRow row) =>
-        (row.cells.first.child as Tooltip).message!;
+    String rowName(List<Widget> row) => (row.first as Tooltip).message!;
     final cells = {
-      for (final row in table.rows)
+      for (final row in summaryRows(tester))
         rowName(row): {
-          for (final (i, cell) in row.cells.indexed.skip(1))
-            headers[i]: textOf(cell.child),
+          for (final (i, cell) in row.indexed.skip(1))
+            headers[i]: textOf(cell),
         },
     };
     final totals = cells[s.summaryTotal(2)]!;
@@ -206,16 +205,16 @@ void main() {
     final s = S.current;
 
     Map<String, Map<String, String?>> cells() {
-      final table = tester.widget<DataTable2>(find.byType(DataTable2));
+      final table = summaryTable(tester);
       final headers = [
         for (final column in table.columns)
           (column.label as TableHeaderLabel).label,
       ];
       return {
-        for (final row in table.rows)
-          (row.cells.first.child as Tooltip).message!: {
-            for (final (i, cell) in row.cells.indexed.skip(1))
-              headers[i]: textOf(cell.child),
+        for (final row in summaryRows(tester))
+          (row.first as Tooltip).message!: {
+            for (final (i, cell) in row.indexed.skip(1))
+              headers[i]: textOf(cell),
           },
       };
     }

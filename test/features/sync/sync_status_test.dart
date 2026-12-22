@@ -24,6 +24,7 @@ import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:percent_indicator/circular_percent_indicator.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:timeago/timeago.dart' as timeago;
 
@@ -408,6 +409,16 @@ void main() {
             matching: find.byType(ElevatedButton))),
         findsOneWidget,
         reason: 'the next step, the one primary');
+    // The ring says a stop, not a failure: a pause, never the error's
+    // glyph.
+    final ring = inDetails(find.byType(CircularPercentIndicator));
+    expect(
+        find.descendant(of: ring, matching: find.byIcon(Icons.error_outline)),
+        findsNothing);
+    expect(
+        find.descendant(
+            of: ring, matching: find.byIcon(Icons.pause_circle_outline)),
+        findsOneWidget);
     expect(tester.takeException(), isNull);
     await unmountRecordsScreen(tester);
   });

@@ -174,6 +174,7 @@ class _SyncResourcesViewState extends ConsumerState<SyncResourcesView> {
                       // The error hue, as dark or light as the band needs:
                       // the light theme's error is its bar's own shade.
                       failureColor: legibleOn(cs.error, background, ratio: 3),
+                      stopped: stopped,
                     ),
                   ),
                   for (final (index, line) in heading.indexed)

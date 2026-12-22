@@ -668,4 +668,103 @@ void main() {
     expect(plan.blocks.single.kind, PlacementBlockKind.notAllowed);
     expect(await placement.splitRepeatsOf('rec00000001'), isEmpty);
   });
+
+  group('a record of two repeats', () {
+    /// Two rows of Rows and [notes] notes, the status done, a day and a
+    /// remark outside both.
+    Future<void> storeTwo({int notes = 3}) async {
+      await storeTwoRepeatsForm(db);
+      for (final assignment in ['a-east', 'a-north']) {
+        await grantForm(db, assignment, twoRepeatsForm);
+      }
+      await db.into(db.dataInstances).insert(DataInstancesCompanion.insert(
+            id: 'rec00000002',
+            formTemplate: twoRepeatsForm,
+            templateVersion: testVersionId(twoRepeatsForm, 1),
+            assignment: const Value('a-east'),
+            syncState: InstanceSyncStatus.finalized,
+            isToUpdate: false,
+            formData: Value({
+              'main': {
+                'workDay': '2026-05-01',
+                'status': 'DONE',
+                'remark': 'Seen twice',
+              },
+              'visit': {
+                'rows': [
+                  for (var i = 1; i <= 2; i++)
+                    {'_id': 'r$i', '_index': i, 'count': i},
+                ],
+                'notes': [
+                  for (var i = 1; i <= notes; i++)
+                    {'_id': 'n$i', '_index': i, 'note': 'Note $i'},
+                ],
+              },
+            }),
+          ));
+    }
+
+    test(
+        'every row of one repeat may go while the other keeps its rows: a '
+        'new record holds them, the original keeps the other\'s', () async {
+      await storeTwo();
+      final plan = await placement.planSplit(
+        recordId: 'rec00000002',
+        repeatPath: twoRows,
+        rowKeys: {'r1', 'r2'},
+        toAssignment: 'a-north',
+      );
+      expect(plan.allowed, isTrue, reason: '${plan.blocks}');
+
+      final newId = await placement.split(
+        recordId: 'rec00000002',
+        repeatPath: twoRows,
+        rowKeys: {'r1', 'r2'},
+        toAssignment: 'a-north',
+      );
+      final made = await stored(newId);
+      final kept = await stored('rec00000002');
+      expect(made.assignment, 'a-north');
+      expect(made.syncState, InstanceSyncStatus.draft);
+      final madeVisit = made.formData!['visit'] as Map;
+      expect([for (final r in madeVisit['rows'] as List) (r as Map)['count']],
+          [1, 2]);
+      expect(madeVisit['notes'], isEmpty, reason: 'the notes stay');
+      // The copied values: the day, an occasion, by its type; the status
+      // the rows are shown by, whatever its type; the remark, a text,
+      // left empty and named.
+      final main = made.formData!['main'] as Map;
+      expect(main['workDay'], '2026-05-01');
+      expect(main['status'], 'DONE');
+      expect(main.containsKey('remark'), isFalse);
+      expect(plan.leftEmpty, ['Remark']);
+
+      expect(kept.assignment, 'a-east');
+      expect(kept.syncState, InstanceSyncStatus.draft);
+      final keptVisit = kept.formData!['visit'] as Map;
+      expect(keptVisit['rows'], isEmpty);
+      expect([for (final n in keptVisit['notes'] as List) (n as Map)['_id']],
+          ['n1', 'n2', 'n3']);
+      expect((kept.formData!['main'] as Map)['remark'], 'Seen twice');
+    });
+
+    test(
+        'every row of the only repeat that holds rows is still the whole '
+        'record: a split of them all, or of none, is refused', () async {
+      await storeTwo(notes: 0);
+      for (final keys in [
+        {'r1', 'r2'},
+        <String>{},
+      ]) {
+        final plan = await placement.planSplit(
+          recordId: 'rec00000002',
+          repeatPath: twoRows,
+          rowKeys: keys,
+          toAssignment: 'a-north',
+        );
+        expect(plan.blocks.single.kind, PlacementBlockKind.rowsChoice,
+            reason: '$keys');
+      }
+    });
+  });
 }

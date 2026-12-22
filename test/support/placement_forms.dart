@@ -52,6 +52,38 @@ Future<FormTemplateModel> storeStockForm(AppDatabase db) =>
               'Quantity'),
         ]);
 
+/// A form of two repeats side by side, as a visit's rows and its notes:
+/// the rows shown when the status is done (a rule outside them), a day and
+/// a remark outside both.
+const twoRepeatsForm = 'form-two';
+const twoRows = 'visit.rows';
+const twoNotes = 'visit.notes';
+
+Future<FormTemplateModel> storeTwoRepeatsForm(AppDatabase db) =>
+    storeTestForm(db, twoRepeatsForm,
+        label: 'Rounds',
+        sections: [
+          testSection('main'),
+          testSection('visit', order: 2),
+          testSection(twoRows, repeatable: true, label: 'Rows')
+            ..['rules'] = [
+              {
+                'field': 'rows',
+                'expression': "#{status} == 'DONE'",
+                'action': 'Show',
+              },
+            ],
+          testSection(twoNotes, repeatable: true, label: 'Notes'),
+        ],
+        fields: [
+          testField('day01', 'workDay', 'Date', 'main', 'Work day'),
+          testField('sts01', 'status', 'Progress', 'main', 'Status'),
+          testField('rmk01', 'remark', 'Text', 'main', 'Remark'),
+          testField('cnt01', 'count', 'IntegerZeroOrPositive', twoRows,
+              'Count'),
+          testField('nte01', 'note', 'Text', twoNotes, 'Note'),
+        ]);
+
 /// A form with one list field and no repeat.
 const singleForm = 'form-single';
 

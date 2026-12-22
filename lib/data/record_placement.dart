@@ -596,7 +596,9 @@ class RecordPlacement {
   ///   repeats start empty.
   /// - The original keeps every other row, as they were but numbered again
   ///   from 1 (`_index`), and becomes a draft, as any change to a record's
-  ///   data makes it.
+  ///   data makes it. It may keep none of this repeat's while another
+  ///   repeat keeps its rows; with none left at all, the whole record moves
+  ///   instead ([PlacementBlockKind.rowsChoice]).
   /// - The entries added on this phone that only the rows use go to the
   ///   new place.
   ///
@@ -685,7 +687,14 @@ class RecordPlacement {
         kept.add(row);
       }
     }
-    if (repeat == null || chosen.isEmpty || kept.isEmpty) {
+    // The original keeps a row: of this repeat, or of another repeat not
+    // inside one, which keeps its own when every row of this one goes.
+    // A record left with no row at all is the whole record's move.
+    final othersKeepRows = kept.isEmpty &&
+        _topRepeats(source.template.elementTree).any((other) =>
+            other.$1 != repeatPath &&
+            (_rowsAt(data, other.$1)?.isNotEmpty ?? false));
+    if (repeat == null || chosen.isEmpty || (kept.isEmpty && !othersKeepRows)) {
       return _SplitParts(PlacementPlan(
         fromOrgUnit: source.orgUnit,
         toOrgUnit: source.orgUnit,
@@ -1337,7 +1346,8 @@ enum PlacementBlockKind {
   /// entry is in one place.
   sharedEntries,
 
-  /// A split takes some rows, never none nor all.
+  /// A split takes some rows, never none, and never every row the record
+  /// holds: all of one repeat's only while another repeat keeps rows.
   rowsChoice,
 
   /// An entry the person chose to take from the new place's list is no

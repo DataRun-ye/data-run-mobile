@@ -116,7 +116,7 @@ class MessageLookup extends MessageLookupByLibrary {
   static String m39(place) => "من: ${place}";
 
   static String m40(names) =>
-      "فيه عناصر من قائمة مكانه لا تنتقل إلى مكان آخر: ${names}. أزلها من السجل، ثم انقل السجل، ثم افتحه واختر ما يقابلها من قائمة المكان الجديد.";
+      "فيه عناصر من قائمة مكانه لا تنتقل إلى مكان آخر: ${names}. إن كان السجل لمكان آخر فاطلب من مشرفك تصحيحه.";
 
   static String m41(names) =>
       "فيه عناصر من قائمة مكانه لا تنتقل إلى مكان آخر: ${names}. يمكنك نقل الصفوف المضافة على الهاتف فقط: تنتقل إلى المكان الجديد في سجل جديد، وتبقى صفوف القائمة في هذا السجل.";
@@ -945,6 +945,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "splitRest": m64,
     "splitRestOthers": m65,
     "splitRow": m66,
+    "splitRowFromList": MessageLookupByLibrary.simpleMessage(
+      "من قائمة المكان: يبقى في هذا السجل",
+    ),
     "splitTo": m67,
     "startingSync": MessageLookupByLibrary.simpleMessage("بدء التحديث"),
     "status": MessageLookupByLibrary.simpleMessage("الحالة"),

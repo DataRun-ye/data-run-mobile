@@ -425,7 +425,8 @@ Future<bool> _moveWhole(
 /// ([SplitRecordScreen]): [chosen] ticked to begin with, the place
 /// [target] when already picked. All of them ticked moves the whole
 /// record instead, unless another of [all], the record's repeats that hold
-/// rows, keeps its own.
+/// rows, keeps its own. A row that cannot go to another place (a pick from
+/// the place's list) shows, with its reason, and cannot be ticked.
 Future<bool> _moveRows(
   BuildContext context, {
   required AppDatabase database,
@@ -435,6 +436,20 @@ Future<bool> _moveRows(
   Set<String> chosen = const {},
   String? target,
 }) async {
+  final placement = RecordPlacement(database);
+  final (movable, from, to) = await _whileBusy(
+      context,
+      () async => (
+            await placement.rowsWithoutListPicks(
+                recordId: record.id,
+                repeatPath: repeat.path,
+                toAssignment: target),
+            await placement.placeLineOf(assignmentId: record.assignment!),
+            target == null
+                ? null
+                : await placement.placeLineOf(assignmentId: target),
+          ));
+  if (!context.mounted) return false;
   final made = await Navigator.of(context).push<Object>(MaterialPageRoute(
     builder: (_) => SplitRecordScreen(
       database: database,
@@ -444,6 +459,12 @@ Future<bool> _moveRows(
         for (final other in all)
           if (other.path != repeat.path) other,
       ],
+      unavailable: {
+        for (final row in repeat.rows)
+          if (!movable.contains(row.key)) row.key,
+      },
+      from: from,
+      to: to,
       chosen: chosen,
       target: target,
     ),
@@ -649,6 +670,9 @@ class SplitRecordScreen extends StatefulWidget {
     required this.record,
     required this.repeats,
     this.otherRepeats = const [],
+    this.unavailable = const {},
+    this.from,
+    this.to,
     this.chosen = const {},
     this.target,
   });
@@ -660,6 +684,15 @@ class SplitRecordScreen extends StatefulWidget {
   /// The record's other repeats that hold rows: they stay, so every row
   /// of the repeat shown may go without the whole record.
   final List<SplitRepeat> otherRepeats;
+
+  /// The rows, by key, that cannot go to another place (a pick from the
+  /// place's list): shown with their reason, never ticked.
+  final Set<String> unavailable;
+
+  /// The place the rows leave, named at the top; and the one they go to,
+  /// once chosen ([target]).
+  final PlaceLine? from;
+  final PlaceLine? to;
 
   /// The rows ticked to begin with: those added on the phone, when the
   /// place's list held the whole record back.
@@ -690,6 +723,11 @@ class _SplitRecordScreenState extends State<SplitRecordScreen> {
   /// Every row the record holds ticked: the whole record, never an empty
   /// one left behind.
   bool get _whole => _allOfRepeat && widget.otherRepeats.isEmpty;
+
+  /// Ticking every row can be the whole record: no other repeat holds
+  /// rows, and none of these must stay.
+  bool get _allCanBeWhole =>
+      widget.otherRepeats.isEmpty && widget.unavailable.isEmpty;
 
   /// What stays when every row of the repeat goes: the other repeats'
   /// rows, by their names.
@@ -791,16 +829,26 @@ class _SplitRecordScreenState extends State<SplitRecordScreen> {
             itemCount: _repeat.rows.length + 1,
             itemBuilder: (context, i) {
               if (i == 0) {
+                final from = widget.from;
+                final to = widget.to;
                 return Padding(
                   padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
+                      // Where the rows leave, and where they go once the
+                      // place is chosen.
+                      if (from != null)
+                        placeLineInText(s.placementFrom, from,
+                            style: theme.textTheme.bodyMedium),
+                      if (to != null)
+                        placeLineInText(s.recordMoveTo, to,
+                            style: theme.textTheme.bodyMedium),
+                      if (from != null || to != null) const SizedBox(height: 8),
                       Text(
                           [
                             s.splitChooseRows,
-                            if (widget.otherRepeats.isEmpty)
-                              s.splitChooseAllIsWhole,
+                            if (_allCanBeWhole) s.splitChooseAllIsWhole,
                           ].join(' '),
                           style: theme.textTheme.bodyLarge),
                       if (widget.repeats.length > 1)
@@ -824,6 +872,27 @@ class _SplitRecordScreenState extends State<SplitRecordScreen> {
                 );
               }
               final row = _repeat.rows[i - 1];
+              if (widget.unavailable.contains(row.key)) {
+                // It stays: no checkbox, and why, in words that read on
+                // the page (a disabled tile's 38 % would not).
+                final muted = theme.textTheme.bodyMedium
+                    ?.copyWith(color: theme.colorScheme.onSurfaceVariant);
+                return ListTile(
+                  key: ValueKey('split-row-${row.key}'),
+                  title: Text(
+                      row.text.isEmpty ? s.splitRow(row.index) : row.text,
+                      style: theme.textTheme.bodyLarge?.copyWith(
+                          color: theme.colorScheme.onSurfaceVariant)),
+                  subtitle: Text(
+                      [
+                        if (row.text.isNotEmpty) s.splitRow(row.index),
+                        s.splitRowFromList,
+                      ].join(' · '),
+                      style: muted),
+                  trailing: Icon(Icons.lock_outline,
+                      color: theme.colorScheme.onSurfaceVariant),
+                );
+              }
               return CheckboxListTile(
                 key: ValueKey('split-row-${row.key}'),
                 value: _chosen.contains(row.key),

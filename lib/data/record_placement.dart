@@ -507,20 +507,25 @@ class RecordPlacement {
   /// no entry the list of the record's place gave (nor one not on the
   /// phone), by row key: the rows added on this phone, which could go to
   /// [toAssignment]'s place when the whole record cannot
-  /// ([PlacementBlockKind.placeListEntries]). An entry already in the new
-  /// place, or added on this phone in the old one and never sent, does not
-  /// hold a row back. Empty when the record cannot change place. Writes
-  /// nothing; the move of the rows checks again what else blocks.
+  /// ([PlacementBlockKind.placeListEntries]); with no [toAssignment] yet,
+  /// to any place. An entry already in the new place, or added on this
+  /// phone in the old one and never sent, does not hold a row back. Empty
+  /// when the record cannot change place. Writes nothing; the move of the
+  /// rows checks again what else blocks.
   Future<Set<String>> rowsWithoutListPicks({
     required String recordId,
     required String repeatPath,
-    required String toAssignment,
+    String? toAssignment,
   }) async {
     final source = await _readSource(recordId);
     if (source is! _Source) return const {};
-    final toOrgUnit = (await orgUnitsOf({toAssignment}))[toAssignment];
+    final toOrgUnit = toAssignment == null
+        ? null
+        : (await orgUnitsOf({toAssignment}))[toAssignment];
     final rows = _rowsAt(source.record.formData ?? const {}, repeatPath);
-    if (toOrgUnit == null || rows == null) return const {};
+    if ((toAssignment != null && toOrgUnit == null) || rows == null) {
+      return const {};
+    }
     final uids = {for (final o in source.occurrences) o.uid};
     final entries = <String, ReferenceEntry>{};
     final list = uids.toList(growable: false);
@@ -534,7 +539,7 @@ class RecordPlacement {
     bool movable(String uid) {
       final entry = entries[uid];
       if (entry == null) return false;
-      return entry.orgUnitUid == toOrgUnit ||
+      return (toOrgUnit != null && entry.orgUnitUid == toOrgUnit) ||
           (entry.addedOnPhone == true &&
               entry.definitionSentDate == null &&
               entry.orgUnitUid == source.orgUnit);

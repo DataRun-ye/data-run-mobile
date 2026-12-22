@@ -3053,7 +3053,7 @@ abstract class AppLocalizations {
   /// No description provided for @placementListEntries.
   ///
   /// In en, this message translates to:
-  /// **'It holds entries of its place\'s list, which cannot go to another place: {names}. Remove them from the record, move the record, then open it and choose the matching ones from the new place\'s list.'**
+  /// **'It holds entries of its place\'s list, which cannot go to another place: {names}. If the record belongs to another place, ask your supervisor to correct it.'**
   String placementListEntries(String names);
 
   /// No description provided for @placementSharedEntries.
@@ -3457,6 +3457,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'If you choose them all, the whole record moves.'**
   String get splitChooseAllIsWhole;
+
+  /// No description provided for @splitRowFromList.
+  ///
+  /// In en, this message translates to:
+  /// **'From the place\'s list: stays in this record'**
+  String get splitRowFromList;
 }
 
 class _AppLocalizationsDelegate

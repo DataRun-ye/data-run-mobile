@@ -116,7 +116,7 @@ class MessageLookup extends MessageLookupByLibrary {
   static String m39(place) => "From: ${place}";
 
   static String m40(names) =>
-      "It holds entries of its place\'s list, which cannot go to another place: ${names}. Remove them from the record, move the record, then open it and choose the matching ones from the new place\'s list.";
+      "It holds entries of its place\'s list, which cannot go to another place: ${names}. If the record belongs to another place, ask your supervisor to correct it.";
 
   static String m41(names) =>
       "It holds entries of its place\'s list, which cannot go to another place: ${names}. You can move only the rows added on the phone: they go to the new place in a new record, and the list\'s rows stay in this record.";
@@ -965,6 +965,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "splitRest": m64,
     "splitRestOthers": m65,
     "splitRow": m66,
+    "splitRowFromList": MessageLookupByLibrary.simpleMessage(
+      "From the place\'s list: stays in this record",
+    ),
     "splitTo": m67,
     "startingSync": MessageLookupByLibrary.simpleMessage("Starting sync..."),
     "status": MessageLookupByLibrary.simpleMessage("Status"),

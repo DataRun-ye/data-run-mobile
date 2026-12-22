@@ -4199,10 +4199,10 @@ class S {
     );
   }
 
-  /// `It holds entries of its place's list, which cannot go to another place: {names}. Remove them from the record, move the record, then open it and choose the matching ones from the new place's list.`
+  /// `It holds entries of its place's list, which cannot go to another place: {names}. If the record belongs to another place, ask your supervisor to correct it.`
   String placementListEntries(String names) {
     return Intl.message(
-      'It holds entries of its place\'s list, which cannot go to another place: $names. Remove them from the record, move the record, then open it and choose the matching ones from the new place\'s list.',
+      'It holds entries of its place\'s list, which cannot go to another place: $names. If the record belongs to another place, ask your supervisor to correct it.',
       name: 'placementListEntries',
       desc: '',
       args: [names],
@@ -4852,6 +4852,16 @@ class S {
     return Intl.message(
       'If you choose them all, the whole record moves.',
       name: 'splitChooseAllIsWhole',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `From the place's list: stays in this record`
+  String get splitRowFromList {
+    return Intl.message(
+      'From the place\'s list: stays in this record',
+      name: 'splitRowFromList',
       desc: '',
       args: [],
     );

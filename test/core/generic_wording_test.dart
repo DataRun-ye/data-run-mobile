@@ -136,7 +136,10 @@ void main() {
       ('placementNotAllowed', 'اطلب من مشرفك', 'ask your supervisor'),
       ('placementUnreadable', 'زامن', 'Sync'),
       ('placementNotOffered', 'اختر مكانًا آخر', 'Choose another place'),
-      ('placementListEntries', 'ثم انقل السجل', 'move the record'),
+      // No advice to remove what the record holds (owner, item A): what
+      // cannot go stays, and a record of another place is the
+      // supervisor's to correct.
+      ('placementListEntries', 'اطلب من مشرفك', 'ask your supervisor'),
       ('placementSharedEntries', 'أزله من أحدهما', 'remove it from one'),
       (
         'placementSharedEntriesRows',
@@ -149,6 +152,18 @@ void main() {
     ]) {
       expect(ar[key], contains(arStep), reason: key);
       expect(en[key], contains(enStep), reason: key);
+    }
+    // Inside «نقل», nothing advises removing entries from the record first.
+    for (final MapEntry(:key, :value) in ar.entries) {
+      if (key.startsWith('placement') && value is String) {
+        expect(value, isNot(contains('أزلها من السجل')), reason: key);
+      }
+    }
+    for (final MapEntry(:key, :value) in en.entries) {
+      if (key.startsWith('placement') && value is String) {
+        expect(value, isNot(contains('Remove them from the record')),
+            reason: key);
+      }
     }
   });
 

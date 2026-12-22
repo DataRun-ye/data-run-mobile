@@ -1773,7 +1773,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String placementListEntries(String names) {
-    return 'فيه عناصر من قائمة مكانه لا تنتقل إلى مكان آخر: $names. أزلها من السجل، ثم انقل السجل، ثم افتحه واختر ما يقابلها من قائمة المكان الجديد.';
+    return 'فيه عناصر من قائمة مكانه لا تنتقل إلى مكان آخر: $names. إن كان السجل لمكان آخر فاطلب من مشرفك تصحيحه.';
   }
 
   @override
@@ -2111,4 +2111,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get splitChooseAllIsWhole => 'إن اخترتها كلها انتقل السجل كله.';
+
+  @override
+  String get splitRowFromList => 'من قائمة المكان: يبقى في هذا السجل';
 }

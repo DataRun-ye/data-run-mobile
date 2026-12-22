@@ -1,5 +1,6 @@
 import 'package:datarunmobile/app/stacked/app.router.dart';
 import 'package:datarunmobile/commons/custom_widgets/choice_sheet.dart';
+import 'package:datarunmobile/core/util/contrast.dart';
 import 'package:datarunmobile/database/app_database.dart';
 import 'package:datarunmobile/database/shared/form_template_model.dart';
 import 'package:datarunmobile/database/shared/submission_status.dart';
@@ -11,6 +12,7 @@ import 'package:datarunmobile/generated/l10n.dart';
 import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:stacked_services/stacked_services.dart';
@@ -309,7 +311,25 @@ void main() {
   testWidgets(
       'every row chosen is the whole record: the screen says so, and going '
       'on moves the whole record, never leaving an empty one', (tester) async {
-    final form = (await tester.runAsync(store))!;
+    final form = (await tester.runAsync(() async {
+      final form = await store();
+      // Every row free to go: an added entry, a count, an added entry;
+      // a pick from the list outside the rows.
+      await (db.update(db.dataInstances)
+            ..where((r) => r.id.equals('rec00000001')))
+          .write(const DataInstancesCompanion(
+              formData: Value({
+        'main': {'workDay': '2026-05-01', 'owner': 'sEast000001'},
+        'visits': {
+          'rows': [
+            {'_id': 'row0', '_index': 1, 'entry': 'pEast000001', 'count': 0},
+            {'_id': 'row1', '_index': 2, 'count': 1},
+            {'_id': 'row2', '_index': 3, 'entry': 'pEast000003', 'count': 2},
+          ],
+        },
+      })));
+      return form;
+    }))!;
     await openSplit(tester, form, textScale: 1.3);
     for (final key in ['row0', 'row1', 'row2']) {
       await choose(tester, key);
@@ -566,8 +586,27 @@ void main() {
       expect(find.byType(SplitRecordScreen), findsOneWidget);
       CheckboxListTile row(String key) => tester
           .widget<CheckboxListTile>(find.byKey(ValueKey('split-row-$key')));
-      expect([row('row0').value, row('row1').value, row('row2').value],
-          [true, false, true]);
+      expect([row('row0').value, row('row2').value], [true, true]);
+      // The list's row stays: shown unavailable, with its reason.
+      final listed = find.byKey(const ValueKey('split-row-row1'));
+      expect(find.descendant(of: listed, matching: find.byType(Checkbox)),
+          findsNothing);
+      expect(
+          find.descendant(
+              of: listed,
+              matching: find.textContaining(S.current.splitRowFromList)),
+          findsOneWidget);
+      // Where the rows leave, and where they go: the place chosen.
+      for (final line in [
+        S.current.placementFrom(shownPlace('Place 0415', code: '0415')),
+        S.current.recordMoveTo(shownPlace('Place 0412', code: '0412')),
+      ]) {
+        expect(
+            find.descendant(
+                of: find.byType(SplitRecordScreen), matching: find.text(line)),
+            findsOneWidget,
+            reason: line);
+      }
       expect(find.text(S.current.moveContinue), findsOneWidget);
       await tester.tap(choosePlace);
       await wait(tester);
@@ -804,27 +843,56 @@ void main() {
     await unmountRecordsScreen(tester);
   });
 
-  testWidgets('a row with a pick from the list blocks: its name is said',
-      (tester) async {
+  testWidgets(
+      'a row holding a pick from the place\'s list is shown unavailable, '
+      'with its reason, and cannot be ticked; the others can', (tester) async {
     final form = (await tester.runAsync(store))!;
     await openSplit(tester, form);
-    await choose(tester, 'row1');
-    await tester.tap(choosePlace);
-    await wait(tester);
-    await tester.pumpAndSettle();
-    await tester.tap(find
-        .descendant(
-            of: find.byType(ChoiceSheet<String>),
-            matching: find.byType(ListTile))
-        .first);
-    await wait(tester);
-    await tester.pumpAndSettle();
-    expect(find.byKey(const ValueKey('placement-blocked')), findsOneWidget);
-    expect(find.text(S.current.placementListEntries('Listed Entry')),
+    final listed = find.byKey(const ValueKey('split-row-row1'));
+    expect(listed, findsOneWidget);
+    expect(find.descendant(of: listed, matching: find.byType(Checkbox)),
+        findsNothing,
+        reason: 'nothing to tick');
+    expect(
+        find.descendant(
+            of: listed,
+            matching: find.textContaining(S.current.splitRowFromList)),
         findsOneWidget);
-    final records =
-        (await tester.runAsync(() => db.select(db.dataInstances).get()))!;
-    expect(records, hasLength(1));
+    await tester.tap(listed);
+    await tester.pumpAndSettle();
+    expect(find.text(S.current.splitChosen(0, 3)), findsOneWidget);
+    expect(tester.widget<FilledButton>(choosePlace).onPressed, isNull);
+    // The words read 4.5:1 or more on the page.
+    final page = Theme.of(tester.element(listed)).scaffoldBackgroundColor;
+    for (final paragraph in tester.renderObjectList<RenderParagraph>(
+        find.descendant(of: listed, matching: find.byType(RichText)))) {
+      expect(contrastRatio(paragraph.text.style!.color!, page),
+          greaterThanOrEqualTo(4.5),
+          reason: paragraph.text.toPlainText());
+    }
+    await choose(tester, 'row0');
+    expect(find.text(S.current.splitChosen(1, 3)), findsOneWidget);
+    await unmountRecordsScreen(tester);
+  });
+
+  testWidgets(
+      'the rows screen names the place the rows leave, and not one they go '
+      'to before it is chosen', (tester) async {
+    final form = (await tester.runAsync(store))!;
+    await openSplit(tester, form);
+    final screen = find.byType(SplitRecordScreen);
+    expect(
+        find.descendant(
+            of: screen,
+            matching: find.text(S.current
+                .placementFrom(shownPlace('Place 0415', code: '0415')))),
+        findsOneWidget);
+    expect(
+        find.descendant(
+            of: screen,
+            matching: find.textContaining(
+                S.current.recordMoveTo('').replaceAll('.', '').trim())),
+        findsNothing);
     await unmountRecordsScreen(tester);
   });
 }

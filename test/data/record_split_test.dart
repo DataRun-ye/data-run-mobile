@@ -643,6 +643,30 @@ void main() {
     expect(text, isNot(contains('along')));
   });
 
+  test(
+      'the rows that can go to another place, before one is chosen: those '
+      'holding no pick from the place\'s list, no entry whose definition a '
+      'send carried and none missing from the phone; with the place, also '
+      'those whose entries are there', () async {
+    await store();
+    Future<Set<String>> movable({String? to}) =>
+        placement.rowsWithoutListPicks(
+            recordId: 'rec00000001', repeatPath: listRows, toAssignment: to);
+    expect(await movable(), {'rowA', 'rowC'},
+        reason: 'rowB holds a pick from East\'s list');
+    expect(await movable(to: 'a-north'), {'rowA', 'rowC'});
+
+    await dateDefinitionSent(db, 'pEast000003');
+    expect(await movable(), {'rowA'},
+        reason: 'a send carried the definition rowC uses');
+    // An entry of the place chosen goes nowhere: it holds no row back.
+    await (db.update(db.referenceEntries)
+          ..where((e) => e.uid.equals('pEast000003')))
+        .write(const ReferenceEntriesCompanion(orgUnitUid: Value('ou-north')));
+    expect(await movable(), {'rowA'});
+    expect(await movable(to: 'a-north'), {'rowA', 'rowC'});
+  });
+
   test('some rows, never none nor all', () async {
     await store();
     for (final keys in [<String>{}, {'rowA', 'rowB', 'rowC'}, {'nothing'}]) {

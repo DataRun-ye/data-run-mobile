@@ -1766,7 +1766,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String placementListEntries(String names) {
-    return 'It holds entries of its place\'s list, which cannot go to another place: $names. Remove them from the record, move the record, then open it and choose the matching ones from the new place\'s list.';
+    return 'It holds entries of its place\'s list, which cannot go to another place: $names. If the record belongs to another place, ask your supervisor to correct it.';
   }
 
   @override
@@ -2078,4 +2078,7 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get splitChooseAllIsWhole =>
       'If you choose them all, the whole record moves.';
+
+  @override
+  String get splitRowFromList => 'From the place\'s list: stays in this record';
 }

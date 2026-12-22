@@ -758,7 +758,7 @@
   "placementFailed": "Nothing was changed. Try again.",
   "placementUnreadable": "This record, its form version or its place cannot be read on this phone. Sync, then try again.",
   "placementNotOffered": "A record of this form cannot be added in that place. Choose another place.",
-  "placementListEntries": "It holds entries of its place's list, which cannot go to another place: {names}. Remove them from the record, move the record, then open it and choose the matching ones from the new place's list.",
+  "placementListEntries": "It holds entries of its place's list, which cannot go to another place: {names}. If the record belongs to another place, ask your supervisor to correct it.",
   "@placementListEntries": {
     "placeholders": {
       "names": {
@@ -988,5 +988,6 @@
       }
     }
   },
-  "splitChooseAllIsWhole": "If you choose them all, the whole record moves."
+  "splitChooseAllIsWhole": "If you choose them all, the whole record moves.",
+  "splitRowFromList": "From the place's list: stays in this record"
 }

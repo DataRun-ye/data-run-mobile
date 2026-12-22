@@ -606,7 +606,15 @@ record's place joins it through the owner (`orgUnitJoin`, `recordJoins`,
   the place's list hold the whole record back and some rows hold none
   (`RecordPlacement.rowsWithoutListPicks`), the block says so and offers
   «انقل الصفوف المضافة على الهاتف فقط»: those rows come ticked, and
-  «متابعة» goes on to the place already chosen. Cancel at any step writes
+  «متابعة» goes on to the place already chosen. On the rows screen, by
+  either way, a row that cannot go to another place (a pick from the
+  place's list, an added entry whose definition a send carried, one not
+  on the phone; `rowsWithoutListPicks`, before a place is chosen too)
+  shows unavailable, no checkbox, with «من قائمة المكان: يبقى في هذا
+  السجل»; the screen names the place the rows leave («من: …») and, once
+  chosen, the one they go to («إلى: …»). No block inside «نقل» advises
+  removing entries from the record: the list's block says that a record of
+  another place is the supervisor's to correct (since the review fixes). Cancel at any step writes
   nothing. Every
   action on selected records is a labelled button in that header, under
   the count, wrapping as the text grows: «إرسال» (drawn unavailable when

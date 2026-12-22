@@ -227,4 +227,50 @@ void main() {
     expect(tester.takeException(), isNull);
     await unmountRecordsScreen(tester);
   });
+
+  testWidgets(
+      'a screen reader hears each row as one node: its place, then each '
+      'header and value, the states by name; the node opens the row\'s '
+      'records', (tester) async {
+    final semantics = tester.ensureSemantics();
+    final form = (await tester.runAsync(store))!;
+    await open(tester, form, locale: const Locale('en'));
+    final s = S.current;
+    final table = summaryTable(tester);
+    final headers = [
+      for (final column in table.columns.skip(1)) column.tooltip!,
+    ];
+
+    // Village 2: one record, sent, of 20 people and 2 nets.
+    final village = find.bySemanticsLabel(RegExp('^Village 2, 1002, '));
+    expect(village, findsOneWidget);
+    final label = tester.getSemantics(village).label;
+    expect(label, startsWith('Village 2, 1002, ${headers.first}: 1, '));
+    for (final header in headers) {
+      expect(label, contains('$header: '));
+    }
+    expect(label, contains('Population: 20'));
+    expect(label, endsWith('${headers.last}: ${s.sent} 1'));
+    expect(tester.getSemantics(village), isSemantics(hasTapAction: true));
+    // Its number cells add no node of their own.
+    expect(find.bySemanticsLabel('20'), findsNothing);
+
+    // A village without a record: its 0, and its states' 0.
+    final empty = find.bySemanticsLabel(RegExp('^Village 5, 1005, '));
+    expect(
+        tester.getSemantics(empty).label,
+        allOf(
+            contains('${headers.first}: 0, '), endsWith('${headers.last}: 0')));
+
+    tester.semantics.tap(find.semantics.byLabel(RegExp('^Village 2, 1002, ')));
+    await settle(tester);
+    expect(
+        tester
+            .widget<TableScreen>(find.byType(TableScreen))
+            .recordIds!
+            .toList(),
+        ['r2']);
+    semantics.dispose();
+    await unmountRecordsScreen(tester);
+  });
 }

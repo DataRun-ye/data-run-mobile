@@ -972,6 +972,30 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
                   : () => _add(context, row, groupBy, totals: false);
     }
 
+    // A row as a screen reader says it, one node a row ([LazyTable]): its
+    // place or group, then each column's header and value; the states by
+    // name and count, or the 0 the row shows.
+    String rowLabel(int index) {
+      final totals = index == 0;
+      final row = rowAt(index);
+      String states() => row.records == 0
+          ? '0'
+          : [
+              for (final state in InstanceSyncStatus.displayOrder)
+                if (row.states[state] case final count? when count > 0)
+                  '${recordStateWord(state)} $count',
+            ].join(', ');
+      return [
+        switch (row.group.placeName) {
+          final name? when !totals =>
+            placeSpokenOf(name: name, code: row.group.code),
+          _ => titleOf(row, totals: totals),
+        },
+        for (final column in columns.skip(1))
+          '${column.label}: ${_cellText(column, row, totals: totals) ?? states()}',
+      ].join(', ');
+    }
+
     Widget cellAt(int index, int columnIndex) {
       final totals = index == 0;
       final row = rowAt(index);
@@ -1192,6 +1216,7 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
         rowCount: 1 + rows.length,
         cellBuilder: (_, row, column) => cellAt(row, column),
         onRowTap: onRowTap,
+        rowSemanticsLabel: rowLabel,
         rowDecoration: (row) => row == 0 ? totalsDecoration : null,
       );
       // The table is no wider than its columns, from the start edge

@@ -21,6 +21,7 @@ void main() {
     void Function(int column, bool ascending)? onSort,
     int? sortColumnIndex,
     bool sortAscending = true,
+    String Function(int row)? rowLabel,
   }) async {
     tester.view.devicePixelRatio = 1;
     tester.view.physicalSize = const Size(400, 600);
@@ -52,6 +53,7 @@ void main() {
             cellBuilder: (_, row, column) =>
                 _Box(ValueKey('cell-$row-$column'), text: 'cell $row $column'),
             onRowTap: onTap == null ? null : (row) => () => onTap(row),
+            rowSemanticsLabel: rowLabel,
           ),
         ),
       ),
@@ -174,6 +176,31 @@ void main() {
       expect(border.top.width, greaterThan(0), reason: '$at');
       expect(border.bottom, BorderSide.none, reason: '$at');
     }
+  });
+
+  testWidgets(
+      'each cell is its own node for a screen reader; given a row label, a '
+      'row is one node, on its first cell, with the row\'s tap, and its '
+      'other cells add none', (tester) async {
+    final semantics = tester.ensureSemantics();
+    final taps = <int>[];
+    await pumpTable(tester, onTap: taps.add);
+    expect(find.bySemanticsLabel('cell 3 2'), findsOneWidget);
+    expect(find.bySemanticsLabel('cell 3 0'), findsOneWidget);
+
+    await pumpTable(tester, onTap: taps.add, rowLabel: (row) => 'row $row');
+    await tester.pump();
+    expect(find.bySemanticsLabel('cell 3 2'), findsNothing);
+    expect(find.bySemanticsLabel('cell 3 0'), findsNothing);
+    final row = find.bySemanticsLabel('row 3');
+    expect(row, findsOneWidget);
+    expect(tester.getSemantics(row),
+        isSemantics(label: 'row 3', hasTapAction: true));
+    expect(tester.getRect(row), tester.getRect(cell(3, 0)));
+    tester.semantics.tap(find.semantics.byLabel('row 3'));
+    await tester.pump();
+    expect(taps, [3]);
+    semantics.dispose();
   });
 
   testWidgets(

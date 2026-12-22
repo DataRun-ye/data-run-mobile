@@ -53,6 +53,7 @@ class LazyTable extends StatefulWidget {
     required this.rowHeight,
     this.onRowTap,
     this.rowDecoration,
+    this.rowSemanticsLabel,
     this.pinnedRowCount = 0,
     this.pinnedColumnCount = 0,
     this.sortColumnIndex,
@@ -88,6 +89,17 @@ class LazyTable extends StatefulWidget {
   /// [row]'s own decoration, in place of its divider and its colour; null
   /// keeps those.
   final Decoration? Function(int row)? rowDecoration;
+
+  /// What a screen reader says for [row], when given: the row is then one
+  /// node, on its first cell, which also takes the row's tap, and its other
+  /// cells add none. Null: each cell is a node of its own.
+  ///
+  /// With an accessibility service on, a scroll updates every node in view
+  /// in each frame, and Android's bridge does it on the UI thread: one node
+  /// a row, not one a cell, keeps that within a frame on a slow phone. The
+  /// first column should be pinned, so that the row's node stays in view
+  /// while the table scrolls sideways.
+  final String Function(int row)? rowSemanticsLabel;
 
   /// The rows under the header that stay at the top with it.
   final int pinnedRowCount;
@@ -232,8 +244,16 @@ class _LazyTableState extends State<LazyTable> {
           child: widget.cellBuilder(context, row, column),
         ),
       );
+      final rowLabel = widget.rowSemanticsLabel;
+      if (rowLabel != null) content = ExcludeSemantics(child: content);
       if (widget.onRowTap?.call(row) case final onTap?) {
         content = tappable(content, onTap);
+      }
+      if (rowLabel != null) {
+        // The row's one node, on its first cell, with the row's tap.
+        content = column == 0
+            ? Semantics(container: true, label: rowLabel(row), child: content)
+            : ExcludeSemantics(child: content);
       }
       return DecoratedBox(decoration: decoration, child: content);
     }

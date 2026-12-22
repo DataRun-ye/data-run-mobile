@@ -125,8 +125,10 @@ void main() {
     await unmountRecordsScreen(tester);
   });
 
-  testWidgets('a number reads once: its cell has no tooltip repeating it',
-      (tester) async {
+  testWidgets(
+      'a number reads once: its cell has no tooltip repeating it, and its '
+      'row\'s one node for a screen reader says it once', (tester) async {
+    final semantics = tester.ensureSemantics();
     final form = (await tester.runAsync(store))!;
     await open(tester, form);
 
@@ -135,9 +137,12 @@ void main() {
     expect(weight, findsNWidgets(villages.length));
     expect(find.ancestor(of: weight.first, matching: find.byType(Tooltip)),
         findsNothing);
-    final node = tester.getSemantics(weight.first);
-    expect(node.label, contains('0.25'));
+    final row = find.bySemanticsLabel(RegExp('^${villages.first}, 4100, '));
+    expect(row, findsOneWidget);
+    final node = tester.getSemantics(row);
+    expect(RegExp('0\\.25').allMatches(node.label), hasLength(1));
     expect(node.tooltip, isEmpty);
+    semantics.dispose();
     await unmountRecordsScreen(tester);
   });
 }

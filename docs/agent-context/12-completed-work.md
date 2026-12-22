@@ -87,7 +87,8 @@ releases, and focused context maps as evidence.
   `0078fc77`'s run was 48 files, not 54: 387 passed and
   summary_compact_controls_test failed reading the context as plain
   text, which the commit fixed; that file alone then passed 15, and 388
-  adds the two; `474a695d`'s run was 13 files, not 15.
+  adds the two; `474a695d`'s run was 13 files, not 15; `8bef05b8`
+  counts 22 commits in `6df11bdc..474a695d`, they are 21.
 
 ## 2026-11-19
 

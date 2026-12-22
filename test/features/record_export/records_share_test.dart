@@ -14,6 +14,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../support/records_harness.dart';
 import '../../support/summary_forms.dart';
+import '../../support/xlsx_reading.dart';
 
 /// The records table's «مشاركة»: one line per record, the evidence a
 /// dispute needs, behind the server's `share` setting. Every place, team
@@ -140,6 +141,22 @@ void main() {
       ['rec00000001', '0412 الشمال', '2026-05-01', s.draft, ''],
     ]);
     expect(lines.length, 12);
+
+    // The Excel file holds the same lines, right to left as the app reads
+    // in Arabic, the headings bold; every cell text: an id, a place, a day,
+    // a state, a time.
+    final xlsx = export.xlsx;
+    expect(xlsxLines(xlsx), asXlsxLines(lines));
+    expect(xlsxRightToLeft(xlsx), isTrue);
+    final cells = xlsxCells(xlsx);
+    expect(cells.values.map(xlsxKind).toSet(), {'text'});
+    for (final (column, heading) in lines[7].indexed) {
+      expect(cells[xlsxRef(7, column)]!.getAttribute('s'), '1',
+          reason: '$heading bold');
+    }
+    expect(cells.values.where((cell) => cell.getAttribute('s') != null),
+        hasLength(5),
+        reason: 'only the headings');
 
     expect(
         export.text.split('\n'),

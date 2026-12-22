@@ -515,16 +515,23 @@ Future<void> _shareTheRecords(
   await shareRecordExport(
       context,
       RecordExport(
-        fileName: exportFileName(formLabel, at),
-        csv: csvOf([
-          ...exportHeader(
-            form: formLabel,
-            activity: activity,
-            teams: scope.teams,
-            at: at,
-            filters: filters.isEmpty ? s.all : filters.join(' · '),
-          ),
-          [s.recordId, s.place, s.entryDay, s.status, s.lastSendAttempt],
+        name: exportName(formLabel, at),
+        header: exportHeader(
+          form: formLabel,
+          activity: activity,
+          teams: scope.teams,
+          at: at,
+          filters: filters.isEmpty ? s.all : filters.join(' · '),
+        ),
+        headings: [
+          s.recordId,
+          s.place,
+          s.entryDay,
+          s.status,
+          s.lastSendAttempt,
+        ],
+        // Every cell text: an id, a place, a day, a state, a time.
+        rows: [
           for (final record in records)
             [
               record.id,
@@ -539,7 +546,8 @@ Future<void> _shareTheRecords(
               else
                 '',
             ],
-        ]),
+        ],
+        rightToLeft: Directionality.of(context) == TextDirection.rtl,
         text: exportText(
           form: formLabel,
           activity: activity,

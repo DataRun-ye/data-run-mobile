@@ -18,6 +18,22 @@ Map<String, XmlElement> xlsxCells(List<int> bytes) => {
         cell.getAttribute('r')!: cell,
     };
 
+/// Whether the sheet reads right to left.
+bool xlsxRightToLeft(List<int> bytes) =>
+    xlsxParts(bytes)['xl/worksheets/sheet1.xml']!
+        .findAllElements('sheetView')
+        .single
+        .getAttribute('rightToLeft') ==
+    '1';
+
+/// What a cell is: 'text' (an inline string), 'number', or null where
+/// there is no cell.
+String? xlsxKind(XmlElement? cell) => switch (cell) {
+      null => null,
+      _ when cell.getAttribute('t') == 'inlineStr' => 'text',
+      _ => 'number',
+    };
+
 /// The text a cell shows: its inline text or its number.
 String xlsxCellText(XmlElement cell) => cell.getAttribute('t') == 'inlineStr'
     ? cell.findAllElements('t').map((t) => t.innerText).join()
@@ -45,4 +61,27 @@ List<List<String>> xlsxLines(List<int> bytes) {
     line[column] = xlsxCellText(cell);
   }
   return lines;
+}
+
+/// A cell's reference from its row and column, each from 0: (0, 0) is A1.
+String xlsxRef(int row, int column) {
+  var letters = '';
+  for (var n = column + 1; n > 0; n = (n - 1) ~/ 26) {
+    letters = String.fromCharCode(65 + (n - 1) % 26) + letters;
+  }
+  return '$letters${row + 1}';
+}
+
+/// [lines], a CSV's, as [xlsxLines] reads them back from a sheet of the
+/// same cells: each line up to its last cell that is not blank, without
+/// the empty lines at the end.
+List<List<String>> asXlsxLines(List<List<String>> lines) {
+  final trimmed = [
+    for (final line in lines)
+      line.sublist(0, line.lastIndexWhere((cell) => cell.isNotEmpty) + 1),
+  ];
+  while (trimmed.isNotEmpty && trimmed.last.isEmpty) {
+    trimmed.removeLast();
+  }
+  return trimmed;
 }

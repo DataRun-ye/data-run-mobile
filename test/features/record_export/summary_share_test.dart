@@ -15,6 +15,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../support/records_harness.dart';
 import '../../support/summary_controls.dart';
 import '../../support/summary_forms.dart';
+import '../../support/xlsx_reading.dart';
 
 /// The summary's «مشاركة»: what it shows, as a CSV file and a short text,
 /// behind the server's `share` setting. Every place, team and value here is
@@ -120,8 +121,9 @@ void main() {
 
     expect(sharer.shared, hasLength(1));
     final export = sharer.shared.single;
-    expect(export.fileName, startsWith('Distribution_'));
-    expect(export.fileName, endsWith('.csv'));
+    expect(export.name, startsWith('Distribution_'));
+    expect(export.xlsxFileName, '${export.name}.xlsx');
+    expect(export.csvFileName, '${export.name}.csv');
     expect(export.csv.startsWith('\uFEFF'), isTrue);
     final lines = _parse(export.csv.substring(1));
     expect(lines[0], [s.shareForm, 'Distribution']);
@@ -175,6 +177,29 @@ void main() {
     expect(lines.length, 14,
         reason: 'the totals and three rows, each line ending in a CRLF');
     expect(lines.last, ['']);
+
+    // The Excel file holds the same lines, right to left as the app reads
+    // in Arabic, the headings bold; a count or a sum is a number cell, 0
+    // too, the place is text, and blank is no cell.
+    final xlsx = export.xlsx;
+    expect(xlsxLines(xlsx), asXlsxLines(lines));
+    expect(xlsxRightToLeft(xlsx), isTrue);
+    final cells = xlsxCells(xlsx);
+    String? kind(List<String> line, String column) =>
+        xlsxKind(cells[xlsxRef(lines.indexOf(line), header.indexOf(column))]);
+
+    for (final (column, _) in header.indexed) {
+      expect(cells[xlsxRef(8, column)]!.getAttribute('s'), '1',
+          reason: 'heading ${header[column]} bold');
+    }
+    expect(cells[xlsxRef(9, 0)]!.getAttribute('s'), isNull);
+    expect(kind(totals, s.records), 'number');
+    expect(kind(totals, 'Weight'), 'number', reason: '0');
+    expect(kind(totals, s.draft), 'number');
+    expect(kind(north, s.place), 'text');
+    expect(kind(north, 'Population'), 'number');
+    expect(kind(north, 'Weight'), isNull, reason: 'blank: no cell');
+    expect(kind(west, s.records), 'number', reason: '0');
 
     expect(
         export.text.split('\n'),

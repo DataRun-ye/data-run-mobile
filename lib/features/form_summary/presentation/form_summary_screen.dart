@@ -489,27 +489,32 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
     ];
     final at = DateTime.now();
     final totals = summary.totals;
+    final headings = [
+      for (final column in columns) column.label,
+      for (final state in states) recordStateWord(state),
+    ];
     if (!mounted) return;
     await shareRecordExport(
         context,
         RecordExport(
-          fileName: exportFileName(formLabel, at),
-          csv: csvOf([
-            ...exportHeader(
-              form: formLabel,
-              activity: activity,
-              teams: teams,
-              at: at,
-              grouping: _keyLabel(groupBy),
-              filters: filters.isEmpty ? s.all : filters.join(' · '),
-            ),
-            [
-              for (final column in columns) column.label,
-              for (final state in states) recordStateWord(state),
-            ],
+          name: exportName(formLabel, at),
+          header: exportHeader(
+            form: formLabel,
+            activity: activity,
+            teams: teams,
+            at: at,
+            grouping: _keyLabel(groupBy),
+            filters: filters.isEmpty ? s.all : filters.join(' · '),
+          ),
+          headings: headings,
+          rows: [
             line(totals, s.summaryTotal(summary.groupCount)),
             for (final row in shown.rows) line(row, _valueLabel(row.group)),
-          ]),
+          ],
+          // The group (a place's code, a value) is text; after it a count
+          // or a sum is a number, a range or a share text.
+          numberColumns: {for (var i = 1; i < headings.length; i++) i},
+          rightToLeft: Directionality.of(context) == TextDirection.rtl,
           text: exportText(
             form: formLabel,
             activity: activity,

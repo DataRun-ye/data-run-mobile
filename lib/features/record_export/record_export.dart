@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:datarunmobile/core/form/element_template/get_item_local_string.dart';
 import 'package:datarunmobile/app/di/injection.dart';
@@ -6,29 +7,84 @@ import 'package:datarunmobile/core/logging/new_app_logging.dart';
 import 'package:datarunmobile/core/util/date_helper.dart';
 import 'package:datarunmobile/data/record_placement.dart';
 import 'package:datarunmobile/database/app_database.dart';
+import 'package:datarunmobile/features/record_export/xlsx.dart';
 import 'package:datarunmobile/generated/l10n.dart';
 import 'package:flutter/material.dart';
 import 'package:share_plus/share_plus.dart';
 
-/// What the phone shares of its records: a CSV file to calculate with, and
-/// a short text for the chat it goes to. Read-only: nothing is written but
-/// the file the share sheet hands on.
+/// What the phone shares of its records: an Excel file and a CSV file of
+/// the same lines, to calculate with, and a short text for the chat they
+/// go to. Read-only: nothing is written but the files the share sheet
+/// hands on.
 class RecordExport {
   const RecordExport({
-    required this.fileName,
-    required this.csv,
+    required this.name,
+    required this.header,
+    required this.headings,
+    required this.rows,
+    this.numberColumns = const {},
+    this.rightToLeft = false,
     required this.text,
   });
 
-  /// The file's name, ending in `.csv`.
-  final String fileName;
+  /// The files' name before its extension ([exportName]).
+  final String name;
 
-  /// The file's content ([csvOf]).
-  final String csv;
+  /// The lines the files open with ([exportHeader]).
+  final List<List<String>> header;
 
-  /// The short text sent with it.
+  /// The table's headings, one per column: the Excel file's bold row.
+  final List<String> headings;
+
+  /// The table's rows, each cell as the screen writes it; blank where the
+  /// screen shows no value.
+  final List<List<String>> rows;
+
+  /// The columns (from 0) whose cells the Excel file writes as numbers
+  /// where they hold one as a table writes it (a count, a sum: [_number]).
+  /// Any other cell, and every cell of another column (a code, an id, a
+  /// day), is text.
+  final Set<int> numberColumns;
+
+  /// Whether the Excel sheet reads right to left, as the app does in
+  /// Arabic.
+  final bool rightToLeft;
+
+  /// The short text sent with the files.
   final String text;
+
+  /// Every line of the files: the header, the headings, the rows.
+  List<List<String>> get lines => [...header, headings, ...rows];
+
+  String get xlsxFileName => '$name.xlsx';
+
+  String get csvFileName => '$name.csv';
+
+  /// The Excel file ([xlsxOf]): [lines], the headings bold, a number
+  /// cell where [numberColumns] say so.
+  Uint8List get xlsx => xlsxOf([
+        ...header,
+        headings,
+        for (final row in rows)
+          [
+            for (final (column, cell) in row.indexed)
+              numberColumns.contains(column) ? _number(cell) ?? cell : cell,
+          ],
+      ], boldRow: header.length, rightToLeft: rightToLeft);
+
+  /// The CSV file's content ([csvOf]): [lines].
+  String get csv => csvOf(lines);
 }
+
+/// [text] as a number, when a table writes it as one (displayNumber):
+/// digits after an optional minus, no leading zero, an optional decimal
+/// part, at most 15 digits (as many as Excel keeps); else null.
+num? _number(String text) =>
+    _plainNumber.hasMatch(text) && RegExp('[0-9]').allMatches(text).length <= 15
+        ? num.parse(text)
+        : null;
+
+final _plainNumber = RegExp(r'^-?(0|[1-9][0-9]*)(\.[0-9]+)?$');
 
 /// [rows] as a CSV file that Excel opens with its Arabic intact: UTF-8 with
 /// a byte order mark, one line per row ending in CRLF, a cell quoted when
@@ -140,32 +196,39 @@ Future<({List<String> activities, List<String> teams})> readExportScope(
 String exportTime(DateTime at) =>
     DateHelper.uiDateFormatNoSeconds().format(at.toLocal());
 
-/// A file name for [form]'s export at [at]: its label, with what a file
-/// name cannot hold replaced, then the minute.
-String exportFileName(String form, DateTime at) {
+/// The files' name for [form]'s export at [at], before its extension: its
+/// label, with what a file name cannot hold replaced, then the minute.
+String exportName(String form, DateTime at) {
   final name = form.trim().replaceAll(RegExp(r'[\\/:*?"<>|\s]+'), '_');
   final time = DateHelper.uiDateFormatNoSeconds()
       .format(at.toLocal())
       .replaceAll(RegExp(r'[^0-9]+'), '');
-  return '${name.isEmpty ? 'records' : name}_$time.csv';
+  return '${name.isEmpty ? 'records' : name}_$time';
 }
 
-/// Hands an export to the phone's share sheet: the file and its text.
+/// Hands an export to the phone's share sheet ([exportShareParams]).
 class ExportSharer {
   const ExportSharer();
 
   Future<void> share(RecordExport export) async {
-    await SharePlus.instance.share(ShareParams(
-      text: export.text,
-      subject: export.fileName,
-      files: [
-        XFile.fromData(utf8.encode(export.csv),
-            mimeType: 'text/csv', name: export.fileName),
-      ],
-      fileNameOverrides: [export.fileName],
-    ));
+    await SharePlus.instance.share(exportShareParams(export));
   }
 }
+
+/// What a share of [export] hands on, in one share: the Excel file first,
+/// the CSV file beside it, and the short text; the files' name as the
+/// subject.
+ShareParams exportShareParams(RecordExport export) => ShareParams(
+      text: export.text,
+      subject: export.name,
+      files: [
+        XFile.fromData(export.xlsx,
+            mimeType: xlsxMimeType, name: export.xlsxFileName),
+        XFile.fromData(utf8.encode(export.csv),
+            mimeType: 'text/csv', name: export.csvFileName),
+      ],
+      fileNameOverrides: [export.xlsxFileName, export.csvFileName],
+    );
 
 /// Hands [export] to the share sheet. A share that fails says so in plain
 /// words instead of failing unseen, with its next step: where the build

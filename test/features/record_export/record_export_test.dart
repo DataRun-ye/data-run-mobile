@@ -5,6 +5,8 @@ import 'package:datarunmobile/generated/l10n.dart';
 import 'package:flutter/widgets.dart' show Locale;
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../support/xlsx_reading.dart';
+
 /// The exports' CSV: a file Excel opens with its Arabic intact, that says
 /// what the screen says. Every value here is invented.
 void main() {
@@ -53,15 +55,89 @@ void main() {
   });
 
   test(
-      'the file is named by its form and the minute, without what a file '
-      'name cannot hold', () {
+      'the files are named by their form and the minute, without what a file '
+      'name cannot hold: one .xlsx, one .csv', () {
     final at = DateTime(2026, 12, 21, 8, 30);
-    expect(exportFileName('استمارة التوزيع اليومي', at),
+    expect(exportName('استمارة التوزيع اليومي', at),
         startsWith('استمارة_التوزيع_اليومي_'));
-    expect(exportFileName('a/b: c?', at), startsWith('a_b_c_'));
-    expect(exportFileName('  ', at), startsWith('records_'));
-    expect(exportFileName('x', at), endsWith('.csv'));
-    expect(exportFileName('x', at), matches(RegExp(r'^x_[0-9]+\.csv$')));
+    expect(exportName('a/b: c?', at), startsWith('a_b_c_'));
+    expect(exportName('  ', at), startsWith('records_'));
+    expect(exportName('x', at), matches(RegExp(r'^x_[0-9]+$')));
+    final export = _export(name: exportName('x', at));
+    expect(export.xlsxFileName, matches(RegExp(r'^x_[0-9]+\.xlsx$')));
+    expect(export.csvFileName, matches(RegExp(r'^x_[0-9]+\.csv$')));
+  });
+
+  test(
+      'the Excel file and the CSV hold the same lines: the header, the '
+      'headings, bold in the Excel file, then the rows; the sheet right to '
+      'left as the export says', () {
+    for (final rightToLeft in [true, false]) {
+      final export = _export(rightToLeft: rightToLeft);
+      expect(export.csv, csvOf(export.lines));
+      expect(xlsxLines(export.xlsx), asXlsxLines(export.lines));
+      expect(xlsxRightToLeft(export.xlsx), rightToLeft);
+      final headings = '${export.header.length + 1}';
+      for (final MapEntry(key: ref, value: cell)
+          in xlsxCells(export.xlsx).entries) {
+        final row = RegExp(r'[0-9]+$').firstMatch(ref)![0];
+        expect(cell.getAttribute('s'), row == headings ? '1' : null,
+            reason: '$ref: the headings, and only they, bold');
+      }
+    }
+  });
+
+  test(
+      'in a number column a count or a sum is a number cell, 0 too; a blank '
+      'is no cell; a range, a share, a leading zero and a number too long '
+      'for Excel stay text, as does every cell of another column', () {
+    final export = _export();
+    final cells = xlsxCells(export.xlsx);
+    final first = export.header.length + 2;
+    String? type(String ref) => cells[ref]?.getAttribute('t');
+    // The totals: 12 records, ages 3–7, 2 of 5 yes.
+    expect(type('A$first'), 'inlineStr');
+    expect(type('B$first'), isNull, reason: 'a count');
+    expect(xlsxCellText(cells['B$first']!), '12');
+    expect(type('C$first'), 'inlineStr', reason: 'a range');
+    expect(type('D$first'), 'inlineStr', reason: 'a share');
+    expect(type('E$first'), isNull, reason: 'a sum');
+    expect(xlsxCellText(cells['E$first']!), '-2.5');
+    // 0412: 0 records and no age.
+    expect(type('A${first + 1}'), 'inlineStr', reason: 'a code is text');
+    expect(xlsxCellText(cells['A${first + 1}']!), '0412');
+    expect(type('B${first + 1}'), isNull);
+    expect(xlsxCellText(cells['B${first + 1}']!), '0', reason: '0 stays 0');
+    expect(cells.containsKey('C${first + 1}'), isFalse, reason: 'blank');
+    expect(type('E${first + 1}'), 'inlineStr',
+        reason: '0012 is no number as a table writes it');
+    // 15 digits are a number; 16 are more than Excel keeps.
+    expect(type('B${first + 2}'), isNull);
+    expect(type('E${first + 2}'), 'inlineStr');
+    // A text that looks like a formula, in a text column.
+    expect(type('A${first + 2}'), 'inlineStr');
+    expect(xlsxCellText(cells['A${first + 2}']!), '=1+2');
+  });
+
+  test(
+      'one share hands on the Excel file first and the CSV beside it, and '
+      'the text as it is', () async {
+    final export = _export(name: 'Visit_202612210830');
+    final params = exportShareParams(export);
+    expect(params.text, export.text);
+    expect(params.subject, 'Visit_202612210830');
+    // The names the share sheet gives the files: a file made from bytes
+    // has none of its own.
+    expect(params.fileNameOverrides,
+        ['Visit_202612210830.xlsx', 'Visit_202612210830.csv']);
+    final files = params.files!;
+    expect(files.map((file) => file.mimeType), [
+      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      'text/csv',
+    ]);
+    expect(xlsxLines(await files[0].readAsBytes()), xlsxLines(export.xlsx));
+    expect(await files[1].readAsBytes(), utf8.encode(export.csv),
+        reason: 'its byte order mark too');
   });
 
   for (final (language, separator) in [('en', ', '), ('ar', '، ')]) {
@@ -80,3 +156,24 @@ void main() {
     });
   }
 }
+
+/// An invented summary's export: its header, a place column, then a
+/// count, an age range, a yes share and a sum, numbers after the first.
+RecordExport _export({String name = 'Visit_1', bool rightToLeft = true}) =>
+    RecordExport(
+      name: name,
+      header: const [
+        ['الاستمارة', 'Visit'],
+        ['سجلات هذا الهاتف فقط'],
+        [],
+      ],
+      headings: const ['المكان', 'السجلات', 'العمر', 'نعم', 'الوزن'],
+      rows: const [
+        ['الإجمالي', '12', '3–7', '2 / 5', '-2.5'],
+        ['0412', '0', '', '', '0012'],
+        ['=1+2', '123456789012345', '', '', '1234567890123456'],
+      ],
+      numberColumns: const {1, 2, 3, 4},
+      rightToLeft: rightToLeft,
+      text: 'Visit\nسجلات هذا الهاتف فقط',
+    );

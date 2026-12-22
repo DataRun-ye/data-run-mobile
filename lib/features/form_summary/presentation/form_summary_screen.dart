@@ -1282,16 +1282,12 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
       return _StateCounts(
           states: row.states, bold: totals, background: background);
     }
-    final number = Center(
+    return Center(
       child: Text(text,
           style: totals ? const TextStyle(fontWeight: FontWeight.bold) : null,
           textDirection: TextDirection.ltr,
           overflow: TextOverflow.ellipsis),
     );
-    return switch (column.id.kind) {
-      'records' || 'rows' => number,
-      _ => Tooltip(message: text, child: number),
-    };
   }
 
   /// The widths of texts as the table draws them, kept while the style, the

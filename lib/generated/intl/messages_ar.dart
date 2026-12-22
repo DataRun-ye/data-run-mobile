@@ -238,7 +238,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "accept": MessageLookupByLibrary.simpleMessage("قبول"),
     "acceptCode": MessageLookupByLibrary.simpleMessage("معلومات الكود؟"),
     "accountDisabled": MessageLookupByLibrary.simpleMessage(
-      "تم تعطيل هذا الحساب. يرجى الاتصال بالمسؤول للمساعدة.",
+      "تم تعطيل هذا الحساب. يرجى الاتصال بمسؤول النظام للمساعدة.",
     ),
     "accountInformation": MessageLookupByLibrary.simpleMessage(
       "معلومات الحساب",
@@ -249,7 +249,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "activities": MessageLookupByLibrary.simpleMessage("الأنشطة"),
     "activity": MessageLookupByLibrary.simpleMessage("النشاط"),
     "activityFormsCouldNotLoad": MessageLookupByLibrary.simpleMessage(
-      "تعذّر عرض الاستمارات. حاول مرة أخرى، وإن تكرر ذلك فأخبر مشرفك.",
+      "تعذّر عرض الاستمارات. حاول مرة أخرى، وإن تكرر ذلك فأخبر مسؤول النظام.",
     ),
     "activityNoForms": MessageLookupByLibrary.simpleMessage(
       "لا توجد لك استمارات في هذا النشاط. زامن الإعدادات، وإن لم تظهر فأخبر مشرفك.",
@@ -348,7 +348,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "أدخل تاريخًا ووقتًا",
     ),
     "databaseConnectionFailed": MessageLookupByLibrary.simpleMessage(
-      "فشل في الاتصال بقاعدة البيانات. يرجى المحاولة مرة أخرى أو الاتصال بالدعم.",
+      "فشل في الاتصال بقاعدة البيانات. يرجى المحاولة مرة أخرى أو الاتصال بمسؤول النظام.",
     ),
     "databaseInternalError": m11,
     "databaseQueryFailed": MessageLookupByLibrary.simpleMessage(
@@ -434,7 +434,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "formNotSentCount": m17,
     "formSetupErrorTitle": MessageLookupByLibrary.simpleMessage(
-      "في إعداد هذه الاستمارة خطأ: بعض التحققات أو الشروط لن تعمل. أبلغ المشرف.",
+      "في إعداد هذه الاستمارة خطأ: بعض التحققات أو الشروط لن تعمل. أبلغ مسؤول النظام.",
     ),
     "formSetupUnknownFields": m18,
     "formSummaryView": MessageLookupByLibrary.simpleMessage(
@@ -461,7 +461,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "groupBy": MessageLookupByLibrary.simpleMessage("تجميع حسب"),
     "gtin": MessageLookupByLibrary.simpleMessage("الرقم التجاري"),
     "hiddenCheckFailedBody": MessageLookupByLibrary.simpleMessage(
-      "لم يُحفظ شيء: تعذّر معرفة ما سيحذفه الحفظ من هذا السجل. اخرج دون حفظ ثم افتح السجل مرة أخرى، وإن تكرر ذلك فاطلب من مشرفك.",
+      "لم يُحفظ شيء: تعذّر معرفة ما سيحذفه الحفظ من هذا السجل. اخرج دون حفظ ثم افتح السجل مرة أخرى، وإن تكرر ذلك فأبلغ مسؤول النظام.",
     ),
     "hiddenCheckFailedTitle": MessageLookupByLibrary.simpleMessage(
       "تعذّر التحقق قبل الحفظ",
@@ -640,13 +640,13 @@ class MessageLookup extends MessageLookupByLibrary {
       "لم يُرسل هذا السجل: مكانه غير موجود على الهاتف. زامن الإعدادات، ثم أرسله من جديد؛ وإن لم يُرسل فأخبر مشرفك.",
     ),
     "notSentFormVersionMissing": MessageLookupByLibrary.simpleMessage(
-      "لم يُرسل هذا السجل: نسخة الاستمارة التي أُدخل بها غير موجودة على الهاتف. زامن الإعدادات، ثم أرسله من جديد؛ وإن لم يُرسل فأخبر مشرفك.",
+      "لم يُرسل هذا السجل: نسخة الاستمارة التي أُدخل بها غير موجودة على الهاتف. زامن الإعدادات، ثم أرسله من جديد؛ وإن لم يُرسل فأخبر مسؤول النظام.",
     ),
     "notSentInvalidHousehold": MessageLookupByLibrary.simpleMessage(
       "لم يُرسل هذا السجل: فيه عنصر من القائمة غير صالح. عدّل السجل واختره من القائمة من جديد، ثم اجعله نهائياً وأرسله من جديد.",
     ),
     "notSentNoAssignment": MessageLookupByLibrary.simpleMessage(
-      "لم يُرسل هذا السجل: لم يُحدَّد مكانه. أخبر مشرفك.",
+      "لم يُرسل هذا السجل: لم يُحدَّد مكانه. أخبر مسؤول النظام.",
     ),
     "not_started": MessageLookupByLibrary.simpleMessage("لم يبدأ"),
     "nothingMatches": MessageLookupByLibrary.simpleMessage(
@@ -845,7 +845,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "لم يقبل السيرفر هذا السجل: فيه عنصر من القائمة غير صالح. عدّل السجل واختره من القائمة من جديد، ثم اجعله نهائياً وأرسله من جديد.",
     ),
     "refusedOtherForm": MessageLookupByLibrary.simpleMessage(
-      "لم يقبل السيرفر هذا السجل: لدى السيرفر سجل آخر بالرقم نفسه في استمارة أخرى. أبلغ مشرفك.",
+      "لم يقبل السيرفر هذا السجل: لدى السيرفر سجل آخر بالرقم نفسه في استمارة أخرى. أبلغ مسؤول النظام.",
     ),
     "repeatEmpty": m55,
     "reported": MessageLookupByLibrary.simpleMessage("مرسل"),
@@ -961,13 +961,13 @@ class MessageLookup extends MessageLookupByLibrary {
       "لا تملك صلاحية إرسال هذه الاستمارة في هذا المكان. زامن الإعدادات، وإن تكرر فأبلغ مشرفك.",
     ),
     "submissionFormVersionConflict": MessageLookupByLibrary.simpleMessage(
-      "أُنشئ هذا السجل بنسخة أخرى من الاستمارة، ولا يمكن تحديثه. أبلغ مشرفك.",
+      "أُنشئ هذا السجل بنسخة أخرى من الاستمارة، ولا يمكن تحديثه. أبلغ مسؤول النظام.",
     ),
     "submissionFormVersionNotOnServer": MessageLookupByLibrary.simpleMessage(
-      "لم يقبل السيرفر هذا السجل: نسخة الاستمارة التي أُدخل بها غير موجودة على السيرفر، فلن يفيد إرساله من جديد. أخبر مشرفك.",
+      "لم يقبل السيرفر هذا السجل: نسخة الاستمارة التي أُدخل بها غير موجودة على السيرفر، فلن يفيد إرساله من جديد. أخبر مسؤول النظام.",
     ),
     "submissionHouseholdDataFault": MessageLookupByLibrary.simpleMessage(
-      "لم يقبل السيرفر هذا السجل بسبب خلل في بيانات القائمة المرسلة معه. أرسله من جديد، وإن تكرر فأبلغ مشرفك.",
+      "لم يقبل السيرفر هذا السجل بسبب خلل في بيانات القائمة المرسلة معه. أرسله من جديد، وإن تكرر فأبلغ مسؤول النظام.",
     ),
     "submissionHouseholdNotInVillage": MessageLookupByLibrary.simpleMessage(
       "لم يقبل السيرفر هذا السجل: فيه عنصر ليس من قائمة هذا المكان. زامن الإعدادات، ثم عدّل السجل واختره من القائمة، ثم اجعله نهائياً وأرسله من جديد.",
@@ -979,7 +979,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "لا يمكنك تعديل هذا السجل: أدخله مستخدم آخر. أبلغ مشرفك.",
     ),
     "submissionNotFound": MessageLookupByLibrary.simpleMessage(
-      "لم يعد هذا السجل موجودًا على السيرفر. أبلغ مشرفك.",
+      "لم يعد هذا السجل موجودًا على السيرفر. أبلغ مسؤول النظام.",
     ),
     "submissionOutOfScope": MessageLookupByLibrary.simpleMessage(
       "لا يمكنك تعديل هذا السجل: لم يعد ضمن مكان واستمارة مسموح لك بهما. أبلغ مشرفك.",
@@ -988,7 +988,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "رفض السيرفر هذا السجل. راجع بياناته ثم أرسله مرة أخرى.",
     ),
     "submissionServerError": MessageLookupByLibrary.simpleMessage(
-      "خطأ في السيرفر: لم يُحفظ هذا السجل. أرسله من جديد لاحقاً؛ وإن تكرر الفشل فأخبر مشرفك.",
+      "خطأ في السيرفر: لم يُحفظ هذا السجل. أرسله من جديد لاحقاً؛ وإن تكرر الفشل فأخبر مسؤول النظام.",
     ),
     "submissionTeamAccessDenied": MessageLookupByLibrary.simpleMessage(
       "لم تعد لك صلاحية على فريق هذا السجل. زامن الإعدادات، وإن تكرر فأبلغ مشرفك.",
@@ -1060,7 +1060,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "لم تكتمل المزامنة",
     ),
     "syncNotCompletedNext": MessageLookupByLibrary.simpleMessage(
-      "ما على الهاتف باقٍ، ويمكنك العمل به. اضغط «زامن الآن» للمحاولة مرة أخرى؛ وإن تكرر فأبلغ مشرفك.",
+      "ما على الهاتف باقٍ، ويمكنك العمل به. اضغط «زامن الآن» للمحاولة مرة أخرى؛ وإن تكرر فأبلغ مسؤول النظام.",
     ),
     "syncNotCompletedWhat": m74,
     "syncNow": MessageLookupByLibrary.simpleMessage("زامن الآن"),

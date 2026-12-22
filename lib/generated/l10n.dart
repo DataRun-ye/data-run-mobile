@@ -125,10 +125,10 @@ class S {
     );
   }
 
-  /// `This account is disabled. contact Administrator for details.`
+  /// `This account is disabled. Contact your system administrator for details.`
   String get accountDisabled {
     return Intl.message(
-      'This account is disabled. contact Administrator for details.',
+      'This account is disabled. Contact your system administrator for details.',
       name: 'accountDisabled',
       desc: '',
       args: [],
@@ -245,40 +245,40 @@ class S {
     );
   }
 
-  /// `This record was made with another version of the form and cannot be updated. Tell your supervisor.`
+  /// `This record was made with another version of the form and cannot be updated. Tell your system administrator.`
   String get submissionFormVersionConflict {
     return Intl.message(
-      'This record was made with another version of the form and cannot be updated. Tell your supervisor.',
+      'This record was made with another version of the form and cannot be updated. Tell your system administrator.',
       name: 'submissionFormVersionConflict',
       desc: '',
       args: [],
     );
   }
 
-  /// `This record no longer exists on the server. Tell your supervisor.`
+  /// `This record no longer exists on the server. Tell your system administrator.`
   String get submissionNotFound {
     return Intl.message(
-      'This record no longer exists on the server. Tell your supervisor.',
+      'This record no longer exists on the server. Tell your system administrator.',
       name: 'submissionNotFound',
       desc: '',
       args: [],
     );
   }
 
-  /// `The server did not accept this record: the form version it was entered on is not on the server, so sending it again will not help. Tell your supervisor.`
+  /// `The server did not accept this record: the form version it was entered on is not on the server, so sending it again will not help. Tell your system administrator.`
   String get submissionFormVersionNotOnServer {
     return Intl.message(
-      'The server did not accept this record: the form version it was entered on is not on the server, so sending it again will not help. Tell your supervisor.',
+      'The server did not accept this record: the form version it was entered on is not on the server, so sending it again will not help. Tell your system administrator.',
       name: 'submissionFormVersionNotOnServer',
       desc: '',
       args: [],
     );
   }
 
-  /// `Server error: this record was not saved. Send it again later; if it keeps failing, tell your supervisor.`
+  /// `Server error: this record was not saved. Send it again later; if it keeps failing, tell your system administrator.`
   String get submissionServerError {
     return Intl.message(
-      'Server error: this record was not saved. Send it again later; if it keeps failing, tell your supervisor.',
+      'Server error: this record was not saved. Send it again later; if it keeps failing, tell your system administrator.',
       name: 'submissionServerError',
       desc: '',
       args: [],
@@ -305,10 +305,10 @@ class S {
     );
   }
 
-  /// `The server did not accept this record because of a fault in the list entries sent with it. Send it again; if it keeps happening, tell your supervisor.`
+  /// `The server did not accept this record because of a fault in the list entries sent with it. Send it again; if it keeps happening, tell your system administrator.`
   String get submissionHouseholdDataFault {
     return Intl.message(
-      'The server did not accept this record because of a fault in the list entries sent with it. Send it again; if it keeps happening, tell your supervisor.',
+      'The server did not accept this record because of a fault in the list entries sent with it. Send it again; if it keeps happening, tell your system administrator.',
       name: 'submissionHouseholdDataFault',
       desc: '',
       args: [],
@@ -2481,10 +2481,10 @@ class S {
     );
   }
 
-  /// `This form has a setup error: some checks or conditions will not work. Report it to your supervisor.`
+  /// `This form has a setup error: some checks or conditions will not work. Report it to your system administrator.`
   String get formSetupErrorTitle {
     return Intl.message(
-      'This form has a setup error: some checks or conditions will not work. Report it to your supervisor.',
+      'This form has a setup error: some checks or conditions will not work. Report it to your system administrator.',
       name: 'formSetupErrorTitle',
       desc: '',
       args: [],
@@ -3136,10 +3136,10 @@ class S {
     return Intl.message('Sending', name: 'uploading', desc: '', args: []);
   }
 
-  /// `This record was not sent: the form version it was entered on is not on the phone. Sync the settings, then send it again; if it is still not sent, tell your supervisor.`
+  /// `This record was not sent: the form version it was entered on is not on the phone. Sync the settings, then send it again; if it is still not sent, tell your system administrator.`
   String get notSentFormVersionMissing {
     return Intl.message(
-      'This record was not sent: the form version it was entered on is not on the phone. Sync the settings, then send it again; if it is still not sent, tell your supervisor.',
+      'This record was not sent: the form version it was entered on is not on the phone. Sync the settings, then send it again; if it is still not sent, tell your system administrator.',
       name: 'notSentFormVersionMissing',
       desc: '',
       args: [],
@@ -3166,10 +3166,10 @@ class S {
     );
   }
 
-  /// `This record was not sent: no place is set for it. Tell your supervisor.`
+  /// `This record was not sent: no place is set for it. Tell your system administrator.`
   String get notSentNoAssignment {
     return Intl.message(
-      'This record was not sent: no place is set for it. Tell your supervisor.',
+      'This record was not sent: no place is set for it. Tell your system administrator.',
       name: 'notSentNoAssignment',
       desc: '',
       args: [],
@@ -3196,10 +3196,10 @@ class S {
     );
   }
 
-  /// `The server refused this record: it holds another record with the same number in a different form. Tell your supervisor.`
+  /// `The server refused this record: it holds another record with the same number in a different form. Tell your system administrator.`
   String get refusedOtherForm {
     return Intl.message(
-      'The server refused this record: it holds another record with the same number in a different form. Tell your supervisor.',
+      'The server refused this record: it holds another record with the same number in a different form. Tell your system administrator.',
       name: 'refusedOtherForm',
       desc: '',
       args: [],
@@ -3256,10 +3256,10 @@ class S {
     );
   }
 
-  /// `What is on the phone stays, and you can work with it. Tap Sync now to try again; if it keeps happening, tell your supervisor.`
+  /// `What is on the phone stays, and you can work with it. Tap Sync now to try again; if it keeps happening, tell your system administrator.`
   String get syncNotCompletedNext {
     return Intl.message(
-      'What is on the phone stays, and you can work with it. Tap Sync now to try again; if it keeps happening, tell your supervisor.',
+      'What is on the phone stays, and you can work with it. Tap Sync now to try again; if it keeps happening, tell your system administrator.',
       name: 'syncNotCompletedNext',
       desc: '',
       args: [],
@@ -4375,10 +4375,10 @@ class S {
     );
   }
 
-  /// `Nothing was saved: what saving would delete from this record could not be told. Leave without saving, then open the record again; if it happens again, ask your supervisor.`
+  /// `Nothing was saved: what saving would delete from this record could not be told. Leave without saving, then open the record again; if it happens again, tell your system administrator.`
   String get hiddenCheckFailedBody {
     return Intl.message(
-      'Nothing was saved: what saving would delete from this record could not be told. Leave without saving, then open the record again; if it happens again, ask your supervisor.',
+      'Nothing was saved: what saving would delete from this record could not be told. Leave without saving, then open the record again; if it happens again, tell your system administrator.',
       name: 'hiddenCheckFailedBody',
       desc: '',
       args: [],
@@ -4640,10 +4640,10 @@ class S {
     );
   }
 
-  /// `The forms could not be shown. Try again; if it happens again, tell your supervisor.`
+  /// `The forms could not be shown. Try again; if it happens again, tell your system administrator.`
   String get activityFormsCouldNotLoad {
     return Intl.message(
-      'The forms could not be shown. Try again; if it happens again, tell your supervisor.',
+      'The forms could not be shown. Try again; if it happens again, tell your system administrator.',
       name: 'activityFormsCouldNotLoad',
       desc: '',
       args: [],

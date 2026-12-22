@@ -36,11 +36,11 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get accountDisabled =>
-      'تم تعطيل هذا الحساب. يرجى الاتصال بالمسؤول للمساعدة.';
+      'تم تعطيل هذا الحساب. يرجى الاتصال بمسؤول النظام للمساعدة.';
 
   @override
   String get databaseConnectionFailed =>
-      'فشل في الاتصال بقاعدة البيانات. يرجى المحاولة مرة أخرى أو الاتصال بالدعم.';
+      'فشل في الاتصال بقاعدة البيانات. يرجى المحاولة مرة أخرى أو الاتصال بمسؤول النظام.';
 
   @override
   String get databaseQueryFailed =>
@@ -86,19 +86,19 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get submissionFormVersionConflict =>
-      'أُنشئ هذا السجل بنسخة أخرى من الاستمارة، ولا يمكن تحديثه. أبلغ مشرفك.';
+      'أُنشئ هذا السجل بنسخة أخرى من الاستمارة، ولا يمكن تحديثه. أبلغ مسؤول النظام.';
 
   @override
   String get submissionNotFound =>
-      'لم يعد هذا السجل موجودًا على السيرفر. أبلغ مشرفك.';
+      'لم يعد هذا السجل موجودًا على السيرفر. أبلغ مسؤول النظام.';
 
   @override
   String get submissionFormVersionNotOnServer =>
-      'لم يقبل السيرفر هذا السجل: نسخة الاستمارة التي أُدخل بها غير موجودة على السيرفر، فلن يفيد إرساله من جديد. أخبر مشرفك.';
+      'لم يقبل السيرفر هذا السجل: نسخة الاستمارة التي أُدخل بها غير موجودة على السيرفر، فلن يفيد إرساله من جديد. أخبر مسؤول النظام.';
 
   @override
   String get submissionServerError =>
-      'خطأ في السيرفر: لم يُحفظ هذا السجل. أرسله من جديد لاحقاً؛ وإن تكرر الفشل فأخبر مشرفك.';
+      'خطأ في السيرفر: لم يُحفظ هذا السجل. أرسله من جديد لاحقاً؛ وإن تكرر الفشل فأخبر مسؤول النظام.';
 
   @override
   String get submissionHouseholdNotInVillage =>
@@ -110,7 +110,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get submissionHouseholdDataFault =>
-      'لم يقبل السيرفر هذا السجل بسبب خلل في بيانات القائمة المرسلة معه. أرسله من جديد، وإن تكرر فأبلغ مشرفك.';
+      'لم يقبل السيرفر هذا السجل بسبب خلل في بيانات القائمة المرسلة معه. أرسله من جديد، وإن تكرر فأبلغ مسؤول النظام.';
 
   @override
   String get submissionFormNotAllowed =>
@@ -1053,7 +1053,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get formSetupErrorTitle =>
-      'في إعداد هذه الاستمارة خطأ: بعض التحققات أو الشروط لن تعمل. أبلغ المشرف.';
+      'في إعداد هذه الاستمارة خطأ: بعض التحققات أو الشروط لن تعمل. أبلغ مسؤول النظام.';
 
   @override
   String formSetupUnknownFields(String element, String names) {
@@ -1324,7 +1324,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get notSentFormVersionMissing =>
-      'لم يُرسل هذا السجل: نسخة الاستمارة التي أُدخل بها غير موجودة على الهاتف. زامن الإعدادات، ثم أرسله من جديد؛ وإن لم يُرسل فأخبر مشرفك.';
+      'لم يُرسل هذا السجل: نسخة الاستمارة التي أُدخل بها غير موجودة على الهاتف. زامن الإعدادات، ثم أرسله من جديد؛ وإن لم يُرسل فأخبر مسؤول النظام.';
 
   @override
   String get notSentInvalidHousehold =>
@@ -1336,7 +1336,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get notSentNoAssignment =>
-      'لم يُرسل هذا السجل: لم يُحدَّد مكانه. أخبر مشرفك.';
+      'لم يُرسل هذا السجل: لم يُحدَّد مكانه. أخبر مسؤول النظام.';
 
   @override
   String get refusedInvalidHousehold =>
@@ -1348,7 +1348,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get refusedOtherForm =>
-      'لم يقبل السيرفر هذا السجل: لدى السيرفر سجل آخر بالرقم نفسه في استمارة أخرى. أبلغ مشرفك.';
+      'لم يقبل السيرفر هذا السجل: لدى السيرفر سجل آخر بالرقم نفسه في استمارة أخرى. أبلغ مسؤول النظام.';
 
   @override
   String get refusedChangeNotSaved =>
@@ -1372,7 +1372,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get syncNotCompletedNext =>
-      'ما على الهاتف باقٍ، ويمكنك العمل به. اضغط «زامن الآن» للمحاولة مرة أخرى؛ وإن تكرر فأبلغ مشرفك.';
+      'ما على الهاتف باقٍ، ويمكنك العمل به. اضغط «زامن الآن» للمحاولة مرة أخرى؛ وإن تكرر فأبلغ مسؤول النظام.';
 
   @override
   String get warning => 'تنبيه';
@@ -1871,7 +1871,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get hiddenCheckFailedBody =>
-      'لم يُحفظ شيء: تعذّر معرفة ما سيحذفه الحفظ من هذا السجل. اخرج دون حفظ ثم افتح السجل مرة أخرى، وإن تكرر ذلك فاطلب من مشرفك.';
+      'لم يُحفظ شيء: تعذّر معرفة ما سيحذفه الحفظ من هذا السجل. اخرج دون حفظ ثم افتح السجل مرة أخرى، وإن تكرر ذلك فأبلغ مسؤول النظام.';
 
   @override
   String get placementOneRecord => 'حدد سجلًا واحدًا لنقله.';
@@ -2027,7 +2027,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get activityFormsCouldNotLoad =>
-      'تعذّر عرض الاستمارات. حاول مرة أخرى، وإن تكرر ذلك فأخبر مشرفك.';
+      'تعذّر عرض الاستمارات. حاول مرة أخرى، وإن تكرر ذلك فأخبر مسؤول النظام.';
 
   @override
   String get retry => 'إعادة المحاولة';

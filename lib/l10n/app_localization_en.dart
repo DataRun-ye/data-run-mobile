@@ -35,7 +35,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get accountDisabled =>
-      'This account is disabled. contact Administrator for details.';
+      'This account is disabled. Contact your system administrator for details.';
 
   @override
   String get databaseConnectionFailed => 'Failed to connect to the database.';
@@ -84,19 +84,19 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get submissionFormVersionConflict =>
-      'This record was made with another version of the form and cannot be updated. Tell your supervisor.';
+      'This record was made with another version of the form and cannot be updated. Tell your system administrator.';
 
   @override
   String get submissionNotFound =>
-      'This record no longer exists on the server. Tell your supervisor.';
+      'This record no longer exists on the server. Tell your system administrator.';
 
   @override
   String get submissionFormVersionNotOnServer =>
-      'The server did not accept this record: the form version it was entered on is not on the server, so sending it again will not help. Tell your supervisor.';
+      'The server did not accept this record: the form version it was entered on is not on the server, so sending it again will not help. Tell your system administrator.';
 
   @override
   String get submissionServerError =>
-      'Server error: this record was not saved. Send it again later; if it keeps failing, tell your supervisor.';
+      'Server error: this record was not saved. Send it again later; if it keeps failing, tell your system administrator.';
 
   @override
   String get submissionHouseholdNotInVillage =>
@@ -108,7 +108,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get submissionHouseholdDataFault =>
-      'The server did not accept this record because of a fault in the list entries sent with it. Send it again; if it keeps happening, tell your supervisor.';
+      'The server did not accept this record because of a fault in the list entries sent with it. Send it again; if it keeps happening, tell your system administrator.';
 
   @override
   String get submissionFormNotAllowed =>
@@ -1048,7 +1048,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get formSetupErrorTitle =>
-      'This form has a setup error: some checks or conditions will not work. Report it to your supervisor.';
+      'This form has a setup error: some checks or conditions will not work. Report it to your system administrator.';
 
   @override
   String formSetupUnknownFields(String element, String names) {
@@ -1319,7 +1319,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get notSentFormVersionMissing =>
-      'This record was not sent: the form version it was entered on is not on the phone. Sync the settings, then send it again; if it is still not sent, tell your supervisor.';
+      'This record was not sent: the form version it was entered on is not on the phone. Sync the settings, then send it again; if it is still not sent, tell your system administrator.';
 
   @override
   String get notSentInvalidHousehold =>
@@ -1331,7 +1331,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get notSentNoAssignment =>
-      'This record was not sent: no place is set for it. Tell your supervisor.';
+      'This record was not sent: no place is set for it. Tell your system administrator.';
 
   @override
   String get refusedInvalidHousehold =>
@@ -1343,7 +1343,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get refusedOtherForm =>
-      'The server refused this record: it holds another record with the same number in a different form. Tell your supervisor.';
+      'The server refused this record: it holds another record with the same number in a different form. Tell your system administrator.';
 
   @override
   String get refusedChangeNotSaved =>
@@ -1367,7 +1367,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get syncNotCompletedNext =>
-      'What is on the phone stays, and you can work with it. Tap Sync now to try again; if it keeps happening, tell your supervisor.';
+      'What is on the phone stays, and you can work with it. Tap Sync now to try again; if it keeps happening, tell your system administrator.';
 
   @override
   String get warning => 'Warning';
@@ -1856,7 +1856,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get hiddenCheckFailedBody =>
-      'Nothing was saved: what saving would delete from this record could not be told. Leave without saving, then open the record again; if it happens again, ask your supervisor.';
+      'Nothing was saved: what saving would delete from this record could not be told. Leave without saving, then open the record again; if it happens again, tell your system administrator.';
 
   @override
   String get placementOneRecord => 'Select one record to move it.';
@@ -1996,7 +1996,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get activityFormsCouldNotLoad =>
-      'The forms could not be shown. Try again; if it happens again, tell your supervisor.';
+      'The forms could not be shown. Try again; if it happens again, tell your system administrator.';
 
   @override
   String get retry => 'Try again';

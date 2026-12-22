@@ -184,17 +184,18 @@ void main() {
       // that fit any list, not one activity's.
       expect(messages[DRunErrorCode.uploadInvalidHousehold],
           contains('واختره من القائمة'));
-      // A record without an assignment: syncing cannot help, the supervisor
-      // can (N2). One whose assignment is missing: syncing can.
+      // A record without an assignment: syncing cannot help (N2); it is a
+      // technical fault, for the system administrator. One whose
+      // assignment is missing: syncing can.
       expect(messages[DRunErrorCode.uploadNoAssignment],
-          allOf(isNot(contains('زامن')), contains('أخبر مشرفك')));
+          allOf(isNot(contains('زامن')), contains('أخبر مسؤول النظام')));
       expect(messages[DRunErrorCode.uploadAssignmentMissing], contains('زامن'));
       await S.load(const Locale('en'));
       expect(
           submissionSyncFailureMessage(
               FailureSnapshot(errorCode: DRunErrorCode.uploadNoAssignment)
                   .encode()),
-          allOf(isNot(contains('Sync')), contains('supervisor')));
+          allOf(isNot(contains('Sync')), contains('system administrator')));
       for (final code in localCodes) {
         expect(
             _arabic.hasMatch(submissionSyncFailureMessage(

@@ -143,7 +143,7 @@ abstract class AppLocalizations {
   /// No description provided for @accountDisabled.
   ///
   /// In en, this message translates to:
-  /// **'This account is disabled. contact Administrator for details.'**
+  /// **'This account is disabled. Contact your system administrator for details.'**
   String get accountDisabled;
 
   /// No description provided for @databaseConnectionFailed.
@@ -215,25 +215,25 @@ abstract class AppLocalizations {
   /// No description provided for @submissionFormVersionConflict.
   ///
   /// In en, this message translates to:
-  /// **'This record was made with another version of the form and cannot be updated. Tell your supervisor.'**
+  /// **'This record was made with another version of the form and cannot be updated. Tell your system administrator.'**
   String get submissionFormVersionConflict;
 
   /// No description provided for @submissionNotFound.
   ///
   /// In en, this message translates to:
-  /// **'This record no longer exists on the server. Tell your supervisor.'**
+  /// **'This record no longer exists on the server. Tell your system administrator.'**
   String get submissionNotFound;
 
   /// No description provided for @submissionFormVersionNotOnServer.
   ///
   /// In en, this message translates to:
-  /// **'The server did not accept this record: the form version it was entered on is not on the server, so sending it again will not help. Tell your supervisor.'**
+  /// **'The server did not accept this record: the form version it was entered on is not on the server, so sending it again will not help. Tell your system administrator.'**
   String get submissionFormVersionNotOnServer;
 
   /// No description provided for @submissionServerError.
   ///
   /// In en, this message translates to:
-  /// **'Server error: this record was not saved. Send it again later; if it keeps failing, tell your supervisor.'**
+  /// **'Server error: this record was not saved. Send it again later; if it keeps failing, tell your system administrator.'**
   String get submissionServerError;
 
   /// No description provided for @submissionHouseholdNotInVillage.
@@ -251,7 +251,7 @@ abstract class AppLocalizations {
   /// No description provided for @submissionHouseholdDataFault.
   ///
   /// In en, this message translates to:
-  /// **'The server did not accept this record because of a fault in the list entries sent with it. Send it again; if it keeps happening, tell your supervisor.'**
+  /// **'The server did not accept this record because of a fault in the list entries sent with it. Send it again; if it keeps happening, tell your system administrator.'**
   String get submissionHouseholdDataFault;
 
   /// No description provided for @submissionFormNotAllowed.
@@ -1853,7 +1853,7 @@ abstract class AppLocalizations {
   /// No description provided for @formSetupErrorTitle.
   ///
   /// In en, this message translates to:
-  /// **'This form has a setup error: some checks or conditions will not work. Report it to your supervisor.'**
+  /// **'This form has a setup error: some checks or conditions will not work. Report it to your system administrator.'**
   String get formSetupErrorTitle;
 
   /// No description provided for @formSetupUnknownFields.
@@ -2309,7 +2309,7 @@ abstract class AppLocalizations {
   /// No description provided for @notSentFormVersionMissing.
   ///
   /// In en, this message translates to:
-  /// **'This record was not sent: the form version it was entered on is not on the phone. Sync the settings, then send it again; if it is still not sent, tell your supervisor.'**
+  /// **'This record was not sent: the form version it was entered on is not on the phone. Sync the settings, then send it again; if it is still not sent, tell your system administrator.'**
   String get notSentFormVersionMissing;
 
   /// No description provided for @notSentInvalidHousehold.
@@ -2327,7 +2327,7 @@ abstract class AppLocalizations {
   /// No description provided for @notSentNoAssignment.
   ///
   /// In en, this message translates to:
-  /// **'This record was not sent: no place is set for it. Tell your supervisor.'**
+  /// **'This record was not sent: no place is set for it. Tell your system administrator.'**
   String get notSentNoAssignment;
 
   /// No description provided for @refusedInvalidHousehold.
@@ -2345,7 +2345,7 @@ abstract class AppLocalizations {
   /// No description provided for @refusedOtherForm.
   ///
   /// In en, this message translates to:
-  /// **'The server refused this record: it holds another record with the same number in a different form. Tell your supervisor.'**
+  /// **'The server refused this record: it holds another record with the same number in a different form. Tell your system administrator.'**
   String get refusedOtherForm;
 
   /// No description provided for @refusedChangeNotSaved.
@@ -2381,7 +2381,7 @@ abstract class AppLocalizations {
   /// No description provided for @syncNotCompletedNext.
   ///
   /// In en, this message translates to:
-  /// **'What is on the phone stays, and you can work with it. Tap Sync now to try again; if it keeps happening, tell your supervisor.'**
+  /// **'What is on the phone stays, and you can work with it. Tap Sync now to try again; if it keeps happening, tell your system administrator.'**
   String get syncNotCompletedNext;
 
   /// No description provided for @warning.
@@ -3155,7 +3155,7 @@ abstract class AppLocalizations {
   /// No description provided for @hiddenCheckFailedBody.
   ///
   /// In en, this message translates to:
-  /// **'Nothing was saved: what saving would delete from this record could not be told. Leave without saving, then open the record again; if it happens again, ask your supervisor.'**
+  /// **'Nothing was saved: what saving would delete from this record could not be told. Leave without saving, then open the record again; if it happens again, tell your system administrator.'**
   String get hiddenCheckFailedBody;
 
   /// No description provided for @placementOneRecord.
@@ -3323,7 +3323,7 @@ abstract class AppLocalizations {
   /// No description provided for @activityFormsCouldNotLoad.
   ///
   /// In en, this message translates to:
-  /// **'The forms could not be shown. Try again; if it happens again, tell your supervisor.'**
+  /// **'The forms could not be shown. Try again; if it happens again, tell your system administrator.'**
   String get activityFormsCouldNotLoad;
 
   /// No description provided for @retry.

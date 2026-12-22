@@ -28,10 +28,10 @@ class LazyTableColumn {
   final ValueChanged<bool>? onSort;
 }
 
-/// A table that builds only the cells in view, and a margin around them
-/// ([TableView]): a page of many rows and columns holds, in its widgets and
-/// in the tree read by a screen reader, about what the screen shows, and a
-/// scroll changes only those cells.
+/// A table that builds only the cells in view ([TableView]): a page of
+/// many rows and columns holds, in its widgets and in the tree read by a
+/// screen reader, what the screen shows, and a scroll changes only those
+/// cells.
 ///
 /// The header row and the first [pinnedRowCount] rows under it stay at the
 /// top; the first [pinnedColumnCount] columns stay at the start edge, the
@@ -40,8 +40,7 @@ class LazyTableColumn {
 ///
 /// It is drawn as the app's data tables are ([DataTableTheme]): the
 /// header in the heading colour and style, a divider over each row under
-/// it, the
-/// pinned columns in [pinnedColumnsColor], the header over them in
+/// it, the pinned columns in [pinnedColumnsColor], the header over them in
 /// [cornerColor]; each column padded by [horizontalMargin] at the table's
 /// two outer edges and by half the [columnSpacing] between columns.
 class LazyTable extends StatefulWidget {
@@ -167,15 +166,11 @@ class _LazyTableState extends State<LazyTable> {
               : widget.columnSpacing / 2,
         );
 
-    // A tap's ink on the cell's own surface, over its colour and clipped
-    // with it under the pinned rows and columns.
+    // A tap's ink on the table's one surface, under the cells' colours, as
+    // on a DataTable2.
     Widget tappable(Widget child, VoidCallback onTap,
             {WidgetStateProperty<Color?>? overlayColor}) =>
-        Material(
-          type: MaterialType.transparency,
-          child:
-              InkWell(onTap: onTap, overlayColor: overlayColor, child: child),
-        );
+        InkWell(onTap: onTap, overlayColor: overlayColor, child: child);
 
     Widget header(int column) {
       final spec = columns[column];
@@ -257,6 +252,12 @@ class _LazyTableState extends State<LazyTable> {
     }
     final rtl = Directionality.of(context) == TextDirection.rtl;
     final table = TableView.builder(
+      // Only the cells in view, none beyond: with an accessibility service
+      // on, every cell built is a node a scroll updates in each frame. The
+      // package's TableView (0.5.7) takes the extent only through this
+      // deprecated parameter.
+      // ignore: deprecated_member_use
+      cacheExtent: 0,
       verticalDetails: ScrollableDetails.vertical(controller: _vertical),
       // From the start edge: the right in Arabic, the left in English.
       horizontalDetails: ScrollableDetails(
@@ -304,7 +305,7 @@ class _LazyTableState extends State<LazyTable> {
               notificationPredicate: (notification) =>
                   notification.depth == 0 &&
                   notification.metrics.axis == Axis.horizontal,
-              child: table,
+              child: Material(type: MaterialType.transparency, child: table),
             ),
           ),
         ),

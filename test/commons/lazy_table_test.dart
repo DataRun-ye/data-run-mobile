@@ -50,7 +50,7 @@ void main() {
             sortColumnIndex: sortColumnIndex,
             sortAscending: sortAscending,
             cellBuilder: (_, row, column) =>
-                _Box(ValueKey('cell-$row-$column')),
+                _Box(ValueKey('cell-$row-$column'), text: 'cell $row $column'),
             onRowTap: onTap == null ? null : (row) => () => onTap(row),
           ),
         ),
@@ -59,17 +59,22 @@ void main() {
   }
 
   testWidgets(
-      'builds the cells in view and a margin around them, not the whole '
-      'table', (tester) async {
+      'builds the cells in view and none beyond them, not the whole table',
+      (tester) async {
     await pumpTable(tester);
+    // 600 high: the header, the pinned row and rows 1 to 10 in view.
     expect(cell(0, 0), findsOneWidget);
-    expect(cell(5, 3), findsOneWidget);
+    expect(cell(10, 3), findsOneWidget);
+    expect(cell(11, 0), findsNothing);
     expect(cell(rows - 1, 0), findsNothing);
-    expect(cell(0, columns - 1), findsNothing);
+    // 400 wide: columns 0 to 3.
+    expect(cell(5, 3), findsOneWidget);
+    expect(cell(5, 4), findsNothing);
+    expect(header(4), findsNothing);
     final built = find.byWidgetPredicate((widget) =>
         widget.key is ValueKey<String> &&
         (widget.key! as ValueKey<String>).value.startsWith('cell-'));
-    expect(built.evaluate().length, lessThan(rows * columns ~/ 2));
+    expect(built.evaluate().length, 11 * 4);
   });
 
   /// The table's scroll along [axis].
@@ -184,13 +189,20 @@ void main() {
   });
 }
 
-/// A cell's content: all of its room, and a target for taps.
+/// A cell's content: all of its room, a target for taps, and [text] for a
+/// screen reader.
 class _Box extends StatelessWidget {
-  const _Box(Key key) : super(key: key);
+  const _Box(Key key, {this.text}) : super(key: key);
+
+  final String? text;
 
   @override
-  Widget build(BuildContext context) => const ColoredBox(
-        color: Color(0x00000000),
-        child: SizedBox.expand(),
+  Widget build(BuildContext context) => ColoredBox(
+        color: const Color(0x00000000),
+        child: SizedBox.expand(
+          child: text == null
+              ? null
+              : Semantics(label: text, child: const SizedBox.shrink()),
+        ),
       );
 }

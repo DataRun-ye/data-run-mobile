@@ -153,13 +153,13 @@ void main() {
 
       // Down: the header and the totals stay; a later row comes into view
       // and the first leaves.
-      final tenth = rowCell(tester, 10);
-      final tenthAt = tester.getRect(tenth);
+      final sixth = rowCell(tester, 6);
+      final sixthAt = tester.getRect(sixth);
       down(tester).jumpTo(200);
       await tester.pump();
       expect(tester.getRect(placeHeader), placeAt);
       expect(tester.getRect(totals), totalsAt);
-      expect(tester.getRect(tenth).top, closeTo(tenthAt.top - 200, 0.5));
+      expect(tester.getRect(sixth).top, closeTo(sixthAt.top - 200, 0.5));
       down(tester).jumpTo(down(tester).position.maxScrollExtent);
       await tester.pump();
       expect(firstRow, findsNothing, reason: 'scrolled far past');

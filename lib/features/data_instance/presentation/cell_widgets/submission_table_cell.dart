@@ -10,9 +10,11 @@ import 'package:datarunmobile/features/data_instance/presentation/cell_widgets/n
 import 'package:datarunmobile/features/data_instance/presentation/cell_widgets/option_cell.dart';
 import 'package:datarunmobile/features/data_instance/presentation/cell_widgets/team_cell.dart';
 import 'package:datarunmobile/features/form/application/map_value_to_display.dart';
+import 'package:datarunmobile/features/form/application/value_display.provider.dart';
 import 'package:datarunmobile/features/form/presentation/widgets/value_type_value_display.dart';
 import 'package:datarunmobile/features/form_submission/presentation/field/custom_reactive_widget/age/age_value.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/misc.dart' show ProviderListenable;
 import 'package:intl/intl.dart' hide TextDirection;
 
 class SubmissionTableCell extends StatelessWidget {
@@ -308,6 +310,44 @@ Future<String> submissionCellLookup(FieldValue fieldValue) async {
       },
       optionSet: fieldValue.optionSet);
   return text ?? '';
+}
+
+/// The lookups [fieldValue]'s cell watches ([SubmissionTableCell]): an
+/// option's label, a team's or a place's name, a yes or no. A table that
+/// builds only the rows in view keeps them while its page shows, as a table
+/// that built the whole page did: a row scrolled back into view shows its
+/// value at once, not after a lookup.
+Iterable<ProviderListenable<Object?>> submissionCellLookups(
+    FieldValue? fieldValue) sync* {
+  final value = fieldValue?.value;
+  if (fieldValue == null || value == null) return;
+  switch (fieldValue.valueType) {
+    case ValueType.Boolean:
+    case ValueType.TrueOnly:
+    case ValueType.YesNo:
+      if (value is! TrueOfRows) {
+        yield valueDisplayProvider(
+            valueType: fieldValue.valueType, value: value.toString());
+      }
+    case ValueType.OrganisationUnit:
+      yield valueDisplayProvider(
+          valueType: ValueType.OrganisationUnit, value: value.toString());
+    case ValueType.Team:
+      yield valueDisplayProvider(
+          valueType: ValueType.Team, value: value.toString());
+    case ValueType.SelectMulti:
+      yield valueDisplayProvider(
+          valueType: ValueType.SelectMulti,
+          value: value,
+          optionSet: fieldValue.optionSet);
+    case ValueType.SelectOne:
+      yield valueDisplayProvider(
+          valueType: ValueType.SelectOne,
+          value: value.toString(),
+          optionSet: fieldValue.optionSet);
+    default:
+      return;
+  }
 }
 
 /// What [fieldValue]'s looked-up text is kept by: the values that read the

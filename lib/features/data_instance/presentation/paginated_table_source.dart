@@ -24,11 +24,16 @@ class PaginatedTableSource extends ChangeNotifier {
     this.disabledCellColor,
     this.onEdit,
     this.assignmentId,
-    this.showOrgUnit = false,
+    bool showOrgUnit = false,
     this.onFailedSyncClicked,
     this.onSelectedItem,
-  }) : _templateModel = templateModel {
-    _lookups.addListener(notifyListeners);
+  })  : _templateModel = templateModel,
+        _showOrgUnit = showOrgUnit {
+    // A label or a name read: the rows' spoken labels are made again.
+    _lookups.addListener(() {
+      _labels.clear();
+      notifyListeners();
+    });
   }
 
   List<SubmissionSummary> _data = [];
@@ -40,13 +45,20 @@ class PaginatedTableSource extends ChangeNotifier {
   set templateModel(FormTemplateModel model) {
     _templateModel = model;
     _fields = _summaryFieldsOf(model);
+    _labels.clear();
     notifyListeners();
   }
 
   final String? assignmentId;
 
   /// A cell names each record's place: the records shown span places.
-  bool showOrgUnit;
+  bool get showOrgUnit => _showOrgUnit;
+  bool _showOrgUnit;
+  set showOrgUnit(bool show) {
+    _showOrgUnit = show;
+    _labels.clear();
+  }
+
   final Function(SubmissionSummary submission)? onEdit;
   final Function(SubmissionSummary submission)? onFailedSyncClicked;
   final Function(String submission)? onSelectedItem;
@@ -56,6 +68,9 @@ class PaginatedTableSource extends ChangeNotifier {
 
   /// The labels and names the rows' spoken values look up.
   final _lookups = LookedUpTexts();
+
+  /// Each record's spoken label, by its id, as last made.
+  final _labels = <String, String>{};
 
   Set<String> _selectedItems = {};
   int _totalRowCount = 0;
@@ -70,6 +85,7 @@ class PaginatedTableSource extends ChangeNotifier {
     _data = pageData;
     _totalRowCount = total;
     _offset = offset;
+    _labels.clear();
     notifyListeners();
   }
 
@@ -83,6 +99,7 @@ class PaginatedTableSource extends ChangeNotifier {
   /// them.
   void forgetLookups() {
     _lookups.forget();
+    _labels.clear();
     notifyListeners();
   }
 
@@ -157,10 +174,16 @@ class PaginatedTableSource extends ChangeNotifier {
   /// header and what its cell shows, those with nothing left out; the
   /// action is the node's ([actionsOf]). A value that takes a lookup (an
   /// option's label, a team's name) joins once it is read.
-  String spokenLabelOf(SubmissionSummary d) {
+  String spokenLabelOf(SubmissionSummary d) =>
+      _labels[d.id] ??= _spokenLabelOf(d);
+
+  String _spokenLabelOf(SubmissionSummary d) {
     final s = S.current;
+    // As the date cells show them ([DateCell]), in the language of now.
+    final format =
+        _dateFormats[Intl.getCurrentLocale()] ??= DateFormat.yMMMMd().add_jm();
     String date(DateTime? date) =>
-        date == null ? '' : DateFormat.yMMMMd().add_jm().format(date.toLocal());
+        date == null ? '' : format.format(date.toLocal());
     final name = d.orgUnitName;
     return [
       (s.status, d.deleted ? '' : recordStateWord(d.syncStatus)),
@@ -181,6 +204,8 @@ class PaginatedTableSource extends ChangeNotifier {
         .map((column) => '${column.$1}: ${column.$2}')
         .join(', ');
   }
+
+  static final _dateFormats = <String, DateFormat>{};
 
   String _spokenValue(FieldValue? value) =>
       submissionCellText(value) ??

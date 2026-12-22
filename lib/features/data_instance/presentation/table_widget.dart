@@ -12,10 +12,12 @@ import 'package:datarunmobile/core/sync_manager/sync_manager.dart';
 import 'package:datarunmobile/features/data_instance/application/submission_table_service.dart';
 import 'package:datarunmobile/features/data_instance/application/table.providers.dart';
 import 'package:datarunmobile/features/data_instance/application/table_controller.provider.dart';
+import 'package:datarunmobile/features/data_instance/presentation/cell_widgets/submission_table_cell.dart';
 import 'package:datarunmobile/features/data_instance/presentation/paginated_table_source.dart';
 import 'package:datarunmobile/features/data_instance/presentation/submission_failure_dialog.dart';
 import 'package:datarunmobile/features/data_instance/presentation/table_columns_build_extension.dart';
 import 'package:datarunmobile/features/form/application/form_provider.dart';
+import 'package:datarunmobile/features/form_submission/application/submission_list.provider.dart';
 import 'package:datarunmobile/generated/l10n.dart';
 import 'package:fast_immutable_collections/fast_immutable_collections.dart';
 import 'package:flutter/foundation.dart' show setEquals;
@@ -81,6 +83,11 @@ class _PaginatedItemsTableState extends ConsumerState<PaginatedItemsTable>
       _places == null ? widget.showOrgUnit : _places!.length > 1;
   StreamSubscription<void>? _recordChanges;
   StreamSubscription<void>? _configuration;
+
+  /// The lookups of the page's cells, kept while it shows: a table that
+  /// builds only the rows in view would read them again, behind a spinner,
+  /// each time a row comes back into view.
+  List<ProviderSubscription<Object?>> _pageLookups = const [];
 
   // The page last read.
   int? _lastFirstRow;
@@ -230,6 +237,7 @@ class _PaginatedItemsTableState extends ConsumerState<PaginatedItemsTable>
       total: total,
       offset: pageIndex * pageSize,
     );
+    _keepLookupsOf(result.items);
 
     ref
         .read(tableControllerProvider(
@@ -239,8 +247,32 @@ class _PaginatedItemsTableState extends ConsumerState<PaginatedItemsTable>
         .retainOnly(result.items.map((e) => e.id));
   }
 
+  /// Keeps the lookups of [page]'s cells, and lets those of the page before
+  /// go: each record's edit or view, and its fields' labels and names
+  /// ([submissionCellLookups]).
+  void _keepLookupsOf(Iterable<SubmissionSummary> page) {
+    final fields = _source.templateModel.fields.where((f) => f.showInSummary);
+    final next = [
+      for (final record in page) ...[
+        ref.listenManual<Object?>(
+            submissionEditStatusProvider(submissionId: record.id), (_, __) {}),
+        for (final field in fields)
+          for (final lookup
+              in submissionCellLookups(record.formData.get(field.path!)))
+            ref.listenManual<Object?>(lookup, (_, __) {}),
+      ],
+    ];
+    for (final lookup in _pageLookups) {
+      lookup.close();
+    }
+    _pageLookups = next;
+  }
+
   @override
   void dispose() {
+    for (final lookup in _pageLookups) {
+      lookup.close();
+    }
     _loadGeneration++;
     _recordChanges?.cancel();
     _configuration?.cancel();

@@ -1,72 +1,21 @@
 import 'dart:math' as math;
 
-import 'package:data_table_2/data_table_2.dart';
 import 'package:datarunmobile/generated/l10n.dart';
 import 'package:flutter/material.dart';
 
-/// A table's pager, the app's own under a [PaginatedDataTable2] whose
-/// package pager is hidden: the first and the previous page, the rows shown
-/// («21–25 من 300»), the next and the last page, and the rows a page (a
-/// choice that says what it counts, «25 صفًا ▾»; a new size shows the page
-/// holding the first row shown). It keeps clear of [startInset] at its start (a screen's
-/// docked "+") and [endInset] at its end (a floating one).
+/// The app's one pager, under the records table, a repeat's table and the
+/// summary, for rows [first] + 1 to [first] + [perPage] of
+/// [total], whoever pages them: the first and the previous page, the rows
+/// shown («21–25 من 300»), the next and the last page, and the rows a page
+/// (a choice that says what it counts, «25 صفًا ▾»). Each button does its
+/// callback, off where it would not move. It keeps clear of [startInset] at
+/// its start (a screen's docked "+") and [endInset] at its end (a floating
+/// one).
 ///
 /// On one line when the widest count of this total fits beside the
 /// buttons; else the count on a line of its own above them (a narrow phone,
 /// a large text). The widest count decides, so paging never moves the
-/// table. A table that pages itself (the summary) shows the same pager
-/// through [TablePagerView].
-class TablePager extends StatelessWidget {
-  const TablePager({
-    super.key,
-    required this.controller,
-    required this.choices,
-    this.startInset = 0,
-    this.endInset = 0,
-  });
-
-  final PaginatorController controller;
-
-  /// The rows a page offered.
-  final List<int> choices;
-
-  /// Room kept at the start, clear of what floats over it.
-  final double startInset;
-
-  /// Room kept at the end, clear of what floats over it.
-  final double endInset;
-
-  @override
-  Widget build(BuildContext context) => ListenableBuilder(
-        listenable: controller,
-        builder: (context, _) {
-          if (!controller.isAttached) return const SizedBox.shrink();
-          return TablePagerView(
-            first: controller.currentRowIndex,
-            perPage: controller.rowsPerPage,
-            total: controller.rowCount,
-            choices: choices,
-            startInset: startInset,
-            endInset: endInset,
-            onFirst: controller.goToFirstPage,
-            onPrevious: controller.goToPreviousPage,
-            onNext: controller.goToNextPage,
-            onLast: controller.goToLastPage,
-            // The rows shown stay in view: the page, at the new size, that
-            // holds the first row shown.
-            onRowsPerPage: (size) {
-              final first = controller.currentRowIndex;
-              controller.setRowsPerPage(size);
-              controller.goToRow(first ~/ size * size);
-            },
-          );
-        },
-      );
-}
-
-/// The app's one pager as drawn ([TablePager]), for rows [first] + 1 to
-/// [first] + [perPage] of [total], whoever pages them: each button does its
-/// callback, off where it would not move.
+/// table.
 class TablePagerView extends StatelessWidget {
   const TablePagerView({
     super.key,

@@ -1,4 +1,5 @@
-import 'package:data_table_2/data_table_2.dart';
+import 'dart:math' as math;
+
 import 'package:datarunmobile/commons/custom_widgets/table_pager.dart';
 import 'package:datarunmobile/generated/l10n.dart';
 import 'package:flutter/material.dart';
@@ -9,14 +10,16 @@ import 'package:flutter_test/flutter_test.dart';
 import '../support/app_theme.dart';
 import '../support/real_fonts.dart';
 
-/// The app's table pager under a table at 360 dp, in the fonts a phone
-/// draws: first, previous, the rows shown, next, last and the rows a page,
-/// whole and on screen at text 1.0 and 2.0, beside a docked "+" or not.
-/// Every row is invented.
+/// The app's table pager ([TablePagerView]) under a table at 360 dp, in
+/// the fonts a phone draws: first, previous, the rows shown, next, last and
+/// the rows a page, whole and on screen at text 1.0 and 2.0, beside a
+/// docked "+" or not. The tables page themselves, each with its own tests
+/// of a new number of rows a page; here a list pages as they do. Every row
+/// is invented.
 void main() {
   setUpAll(loadRealFonts);
 
-  Future<PaginatorController> pumpPager(
+  Future<void> pumpPager(
     WidgetTester tester, {
     required int rows,
     double textScale = 1.0,
@@ -28,10 +31,8 @@ void main() {
     addTearDown(tester.view.reset);
     tester.platformDispatcher.textScaleFactorTestValue = textScale;
     addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
-    final controller = PaginatorController();
-    addTearDown(controller.dispose);
-    final source = _Rows(rows);
-    addTearDown(source.dispose);
+    var first = 0;
+    var perPage = 10;
     await tester.pumpWidget(MaterialApp(
       locale: locale,
       theme: withRealFonts(appTheme()),
@@ -43,37 +44,43 @@ void main() {
       ],
       supportedLocales: S.delegate.supportedLocales,
       home: Scaffold(
-        body: Column(children: [
-          Expanded(
-            child: PaginatedDataTable2(
-              controller: controller,
-              hidePaginator: true,
-              wrapInCard: false,
-              rowsPerPage: 10,
-              availableRowsPerPage: const [10, 20, 30, 60],
-              onRowsPerPageChanged: (_) {},
-              columns: const [
-                DataColumn(label: Text('#')),
-                DataColumn(label: Text('Name')),
-              ],
-              source: source,
+        body: StatefulBuilder(
+          builder: (context, setState) => Column(children: [
+            Expanded(
+              child: ListView(children: [
+                for (var row = first;
+                    row < math.min(first + perPage, rows);
+                    row++)
+                  Text('row ${row + 1}'),
+              ]),
             ),
-          ),
-          TablePager(
-            key: const ValueKey('pager'),
-            controller: controller,
-            choices: const [10, 20, 30, 60],
-            startInset: startInset,
-          ),
-        ]),
+            TablePagerView(
+              key: const ValueKey('pager'),
+              first: first,
+              perPage: perPage,
+              total: rows,
+              choices: const [10, 20, 30, 60],
+              startInset: startInset,
+              onFirst: () => setState(() => first = 0),
+              onPrevious: () =>
+                  setState(() => first = math.max(0, first - perPage)),
+              onNext: () => setState(() => first += perPage),
+              onLast: () =>
+                  setState(() => first = (rows - 1) ~/ perPage * perPage),
+              onRowsPerPage: (size) => setState(() {
+                perPage = size;
+                first = first ~/ size * size;
+              }),
+            ),
+          ]),
+        ),
       ),
     ));
     await tester.pumpAndSettle();
-    return controller;
   }
 
   MaterialLocalizations words(WidgetTester tester) =>
-      MaterialLocalizations.of(tester.element(find.byType(TablePager)));
+      MaterialLocalizations.of(tester.element(find.byType(TablePagerView)));
 
   Finder inPager(Finder finder) => find.descendant(
       of: find.byKey(const ValueKey('pager')), matching: finder);
@@ -158,8 +165,8 @@ void main() {
         'in ${locale.languageCode} the rows a page say what they count, '
         '«${words.first} ▾», and so do its choices', (tester) async {
       await pumpPager(tester, rows: 300, locale: locale);
-      final l = MaterialLocalizations.of(
-          tester.element(find.byType(TablePager)));
+      final l =
+          MaterialLocalizations.of(tester.element(find.byType(TablePagerView)));
       final menu = inPager(find.byTooltip(l.rowsPerPageTitle));
       expect(find.descendant(of: menu, matching: find.text(words.first)),
           findsOneWidget);
@@ -202,45 +209,6 @@ void main() {
     expect(find.text('row 1'), findsOneWidget);
   });
 
-  testWidgets(
-      'a change of the rows a page keeps the rows shown in view: the table '
-      'shows the page, at the new size, that holds the first row it showed',
-      (tester) async {
-    await pumpPager(tester, rows: 300);
-    final l = words(tester);
-    Future<void> choose(int size) async {
-      await tester.tap(inPager(find.byTooltip(l.rowsPerPageTitle)));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text(S.current.rowsAPage(size)).last);
-      await tester.pumpAndSettle();
-    }
-
-    String shown() =>
-        tester.widget<Text>(inPager(find.textContaining(' 300')).first).data!;
-
-    final next = pages(tester)[2];
-    await tester.tap(next);
-    await tester.pumpAndSettle();
-    await tester.tap(next);
-    await tester.pumpAndSettle();
-    expect(shown(), l.pageRowsInfoTitle(21, 30, 300, false));
-    await choose(20);
-    expect(shown(), l.pageRowsInfoTitle(21, 40, 300, false));
-    await choose(30);
-    expect(shown(), l.pageRowsInfoTitle(1, 30, 300, false),
-        reason: 'row 21 on the first page of 30');
-    expect(find.text('row 21'), findsOneWidget);
-    await tester.tap(next);
-    await tester.pumpAndSettle();
-    await tester.tap(next);
-    await tester.pumpAndSettle();
-    expect(shown(), l.pageRowsInfoTitle(61, 90, 300, false));
-    await choose(60);
-    expect(shown(), l.pageRowsInfoTitle(61, 120, 300, false));
-    await choose(10);
-    expect(shown(), l.pageRowsInfoTitle(61, 70, 300, false));
-  });
-
   for (final (locale, rightToLeft) in [
     (const Locale('ar'), true),
     (const Locale('en'), false),
@@ -255,27 +223,4 @@ void main() {
       expect(xs, rightToLeft ? order.reversed.toList() : order);
     });
   }
-}
-
-class _Rows extends DataTableSource {
-  _Rows(this.count);
-
-  final int count;
-
-  @override
-  DataRow? getRow(int index) => index >= count
-      ? null
-      : DataRow.byIndex(index: index, cells: [
-          DataCell(Text('${index + 1}')),
-          DataCell(Text('row ${index + 1}')),
-        ]);
-
-  @override
-  bool get isRowCountApproximate => false;
-
-  @override
-  int get rowCount => count;
-
-  @override
-  int get selectedRowCount => 0;
 }

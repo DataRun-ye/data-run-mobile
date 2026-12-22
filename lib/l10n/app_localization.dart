@@ -3179,7 +3179,7 @@ abstract class AppLocalizations {
   /// No description provided for @splitChooseRows.
   ///
   /// In en, this message translates to:
-  /// **'Choose the rows that go to a new record in another place. The rest stays in this record. If you choose them all, the whole record moves.'**
+  /// **'Choose the rows that go to a new record in another place. The rest stays in this record.'**
   String get splitChooseRows;
 
   /// No description provided for @splitChosen.
@@ -3445,6 +3445,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Details'**
   String get syncDetails;
+
+  /// No description provided for @splitRestOthers.
+  ///
+  /// In en, this message translates to:
+  /// **'The rows of {repeats} stay in this record.'**
+  String splitRestOthers(String repeats);
+
+  /// No description provided for @splitChooseAllIsWhole.
+  ///
+  /// In en, this message translates to:
+  /// **'If you choose them all, the whole record moves.'**
+  String get splitChooseAllIsWhole;
 }
 
 class _AppLocalizationsDelegate

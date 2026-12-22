@@ -596,8 +596,10 @@ record's place joins it through the owner (`orgUnitJoin`, `recordJoins`,
   (`moveRecordToAnotherPlace`): when the form has a repeat with two rows
   or more, a sheet «نقل السجل» asks what moves, «السجل كله» or «صفوف من
   "…"» for each such repeat (else the whole record, unasked); rows are
-  ticked on their list, all of them being the whole record (never an
-  empty one left); the place; what blocks it, said plainly; the list's
+  ticked on their list, all of them being the whole record when no other
+  repeat holds rows (never an empty one left); while another repeat holds
+  rows, every row of one may move apart, the screen and the confirmation
+  saying the other's rows stay (since the review fixes); the place; what blocks it, said plainly; the list's
   matches; one confirmation (from, to, what moves and what stays; for
   rows, that the original returns to draft, the values left empty and
   that it cannot be undone); the result with «افتحه». When only picks from

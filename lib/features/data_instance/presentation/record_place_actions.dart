@@ -285,9 +285,11 @@ Future<bool> _move(
             : blocks);
     return false;
   }
-  // Rows can move apart only with two or more: one to take, one to keep.
+  // Every repeat holding rows; rows can move apart, from the sheet, only
+  // from a repeat of two or more: one to take, one to keep.
+  final all = await placement.splitRepeatsOf(recordId);
   final repeats = [
-    for (final repeat in await placement.splitRepeatsOf(recordId))
+    for (final repeat in all)
       if (repeat.rows.length > 1) repeat,
   ];
   if (!context.mounted) return false;
@@ -313,10 +315,10 @@ Future<bool> _move(
   if (choice == null || !context.mounted) return false;
   if (choice is SplitRepeat) {
     return _moveRows(context,
-        database: database, record: record, repeat: choice);
+        database: database, record: record, repeat: choice, all: all);
   }
   return _moveWhole(context,
-      database: database, record: record, repeats: repeats);
+      database: database, record: record, repeats: repeats, all: all);
 }
 
 /// The places [record] may go to, picked: null when there is none (said)
@@ -343,12 +345,14 @@ Future<String?> _pickTarget(BuildContext context, RecordPlacement placement,
 
 /// Moves the whole [record], to [target] when given, else to the place
 /// picked. With [repeats], a block by the place's list alone may offer the
-/// rows added on the phone instead ([_offerAddedRows]).
+/// rows added on the phone instead ([_offerAddedRows]); [all] are the
+/// record's repeats that hold rows.
 Future<bool> _moveWhole(
   BuildContext context, {
   required AppDatabase database,
   required DataInstance record,
   List<SplitRepeat> repeats = const [],
+  List<SplitRepeat> all = const [],
   String? target,
 }) async {
   final placement = RecordPlacement(database);
@@ -382,6 +386,7 @@ Future<bool> _moveWhole(
             database: database,
             record: record,
             repeat: repeat,
+            all: all,
             chosen: movable,
             target: to);
       }
@@ -419,12 +424,14 @@ Future<bool> _moveWhole(
 /// Moves rows of [repeat] of [record] into a new record in another place
 /// ([SplitRecordScreen]): [chosen] ticked to begin with, the place
 /// [target] when already picked. All of them ticked moves the whole
-/// record instead.
+/// record instead, unless another of [all], the record's repeats that hold
+/// rows, keeps its own.
 Future<bool> _moveRows(
   BuildContext context, {
   required AppDatabase database,
   required DataInstance record,
   required SplitRepeat repeat,
+  List<SplitRepeat> all = const [],
   Set<String> chosen = const {},
   String? target,
 }) async {
@@ -433,6 +440,10 @@ Future<bool> _moveRows(
       database: database,
       record: record,
       repeats: [repeat],
+      otherRepeats: [
+        for (final other in all)
+          if (other.path != repeat.path) other,
+      ],
       chosen: chosen,
       target: target,
     ),
@@ -630,13 +641,14 @@ class _ListMatchesScreenState extends State<ListMatchesScreen> {
 /// The rows of a record that move to a new record in another place, by
 /// repeat; then the place, a check and a confirmation. Pops with the new
 /// record ([SplitMade]) once moved, or with [MoveWholeInstead] when every
-/// row is ticked: the whole record moves then.
+/// row the record holds is ticked: the whole record moves then.
 class SplitRecordScreen extends StatefulWidget {
   const SplitRecordScreen({
     super.key,
     required this.database,
     required this.record,
     required this.repeats,
+    this.otherRepeats = const [],
     this.chosen = const {},
     this.target,
   });
@@ -644,6 +656,10 @@ class SplitRecordScreen extends StatefulWidget {
   final AppDatabase database;
   final DataInstance record;
   final List<SplitRepeat> repeats;
+
+  /// The record's other repeats that hold rows: they stay, so every row
+  /// of the repeat shown may go without the whole record.
+  final List<SplitRepeat> otherRepeats;
 
   /// The rows ticked to begin with: those added on the phone, when the
   /// place's list held the whole record back.
@@ -668,8 +684,18 @@ class _SplitRecordScreenState extends State<SplitRecordScreen> {
 
   bool get _valid => _chosen.isNotEmpty;
 
-  /// Every row ticked: the whole record, never an empty one left behind.
-  bool get _whole => _chosen.length == _repeat.rows.length;
+  /// Every row of the repeat ticked.
+  bool get _allOfRepeat => _chosen.length == _repeat.rows.length;
+
+  /// Every row the record holds ticked: the whole record, never an empty
+  /// one left behind.
+  bool get _whole => _allOfRepeat && widget.otherRepeats.isEmpty;
+
+  /// What stays when every row of the repeat goes: the other repeats'
+  /// rows, by their names.
+  String _othersStay(S s) => s.splitRestOthers([
+        for (final other in widget.otherRepeats) '"${other.label}"'
+      ].join(s.listSeparator));
 
   Future<void> _choosePlace() async {
     if (_whole) {
@@ -720,7 +746,9 @@ class _SplitRecordScreenState extends State<SplitRecordScreen> {
         Text(s.splitCannotUndo),
         placeLineInText(s.placementFrom, from),
         placeLineInText((place) => s.splitTo(_chosen.length, place), line),
-        Text(s.splitRest(_repeat.rows.length - _chosen.length)),
+        Text(_allOfRepeat
+            ? _othersStay(s)
+            : s.splitRest(_repeat.rows.length - _chosen.length)),
         Text(s.splitDraftsNext),
         if (plan.leftEmpty.isNotEmpty)
           Text(s.splitLeftEmpty(plan.leftEmpty.join(s.listSeparator))),
@@ -768,7 +796,13 @@ class _SplitRecordScreenState extends State<SplitRecordScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      Text(s.splitChooseRows, style: theme.textTheme.bodyLarge),
+                      Text(
+                          [
+                            s.splitChooseRows,
+                            if (widget.otherRepeats.isEmpty)
+                              s.splitChooseAllIsWhole,
+                          ].join(' '),
+                          style: theme.textTheme.bodyLarge),
                       if (widget.repeats.length > 1)
                         DropdownButton<SplitRepeat>(
                           key: const ValueKey('split-repeat'),
@@ -824,6 +858,10 @@ class _SplitRecordScreenState extends State<SplitRecordScreen> {
               if (_whole)
                 Text(s.recordMoveAll,
                     key: const ValueKey('move-all-rows'),
+                    style: theme.textTheme.bodyMedium)
+              else if (_allOfRepeat)
+                Text(_othersStay(s),
+                    key: const ValueKey('move-all-of-repeat'),
                     style: theme.textTheme.bodyMedium),
               FilledButton.icon(
                 key: const ValueKey('split-choose-place'),

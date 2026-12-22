@@ -4415,10 +4415,10 @@ class S {
     );
   }
 
-  /// `Choose the rows that go to a new record in another place. The rest stays in this record. If you choose them all, the whole record moves.`
+  /// `Choose the rows that go to a new record in another place. The rest stays in this record.`
   String get splitChooseRows {
     return Intl.message(
-      'Choose the rows that go to a new record in another place. The rest stays in this record. If you choose them all, the whole record moves.',
+      'Choose the rows that go to a new record in another place. The rest stays in this record.',
       name: 'splitChooseRows',
       desc: '',
       args: [],
@@ -4835,6 +4835,26 @@ class S {
   /// `Details`
   String get syncDetails {
     return Intl.message('Details', name: 'syncDetails', desc: '', args: []);
+  }
+
+  /// `The rows of {repeats} stay in this record.`
+  String splitRestOthers(String repeats) {
+    return Intl.message(
+      'The rows of $repeats stay in this record.',
+      name: 'splitRestOthers',
+      desc: '',
+      args: [repeats],
+    );
+  }
+
+  /// `If you choose them all, the whole record moves.`
+  String get splitChooseAllIsWhole {
+    return Intl.message(
+      'If you choose them all, the whole record moves.',
+      name: 'splitChooseAllIsWhole',
+      desc: '',
+      args: [],
+    );
   }
 }
 

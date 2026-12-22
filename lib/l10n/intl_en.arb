@@ -835,7 +835,7 @@
   "hiddenCheckFailedBody": "Nothing was saved: what saving would delete from this record could not be told. Leave without saving, then open the record again; if it happens again, ask your supervisor.",
   "placementOneRecord": "Select one record to move it.",
   "recordSplit": "Move rows of the record",
-  "splitChooseRows": "Choose the rows that go to a new record in another place. The rest stays in this record. If you choose them all, the whole record moves.",
+  "splitChooseRows": "Choose the rows that go to a new record in another place. The rest stays in this record.",
   "splitChosen": "{chosen} of {total}",
   "@splitChosen": {
     "placeholders": {
@@ -979,5 +979,14 @@
   "syncResourceStopped": "Stopped",
   "syncStarted": "Sync started",
   "syncAlreadyRunning": "A sync is on",
-  "syncDetails": "Details"
+  "syncDetails": "Details",
+  "splitRestOthers": "The rows of {repeats} stay in this record.",
+  "@splitRestOthers": {
+    "placeholders": {
+      "repeats": {
+        "type": "String"
+      }
+    }
+  },
+  "splitChooseAllIsWhole": "If you choose them all, the whole record moves."
 }

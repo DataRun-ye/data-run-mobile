@@ -1884,7 +1884,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get splitChooseRows =>
-      'اختر الصفوف التي تنتقل إلى سجل جديد في مكان آخر. يبقى الباقي في هذا السجل. إن اخترتها كلها انتقل السجل كله.';
+      'اختر الصفوف التي تنتقل إلى سجل جديد في مكان آخر. يبقى الباقي في هذا السجل.';
 
   @override
   String splitChosen(int chosen, int total) {
@@ -2103,4 +2103,12 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get syncDetails => 'التفاصيل';
+
+  @override
+  String splitRestOthers(String repeats) {
+    return 'تبقى في هذا السجل صفوف $repeats.';
+  }
+
+  @override
+  String get splitChooseAllIsWhole => 'إن اخترتها كلها انتقل السجل كله.';
 }

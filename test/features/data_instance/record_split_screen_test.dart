@@ -697,6 +697,113 @@ void main() {
     });
   });
 
+  testWidgets(
+      'a record of two repeats: every row of one ticked is a rows move, '
+      'not the whole record: the screen and the confirmation say the other '
+      'repeat\'s rows stay, and only the ticked rows go', (tester) async {
+    final form = (await tester.runAsync(() async {
+      final form = await storeTwoRepeatsForm(db);
+      await storeTestTeam(db, 'team-7', code: '7');
+      for (final (assignment, place, code) in [
+        ('a-east', 'ou-east', '0415'),
+        ('a-north', 'ou-north', '0412'),
+      ]) {
+        await storeTestAssignment(db,
+            assignment: assignment,
+            orgUnit: place,
+            orgUnitName: 'Place $code',
+            orgUnitCode: code,
+            team: 'team-7');
+        await grantForm(db, assignment, twoRepeatsForm);
+      }
+      await db.into(db.dataInstances).insert(DataInstancesCompanion.insert(
+            id: 'rec00000002',
+            formTemplate: twoRepeatsForm,
+            templateVersion: testVersionId(twoRepeatsForm, 1),
+            assignment: const Value('a-east'),
+            syncState: InstanceSyncStatus.finalized,
+            isToUpdate: false,
+            formData: Value({
+              'main': {'workDay': '2026-05-01', 'status': 'DONE'},
+              'visit': {
+                'rows': [
+                  for (var i = 1; i <= 2; i++)
+                    {'_id': 'r$i', '_index': i, 'count': i},
+                ],
+                'notes': [
+                  for (var i = 1; i <= 3; i++)
+                    {'_id': 'n$i', '_index': i, 'note': 'Note $i'},
+                ],
+              },
+            }),
+          ));
+      return form;
+    }))!;
+    await pumpRecordsScreen(
+      tester,
+      TableScreen(formId: twoRepeatsForm, assignmentId: 'a-east'),
+      overrides: [
+        formTemplateProvider(formId: twoRepeatsForm)
+            .overrideWith((ref) async => form),
+      ],
+      locale: const Locale('ar'),
+      screen: const Size(360, 640),
+      settle: false,
+    );
+    await wait(tester);
+    await tester.tap(find.byType(Checkbox).last);
+    await wait(tester, rounds: 3);
+    await tester.tap(find.byKey(const ValueKey('record-move')));
+    await wait(tester);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(S.current.moveRowsOf('Rows')));
+    await wait(tester);
+    await tester.pumpAndSettle();
+    await choose(tester, 'r1');
+    await choose(tester, 'r2');
+
+    final stays = S.current.splitRestOthers('"Notes"');
+    expect(find.byKey(const ValueKey('move-all-rows')), findsNothing,
+        reason: 'not the whole record');
+    expect(find.text(stays), findsOneWidget);
+    await tester.tap(choosePlace);
+    await wait(tester);
+    await tester.pumpAndSettle();
+    expect(find.byType(SplitRecordScreen), findsOneWidget,
+        reason: 'the rows\' move goes on');
+    await tester.tap(find
+        .descendant(
+            of: find.byType(ChoiceSheet<String>),
+            matching: find.byType(ListTile))
+        .first);
+    await wait(tester);
+    await tester.pumpAndSettle();
+    final confirmation = find.byKey(const ValueKey('placement-confirm'));
+    expect(find.descendant(of: confirmation, matching: find.text(stays)),
+        findsOneWidget);
+    expect(
+        find.descendant(
+            of: confirmation, matching: find.text(S.current.recordMoveAll)),
+        findsNothing);
+    await tester.tap(find.byKey(const ValueKey('record-split-confirm')));
+    await wait(tester);
+    await tester.pumpAndSettle();
+
+    final all =
+        (await tester.runAsync(() => db.select(db.dataInstances).get()))!;
+    expect(all, hasLength(2));
+    final kept = all.firstWhere((r) => r.id == 'rec00000002');
+    final made = all.firstWhere((r) => r.id != 'rec00000002');
+    expect(kept.assignment, 'a-east');
+    expect(((kept.formData!['visit'] as Map)['notes'] as List), hasLength(3));
+    expect(((kept.formData!['visit'] as Map)['rows'] as List), isEmpty);
+    expect(made.assignment, 'a-north');
+    expect(((made.formData!['visit'] as Map)['rows'] as List), hasLength(2));
+    expect(((made.formData!['visit'] as Map)['notes'] as List), isEmpty);
+    expect(tester.takeException(), isNull);
+    await unmountRecordsScreen(tester);
+  });
+
   testWidgets('a row with a pick from the list blocks: its name is said',
       (tester) async {
     final form = (await tester.runAsync(store))!;

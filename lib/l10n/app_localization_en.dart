@@ -1869,7 +1869,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get splitChooseRows =>
-      'Choose the rows that go to a new record in another place. The rest stays in this record. If you choose them all, the whole record moves.';
+      'Choose the rows that go to a new record in another place. The rest stays in this record.';
 
   @override
   String splitChosen(int chosen, int total) {
@@ -2069,4 +2069,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get syncDetails => 'Details';
+
+  @override
+  String splitRestOthers(String repeats) {
+    return 'The rows of $repeats stay in this record.';
+  }
+
+  @override
+  String get splitChooseAllIsWhole =>
+      'If you choose them all, the whole record moves.';
 }

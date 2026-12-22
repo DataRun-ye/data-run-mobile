@@ -743,7 +743,7 @@
   "hiddenCheckFailedBody": "لم يُحفظ شيء: تعذّر معرفة ما سيحذفه الحفظ من هذا السجل. اخرج دون حفظ ثم افتح السجل مرة أخرى، وإن تكرر ذلك فاطلب من مشرفك.",
   "placementOneRecord": "حدد سجلًا واحدًا لنقله.",
   "recordSplit": "نقل صفوف من السجل",
-  "splitChooseRows": "اختر الصفوف التي تنتقل إلى سجل جديد في مكان آخر. يبقى الباقي في هذا السجل. إن اخترتها كلها انتقل السجل كله.",
+  "splitChooseRows": "اختر الصفوف التي تنتقل إلى سجل جديد في مكان آخر. يبقى الباقي في هذا السجل.",
   "splitChosen": "{chosen} من {total}",
   "@splitChosen": {
     "placeholders": {
@@ -873,5 +873,14 @@
   "syncResourceStopped": "أُوقف",
   "syncStarted": "بدأت المزامنة",
   "syncAlreadyRunning": "المزامنة جارية",
-  "syncDetails": "التفاصيل"
+  "syncDetails": "التفاصيل",
+  "splitRestOthers": "تبقى في هذا السجل صفوف {repeats}.",
+  "@splitRestOthers": {
+    "placeholders": {
+      "repeats": {
+        "type": "String"
+      }
+    }
+  },
+  "splitChooseAllIsWhole": "إن اخترتها كلها انتقل السجل كله."
 }

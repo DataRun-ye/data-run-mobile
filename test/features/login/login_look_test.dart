@@ -16,10 +16,9 @@ import 'package:stacked_services/stacked_services.dart';
 
 import '../../support/app_theme.dart';
 
-/// The login screen in both themes, its colours as painted: the page, the
-/// header band and the practice notice come from the theme's scheme, each
-/// background with its paired colour, never a fixed colour nor an "on"
-/// colour painted as a background.
+/// The login screen in both themes, its colours as painted: one colour for
+/// the whole page (the brand's container), no card, band, gradient or box;
+/// everything on it in the page's paired colour.
 void main() {
   Future<void> openLogin(WidgetTester tester, Brightness brightness,
       {Locale locale = const Locale('ar'), double textScale = 1.0}) async {
@@ -81,48 +80,53 @@ void main() {
 
   for (final brightness in Brightness.values) {
     testWidgets(
-        'in the ${brightness.name} theme the login\'s page, header band and '
-        'practice notice take the scheme\'s colours, each text 4.5:1 or more '
-        'on what it is painted on', (tester) async {
+        'in the ${brightness.name} theme the login is one colour, the brand\'s '
+        'container, with no card, band, gradient or box, and every text on it '
+        '4.5:1 or more', (tester) async {
       final cs = appTheme(brightness: brightness).colorScheme;
       await openLogin(tester, brightness);
 
-      final page = tester.widget<Container>(find
-          .ancestor(of: find.byType(Card), matching: find.byType(Container))
-          .first);
-      expect((page.decoration! as BoxDecoration).gradient!.colors,
-          [cs.primaryContainer, cs.surface],
-          reason: 'the page: the brand\'s container fading to the surface');
+      final scaffold = tester.widget<Scaffold>(find.byType(Scaffold));
+      expect(scaffold.backgroundColor, cs.primaryContainer,
+          reason: 'the page: one colour');
+      expect(find.byType(Card), findsNothing, reason: 'no card');
+      expect(
+          find.byWidgetPredicate((w) =>
+              w is Container &&
+              w.decoration is BoxDecoration &&
+              ((w.decoration! as BoxDecoration).gradient != null ||
+                  (w.decoration! as BoxDecoration).color != null)),
+          findsNothing,
+          reason: 'no band, no gradient, no box');
 
       // The system's name and mark, not the programme's.
       final title = find.text(appName);
-      expect(paintedUnder(tester, title), cs.primaryContainer,
-          reason: 'the header band');
+      expect(paintedUnder(tester, title), cs.primaryContainer);
       expect(drawn(tester, title), cs.onPrimaryContainer);
       expect(find.text(S.current.nmcpYemen), findsNothing);
       final mark = find.byKey(const ValueKey('login-mark'));
       final image = tester.widget<Image>(mark);
       expect((image.image as AssetImage).assetName, appMarkAsset);
       expect(image.color, cs.onPrimaryContainer,
-          reason: 'the white mark tinted with the band\'s paired colour');
+          reason: 'the white mark tinted with the page\'s paired colour');
       expect(contrastRatio(image.color!, paintedUnder(tester, mark)),
           greaterThanOrEqualTo(3),
-          reason: 'a graphic, 3:1 or more on the band');
+          reason: 'a graphic, 3:1 or more on the page');
       expect(tester.getSize(mark).height, inInclusiveRange(72, 96));
 
       final notice = find.text(S.current.practiceDayEnded);
-      expect(paintedUnder(tester, notice), cs.tertiaryContainer,
-          reason: 'the practice notice');
-      expect(drawn(tester, notice), cs.onTertiaryContainer);
+      expect(paintedUnder(tester, notice), cs.primaryContainer,
+          reason: 'the practice notice, plain on the page');
+      expect(drawn(tester, notice), cs.onPrimaryContainer);
       final icon = tester.widget<Icon>(find.descendant(
           of: find.byType(PracticeDayEndedNotice),
           matching: find.byIcon(Icons.school)));
-      expect(icon.color, cs.onTertiaryContainer);
+      expect(icon.color, cs.onPrimaryContainer);
 
       for (final (what, text) in [
-        ('the header', title),
+        ('the name', title),
         ('the notice', notice),
-        ('the heading', find.text(S.current.login).first),
+        ('the practice word', find.text(S.current.practice)),
       ]) {
         expect(contrastRatio(drawn(tester, text), paintedUnder(tester, text)),
             greaterThanOrEqualTo(4.5),
@@ -139,7 +143,7 @@ void main() {
   ]) {
     testWidgets(
         '«تدريب» shows its icon, its word and its switch; what practice '
-        'means slides in under it once on, in the tertiary pair, and away '
+        'means slides in under it once on, plain on the page, and away '
         'once off; a screen reader hears it either way (${brightness.name}, '
         'text $scale)', (tester) async {
       final semantics = tester.ensureSemantics();
@@ -164,10 +168,8 @@ void main() {
       expect(sliding, greaterThan(below), reason: 'it slides in');
       expect(sliding, lessThan(open), reason: 'not in one jump');
       expect(hint, findsOneWidget);
-      final box = tester.widget<Container>(explained);
-      expect((box.decoration! as BoxDecoration).color, cs.tertiaryContainer);
-      expect(drawn(tester, hint), cs.onTertiaryContainer);
-      expect(contrastRatio(drawn(tester, hint), cs.tertiaryContainer),
+      expect(drawn(tester, hint), cs.onPrimaryContainer);
+      expect(contrastRatio(drawn(tester, hint), cs.primaryContainer),
           greaterThanOrEqualTo(4.5));
       expect(tester.getSemantics(tile).hint, S.current.practiceHint);
       expect(tester.takeException(), isNull);

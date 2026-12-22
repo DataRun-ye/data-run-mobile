@@ -49,115 +49,97 @@ class _LoginViewState extends ConsumerState<LoginView> {
         _controller.form.control('password') as FormControl<String>;
     final cs = Theme.of(context).colorScheme;
 
+    // One calm colour for the whole page: the brand's container, everything
+    // on it in its paired colour; no card, no band, no gradient. The fields
+    // keep the theme's filled surface, so they read as the places to type.
+    final onPage = cs.onPrimaryContainer;
+    final helperStyle = TextStyle(color: onPage);
     return ReactiveForm(
       formGroup: _controller.form,
       child: Scaffold(
+        backgroundColor: cs.primaryContainer,
         body: SafeArea(
           // Google Play's answer reaches the login too: a required update
           // declined stops it, as it stops the home; a downloaded one is
           // offered here.
           child: AppUpdateCheck(
-            // The brand's container fading to the page's surface, in either
-            // theme (the strong primary against its "on" colour glared in
-            // the dark one).
-            child: Container(
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topRight,
-                  end: Alignment.bottomLeft,
-                  colors: [cs.primaryContainer, cs.surface],
-                ),
-              ),
-              child: Center(
-                child: SingleChildScrollView(
-                  padding: const EdgeInsets.all(24.0),
-                  child: Card(
-                    elevation: 8,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(16),
-                    ),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 20,
-                        vertical: 30,
-                      ),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          const LoginViewHeader(),
-                          const SizedBox(height: 40),
-                          if (_practiceDayEnded) ...[
-                            const PracticeDayEndedNotice(),
-                            const SizedBox(height: 16),
-                          ],
-                          Text(
-                            S.of(context).login,
-                            textAlign: TextAlign.center,
-                            style: Theme.of(context)
-                                .textTheme
-                                .headlineSmall
-                                ?.copyWith(
-                                  color: cs.primary,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                          ),
-                          const SizedBox(height: 24),
-                          ReactiveTextField<String>(
-                            onTapOutside: username.hasFocus
-                                ? (event) => username.unfocus()
-                                : null,
-                            formControl: username,
-                            keyboardType: TextInputType.number,
-                            inputFormatters: digitsOnlyInputFormatters,
-                            decoration: InputDecoration(
-                              labelText: S.of(context).username,
-                              helperText: S.of(context).digitsOnly,
-                              prefixIcon: Icon(Icons.person, color: cs.primary),
-                            ),
-                          ),
+            child: Center(
+              child: SingleChildScrollView(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 24, vertical: 32),
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 420),
+                  child: ListTileTheme(
+                    textColor: onPage,
+                    iconColor: onPage,
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        const LoginViewHeader(),
+                        const SizedBox(height: 32),
+                        if (_practiceDayEnded) ...[
+                          const PracticeDayEndedNotice(),
                           const SizedBox(height: 16),
-                          ReactiveTextField<String>(
-                            formControl: password,
-                            keyboardType: TextInputType.number,
-                            inputFormatters: digitsOnlyInputFormatters,
-                            obscureText: isPasswordObscured,
-                            decoration: InputDecoration(
-                              labelText: S.of(context).password,
-                              helperText: S.of(context).digitsOnly,
-                              prefixIcon: Icon(Icons.lock, color: cs.primary),
-                              suffixIcon: IconButton(
-                                icon: Icon(
-                                  isPasswordObscured
-                                      ? Icons.visibility
-                                      : Icons.visibility_off,
-                                  color: cs.primary,
-                                ),
-                                onPressed: () => ref
-                                    .read(passwordVisibilityProvider.notifier)
-                                    .toggle(),
-                              ),
-                            ),
-                          ),
-                          const SizedBox(height: 8),
-                          const PracticeSwitch(),
-                          const SizedBox(height: 16),
-                          Wrap(
-                            spacing: 8,
-                            runSpacing: 8,
-                            children: [
-                              LoginViewSubmitButton(
-                                onPressed: _controller.userLogin,
-                                label: S.of(context).login,
-                              ),
-                              if (AppEnvironment.isDev)
-                                DemoLoginSubmitButton(
-                                  onPressed: _controller.demoLogin,
-                                  label: S.of(context).demoLogin,
-                                ),
-                            ],
-                          ),
                         ],
-                      ),
+                        ReactiveTextField<String>(
+                          onTapOutside: username.hasFocus
+                              ? (event) => username.unfocus()
+                              : null,
+                          formControl: username,
+                          keyboardType: TextInputType.number,
+                          inputFormatters: digitsOnlyInputFormatters,
+                          decoration: InputDecoration(
+                            labelText: S.of(context).username,
+                            helperText: S.of(context).digitsOnly,
+                            helperStyle: helperStyle,
+                            prefixIcon: Icon(Icons.person, color: cs.primary),
+                          ),
+                        ),
+                        const SizedBox(height: 16),
+                        ReactiveTextField<String>(
+                          formControl: password,
+                          keyboardType: TextInputType.number,
+                          inputFormatters: digitsOnlyInputFormatters,
+                          obscureText: isPasswordObscured,
+                          decoration: InputDecoration(
+                            labelText: S.of(context).password,
+                            helperText: S.of(context).digitsOnly,
+                            helperStyle: helperStyle,
+                            prefixIcon: Icon(Icons.lock, color: cs.primary),
+                            suffixIcon: IconButton(
+                              icon: Icon(
+                                isPasswordObscured
+                                    ? Icons.visibility
+                                    : Icons.visibility_off,
+                                color: cs.primary,
+                              ),
+                              onPressed: () => ref
+                                  .read(passwordVisibilityProvider.notifier)
+                                  .toggle(),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        const PracticeSwitch(),
+                        const SizedBox(height: 24),
+                        Wrap(
+                          alignment: WrapAlignment.center,
+                          spacing: 8,
+                          runSpacing: 8,
+                          children: [
+                            LoginViewSubmitButton(
+                              onPressed: _controller.userLogin,
+                              label: S.of(context).login,
+                            ),
+                            if (AppEnvironment.isDev)
+                              DemoLoginSubmitButton(
+                                onPressed: _controller.demoLogin,
+                                label: S.of(context).demoLogin,
+                              ),
+                          ],
+                        ),
+                      ],
                     ),
                   ),
                 ),
@@ -172,7 +154,7 @@ class _LoginViewState extends ConsumerState<LoginView> {
 
 /// «تدريب»: its icon, its word and its switch; practice is the exception,
 /// so what it means («تدرّب دون التأثير…») slides in under the switch only
-/// once it is on, in the scheme's soft tertiary pair, and slides away when
+/// once it is on, as plain text on the page (no box), and slides away when
 /// it is off, never in one jump. A screen reader hears it with the switch,
 /// on or off.
 class PracticeSwitch extends StatelessWidget {
@@ -193,7 +175,7 @@ class PracticeSwitch extends StatelessWidget {
             ReactiveSwitchListTile(
               formControlName: 'practice',
               contentPadding: EdgeInsets.zero,
-              secondary: Icon(Icons.school, color: cs.primary),
+              secondary: Icon(Icons.school, color: cs.onPrimaryContainer),
               // The explanation merges into the switch's one node.
               title: Semantics(hint: s.practiceHint, child: Text(s.practice)),
             ),
@@ -206,24 +188,20 @@ class PracticeSwitch extends StatelessWidget {
               child: !on
                   ? const SizedBox(width: double.infinity)
                   : ExcludeSemantics(
-                      child: Container(
+                      child: Padding(
                         key: const ValueKey('practice-explained'),
-                        margin: const EdgeInsets.only(top: 4),
-                        padding: const EdgeInsets.all(12),
-                        decoration: BoxDecoration(
-                          color: cs.tertiaryContainer,
-                          borderRadius: BorderRadius.circular(8),
-                        ),
+                        padding: const EdgeInsetsDirectional.only(
+                            top: 4, start: 4, end: 4),
                         child: Row(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Icon(Icons.info_outline,
-                                color: cs.onTertiaryContainer),
+                                color: cs.onPrimaryContainer),
                             const SizedBox(width: 12),
                             Expanded(
                               child: Text(s.practiceHint,
                                   style:
-                                      TextStyle(color: cs.onTertiaryContainer)),
+                                      TextStyle(color: cs.onPrimaryContainer)),
                             ),
                           ],
                         ),
@@ -239,29 +217,23 @@ class PracticeSwitch extends StatelessWidget {
 
 /// Tells the user why the login screen appeared: the practice session ended
 /// with its day, so the next login is real unless Practice is switched on.
-/// In the theme's tertiary container and its paired colour.
+/// Plain text on the page, in its paired colour, no box.
 class PracticeDayEndedNotice extends StatelessWidget {
   const PracticeDayEndedNotice({super.key});
 
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
-    return Container(
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: cs.tertiaryContainer,
-        borderRadius: BorderRadius.circular(8),
-      ),
-      child: Row(
-        children: [
-          Icon(Icons.school, color: cs.onTertiaryContainer),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Text(S.of(context).practiceDayEnded,
-                style: TextStyle(color: cs.onTertiaryContainer)),
-          ),
-        ],
-      ),
+    return Row(
+      children: [
+        Icon(Icons.school, color: cs.onPrimaryContainer),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Text(S.of(context).practiceDayEnded,
+              style: TextStyle(
+                  color: cs.onPrimaryContainer, fontWeight: FontWeight.w600)),
+        ),
+      ],
     );
   }
 }

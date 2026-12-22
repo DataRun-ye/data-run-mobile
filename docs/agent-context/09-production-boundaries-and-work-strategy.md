@@ -159,7 +159,7 @@ Use the strict comment-out labels in `05-classification-reconciliation.md`. Reva
   and edit columns are headed by icons named by their tooltips, the other
   headers wrap on two lines and the columns widen with the text, the
   heading's title goes over its state badges above text 1.3 (and a
-  selection's count over its actions), and its pager is the app's (`TablePager`, `lib/commons/custom_widgets/table_pager.dart`: the first and previous pages, the
+  selection's count over its actions), and its pager is the app's (`TablePagerView`, `lib/commons/custom_widgets/table_pager.dart`: the first and previous pages, the
   rows shown, the next and last pages, and the rows a page as a choice
   that says what it counts («25 صفًا ▾», its choices too, since the review
   fixes; it was a bare number), a new size showing the page that holds the first row shown; on one line when the widest count of the total fits beside the

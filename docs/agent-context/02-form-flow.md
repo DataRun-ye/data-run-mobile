@@ -169,7 +169,7 @@ Inactive or not active for capture:
 | Recursive initial dependency evaluation | Bootstrapper calls root `resolveDependencies()` and `evaluate(emitEvent: false)` after full tree build. | ACTIVE | High | Rule setup/evaluation scales across all elements, including repeats. |
 | Repeat dependency semantics | `findElementInParentSection` resolves row-local, nested, sibling-to-repeat, and root-to-repeat dependencies; live fixture tests characterize these cases. | ACTIVE | High | Current semantics are tested, while fallback tree walks can still contribute cost. |
 | Choice filters per row | `FieldInstance.evaluate` reevaluates choice filters from `evalContext`. | ACTIVE | High | Option-heavy fields inside repeats can multiply expression cost. |
-| Paginated UI with full data source | `RepeatTable` uses `PaginatedDataTable2`, but `RepeatTableDataSource` holds all row instances. | ACTIVE | High | Pagination may reduce visible rows but not build/load memory cost. |
+| Paginated UI with full data source | `RepeatTable` shows a page in a `LazyTable` (the page's rows, the columns in view), but `RepeatTableDataSource` holds all row instances. | ACTIVE | High | Pagination may reduce visible rows but not build/load memory cost. |
 | Whole JSON save on row edit | A top-level row save calls `formInstance.saveFormData()`; nested row saves defer to the enclosing row edit session. | ACTIVE | High | Committing a top-level row serializes and writes the whole form object. |
 | Repeat identity server round trip | Local save/upload preserves backend metadata, but synced editing is not a validated production workflow. | REACHABLE-INCOMPLETE | Medium | Enabling synced edits requires proof that existing IDs survive and only new nested rows receive new IDs. |
 | Field subscription churn | `FieldWidget` subscribes to `control.valueChanges` and explicitly cancels from hook cleanup. | ACTIVE | Medium | Leaking is no longer the static concern, but many simultaneously mounted fields still create listener and rebuild cost. |
@@ -216,7 +216,7 @@ Treat these as the minimum "do not touch until understood" set for repeat perfor
 1. Does a server round trip preserve existing repeat metadata when synced editing is eventually enabled, including nested repeats and newly added rows?
 2. Should finalized and failed-but-unsynced records remain editable under the current `not synced` rule, or should editability distinguish each submission state?
 3. On field devices that previously hung, which measured phase now dominates: dependency/evaluation, table refresh, whole-JSON reduction, or the SQLite update?
-4. Does `PaginatedDataTable2` create only visible row widgets, or do row/cell builders still cause expensive traversal across all repeat elements during refresh?
+4. Do the row/cell builders still cause expensive traversal across all repeat elements during refresh? (The table, a `LazyTable`, builds only the page's rows and the columns in view, and reads each row's fields once until its rows change.)
 5. Are calculated fields expected to become a supported production feature, given that calculation writeback is currently absent?
 
 ## Current Follow-Up

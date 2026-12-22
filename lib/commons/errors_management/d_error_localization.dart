@@ -114,16 +114,23 @@ class ErrorMessage {
       'E4125' => S.current.submissionDeleteNotAllowed,
       'E4126' => S.current.submissionMadeByOtherUser,
       'E4127' => S.current.refusedChangeNotSaved,
+      // Since data-run-api 6.5.13 the two answers below that carried no
+      // code lead with one (ErrorCode.java): E4128, a form version the
+      // server does not hold, and E4129, its unexpected failure. Both are
+      // sent again, as their words are ([FinalRefusal]).
+      'E4128' => S.current.submissionFormVersionNotOnServer,
+      'E4129' => S.current.submissionServerError,
       _ => null,
     };
   }
 
-  /// Two answers of the server for one item carry no code (data-run-api
-  /// 6.5.12): a form version it does not hold
-  /// (`TemplateVersionResolver.versionNotFound`, naming the form's uid),
-  /// and its text for any unexpected failure
-  /// (`SubmissionUploads.UNEXPECTED_FAILURE`). They are known by their
-  /// text; any other text without a code is shown as it came.
+  /// Two answers of the server for one item carry no code before
+  /// data-run-api 6.5.13 (E4128 and E4129 since): a form version it does
+  /// not hold (`TemplateVersionResolver.versionNotFound`, naming the form's
+  /// uid), and its text for any unexpected failure
+  /// (`SubmissionUploads.UNEXPECTED_FAILURE`). From a 6.5.12 server they
+  /// are known by their text; any other text without a code is shown as it
+  /// came.
   static String? _codelessServerMessage(String? detail) {
     if (detail == null) return null;
     if (_versionNotOnServer.hasMatch(detail)) {

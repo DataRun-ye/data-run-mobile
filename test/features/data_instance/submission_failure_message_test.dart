@@ -14,7 +14,9 @@ import 'package:flutter_test/flutter_test.dart';
 /// (DomainValidationException: no or unknown assignment), E4114 and E4122
 /// (SubmissionUploads), E4117 to E4121 (Reference values), E4123 to E4126
 /// (StoredSubmissionGuard) and E4127. E4111 to E4113, E4115 and E4116 are
-/// reserved and no longer raised; their texts stay for older answers.
+/// reserved and no longer raised; their texts stay for older answers. Since
+/// 6.5.13 the two answers that had no code lead with E4128 and E4129
+/// (`ErrorCode.java` on release/6.5.13).
 const _serverItemCodes = [
   'E4110',
   'E4114',
@@ -29,6 +31,8 @@ const _serverItemCodes = [
   'E4125',
   'E4126',
   'E4127',
+  'E4128',
+  'E4129',
 ];
 
 /// The server answers each refused item with its code first, then its

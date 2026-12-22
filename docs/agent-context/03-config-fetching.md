@@ -294,6 +294,10 @@ server: `E4117` (an invalid household value), `E4118` (the same household
 twice at one place), `E4123` (the uid is another form's record), `E4127`
 (a change the uploader may not make; it also says the server holds the
 record). Every other code, and every failure without one, is retried.
+From data-run-api 6.5.13 the two answers that had no code lead with one:
+`E4128` (a form version the server does not hold) and `E4129` (an
+unexpected server failure); both are retried and show the message their
+words show from a 6.5.12 server, which the app still reads.
 Not read: anything else in the answer.
 
 **How it is tested:**

@@ -28,8 +28,12 @@ import 'package:datarunmobile/core/exception/server_failure.dart';
 /// - household lists the server or the phone can still gain: `E4119`, `E4120`
 ///   (the phone sends a household's name only while it holds the entry) and
 ///   `E4121`;
-/// - unexpected server errors and every failed request: only one refused item
-///   of a request that arrived can be final.
+/// - a form version the server does not hold, `E4128` (configuration: the
+///   version can still reach the server), and an unexpected server error,
+///   `E4129`: from data-run-api 6.5.13 on, the codes of the two answers that
+///   carried none before, which were sent again too;
+/// - every failed request: only one refused item of a request that arrived
+///   can be final.
 abstract final class FinalRefusal {
   static const Set<String> codes = {'E4117', 'E4118', 'E4123', 'E4127'};
 

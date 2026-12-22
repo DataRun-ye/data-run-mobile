@@ -23,6 +23,16 @@ const _formNotPermitted =
 const _serverError = 'Server error: this submission was not saved. Send it '
     'again later; if it keeps failing, tell your supervisor.';
 
+/// The same two answers from data-run-api 6.5.13, which leads each with its
+/// code (`ErrorCode.java`: E4128, E4129); the form's uid is invented.
+const _versionNotOnServer =
+    'Form version 3 of form Fq9aXk2LmN1 is not on the server';
+const _versionNotOnServer6513 =
+    'E4128: Form version 3 of form Fq9aXk2LmN1 is not on the server';
+const _serverError6513 = 'E4129: Server error: this submission was not '
+    'saved. Send it again later; if it keeps failing, tell your system '
+    'administrator.';
+
 void main() {
   late AppDatabase db;
   late _FakeHttpClient apiClient;
@@ -130,6 +140,33 @@ void main() {
     expect(await stateOf('refused0001'), InstanceSyncStatus.synced);
   });
 
+  test(
+      'a 6.5.13 server\'s codes for its two answers that had none (E4128, '
+      'E4129) stay failed and are sent again, as their words were', () async {
+    for (final id in ['version0001', 'servererr01', 'oldversion1']) {
+      await _insertSubmission(db, id, InstanceSyncStatus.finalized);
+    }
+    apiClient.responses.add({
+      'failed': {
+        'version0001': _versionNotOnServer6513,
+        'servererr01': _serverError6513,
+        'oldversion1': _versionNotOnServer,
+      },
+    });
+
+    await service.upload(['version0001', 'servererr01', 'oldversion1']);
+
+    for (final id in ['version0001', 'servererr01', 'oldversion1']) {
+      expect(await stateOf(id), InstanceSyncStatus.syncFailed, reason: id);
+    }
+    final table = SubmissionTableService(database: db, uploadService: service);
+    expect(
+      await table.getSyncableIds(
+          ISet(const ['version0001', 'servererr01', 'oldversion1'])),
+      unorderedEquals(['version0001', 'servererr01', 'oldversion1']),
+    );
+  });
+
   test('a whole request refused with a final code is not final', () async {
     await _insertSubmission(db, 'request0001', InstanceSyncStatus.finalized);
     apiClient.error = DioException(
@@ -183,6 +220,24 @@ void main() {
     test('other refusals show their own Arabic message', () {
       expect(shown(_formNotPermitted), S.current.submissionFormNotAllowed);
       expect(shown(_formNotPermitted), isNot(contains('form-1')));
+    });
+
+    test(
+        'a 6.5.13 server\'s E4128 and E4129 show what their words showed '
+        'from 6.5.12, never its English', () async {
+      for (final locale in const [Locale('ar'), Locale('en')]) {
+        await S.load(locale);
+        expect(shown(_versionNotOnServer6513),
+            S.current.submissionFormVersionNotOnServer);
+        expect(shown(_versionNotOnServer),
+            S.current.submissionFormVersionNotOnServer,
+            reason: 'a 6.5.12 server sends the words alone');
+        expect(shown(_serverError6513), S.current.submissionServerError);
+        expect(shown(_serverError), S.current.submissionServerError,
+            reason: 'a 6.5.12 server sends the words alone');
+        expect(shown(_versionNotOnServer6513), isNot(contains('Fq9aXk2LmN1')));
+      }
+      await S.load(const Locale('ar'));
     });
 
     test('a record app 6.1.2 marked failed shows its code\'s message', () {

@@ -206,23 +206,25 @@ class MessageLookup extends MessageLookupByLibrary {
 
   static String m73(names) => "تعذّر تحديث: ${names}.";
 
-  static String m74(count) =>
+  static String m74(done, total) => "حُدّث ${done} من ${total}";
+
+  static String m75(count) =>
       "${Intl.plural(count, zero: 'لا تتوفر استمارات نهائية للمزامنة', one: 'استمارة 1 للمزامنة', two: 'استمارتان للمزامنة', other: '${count} استمارات للمزامنة')}";
 
-  static String m75(error) => "خطأ عند محاولة الوصول لملفات التخزين: ${error}";
+  static String m76(error) => "خطأ عند محاولة الوصول لملفات التخزين: ${error}";
 
-  static String m76(error) => "خطأ في إسم المستخدم أو كلمة المرور: ${error}.";
+  static String m77(error) => "خطأ في إسم المستخدم أو كلمة المرور: ${error}.";
 
-  static String m77(error) =>
+  static String m78(error) =>
       "حدث خطأ غير متوقع: ${error}. يرجى المحاولة مرة أخرى.";
 
-  static String m78(error) => "يجب أن تكون القيمة أكبر من أو تساوي ${error}.";
+  static String m79(error) => "يجب أن تكون القيمة أكبر من أو تساوي ${error}.";
 
-  static String m79(error) => "يجب أن تكون القيمة أقل من أو تساوي ${error}.";
+  static String m80(error) => "يجب أن تكون القيمة أقل من أو تساوي ${error}.";
 
-  static String m80(weekNum) => "الإسبوع ${weekNum}";
+  static String m81(weekNum) => "الإسبوع ${weekNum}";
 
-  static String m81(count) =>
+  static String m82(count) =>
       "${Intl.plural(count, zero: '', one: 'سنة', two: 'سنتان', few: '${count} سنوات', many: '${count} سنة', other: '${count} سنة')}";
 
   final messages = _notInlinedMessages(_notInlinedMessages);
@@ -1032,6 +1034,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "العرض والتصفية",
     ),
     "switchActivity": MessageLookupByLibrary.simpleMessage("تغيير النشاط"),
+    "syncCompleted": MessageLookupByLibrary.simpleMessage("اكتملت المزامنة"),
     "syncError": m72,
     "syncErrors": MessageLookupByLibrary.simpleMessage("أخطاء المزامنة"),
     "syncFailed": MessageLookupByLibrary.simpleMessage("فشل مزامنة"),
@@ -1049,18 +1052,29 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "syncNotCompletedWhat": m73,
     "syncNow": MessageLookupByLibrary.simpleMessage("زامن الآن"),
+    "syncProgressCount": m74,
     "syncProgressDashboard": MessageLookupByLibrary.simpleMessage(
       "مزامنة إعدادات المستخدم",
     ),
+    "syncResourceNotUpdated": MessageLookupByLibrary.simpleMessage(
+      "لم يُحدَّث",
+    ),
+    "syncResourceRunning": MessageLookupByLibrary.simpleMessage(
+      "جارٍ التحديث…",
+    ),
+    "syncResourceStopped": MessageLookupByLibrary.simpleMessage("أُوقف"),
+    "syncResourceUpdated": MessageLookupByLibrary.simpleMessage("حُدّث"),
+    "syncResourceWaiting": MessageLookupByLibrary.simpleMessage("بالانتظار"),
     "syncRunning": MessageLookupByLibrary.simpleMessage("جارٍ المزامنة…"),
     "syncSettings": MessageLookupByLibrary.simpleMessage("المزامنة"),
     "syncStop": MessageLookupByLibrary.simpleMessage("إيقاف"),
     "syncStoppedByYou": MessageLookupByLibrary.simpleMessage("أوقفتَ المزامنة"),
-    "syncSubmissions": m74,
+    "syncSubmissions": m75,
     "syncSummaryLoadError": MessageLookupByLibrary.simpleMessage(
       "خطأ في تحميل ملخص المزامنة",
     ),
     "syncSummaryTitle": MessageLookupByLibrary.simpleMessage("ملخص المزامنة"),
+    "syncTitle": MessageLookupByLibrary.simpleMessage("المزامنة"),
     "synced": MessageLookupByLibrary.simpleMessage("مزامنة"),
     "syncedJustNow": MessageLookupByLibrary.simpleMessage("الآن"),
     "syncingConfiguration": MessageLookupByLibrary.simpleMessage(
@@ -1068,7 +1082,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "syncingData": MessageLookupByLibrary.simpleMessage("مزامنة بيانات"),
     "syncingEvents": MessageLookupByLibrary.simpleMessage("مزامنة الإستمارات"),
-    "systemFilesAccessError": m75,
+    "systemFilesAccessError": m76,
     "tableAppearance": MessageLookupByLibrary.simpleMessage("المظهر"),
     "tableControl": MessageLookupByLibrary.simpleMessage("إعدادات جدول"),
     "team": MessageLookupByLibrary.simpleMessage("الفريق"),
@@ -1093,9 +1107,9 @@ class MessageLookup extends MessageLookupByLibrary {
       "تحويل بين قائمة/جدول",
     ),
     "trueOnlyFieldHint": MessageLookupByLibrary.simpleMessage("قيمة صحيحة فقط"),
-    "unauthorizedAccessToEndPoint": m76,
+    "unauthorizedAccessToEndPoint": m77,
     "undo": MessageLookupByLibrary.simpleMessage("تراجع"),
-    "unexpected": m77,
+    "unexpected": m78,
     "unitIntervalFieldHint": MessageLookupByLibrary.simpleMessage(
       "أدخل قيمة بين 0 و1",
     ),
@@ -1134,8 +1148,8 @@ class MessageLookup extends MessageLookupByLibrary {
       "يرجى تصحيح الأخطاء في الاستمارة قبل المتابعة.",
     ),
     "validationErrorMessage": MessageLookupByLibrary.simpleMessage("خطأ تحقق"),
-    "valueMustBeGreaterThanOrEqualToError": m78,
-    "valueMustBeLessThanOrEqualToError": m79,
+    "valueMustBeGreaterThanOrEqualToError": m79,
+    "valueMustBeLessThanOrEqualToError": m80,
     "version": MessageLookupByLibrary.simpleMessage("الإصدار"),
     "view": MessageLookupByLibrary.simpleMessage("استعراض"),
     "viewAvailableForms": MessageLookupByLibrary.simpleMessage(
@@ -1145,8 +1159,8 @@ class MessageLookup extends MessageLookupByLibrary {
     "viewErrors": MessageLookupByLibrary.simpleMessage("عرض الأخطاء"),
     "viewList": MessageLookupByLibrary.simpleMessage("عرض القائمة"),
     "warning": MessageLookupByLibrary.simpleMessage("تنبيه"),
-    "week": m80,
-    "year": m81,
+    "week": m81,
+    "year": m82,
     "years": MessageLookupByLibrary.simpleMessage("سنوات"),
     "yearsMonths": MessageLookupByLibrary.simpleMessage("أشهر/سنوات"),
     "yes": MessageLookupByLibrary.simpleMessage("نعم"),

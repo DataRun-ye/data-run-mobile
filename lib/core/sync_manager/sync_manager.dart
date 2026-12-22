@@ -99,8 +99,9 @@ class SyncManager extends Disposable {
   /// while one is on.
   SyncRunOutcome? get lastRunOutcome => _metadata.lastRunOutcome;
 
-  /// Each resource's latest status in the current run, or the last; a
-  /// retry keeps those of the resources it does not run.
+  /// Each resource's latest status in the current run, or the last, every
+  /// resource of a run from its start (waiting its turn: ENQUEUED; its
+  /// turn: RUNNING); a retry keeps those of the resources it does not run.
   Map<String, SyncResourceStatus> get resourceStates =>
       Map.unmodifiable(_resourceStates);
 
@@ -169,6 +170,14 @@ class SyncManager extends Disposable {
       _progressController.add(event);
     }
 
+    // Its turn: it updates now, whatever it reports itself.
+    recordProgress(SyncProgressEvent(
+      resourceName: resourceName,
+      syncProgressState: SyncProgressState.RUNNING,
+      message: 'Started',
+      percentage: 0,
+      completed: false,
+    ));
     try {
       await remoteSource?.syncWithRemote(
         options: SyncConfig(readLog: _readLog),
@@ -223,6 +232,16 @@ class SyncManager extends Disposable {
     }
 
     _cancelRequested = false;
+    // Every resource of the run is named from its start, each waiting its
+    // turn; a retry keeps the others as they ended.
+    for (final name in resources) {
+      _resourceStates[name] = SyncResourceStatus(
+        name: name,
+        state: SyncProgressState.ENQUEUED,
+        percentage: 0,
+        completed: false,
+      );
+    }
     final requests = _requests = CancelToken();
     late final Future<void> run;
     run = _operationTracker.track(() async {

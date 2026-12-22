@@ -8,12 +8,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
-/// The sync screen. As the session's first sync (and a sync with the
-/// server's `backgroundSync` off) it blocks: it starts the run, and leaves
-/// for the home when done. As the sync's [details] (from the home's line
-/// or the drawer's status), over the home: it starts nothing and shows the
-/// run on, or the last; «متابعة في الخلفية» closes it, the run going on,
-/// and «إيقاف» stops the run.
+/// The sync screen, titled «المزامنة». As the session's first sync (and a
+/// sync with the server's `backgroundSync` off) it blocks: it starts the
+/// run, and leaves for the home when done. As the sync's [details] (from
+/// the home's line or the drawer's status), over the home: it starts
+/// nothing and shows the run on, or the last; «متابعة في الخلفية» closes
+/// it, the run going on, and «إيقاف» stops the run. It says in words what
+/// goes on: a run on and how many of its resources updated, or how the
+/// last ended; then each resource by its name and its state.
 class SyncResourcesView extends ConsumerStatefulWidget {
   const SyncResourcesView({super.key, this.details = false});
 
@@ -128,8 +130,30 @@ class _SyncResourcesViewState extends ConsumerState<SyncResourcesView> {
             ),
         ];
 
+    final textTheme = Theme.of(context).textTheme;
+    // What goes on, in words: a run on, with how many of its resources
+    // updated; or one that completed.
+    final heading = running
+        ? [
+            S.of(context).syncRunning,
+            S.of(context).syncProgressCount(
+                (global.completedResources ?? 0) - global.failedResources,
+                global.totalResources),
+          ]
+        : ended && global.overallState.isSuccess
+            ? [S.of(context).syncCompleted]
+            : const <String>[];
+
     return Scaffold(
-      // appBar: AppBar(title: Text('Sync Status')),
+      // Its name, on the screen's own band; the details' back closes them,
+      // the run going on, as «متابعة في الخلفية» does.
+      appBar: AppBar(
+        title: Text(S.of(context).syncTitle),
+        automaticallyImplyLeading: details,
+        backgroundColor: background,
+        foregroundColor: foreground,
+        scrolledUnderElevation: 0,
+      ),
       body: SafeArea(
         // The ring, the words, the buttons and the rows scroll as one: with
         // every resource failed at a large text size on a small phone, the
@@ -152,6 +176,20 @@ class _SyncResourcesViewState extends ConsumerState<SyncResourcesView> {
                       failureColor: legibleOn(cs.error, background, ratio: 3),
                     ),
                   ),
+                  for (final (index, line) in heading.indexed)
+                    Padding(
+                      padding: EdgeInsets.fromLTRB(
+                          16, 0, 16, index == heading.length - 1 ? 12 : 4),
+                      child: Text(
+                        line,
+                        key: ValueKey('sync-heading-$index'),
+                        textAlign: TextAlign.center,
+                        style: (index == 0
+                                ? textTheme.titleMedium
+                                : textTheme.bodyMedium)
+                            ?.copyWith(color: foreground),
+                      ),
+                    ),
                   // That the person stopped it.
                   if (stopped)
                     Padding(
@@ -220,7 +258,9 @@ class _SyncResourcesViewState extends ConsumerState<SyncResourcesView> {
                 sliver: SliverList.builder(
                   itemCount: items.length,
                   itemBuilder: (context, i) => _AnimatedGridSyncCard(
+                    key: ValueKey('sync-row-${items[i].name}'),
                     status: items[i],
+                    stopped: stopped,
                     delay: Duration(milliseconds: 100 * i),
                   ),
                 ),
@@ -233,13 +273,20 @@ class _SyncResourcesViewState extends ConsumerState<SyncResourcesView> {
   }
 }
 
+/// A resource's row: its name, and its state in words (waiting its turn,
+/// updating, updated, not updated, or stopped when the person stopped the
+/// run), with the state's icon.
 class _AnimatedGridSyncCard extends StatefulWidget {
   const _AnimatedGridSyncCard({
     Key? key,
     required this.status,
+    required this.stopped,
     required this.delay,
   }) : super(key: key);
   final SyncResourceStatus status;
+
+  /// The person stopped the run: a resource it did not reach was stopped.
+  final bool stopped;
   final Duration delay;
 
   @override
@@ -259,15 +306,27 @@ class _AnimatedGridSyncCardState extends State<_AnimatedGridSyncCard> {
 
   @override
   Widget build(BuildContext context) {
-    final isSuccess = widget.status.state == SyncProgressState.SUCCEEDED;
-    final isError = widget.status.state == SyncProgressState.FAILED ||
-        widget.status.state == SyncProgressState.PARTIAL_ERROR;
+    final s = S.of(context);
+    final state = widget.status.state;
+    final isSuccess = state == SyncProgressState.SUCCEEDED;
+    final isStopped = state == SyncProgressState.CANCELLED && widget.stopped;
+    final isError = !isStopped &&
+        (state == SyncProgressState.FAILED ||
+            state == SyncProgressState.PARTIAL_ERROR ||
+            state == SyncProgressState.CANCELLED);
     final cs = Theme.of(context).colorScheme;
-    final accentColor = isSuccess
+    final accentColor = isSuccess || isStopped
         ? cs.onSurfaceVariant
         : isError
             ? cs.error
             : Theme.of(context).colorScheme.primary;
+    final word = switch (state) {
+      SyncProgressState.ENQUEUED => s.syncResourceWaiting,
+      SyncProgressState.RUNNING => s.syncResourceRunning,
+      SyncProgressState.SUCCEEDED => s.syncResourceUpdated,
+      _ when isStopped => s.syncResourceStopped,
+      _ => s.syncResourceNotUpdated,
+    };
 
     return AnimatedOpacity(
       duration: const Duration(milliseconds: 400),
@@ -292,7 +351,11 @@ class _AnimatedGridSyncCardState extends State<_AnimatedGridSyncCard> {
                     ? Icons.check_circle
                     : isError
                         ? Icons.error
-                        : Icons.sync,
+                        : isStopped
+                            ? Icons.pause_circle_outline
+                            : state == SyncProgressState.ENQUEUED
+                                ? Icons.schedule
+                                : Icons.sync,
                 size: 18,
                 color: accentColor,
               ),
@@ -307,19 +370,15 @@ class _AnimatedGridSyncCardState extends State<_AnimatedGridSyncCard> {
                       ?.copyWith(fontSize: 13.0, fontWeight: FontWeight.bold),
                 ),
               ),
-              TweenAnimationBuilder<int>(
-                tween: IntTween(
-                  begin: 0,
-                  end: widget.status.syncedResources ?? 0,
-                ),
-                duration: const Duration(milliseconds: 600),
-                builder: (context, value, _) => Text(
-                  '$value',
-                  style: TextStyle(
-                    fontWeight: FontWeight.bold,
-                    color: accentColor,
-                  ),
-                ),
+              const SizedBox(width: 8),
+              // The state in words, where a bare count of what it saved
+              // stood.
+              Text(
+                word,
+                style: Theme.of(context)
+                    .textTheme
+                    .bodySmall
+                    ?.copyWith(color: cs.onSurfaceVariant),
               ),
             ],
           ),

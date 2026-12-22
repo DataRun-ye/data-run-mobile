@@ -3379,6 +3379,54 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Tap the email or the number to copy it'**
   String get aboutTapToCopy;
+
+  /// No description provided for @syncTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync'**
+  String get syncTitle;
+
+  /// No description provided for @syncProgressCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{done} of {total} updated'**
+  String syncProgressCount(int done, int total);
+
+  /// No description provided for @syncCompleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync complete'**
+  String get syncCompleted;
+
+  /// No description provided for @syncResourceWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting'**
+  String get syncResourceWaiting;
+
+  /// No description provided for @syncResourceRunning.
+  ///
+  /// In en, this message translates to:
+  /// **'Updating…'**
+  String get syncResourceRunning;
+
+  /// No description provided for @syncResourceUpdated.
+  ///
+  /// In en, this message translates to:
+  /// **'Updated'**
+  String get syncResourceUpdated;
+
+  /// No description provided for @syncResourceNotUpdated.
+  ///
+  /// In en, this message translates to:
+  /// **'Not updated'**
+  String get syncResourceNotUpdated;
+
+  /// No description provided for @syncResourceStopped.
+  ///
+  /// In en, this message translates to:
+  /// **'Stopped'**
+  String get syncResourceStopped;
 }
 
 class _AppLocalizationsDelegate

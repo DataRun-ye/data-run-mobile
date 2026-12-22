@@ -2068,4 +2068,30 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get aboutTapToCopy => 'اضغط على البريد أو الرقم لنسخه';
+
+  @override
+  String get syncTitle => 'المزامنة';
+
+  @override
+  String syncProgressCount(int done, int total) {
+    return 'حُدّث $done من $total';
+  }
+
+  @override
+  String get syncCompleted => 'اكتملت المزامنة';
+
+  @override
+  String get syncResourceWaiting => 'بالانتظار';
+
+  @override
+  String get syncResourceRunning => 'جارٍ التحديث…';
+
+  @override
+  String get syncResourceUpdated => 'حُدّث';
+
+  @override
+  String get syncResourceNotUpdated => 'لم يُحدَّث';
+
+  @override
+  String get syncResourceStopped => 'أُوقف';
 }

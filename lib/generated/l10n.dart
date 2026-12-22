@@ -4736,6 +4736,81 @@ class S {
       args: [],
     );
   }
+
+  /// `Sync`
+  String get syncTitle {
+    return Intl.message('Sync', name: 'syncTitle', desc: '', args: []);
+  }
+
+  /// `{done} of {total} updated`
+  String syncProgressCount(int done, int total) {
+    return Intl.message(
+      '$done of $total updated',
+      name: 'syncProgressCount',
+      desc: '',
+      args: [done, total],
+    );
+  }
+
+  /// `Sync complete`
+  String get syncCompleted {
+    return Intl.message(
+      'Sync complete',
+      name: 'syncCompleted',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Waiting`
+  String get syncResourceWaiting {
+    return Intl.message(
+      'Waiting',
+      name: 'syncResourceWaiting',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Updating…`
+  String get syncResourceRunning {
+    return Intl.message(
+      'Updating…',
+      name: 'syncResourceRunning',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Updated`
+  String get syncResourceUpdated {
+    return Intl.message(
+      'Updated',
+      name: 'syncResourceUpdated',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Not updated`
+  String get syncResourceNotUpdated {
+    return Intl.message(
+      'Not updated',
+      name: 'syncResourceNotUpdated',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Stopped`
+  String get syncResourceStopped {
+    return Intl.message(
+      'Stopped',
+      name: 'syncResourceStopped',
+      desc: '',
+      args: [],
+    );
+  }
 }
 
 class AppLocalizationDelegate extends LocalizationsDelegate<S> {

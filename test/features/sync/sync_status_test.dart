@@ -330,6 +330,55 @@ void main() {
   });
 
   testWidgets(
+      'the details are titled «المزامنة» and say what goes on in words: a '
+      'run on, how many of its resources updated, and each resource by its '
+      'name and state, the one waiting its turn included', (tester) async {
+    await openHome(tester);
+    await holdRun(tester);
+    await tester.tap(action);
+    await frames(tester);
+    final details = find.byType(SyncResourcesView);
+    Finder inDetails(Finder finder) =>
+        find.descendant(of: details, matching: finder);
+    final waiting =
+        inDetails(find.byKey(const ValueKey('sync-row-activities')));
+    // The run is released whatever the checks find: a run held open would
+    // hold the test's end.
+    try {
+      expect(
+          inDetails(find.descendant(
+              of: find.byType(AppBar), matching: find.text('المزامنة'))),
+          findsOneWidget,
+          reason: 'the title');
+      expect(inDetails(find.text(S.current.syncRunning)), findsOneWidget);
+      expect(inDetails(find.text(S.current.syncProgressCount(0, 2))),
+          findsOneWidget);
+      // «projects» updates now; «الأنشطة» waits its turn.
+      expect(waiting, findsOneWidget);
+      expect(find.descendant(of: waiting, matching: find.text('الأنشطة')),
+          findsOneWidget);
+      expect(
+          find.descendant(
+              of: waiting, matching: find.text(S.current.syncResourceWaiting)),
+          findsOneWidget);
+      expect(
+          find.descendant(
+              of: inDetails(find.byKey(const ValueKey('sync-row-projects'))),
+              matching: find.text(S.current.syncResourceRunning)),
+          findsOneWidget);
+    } finally {
+      await release(tester);
+    }
+    expect(
+        find.descendant(
+            of: waiting, matching: find.text(S.current.syncResourceUpdated)),
+        findsOneWidget);
+    expect(inDetails(find.text(S.current.syncCompleted)), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    await unmountRecordsScreen(tester);
+  });
+
+  testWidgets(
       'after «إيقاف», the details the drawer opens say «أوقفتَ المزامنة», '
       'as the drawer does, with «زامن الآن» as the next step: not that the '
       'sync did not complete, nor to tell the supervisor', (tester) async {

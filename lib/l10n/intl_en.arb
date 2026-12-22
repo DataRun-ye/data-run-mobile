@@ -958,5 +958,23 @@
       }
     }
   },
-  "aboutTapToCopy": "Tap the email or the number to copy it"
+  "aboutTapToCopy": "Tap the email or the number to copy it",
+  "syncTitle": "Sync",
+  "syncProgressCount": "{done} of {total} updated",
+  "@syncProgressCount": {
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "syncCompleted": "Sync complete",
+  "syncResourceWaiting": "Waiting",
+  "syncResourceRunning": "Updating…",
+  "syncResourceUpdated": "Updated",
+  "syncResourceNotUpdated": "Not updated",
+  "syncResourceStopped": "Stopped"
 }

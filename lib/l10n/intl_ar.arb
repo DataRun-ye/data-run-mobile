@@ -852,5 +852,23 @@
       }
     }
   },
-  "aboutTapToCopy": "اضغط على البريد أو الرقم لنسخه"
+  "aboutTapToCopy": "اضغط على البريد أو الرقم لنسخه",
+  "syncTitle": "المزامنة",
+  "syncProgressCount": "حُدّث {done} من {total}",
+  "@syncProgressCount": {
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "syncCompleted": "اكتملت المزامنة",
+  "syncResourceWaiting": "بالانتظار",
+  "syncResourceRunning": "جارٍ التحديث…",
+  "syncResourceUpdated": "حُدّث",
+  "syncResourceNotUpdated": "لم يُحدَّث",
+  "syncResourceStopped": "أُوقف"
 }

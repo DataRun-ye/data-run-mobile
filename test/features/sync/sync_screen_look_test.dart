@@ -201,6 +201,67 @@ void main() {
       expect(tester.takeException(), isNull);
     });
   }
+
+  for (final brightness in Brightness.values) {
+    testWidgets(
+        'the ${brightness.name} theme, a run on: the title «المزامنة», what '
+        'goes on and each resource\'s state in words, each 4.5:1 or more on '
+        'what it is drawn on', (tester) async {
+      await tester.runAsync(loadRealFonts);
+      final global = SyncProgressGlobalState(
+        overallPercentage: 33,
+        overallState: SyncProgressState.RUNNING,
+        totalResources: 3,
+        completedResources: 1,
+      );
+      SyncResourceStatus row(String name, SyncProgressState state) =>
+          SyncResourceStatus(
+              name: name, state: state, percentage: 0, completed: false);
+      await open(
+          tester,
+          brightness,
+          SyncResourcesState(globalState: global, resourceStates: {
+            'orgUnits': row('orgUnits', SyncProgressState.SUCCEEDED),
+            'formTemplates': row('formTemplates', SyncProgressState.RUNNING),
+            'activities': row('activities', SyncProgressState.ENQUEUED),
+          }),
+          theme: withRealFonts(appTheme(brightness: brightness)));
+      expect(tester.takeException(), isNull);
+
+      final back = screen(tester);
+      final title = find.descendant(
+          of: find.byType(AppBar), matching: find.text(S.current.syncTitle));
+      expect(title, findsOneWidget);
+      expect(contrastRatio(textColor(tester, title), back),
+          greaterThanOrEqualTo(4.5),
+          reason: 'the title on the band');
+      for (final words in [
+        S.current.syncRunning,
+        S.current.syncProgressCount(1, 3),
+      ]) {
+        expect(contrastRatio(textColor(tester, find.text(words)), back),
+            greaterThanOrEqualTo(4.5),
+            reason: words);
+      }
+      for (final (name, word) in [
+        ('orgUnits', S.current.syncResourceUpdated),
+        ('formTemplates', S.current.syncResourceRunning),
+        ('activities', S.current.syncResourceWaiting),
+      ]) {
+        final rowFinder = find.byKey(ValueKey('sync-row-$name'));
+        final stateWord =
+            find.descendant(of: rowFinder, matching: find.text(word));
+        expect(stateWord, findsOneWidget, reason: name);
+        final card = tester
+            .widget<Card>(
+                find.descendant(of: rowFinder, matching: find.byType(Card)))
+            .color!;
+        expect(contrastRatio(textColor(tester, stateWord), card),
+            greaterThanOrEqualTo(4.5),
+            reason: '$name: $word');
+      }
+    });
+  }
 }
 
 /// The resources the session syncs, in its order.

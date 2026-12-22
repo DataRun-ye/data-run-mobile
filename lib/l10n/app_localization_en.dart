@@ -2034,4 +2034,30 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get aboutTapToCopy => 'Tap the email or the number to copy it';
+
+  @override
+  String get syncTitle => 'Sync';
+
+  @override
+  String syncProgressCount(int done, int total) {
+    return '$done of $total updated';
+  }
+
+  @override
+  String get syncCompleted => 'Sync complete';
+
+  @override
+  String get syncResourceWaiting => 'Waiting';
+
+  @override
+  String get syncResourceRunning => 'Updating…';
+
+  @override
+  String get syncResourceUpdated => 'Updated';
+
+  @override
+  String get syncResourceNotUpdated => 'Not updated';
+
+  @override
+  String get syncResourceStopped => 'Stopped';
 }

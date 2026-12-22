@@ -281,9 +281,8 @@ class App extends ConsumerWidget {
         ),
       ),
       // Every state's colour from the scheme, as Material 3's defaults
-      // give them: a table of data_table_2 paints its checkboxes in a bare
-      // ThemeData of its own, Material's purple baseline, unless it is
-      // handed this one (PaginatedItemsTable).
+      // give them, for every checkbox: those of the records' and a repeat's
+      // tables (LazyTable) included.
       checkboxTheme: CheckboxThemeData(
         fillColor: WidgetStateProperty.resolveWith((states) {
           if (!states.contains(WidgetState.selected)) return Colors.transparent;

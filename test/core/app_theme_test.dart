@@ -1,4 +1,4 @@
-import 'package:data_table_2/data_table_2.dart';
+import 'package:datarunmobile/commons/custom_widgets/lazy_table.dart';
 import 'package:datarunmobile/core/main_constants.dart';
 import 'package:datarunmobile/core/util/contrast.dart';
 import 'package:flutter/material.dart';
@@ -16,8 +16,8 @@ import '../support/checkbox_paint.dart';
 /// - the main components paint their text at 4.5:1 or more, and their
 ///   icons and boundaries at 3:1 or more, on what they are painted on
 ///   (WCAG 2 AA);
-/// - a table's checkboxes (data_table_2 paints them in a theme of its own)
-///   are the scheme's, ticked and not, at 3:1 or more;
+/// - a table's checkboxes (LazyTable's: the records', a repeat's) are the
+///   scheme's, ticked and not, at 3:1 or more;
 /// - the status bar's icons, over the bar (the app is drawn edge to edge),
 ///   read 3:1 or more on it.
 void main() {
@@ -376,29 +376,24 @@ Future<void> _pumpGallery(WidgetTester tester, ThemeData theme) async {
   await tester.pumpAndSettle();
 }
 
-/// A table of the package the app's tables use (data_table_2), its
-/// checkboxes themed as the records table themes them: a heading and two
-/// rows, the first ticked.
+/// A table as the app's tables with checkboxes draw it (LazyTable: the
+/// records', a repeat's): a heading and two rows, the first ticked.
 Future<void> _pumpTable(WidgetTester tester, ThemeData theme) async {
   tester.view.devicePixelRatio = 2;
   tester.view.physicalSize = const Size(360, 640) * 2;
   addTearDown(tester.view.reset);
   await tester.pumpWidget(MaterialApp(
     theme: theme,
-    home: Builder(
-      builder: (context) => Scaffold(
-        body: DataTable2(
-          headingCheckboxTheme: Theme.of(context).checkboxTheme,
-          datarowCheckboxTheme: Theme.of(context).checkboxTheme,
-          columns: const [DataColumn2(label: Text('A column'))],
-          rows: [
-            for (final ticked in [true, false])
-              DataRow2(
-                selected: ticked,
-                onSelectChanged: (_) {},
-                cells: const [DataCell(Text('A cell'))],
-              ),
-          ],
+    home: Scaffold(
+      body: LazyTable(
+        columns: const [LazyTableColumn(width: 200, label: Text('A column'))],
+        rowCount: 2,
+        headingRowHeight: 56,
+        rowHeight: 48,
+        cellBuilder: (_, __, ___) => const Text('A cell'),
+        selection: LazyTableSelection(
+          isSelected: (row) => row == 0,
+          onChanged: (_, __) {},
         ),
       ),
     ),

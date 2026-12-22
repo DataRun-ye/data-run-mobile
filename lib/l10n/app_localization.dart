@@ -2774,6 +2774,36 @@ abstract class AppLocalizations {
   /// **'Shared at'**
   String get sharedAt;
 
+  /// No description provided for @shareAs.
+  ///
+  /// In en, this message translates to:
+  /// **'Share as'**
+  String get shareAs;
+
+  /// No description provided for @shareExcel.
+  ///
+  /// In en, this message translates to:
+  /// **'Excel file'**
+  String get shareExcel;
+
+  /// No description provided for @shareExcelDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'A table for Excel and Google Sheets'**
+  String get shareExcelDetail;
+
+  /// No description provided for @shareCsv.
+  ///
+  /// In en, this message translates to:
+  /// **'CSV file'**
+  String get shareCsv;
+
+  /// No description provided for @shareCsvDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'Plain text that other programs read'**
+  String get shareCsvDetail;
+
   /// No description provided for @summaryViewAndFilter.
   ///
   /// In en, this message translates to:

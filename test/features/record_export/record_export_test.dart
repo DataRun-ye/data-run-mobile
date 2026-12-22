@@ -55,8 +55,8 @@ void main() {
   });
 
   test(
-      'the files are named by their form and the minute, without what a file '
-      'name cannot hold: one .xlsx, one .csv', () {
+      'the file is named by its form and the minute, without what a file '
+      'name cannot hold, then .xlsx or .csv', () {
     final at = DateTime(2026, 12, 21, 8, 30);
     expect(exportName('استمارة التوزيع اليومي', at),
         startsWith('استمارة_التوزيع_اليومي_'));
@@ -64,8 +64,10 @@ void main() {
     expect(exportName('  ', at), startsWith('records_'));
     expect(exportName('x', at), matches(RegExp(r'^x_[0-9]+$')));
     final export = _export(name: exportName('x', at));
-    expect(export.xlsxFileName, matches(RegExp(r'^x_[0-9]+\.xlsx$')));
-    expect(export.csvFileName, matches(RegExp(r'^x_[0-9]+\.csv$')));
+    expect(export.fileName(ExportFormat.xlsx),
+        matches(RegExp(r'^x_[0-9]+\.xlsx$')));
+    expect(
+        export.fileName(ExportFormat.csv), matches(RegExp(r'^x_[0-9]+\.csv$')));
   });
 
   test(
@@ -119,26 +121,36 @@ void main() {
     expect(xlsxCellText(cells['A${first + 2}']!), '=1+2');
   });
 
-  test(
-      'one share hands on the Excel file first and the CSV beside it, and '
-      'the text as it is', () async {
-    final export = _export(name: 'Visit_202612210830');
-    final params = exportShareParams(export);
-    expect(params.text, export.text);
-    expect(params.subject, 'Visit_202612210830');
-    // The names the share sheet gives the files: a file made from bytes
-    // has none of its own.
-    expect(params.fileNameOverrides,
-        ['Visit_202612210830.xlsx', 'Visit_202612210830.csv']);
-    final files = params.files!;
-    expect(files.map((file) => file.mimeType), [
+  for (final (format, type) in [
+    (
+      ExportFormat.xlsx,
       'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-      'text/csv',
-    ]);
-    expect(xlsxLines(await files[0].readAsBytes()), xlsxLines(export.xlsx));
-    expect(await files[1].readAsBytes(), utf8.encode(export.csv),
-        reason: 'its byte order mark too');
-  });
+    ),
+    (ExportFormat.csv, 'text/csv'),
+  ]) {
+    test(
+        'a share in ${format.name} hands on exactly one .${format.name} '
+        'file, and the text as it is', () async {
+      final export = _export(name: 'Visit_202612210830');
+      final params = exportShareParams(export, format);
+      expect(params.text, export.text);
+      expect(params.subject, 'Visit_202612210830');
+      // The name the share sheet gives the file: a file made from bytes
+      // has none of its own.
+      expect(params.fileNameOverrides, ['Visit_202612210830.${format.name}']);
+      expect(params.files, hasLength(1), reason: 'one file, never two');
+      final file = params.files!.single;
+      expect(file.mimeType, type);
+      final bytes = await file.readAsBytes();
+      switch (format) {
+        case ExportFormat.xlsx:
+          expect(xlsxLines(bytes), xlsxLines(export.xlsx));
+        case ExportFormat.csv:
+          expect(bytes, utf8.encode(export.csv),
+              reason: 'its byte order mark too');
+      }
+    });
+  }
 
   for (final (language, separator) in [('en', ', '), ('ar', '، ')]) {
     test(

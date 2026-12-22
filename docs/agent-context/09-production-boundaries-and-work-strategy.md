@@ -274,22 +274,26 @@ Use the strict comment-out labels in `05-classification-reconciliation.md`. Reva
   - «إعادة الضبط», on the line or in the sheet, restores every default
     (by place, sorted by it, every state, no value filter, no search, the
     column fitted) and forgets the form's kept grouping, sort and width.
-  - «مشاركة» (`lib/features/record_export/`) shares what the summary
-    shows through the phone's share sheet (`share_plus`), in one share:
-    an Excel file (`xlsx.dart`, on `archive`: right to left in Arabic,
-    the headings bold, a count or a sum a number cell, every other cell
-    an inline text, so a code keeps its leading zeros and no text is a
-    formula) and a CSV file of the same lines (UTF-8 with a BOM, so
-    Excel shows the Arabic): every row, all pages, with the grouping,
-    filters and search applied, in its columns, the totals row first and
-    the states one column each (a blank cell blank, a 0 a 0), after a
-    header naming the form, the activity, the teams by code (never a
-    person), the grouping, the filters, the time of sharing and
-    «سجلات هذا الهاتف فقط»; and a short text of the form,
-    the activity, the time, the totals and «سجلات هذا الهاتف فقط». The
-    records table's «مشاركة», in its bar's ⋮ menu beside the same note
-    (an ⓘ on its bar with the `share` setting off), shares one line per
-    record it keeps, the same two files, every cell text: the
+  - «مشاركة» (`lib/features/record_export/`) first asks «مشاركة كـ», a
+    titled choice sheet of two lines, each with its icon and a one-line
+    description: «ملف Excel», the first, then «ملف CSV»
+    (`pickExportFormat`, `ExportFormat`); no choice is remembered, and
+    closing the sheet shares nothing. The phone's share sheet
+    (`share_plus`) then gets one file in that format, with the same
+    short text: an Excel file (`xlsx.dart`, on `archive`: right to left
+    in Arabic, the headings bold, a count or a sum a number cell, every
+    other cell an inline text, so a code keeps its leading zeros and no
+    text is a formula) or a CSV file of the same lines (UTF-8 with a BOM,
+    so Excel shows the Arabic). The summary's holds what it shows: every
+    row, all pages, with the grouping, filters and search applied, in its
+    columns, the totals row first and the states one column each (a blank
+    cell blank, a 0 a 0), after a header naming the form, the activity,
+    the teams by code (never a person), the grouping, the filters, the
+    time of sharing and «سجلات هذا الهاتف فقط»; the short text names the
+    form, the activity, the time, the totals and «سجلات هذا الهاتف فقط».
+    The records table's «مشاركة», in its bar's ⋮ menu beside the same
+    note (an ⓘ on its bar with the `share` setting off), asks the same
+    and shares one line per record it keeps, every cell text: the
     record's id, place, day made, state and last send attempt (the mark
     written before each send, `lastSyncDate`; blank when never sent). The
     server's record settles a dispute; the ids find it. Read-only; the

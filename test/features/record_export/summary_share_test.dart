@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:datarunmobile/database/app_database.dart';
 import 'package:datarunmobile/database/shared/form_template_model.dart';
 import 'package:datarunmobile/database/shared/submission_status.dart';
@@ -12,24 +14,26 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../support/export_sharing.dart';
 import '../../support/records_harness.dart';
+import '../../support/sheet_heading.dart';
 import '../../support/summary_controls.dart';
 import '../../support/summary_forms.dart';
 import '../../support/xlsx_reading.dart';
 
-/// The summary's «مشاركة»: what it shows, as a CSV file and a short text,
-/// behind the server's `share` setting. Every place, team and value here is
-/// invented.
+/// The summary's «مشاركة»: what it shows, as one file in the format the
+/// person picks («مشاركة كـ»: Excel or CSV) and a short text, behind the
+/// server's `share` setting. Every place, team and value here is invented.
 void main() {
   late AppDatabase db;
-  late _RecordingSharer sharer;
+  late RecordingSharer sharer;
 
   setUp(() async {
     await appLocator.reset();
     SharedPreferences.setMockInitialValues({});
     db = AppDatabase(executor: NativeDatabase.memory(), userId: 'test-user');
     await registerRecordsServices(db);
-    sharer = _RecordingSharer();
+    sharer = RecordingSharer();
     appLocator.registerSingleton<ExportSharer>(sharer);
   });
 
@@ -100,11 +104,23 @@ void main() {
     await settle(tester);
   }
 
+  /// «مشاركة», from the bar's menu: the choice «مشاركة كـ» opens.
+  Future<void> openShare(WidgetTester tester) =>
+      tapSummaryBarAction(tester, 'summary-share');
+
+  /// «مشاركة», then [format]'s line: the share, as the sharer receives it.
+  Future<void> shareAs(WidgetTester tester, ExportFormat format) async {
+    await openShare(tester);
+    await tester.tap(exportFormatLine(format));
+    await settle(tester, rounds: 3);
+  }
+
   testWidgets(
-      '«مشاركة» shares what the summary shows: the form, the activity, the '
-      'team by code, the grouping and filters over its columns, its totals '
-      'and every row, the states one column each; blank stays blank and 0 '
-      'stays 0; and a short text of the totals', (tester) async {
+      '«مشاركة» asks «مشاركة كـ», Excel first, then CSV; CSV shares exactly '
+      'one .csv of what the summary shows: the form, the activity, the team '
+      'by code, the grouping and filters over its columns, its totals and '
+      'every row, the states one column each; blank stays blank and 0 stays '
+      '0; and a short text of the totals', (tester) async {
     final form = (await tester.runAsync(store))!;
     await open(tester, form);
     final s = S.current;
@@ -117,15 +133,24 @@ void main() {
     await summaryFrames(tester);
     expect(find.text(s.share), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('summary-share')));
+    await summaryFrames(tester);
+    expectSheetHeading(tester, s.shareAs);
+    final excel = tester.getRect(exportFormatLine(ExportFormat.xlsx));
+    final csv = tester.getRect(exportFormatLine(ExportFormat.csv));
+    expect(excel.bottom, lessThanOrEqualTo(csv.top), reason: 'Excel first');
+    expect(sharer.shared, isEmpty, reason: 'nothing before the choice');
+    await tester.tap(exportFormatLine(ExportFormat.csv));
     await settle(tester, rounds: 3);
 
     expect(sharer.shared, hasLength(1));
-    final export = sharer.shared.single;
-    expect(export.name, startsWith('Distribution_'));
-    expect(export.xlsxFileName, '${export.name}.xlsx');
-    expect(export.csvFileName, '${export.name}.csv');
-    expect(export.csv.startsWith('\uFEFF'), isTrue);
-    final lines = _parse(export.csv.substring(1));
+    final share = sharer.shared.single;
+    final file = await sharedFile(tester, share);
+    expect(share.subject, startsWith('Distribution_'));
+    expect(file.name, '${share.subject}.csv');
+    expect(file.type, 'text/csv');
+    // UTF-8 after a byte order mark, which the decoding drops.
+    expect(file.bytes.take(3), [0xEF, 0xBB, 0xBF]);
+    final lines = _parse(utf8.decode(file.bytes));
     expect(lines[0], [s.shareForm, 'Distribution']);
     expect(lines[1], [s.activity, 'نشاط تجريبي']);
     expect(lines[2], [s.teams, 'الفريق 7'], reason: 'a code, never a person');
@@ -177,11 +202,29 @@ void main() {
     expect(lines.length, 14,
         reason: 'the totals and three rows, each line ending in a CRLF');
     expect(lines.last, ['']);
+    expect(
+        share.text!.split('\n'),
+        containsAllInOrder([
+          'Distribution',
+          'نشاط تجريبي',
+          startsWith(s.sharedAt),
+          contains('${s.records}: 2'),
+          contains('${s.draft} 1'),
+          'سجلات هذا الهاتف فقط',
+        ]));
 
-    // The Excel file holds the same lines, right to left as the app reads
-    // in Arabic, the headings bold; a count or a sum is a number cell, 0
-    // too, the place is text, and blank is no cell.
-    final xlsx = export.xlsx;
+    // Excel shares exactly one .xlsx of the same lines, right to left as
+    // the app reads in Arabic, the headings bold; a count or a sum is a
+    // number cell, 0 too, the place is text, and blank is no cell; and the
+    // same short text.
+    await shareAs(tester, ExportFormat.xlsx);
+    expect(sharer.shared, hasLength(2));
+    final excelShare = sharer.shared.last;
+    final excelFile = await sharedFile(tester, excelShare);
+    expect(excelFile.name, '${excelShare.subject}.xlsx');
+    expect(excelFile.type,
+        'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+    final xlsx = excelFile.bytes;
     expect(xlsxLines(xlsx), asXlsxLines(lines));
     expect(xlsxRightToLeft(xlsx), isTrue);
     final cells = xlsxCells(xlsx);
@@ -202,7 +245,7 @@ void main() {
     expect(kind(west, s.records), 'number', reason: '0');
 
     expect(
-        export.text.split('\n'),
+        excelShare.text!.split('\n'),
         containsAllInOrder([
           'Distribution',
           'نشاط تجريبي',
@@ -226,11 +269,11 @@ void main() {
       return form;
     }))!;
     await open(tester, form);
-    await tapSummaryBarAction(tester, 'summary-share');
-    await settle(tester, rounds: 3);
+    await shareAs(tester, ExportFormat.csv);
 
+    final file = await sharedFile(tester, sharer.shared.single);
     final cells = [
-      for (final line in _parse(sharer.shared.single.csv.substring(1))) ...line,
+      for (final line in _parse(utf8.decode(file.bytes))) ...line,
     ];
     expect(cells.where(RegExp(r'^\s*0\d+\s*$').hasMatch), isEmpty);
     expect(cells, contains('0418 ou-west'));
@@ -277,10 +320,7 @@ void main() {
       sharer.fails = error;
       await open(tester, form);
 
-      await tester.tap(find.byKey(const ValueKey('summary-more')));
-      await summaryFrames(tester);
-      await tester.tap(find.byKey(const ValueKey('summary-share')));
-      await settle(tester, rounds: 3);
+      await shareAs(tester, ExportFormat.xlsx);
       await tester.pump(const Duration(milliseconds: 400));
 
       expect(find.text(says), findsOneWidget);
@@ -288,6 +328,31 @@ void main() {
       await unmountRecordsScreen(tester);
     });
   }
+
+  testWidgets(
+      'closing «مشاركة كـ» without a choice shares nothing; «مشاركة» asks '
+      'again', (tester) async {
+    final form = (await tester.runAsync(store))!;
+    await open(tester, form);
+
+    await openShare(tester);
+    expectSheetHeading(tester, S.current.shareAs);
+    // A tap above the sheet closes it, as the back button does.
+    await tester.tapAt(const Offset(180, 20));
+    await settle(tester, rounds: 3);
+    await tester.pumpAndSettle();
+    expect(exportFormatLine(ExportFormat.xlsx), findsNothing);
+    expect(sharer.shared, isEmpty);
+    expect(tester.takeException(), isNull);
+
+    await openShare(tester);
+    expectSheetHeading(tester, S.current.shareAs);
+    await tester.tap(exportFormatLine(ExportFormat.xlsx));
+    await settle(tester, rounds: 3);
+    expect(sharer.shared, hasLength(1));
+    expect(sharer.shared.single.fileNameOverrides!.single, endsWith('.xlsx'));
+    await unmountRecordsScreen(tester);
+  });
 
   testWidgets(
       'the server\'s share setting off hides «مشاركة», and on a bar with '
@@ -342,18 +407,4 @@ List<List<String>> _parse(String csv) {
   }
   lines.add([...line, cell.toString()]);
   return lines;
-}
-
-class _RecordingSharer extends ExportSharer {
-  final shared = <RecordExport>[];
-
-  /// What the share throws, when it fails: as share_plus does on Linux,
-  /// sharing a file, or on a phone.
-  Object? fails;
-
-  @override
-  Future<void> share(RecordExport export) async {
-    if (fails case final error?) throw error;
-    shared.add(export);
-  }
 }

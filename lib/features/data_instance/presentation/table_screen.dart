@@ -446,11 +446,8 @@ Future<({String name, String? code})?> _placeShown(
   return (name: placeNameOf(name: place?.name, id: id), code: place?.code);
 }
 
-/// Shares the records the table keeps, every page, one line each ([RecordExport]):
-/// the record's id, its place, the day it was made on the phone, its state
-/// and when the phone last tried to send it, the evidence a dispute needs
-/// (the server's record settles it, found by the id). The short text gives
-/// their number by state. One share at a time ([OneAtATime.share]).
+/// Shares the records the table keeps, in the format the person picks
+/// ([shareRecords]).
 Future<void> _shareRecords(
   BuildContext context,
   WidgetRef ref, {
@@ -459,15 +456,21 @@ Future<void> _shareRecords(
   ISet<String>? recordIds,
   String? title,
 }) =>
-    OneAtATime.share.run(
+    shareRecords(
         context,
-        () => _shareTheRecords(context, ref,
+        () => _exportRecords(context, ref,
             formId: formId,
             assignmentId: assignmentId,
             recordIds: recordIds,
             title: title));
 
-Future<void> _shareTheRecords(
+/// The records the table keeps, every page, one line each
+/// ([RecordExport]): the record's id, its place, the day it was made on
+/// the phone, its state and when the phone last tried to send it, the
+/// evidence a dispute needs (the server's record settles it, found by the
+/// id). The short text gives their number by state. Null once the screen
+/// is gone.
+Future<RecordExport?> _exportRecords(
   BuildContext context,
   WidgetRef ref, {
   required String formId,
@@ -511,56 +514,54 @@ Future<void> _shareTheRecords(
   ];
   final at = DateTime.now();
   final activity = scope.activities.join(s.listSeparator);
-  if (!context.mounted) return;
-  await shareRecordExport(
-      context,
-      RecordExport(
-        name: exportName(formLabel, at),
-        header: exportHeader(
-          form: formLabel,
-          activity: activity,
-          teams: scope.teams,
-          at: at,
-          filters: filters.isEmpty ? s.all : filters.join(' · '),
-        ),
-        headings: [
-          s.recordId,
-          s.place,
-          s.entryDay,
-          s.status,
-          s.lastSendAttempt,
+  if (!context.mounted) return null;
+  return RecordExport(
+    name: exportName(formLabel, at),
+    header: exportHeader(
+      form: formLabel,
+      activity: activity,
+      teams: scope.teams,
+      at: at,
+      filters: filters.isEmpty ? s.all : filters.join(' · '),
+    ),
+    headings: [
+      s.recordId,
+      s.place,
+      s.entryDay,
+      s.status,
+      s.lastSendAttempt,
+    ],
+    // Every cell text: an id, a place, a day, a state, a time.
+    rows: [
+      for (final record in records)
+        [
+          record.id,
+          record.orgUnitLabel ?? '',
+          if (record.createdDate case final made?)
+            day.format(made.toLocal())
+          else
+            '',
+          recordStateWord(record.syncStatus),
+          if (record.lastSendAttempt case final attempt?)
+            exportTime(attempt)
+          else
+            '',
         ],
-        // Every cell text: an id, a place, a day, a state, a time.
-        rows: [
-          for (final record in records)
-            [
-              record.id,
-              record.orgUnitLabel ?? '',
-              if (record.createdDate case final made?)
-                day.format(made.toLocal())
-              else
-                '',
-              recordStateWord(record.syncStatus),
-              if (record.lastSendAttempt case final attempt?)
-                exportTime(attempt)
-              else
-                '',
-            ],
-        ],
-        rightToLeft: Directionality.of(context) == TextDirection.rtl,
-        text: exportText(
-          form: formLabel,
-          activity: activity,
-          at: at,
-          totals: [
-            '${s.records}: ${records.length}',
-            [
-              for (final MapEntry(key: state, value: count) in states.entries)
-                if (count > 0) '${recordStateWord(state)} $count',
-            ].join(' · '),
-          ].where((line) => line.isNotEmpty).toList(),
-        ),
-      ));
+    ],
+    rightToLeft: Directionality.of(context) == TextDirection.rtl,
+    text: exportText(
+      form: formLabel,
+      activity: activity,
+      at: at,
+      totals: [
+        '${s.records}: ${records.length}',
+        [
+          for (final MapEntry(key: state, value: count) in states.entries)
+            if (count > 0) '${recordStateWord(state)} $count',
+        ].join(' · '),
+      ].where((line) => line.isNotEmpty).toList(),
+    ),
+  );
 }
 
 void _showProtectedDeletionMessage(BuildContext context) {

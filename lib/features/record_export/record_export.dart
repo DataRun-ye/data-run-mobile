@@ -1,10 +1,12 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
+import 'package:datarunmobile/commons/custom_widgets/choice_sheet.dart';
 import 'package:datarunmobile/core/form/element_template/get_item_local_string.dart';
 import 'package:datarunmobile/app/di/injection.dart';
 import 'package:datarunmobile/core/logging/new_app_logging.dart';
 import 'package:datarunmobile/core/util/date_helper.dart';
+import 'package:datarunmobile/core/util/one_at_a_time.dart';
 import 'package:datarunmobile/data/record_placement.dart';
 import 'package:datarunmobile/database/app_database.dart';
 import 'package:datarunmobile/features/record_export/xlsx.dart';
@@ -12,10 +14,28 @@ import 'package:datarunmobile/generated/l10n.dart';
 import 'package:flutter/material.dart';
 import 'package:share_plus/share_plus.dart';
 
-/// What the phone shares of its records: an Excel file and a CSV file of
-/// the same lines, to calculate with, and a short text for the chat they
-/// go to. Read-only: nothing is written but the files the share sheet
-/// hands on.
+/// The formats a share can hand on, one file of one: «مشاركة كـ» offers
+/// them in this order, the first the default ([pickExportFormat]).
+enum ExportFormat {
+  /// An Excel workbook ([RecordExport.xlsx]).
+  xlsx,
+
+  /// A CSV file ([RecordExport.csv]).
+  csv;
+
+  /// The file's extension, after its name.
+  String get extension => name;
+
+  String get mimeType => switch (this) {
+        xlsx => xlsxMimeType,
+        csv => 'text/csv',
+      };
+}
+
+/// What the phone shares of its records: the same lines as an Excel file
+/// or a CSV file, to calculate with, and a short text for the chat it goes
+/// to. Read-only: nothing is written but the file the share sheet hands
+/// on.
 class RecordExport {
   const RecordExport({
     required this.name,
@@ -27,7 +47,7 @@ class RecordExport {
     required this.text,
   });
 
-  /// The files' name before its extension ([exportName]).
+  /// The file's name before its extension ([exportName]).
   final String name;
 
   /// The lines the files open with ([exportHeader]).
@@ -50,15 +70,21 @@ class RecordExport {
   /// Arabic.
   final bool rightToLeft;
 
-  /// The short text sent with the files.
+  /// The short text sent with the file.
   final String text;
 
-  /// Every line of the files: the header, the headings, the rows.
+  /// Every line of the file, in either format: the header, the headings,
+  /// the rows.
   List<List<String>> get lines => [...header, headings, ...rows];
 
-  String get xlsxFileName => '$name.xlsx';
+  /// The file's name in [format]: [name], then its extension.
+  String fileName(ExportFormat format) => '$name.${format.extension}';
 
-  String get csvFileName => '$name.csv';
+  /// The file's content in [format].
+  Uint8List bytes(ExportFormat format) => switch (format) {
+        ExportFormat.xlsx => xlsx,
+        ExportFormat.csv => utf8.encode(csv),
+      };
 
   /// The Excel file ([xlsxOf]): [lines], the headings bold, a number
   /// cell where [numberColumns] say so.
@@ -196,7 +222,7 @@ Future<({List<String> activities, List<String> teams})> readExportScope(
 String exportTime(DateTime at) =>
     DateHelper.uiDateFormatNoSeconds().format(at.toLocal());
 
-/// The files' name for [form]'s export at [at], before its extension: its
+/// The file's name for [form]'s export at [at], before its extension: its
 /// label, with what a file name cannot hold replaced, then the minute.
 String exportName(String form, DateTime at) {
   final name = form.trim().replaceAll(RegExp(r'[\\/:*?"<>|\s]+'), '_');
@@ -206,41 +232,81 @@ String exportName(String form, DateTime at) {
   return '${name.isEmpty ? 'records' : name}_$time';
 }
 
-/// Hands an export to the phone's share sheet ([exportShareParams]).
+/// Hands a share to the phone's share sheet.
 class ExportSharer {
   const ExportSharer();
 
-  Future<void> share(RecordExport export) async {
-    await SharePlus.instance.share(exportShareParams(export));
+  Future<void> share(ShareParams params) async {
+    await SharePlus.instance.share(params);
   }
 }
 
-/// What a share of [export] hands on, in one share: the Excel file first,
-/// the CSV file beside it, and the short text; the files' name as the
-/// subject.
-ShareParams exportShareParams(RecordExport export) => ShareParams(
+/// What a share of [export] in [format] hands on: its one file, and the
+/// short text; the file's name as the subject.
+ShareParams exportShareParams(RecordExport export, ExportFormat format) =>
+    ShareParams(
       text: export.text,
       subject: export.name,
       files: [
-        XFile.fromData(export.xlsx,
-            mimeType: xlsxMimeType, name: export.xlsxFileName),
-        XFile.fromData(utf8.encode(export.csv),
-            mimeType: 'text/csv', name: export.csvFileName),
+        XFile.fromData(export.bytes(format),
+            mimeType: format.mimeType, name: export.fileName(format)),
       ],
-      fileNameOverrides: [export.xlsxFileName, export.csvFileName],
+      fileNameOverrides: [export.fileName(format)],
     );
 
-/// Hands [export] to the share sheet. A share that fails says so in plain
-/// words instead of failing unseen, with its next step: where the build
-/// shares no file (share_plus throws [UnimplementedError] on Linux), to
-/// share from the phone; anywhere else (on a phone, a share sheet still
-/// open), to try again.
-Future<void> shareRecordExport(
-    BuildContext context, RecordExport export) async {
+/// «مشاركة كـ»: the format the person picks, each with its icon and a line
+/// saying what it is for, in [ExportFormat]'s order, Excel first; null when
+/// the sheet is closed without a choice.
+Future<ExportFormat?> pickExportFormat(BuildContext context) {
+  final s = S.of(context);
+  return showChoiceSheet<ExportFormat>(
+    context,
+    title: s.shareAs,
+    [
+      for (final format in ExportFormat.values)
+        switch (format) {
+          ExportFormat.xlsx => SheetChoice(
+              value: format,
+              label: s.shareExcel,
+              subtitle: s.shareExcelDetail,
+              icon: Icons.table_chart_outlined),
+          ExportFormat.csv => SheetChoice(
+              value: format,
+              label: s.shareCsv,
+              subtitle: s.shareCsvDetail,
+              icon: Icons.text_snippet_outlined),
+        },
+    ],
+  );
+}
+
+/// «مشاركة»: the person picks the format ([pickExportFormat]); then
+/// [export] reads what to share (null: nothing), and the share sheet gets
+/// its one file in that format ([_shareRecordExport]). Closing the choice
+/// shares nothing and reads nothing. One share at a time
+/// ([OneAtATime.share]): a tap while the choice is open or the share runs
+/// is dropped.
+Future<void> shareRecords(
+        BuildContext context, Future<RecordExport?> Function() export) =>
+    OneAtATime.share.run(context, () async {
+      final format = await pickExportFormat(context);
+      if (format == null || !context.mounted) return;
+      final shared = await export();
+      if (shared == null || !context.mounted) return;
+      await _shareRecordExport(context, shared, format);
+    });
+
+/// Hands [export]'s file in [format] to the share sheet. A share that fails
+/// says so in plain words instead of failing unseen, with its next step:
+/// where the build shares no file (share_plus throws [UnimplementedError]
+/// on Linux), to share from the phone; anywhere else (on a phone, a share
+/// sheet still open), to try again.
+Future<void> _shareRecordExport(
+    BuildContext context, RecordExport export, ExportFormat format) async {
   final messenger = ScaffoldMessenger.maybeOf(context);
   final s = S.of(context);
   try {
-    await exportSharer.share(export);
+    await exportSharer.share(exportShareParams(export, format));
   } catch (error) {
     logInfo('Sharing the export failed', source: error);
     messenger?.showSnackBar(SnackBar(

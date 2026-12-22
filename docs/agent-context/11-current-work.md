@@ -24,10 +24,11 @@ active code, tests, and its focused context map before acting.
 - One release build (`flutter build apk --release`, R8) and, on a real
   phone, a share from the summary's and the records table's «مشاركة»:
   share_plus 12.0.2 is new in 6.1.3, and its debug manifest adds only its
-  provider and its receiver (review A–B, I4). A share hands on two files,
-  the .xlsx and the .csv (Android's send-multiple, type `*/*`): check that
-  WhatsApp and Telegram take both, and that the .xlsx opens right to left
-  in Excel and Google Sheets on the phone.
+  provider and its receiver (review A–B, I4). A share hands on one file,
+  in the format picked in «مشاركة كـ»: share once as «ملف Excel» and once
+  as «ملف CSV» to WhatsApp and to Telegram; check that each takes its
+  file, that the .xlsx opens right to left in Excel and Google Sheets,
+  and that the .csv shows its Arabic, on the phone.
 - A device smoke of the sync behind the home on a slow phone (background
   sync study, 2026-12-21, §8.2): time a team's run and a large
   supervisor's; scroll during a supervisor's run and watch for dropped

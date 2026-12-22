@@ -928,6 +928,15 @@ class MessageLookup extends MessageLookupByLibrary {
     "sessionExpired": m59,
     "settings": MessageLookupByLibrary.simpleMessage("Settings"),
     "share": MessageLookupByLibrary.simpleMessage("Share"),
+    "shareAs": MessageLookupByLibrary.simpleMessage("Share as"),
+    "shareCsv": MessageLookupByLibrary.simpleMessage("CSV file"),
+    "shareCsvDetail": MessageLookupByLibrary.simpleMessage(
+      "Plain text that other programs read",
+    ),
+    "shareExcel": MessageLookupByLibrary.simpleMessage("Excel file"),
+    "shareExcelDetail": MessageLookupByLibrary.simpleMessage(
+      "A table for Excel and Google Sheets",
+    ),
     "shareFailed": MessageLookupByLibrary.simpleMessage(
       "Sharing failed. Try again.",
     ),

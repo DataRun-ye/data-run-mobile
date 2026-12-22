@@ -3769,6 +3769,41 @@ class S {
     return Intl.message('Shared at', name: 'sharedAt', desc: '', args: []);
   }
 
+  /// `Share as`
+  String get shareAs {
+    return Intl.message('Share as', name: 'shareAs', desc: '', args: []);
+  }
+
+  /// `Excel file`
+  String get shareExcel {
+    return Intl.message('Excel file', name: 'shareExcel', desc: '', args: []);
+  }
+
+  /// `A table for Excel and Google Sheets`
+  String get shareExcelDetail {
+    return Intl.message(
+      'A table for Excel and Google Sheets',
+      name: 'shareExcelDetail',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `CSV file`
+  String get shareCsv {
+    return Intl.message('CSV file', name: 'shareCsv', desc: '', args: []);
+  }
+
+  /// `Plain text that other programs read`
+  String get shareCsvDetail {
+    return Intl.message(
+      'Plain text that other programs read',
+      name: 'shareCsvDetail',
+      desc: '',
+      args: [],
+    );
+  }
+
   /// `View and filter`
   String get summaryViewAndFilter {
     return Intl.message(

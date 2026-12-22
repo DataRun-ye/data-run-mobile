@@ -1597,6 +1597,21 @@ class AppLocalizationsEn extends AppLocalizations {
   String get sharedAt => 'Shared at';
 
   @override
+  String get shareAs => 'Share as';
+
+  @override
+  String get shareExcel => 'Excel file';
+
+  @override
+  String get shareExcelDetail => 'A table for Excel and Google Sheets';
+
+  @override
+  String get shareCsv => 'CSV file';
+
+  @override
+  String get shareCsvDetail => 'Plain text that other programs read';
+
+  @override
   String get summaryViewAndFilter => 'View and filter';
 
   @override

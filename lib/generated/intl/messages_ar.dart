@@ -908,6 +908,15 @@ class MessageLookup extends MessageLookupByLibrary {
     "sessionExpired": m59,
     "settings": MessageLookupByLibrary.simpleMessage("إعدادات"),
     "share": MessageLookupByLibrary.simpleMessage("مشاركة"),
+    "shareAs": MessageLookupByLibrary.simpleMessage("مشاركة كـ"),
+    "shareCsv": MessageLookupByLibrary.simpleMessage("ملف CSV"),
+    "shareCsvDetail": MessageLookupByLibrary.simpleMessage(
+      "نص بسيط تقرؤه برامج أخرى",
+    ),
+    "shareExcel": MessageLookupByLibrary.simpleMessage("ملف Excel"),
+    "shareExcelDetail": MessageLookupByLibrary.simpleMessage(
+      "جدول يفتح في Excel وGoogle Sheets",
+    ),
     "shareFailed": MessageLookupByLibrary.simpleMessage(
       "تعذرت المشاركة. حاول مرة أخرى.",
     ),

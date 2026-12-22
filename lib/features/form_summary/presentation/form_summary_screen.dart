@@ -433,17 +433,20 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
         _ => _valueLabel(value),
       };
 
-  /// Shares what the summary shows ([RecordExport]): its rows and totals,
-  /// in its columns, the states counted one column each, with its
-  /// grouping, filters and search applied, every page; and a short text
-  /// of its totals. A cell the screen leaves blank ([summaryNoValue]) is
-  /// blank, a 0 is 0. One share at a time ([OneAtATime.share]).
+  /// Shares what the summary shows, in the format the person picks
+  /// ([shareRecords]).
   Future<void> _share(String formLabel) =>
-      OneAtATime.share.run(context, () => _shareShown(formLabel));
+      shareRecords(context, () => _exportShown(formLabel));
 
-  Future<void> _shareShown(String formLabel) async {
+  /// What the summary shows ([RecordExport]): its rows and totals, in its
+  /// columns, the states counted one column each, with its grouping,
+  /// filters and search applied, every page; and a short text of its
+  /// totals. A cell the screen leaves blank ([summaryNoValue]) is blank, a
+  /// 0 is 0. Null before the records are read, or once the screen is
+  /// gone.
+  Future<RecordExport?> _exportShown(String formLabel) async {
     final source = _source;
-    if (source == null) return;
+    if (source == null) return null;
     final s = S.of(context);
     final groupBy = source.keyOf(_choices.groupBy) ?? source.keys.first;
     final shown = _shownFor(source, groupBy);
@@ -464,7 +467,7 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
           for (final state in states) '${row.states[state] ?? 0}',
         ];
     final activities = await readActivities(appLocator<AppDatabase>());
-    if (!mounted) return;
+    if (!mounted) return null;
     final activity = activities
             .firstWhereOrNull((a) => a.id == widget.activityId)
             ?.displayLabel ??
@@ -493,47 +496,44 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
       for (final column in columns) column.label,
       for (final state in states) recordStateWord(state),
     ];
-    if (!mounted) return;
-    await shareRecordExport(
-        context,
-        RecordExport(
-          name: exportName(formLabel, at),
-          header: exportHeader(
-            form: formLabel,
-            activity: activity,
-            teams: teams,
-            at: at,
-            grouping: _keyLabel(groupBy),
-            filters: filters.isEmpty ? s.all : filters.join(' · '),
-          ),
-          headings: headings,
-          rows: [
-            line(totals, s.summaryTotal(summary.groupCount)),
-            for (final row in shown.rows) line(row, _valueLabel(row.group)),
-          ],
-          // The group (a place's code, a value) is text; after it a count
-          // or a sum is a number, a range or a share text.
-          numberColumns: {for (var i = 1; i < headings.length; i++) i},
-          rightToLeft: Directionality.of(context) == TextDirection.rtl,
-          text: exportText(
-            form: formLabel,
-            activity: activity,
-            at: at,
-            totals: [
-              [
-                for (final column in columns.skip(1))
-                  if (cell(column, totals) case final value
-                      when value.isNotEmpty)
-                    '${column.label}: $value',
-              ].join(' · '),
-              [
-                for (final state in states)
-                  if (totals.states[state] case final count? when count > 0)
-                    '${recordStateWord(state)} $count',
-              ].join(' · '),
-            ].where((line) => line.isNotEmpty).toList(),
-          ),
-        ));
+    if (!mounted) return null;
+    return RecordExport(
+      name: exportName(formLabel, at),
+      header: exportHeader(
+        form: formLabel,
+        activity: activity,
+        teams: teams,
+        at: at,
+        grouping: _keyLabel(groupBy),
+        filters: filters.isEmpty ? s.all : filters.join(' · '),
+      ),
+      headings: headings,
+      rows: [
+        line(totals, s.summaryTotal(summary.groupCount)),
+        for (final row in shown.rows) line(row, _valueLabel(row.group)),
+      ],
+      // The group (a place's code, a value) is text; after it a count
+      // or a sum is a number, a range or a share text.
+      numberColumns: {for (var i = 1; i < headings.length; i++) i},
+      rightToLeft: Directionality.of(context) == TextDirection.rtl,
+      text: exportText(
+        form: formLabel,
+        activity: activity,
+        at: at,
+        totals: [
+          [
+            for (final column in columns.skip(1))
+              if (cell(column, totals) case final value when value.isNotEmpty)
+                '${column.label}: $value',
+          ].join(' · '),
+          [
+            for (final state in states)
+              if (totals.states[state] case final count? when count > 0)
+                '${recordStateWord(state)} $count',
+          ].join(' · '),
+        ].where((line) => line.isNotEmpty).toList(),
+      ),
+    );
   }
 
   /// Whether [name] does not fit on one line beside the back button and

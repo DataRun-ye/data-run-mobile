@@ -1604,6 +1604,21 @@ class AppLocalizationsAr extends AppLocalizations {
   String get sharedAt => 'وقت المشاركة';
 
   @override
+  String get shareAs => 'مشاركة كـ';
+
+  @override
+  String get shareExcel => 'ملف Excel';
+
+  @override
+  String get shareExcelDetail => 'جدول يفتح في Excel وGoogle Sheets';
+
+  @override
+  String get shareCsv => 'ملف CSV';
+
+  @override
+  String get shareCsvDetail => 'نص بسيط تقرؤه برامج أخرى';
+
+  @override
   String get summaryViewAndFilter => 'العرض والتصفية';
 
   @override

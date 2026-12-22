@@ -10,7 +10,8 @@ enum OneAtATime {
   /// picker, and the form's opening.
   newRecord,
 
-  /// Sharing records: reading them, then the share sheet.
+  /// Sharing records: the choice of format («مشاركة كـ»), reading them,
+  /// then the share sheet.
   share;
 
   /// The jobs running, by navigator: a navigator gone takes its jobs with

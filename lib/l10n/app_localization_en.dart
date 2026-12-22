@@ -156,16 +156,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get syncingEvents => 'Syncing Events';
 
   @override
-  String get password => 'password';
+  String get password => 'Password';
 
   @override
   String get user => 'user';
 
   @override
   String get username => 'Username';
-
-  @override
-  String get digitsOnly => 'Digits only (0-9)';
 
   @override
   String get viewList => 'View List';

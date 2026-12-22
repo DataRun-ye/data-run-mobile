@@ -167,9 +167,6 @@ class AppLocalizationsAr extends AppLocalizations {
   String get username => 'اسم المستخدم';
 
   @override
-  String get digitsOnly => 'أرقام فقط (0-9)';
-
-  @override
   String get viewList => 'عرض القائمة';
 
   @override

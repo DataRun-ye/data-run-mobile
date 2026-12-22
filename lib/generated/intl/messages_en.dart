@@ -371,7 +371,6 @@ class MessageLookup extends MessageLookupByLibrary {
     "differentOfflineUser": MessageLookupByLibrary.simpleMessage(
       "Different authenticated user offline",
     ),
-    "digitsOnly": MessageLookupByLibrary.simpleMessage("Digits only (0-9)"),
     "discard": MessageLookupByLibrary.simpleMessage("Discard"),
     "dismiss": MessageLookupByLibrary.simpleMessage("Dismiss"),
     "done": MessageLookupByLibrary.simpleMessage("Done"),
@@ -693,7 +692,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "otherActivitiesNotSent": MessageLookupByLibrary.simpleMessage(
       "Records not sent in another activity",
     ),
-    "password": MessageLookupByLibrary.simpleMessage("password"),
+    "password": MessageLookupByLibrary.simpleMessage("Password"),
     "percentageFieldHint": MessageLookupByLibrary.simpleMessage(
       "Enter a Percentage",
     ),

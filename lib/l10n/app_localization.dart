@@ -335,7 +335,7 @@ abstract class AppLocalizations {
   /// No description provided for @password.
   ///
   /// In en, this message translates to:
-  /// **'password'**
+  /// **'Password'**
   String get password;
 
   /// No description provided for @user.
@@ -349,12 +349,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Username'**
   String get username;
-
-  /// No description provided for @digitsOnly.
-  ///
-  /// In en, this message translates to:
-  /// **'Digits only (0-9)'**
-  String get digitsOnly;
 
   /// No description provided for @viewList.
   ///

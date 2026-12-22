@@ -373,7 +373,6 @@ class MessageLookup extends MessageLookupByLibrary {
     "differentOfflineUser": MessageLookupByLibrary.simpleMessage(
       "جلسة عدم الاتصال الحالية موثقة لمستخدم مختلف.",
     ),
-    "digitsOnly": MessageLookupByLibrary.simpleMessage("أرقام فقط (0-9)"),
     "discard": MessageLookupByLibrary.simpleMessage("تجاهل"),
     "dismiss": MessageLookupByLibrary.simpleMessage("حسنًا"),
     "done": MessageLookupByLibrary.simpleMessage("اكتمل"),

@@ -435,9 +435,9 @@ class S {
     );
   }
 
-  /// `password`
+  /// `Password`
   String get password {
-    return Intl.message('password', name: 'password', desc: '', args: []);
+    return Intl.message('Password', name: 'password', desc: '', args: []);
   }
 
   /// `user`
@@ -448,16 +448,6 @@ class S {
   /// `Username`
   String get username {
     return Intl.message('Username', name: 'username', desc: '', args: []);
-  }
-
-  /// `Digits only (0-9)`
-  String get digitsOnly {
-    return Intl.message(
-      'Digits only (0-9)',
-      name: 'digitsOnly',
-      desc: '',
-      args: [],
-    );
   }
 
   /// `View List`

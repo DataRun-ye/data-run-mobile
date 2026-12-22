@@ -39,7 +39,8 @@ class LazyTableColumn {
 /// from where it scrolls sideways.
 ///
 /// It is drawn as the app's data tables are ([DataTableTheme]): the
-/// header in the heading colour and style, each row over a divider, the
+/// header in the heading colour and style, a divider over each row under
+/// it, the
 /// pinned columns in [pinnedColumnsColor], the header over them in
 /// [cornerColor]; each column padded by [horizontalMargin] at the table's
 /// two outer edges and by half the [columnSpacing] between columns.
@@ -212,7 +213,6 @@ class _LazyTableState extends State<LazyTable> {
           color: column < widget.pinnedColumnCount
               ? widget.cornerColor ?? headingColor
               : headingColor,
-          border: Border(bottom: divider),
         ),
         child: label,
       );
@@ -227,7 +227,7 @@ class _LazyTableState extends State<LazyTable> {
                     ? widget.cornerColor
                     : widget.pinnedColumnsColor
                 : null,
-            border: Border(bottom: divider),
+            border: Border(top: divider),
           );
       Widget content = Container(
         padding: paddingOf(column),

@@ -154,6 +154,24 @@ void main() {
   });
 
   testWidgets(
+      'as DataTable2 draws its rows: a divider over each row under the '
+      'header, none under the header itself', (tester) async {
+    await pumpTable(tester);
+    BoxDecoration decorationOf(Finder finder) => tester
+        .widget<DecoratedBox>(find
+            .ancestor(of: finder, matching: find.byType(DecoratedBox))
+            .first)
+        .decoration as BoxDecoration;
+    final heading = decorationOf(header(2)).border as Border?;
+    expect(heading?.bottom ?? BorderSide.none, BorderSide.none);
+    for (final at in [cell(0, 2), cell(3, 0), cell(3, 2)]) {
+      final border = decorationOf(at).border! as Border;
+      expect(border.top.width, greaterThan(0), reason: '$at');
+      expect(border.bottom, BorderSide.none, reason: '$at');
+    }
+  });
+
+  testWidgets(
       'a header tap sorts by its column: ascending first, then the other '
       'way on the column already sorted by', (tester) async {
     final sorts = <(int, bool)>[];

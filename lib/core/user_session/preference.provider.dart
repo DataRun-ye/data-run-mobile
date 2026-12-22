@@ -11,7 +11,10 @@ enum Preference {
   // appearance
   // useMaterial3('useMaterial3', true),
   themeMode('themeMode', 1),
-  colorSeed('colorSeed', 5),
+  // A ColorSeed's index (main_constants.dart): the stored index is the
+  // person's pick, so ColorSeed's order is never changed. Blue (2) until
+  // they pick one.
+  colorSeed('colorSeed', 2),
   colorSelectionMethod('colorSelectionMethod', 'colorSeed'),
   fixedActionColumns('fixedActionColumns', false),
   compactTableView('compactTableView', false);

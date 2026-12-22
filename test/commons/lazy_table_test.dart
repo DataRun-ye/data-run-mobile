@@ -1,6 +1,7 @@
 import 'package:datarunmobile/commons/custom_widgets/lazy_table.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// [LazyTable]: the cells it builds, what stays pinned, where it starts in
@@ -181,6 +182,67 @@ void main() {
     await tester.tap(cell(5, 0));
     await tester.tap(cell(0, 2));
     expect(taps, [3, 5, 0]);
+  });
+
+  testWidgets(
+      'a row\'s tap gives the tap\'s feedback and draws ink on the table\'s '
+      'surface, as an InkWell does; a button in a cell keeps its own tap',
+      (tester) async {
+    final calls = <String>[];
+    tester.binding.defaultBinaryMessenger
+        .setMockMethodCallHandler(SystemChannels.platform, (call) async {
+      calls.add(call.method);
+      return null;
+    });
+    addTearDown(() => tester.binding.defaultBinaryMessenger
+        .setMockMethodCallHandler(SystemChannels.platform, null));
+    final taps = <int>[];
+    final pressed = <int>[];
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(400, 600);
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(MaterialApp(
+      // A splash that paints circles: a cell paints none.
+      theme: ThemeData(splashFactory: InkRipple.splashFactory),
+      home: Scaffold(
+        body: LazyTable(
+          columns: [
+            for (var column = 0; column < 3; column++)
+              LazyTableColumn(
+                  width: width, label: _Box(ValueKey('head-$column'))),
+          ],
+          rowCount: 5,
+          headingRowHeight: headingHeight,
+          rowHeight: rowHeight,
+          horizontalMargin: 0,
+          columnSpacing: 0,
+          cellBuilder: (_, row, column) => column == 1
+              ? IconButton(
+                  key: ValueKey('button-$row'),
+                  icon: const Icon(Icons.edit),
+                  onPressed: () => pressed.add(row))
+              : _Box(ValueKey('cell-$row-$column')),
+          onRowTap: (row) => () => taps.add(row),
+        ),
+      ),
+    ));
+    final ink = tester.renderObject(find
+        .descendant(of: find.byType(LazyTable), matching: find.byType(Material))
+        .first);
+    expect(ink, isNot(paints..circle()));
+    await tester.tap(cell(2, 0));
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(taps, [2]);
+    expect(calls, contains('SystemSound.play'));
+    // The splash, spreading on the table's surface.
+    expect(ink, paints..circle());
+    await tester.pumpAndSettle();
+    expect(ink, isNot(paints..circle()));
+
+    await tester.tap(find.byKey(const ValueKey('button-3')));
+    await tester.pumpAndSettle();
+    expect(pressed, [3]);
+    expect(taps, [2], reason: 'the button\'s tap, not the row\'s');
   });
 
   testWidgets(

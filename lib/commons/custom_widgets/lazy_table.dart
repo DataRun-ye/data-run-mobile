@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:flutter/semantics.dart';
 import 'package:two_dimensional_scrollables/two_dimensional_scrollables.dart';
 
@@ -264,8 +265,10 @@ class _LazyTableState extends State<LazyTable> {
   List<double> _columnEnds = const [];
 
   /// The first column in view, which holds a row's node for a screen
-  /// reader while no column is pinned ([LazyTable.rowSemanticsLabel]).
-  final _leadColumn = ValueNotifier<int>(0);
+  /// reader while no column is pinned ([LazyTable.rowSemanticsLabel]): the
+  /// cells in view are built again when it changes, as the table scrolls
+  /// sideways past a column.
+  int _leadColumn = 0;
 
   ScrollController? _followed;
 
@@ -297,13 +300,26 @@ class _LazyTableState extends State<LazyTable> {
     while (lead < _columnEnds.length - 1 && _columnEnds[lead] <= offset) {
       lead++;
     }
-    _leadColumn.value = lead;
+    if (lead == _leadColumn) return;
+    if (widget.rowSemanticsLabel == null || widget.pinnedColumnCount > 0) {
+      _leadColumn = lead;
+      return;
+    }
+    // A scroll can come during a frame's layout (a table that shrinks):
+    // the cells are built again after it.
+    if (SchedulerBinding.instance.schedulerPhase ==
+        SchedulerPhase.persistentCallbacks) {
+      SchedulerBinding.instance.addPostFrameCallback((_) {
+        if (mounted) setState(() => _leadColumn = lead);
+      });
+    } else {
+      setState(() => _leadColumn = lead);
+    }
   }
 
   @override
   void dispose() {
     _followed?.removeListener(_updateLeadColumn);
-    _leadColumn.dispose();
     _ownVertical?.dispose();
     _ownHorizontal?.dispose();
     super.dispose();
@@ -351,8 +367,8 @@ class _LazyTableState extends State<LazyTable> {
     final checkboxPadding =
         EdgeInsetsDirectional.only(start: margin, end: margin / 2);
 
-    // A tap's ink on the table's one surface, under the cells' colours, as
-    // on a DataTable2.
+    // A header's tap and its ink on the table's one surface, under the
+    // cells' colours, as on a DataTable2.
     Widget tappable(Widget child, VoidCallback onTap,
             {WidgetStateProperty<Color?>? overlayColor}) =>
         InkWell(onTap: onTap, overlayColor: overlayColor, child: child);
@@ -432,21 +448,6 @@ class _LazyTableState extends State<LazyTable> {
       );
     }
 
-    // The row's one node for a screen reader ([LazyTable.rowSemanticsLabel])
-    // on [lead]; the row's other cells add none.
-    Widget rowNode(int row, bool lead, Widget content) => ExcludeSemantics(
-          excluding: !lead,
-          child: Semantics(
-            container: lead,
-            label: lead ? widget.rowSemanticsLabel!(row) : null,
-            checked:
-                lead && selection != null ? selection.isSelected(row) : null,
-            customSemanticsActions:
-                lead ? widget.rowSemanticsActions?.call(row) : null,
-            child: content,
-          ),
-        );
-
     Widget cell(BuildContext context, int row, int column) {
       final pinnedColumn = column < pinnedColumns;
       final selected = selection?.isSelected(row) ?? false;
@@ -483,26 +484,28 @@ class _LazyTableState extends State<LazyTable> {
                 child: widget.cellBuilder(context, row, column - first),
               ),
             );
-      final rowLabel = widget.rowSemanticsLabel;
-      if (rowLabel != null) content = ExcludeSemantics(child: content);
       final onTap = widget.onRowTap?.call(row) ??
           (selection == null
               ? null
               : () => selection.onChanged(row, !selected));
-      if (onTap != null) {
-        content = tappable(content, onTap, overlayColor: rowColor);
-      }
-      if (rowLabel != null) {
-        // The node on the row's first cell; while no column is pinned, on
-        // its first cell in view.
-        content = pinnedColumns > 0
-            ? rowNode(row, column == 0, content)
-            : ValueListenableBuilder<int>(
-                valueListenable: _leadColumn,
-                builder: (context, lead, content) =>
-                    rowNode(row, column == lead, content!),
-                child: content,
-              );
+      Widget tap(Widget child) => onTap == null
+          ? child
+          : _CellTap(onTap: onTap, overlayColor: rowColor, child: child);
+      final rowLabel = widget.rowSemanticsLabel;
+      if (rowLabel == null) {
+        content = tap(content);
+      } else if (column == (pinnedColumns > 0 ? 0 : _leadColumn)) {
+        // The row's one node for a screen reader, with its tap, on its
+        // first cell; while no column is pinned, on its first cell in view.
+        content = Semantics(
+          container: true,
+          label: rowLabel(row),
+          checked: selection != null ? selected : null,
+          customSemanticsActions: widget.rowSemanticsActions?.call(row),
+          child: tap(ExcludeSemantics(child: content)),
+        );
+      } else {
+        content = ExcludeSemantics(child: tap(content));
       }
       return DecoratedBox(decoration: decoration, child: content);
     }
@@ -620,5 +623,95 @@ class _SortArrow extends StatelessWidget {
             child: const Icon(Icons.arrow_upward, size: size),
           ),
         ),
+      );
+}
+
+/// A row's cell's tap ([LazyTable.onRowTap], a tick), with the ink an
+/// InkWell draws: the pressed shade and the splash, on the table's one
+/// surface, in [overlayColor] when given. An InkWell a cell would also take
+/// focus, hover and keys, which a row's cell does not, and cost a frame
+/// its time each time a row scrolls into view.
+///
+/// The ink starts when the tap is the cell's, as an InkWell's does for a
+/// quick tap: a button in the cell (an edit, a checkbox) keeps its tap and
+/// its own ink, and the cell draws none under it.
+class _CellTap extends StatefulWidget {
+  const _CellTap({
+    required this.onTap,
+    required this.child,
+    this.overlayColor,
+  });
+
+  final VoidCallback onTap;
+  final WidgetStateProperty<Color?>? overlayColor;
+  final Widget child;
+
+  @override
+  State<_CellTap> createState() => _CellTapState();
+}
+
+class _CellTapState extends State<_CellTap> {
+  /// Where the tap went down, in the cell.
+  Offset? _down;
+
+  /// The ink still drawn, removed with the cell.
+  final _ink = <InkFeature>{};
+
+  void _tap() {
+    final box = context.findRenderObject()! as RenderBox;
+    final material = Material.of(context);
+    final theme = Theme.of(context);
+    final direction = Directionality.of(context);
+    final pressed = widget.overlayColor?.resolve(const {WidgetState.pressed});
+    late final InteractiveInkFeature splash;
+    splash = theme.splashFactory.create(
+      controller: material,
+      referenceBox: box,
+      position: _down ?? box.paintBounds.center,
+      color: pressed ?? theme.splashColor,
+      containedInkWell: true,
+      textDirection: direction,
+      onRemoved: () => _ink.remove(splash),
+    );
+    late final InkHighlight highlight;
+    highlight = InkHighlight(
+      controller: material,
+      referenceBox: box,
+      color: pressed ?? theme.highlightColor,
+      textDirection: direction,
+      fadeDuration: const Duration(milliseconds: 200),
+      onRemoved: () => _ink.remove(highlight),
+    );
+    _ink
+      ..add(splash)
+      ..add(highlight);
+    // Pressed, then let go: the shade fades as the splash spreads.
+    splash.confirm();
+    highlight.deactivate();
+    _down = null;
+    Feedback.forTap(context);
+    widget.onTap();
+  }
+
+  // Out of the tree (scrolled away, or built anew), the cell's ink goes
+  // with it, before the table paints again.
+  @override
+  void deactivate() {
+    for (final ink in [..._ink]) {
+      ink.dispose();
+    }
+    _ink.clear();
+    super.deactivate();
+  }
+
+  @override
+  Widget build(BuildContext context) => GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTapDown: (details) => _down =
+            (context.findRenderObject()! as RenderBox)
+                .globalToLocal(details.globalPosition),
+        onTapCancel: () => _down = null,
+        onTap: _tap,
+        child: widget.child,
       );
 }

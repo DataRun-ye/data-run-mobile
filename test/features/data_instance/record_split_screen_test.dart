@@ -549,12 +549,15 @@ void main() {
         (await tester.runAsync(() => db.select(db.dataInstances).get()))!;
 
     testWidgets(
-        'the sheet «نقل السجل» asks what moves: «السجل كله» or «صفوف من '
-        '"Rows"»; dismissed, nothing changes', (tester) async {
+        'the sheet «نقل السجل» names the place the record is in and asks '
+        'what moves: «السجل كله» or «صفوف من "Rows"»; dismissed, nothing '
+        'changes', (tester) async {
       final form = (await tester.runAsync(store))!;
       await openMove(tester, form);
 
-      expectSheetHeading(tester, S.current.recordMoveTitle);
+      expectSheetHeading(tester, S.current.recordMoveTitle,
+          subtitle:
+              S.current.placementFrom(shownPlace('Place 0415', code: '0415')));
       expect(find.text(S.current.moveWholeRecord), findsOneWidget);
       expect(find.text(S.current.moveRowsOf('Rows')), findsOneWidget);
       await tester.tapAt(const Offset(180, 20));

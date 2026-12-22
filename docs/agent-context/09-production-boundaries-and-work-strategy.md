@@ -594,7 +594,8 @@ record's place joins it through the owner (`orgUnitJoin`, `recordJoins`,
   kept in the contract) off hides it (on by default;
   `03-config-fetching.md`, "Server-Named Settings"). The flow
   (`moveRecordToAnotherPlace`): when the form has a repeat with two rows
-  or more, a sheet «نقل السجل» asks what moves, «السجل كله» or «صفوف من
+  or more, a sheet «نقل السجل», naming the place the record is in («من:
+  …», since the review fixes), asks what moves, «السجل كله» or «صفوف من
   "…"» for each such repeat (else the whole record, unasked); rows are
   ticked on their list, all of them being the whole record when no other
   repeat holds rows (never an empty one left); while another repeat holds

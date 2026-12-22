@@ -292,6 +292,8 @@ Future<bool> _move(
     for (final repeat in all)
       if (repeat.rows.length > 1) repeat,
   ];
+  // The place the record is in, named in the sheet's heading.
+  final from = await placement.placeLineOf(assignmentId: record.assignment!);
   if (!context.mounted) return false;
   if (repeats.isEmpty) {
     return _moveWhole(context, database: database, record: record);
@@ -311,6 +313,8 @@ Future<bool> _move(
             value: repeat),
     ],
     title: s.recordMoveTitle,
+    subtitle: from == null ? null : s.placementFrom(placeLineText(from)),
+    subtitleText: from == null ? null : placeLineInText(s.placementFrom, from),
   );
   if (choice == null || !context.mounted) return false;
   if (choice is SplitRepeat) {

@@ -46,7 +46,9 @@ class SheetChoice<T> {
 /// A modal sheet of [choices]; the chosen line's value, or null when the
 /// sheet is closed without a choice. A [title] (over its [subtitle]) heads
 /// every sheet: what the choice is for. A [searchable] sheet has a search
-/// field over its lines.
+/// field over its lines. [subtitleText], when given, draws the subtitle
+/// (a place in it, as a place shows), which [subtitle] says in plain
+/// text.
 ///
 /// Only the lines on screen are built: a sheet can list thousands.
 Future<T?> showChoiceSheet<T>(
@@ -55,6 +57,7 @@ Future<T?> showChoiceSheet<T>(
   required String title,
   bool searchable = false,
   String? subtitle,
+  Widget? subtitleText,
 }) =>
     showModalBottomSheet<T>(
       context: context,
@@ -64,7 +67,8 @@ Future<T?> showChoiceSheet<T>(
               choices: choices,
               searchable: searchable,
               title: title,
-              subtitle: subtitle)),
+              subtitle: subtitle,
+              subtitleText: subtitleText)),
     );
 
 class ChoiceSheet<T> extends StatefulWidget {
@@ -74,6 +78,7 @@ class ChoiceSheet<T> extends StatefulWidget {
     required this.title,
     this.searchable = false,
     this.subtitle,
+    this.subtitleText,
   });
 
   final List<SheetChoice<T>> choices;
@@ -82,6 +87,10 @@ class ChoiceSheet<T> extends StatefulWidget {
   /// What the choice is for, heading the sheet.
   final String title;
   final String? subtitle;
+
+  /// The subtitle as drawn, in the subtitle's style, when it holds more
+  /// than plain text: [subtitle] stays its plain text, measured.
+  final Widget? subtitleText;
 
   @override
   State<ChoiceSheet<T>> createState() => _ChoiceSheetState<T>();
@@ -273,9 +282,11 @@ class _ChoiceSheetState<T> extends State<ChoiceSheet<T>> {
               maxLines: typing ? 1 : null,
               overflow: typing ? TextOverflow.ellipsis : null),
           if (subtitle != null)
-            Text(subtitle,
-                style: theme.textTheme.bodyMedium
-                    ?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+            DefaultTextStyle.merge(
+              style: theme.textTheme.bodyMedium
+                  ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+              child: widget.subtitleText ?? Text(subtitle),
+            ),
         ],
       ),
     );

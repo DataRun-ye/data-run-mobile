@@ -9,10 +9,11 @@ void expectSheetHeading(WidgetTester tester, String title, {String? subtitle}) {
   final heading = find.descendant(
       of: sheet, matching: find.byKey(const ValueKey('choice-sheet-heading')));
   expect(heading, findsOneWidget, reason: 'the sheet has a heading');
+  // A text with spans (a place in it) by its plain text.
   final texts = [
     for (final text in tester.widgetList<Text>(
         find.descendant(of: heading, matching: find.byType(Text))))
-      text.data,
+      text.data ?? text.textSpan?.toPlainText(),
   ];
   expect(texts, [title, if (subtitle != null) subtitle]);
 }

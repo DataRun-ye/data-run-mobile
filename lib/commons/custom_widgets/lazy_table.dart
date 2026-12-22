@@ -1,4 +1,7 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import 'package:two_dimensional_scrollables/two_dimensional_scrollables.dart';
 
 /// One column of a [LazyTable]: its width, its header, and what a tap on
@@ -10,6 +13,7 @@ class LazyTableColumn {
     required this.label,
     this.tooltip,
     this.onSort,
+    this.numeric = false,
   });
 
   /// The column's whole width on the screen, its padding included.
@@ -26,7 +30,79 @@ class LazyTableColumn {
   /// on another sorts by it, ascending, as Material's data table does.
   /// Null: the header takes no tap and keeps no room for the sort arrow.
   final ValueChanged<bool>? onSort;
+
+  /// A column of numbers: its header and its cells at the right edge, in
+  /// Arabic as in English, as Material's data table sets numbers.
+  final bool numeric;
 }
+
+/// The rows' checkboxes of a [LazyTable], in a column of their own before
+/// its columns, as Material's data table shows them: a tap on a row's
+/// checkbox, or anywhere on the row, ticks or unticks it; the header's
+/// ticks every row, or unticks them all when some are ticked.
+@immutable
+class LazyTableSelection {
+  const LazyTableSelection({
+    required this.isSelected,
+    required this.onChanged,
+    this.onChangedAll,
+  });
+
+  /// Whether [row] is ticked.
+  final bool Function(int row) isSelected;
+
+  /// [row] ticked, or unticked.
+  final void Function(int row, bool selected) onChanged;
+
+  /// The header's checkbox: every row ticked, or every row unticked. Null:
+  /// [onChanged] of each row that changes.
+  final ValueChanged<bool>? onChangedAll;
+}
+
+/// A column's share of the room of a [LazyTable] that fills it
+/// ([lazyTableWidthsFilling]): a [fixed] width, or a part of the room the
+/// fixed ones leave, in proportion to [weight].
+typedef LazyTableShare = ({double? fixed, double weight});
+
+/// The columns' widths, their padding included, that fill [room], or
+/// [minWidth] when it is wider, as DataTable2 fills it: each column a
+/// [LazyTableShare]; none narrower than 50; the table's [horizontalMargin]
+/// added to the first and the last, half of it to the first after a
+/// [LazyTableSelection]'s column ([selectable]), whose width is the
+/// table's own.
+List<double> lazyTableWidthsFilling({
+  required double room,
+  double? minWidth,
+  required List<LazyTableShare> shares,
+  required double horizontalMargin,
+  bool selectable = false,
+}) {
+  if (shares.isEmpty) return const [];
+  final margin = horizontalMargin;
+  final selection = selectable ? LazyTable.selectionWidth(margin) : 0.0;
+  final firstMargin = selectable ? margin / 2 : margin;
+  final fixed = shares.fold<double>(0, (sum, s) => sum + (s.fixed ?? 0));
+  final free = math.max(0.0,
+      math.max(room, minWidth ?? 0) - selection - margin - firstMargin - fixed);
+  final each = free / shares.length;
+  final shared = shares.fold<double>(
+      0, (sum, s) => s.fixed == null ? sum + each * s.weight : sum);
+  final ratio = shared == 0 ? 0.0 : free / shared;
+  final widths = [
+    for (final share in shares)
+      math.max(_minColumnWidth, share.fixed ?? each * share.weight * ratio),
+  ];
+  if (widths.length == 1) {
+    widths[0] += margin + firstMargin;
+  } else {
+    widths[0] += firstMargin;
+    widths[widths.length - 1] += margin;
+  }
+  return widths;
+}
+
+/// The narrowest a column of [lazyTableWidthsFilling] is.
+const _minColumnWidth = 50.0;
 
 /// A table that builds only the cells in view ([TableView]): a page of
 /// many rows and columns holds, in its widgets and in the tree read by a
@@ -40,9 +116,11 @@ class LazyTableColumn {
 ///
 /// It is drawn as the app's data tables are ([DataTableTheme]): the
 /// header in the heading colour and style, a divider over each row under
-/// it, the pinned columns in [pinnedColumnsColor], the header over them in
-/// [cornerColor]; each column padded by [horizontalMargin] at the table's
-/// two outer edges and by half the [columnSpacing] between columns.
+/// it (or under the header and each row, [showBottomBorder]), the pinned
+/// columns in [pinnedColumnsColor], the header over them in [cornerColor];
+/// each column padded by [horizontalMargin] at the table's two outer edges
+/// and by half the [columnSpacing] between columns. A [selection] adds the
+/// rows' checkboxes before the columns, and a ticked row's shade.
 class LazyTable extends StatefulWidget {
   const LazyTable({
     super.key,
@@ -53,7 +131,10 @@ class LazyTable extends StatefulWidget {
     required this.rowHeight,
     this.onRowTap,
     this.rowDecoration,
+    this.rowColor,
+    this.selection,
     this.rowSemanticsLabel,
+    this.rowSemanticsActions,
     this.pinnedRowCount = 0,
     this.pinnedColumnCount = 0,
     this.sortColumnIndex,
@@ -63,6 +144,8 @@ class LazyTable extends StatefulWidget {
     this.pinnedColumnsColor,
     this.cornerColor,
     this.dataTextStyle,
+    this.showBottomBorder = false,
+    this.decoration,
     this.bottomPadding = 0,
     this.verticalController,
     this.horizontalController,
@@ -83,28 +166,46 @@ class LazyTable extends StatefulWidget {
   /// Every row's height under the header.
   final double rowHeight;
 
-  /// What a tap anywhere on [row] does; null where it takes none.
+  /// What a tap anywhere on [row] does; null where it takes none. With a
+  /// [selection], a row it leaves without a tap ticks or unticks.
   final VoidCallback? Function(int row)? onRowTap;
 
   /// [row]'s own decoration, in place of its divider and its colour; null
   /// keeps those.
   final Decoration? Function(int row)? rowDecoration;
 
+  /// [row]'s colour in its states (ticked: [WidgetState.selected]), in
+  /// place of a ticked row's shade, and its cells' ink; the pinned columns
+  /// keep their own colour. Null, or a null colour: none, or the shade of
+  /// a ticked row.
+  final WidgetStateProperty<Color?>? Function(int row)? rowColor;
+
+  /// The rows' checkboxes, in a column before [columns]; none while the
+  /// table has no rows.
+  final LazyTableSelection? selection;
+
   /// What a screen reader says for [row], when given: the row is then one
-  /// node, on its first cell, which also takes the row's tap, and its other
-  /// cells add none. Null: each cell is a node of its own.
+  /// node, which also takes the row's tap, says whether it is ticked
+  /// ([selection]) and offers [rowSemanticsActions]; its cells add none.
+  /// The node is on the row's first cell, or, while no column is pinned
+  /// and the table is scrolled sideways, its first cell in view. Null: each
+  /// cell is a node of its own.
   ///
   /// With an accessibility service on, a scroll updates every node in view
   /// in each frame, and Android's bridge does it on the UI thread: one node
-  /// a row, not one a cell, keeps that within a frame on a slow phone. The
-  /// first column should be pinned, so that the row's node stays in view
-  /// while the table scrolls sideways.
+  /// a row, not one a cell, keeps that within a frame on a slow phone.
   final String Function(int row)? rowSemanticsLabel;
+
+  /// What [row]'s one node ([rowSemanticsLabel]) offers a screen reader
+  /// besides its tap: what the buttons in its cells do.
+  final Map<CustomSemanticsAction, VoidCallback> Function(int row)?
+      rowSemanticsActions;
 
   /// The rows under the header that stay at the top with it.
   final int pinnedRowCount;
 
-  /// The columns that stay at the start edge.
+  /// The columns that stay at the start edge; with a [selection], its
+  /// column stays with them.
   final int pinnedColumnCount;
 
   /// The column the rows are sorted by, which shows the sort arrow.
@@ -124,12 +225,25 @@ class LazyTable extends StatefulWidget {
   /// The cells' text style; the theme's data table style when null.
   final TextStyle? dataTextStyle;
 
+  /// A divider under the header and under each row, in place of one over
+  /// each row under the header, as a PaginatedDataTable2 draws them.
+  final bool showBottomBorder;
+
+  /// The table's own frame, in place of the theme's
+  /// ([DataTableThemeData.decoration]).
+  final Decoration? decoration;
+
   /// Room after the last row, so that it can scroll clear of what floats
   /// over the table's end.
   final double bottomPadding;
 
   final ScrollController? verticalController;
   final ScrollController? horizontalController;
+
+  /// The width of a [selection]'s column, its padding included: as
+  /// Material's data table gives it.
+  static double selectionWidth(double horizontalMargin) =>
+      horizontalMargin + Checkbox.width + horizontalMargin / 2;
 
   @override
   State<LazyTable> createState() => _LazyTableState();
@@ -145,8 +259,51 @@ class _LazyTableState extends State<LazyTable> {
   ScrollController get _horizontal =>
       widget.horizontalController ?? (_ownHorizontal ??= ScrollController());
 
+  /// Where each of the table's columns ends, from its start edge, as last
+  /// built.
+  List<double> _columnEnds = const [];
+
+  /// The first column in view, which holds a row's node for a screen
+  /// reader while no column is pinned ([LazyTable.rowSemanticsLabel]).
+  final _leadColumn = ValueNotifier<int>(0);
+
+  ScrollController? _followed;
+
+  @override
+  void initState() {
+    super.initState();
+    _follow();
+  }
+
+  @override
+  void didUpdateWidget(LazyTable oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    _follow();
+  }
+
+  /// Follows the sideways scroll for [_leadColumn].
+  void _follow() {
+    final controller = _horizontal;
+    if (identical(controller, _followed)) return;
+    _followed?.removeListener(_updateLeadColumn);
+    _followed = controller..addListener(_updateLeadColumn);
+  }
+
+  void _updateLeadColumn() {
+    final controller = _followed;
+    if (controller == null || !controller.hasClients) return;
+    final offset = controller.offset;
+    var lead = 0;
+    while (lead < _columnEnds.length - 1 && _columnEnds[lead] <= offset) {
+      lead++;
+    }
+    _leadColumn.value = lead;
+  }
+
   @override
   void dispose() {
+    _followed?.removeListener(_updateLeadColumn);
+    _leadColumn.dispose();
     _ownVertical?.dispose();
     _ownHorizontal?.dispose();
     super.dispose();
@@ -157,7 +314,13 @@ class _LazyTableState extends State<LazyTable> {
     final theme = Theme.of(context);
     final tableTheme = DataTableTheme.of(context);
     final columns = widget.columns;
-    final last = columns.length - 1;
+    // The checkboxes' column, while there are rows to tick, is the table's
+    // first; the given columns follow it.
+    final selection = widget.rowCount > 0 ? widget.selection : null;
+    final first = selection == null ? 0 : 1;
+    final last = first + columns.length - 1;
+    final pinnedColumns =
+        widget.pinnedColumnCount == 0 ? 0 : first + widget.pinnedColumnCount;
     final divider = Divider.createBorderSide(context,
         width: tableTheme.dividerThickness ?? 1.0);
     final headingColor = tableTheme.headingRowColor?.resolve(const {});
@@ -166,17 +329,27 @@ class _LazyTableState extends State<LazyTable> {
     final dataStyle = widget.dataTextStyle ??
         tableTheme.dataTextStyle ??
         theme.textTheme.bodyMedium!;
+    final selectedColor = theme.colorScheme.primary.withValues(alpha: 0.08);
     // The header is the table's row 0; the given rows follow it.
     final pinnedRows = 1 + widget.pinnedRowCount;
     final lastRow = widget.rowCount;
+    final margin = widget.horizontalMargin;
 
     EdgeInsetsDirectional paddingOf(int column) => EdgeInsetsDirectional.only(
-          start:
-              column == 0 ? widget.horizontalMargin : widget.columnSpacing / 2,
-          end: column == last
-              ? widget.horizontalMargin
-              : widget.columnSpacing / 2,
+          start: column == 0
+              ? margin
+              : column == 1 && selection != null
+                  ? margin / 2
+                  : widget.columnSpacing / 2,
+          end: column == last ? margin : widget.columnSpacing / 2,
         );
+    // A number's column at the right edge, in either direction.
+    AlignmentGeometry alignmentOf(int column) =>
+        column >= first && columns[column - first].numeric
+            ? Alignment.centerRight
+            : AlignmentDirectional.centerStart;
+    final checkboxPadding =
+        EdgeInsetsDirectional.only(start: margin, end: margin / 2);
 
     // A tap's ink on the table's one surface, under the cells' colours, as
     // on a DataTable2.
@@ -184,76 +357,152 @@ class _LazyTableState extends State<LazyTable> {
             {WidgetStateProperty<Color?>? overlayColor}) =>
         InkWell(onTap: onTap, overlayColor: overlayColor, child: child);
 
+    Color? cornerOr(Color? color, int column) =>
+        column < pinnedColumns ? widget.cornerColor ?? headingColor : color;
+
     Widget header(int column) {
-      final spec = columns[column];
-      final onSort = spec.onSort;
-      final sorted = widget.sortColumnIndex == column;
-      Widget label = Container(
-        padding: paddingOf(column),
-        alignment: AlignmentDirectional.centerStart,
-        child: DefaultTextStyle(
-          style: headingStyle,
-          softWrap: false,
-          child: Row(
-            children: [
-              Flexible(child: spec.label),
-              if (onSort != null) ...[
-                _SortArrow(visible: sorted, up: widget.sortAscending),
-                const SizedBox(width: _SortArrow.padding),
-              ],
-            ],
+      final Widget label;
+      if (selection != null && column == 0) {
+        final ticked = [
+          for (var row = 0; row < widget.rowCount; row++)
+            selection.isSelected(row),
+        ];
+        final all = ticked.every((ticked) => ticked);
+        final some = !all && ticked.any((ticked) => ticked);
+        label = Container(
+          padding: checkboxPadding,
+          alignment: Alignment.center,
+          child: Checkbox(
+            value: some ? null : all,
+            tristate: true,
+            // Some ticked: all of them; else as the box turns.
+            onChanged: (checked) {
+              final tick = some || (checked ?? false);
+              if (selection.onChangedAll case final onChangedAll?) {
+                onChangedAll(tick);
+                return;
+              }
+              for (var row = 0; row < widget.rowCount; row++) {
+                if (ticked[row] != tick) selection.onChanged(row, tick);
+              }
+            },
           ),
-        ),
-      );
-      if (spec.tooltip case final tooltip?) {
-        label = Tooltip(message: tooltip, child: label);
-      }
-      if (onSort != null) {
-        label = tappable(
-          label,
-          () => onSort(!sorted || !widget.sortAscending),
-          overlayColor: tableTheme.headingRowColor,
         );
+      } else {
+        final spec = columns[column - first];
+        final onSort = spec.onSort;
+        final sorted = widget.sortColumnIndex == column - first;
+        Widget content = Container(
+          padding: paddingOf(column),
+          alignment: alignmentOf(column),
+          child: DefaultTextStyle(
+            style: headingStyle,
+            softWrap: false,
+            child: Row(
+              // A number's header from the right edge: the arrow before it.
+              textDirection: spec.numeric ? TextDirection.rtl : null,
+              children: [
+                Flexible(child: spec.label),
+                if (onSort != null) ...[
+                  _SortArrow(visible: sorted, up: widget.sortAscending),
+                  const SizedBox(width: _SortArrow.padding),
+                ],
+              ],
+            ),
+          ),
+        );
+        if (spec.tooltip case final tooltip?) {
+          content = Tooltip(message: tooltip, child: content);
+        }
+        if (onSort != null) {
+          content = tappable(
+            content,
+            () => onSort(!sorted || !widget.sortAscending),
+            overlayColor: tableTheme.headingRowColor,
+          );
+        }
+        label = content;
       }
       return DecoratedBox(
         decoration: BoxDecoration(
-          color: column < widget.pinnedColumnCount
-              ? widget.cornerColor ?? headingColor
-              : headingColor,
+          color: cornerOr(headingColor, column),
+          border: widget.showBottomBorder ? Border(bottom: divider) : null,
         ),
         child: label,
       );
     }
 
+    // The row's one node for a screen reader ([LazyTable.rowSemanticsLabel])
+    // on [lead]; the row's other cells add none.
+    Widget rowNode(int row, bool lead, Widget content) => ExcludeSemantics(
+          excluding: !lead,
+          child: Semantics(
+            container: lead,
+            label: lead ? widget.rowSemanticsLabel!(row) : null,
+            checked:
+                lead && selection != null ? selection.isSelected(row) : null,
+            customSemanticsActions:
+                lead ? widget.rowSemanticsActions?.call(row) : null,
+            child: content,
+          ),
+        );
+
     Widget cell(BuildContext context, int row, int column) {
-      final pinnedColumn = column < widget.pinnedColumnCount;
+      final pinnedColumn = column < pinnedColumns;
+      final selected = selection?.isSelected(row) ?? false;
+      final rowColor = widget.rowColor?.call(row);
+      final states = {if (selected) WidgetState.selected};
+      final color = pinnedColumn
+          ? (row < widget.pinnedRowCount
+                  ? widget.cornerColor
+                  : widget.pinnedColumnsColor) ??
+              (selected ? selectedColor : null)
+          : rowColor?.resolve(states) ?? (selected ? selectedColor : null);
       final decoration = widget.rowDecoration?.call(row) ??
           BoxDecoration(
-            color: pinnedColumn
-                ? row < widget.pinnedRowCount
-                    ? widget.cornerColor
-                    : widget.pinnedColumnsColor
-                : null,
-            border: Border(top: divider),
+            color: color,
+            border: widget.showBottomBorder
+                ? Border(bottom: divider)
+                : Border(top: divider),
           );
-      Widget content = Container(
-        padding: paddingOf(column),
-        alignment: AlignmentDirectional.centerStart,
-        child: DefaultTextStyle(
-          style: dataStyle,
-          child: widget.cellBuilder(context, row, column),
-        ),
-      );
+      Widget content = selection != null && column == 0
+          ? Container(
+              padding: checkboxPadding,
+              alignment: Alignment.center,
+              child: Checkbox(
+                value: selected,
+                onChanged: (checked) =>
+                    selection.onChanged(row, checked ?? false),
+              ),
+            )
+          : Container(
+              padding: paddingOf(column),
+              alignment: alignmentOf(column),
+              child: DefaultTextStyle(
+                style: dataStyle,
+                child: widget.cellBuilder(context, row, column - first),
+              ),
+            );
       final rowLabel = widget.rowSemanticsLabel;
       if (rowLabel != null) content = ExcludeSemantics(child: content);
-      if (widget.onRowTap?.call(row) case final onTap?) {
-        content = tappable(content, onTap);
+      final onTap = widget.onRowTap?.call(row) ??
+          (selection == null
+              ? null
+              : () => selection.onChanged(row, !selected));
+      if (onTap != null) {
+        content = tappable(content, onTap, overlayColor: rowColor);
       }
       if (rowLabel != null) {
-        // The row's one node, on its first cell, with the row's tap.
-        content = column == 0
-            ? Semantics(container: true, label: rowLabel(row), child: content)
-            : ExcludeSemantics(child: content);
+        // The node on the row's first cell; while no column is pinned, on
+        // its first cell in view.
+        content = pinnedColumns > 0
+            ? rowNode(row, column == 0, content)
+            : ValueListenableBuilder<int>(
+                valueListenable: _leadColumn,
+                builder: (context, lead, content) =>
+                    rowNode(row, column == lead, content!),
+                child: content,
+              );
       }
       return DecoratedBox(decoration: decoration, child: content);
     }
@@ -263,13 +512,19 @@ class _LazyTableState extends State<LazyTable> {
     // rounding error.
     double onGrid(double extent) => (extent * 64).roundToDouble() / 64;
     final widths = <double>[];
+    final ends = <double>[];
     var start = 0.0;
     var end = 0.0;
-    for (final column in columns) {
-      end += column.width;
+    for (final width in [
+      if (selection != null) LazyTable.selectionWidth(margin),
+      for (final column in columns) column.width,
+    ]) {
+      end += width;
       widths.add(onGrid(end) - onGrid(start));
+      ends.add(onGrid(end));
       start = end;
     }
+    _columnEnds = ends;
     final rtl = Directionality.of(context) == TextDirection.rtl;
     final table = TableView.builder(
       // Only the cells in view, none beyond: with an accessibility service
@@ -285,9 +540,9 @@ class _LazyTableState extends State<LazyTable> {
         controller: _horizontal,
       ),
       pinnedRowCount: pinnedRows,
-      pinnedColumnCount: widget.pinnedColumnCount,
+      pinnedColumnCount: pinnedColumns,
       rowCount: 1 + widget.rowCount,
-      columnCount: columns.length,
+      columnCount: widths.length,
       columnBuilder: (column) =>
           TableSpan(extent: FixedTableSpanExtent(widths[column])),
       rowBuilder: (row) => TableSpan(
@@ -314,7 +569,7 @@ class _LazyTableState extends State<LazyTable> {
         constraints: BoxConstraints(
             maxWidth: widths.fold(0.0, (sum, width) => sum + width)),
         child: Container(
-          decoration: tableTheme.decoration,
+          decoration: widget.decoration ?? tableTheme.decoration,
           child: Scrollbar(
             controller: _vertical,
             notificationPredicate: (notification) =>

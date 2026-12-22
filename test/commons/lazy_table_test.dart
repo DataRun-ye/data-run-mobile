@@ -1,9 +1,11 @@
 import 'package:datarunmobile/commons/custom_widgets/lazy_table.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// [LazyTable]: the cells it builds, what stays pinned, where it starts in
-/// each direction, and its taps.
+/// each direction, its taps, its rows' checkboxes and what a screen reader
+/// reads of it; and the widths of a table that fills its room.
 void main() {
   const rows = 40;
   const columns = 12;
@@ -22,6 +24,15 @@ void main() {
     int? sortColumnIndex,
     bool sortAscending = true,
     String Function(int row)? rowLabel,
+    Map<CustomSemanticsAction, VoidCallback> Function(int row)? rowActions,
+    LazyTableSelection? selection,
+    WidgetStateProperty<Color?>? Function(int row)? rowColor,
+    int pinnedColumnCount = 1,
+    int rowCount = rows,
+    double margin = 0,
+    bool numeric = false,
+    bool showBottomBorder = false,
+    Decoration? decoration,
   }) async {
     tester.view.devicePixelRatio = 1;
     tester.view.physicalSize = const Size(400, 600);
@@ -35,25 +46,37 @@ void main() {
               for (var column = 0; column < columns; column++)
                 LazyTableColumn(
                   width: width,
-                  label: _Box(ValueKey('head-$column')),
+                  numeric: numeric,
+                  label: numeric
+                      ? SizedBox(
+                          key: ValueKey('head-$column'), width: 20, height: 20)
+                      : _Box(ValueKey('head-$column')),
                   onSort: onSort == null
                       ? null
                       : (ascending) => onSort(column, ascending),
                 ),
             ],
-            rowCount: rows,
+            rowCount: rowCount,
             headingRowHeight: headingHeight,
             rowHeight: rowHeight,
-            pinnedRowCount: 1,
-            pinnedColumnCount: 1,
-            horizontalMargin: 0,
+            pinnedRowCount: rowCount == 0 ? 0 : 1,
+            pinnedColumnCount: pinnedColumnCount,
+            horizontalMargin: margin,
             columnSpacing: 0,
             sortColumnIndex: sortColumnIndex,
             sortAscending: sortAscending,
-            cellBuilder: (_, row, column) =>
-                _Box(ValueKey('cell-$row-$column'), text: 'cell $row $column'),
+            cellBuilder: (_, row, column) => numeric
+                ? SizedBox(
+                    key: ValueKey('cell-$row-$column'), width: 20, height: 20)
+                : _Box(ValueKey('cell-$row-$column'),
+                    text: 'cell $row $column'),
             onRowTap: onTap == null ? null : (row) => () => onTap(row),
             rowSemanticsLabel: rowLabel,
+            rowSemanticsActions: rowActions,
+            selection: selection,
+            rowColor: rowColor,
+            showBottomBorder: showBottomBorder,
+            decoration: decoration,
           ),
         ),
       ),
@@ -213,6 +236,253 @@ void main() {
     await tester.tap(header(1));
     await tester.tap(header(2));
     expect(sorts, [(1, true), (2, false)]);
+  });
+
+  /// The checkbox of the table's [row] (-1: the header's), by where it is:
+  /// in the row's own band.
+  Finder checkboxOf(WidgetTester tester, int row) {
+    final top = row < 0 ? 0.0 : headingHeight + row * rowHeight;
+    final bottom = top + (row < 0 ? headingHeight : rowHeight);
+    return find.byElementPredicate((element) {
+      if (element.widget is! Checkbox) return false;
+      final box = element.renderObject! as RenderBox;
+      final center = box.localToGlobal(box.size.center(Offset.zero));
+      return center.dy > top && center.dy < bottom;
+    });
+  }
+
+  testWidgets(
+      'a selection adds a checkbox column before the columns, as wide as '
+      'Material\'s; a tap on a box or anywhere on the row ticks it; a ticked '
+      'row takes the shade, its pinned cells their own colour', (tester) async {
+    final ticked = <int>{2};
+    final changes = <(int, bool)>[];
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(400, 600);
+    addTearDown(tester.view.reset);
+    final theme = ThemeData();
+    await tester.pumpWidget(MaterialApp(
+      theme: theme,
+      home: Scaffold(
+        body: StatefulBuilder(builder: (context, setState) {
+          return LazyTable(
+            columns: [
+              for (var column = 0; column < columns; column++)
+                LazyTableColumn(
+                    width: width, label: _Box(ValueKey('head-$column'))),
+            ],
+            rowCount: 5,
+            headingRowHeight: headingHeight,
+            rowHeight: rowHeight,
+            horizontalMargin: 16,
+            columnSpacing: 0,
+            pinnedColumnCount: 1,
+            pinnedColumnsColor: const Color(0xFF00FF00),
+            cellBuilder: (_, row, column) =>
+                _Box(ValueKey('cell-$row-$column')),
+            selection: LazyTableSelection(
+              isSelected: ticked.contains,
+              onChanged: (row, selected) {
+                changes.add((row, selected));
+                setState(() => selected ? ticked.add(row) : ticked.remove(row));
+              },
+            ),
+          );
+        }),
+      ),
+    ));
+    // Its margin, the box and half its margin; the first column after it
+    // starts at half the margin.
+    expect(tester.getRect(header(0)).left, 16 + 18 + 8 + 8);
+    expect(checkboxOf(tester, 0), findsOneWidget);
+    expect(tester.widget<Checkbox>(checkboxOf(tester, 2)).value, isTrue);
+    expect(tester.widget<Checkbox>(checkboxOf(tester, 1)).value, isFalse);
+
+    await tester.tap(checkboxOf(tester, 1));
+    await tester.pump();
+    await tester.tap(cell(3, 2));
+    await tester.pump();
+    await tester.tap(cell(2, 0));
+    await tester.pump();
+    expect(changes, [(1, true), (3, true), (2, false)]);
+
+    Color? colorOf(Finder finder) => (tester
+            .widget<DecoratedBox>(find
+                .ancestor(of: finder, matching: find.byType(DecoratedBox))
+                .first)
+            .decoration as BoxDecoration)
+        .color;
+    final shade = theme.colorScheme.primary.withValues(alpha: 0.08);
+    expect(colorOf(cell(1, 2)), shade);
+    expect(colorOf(cell(1, 0)), const Color(0xFF00FF00), reason: 'pinned');
+    expect(colorOf(cell(2, 2)), isNull);
+  });
+
+  testWidgets(
+      'the header\'s checkbox ticks every row, unticks them all when all '
+      'are, and ticks the rest when some are; given one call for all, it '
+      'makes that', (tester) async {
+    final ticked = <int>{};
+    final all = <bool>[];
+    Future<void> pump({bool oneCall = false}) => pumpTable(tester,
+        rowCount: 5,
+        selection: LazyTableSelection(
+          isSelected: ticked.contains,
+          onChanged: (row, selected) =>
+              selected ? ticked.add(row) : ticked.remove(row),
+          onChangedAll: oneCall ? all.add : null,
+        ));
+    await pump();
+    expect(tester.widget<Checkbox>(checkboxOf(tester, -1)).value, isFalse);
+    await tester.tap(checkboxOf(tester, -1));
+    expect(ticked, {0, 1, 2, 3, 4});
+    await pump();
+    expect(tester.widget<Checkbox>(checkboxOf(tester, -1)).value, isTrue);
+    await tester.tap(checkboxOf(tester, -1));
+    expect(ticked, isEmpty);
+    ticked.add(3);
+    await pump();
+    expect(tester.widget<Checkbox>(checkboxOf(tester, -1)).value, isNull);
+    await tester.tap(checkboxOf(tester, -1));
+    expect(ticked, {0, 1, 2, 3, 4});
+
+    ticked.clear();
+    await pump(oneCall: true);
+    await tester.tap(checkboxOf(tester, -1));
+    expect(all, [true]);
+    expect(ticked, isEmpty);
+  });
+
+  testWidgets('a table without rows has no checkbox column', (tester) async {
+    await pumpTable(tester,
+        rowCount: 0,
+        selection: LazyTableSelection(
+            isSelected: (_) => false, onChanged: (_, __) {}));
+    expect(find.byType(Checkbox), findsNothing);
+    expect(tester.getRect(header(0)).left, 0);
+  });
+
+  testWidgets(
+      'a number\'s header and cells sit at the right edge, in either '
+      'direction', (tester) async {
+    for (final direction in TextDirection.values) {
+      await pumpTable(tester, direction: direction, numeric: true);
+      for (final finder in [header(2), cell(3, 2)]) {
+        final box = tester.getRect(
+            find.ancestor(of: finder, matching: find.byType(Container)).first);
+        expect(tester.getRect(finder).right, box.right, reason: '$direction');
+      }
+    }
+  });
+
+  testWidgets(
+      'as PaginatedDataTable2 draws them: a divider under the header and '
+      'under each row; its own frame in place of the theme\'s', (tester) async {
+    const frame = BoxDecoration(color: Color(0xFF0000FF));
+    await pumpTable(tester, showBottomBorder: true, decoration: frame);
+    BoxDecoration decorationOf(Finder finder) => tester
+        .widget<DecoratedBox>(find
+            .ancestor(of: finder, matching: find.byType(DecoratedBox))
+            .first)
+        .decoration as BoxDecoration;
+    for (final at in [header(2), cell(0, 2), cell(3, 0), cell(3, 2)]) {
+      final border = decorationOf(at).border! as Border;
+      expect(border.bottom.width, greaterThan(0), reason: '$at');
+      expect(border.top, BorderSide.none, reason: '$at');
+    }
+    expect(
+        find.byWidgetPredicate(
+            (widget) => widget is Container && widget.decoration == frame),
+        findsOneWidget);
+  });
+
+  testWidgets(
+      'a row\'s node says whether it is ticked and offers the row\'s '
+      'actions; its tap ticks it', (tester) async {
+    final semantics = tester.ensureSemantics();
+    final ticked = <int>{1};
+    final edited = <int>[];
+    const edit = CustomSemanticsAction(label: 'Edit');
+    await pumpTable(tester,
+        rowLabel: (row) => 'row $row',
+        rowActions: (row) => {edit: () => edited.add(row)},
+        selection: LazyTableSelection(
+          isSelected: ticked.contains,
+          onChanged: (row, selected) =>
+              selected ? ticked.add(row) : ticked.remove(row),
+        ));
+    expect(
+        tester.getSemantics(find.bySemanticsLabel('row 1')),
+        isSemantics(
+            label: 'row 1',
+            hasCheckedState: true,
+            isChecked: true,
+            hasTapAction: true,
+            customActions: [edit]));
+    expect(
+        tester.getSemantics(find.bySemanticsLabel('row 2')),
+        isSemantics(
+            label: 'row 2',
+            hasCheckedState: true,
+            isChecked: false,
+            hasTapAction: true,
+            customActions: [edit]));
+    tester.semantics.tap(find.semantics.byLabel('row 2'));
+    expect(ticked, {1, 2});
+    tester.semantics.customAction(find.semantics.byLabel('row 3'), edit);
+    expect(edited, [3]);
+    semantics.dispose();
+  });
+
+  testWidgets(
+      'while no column is pinned, a row\'s node moves to its first cell in '
+      'view as the table scrolls sideways', (tester) async {
+    final semantics = tester.ensureSemantics();
+    await pumpTable(tester,
+        pinnedColumnCount: 0, rowLabel: (row) => 'row $row');
+    expect(tester.getRect(find.bySemanticsLabel('row 3')),
+        tester.getRect(cell(3, 0)));
+    scroll(tester, Axis.horizontal).jumpTo(250);
+    await tester.pump();
+    expect(cell(3, 0), findsNothing);
+    expect(find.bySemanticsLabel('row 3'), findsOneWidget);
+    expect(tester.getRect(find.bySemanticsLabel('row 3')),
+        tester.getRect(cell(3, 2)));
+    semantics.dispose();
+  });
+
+  test(
+      'widths that fill the room as DataTable2 fills it: the fixed ones, the '
+      'rest in proportion, the margins on the outer columns', () {
+    // 400 wide, a margin of 16 and a checkbox column (16 + 18 + 8): 214
+    // left, shared 1 : 0.67.
+    final widths = lazyTableWidthsFilling(
+      room: 400,
+      horizontalMargin: 16,
+      selectable: true,
+      shares: const [
+        (fixed: 50, weight: 1),
+        (fixed: 70, weight: 1),
+        (fixed: null, weight: 1),
+        (fixed: null, weight: 0.67),
+      ],
+    );
+    expect(widths[0], 50 + 8);
+    expect(widths[1], 70);
+    expect(widths[2], closeTo(214 / 1.67, 1e-9));
+    expect(widths[3], closeTo(214 * 0.67 / 1.67 + 16, 1e-9));
+    expect(widths.fold<double>(42, (sum, width) => sum + width),
+        closeTo(400, 1e-9));
+
+    // Narrower than its least width: that width, scrolled sideways; no
+    // column narrower than 50, the fixed ones included.
+    final least = lazyTableWidthsFilling(
+      room: 200,
+      minWidth: 300,
+      horizontalMargin: 10,
+      shares: const [(fixed: 35, weight: 1), (fixed: null, weight: 1)],
+    );
+    expect(least, [50 + 10, 300 - 20 - 35 + 10]);
   });
 }
 

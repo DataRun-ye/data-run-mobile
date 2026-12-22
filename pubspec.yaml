@@ -76,7 +76,6 @@ flutter:
   assets:
     - lib/l10n/
     - assets/images/
-    - assets/launcher_icon/
 #    - assets/app/
 flutter_intl:
   enabled: true

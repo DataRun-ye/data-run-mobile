@@ -514,7 +514,10 @@ record's place joins it through the owner (`orgUnitJoin`, `recordJoins`,
   `lib/commons/custom_widgets/screen_title.dart`): the title over its
   context, each on one line cut at its end, both whole on long-press (a
   hover on a desktop); in an app bar both lines fit the bar at every text
-  size. The summary's bar and the records table's heading are the form's
+  size, and the summary's bar grows to hold them at the bar's own clamp,
+  1.34 (`ScreenTitle.barHeight`; since the review fixes the context no
+  longer shrinks below the rest of the screen's text). A place the context
+  starts with shows as a place shows, its code smaller and muted. The summary's bar and the records table's heading are the form's
   name over what they show: the place (its name, then its code) or «كل
   الأماكن», the summary row's group when it is not a place, the day and
   the states filtered. The form screen's title and the home's activity

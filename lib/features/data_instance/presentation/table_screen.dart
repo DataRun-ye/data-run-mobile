@@ -103,10 +103,10 @@ class TableScreen extends HookConsumerWidget {
           ? RecordPlacement(db).placeLineOf(assignmentId: assignment).then(
               (line) => line == null
                   ? null
-                  : placeShownOf(name: line.displayName, code: line.code))
+                  : (name: line.displayName, code: line.code))
           : onePlace != null
               ? _placeShown(db, onePlace)
-              : Future<String?>.value(),
+              : Future<({String name, String? code})?>.value(),
       [assignment, onePlace],
     )).data;
     final filter = ref.watch(dataInstanceFilterProvider(
@@ -120,7 +120,7 @@ class TableScreen extends HookConsumerWidget {
       if (assignment == null && (shownPlaces?.length ?? 0) > 1)
         S.of(context).allPlaces
       else if (place != null)
-        place,
+        placeShownOf(name: place.name, code: place.code),
       if (title != null && titlePlace == null) title!,
       if (filter.dateFilterBand case final band?) dayBandLabel(band),
       for (final state in InstanceSyncStatus.displayOrder)
@@ -321,6 +321,7 @@ class TableScreen extends HookConsumerWidget {
                       header: _TableHeading(
                         name: formLabel,
                         about: about,
+                        place: place,
                         // The badges count the form's records in the
                         // place; given records are counted where they
                         // were chosen.
@@ -393,10 +394,15 @@ class TableScreen extends HookConsumerWidget {
 /// records' state badges beside them, or under them at a text size above
 /// 1.3, so neither is squeezed.
 class _TableHeading extends StatelessWidget {
-  const _TableHeading({required this.name, required this.about, this.badges});
+  const _TableHeading(
+      {required this.name, required this.about, this.place, this.badges});
 
   final String name;
   final String about;
+
+  /// The place [about] starts with, when it names one: drawn as a place
+  /// shows.
+  final ({String name, String? code})? place;
   final Widget? badges;
 
   @override
@@ -406,6 +412,7 @@ class _TableHeading extends StatelessWidget {
       key: const ValueKey('records-title'),
       title: name,
       subtitle: about,
+      subtitlePlace: place,
       tooltip: [
         '${S.of(context).records} · $name',
         if (about.isNotEmpty) about,
@@ -430,13 +437,13 @@ class _TableHeading extends StatelessWidget {
   }
 }
 
-/// The org unit [id] in a line of text: its name, then its code; its id
-/// when it is not on the phone.
-Future<String?> _placeShown(AppDatabase db, String id) async {
+/// The org unit [id] as a line of text names it: its name, then its code;
+/// its id when it is not on the phone.
+Future<({String name, String? code})?> _placeShown(
+    AppDatabase db, String id) async {
   final place = await (db.select(db.orgUnits)..where((o) => o.id.equals(id)))
       .getSingleOrNull();
-  return placeShownOf(
-      name: placeNameOf(name: place?.name, id: id), code: place?.code);
+  return (name: placeNameOf(name: place?.name, id: id), code: place?.code);
 }
 
 /// Shares the records the table keeps, every page, one line each ([RecordExport]):

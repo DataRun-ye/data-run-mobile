@@ -945,7 +945,8 @@ void main() {
 
       final title = find.byKey(const ValueKey('screen-title'));
       final about = find.byKey(const ValueKey('screen-subtitle'));
-      expect(tester.widget<Text>(about).data, S.current.allPlaces,
+      expect(tester.widget<Text>(about).textSpan!.toPlainText(),
+          S.current.allPlaces,
           reason: reason);
       expect(tester.getRect(about).bottom,
           lessThanOrEqualTo(tester.getRect(find.byType(AppBar)).bottom),

@@ -10,6 +10,7 @@ import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
 import 'package:fast_immutable_collections/fast_immutable_collections.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -137,6 +138,50 @@ void main() {
     await unmountRecordsScreen(tester);
   });
 
+  testWidgets(
+      'on an assignment, the heading names its place as a place shows: its '
+      'name, then its code, smaller and muted', (tester) async {
+    final form = (await tester.runAsync(() async {
+      final form = await storeHouseholdForm(db);
+      await storeRecords();
+      return form;
+    }))!;
+    await pumpRecordsScreen(
+      tester,
+      TableScreen(formId: form.id, assignmentId: 'a-north'),
+      overrides: [
+        formTemplateProvider(formId: form.id).overrideWith((ref) async => form),
+      ],
+      settle: false,
+    );
+    for (var i = 0; i < 6; i++) {
+      await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 40)));
+      await tester.pump(const Duration(milliseconds: 20));
+    }
+
+    final about = tester.renderObject<RenderParagraph>(find.descendant(
+        of: find.byKey(const ValueKey('screen-subtitle')),
+        matching: find.byType(RichText)));
+    expect(about.text.toPlainText(), startsWith('North'));
+    TextStyle? styleOf(String text) {
+      TextStyle? found;
+      about.text.visitChildren((span) {
+        if (span is TextSpan && (span.text ?? '').contains(text)) {
+          found = span.style;
+        }
+        return found == null;
+      });
+      return found;
+    }
+
+    final base = about.text.style!;
+    final code = styleOf('0412');
+    expect(code?.fontSize, lessThan(base.fontSize!),
+        reason: 'the code smaller than the name');
+    await unmountRecordsScreen(tester);
+  });
+
   Future<void> wait(WidgetTester tester) async {
     for (var i = 0; i < 6; i++) {
       await tester.runAsync(
@@ -177,7 +222,7 @@ void main() {
     await wait(tester);
     // The place under the form's name: its name, then its code.
     expect(find.text('Distribution'), findsOneWidget);
-    expect(find.text('North 0412'), findsOneWidget);
+    expect(find.text(shownPlace('North', code: '0412')), findsOneWidget);
     expect(find.text('Place'), findsNothing);
 
     await moveTo(tester, 'r2', 'a-south');
@@ -186,14 +231,14 @@ void main() {
     expect(findPlace('South', code: '0413'), findsOneWidget);
     expect(findPlace('North', code: '0412'), findsOneWidget,
         reason: 'in the place column');
-    expect(find.textContaining('North 0412'), findsNothing,
+    expect(find.textContaining(shownPlace('North', code: '0412')), findsNothing,
         reason: 'not in the title');
     expect(find.text('Distribution'), findsOneWidget);
     expect(find.text(S.current.allPlaces), findsOneWidget);
 
     await moveTo(tester, 'r2', 'a-north');
     expect(find.text('Place'), findsNothing);
-    expect(find.text('North 0412'), findsOneWidget);
+    expect(find.text(shownPlace('North', code: '0412')), findsOneWidget);
     expect(tester.takeException(), isNull);
     await unmountRecordsScreen(tester);
   });
@@ -227,7 +272,7 @@ void main() {
     await wait(tester);
     await moveTo(tester, 'r2', 'a-south');
     expect(find.text(S.current.place), findsOneWidget);
-    expect(find.textContaining('North 0412'), findsNothing);
+    expect(find.textContaining(shownPlace('North', code: '0412')), findsNothing);
     expect(find.text(S.current.allPlaces), findsOneWidget);
     expect(tester.takeException(), isNull);
     await unmountRecordsScreen(tester);

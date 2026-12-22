@@ -305,6 +305,10 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
     // The server's `share` setting off hides «مشاركة».
     final share = appSettings.share;
     return AppBar(
+      // As tall as the name over its context needs at the person's text
+      // size, up to the bar's own clamp; searching too, so the bar keeps
+      // its height.
+      toolbarHeight: ScreenTitle.barHeight(context),
       title: _searching
           ? TextField(
               key: const ValueKey('summary-search'),
@@ -328,6 +332,7 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
               final about => ScreenTitle(
                   title: formLabel,
                   subtitle: about,
+                  subtitlePlace: _titlePlace(source),
                   tooltip: [
                     '${s.summary} · $formLabel',
                     if (about != null) about,
@@ -383,6 +388,19 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
   }
 
   void _openSearch() => setState(() => _searching = true);
+
+  /// The place a filter keeps, which [_titleContext] starts with; null when
+  /// none is kept.
+  ({String name, String? code})? _titlePlace(SummarySource? source) {
+    final key = source?.keyOf(SummaryKey.orgUnit.id);
+    final valueId = _choices.keyValues[SummaryKey.orgUnit.id];
+    if (source == null || key == null || valueId == null) return null;
+    final value = _valueOf(source, key, valueId);
+    return switch (value.placeName) {
+      final name? when !value.isNone => (name: name, code: value.code),
+      _ => null,
+    };
+  }
 
   /// What the summary covers, under its title: the place a filter keeps,
   /// else «كل الأماكن»; the day a filter keeps; the states kept; each other

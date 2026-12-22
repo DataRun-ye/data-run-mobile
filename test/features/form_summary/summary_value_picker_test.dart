@@ -10,6 +10,7 @@ import 'package:datarunmobile/generated/l10n.dart';
 import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -189,12 +190,21 @@ void main() {
             of: summaryActiveLine,
             matching: find.textContaining('\u2066${code(1234)}\u2069')),
         findsOneWidget);
-    // The bar names it under the form's name: its name, then its code.
-    expect(
-        tester
-            .widget<Text>(find.byKey(const ValueKey('screen-subtitle')))
-            .data,
-        endsWith(' ${code(1234)}'));
+    // The bar names it under the form's name: its name, then its code,
+    // smaller.
+    final about = tester.renderObject<RenderParagraph>(find.descendant(
+        of: find.byKey(const ValueKey('screen-subtitle')),
+        matching: find.byType(RichText)));
+    expect(about.text.toPlainText(), contains(code(1234)));
+    final codeSpans = <TextStyle?>[];
+    about.text.visitChildren((span) {
+      if (span is TextSpan && (span.text ?? '').contains(code(1234))) {
+        codeSpans.add(span.style);
+      }
+      return true;
+    });
+    expect(codeSpans.single?.fontSize, lessThan(about.text.style!.fontSize!),
+        reason: 'the code smaller than the name');
     final table = tester.widget<DataTable2>(find.byType(DataTable2));
     // The totals count that village's one record.
     final records = table.rows.first.cells[1].child as Center;

@@ -2,9 +2,10 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:datarunmobile/database/shared/form_template_model.dart';
-import 'package:data_table_2/data_table_2.dart';
+import 'package:datarunmobile/database/shared/submission_summary.dart';
 import 'package:datarunmobile/app/di/injection.dart';
 import 'package:datarunmobile/app/stacked/app.router.dart';
+import 'package:datarunmobile/commons/custom_widgets/lazy_table.dart';
 import 'package:datarunmobile/commons/custom_widgets/reload_when_shown.dart';
 import 'package:datarunmobile/commons/custom_widgets/table_pager.dart';
 import 'package:datarunmobile/core/sync_manager/sync_manager.dart';
@@ -18,12 +19,15 @@ import 'package:datarunmobile/features/form/application/form_provider.dart';
 import 'package:datarunmobile/generated/l10n.dart';
 import 'package:fast_immutable_collections/fast_immutable_collections.dart';
 import 'package:flutter/foundation.dart' show setEquals;
-import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:stacked_services/stacked_services.dart';
 
-/// 3️⃣ Refactored PaginatedItemsTable using PaginatorController
+/// A form's records, a page at a time, in a table that builds only the
+/// cells in view ([LazyTable]): each row a record, ticked to act on the
+/// records chosen, its state, its edit or view, its place while the
+/// records span places, the form's summary fields and its dates. The
+/// app's pager ([TablePagerView]) under it pages it.
 class PaginatedItemsTable extends ConsumerStatefulWidget {
   const PaginatedItemsTable({
     super.key,
@@ -63,8 +67,12 @@ class PaginatedItemsTable extends ConsumerStatefulWidget {
 
 class _PaginatedItemsTableState extends ConsumerState<PaginatedItemsTable>
     with TableColumnsBuildExtension, ReloadWhenShown {
-  late final PaginatorController _paginator;
   late final PaginatedTableSource _source;
+
+  /// The page shown: the index of its first record, and the records a
+  /// page, as the pager last set them.
+  int _firstRow = 0;
+  int _rowsPerPage = _rowsPerPageChoices.first;
 
   /// The places of the records shown, from the last load; null before.
   Set<String>? _places;
@@ -74,7 +82,7 @@ class _PaginatedItemsTableState extends ConsumerState<PaginatedItemsTable>
   StreamSubscription<void>? _recordChanges;
   StreamSubscription<void>? _configuration;
 
-  // Track the last‐seen values
+  // The page last read.
   int? _lastFirstRow;
   int? _lastPageSize;
   int _loadGeneration = 0;
@@ -82,8 +90,6 @@ class _PaginatedItemsTableState extends ConsumerState<PaginatedItemsTable>
   @override
   void initState() {
     super.initState();
-    // logDebug('1.**********************        initState');
-    _paginator = PaginatorController();
     _source = PaginatedTableSource(
       disabledCellColor: widget.disabledCellColor,
       templateModel: widget.templateModel,
@@ -109,20 +115,16 @@ class _PaginatedItemsTableState extends ConsumerState<PaginatedItemsTable>
           .toggleSelection,
     );
 
-    // Only call our handler when real page/size changes occur
-    _paginator.addListener(_maybeLoadPage);
-
-    // Reset to row 0 on filter‐change
+    // Back to the first page on a filter's change.
     ref.listenManual(
         dataInstanceFilterProvider(
             formId: widget.templateModel.id,
             assignmentId: widget.assignmentId,
             recordIds: widget.recordIds), (_, __) async {
-      if (!_paginator.isAttached) return;
-      if (_paginator.currentRowIndex == 0) {
+      if (_firstRow == 0) {
         await _reloadCurrentPage(force: true);
       } else {
-        _paginator.goToFirstPage();
+        _goTo(0);
       }
     });
 
@@ -150,6 +152,7 @@ class _PaginatedItemsTableState extends ConsumerState<PaginatedItemsTable>
         .listen((_) => reloadWhenShown(() {
               ref.invalidate(
                   formTemplateProvider(formId: widget.templateModel.id));
+              _source.forgetLookups();
               _reloadCurrentPage(force: true);
             }));
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -166,28 +169,26 @@ class _PaginatedItemsTableState extends ConsumerState<PaginatedItemsTable>
     }
   }
 
-  void _maybeLoadPage() {
-    if (!_paginator.isAttached) return;
-    final firstRow = _paginator.currentRowIndex;
-    final pageSize = _paginator.rowsPerPage;
-
-    // If neither value changed, bail out
-    if (firstRow == _lastFirstRow && pageSize == _lastPageSize) return;
-
+  /// Shows the page that starts at [firstRow], and reads it.
+  void _goTo(int firstRow) {
+    if (firstRow == _firstRow) return;
+    setState(() => _firstRow = firstRow);
     _reloadCurrentPage();
   }
 
-  Future<void> _reloadCurrentPage({
-    bool force = false,
-    int? firstRowOverride,
-    int? pageSizeOverride,
-  }) async {
-    if (!_paginator.isAttached &&
-        (firstRowOverride == null || pageSizeOverride == null)) {
-      return;
-    }
-    final firstRow = firstRowOverride ?? _paginator.currentRowIndex;
-    final pageSize = pageSizeOverride ?? _paginator.rowsPerPage;
+  /// [size] records a page; the page shown is the one, at the new size,
+  /// that holds the first record shown.
+  void _setRowsPerPage(int size) {
+    setState(() {
+      _rowsPerPage = size;
+      _firstRow = _firstRow ~/ size * size;
+    });
+    _reloadCurrentPage();
+  }
+
+  Future<void> _reloadCurrentPage({bool force = false}) async {
+    final firstRow = _firstRow;
+    final pageSize = _rowsPerPage;
     if (!force && firstRow == _lastFirstRow && pageSize == _lastPageSize) {
       return;
     }
@@ -219,8 +220,8 @@ class _PaginatedItemsTableState extends ConsumerState<PaginatedItemsTable>
 
     final total = result.totalCount;
     final lastFirstRow = (total - 1).clamp(0, total) ~/ pageSize * pageSize;
-    if (firstRow > lastFirstRow && _paginator.isAttached) {
-      _paginator.goToRow(lastFirstRow);
+    if (firstRow > lastFirstRow) {
+      _goTo(lastFirstRow);
       return;
     }
 
@@ -240,12 +241,9 @@ class _PaginatedItemsTableState extends ConsumerState<PaginatedItemsTable>
 
   @override
   void dispose() {
-    // logDebug('4.**********************        dispose');
     _loadGeneration++;
     _recordChanges?.cancel();
     _configuration?.cancel();
-    _paginator.removeListener(_maybeLoadPage);
-    _paginator.dispose();
     _source.dispose();
     super.dispose();
   }
@@ -254,7 +252,7 @@ class _PaginatedItemsTableState extends ConsumerState<PaginatedItemsTable>
   Widget build(BuildContext context) {
     final tableAppearance = ref.watch(tableAppearanceControllerProvider);
     final cs = Theme.of(context).colorScheme;
-    final columns = buildColumns(widget.templateModel, ref, tableAppearance,
+    final columns = buildColumns(widget.templateModel, tableAppearance,
         showOrgUnit: _showOrgUnit);
     final compact = tableAppearance.compact;
     // The columns widen with the text, so a header's word fits its column
@@ -278,73 +276,122 @@ class _PaginatedItemsTableState extends ConsumerState<PaginatedItemsTable>
     final headingLine =
         MediaQuery.textScalerOf(context).scale(headingStyle.fontSize ?? 14) *
             (headingStyle.height ?? 1.43);
-    final table = PaginatedDataTable2(
-      dragStartBehavior: DragStartBehavior.down,
-      // The header is the table's own ([_Header]): the package's names the
-      // selected rows «عنصر», this app's word for list entries.
-      controller: _paginator,
-      source: _source,
-      columns: columns,
-      rowsPerPage: 10,
-      availableRowsPerPage: _rowsPerPageChoices,
-      // The table's own pager scrolled sideways at a large text size, its
-      // rows-per-page choice off screen: the table's pager is the app's
-      // ([TablePager]).
-      hidePaginator: true,
-      headingRowHeight: math.max(56, (2 * headingLine + 8).ceilToDouble()),
-      // The pager then shows the page, at the new size, that holds the
-      // first record shown ([TablePager]): that page is read.
-      onRowsPerPageChanged: (newSize) {
-        if (newSize != null) {
-          final first = _paginator.currentRowIndex ~/ newSize * newSize;
-          setState(() {
-            _lastPageSize = newSize;
-            _lastFirstRow = first;
-          });
-          _reloadCurrentPage(
-            force: true,
-            firstRowOverride: first,
-            pageSizeOverride: newSize,
-          );
-        }
-      },
-      fixedTopRows: 1,
-      fixedLeftColumns:
-          ref.watch(tableAppearanceControllerProvider).fixedActionColumns
-              ? 3
-              : 0,
-      fixedCornerColor: cs.primaryContainer.withValues(alpha: 0.7),
-      fixedColumnsColor: cs.surfaceContainer,
-      showCheckboxColumn: true,
-      // The package paints its checkboxes in a bare ThemeData of its own,
-      // Material's purple baseline: they take the app's.
-      headingCheckboxTheme: Theme.of(context).checkboxTheme,
-      datarowCheckboxTheme: Theme.of(context).checkboxTheme,
-      minWidth: minTableWidth,
-      columnSpacing: compact ? 8 : 12,
-      horizontalMargin: compact ? 8 : 16,
-      dataRowHeight: compact ? 40 : 55,
-      wrapInCard: false,
-      renderEmptyRowsInTheEnd: false,
-    );
+    final horizontalMargin = compact ? 8.0 : 16.0;
+
+    Widget table(double room) => ListenableBuilder(
+          listenable: _source,
+          builder: (context, _) {
+            // The page shown: its records as read, and, in place of the
+            // first that is not read yet (a page just asked for), a row
+            // that says it is loading.
+            final total = _source.rowCount;
+            final rows = <SubmissionSummary?>[];
+            for (var index = _firstRow;
+                index < math.min(_firstRow + _rowsPerPage, total);
+                index++) {
+              final record = _source.recordAt(index);
+              if (record != null) {
+                rows.add(record);
+              } else if (!rows.contains(null)) {
+                rows.add(null);
+              }
+            }
+            final selectable = rows.any((record) => record != null);
+            final widths = lazyTableWidthsFilling(
+              room: room,
+              minWidth: minTableWidth,
+              shares: [for (final column in columns) column.share],
+              horizontalMargin: horizontalMargin,
+              selectable: selectable,
+            );
+            final pinned = tableAppearance.fixedActionColumns ? 2 : 0;
+            return LazyTable(
+              columns: [
+                for (final (index, column) in columns.indexed)
+                  LazyTableColumn(
+                    width: widths[index],
+                    label: column.label,
+                    tooltip: column.tooltip,
+                    numeric: column.numeric,
+                  ),
+              ],
+              rowCount: rows.length,
+              headingRowHeight:
+                  math.max(56, (2 * headingLine + 8).ceilToDouble()),
+              rowHeight: compact ? 40 : 55,
+              horizontalMargin: horizontalMargin,
+              columnSpacing: compact ? 8 : 12,
+              pinnedColumnCount: pinned,
+              cornerColor: cs.primaryContainer.withValues(alpha: 0.7),
+              pinnedColumnsColor: cs.surfaceContainer,
+              // As the PaginatedDataTable2 it replaces: a divider under the
+              // header and each row, no frame.
+              showBottomBorder: true,
+              decoration: const BoxDecoration(),
+              selection: selectable
+                  ? LazyTableSelection(
+                      isSelected: (row) =>
+                          rows[row] != null && _source.isSelected(rows[row]!),
+                      onChanged: (row, _) {
+                        if (rows[row] case final record?) {
+                          _source.onSelectedItem?.call(record.id);
+                        }
+                      },
+                    )
+                  : null,
+              rowColor: (row) =>
+                  rows[row]?.deleted == true ? widget.disabledCellColor : null,
+              cellBuilder: (_, row, column) => switch (rows[row]) {
+                final record? => _source.cellOf(record, column),
+                // The first column that is not a number's.
+                null =>
+                  column == columns.indexWhere((column) => !column.numeric)
+                      ? const CircularProgressIndicator()
+                      : const SizedBox.shrink(),
+              },
+              rowSemanticsLabel: (row) => switch (rows[row]) {
+                final record? => _source.spokenLabelOf(record),
+                null => S.of(context).loading,
+              },
+              rowSemanticsActions: (row) => switch (rows[row]) {
+                final record? => _source.actionsOf(record),
+                null => const {},
+              },
+            );
+          },
+        );
     return LayoutBuilder(
       builder: (context, constraints) => Column(
         children: [
           if (header != null || widget.actions != null)
             _Header(
               selected: selected,
-              margin: compact ? 8 : 16,
+              margin: horizontalMargin,
               actions: widget.actions ?? const [],
               // The table keeps the rest: a header grown past this scrolls.
               maxHeight: constraints.maxHeight * 0.45,
               child: header,
             ),
-          Expanded(child: table),
-          TablePager(
-            key: const ValueKey('records-pager'),
-            controller: _paginator,
-            choices: _rowsPerPageChoices,
-            startInset: _addRoom,
+          Expanded(child: table(constraints.maxWidth)),
+          ListenableBuilder(
+            listenable: _source,
+            builder: (context, _) {
+              final total = _source.rowCount;
+              return TablePagerView(
+                key: const ValueKey('records-pager'),
+                first: _firstRow,
+                perPage: _rowsPerPage,
+                total: total,
+                choices: _rowsPerPageChoices,
+                startInset: _addRoom,
+                onFirst: () => _goTo(0),
+                onPrevious: () => _goTo(math.max(0, _firstRow - _rowsPerPage)),
+                onNext: () => _goTo(_firstRow + _rowsPerPage),
+                onLast: () => _goTo(
+                    math.max(0, total - 1) ~/ _rowsPerPage * _rowsPerPage),
+                onRowsPerPage: _setRowsPerPage,
+              );
+            },
           ),
         ],
       ),
@@ -357,7 +404,7 @@ class _PaginatedItemsTableState extends ConsumerState<PaginatedItemsTable>
   static const _addRoom = 72.0;
 }
 
-/// The table's header, as the package laid it out: [child] while no record
+/// The table's header, as PaginatedDataTable2 laid it out: [child] while no record
 /// is selected; then how many are, in the app's words («تم اختيار سجل
 /// واحد»), on the theme's selected-header shade, with [actions] under it.
 class _Header extends StatelessWidget {

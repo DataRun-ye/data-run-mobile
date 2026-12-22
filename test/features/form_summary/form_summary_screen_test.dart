@@ -17,6 +17,7 @@ import '../../support/app_theme.dart';
 import '../../support/place_finders.dart';
 import '../../support/real_fonts.dart';
 import '../../support/records_harness.dart';
+import '../../support/records_table.dart';
 import '../../support/summary_controls.dart';
 import '../../support/summary_forms.dart';
 import '../../support/summary_table.dart';
@@ -461,6 +462,7 @@ void main() {
     final screen = tester.widget<TableScreen>(find.byType(TableScreen));
     expect(screen.recordIds!.toList(), ['r3']);
     expect(screen.title, '2026-05-04');
+    await scrollRecordsToColumn(tester, 'عدد الفئة رقم 1');
     expect(find.text('99'), findsOneWidget);
     // Village 1's first count, 12 + 13 + 14, is not among them.
     expect(find.text('39'), findsNothing);

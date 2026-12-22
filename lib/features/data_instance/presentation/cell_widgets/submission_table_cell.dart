@@ -209,6 +209,118 @@ String ageRangeText(ValueRange range, DateTime? referenceDate) {
   return youngest == oldest ? '$youngest' : '$youngest–$oldest';
 }
 
+/// [sums] as their cell shows them ([SplitSumsCell]): each choice's sum
+/// after its label, as "Nets: 150 · Tags: 20".
+Future<String> splitSumsText(SplitSums sums) async {
+  final lookup = appLocator<MapValueToDisplay>().lookup;
+  final parts = <String>[];
+  for (final MapEntry(key: choice, value: sum) in sums.sums.entries) {
+    final label = choice.isEmpty
+        ? '—'
+        : await lookup.getOptionLabels([choice], optionSet: sums.optionSet);
+    parts.add('$label: ${displayNumber(sum)}');
+  }
+  return parts.join(' · ');
+}
+
+/// What a screen reader says of [fieldValue]'s cell ([SubmissionTableCell]):
+/// the text the cell shows, a long text whole. Null where that text is
+/// looked up ([submissionCellLookup]): an option's label, a team's or a
+/// place's name, a split's choices.
+String? submissionCellText(FieldValue? fieldValue) {
+  final value = fieldValue?.value;
+  if (fieldValue == null || value == null) return '';
+  final display = appLocator<MapValueToDisplay>();
+  switch (fieldValue.valueType) {
+    case ValueType.Progress:
+      final status = AssignmentStatus.getType(value.toString());
+      return status == null ? '' : Intl.message(status.name.toLowerCase());
+    case ValueType.Boolean:
+    case ValueType.TrueOnly:
+    case ValueType.YesNo:
+      if (value is TrueOfRows) return '${value.trueRows} / ${value.rows}';
+      final text = display.map(fieldValue.valueType, value.toString());
+      return text is String? ? text ?? '' : null;
+    case ValueType.Date:
+    case ValueType.DateTime:
+    case ValueType.Time:
+      return display.getFormatedValue(fieldValue);
+    case ValueType.Age:
+      return value is ValueRange
+          ? ageRangeText(value, fieldValue.createdAt)
+          : display.getAgeValue(value.toString(),
+              referenceDate: fieldValue.createdAt);
+    case ValueType.Number:
+    case ValueType.UnitInterval:
+    case ValueType.Percentage:
+    case ValueType.Integer:
+    case ValueType.IntegerPositive:
+    case ValueType.IntegerNegative:
+    case ValueType.IntegerZeroOrPositive:
+      if (value is SplitSums) return null;
+      return value is num ? displayNumber(value) : value.toString();
+    case ValueType.OrganisationUnit:
+    case ValueType.Team:
+    case ValueType.SelectMulti:
+    case ValueType.SelectOne:
+      return null;
+    case ValueType.ScannedCode:
+      final code = value.toString();
+      return code.length > 10 ? code.substring(0, 10) : code;
+    case ValueType.FullName:
+    case ValueType.Text:
+    case ValueType.PhoneNumber:
+    case ValueType.Email:
+    case ValueType.LongText:
+    case ValueType.Username:
+    case ValueType.Coordinate:
+    case ValueType.Letter:
+    case ValueType.Section:
+    case ValueType.RepeatableSection:
+    case ValueType.Attribute:
+    case ValueType.TrackerAssociate:
+    case ValueType.Reference:
+    case ValueType.URL:
+    case ValueType.FileResource:
+    case ValueType.Image:
+    case ValueType.GeoJson:
+    case ValueType.Calculated:
+    case ValueType.Unknown:
+      return value.toString();
+  }
+}
+
+/// The text of [fieldValue]'s cell that [submissionCellText] leaves to a
+/// lookup, as the cell reads it.
+Future<String> submissionCellLookup(FieldValue fieldValue) async {
+  final value = fieldValue.value;
+  if (value is SplitSums) return splitSumsText(value);
+  final type = fieldValue.valueType;
+  final text = await appLocator<MapValueToDisplay>().map(
+      type,
+      switch (type) {
+        ValueType.SelectMulti => value,
+        ValueType.Boolean ||
+        ValueType.TrueOnly ||
+        ValueType.YesNo =>
+          value.toString(),
+        _ => value?.toString(),
+      },
+      optionSet: fieldValue.optionSet);
+  return text ?? '';
+}
+
+/// What [fieldValue]'s looked-up text is kept by: the values that read the
+/// same share it.
+Object submissionCellLookupKey(FieldValue fieldValue) {
+  final value = fieldValue.value;
+  return (
+    fieldValue.valueType,
+    fieldValue.optionSet,
+    value is SplitSums ? value : '$value',
+  );
+}
+
 /// A number split by a choice: each choice's sum after its label, as
 /// "Nets: 150 · Tags: 20". A row without a choice shows as "—".
 class SplitSumsCell extends StatefulWidget {
@@ -229,19 +341,7 @@ class _SplitSumsCellState extends State<SplitSumsCell> {
     if (oldWidget.sums != widget.sums) _text = _read();
   }
 
-  Future<String> _read() async {
-    final lookup = appLocator<MapValueToDisplay>().lookup;
-    final parts = <String>[];
-    for (final MapEntry(key: choice, value: sum)
-        in widget.sums.sums.entries) {
-      final label = choice.isEmpty
-          ? '—'
-          : await lookup.getOptionLabels([choice],
-              optionSet: widget.sums.optionSet);
-      parts.add('$label: ${displayNumber(sum)}');
-    }
-    return parts.join(' · ');
-  }
+  Future<String> _read() => splitSumsText(widget.sums);
 
   @override
   Widget build(BuildContext context) {

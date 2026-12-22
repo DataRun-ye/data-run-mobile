@@ -10,6 +10,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../support/records_harness.dart';
+import '../../support/records_table.dart';
 
 /// The open records table shows a record as it is now: a save that keeps the
 /// number of records, such as a corrected record, reaches the page.
@@ -141,10 +142,9 @@ void main() {
     await settle();
     final l =
         MaterialLocalizations.of(tester.element(find.byType(TableScreen)));
-    Iterable<int> counts() => [
-          for (var i = 1; i <= 25; i++)
-            if (find.text('${100 + i}').evaluate().isNotEmpty) 100 + i,
-        ];
+    // The page's counts, each row's, in view or not: the table builds only
+    // the rows in view.
+    Iterable<int> counts() => recordsColumnValues(tester, 'Count').cast<int>();
     await tester.tap(find.byTooltip(l.nextPageTooltip));
     await settle();
     expect(find.text(l.pageRowsInfoTitle(11, 20, 25, false)), findsOneWidget);

@@ -15,6 +15,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../support/app_theme.dart';
 import '../../support/real_fonts.dart';
 import '../../support/records_harness.dart';
+import '../../support/records_table.dart';
 import '../../support/summary_forms.dart';
 
 /// The records table at 360 dp and the text sizes a phone offers, in the
@@ -117,9 +118,22 @@ void main() {
               find.descendant(of: header, matching: find.text('Distribution'))),
           isEmpty,
           reason: 'the form\'s name');
-      final headings = find.descendant(
-          of: find.byType(Table).first, matching: find.byType(RichText));
-      expect(cut(tester, headings), isEmpty, reason: 'the column headers');
+      // Every column's header, each scrolled into view: the table builds
+      // the columns in view.
+      final columns = recordsTable(tester).columns.length;
+      for (var index = 0; index < columns; index++) {
+        final label = recordsTable(tester).columns[index].tooltip!;
+        if (index >= recordsTable(tester).pinnedColumnCount) {
+          await scrollRecordsToColumn(tester, label);
+        }
+        final heading = find.descendant(
+            of: find.byWidget(recordsTable(tester).columns[index].label),
+            matching: find.byType(RichText));
+        expect(heading, findsWidgets, reason: label);
+        expect(cut(tester, heading), isEmpty, reason: 'the header $label');
+      }
+      recordsSideways(tester).jumpTo(0);
+      await tester.pumpAndSettle();
 
       final pager = find.byKey(const ValueKey('records-pager'));
       expect(pager, findsOneWidget);

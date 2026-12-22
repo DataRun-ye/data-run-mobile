@@ -14,6 +14,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../support/records_harness.dart';
+import '../../support/records_table.dart';
 
 /// The records table shows a column for each field the server marks with
 /// `showInSummary`, the only name the server emits (`mainField`, its
@@ -235,26 +236,34 @@ void main() {
           Directionality.of(tester.element(find.byType(TableScreen))),
           TextDirection.rtl,
         );
+        // The table builds the columns in view: each comes into view as
+        // the table scrolls sideways, with its header.
         for (var i = 1; i <= 8; i++) {
+          await scrollRecordsToColumn(tester, 'عدد الأفراد في الفئة رقم $i');
           expect(find.text('عدد الأفراد في الفئة رقم $i'), findsOneWidget);
         }
-        expect(find.text('حالة العمل'), findsOneWidget);
-        expect(find.text('يوم العمل'), findsOneWidget);
         // Each of the 3 records: its status badge at its normal size with the
         // status name, and its work day's label from its own option set.
+        await scrollRecordsToColumn(tester, 'حالة العمل');
+        expect(find.text('حالة العمل'), findsOneWidget);
         expect(find.text('قيد التنفيذ'), findsNWidgets(3));
         for (final badge in tester.widgetList(find.byIcon(Icons.timelapse))) {
           expect(tester.getSize(find.byWidget(badge)), const Size(24, 24));
         }
         expect(find.byIcon(Icons.timelapse), findsNWidgets(3));
+        await scrollRecordsToColumn(tester, 'يوم العمل');
+        expect(find.text('يوم العمل'), findsOneWidget);
         expect(find.text('اليوم الأول'), findsNWidgets(3));
         expect(find.textContaining('قائمة أخرى'), findsNothing);
         // Record 1, count 8: 4 households, 100 + 8h each.
+        await scrollRecordsToColumn(tester, 'عدد الأفراد في الفئة رقم 8');
         expect(find.text('${4 * 100 + 8 * (1 + 2 + 3 + 4)}'), findsOneWidget);
 
         // The last column starts off screen and scrolls into view.
+        recordsSideways(tester).jumpTo(0);
+        await tester.pumpAndSettle();
         final last = find.text(S.current.modified);
-        expect(isOnScreen(tester, last, phone), isFalse);
+        expect(last.hitTestable(), findsNothing);
         await tester.dragUntilVisible(
           last,
           find.byType(TableScreen),

@@ -22,6 +22,7 @@ import 'package:stacked_services/stacked_services.dart';
 import '../../support/app_theme.dart';
 import '../../support/place_finders.dart';
 import '../../support/records_harness.dart';
+import '../../support/records_table.dart';
 import '../../support/summary_controls.dart';
 import '../../support/summary_forms.dart';
 
@@ -450,6 +451,7 @@ void main() {
             households: [household(population: 77, nets: 3)])));
     await settle(tester);
     expect(await shown(), 2);
+    await scrollRecordsToColumn(tester, 'Population');
     expect(find.text('77'), findsOneWidget);
     // South's record, made before, stays out.
     expect(findShown('0413 الجنوب'), findsNothing);

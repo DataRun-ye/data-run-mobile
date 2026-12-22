@@ -1,5 +1,5 @@
-import 'package:data_table_2/data_table_2.dart';
 import 'package:datarunmobile/app/di/injection.dart';
+import 'package:datarunmobile/commons/custom_widgets/lazy_table.dart';
 import 'package:datarunmobile/core/form/builder/form_element_builder.dart';
 import 'package:datarunmobile/core/form/builder/form_element_control_builder.dart';
 import 'package:datarunmobile/core/form/ui/factories/hint_provider.dart';
@@ -254,7 +254,7 @@ void main() {
         'and, with rows selected, «حذف» with their number, 4.5:1 or more on '
         'the card', (tester) async {
       await openForm(tester, brightness: brightness);
-      await tester.scrollUntilVisible(find.byType(PaginatedDataTable2), 200,
+      await tester.scrollUntilVisible(find.byType(LazyTable), 200,
           scrollable: find.byType(Scrollable).first);
       await settle(tester);
 
@@ -283,7 +283,7 @@ void main() {
 
       await tester.tap(find
           .descendant(
-              of: find.byType(PaginatedDataTable2),
+              of: find.byType(LazyTable),
               matching: find.byType(Checkbox))
           .last);
       await settle(tester);
@@ -333,11 +333,11 @@ void main() {
       'height, with no blank row and no checkbox but the heading\'s',
       (tester) async {
     await openForm(tester);
-    await tester.scrollUntilVisible(find.byType(PaginatedDataTable2), 200,
+    await tester.scrollUntilVisible(find.byType(LazyTable), 200,
         scrollable: find.byType(Scrollable).first);
     await settle(tester);
 
-    final table = find.byType(PaginatedDataTable2);
+    final table = find.byType(LazyTable);
     expect(find.descendant(of: table, matching: find.byType(Checkbox)),
         findsNWidgets(2),
         reason: 'the heading\'s and its one row\'s');

@@ -327,16 +327,18 @@ void main() {
     expect(tableSource.selectedItems, [second]);
     expect(selectionChanges, 2);
 
-    tableSource.getRow(0)!.onSelectChanged!(false);
+    tableSource.setSelected(0, false);
 
     expect(tableSource.selectedRowCount, 0);
     expect(selectionChanges, 3);
 
+    // A read-only record's rows offer no edit or delete to a screen
+    // reader, as their table shows none (and no checkbox).
     final readOnlySource = RepeatTableDataSource(
       elements: [second],
       editable: false,
     );
-    expect(readOnlySource.getRow(0)!.onSelectChanged, isNull);
+    expect(readOnlySource.actionsOf(0), isEmpty);
 
     tableSource.dispose();
     readOnlySource.dispose();

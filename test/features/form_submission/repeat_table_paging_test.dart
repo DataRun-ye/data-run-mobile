@@ -1,5 +1,5 @@
-import 'package:data_table_2/data_table_2.dart';
 import 'package:datarunmobile/app/di/injection.dart';
+import 'package:datarunmobile/commons/custom_widgets/lazy_table.dart';
 import 'package:datarunmobile/commons/custom_widgets/table_pager.dart';
 import 'package:datarunmobile/core/form/builder/form_element_builder.dart';
 import 'package:datarunmobile/core/form/builder/form_element_control_builder.dart';
@@ -15,11 +15,13 @@ import 'package:datarunmobile/features/form_submission/application/element/form_
 import 'package:datarunmobile/features/form_submission/application/field_context_registry.dart';
 import 'package:datarunmobile/features/form_submission/application/form_scope.dart';
 import 'package:datarunmobile/features/form_submission/presentation/form_submission_screen.widget.dart';
+import 'package:datarunmobile/features/form_submission/presentation/section/edit_row_screen.dart';
 import 'package:datarunmobile/generated/l10n.dart';
 import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart' show RenderParagraph;
+import 'package:flutter/semantics.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -32,8 +34,11 @@ import '../../support/records_harness.dart';
 
 /// A repeat's table on the form screen, paged by the app's pager, at
 /// 360 dp and text 2.0 in the fonts a phone draws: it fits, and the page
-/// holds what the person just did. Member n is aged 1000 + n, so an age
-/// never reads as a row's number. Every name and value is invented.
+/// holds what the person just did. It builds the page's rows and only the
+/// columns in view (LazyTable): a drag on it scrolls the form, a tap on a
+/// row ticks it, and a row is one node for a screen reader. Member n is
+/// aged 1000 + n, so an age never reads as a row's number. Every name and
+/// value is invented.
 void main() {
   late AppDatabase db;
   late FormInstance instance;
@@ -170,18 +175,18 @@ void main() {
     ));
     await S.load(locale);
     await settle(tester);
-    await tester.scrollUntilVisible(find.byType(TablePager), 200,
+    await tester.scrollUntilVisible(find.byType(TablePagerView), 200,
         scrollable: find.byType(Scrollable).first);
     await settle(tester);
   }
 
   Finder inTable(Finder finder) =>
-      find.descendant(of: find.byType(PaginatedDataTable2), matching: finder);
+      find.descendant(of: find.byType(LazyTable), matching: finder);
   Finder inPager(Finder finder) =>
-      find.descendant(of: find.byType(TablePager), matching: finder);
+      find.descendant(of: find.byType(TablePagerView), matching: finder);
 
   MaterialLocalizations words(WidgetTester tester) =>
-      MaterialLocalizations.of(tester.element(find.byType(TablePager)));
+      MaterialLocalizations.of(tester.element(find.byType(TablePagerView)));
 
   /// The members on the page shown, by their ages.
   List<int> shown(WidgetTester tester) => [
@@ -263,7 +268,7 @@ void main() {
     // The page's rows show whole: the table never scrolls them inside it.
     final inside = [
       for (final scrollable in tester
-          .stateList<ScrollableState>(inTable(find.byType(Scrollable))))
+          .stateList<ScrollableState>(inTable(find.bySubtype<Scrollable>())))
         if (scrollable.position.axis == Axis.vertical) scrollable.position,
     ];
     expect(inside, isNotEmpty);
@@ -447,4 +452,103 @@ void main() {
       expect(tester.takeException(), isNull);
     });
   }
+
+  /// The table's own scroll along [axis].
+  ScrollPosition tableScroll(WidgetTester tester, Axis axis) => tester
+      .stateList<ScrollableState>(inTable(find.bySubtype<Scrollable>()))
+      .firstWhere((scrollable) => scrollable.position.axis == axis)
+      .position;
+
+  testWidgets(
+      'the table builds the page\'s rows and the columns in view, a value '
+      'off to the side once it scrolls into view; a drag up on the table '
+      'scrolls the form', (tester) async {
+    await openForm(tester, members: 12, values: 8, textScale: 1.0);
+    expect(shown(tester), [1, 2, 3, 4, 5]);
+    expect(inTable(find.text('Note 8')), findsNothing);
+    final sideways = tableScroll(tester, Axis.horizontal);
+    sideways.jumpTo(sideways.maxScrollExtent);
+    await tester.pumpAndSettle();
+    expect(inTable(find.text('Note 8')), findsOneWidget);
+    expect(inTable(find.text('Note 8 of 3')), findsOneWidget);
+    sideways.jumpTo(0);
+    await tester.pumpAndSettle();
+    expect(inTable(find.text('Note 8')), findsNothing);
+
+    final form = tester.state<ScrollableState>(find.byType(Scrollable).first);
+    final before = form.position.pixels;
+    await reveal(tester, inTable(find.text('1003')));
+    final revealed = form.position.pixels;
+    await tester.drag(inTable(find.text('1003')), const Offset(0, -120));
+    await tester.pumpAndSettle();
+    expect(form.position.pixels, greaterThan(revealed), reason: 'from $before');
+    expect(tableScroll(tester, Axis.vertical).pixels, 0);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets(
+      'a tap on a row\'s value ticks the row, and again unticks it; the '
+      'header\'s box ticks the page', (tester) async {
+    await openForm(tester, members: 12, textScale: 1.0);
+    final delete = find.byKey(const ValueKey('repeat-delete-selected'));
+    final age = inTable(find.text('1002'));
+    await reveal(tester, age);
+    await tester.tap(age);
+    await settle(tester);
+    expect(
+        find.descendant(
+            of: delete, matching: find.text('${S.current.delete} (1)')),
+        findsOneWidget);
+    await tester.tap(age);
+    await settle(tester);
+    expect(delete, findsNothing);
+
+    await tester.tap(inTable(find.byType(Checkbox)).first);
+    await settle(tester);
+    expect(
+        find.descendant(
+            of: delete, matching: find.text('${S.current.delete} (5)')),
+        findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets(
+      'a row is one node for a screen reader: its number, each value\'s '
+      'label and value; whether it is ticked; its tap ticks it; it offers '
+      'its edit and its delete', (tester) async {
+    final semantics = tester.ensureSemantics();
+    await openForm(tester,
+        members: 3, values: 2, textScale: 1.0, locale: const Locale('en'));
+    final s = S.current;
+    final label = '${s.splitRow(2)}, Age: 1002, Note 1: Note 1 of 2, '
+        'Note 2: Note 2 of 2';
+    final row = find.semantics.byLabel(label);
+    expect(row, findsOne);
+    expect(
+        tester.getSemantics(find.bySemanticsLabel(label)),
+        isSemantics(
+            label: label,
+            hasCheckedState: true,
+            isChecked: false,
+            hasTapAction: true,
+            customActions: [
+              CustomSemanticsAction(label: s.edit),
+              CustomSemanticsAction(label: s.delete),
+            ]));
+    expect(find.bySemanticsLabel('1002'), findsNothing,
+        reason: 'a cell adds no node');
+    tester.semantics.tap(row);
+    await settle(tester);
+    expect(find.text('${s.delete} (1)'), findsOneWidget);
+
+    tester.semantics.customAction(row, CustomSemanticsAction(label: s.delete));
+    await tester.pumpAndSettle();
+    expect(find.text(s.confirmDeleteItemsSelected(1)), findsOneWidget);
+    await tester.tap(find.text(s.cancel));
+    await tester.pumpAndSettle();
+    tester.semantics.customAction(row, CustomSemanticsAction(label: s.edit));
+    await settle(tester);
+    expect(find.byType(EditRowScreen), findsOneWidget);
+    semantics.dispose();
+  });
 }

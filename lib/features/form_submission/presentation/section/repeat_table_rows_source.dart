@@ -1,18 +1,26 @@
 import 'dart:collection';
 
+import 'package:datarunmobile/app/di/injection.dart';
+import 'package:datarunmobile/commons/custom_widgets/looked_up_texts.dart';
+import 'package:datarunmobile/core/form/element_template/get_item_local_string.dart';
 import 'package:datarunmobile/core/util/date_helper.dart';
 import 'package:datarunmobile/database/shared/assignment_status.dart';
 import 'package:datarunmobile/database/shared/form_option.dart';
 import 'package:datarunmobile/database/shared/value_type.dart';
 import 'package:datarunmobile/core/form/element_iterator/form_element_iterator.dart';
 import 'package:datarunmobile/features/assignment/presentation/build_status.dart';
+import 'package:datarunmobile/features/form/application/map_value_to_display.dart';
 import 'package:datarunmobile/features/form/presentation/widgets/value_type_value_display.dart';
 import 'package:datarunmobile/features/form_submission/application/element/form_element.dart';
 import 'package:datarunmobile/features/form_submission/presentation/field/reference_search/reference_value_display.dart';
 import 'package:datarunmobile/generated/l10n.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 
-class RepeatTableDataSource extends DataTableSource {
+/// A repeat's rows as its table shows them ([RepeatTable]): which are
+/// ticked, and each row's cells: its edit and delete, while the record is
+/// editable, its number, then its values.
+class RepeatTableDataSource extends ChangeNotifier {
   RepeatTableDataSource(
       {this.onDelete,
       this.onEdit,
@@ -22,6 +30,7 @@ class RepeatTableDataSource extends DataTableSource {
       // required this.activityModel,
       List<RepeatItemInstance> elements = const []}) {
     _elements.addAll(elements);
+    _lookups.addListener(notifyListeners);
   }
 
   void replaceItems(List<RepeatItemInstance> items) {
@@ -29,6 +38,7 @@ class RepeatTableDataSource extends DataTableSource {
     _elements
       ..clear()
       ..addAll(items);
+    _rowFields.clear();
     _selectedItems.removeWhere(
       (selected) => !_elements.any((item) => identical(item, selected)),
     );
@@ -49,6 +59,19 @@ class RepeatTableDataSource extends DataTableSource {
         _elements.where(_selectedItems.contains),
       );
   bool editable;
+
+  /// The names the rows' spoken values look up.
+  final _lookups = LookedUpTexts();
+
+  /// Each row's own fields, in its order, as its cells show them.
+  final Map<RepeatItemInstance, List<FieldInstance<dynamic>>> _rowFields =
+      HashMap.identity();
+
+  bool isSelected(int index) => _selectedItems.contains(_elements[index]);
+
+  /// The row at [index] ticked, or unticked.
+  void setSelected(int index, bool selected) =>
+      _setSelected(_elements[index], selected);
 
   void _setSelected(RepeatItemInstance item, bool selected) {
     final changed =
@@ -80,49 +103,130 @@ class RepeatTableDataSource extends DataTableSource {
     onSelectionChanged?.call();
   }
 
-  @override
-  DataRow? getRow(int index) {
-    assert(index >= 0);
+  List<FieldInstance<dynamic>> _fieldsOf(RepeatItemInstance item) =>
+      _rowFields.putIfAbsent(
+          item,
+          () => getFormElementIterator<FieldInstance<dynamic>>(item)
+              .where((field) => field.parentSection == item)
+              .toList());
 
-    if (index >= _elements.length) return null;
-
+  /// The cell of the row at [index] in [column]: edit and delete first,
+  /// while editable, the row's start; then its number and its values.
+  Widget cellOf(int index, int column) {
     final repeatItem = _elements[index];
-    final Iterable<FieldInstance<dynamic>> rowFields =
-        getFormElementIterator<FieldInstance<dynamic>>(_elements[index])
-            .where((field) => field.parentSection == repeatItem);
+    final actions = editable ? 2 : 0;
+    if (column < actions) {
+      return column == 0
+          ? IconButton(
+              icon: const Icon(Icons.edit),
+              onPressed: () {
+                onEdit?.call(repeatItem);
+              })
+          : IconButton(
+              icon: const Icon(
+                Icons.delete,
+                color: Colors.red,
+              ),
+              onPressed: () {
+                onDelete?.call(repeatItem);
+              });
+    }
+    if (column == actions) return Text('${index + 1}');
+    return userFriendlyValue(_fieldsOf(repeatItem)[column - actions - 1]);
+  }
 
-    final rowFieldsStates = rowFields.map((field) => field).toList();
+  /// The row at [index] as a screen reader says it, one node a row: its
+  /// number, then each value's label and what its cell shows; a value
+  /// hidden, empty or shown as "-" left out. A team's or a list entry's
+  /// name joins once it is read.
+  String spokenLabelOf(int index) {
+    final item = _elements[index];
+    return [
+      S.current.splitRow(index + 1),
+      for (final field in _fieldsOf(item))
+        if (_spokenValue(field) case final value
+            when value.isNotEmpty && value != '-')
+          '${getItemLocalString(field.template.label.unlock, defaultString: field.template.name)}: $value',
+    ].join(', ');
+  }
 
-    return DataRow.byIndex(
-        index: index,
-        selected: _selectedItems.contains(repeatItem),
-        onSelectChanged: editable
-            ? (selected) => _setSelected(repeatItem, selected ?? false)
-            : null,
-        // Edit and delete first, after the checkbox: the row's start.
-        cells: [
-          if (editable)
-            DataCell(IconButton(
-                icon: const Icon(Icons.edit),
-                onPressed: () {
-                  onEdit?.call(repeatItem);
-                })),
-          if (editable)
-            DataCell(IconButton(
-                icon: const Icon(
-                  Icons.delete,
-                  color: Colors.red,
-                ),
-                onPressed: editable
-                    ? () {
-                        onDelete?.call(repeatItem);
-                      }
-                    : null)),
-          DataCell(Text('${index + 1}')),
-          ...rowFieldsStates
-              .map((field) => DataCell(userFriendlyValue(field)))
-              .toList(),
-        ]);
+  /// What the row at [index] offers a screen reader besides its tap (a
+  /// tick): its edit and its delete, while editable.
+  Map<CustomSemanticsAction, VoidCallback> actionsOf(int index) {
+    final item = _elements[index];
+    return editable
+        ? {
+            CustomSemanticsAction(label: S.current.edit): () =>
+                onEdit?.call(item),
+            CustomSemanticsAction(label: S.current.delete): () =>
+                onDelete?.call(item),
+          }
+        : const {};
+  }
+
+  /// What [field]'s cell shows ([userFriendlyValue]), as text.
+  String _spokenValue(FieldInstance<dynamic> field) {
+    final value = field.value ?? '-';
+    if (field.hasErrors == true && field.type != ValueType.Reference) {
+      return '$value! ${S.current.fieldContainErrors}';
+    }
+    if (field.hidden) return '';
+    switch (field.type) {
+      case ValueType.ScannedCode:
+        final code = field.value?.toString();
+        return code == null
+            ? '-'
+            : code.length > 10
+                ? code.substring(0, 10)
+                : code;
+      case ValueType.Team:
+        final team = field.value;
+        return _lookups.textOf(
+                (ValueType.Team, '$team'),
+                () async =>
+                    await appLocator<MapValueToDisplay>()
+                        .map(field.template.type, team) ??
+                    '') ??
+            '';
+      case ValueType.Reference:
+        final uid = field.value;
+        final assignment = referenceAssignmentUid;
+        if (uid is! String || uid.isEmpty || assignment == null) {
+          return uid?.toString() ?? '-';
+        }
+        final name = _lookups.textOf(
+                (ValueType.Reference, uid),
+                () async =>
+                    await readReferenceName(
+                        uid: uid, assignmentUid: assignment) ??
+                    referenceNameUnavailableText(uid)) ??
+            '';
+        return field.hasErrors
+            ? '$name! ${S.current.fieldContainErrors}'
+            : name;
+      case ValueType.Date:
+      case ValueType.DateTime:
+      case ValueType.Time:
+        final viewFormat = DateHelper.getEffectiveUiFormat(field.type, 'en_US');
+        final pickedValue = DateTime.tryParse(field.value ?? '');
+        return pickedValue != null ? viewFormat.format(pickedValue) : '-';
+      case ValueType.SelectMulti:
+        final selectedValues = field.value is Iterable
+            ? (field.value as Iterable).whereType<String>()
+            : const <String>[];
+        return selectedValues
+            .map((value) =>
+                findFormOptionByValue(field.visibleOption, value)
+                    ?.displayName ??
+                value)
+            .join(', ');
+      case ValueType.SelectOne:
+        return findFormOptionByValue(field.visibleOption, field.value)
+                ?.displayName ??
+            '-';
+      default:
+        return '${field.value ?? '-'}';
+    }
   }
 
   Widget userFriendlyValue(FieldInstance<dynamic> field) {
@@ -254,12 +358,13 @@ class RepeatTableDataSource extends DataTableSource {
     return cellContent;
   }
 
-  @override
   int get rowCount => _elements.length;
 
-  @override
-  bool get isRowCountApproximate => false;
+  int get selectedRowCount => _selectedItems.length;
 
   @override
-  int get selectedRowCount => _selectedItems.length;
+  void dispose() {
+    _lookups.dispose();
+    super.dispose();
+  }
 }

@@ -1,6 +1,6 @@
 import 'dart:math' as math;
 
-import 'package:data_table_2/data_table_2.dart';
+import 'package:datarunmobile/commons/custom_widgets/lazy_table.dart';
 import 'package:datarunmobile/commons/custom_widgets/table_pager.dart';
 import 'package:datarunmobile/core/form/element_template/field_template.entity.dart';
 import 'package:datarunmobile/core/form/element_template/get_item_local_string.dart';
@@ -41,12 +41,16 @@ class RepeatTable extends StatefulHookConsumerWidget {
   RepeatTableState createState() => RepeatTableState();
 }
 
+/// A repeat's rows, a page at a time, in a table that builds only the
+/// cells in view ([LazyTable]), its height a page's: each row ticked to
+/// delete the rows chosen, its edit and delete, its number and its values.
+/// The app's pager ([TablePagerView]) under it pages it.
 class RepeatTableState extends ConsumerState<RepeatTable> {
   late final RepeatTableDataSource _dataSource;
   late final RepeatSection _repeatInstance;
 
-  /// The table's page, which the app's pager ([TablePager]) moves.
-  final _paginator = PaginatorController();
+  /// The index of the page's first row.
+  int _firstRow = 0;
 
   /// The rows a page, as the pager last set them: the table's height
   /// follows them.
@@ -90,27 +94,29 @@ class RepeatTableState extends ConsumerState<RepeatTable> {
     );
   }
 
-  void _moveToLastAvailablePage() {
-    if (!_paginator.isAttached) return;
+  /// The first row of the last page.
+  int get _lastPageStart {
     final rowCount = _dataSource.rowCount;
-    final lastPageStart =
-        rowCount == 0 ? 0 : ((rowCount - 1) ~/ _rowsPerPage) * _rowsPerPage;
-    if (_paginator.currentRowIndex <= lastPageStart) {
-      return;
-    }
-    _paginator.goToRow(lastPageStart);
+    return rowCount == 0 ? 0 : ((rowCount - 1) ~/ _rowsPerPage) * _rowsPerPage;
+  }
+
+  void _moveToLastAvailablePage() {
+    if (!mounted || _firstRow <= _lastPageStart) return;
+    setState(() => _firstRow = _lastPageStart);
+  }
+
+  /// Shows the page that starts at [firstRow].
+  void _goTo(int firstRow) {
+    if (firstRow != _firstRow) setState(() => _firstRow = firstRow);
   }
 
   /// Shows the page that holds [item], if the table still lists it.
   void _showPageOf(RepeatItemInstance item) {
-    if (!mounted || !_paginator.isAttached) return;
+    if (!mounted) return;
     final index =
         _repeatInstance.elements.indexWhere((row) => identical(row, item));
     if (index < 0) return;
-    final pageStart = index ~/ _rowsPerPage * _rowsPerPage;
-    if (pageStart != _paginator.currentRowIndex) {
-      _paginator.goToRow(pageStart);
-    }
+    _goTo(index ~/ _rowsPerPage * _rowsPerPage);
   }
 
   @override
@@ -130,11 +136,17 @@ class RepeatTableState extends ConsumerState<RepeatTable> {
       },
       editable: widget.repeatInstance.elementControl.enabled,
     );
+    // The rows, their ticks and the names their spoken values look up, as
+    // they change.
+    _dataSource.addListener(_rebuild);
+  }
+
+  void _rebuild() {
+    if (mounted) setState(() {});
   }
 
   @override
   void dispose() {
-    _paginator.dispose();
     _dataSource.dispose();
     super.dispose();
   }
@@ -200,8 +212,8 @@ class RepeatTableState extends ConsumerState<RepeatTable> {
         numberWidth: numberWidth,
         buttonWidth: buttonWidth);
     final fixedWidth = columns.fold<double>(
-        0, (sum, column) => sum + ((column as DataColumn2).fixedWidth ?? 0));
-    // The checkbox column and the table's margins, as the package counts
+        0, (sum, column) => sum + (column.share.fixed ?? 0));
+    // The checkbox column and the table's margins, as DataTable2 counted
     // them.
     const checkboxAndMargins =
         2 * horizontalMargin + Checkbox.width + horizontalMargin;
@@ -210,39 +222,54 @@ class RepeatTableState extends ConsumerState<RepeatTable> {
         tableColumns.length * 96 * textScale +
         1;
 
-    final table = PaginatedDataTable2(
-      controller: _paginator,
-      // The table's own pager scrolled sideways at a large text size: the
-      // app's ([TablePager]) is under it.
-      hidePaginator: true,
-      wrapInCard: false,
-      // A page with fewer rows keeps its height as empty space, not as
-      // blank rows with checkboxes that read as rows to fill.
-      renderEmptyRowsInTheEnd: false,
-      onSelectAll: _dataSource.editable
-          ? (selected) => _dataSource.setSelectedRange(
-                _paginator.currentRowIndex,
-                _rowsPerPage,
-                selected ?? false,
+    // The page's rows; the table's row n is the page's. A page with fewer
+    // rows keeps its height as empty space, not as blank rows with
+    // checkboxes that read as rows to fill.
+    final first = _firstRow;
+    final rows =
+        math.max(0, math.min(_rowsPerPage, _dataSource.rowCount - first));
+    final selectable = _dataSource.editable && rows > 0;
+    Widget table(double room) {
+      final widths = lazyTableWidthsFilling(
+        room: room,
+        minWidth: minWidth,
+        shares: [for (final column in columns) column.share],
+        horizontalMargin: horizontalMargin,
+        selectable: selectable,
+      );
+      return LazyTable(
+        columns: [
+          for (final (index, column) in columns.indexed)
+            LazyTableColumn(
+              width: widths[index],
+              label: column.label,
+              numeric: column.numeric,
+            ),
+        ],
+        rowCount: rows,
+        headingRowHeight: headingRowHeight,
+        rowHeight: dataRowHeight,
+        horizontalMargin: horizontalMargin,
+        columnSpacing: columnSpacing,
+        // As the PaginatedDataTable2 it replaces: a divider under the
+        // header and each row, no frame.
+        showBottomBorder: true,
+        decoration: const BoxDecoration(),
+        selection: selectable
+            ? LazyTableSelection(
+                isSelected: (row) => _dataSource.isSelected(first + row),
+                onChanged: (row, selected) =>
+                    _dataSource.setSelected(first + row, selected),
+                onChangedAll: (selected) =>
+                    _dataSource.setSelectedRange(first, _rowsPerPage, selected),
               )
-          : null,
-      rowsPerPage: _rowsPerPage,
-      availableRowsPerPage: _rowsPerPageChoices,
-      onRowsPerPageChanged: (rows) {
-        if (rows != null) setState(() => _rowsPerPage = rows);
-      },
-      columns: columns,
-      source: _dataSource,
-      minWidth: minWidth,
-      headingRowHeight: headingRowHeight,
-      dataRowHeight: dataRowHeight,
-      horizontalMargin: horizontalMargin,
-      columnSpacing: columnSpacing,
-      // The package paints its checkboxes in a bare ThemeData of its own,
-      // Material's purple baseline: they take the app's.
-      headingCheckboxTheme: theme.checkboxTheme,
-      datarowCheckboxTheme: theme.checkboxTheme,
-    );
+            : null,
+        cellBuilder: (_, row, column) =>
+            _dataSource.cellOf(first + row, column),
+        rowSemanticsLabel: (row) => _dataSource.spokenLabelOf(first + row),
+        rowSemanticsActions: (row) => _dataSource.actionsOf(first + row),
+      );
+    }
 
     // The pinned band above names the repeat: the table has no title of
     // its own, only its actions, labelled, at its end.
@@ -305,11 +332,25 @@ class RepeatTableState extends ConsumerState<RepeatTable> {
               // the bottom border.
               SizedBox(
                 height: headingRowHeight + _rowsPerPage * dataRowHeight + 2,
-                child: table,
+                child: LayoutBuilder(
+                    builder: (context, constraints) =>
+                        table(constraints.maxWidth)),
               ),
-              TablePager(
-                controller: _paginator,
+              TablePagerView(
+                first: _firstRow,
+                perPage: _rowsPerPage,
+                total: _dataSource.rowCount,
                 choices: _rowsPerPageChoices,
+                onFirst: () => _goTo(0),
+                onPrevious: () => _goTo(math.max(0, _firstRow - _rowsPerPage)),
+                onNext: () => _goTo(_firstRow + _rowsPerPage),
+                onLast: () => _goTo(_lastPageStart),
+                // The rows shown stay in view: the page, at the new size,
+                // that holds the first row shown.
+                onRowsPerPage: (size) => setState(() {
+                  _rowsPerPage = size;
+                  _firstRow = _firstRow ~/ size * size;
+                }),
               ),
             ],
           ),
@@ -318,7 +359,7 @@ class RepeatTableState extends ConsumerState<RepeatTable> {
     );
   }
 
-  List<DataColumn> _buildColumns(
+  List<_RepeatColumn> _buildColumns(
     List<FieldTemplate> tableColumns,
     BuildContext context, {
     bool editMode = true,
@@ -327,32 +368,39 @@ class RepeatTableState extends ConsumerState<RepeatTable> {
   }) {
     // A row's edit and delete at its start, after its checkbox: on a
     // narrow phone they show without scrolling sideways, whatever the
-    // number of values ([RepeatTableDataSource.getRow] lays the cells out
+    // number of values ([RepeatTableDataSource.cellOf] lays the cells out
     // in this order).
     return [
       if (editMode)
-        DataColumn2(
-            fixedWidth: buttonWidth(S.of(context).edit),
-            label: Text(
-              S.of(context).edit,
-              softWrap: true,
-            )),
+        (
+          share: (fixed: buttonWidth(S.of(context).edit), weight: 1.0),
+          label: Text(
+            S.of(context).edit,
+            softWrap: true,
+          ),
+          numeric: false,
+        ),
       if (editMode)
-        DataColumn2(
-            fixedWidth: buttonWidth(S.of(context).delete),
-            label: Text(
-              S.of(context).delete,
-              softWrap: true,
-            )),
-      DataColumn2(label: const Text('#'), fixedWidth: numberWidth),
-      ...tableColumns
-          .asMap()
-          .entries
-          .map((e) => DataColumn2(
-              label: Text(
-                  '${getItemLocalString(e.value.label.unlock, defaultString: e.value.name)}'),
-              numeric: e.value.type.isNumeric))
-          .toList(),
+        (
+          share: (fixed: buttonWidth(S.of(context).delete), weight: 1.0),
+          label: Text(
+            S.of(context).delete,
+            softWrap: true,
+          ),
+          numeric: false,
+        ),
+      (
+        share: (fixed: numberWidth, weight: 1.0),
+        label: const Text('#'),
+        numeric: false,
+      ),
+      for (final field in tableColumns)
+        (
+          share: (fixed: null, weight: 1.0),
+          label: Text(
+              '${getItemLocalString(field.label.unlock, defaultString: field.name)}'),
+          numeric: field.type.isNumeric,
+        ),
     ];
   }
 
@@ -468,3 +516,8 @@ class RepeatTableState extends ConsumerState<RepeatTable> {
     return action;
   }
 }
+
+/// A column of a repeat's table before its width: its share of the
+/// table's room ([lazyTableWidthsFilling]), its header, and whether it
+/// holds numbers.
+typedef _RepeatColumn = ({LazyTableShare share, Widget label, bool numeric});

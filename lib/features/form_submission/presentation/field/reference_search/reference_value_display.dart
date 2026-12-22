@@ -5,6 +5,33 @@ import 'package:datarunmobile/features/form_submission/application/reference_fie
 import 'package:datarunmobile/generated/l10n.dart';
 import 'package:flutter/material.dart';
 
+/// The name of the list entry [uid] in the place [orgUnitUid], or in the
+/// place of the assignment [assignmentUid]; null where the phone does not
+/// hold it.
+Future<String?> readReferenceName({
+  required String uid,
+  String? orgUnitUid,
+  String? assignmentUid,
+}) async {
+  final place = orgUnitUid ??
+      await RecordPlacement(appLocator<AppDatabase>()).orgUnitOf(assignmentUid);
+  return (await ReferenceFieldService(appLocator<AppDatabase>())
+          .find(orgUnitUid: place, uid: uid))
+      ?.displayName;
+}
+
+/// What shows for a list entry the phone does not hold: that its name is
+/// unavailable, and the start and end of its [uid].
+String referenceNameUnavailableText(String uid) =>
+    '${S.current.referenceNameUnavailable} (${_shortUid(uid)})';
+
+String _shortUid(String uid) {
+  if (uid.length <= 8) {
+    return uid;
+  }
+  return '${uid.substring(0, 4)}…${uid.substring(uid.length - 4)}';
+}
+
 class ReferenceValueDisplay extends StatefulWidget {
   const ReferenceValueDisplay({
     super.key,
@@ -29,13 +56,11 @@ class ReferenceValueDisplay extends StatefulWidget {
 }
 
 class _ReferenceValueDisplayState extends State<ReferenceValueDisplay> {
-  late final ReferenceFieldService _service;
   late Future<String?> _displayName;
 
   @override
   void initState() {
     super.initState();
-    _service = ReferenceFieldService(appLocator<AppDatabase>());
     _displayName = _loadDisplayName();
   }
 
@@ -49,16 +74,11 @@ class _ReferenceValueDisplayState extends State<ReferenceValueDisplay> {
     }
   }
 
-  Future<String?> _loadDisplayName() async {
-    final orgUnitUid = widget.orgUnitUid ??
-        await RecordPlacement(appLocator<AppDatabase>())
-            .orgUnitOf(widget.assignmentUid);
-    return (await _service.find(
-      orgUnitUid: orgUnitUid,
-      uid: widget.uid,
-    ))
-        ?.displayName;
-  }
+  Future<String?> _loadDisplayName() => readReferenceName(
+        uid: widget.uid,
+        orgUnitUid: widget.orgUnitUid,
+        assignmentUid: widget.assignmentUid,
+      );
 
   @override
   Widget build(BuildContext context) {
@@ -91,12 +111,5 @@ class _ReferenceValueDisplayState extends State<ReferenceValueDisplay> {
         );
       },
     );
-  }
-
-  String _shortUid(String uid) {
-    if (uid.length <= 8) {
-      return uid;
-    }
-    return '${uid.substring(0, 4)}…${uid.substring(uid.length - 4)}';
   }
 }

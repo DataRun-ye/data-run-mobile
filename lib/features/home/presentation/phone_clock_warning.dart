@@ -85,6 +85,7 @@ class _PhoneClockWarningState extends State<PhoneClockWarning> {
                                 ?.copyWith(color: on)),
                         const SizedBox(height: 4),
                         Text(
+                            key: const ValueKey('phone-clock-times'),
                             s.phoneClockWrongTimes(
                               _time(format.format(DateTime.now())),
                               _time(format.format(serverNow)),

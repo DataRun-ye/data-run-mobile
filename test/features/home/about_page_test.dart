@@ -1,3 +1,4 @@
+import 'package:datarunmobile/core/app_identity.dart';
 import 'package:datarunmobile/core/util/contrast.dart';
 import 'package:datarunmobile/data/app_about_info.provider.dart';
 import 'package:datarunmobile/features/home/presentation/drawer/about_page.dart';
@@ -92,39 +93,17 @@ void main() {
     matching: find.byType(Text),
   );
 
-  for (final (
-        locale,
-        sections,
-        app,
-        programme,
-        developer,
-        emailConfirmation,
-        phoneConfirmation
-      ) in [
-    (
-      const Locale('en'),
-      ['About', 'Contact', 'Development'],
-      'Datarun — NMCP Yemen',
-      'NMCP Yemen',
-      'Hamza Assada',
-      '$email is Copied To Clipboard',
-      '$phone is Copied To Clipboard',
-    ),
-    (
-      const Locale('ar'),
-      ['عن التطبيق', 'للتواصل', 'التطوير'],
-      'Datarun — البرنامج الوطني لمكافحة الملاريا',
-      'البرنامج الوطني لمكافحة الملاريا',
-      'حمزة السادة',
-      'تم نسخ $email للحافظة',
-      'تم نسخ $phone للحافظة',
-    ),
-  ]) {
+  for (final locale in const [Locale('en'), Locale('ar')]) {
     testWidgets(
         '${locale.languageCode}: three sections, the app and its version, the '
         'programme and its email, the developer and his phone; the phone '
         'reads left to right', (tester) async {
       await pumpAbout(tester, locale: locale);
+      final s = S.current;
+      final sections = [s.about, s.contact, s.development];
+      final app = '$appName — ${s.nmcpYemen}';
+      final programme = s.nmcpYemen;
+      final developer = s.developerName;
 
       for (final section in sections) {
         expect(find.text(section), findsOneWidget, reason: section);
@@ -173,13 +152,14 @@ void main() {
         '${locale.languageCode}: tapping the email or the phone copies '
         'exactly it and confirms', (tester) async {
       await pumpAbout(tester, locale: locale);
+      final s = S.current;
 
       await tester.tap(find.text(email));
       await tester.pumpAndSettle();
       expect(copied, [email]);
       expect(
         tester.widget<Text>(confirmation).data!.replaceAll(directionMarks, ''),
-        emailConfirmation,
+        s.copiedToClipboard(email),
       );
 
       await tester.tap(find.text(phone));
@@ -188,17 +168,14 @@ void main() {
       expect(copied.where(directionMarks.hasMatch), isEmpty);
       expect(
         tester.widget<Text>(confirmation).data!.replaceAll(directionMarks, ''),
-        phoneConfirmation,
+        s.copiedToClipboard(phone),
       );
       expect(laidOut(tester, confirmation, phone), phone,
           reason: 'the phone reads left to right in the confirmation too');
     });
   }
 
-  for (final (locale, hint) in [
-    (const Locale('ar'), 'اضغط على البريد أو الرقم لنسخه'),
-    (const Locale('en'), 'Tap the email or the number to copy it'),
-  ]) {
+  for (final locale in const [Locale('ar'), Locale('en')]) {
     for (final brightness in Brightness.values) {
       testWidgets(
           '${locale.languageCode}, ${brightness.name}: one muted line under '
@@ -207,7 +184,7 @@ void main() {
         await pumpAbout(tester,
             locale: locale, theme: appTheme(brightness: brightness));
 
-        final line = find.text(hint);
+        final line = find.text(S.current.aboutTapToCopy);
         expect(line, findsOneWidget);
         expect(tester.getRect(line).top,
             greaterThan(tester.getRect(find.text(phone)).bottom),

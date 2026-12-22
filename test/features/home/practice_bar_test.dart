@@ -65,7 +65,7 @@ void main() {
     final bar = find.byKey(practiceBarKey);
     expect(bar, findsOneWidget);
     expect(find.byType(Banner), findsNothing);
-    expect(find.textContaining('وضع التدريب'), findsOneWidget,
+    expect(find.text(S.current.practiceBar), findsOneWidget,
         reason: 'Arabic first: field users read Arabic');
 
     final barRect = tester.getRect(bar);
@@ -83,7 +83,7 @@ void main() {
     authManager.session = _session.asPractice();
     await pumpApp(tester, locale: const Locale('en'));
 
-    expect(find.textContaining('PRACTICE'), findsOneWidget);
+    expect(find.text(S.current.practiceBar), findsOneWidget);
   });
 
   testWidgets('a real session shows no bar and keeps the screen as it was',
@@ -136,10 +136,7 @@ void main() {
               reason: 'the button sits inside the bar: $locale ${textScale}x');
           expect(button.height, greaterThanOrEqualTo(36),
               reason: 'large enough to tap');
-          expect(
-              find.textContaining(
-                  locale.languageCode == 'ar' ? 'وضع التدريب' : 'PRACTICE'),
-              findsOneWidget,
+          expect(find.text(S.current.practiceBar), findsOneWidget,
               reason: 'the bar still says what it is');
         }
       }
@@ -151,24 +148,22 @@ void main() {
       await pumpApp(tester,
           locale: const Locale('ar'), size: const Size(320, 640));
 
+      final s = S.current;
       expect(
           find.descendant(
               of: find.byKey(endPracticeButtonKey),
-              matching: find.text('إنهاء التدريب')),
+              matching: find.text(s.leavePractice)),
           findsOneWidget);
       await tester.tap(find.byKey(endPracticeButtonKey));
       await tester.pumpAndSettle();
 
       expect(find.byType(AlertDialog), findsOneWidget);
-      expect(find.text('إنهاء التدريب؟'), findsOneWidget);
-      expect(
-          find.text('سيُحذف من هذا الهاتف كل ما سُجّل في التدريب، '
-              'ولا يمكن استرجاعه. عملك الفعلي لا يتأثر.'),
-          findsOneWidget,
+      expect(find.text(s.leavePracticeConfirmTitle), findsOneWidget);
+      expect(find.text(s.leavePracticeConfirmBody), findsOneWidget,
           reason: 'the whole warning shows, nothing cut');
       expect(tester.takeException(), isNull);
 
-      await tester.tap(find.text('إلغاء'));
+      await tester.tap(find.text(s.cancel));
       await tester.pumpAndSettle();
       expect(find.byType(AlertDialog), findsNothing);
       expect(authManager.leavePracticeCalls, 0);
@@ -181,7 +176,8 @@ void main() {
       await tester.tap(find.byKey(endPracticeButtonKey));
       await tester.pumpAndSettle();
       await tester.tap(find.descendant(
-          of: find.byType(AlertDialog), matching: find.text('إنهاء التدريب')));
+          of: find.byType(AlertDialog),
+          matching: find.text(S.current.leavePractice)));
       await tester.pumpAndSettle();
 
       expect(authManager.leavePracticeCalls, 1);

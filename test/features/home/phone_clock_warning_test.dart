@@ -69,6 +69,8 @@ void main() {
   }
 
   final warning = find.byKey(const ValueKey('phone-clock-warning'));
+  // The line of the phone's time and the server's.
+  final times = find.byKey(const ValueKey('phone-clock-times'));
 
   testWidgets(
       'the server finds the phone two days off: the home says so, with the '
@@ -78,7 +80,7 @@ void main() {
 
     expect(find.text(S.current.phoneClockWrongTitle), findsOneWidget);
     expect(find.text(S.current.phoneClockWrongStep), findsOneWidget);
-    expect(find.textContaining('السيرفر'), findsOneWidget);
+    expect(times, findsOneWidget);
     expect(find.text('زيارة المتابعة'), findsOneWidget,
         reason: 'the forms still under it');
     await unmountRecordsScreen(tester);
@@ -90,9 +92,9 @@ void main() {
     ServerClock.instance.skew.value = const Duration(days: 2);
     await openHome(tester);
 
-    final times = tester.widget<Text>(find.textContaining('السيرفر')).data!;
-    final isolated = RegExp('\u2066([^\u2069]*)\u2069').allMatches(times);
-    expect(isolated, hasLength(2), reason: times);
+    final text = tester.widget<Text>(times).data!;
+    final isolated = RegExp('\u2066([^\u2069]*)\u2069').allMatches(text);
+    expect(isolated, hasLength(2), reason: text);
     for (final time in isolated) {
       expect(
           time.group(1), matches(RegExp(r'^\d{4}-\d\d-\d\d\u00A0\d\d:\d\d$')));
@@ -207,7 +209,7 @@ void main() {
             of: warning, matching: find.byType(SingleChildScrollView)),
         const Offset(0, -300));
     await tester.pump();
-    expect(find.textContaining('السيرفر').hitTestable(), findsOneWidget,
+    expect(times.hitTestable(), findsOneWidget,
         reason: 'the times, last, scroll into view');
     expect(tester.takeException(), isNull);
     await unmountRecordsScreen(tester);
@@ -225,7 +227,7 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
 
     expect(find.text(S.current.phoneClockWrongTitle), findsNothing);
-    expect(find.textContaining('السيرفر'), findsNothing);
+    expect(times, findsNothing);
     await unmountRecordsScreen(tester);
   });
 }

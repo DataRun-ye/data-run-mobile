@@ -5,6 +5,7 @@ import 'package:datarunmobile/data/app_about_info.provider.dart';
 import 'package:datarunmobile/database/app_database.dart';
 import 'package:datarunmobile/di/injection.dart';
 import 'package:datarunmobile/features/home/presentation/drawer/app_drawer.dart';
+import 'package:datarunmobile/generated/l10n.dart';
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart' show RenderParagraph;
@@ -74,18 +75,18 @@ void main() {
       }
 
       final header = find.byType(Drawer);
+      final ownTeam = '${S.current.team} 7';
       expect(
           find.descendant(
               of: header, matching: find.textContaining('مستخدم تجريبي')),
           findsOneWidget);
       expect(
-          find.descendant(
-              of: header, matching: find.textContaining('الفريق 7')),
+          find.descendant(of: header, matching: find.textContaining(ownTeam)),
           findsOneWidget);
       expect(find.descendant(of: header, matching: find.textContaining('9')),
           findsNothing);
       final team = tester.renderObject<RenderParagraph>(find.descendant(
-          of: header, matching: find.textContaining('الفريق 7')));
+          of: header, matching: find.textContaining(ownTeam)));
       expect(team.didExceedMaxLines, isFalse, reason: 'the team whole');
       expect(team.size.width + 0.5,
           greaterThanOrEqualTo(team.getMinIntrinsicWidth(double.infinity)),
@@ -96,7 +97,7 @@ void main() {
       for (final line in [
         find.descendant(
             of: header, matching: find.textContaining('مستخدم تجريبي')),
-        find.descendant(of: header, matching: find.textContaining('الفريق 7')),
+        find.descendant(of: header, matching: find.textContaining(ownTeam)),
       ]) {
         expect(tester.getRect(line).overlaps(avatar), isFalse,
             reason: 'at text $scale: ${tester.getRect(line)} over $avatar');

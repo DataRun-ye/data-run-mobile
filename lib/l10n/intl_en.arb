@@ -976,5 +976,8 @@
   "syncResourceRunning": "Updating…",
   "syncResourceUpdated": "Updated",
   "syncResourceNotUpdated": "Not updated",
-  "syncResourceStopped": "Stopped"
+  "syncResourceStopped": "Stopped",
+  "syncStarted": "Sync started",
+  "syncAlreadyRunning": "A sync is on",
+  "syncDetails": "Details"
 }

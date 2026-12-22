@@ -15,6 +15,7 @@ import 'package:datarunmobile/database/app_database.dart';
 import 'package:datarunmobile/di/injection.dart';
 import 'package:datarunmobile/features/activity_forms/application/current_activity.dart';
 import 'package:datarunmobile/features/home/presentation/home_wrapper_page.dart';
+import 'package:datarunmobile/features/sync/presentation/sync_resources_view.dart';
 import 'package:datarunmobile/generated/l10n.dart';
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
@@ -140,6 +141,60 @@ void main() {
   });
 
   testWidgets(
+      'a tap that runs the sync behind the home says so, «بدأت المزامنة», '
+      'with «التفاصيل», which opens the details', (tester) async {
+    await openHome(tester);
+
+    await tapSyncNow(tester);
+    expect(find.text('بدأت المزامنة'), findsOneWidget);
+    final details = find.widgetWithText(SnackBarAction, 'التفاصيل');
+    expect(details, findsOneWidget);
+    // The snack bar in place.
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.tap(details);
+    for (var i = 0; i < 6; i++) {
+      await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    expect(find.byType(SyncResourcesView), findsOneWidget);
+    await unmountRecordsScreen(tester);
+  });
+
+  testWidgets(
+      'a tap while a run is on says «المزامنة جارية», with «التفاصيل»; it '
+      'joins the run, no second', (tester) async {
+    final gate = Completer<void>();
+    appLocator
+      ..unregister<SyncManager>()
+      ..registerSingleton<SyncManager>(SyncManager(
+        operationTracker: SessionOperationTracker(),
+        settings: _NoSettings(),
+        metadata: SyncMetadataRepository.forSession(
+            await SharedPreferences.getInstance(), () => testSession),
+        resources: [
+          _Counted(() => runs++, wait: () => gate.future),
+        ],
+      ));
+    await openHome(tester);
+    unawaited(appLocator<SyncManager>().syncAll());
+    await tester.pump();
+    try {
+      await tapSyncNow(tester);
+      expect(find.text('المزامنة جارية'), findsOneWidget);
+      expect(find.widgetWithText(SnackBarAction, 'التفاصيل'), findsOneWidget);
+    } finally {
+      gate.complete();
+      await tester.runAsync(() async {
+        while (appLocator<SyncManager>().isRunning) {
+          await Future<void>.delayed(Duration.zero);
+        }
+      });
+    }
+    expect(runs, 1, reason: 'one run, joined');
+    await unmountRecordsScreen(tester);
+  });
+
+  testWidgets(
       'with the server\'s backgroundSync off, a tap opens the sync screen, '
       'as an automatic sync then does', (tester) async {
     await keepTestSettings({'backgroundSync': false});
@@ -163,9 +218,12 @@ class _NoSettings implements AppSettingsReader {
 
 /// A resource that counts its runs and succeeds at once.
 class _Counted extends AbstractDatasource<dynamic> {
-  _Counted(this.counted);
+  _Counted(this.counted, {this.wait});
 
   final void Function() counted;
+
+  /// What it waits on before it succeeds; nothing by default.
+  final Future<void> Function()? wait;
 
   @override
   String get resourceName => 'activities';
@@ -177,6 +235,7 @@ class _Counted extends AbstractDatasource<dynamic> {
     bool Function()? isCancelled,
   }) async {
     counted();
+    await wait?.call();
     progressCallback?.call(SyncProgressEvent(
       resourceName: resourceName,
       syncProgressState: SyncProgressState.SUCCEEDED,

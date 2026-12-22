@@ -4811,6 +4811,31 @@ class S {
       args: [],
     );
   }
+
+  /// `Sync started`
+  String get syncStarted {
+    return Intl.message(
+      'Sync started',
+      name: 'syncStarted',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `A sync is on`
+  String get syncAlreadyRunning {
+    return Intl.message(
+      'A sync is on',
+      name: 'syncAlreadyRunning',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Details`
+  String get syncDetails {
+    return Intl.message('Details', name: 'syncDetails', desc: '', args: []);
+  }
 }
 
 class AppLocalizationDelegate extends LocalizationsDelegate<S> {

@@ -3427,6 +3427,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Stopped'**
   String get syncResourceStopped;
+
+  /// No description provided for @syncStarted.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync started'**
+  String get syncStarted;
+
+  /// No description provided for @syncAlreadyRunning.
+  ///
+  /// In en, this message translates to:
+  /// **'A sync is on'**
+  String get syncAlreadyRunning;
+
+  /// No description provided for @syncDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'Details'**
+  String get syncDetails;
 }
 
 class _AppLocalizationsDelegate

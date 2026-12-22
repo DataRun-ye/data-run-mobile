@@ -2094,4 +2094,13 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get syncResourceStopped => 'أُوقف';
+
+  @override
+  String get syncStarted => 'بدأت المزامنة';
+
+  @override
+  String get syncAlreadyRunning => 'المزامنة جارية';
+
+  @override
+  String get syncDetails => 'التفاصيل';
 }

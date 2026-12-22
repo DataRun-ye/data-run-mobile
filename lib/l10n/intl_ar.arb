@@ -870,5 +870,8 @@
   "syncResourceRunning": "جارٍ التحديث…",
   "syncResourceUpdated": "حُدّث",
   "syncResourceNotUpdated": "لم يُحدَّث",
-  "syncResourceStopped": "أُوقف"
+  "syncResourceStopped": "أُوقف",
+  "syncStarted": "بدأت المزامنة",
+  "syncAlreadyRunning": "المزامنة جارية",
+  "syncDetails": "التفاصيل"
 }

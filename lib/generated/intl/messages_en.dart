@@ -1058,7 +1058,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "switchActivity": MessageLookupByLibrary.simpleMessage(
       "Change the activity",
     ),
+    "syncAlreadyRunning": MessageLookupByLibrary.simpleMessage("A sync is on"),
     "syncCompleted": MessageLookupByLibrary.simpleMessage("Sync complete"),
+    "syncDetails": MessageLookupByLibrary.simpleMessage("Details"),
     "syncError": m72,
     "syncErrors": MessageLookupByLibrary.simpleMessage("Sync Errors"),
     "syncFailed": MessageLookupByLibrary.simpleMessage("Sync Failed"),
@@ -1087,6 +1089,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "syncResourceWaiting": MessageLookupByLibrary.simpleMessage("Waiting"),
     "syncRunning": MessageLookupByLibrary.simpleMessage("Syncing…"),
     "syncSettings": MessageLookupByLibrary.simpleMessage("Sync"),
+    "syncStarted": MessageLookupByLibrary.simpleMessage("Sync started"),
     "syncStop": MessageLookupByLibrary.simpleMessage("Stop"),
     "syncStoppedByYou": MessageLookupByLibrary.simpleMessage(
       "You stopped the sync",

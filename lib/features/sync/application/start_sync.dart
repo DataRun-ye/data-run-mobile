@@ -12,11 +12,12 @@ import 'package:stacked_services/stacked_services.dart';
 /// A sync the person asks for («زامن الآن»), run as an automatic one is:
 /// behind the screens, the home's line and the drawer showing it, unless
 /// the server's `backgroundSync` is off, when it blocks on the sync screen
-/// as an automatic one then does. A run already on is joined.
-void startSyncNow() {
+/// as an automatic one then does. A run already on is joined. Returns
+/// whether it runs behind the screens: the sync screen says the rest.
+bool startSyncNow() {
   if (!appSettings.backgroundSync) {
     appLocator<NavigationService>().replaceWithSyncResourcesView();
-    return;
+    return false;
   }
   unawaited(appLocator<SyncManager>()
       .syncAll()
@@ -24,12 +25,18 @@ void startSyncNow() {
     logError('A sync asked for could not run',
         source: error, stackTrace: stackTrace);
   }));
+  return true;
 }
 
 /// The sync's details over the screen ([SyncResourcesView.details]): the
 /// run on, or the last, each resource's row; «متابعة في الخلفية» closes
 /// them, the run going on, and «إيقاف» stops it.
 Future<void> openSyncDetails(BuildContext context) =>
-    Navigator.of(context).push(MaterialPageRoute<void>(
+    openSyncDetailsOn(Navigator.of(context));
+
+/// [openSyncDetails] on [navigator]: from a snack bar, whose screen may
+/// have rebuilt since.
+Future<void> openSyncDetailsOn(NavigatorState navigator) =>
+    navigator.push(MaterialPageRoute<void>(
       builder: (_) => const SyncResourcesView(details: true),
     ));

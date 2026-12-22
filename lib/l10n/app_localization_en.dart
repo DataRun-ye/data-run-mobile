@@ -2060,4 +2060,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get syncResourceStopped => 'Stopped';
+
+  @override
+  String get syncStarted => 'Sync started';
+
+  @override
+  String get syncAlreadyRunning => 'A sync is on';
+
+  @override
+  String get syncDetails => 'Details';
 }

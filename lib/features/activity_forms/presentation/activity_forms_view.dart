@@ -1,3 +1,5 @@
+import 'package:datarunmobile/app/di/injection.dart';
+import 'package:datarunmobile/core/sync_manager/sync_manager.dart';
 import 'package:datarunmobile/core/network/if_online_abstract.provider.dart';
 import 'package:datarunmobile/features/sync/application/start_sync.dart';
 import 'package:datarunmobile/features/activity_forms/application/activity_forms.dart';
@@ -216,7 +218,10 @@ class _MissingFormsCard extends StatelessWidget {
 /// ring showing it; the sync screen only when the server's
 /// `backgroundSync` is off (and the first sync after login, which is not
 /// this button's). Offline, it says to connect first and starts none.
-/// [tonal] on a card, as the card's «جديد».
+/// Behind the home it says so in a snack bar, «بدأت المزامنة», or
+/// «المزامنة جارية» when it joins a run on, with «التفاصيل», which opens
+/// the sync's details: the button itself does not change. [tonal] on a
+/// card, as the card's «جديد».
 ///
 /// It asks whether the phone reaches the server when it shows, and again
 /// at a tap when it did not then ([isOnlineNowProvider]): never every 3 s
@@ -247,7 +252,18 @@ class SyncNowButton extends ConsumerWidget {
             .showSnackBar(SnackBar(content: Text(s.noConnectionMessage)));
         return;
       }
-      startSyncNow();
+      final joins = appLocator<SyncManager>().isRunning;
+      final navigator = Navigator.of(context);
+      final messenger = ScaffoldMessenger.of(context);
+      if (!startSyncNow()) return;
+      messenger
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(
+          content: Text(joins ? s.syncAlreadyRunning : s.syncStarted),
+          action: SnackBarAction(
+              label: s.syncDetails,
+              onPressed: () => openSyncDetailsOn(navigator)),
+        ));
     }
 
     const icon = Icon(Icons.sync);

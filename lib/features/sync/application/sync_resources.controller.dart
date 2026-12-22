@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:datarunmobile/app/di/injection.dart';
 import 'package:datarunmobile/app/stacked/app.router.dart';
 import 'package:datarunmobile/core/sync/model/sync_progress_event.dart';
+import 'package:datarunmobile/core/sync/sync_metadata_repository.dart';
 import 'package:datarunmobile/core/sync_manager/sync_manager.dart';
 import 'package:datarunmobile/core/sync_manager/sync_progress_global_state.dart';
 import 'package:datarunmobile/core/sync_manager/sync_resource_status.dart';
@@ -19,6 +20,8 @@ class SyncResourcesState {
   const SyncResourcesState({
     this.globalState,
     this.resourceStates = const {},
+    this.runOn = false,
+    this.outcome,
   });
 
   /// The session's sync now: its current run, or its last; nothing before
@@ -26,10 +29,24 @@ class SyncResourcesState {
   factory SyncResourcesState.of(SyncManager sync) => SyncResourcesState(
         globalState: sync.hasRun ? sync.globalState : null,
         resourceStates: sync.resourceStates,
+        runOn: sync.isRunning,
+        // Recorded once the run has ended: until then, none.
+        outcome: sync.hasRun && !sync.isRunning ? sync.lastRunOutcome : null,
       );
 
   final SyncProgressGlobalState? globalState;
   final Map<String, SyncResourceStatus> resourceStates;
+
+  /// A run is on: its outcome is not recorded yet, though its last
+  /// resource may have ended.
+  final bool runOn;
+
+  /// How the last run ended, once it has ([SyncRunOutcome]): the person
+  /// stopped it, or it completed or not.
+  final SyncRunOutcome? outcome;
+
+  /// The person stopped the last run («إيقاف»).
+  bool get stopped => outcome == SyncRunOutcome.stopped;
 }
 
 /// The sync screen's view of the session's one sync ([SyncManager]), which
@@ -55,9 +72,13 @@ class SyncResourcesController extends Notifier<SyncResourcesState> {
   SyncResourcesState build() {
     _manager = appLocator<SyncManager>();
     _progressSubscription = _manager.progressStream.listen(_onProgress);
+    // A run's outcome is recorded after its last progress: shown once the
+    // run is no longer on.
+    _manager.running.addListener(_onRunning);
 
     ref.onDispose(() {
       _completionNavigation?.cancel();
+      _manager.running.removeListener(_onRunning);
       unawaited(_progressSubscription?.cancel());
     });
 
@@ -101,6 +122,10 @@ class SyncResourcesController extends Notifier<SyncResourcesState> {
 
   /// Stops the run at once (the person's «إيقاف»): it ends as stopped.
   void stopSync() => _manager.cancel();
+
+  void _onRunning() {
+    if (ref.mounted) state = SyncResourcesState.of(_manager);
+  }
 
   void _onProgress(SyncProgressEvent event) {
     final shown = SyncResourcesState.of(_manager);

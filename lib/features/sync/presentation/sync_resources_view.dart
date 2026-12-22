@@ -47,8 +47,11 @@ class _SyncResourcesViewState extends ConsumerState<SyncResourcesView> {
     final dark = cs.brightness == Brightness.dark;
     final background = dark ? cs.surface : cs.primary;
     final foreground = dark ? cs.onSurface : cs.onPrimary;
-    final notCompleted =
-        global != null && global.completed && !global.overallState.isSuccess;
+    // How the run ended, once recorded: stopped by the person, or not
+    // completed. A stop is no failure: nothing to report, «زامن الآن» next.
+    final ended = global != null && global.completed && !state.runOn;
+    final stopped = ended && state.stopped;
+    final notCompleted = ended && !stopped && !global.overallState.isSuccess;
     // What did not update, by name: every resource that did not succeed.
     final notUpdated = [
       for (final item in items)
@@ -73,9 +76,9 @@ class _SyncResourcesViewState extends ConsumerState<SyncResourcesView> {
     final quietButton = TextButton.styleFrom(
         foregroundColor: foreground, iconColor: foreground);
     List<Widget> buttons() => [
-          // After a failure the next step, «زامن الآن», is the one
-          // primary; «الرئيسة» steps back to a text button.
-          if (notCompleted)
+          // After a failure or a stop the next step, «زامن الآن», is the
+          // one primary; «الرئيسة» steps back to a text button.
+          if (notCompleted || stopped)
             ElevatedButton.icon(
               style: overrideFocusColor,
               onPressed: controller.retryFailed,
@@ -109,7 +112,7 @@ class _SyncResourcesViewState extends ConsumerState<SyncResourcesView> {
               icon: const Icon(Icons.close),
               label: Text(S.of(context).cancelSyncing),
             )
-          else if (notCompleted)
+          else if (notCompleted || stopped)
             TextButton.icon(
               style: quietButton,
               onPressed: leave,
@@ -149,6 +152,20 @@ class _SyncResourcesViewState extends ConsumerState<SyncResourcesView> {
                       failureColor: legibleOn(cs.error, background, ratio: 3),
                     ),
                   ),
+                  // That the person stopped it.
+                  if (stopped)
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+                      child: Text(
+                        S.of(context).syncStoppedByYou,
+                        key: const ValueKey('sync-stopped'),
+                        textAlign: TextAlign.center,
+                        style: Theme.of(context)
+                            .textTheme
+                            .titleMedium
+                            ?.copyWith(color: foreground),
+                      ),
+                    ),
                   // That it did not complete, what did not update, and the
                   // next step, in plain words.
                   if (notCompleted)

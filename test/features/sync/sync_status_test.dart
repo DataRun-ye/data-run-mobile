@@ -330,6 +330,40 @@ void main() {
   });
 
   testWidgets(
+      'after «إيقاف», the details the drawer opens say «أوقفتَ المزامنة», '
+      'as the drawer does, with «زامن الآن» as the next step: not that the '
+      'sync did not complete, nor to tell the supervisor', (tester) async {
+    await openHome(tester);
+    await holdRun(tester);
+    await tester.tap(action);
+    await frames(tester);
+    await tester.tap(find.text(S.current.syncStop));
+    await frames(tester);
+    await release(tester);
+    expect(metadata.lastRunOutcome?.name, 'stopped');
+
+    await openDrawer(tester);
+    await tester.tap(find.byKey(const ValueKey('drawer-sync-status')));
+    await frames(tester);
+    final details = find.byType(SyncResourcesView);
+    expect(details, findsOneWidget);
+    Finder inDetails(Finder finder) =>
+        find.descendant(of: details, matching: finder);
+    expect(inDetails(find.text(S.current.syncStoppedByYou)), findsOneWidget);
+    expect(inDetails(find.text(S.current.syncNotCompleted)), findsNothing);
+    expect(inDetails(find.textContaining(S.current.syncNotCompletedNext)),
+        findsNothing);
+    expect(
+        inDetails(find.ancestor(
+            of: find.text(S.current.syncNow),
+            matching: find.byType(ElevatedButton))),
+        findsOneWidget,
+        reason: 'the next step, the one primary');
+    expect(tester.takeException(), isNull);
+    await unmountRecordsScreen(tester);
+  });
+
+  testWidgets(
       'while the connection is being checked the drawer says neither online '
       'nor offline: a neutral icon, not «cloud off»', (tester) async {
     await tester.runAsync(loadRealFonts);

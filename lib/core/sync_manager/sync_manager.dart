@@ -94,6 +94,11 @@ class SyncManager extends Disposable {
   /// Whether a run started in this session: [globalState] is its state.
   bool get hasRun => _hasRun;
 
+  /// How the session's last run ended, as it recorded it at its end
+  /// ([SyncMetadataRepository.lastRunOutcome]): [SyncRunOutcome.started]
+  /// while one is on.
+  SyncRunOutcome? get lastRunOutcome => _metadata.lastRunOutcome;
+
   /// Each resource's latest status in the current run, or the last; a
   /// retry keeps those of the resources it does not run.
   Map<String, SyncResourceStatus> get resourceStates =>

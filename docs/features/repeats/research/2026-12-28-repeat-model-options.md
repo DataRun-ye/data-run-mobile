@@ -12,6 +12,11 @@
 > reasoned, **[S]** written source. Names in `code` that the code does not have yet are working names. They are
 > settled in the feature's glossary before any code uses them.
 
+> **Correction, 2026-12-28 (owner's review):** the verdicts on options 3 and 4 do not stand. The study counted today's
+> code touching the document as a cost against them, and it weighed them only against the planned features. Options 1
+> and 2 hold as the near-term rules for the scanned-code work: the one row reader and one row writer are seams that lower
+> the cost of any later move. The target model for rows, and the path to it, are being re-weighed.
+
 ## Answer first
 
 Keep each record's rows inside its submission document (option 1). Starting with the scanned-code work, send every
@@ -236,8 +241,8 @@ isolate.
 | --- | --- |
 | 1 | **Recommended.** It serves every planned feature, fixes the real maintainability risk (one reader), and costs no migration and no contract change. |
 | 2 | **Not now, by measurement.** At p99 it saves 3 ms per scan session; the price is a migration and a second copy to keep consistent. It is taken if the owner's check on a low-end phone (Play's internal track) shows the session's read above 100 ms; the app logs that read's time for the check. Only the lookup's body changes. |
-| 3 | **Rejected.** It rewrites every record, risks the list sync's keep rule and downgrades, and leaves the engine's costs in place. |
-| 4 | **Rejected for V1.** That decision is the core's, per kind of content. Its cost lands on a contract the server cannot version for most phones. |
+| 3 | **Not weighed on its merits.** This study measured options only against the planned features, and it counted today's couplings as costs against this option: the documents to rewrite, the list sync's keep rule reaching into `form_data`, downgrades. Those couplings are migration work or defects to fix, not reasons against the model. A re-weigh on the right model, with a priced path, is queued ([datarun-work#50](https://github.com/DataRun-ye/datarun-work/issues/50), private). |
+| 4 | **Not weighed on its merits,** for the same reason as option 3. The unversioned phones are a real contract constraint, met by a minimum app version and a forced update, which the owner allows. The same re-weigh covers it. |
 | 5 | **Not for this work.** It is the household forms' lever, to be taken on a measured symptom. |
 
 ## Rules for the scanned-code work now, so the options stay open

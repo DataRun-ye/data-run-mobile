@@ -199,10 +199,11 @@ class FormInstance {
   ///
   /// Then each of [values], by field id, is given to its field as an entry
   /// gives it ([FieldInstance.updateValue]), in the row's order: a field of
-  /// the row's section, or of a plain section inside it, read-only or not.
-  /// All or nothing: an id of any other field (a nested repeat's included),
-  /// or a value its field cannot hold ([FieldInstance.canHold]), is an
-  /// [ArgumentError], thrown before anything is added.
+  /// the row's section, or of a plain section inside it, read-only or not;
+  /// a whole number for a decimal field is that decimal. All or nothing: an
+  /// id of any other field (a nested repeat's included), or a value its
+  /// field cannot hold ([FieldInstance.canHold]), is an [ArgumentError],
+  /// thrown before anything is added.
   RepeatItemInstance appendRow(RepeatSection repeat,
       {Map<String, Object?> values = const {}}) {
     final itemInstance = FormElementBuilder.buildRepeatItem(
@@ -239,7 +240,16 @@ class FormInstance {
     for (final field in _rowFields(row)) {
       final id = field.template.id;
       if (!unknown.remove(id)) continue;
-      final value = values[id];
+      final value = switch (values[id]) {
+        // A whole number for a decimal field (a scan's count for one): the
+        // decimal it is, as a value the form's definition gives one is
+        // (FormElementControlBuilder.valueFor). A decimal for a whole
+        // number is not made one.
+        final int whole
+            when !field.canHold(whole) && field.canHold(whole.toDouble()) =>
+          whole.toDouble(),
+        final other => other,
+      };
       if (field.canHold(value)) {
         given.add((field, value));
       } else {

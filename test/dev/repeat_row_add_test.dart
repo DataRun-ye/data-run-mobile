@@ -381,6 +381,30 @@ void main() {
       graph.instance.dispose();
     });
 
+    test(
+        'a whole number for a decimal field is given as that decimal, as a '
+        'scan\'s count is; a decimal for a whole-number field fits no field',
+        () async {
+      final data = <String, Object?>{'rows': <Object?>[]};
+      await storeRecord(data);
+      final graph = _open(_listRepository(), data);
+      final rows = graph.root.element('rows') as RepeatSection;
+
+      final added = graph.instance.appendRow(rows, values: {'fldWgt00001': 3});
+      expect(added.value['weight'], isA<double>());
+      expect(added.value['weight'], 3.0);
+      await graph.instance.saveFormData(within: added);
+      final row = ((await stored())['rows'] as List).single as Map;
+      expect(row['weight'], isA<double>());
+      expect(row['weight'], 3.0);
+
+      expect(
+          () => graph.instance.appendRow(rows, values: {'fldQty00001': 3.0}),
+          throwsArgumentError);
+      expect(rows.elements, hasLength(1));
+      graph.instance.dispose();
+    });
+
     test('fill a read-only field too: filling it is the caller\'s job', () {
       final graph = _open(_listRepository(), {'rows': <Object?>[]});
       final rows = graph.root.element('rows') as RepeatSection;
@@ -401,7 +425,7 @@ void main() {
 
 /// A household list's structure: a repeat of rows, each picking an entry,
 /// with a scanned code, how it was entered (read-only), a quantity, a
-/// plain section of details and a repeat of visits.
+/// weight, a plain section of details and a repeat of visits.
 FormTemplateRepository _listRepository() => formRepositoryFromJson({
       'uid': 'list-form-v1',
       'name': 'List form',
@@ -412,6 +436,7 @@ FormTemplateRepository _listRepository() => formRepositoryFromJson({
         {'id': 'fldCod00001', 'name': 'code', 'parent': 'rows', 'type': 'ScannedCode'},
         {'id': 'fldHow00001', 'name': 'entry_method', 'parent': 'rows', 'type': 'Text', 'readOnly': true},
         {'id': 'fldQty00001', 'name': 'quantity', 'parent': 'rows', 'type': 'IntegerZeroOrPositive'},
+        {'id': 'fldWgt00001', 'name': 'weight', 'parent': 'rows', 'type': 'Number'},
         {'id': 'fldNot00001', 'name': 'note', 'parent': 'details', 'type': 'Text'},
         {'id': 'fldVst00001', 'name': 'visit_note', 'parent': 'visits', 'type': 'Text'},
       ],

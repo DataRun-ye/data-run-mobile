@@ -40,8 +40,8 @@ pronoun suffix. «مسح» on its own also means "wipe" or "erase", so the scan 
 **Counts beside a level word.** The level words come from the form (Q1), one singular form per language. So no text puts a
 number before a level word, which would need Arabic agreement («بندلان», «3 بنادل», «12 بندلًا»). A count follows a label
 and a colon: «بندل: 12 · ناموسية: 7 · المجموع: 607», and a row's count reads «العدد: 50». Tiles and column headings use
-the singular word as a heading. App-owned words with numbers («الصف 3», «يوم 2») stay as they are. The prototype's agreeing
-phrases are illustrations written for the ITN words only.
+the singular word as a heading. App-owned words with numbers («الصف 3», «يوم 2») stay as they are. The prototype follows this rule,
+and a switch in its panel shows the counter with and without an expected count (Q2).
 
 ## 1. Release A pieces
 

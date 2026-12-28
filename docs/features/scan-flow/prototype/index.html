@@ -314,6 +314,7 @@ table.rt td.num, table.rt th.num { text-align:left; }
     <button data-theme="light" class="on">فاتح</button><button data-theme="dark">داكن</button>
     <button data-ts="1" class="on">نص 1.0</button><button data-ts="1.3">نص 1.3</button><button data-ts="2">نص 2.0</button>
     <button data-mute="1">هاتف صامت</button>
+    <button data-exp="1" class="on">العدد المتوقع من الاستمارة</button>
   </div>
   <h3>مهام التجربة (الخطوة 7)</h3>
   <ol>
@@ -339,6 +340,7 @@ const BATCH = 'AB24117';
 const PDATE = '250900';               // day 00: the month, 09/2025
 const LABEL_COUNT = 50;
 const EXPECTED = 607;
+let SHOW_EXPECTED = true; // design Q2: does the header carry the waybill's expected count?
 const SERIALS = ['7Q2K91F', '3HX8M2C', 'K4P0Z7D', '9TR5B1E', 'M2W8N6A', '5JD3V0H', 'Q8L1C4S'];
 
 function checkDigit(body) {
@@ -656,11 +658,11 @@ function totals() {
 }
 function render(opts = {}) {
   const { b, n, sum } = totals();
-  const short = sum !== EXPECTED;
+  const short = SHOW_EXPECTED && sum !== EXPECTED;
   $('counter').innerHTML = `
-    <div class="tile"><span class="lab t-labelMedium">البنادل</span><span class="n t-headlineSmall">${code(b)}</span></div>
-    <div class="tile"><span class="lab t-labelMedium">ناموسيات منفردة</span><span class="n t-headlineSmall">${code(n)}</span></div>
-    <div class="tile"><span class="lab t-labelMedium">مجموع الناموسيات</span><span class="n t-headlineSmall">${code(sum)}</span> <span class="of t-bodyMedium ${short ? 'short' : ''}">من ${code(EXPECTED)}</span></div>`;
+    <div class="tile"><span class="lab t-labelMedium">${W.bale}</span><span class="n t-headlineSmall">${code(b)}</span></div>
+    <div class="tile"><span class="lab t-labelMedium">${W.net}</span><span class="n t-headlineSmall">${code(n)}</span></div>
+    <div class="tile"><span class="lab t-labelMedium">المجموع</span><span class="n t-headlineSmall">${code(sum)}</span>${SHOW_EXPECTED ? ` <span class="of t-bodyMedium ${short ? 'short' : ''}">من ${code(EXPECTED)}</span>` : ''}</div>`;
   const list = $('list');
   if (!S.rows.length) {
     list.innerHTML = `<li class="empty t-bodyMedium">لم يُضف شيء بعد.</li>`;
@@ -671,7 +673,7 @@ function render(opts = {}) {
       if (r.batch) parts.push(`تشغيلة ${code(r.batch)}`);
       if (r.entry === 'typed') parts.push(`${kbdIcon().replace('class="i"', 'class="i" style="width:16px;height:16px;vertical-align:-3px"')} مكتوب`);
       if (diff) parts.push(`<span class="diff">على الملصق ${code(r.labelCount)}</span>`);
-      const spoken = `الصف ${rowNo(r)}، ${W[r.kind]} ينتهي بـ ${tailOf(r).slice(1)}، ${nets(+r.count)}${r.entry === 'typed' ? '، مكتوب' : '، ممسوح'}`;
+      const spoken = `الصف ${rowNo(r)}، ${W[r.kind]} ينتهي بـ ${tailOf(r).slice(1)}، العدد ${r.count}${r.entry === 'typed' ? '، مكتوب' : '، ممسوح'}`;
       return `<li class="row" data-id="${r.id}" tabindex="0" role="button" aria-label="${spoken}">
         <span class="num t-labelLarge">${code(rowNo(r))}</span>
         <span class="txt"><span class="hl t-titleMedium">${headline(r)}</span><span class="sup t-bodyMedium">${parts.join(' · ') || '&nbsp;'}</span></span>
@@ -704,8 +706,8 @@ function renderRecord() {
     return;
   }
   tot.hidden = false;
-  const diff = EXPECTED - sum;
-  tot.innerHTML = `<b>${bales(b)}</b> · <b>${lnets(n)}</b> · مجموع <b>${nets(sum)}</b> من ${code(EXPECTED)} متوقعة${diff ? ` · <span class="short">${diff > 0 ? 'ينقص' : 'يزيد'} ${code(Math.abs(diff))}</span>` : ''}`;
+  const diff = SHOW_EXPECTED ? EXPECTED - sum : 0;
+  tot.innerHTML = `${W.bale}: <b>${code(b)}</b> · ${W.net}: <b>${code(n)}</b> · المجموع: <b>${code(sum)}</b>${SHOW_EXPECTED ? ` من ${code(EXPECTED)} متوقعة` : ''}${diff ? ` · <span class="short">${diff > 0 ? 'ينقص' : 'يزيد'} ${code(Math.abs(diff))}</span>` : ''}`;
   $('rec-table').innerHTML = `<table class="rt t-bodyMedium"><thead><tr><th class="t-titleSmall">#</th><th class="t-titleSmall">الباركود</th><th class="t-titleSmall num">العدد</th><th class="t-titleSmall">الإدخال</th></tr></thead><tbody>${
     S.rows.map(r => `<tr><td>${code(rowNo(r))}</td><td><span class="cellcode">${r.entry === 'typed' ? kbdIcon() : scanIcon()}<span>${headline(r)}</span></span></td><td class="num">${code(r.count)}</td><td>${r.entry === 'typed' ? 'مكتوب' : 'ممسوح'}</td></tr>`).join('')
   }</tbody></table>`;
@@ -720,7 +722,7 @@ function openSheet(r) {
   const pairs = [
     r.batch ? ['التشغيلة', code(r.batch)] : null,
     r.date ? ['تاريخ الإنتاج', code(month(r.date))] : null,
-    isBale ? ['على الملصق', r.labelCount == null ? 'لم يُقرأ' : nets(+r.labelCount)] : null,
+    isBale ? ['على الملصق', r.labelCount == null ? 'لم يُقرأ' : code(r.labelCount)] : null,
     ['الإدخال', r.entry === 'typed' ? 'مكتوب' : 'ممسوح'],
   ].filter(Boolean);
   $('layer').innerHTML = `<div class="scrim" id="scrim"></div>
@@ -895,6 +897,7 @@ document.querySelectorAll('#sim-view button').forEach(b => b.onclick = () => {
   if (b.dataset.theme) setTheme(b.dataset.theme);
   if (b.dataset.ts) setTs(b.dataset.ts);
   if (b.dataset.mute) { S.muted = !S.muted; b.classList.toggle('on', S.muted); }
+  if (b.dataset.exp) { SHOW_EXPECTED = !SHOW_EXPECTED; b.classList.toggle('on', SHOW_EXPECTED); render(); }
 });
 
 // ---------- demos for screenshots (?demo=...) ----------

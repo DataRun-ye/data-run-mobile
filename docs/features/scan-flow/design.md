@@ -1,6 +1,8 @@
 # Scan flow: design
 
-Status: DRAFT, 2026-12-28. Designed, not tried out. Steps 1-6 of
+Status: DRAFT, 2026-12-28. Tried out by the owner on the prototype, 2026-12-29. **The owner skipped Release A on
+2026-12-29: the first release ships the full flow (part 2).** Part 1's pieces are built as its components; their
+single-field flow serves a scanned-code field outside a repeat and a re-scan from the row editor. Steps 1-6 of
 [data-run-mobile#38](https://github.com/DataRun-ye/data-run-mobile/issues/38), first subject. Step 7 (the try-out) and
 step 8 (the spec with acceptance criteria) come next.
 

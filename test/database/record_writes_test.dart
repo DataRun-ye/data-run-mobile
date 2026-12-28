@@ -356,6 +356,34 @@ void main() {
         {...row('rowB', 2, 'pEast000002'), '_index': 1},
       ]));
     });
+
+    test(
+        'writes its new record and its original together, or neither: when '
+        'the original\'s write fails, the new record is not made', () async {
+      await store('rec00000001', visit([
+        row('rowA', 1, 'pEast000001'),
+        row('rowB', 2, 'pEast000002'),
+      ]));
+      final before = await stored('rec00000001');
+      await db.customStatement('''
+        CREATE TRIGGER original_write_fails
+        BEFORE UPDATE ON data_instances WHEN OLD.id = 'rec00000001'
+        BEGIN SELECT RAISE(ABORT, 'an invented failure'); END;
+      ''');
+
+      await expectLater(
+          RecordPlacement(db).split(
+            recordId: 'rec00000001',
+            repeatPath: listRows,
+            rowKeys: {'rowB'},
+            toAssignment: 'a-north',
+          ),
+          throwsA(isA<SqliteException>()));
+
+      final records = await db.select(db.dataInstances).get();
+      expect(records.map((record) => record.id), ['rec00000001']);
+      expect(changed(before, records.single), isEmpty);
+    });
   });
 
   test('a new draft (DataInstancesDao.createDraft) holds no data', () async {

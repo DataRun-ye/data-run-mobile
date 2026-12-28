@@ -159,3 +159,86 @@ All inferences, drawn from the sources above:
    Services' account types. Grouping alone cannot stop a meaningless total.
 7. **Drill-down from values, never from headers:** Power BI on phones. Headers keep sorting.
 8. **One grain at a time:** Kimball. The row unit offers no header numbers.
+
+## 8. Added during the design's revision (2026-12-29)
+
+Read on the same day, for the revision that followed the [design review](2026-12-29-design-review.md). The Material
+pages render by script; their text was read from the JSON content files the pages load.
+
+**Additivity, as data practice names it.**
+- A source says a semiadditive measure "can be aggregated along some, but not all, dimensions". Its example is "the
+  quantity available for inventory", which can be added "along a geography dimension" but "cannot be aggregated along a
+  time dimension because the measure represents a periodic snapshot". The aggregate function `None` is "Nonadditive":
+  "No aggregation is performed". `FirstNonEmpty` "Retrieves the value of the first non-empty child member", `LastNonEmpty` that of the last, and
+  `ByAccount` aggregates "according to the aggregation function assigned to the account type"
+  ([Microsoft Learn: use aggregate functions](https://learn.microsoft.com/en-us/analysis-services/multidimensional-models/use-aggregate-functions)).
+- A source says "some measures cannot be aggregated over certain dimensions, like time", for example bank balances. A
+  measure names them in `non_additive_dimension`, whose `name` is "the time dimension … that the measure should not be
+  aggregated over"; `window_choice` (`min` or `max`) and `window_groupings` (entities) pick a first or last value per
+  entity ([dbt: measures](https://docs.getdbt.com/docs/build/measures)).
+- A source says that in a periodic snapshot "the grain is the period, not the individual transaction"
+  ([Kimball Group: periodic snapshot fact table](https://www.kimballgroup.com/data-warehouse-business-intelligence-resources/kimball-techniques/dimensional-modeling-techniques/periodic-snapshot-fact-table/)).
+- *Inference:* a count taken at a moment is a snapshot. Kimball keeps snapshots apart from transactions, and every tool
+  above declares "not across this dimension" on the measure, not on the values of a type. Taking a first or last value
+  per entity needs an entity; the summary has none it can trust (see the design's rejected options).
+
+**Material Design.**
+- Data tables: "To reverse the sort order of a column, a user taps the header name or arrow icon"; an arrow next to the
+  header's name shows the sorted column; "Pagination menus show a predefined list of options for the quantity of rows
+  to display" ([Material 2: data tables](https://m2.material.io/components/data-tables)). Flutter's `DataColumn.onSort`
+  is "called when the user asks to sort the table using this column"
+  ([Flutter API](https://api.flutter.dev/flutter/material/DataColumn/onSort.html)).
+- Chips: "On input chips, the trailing icon is required and must be used to remove the chip"; "Filter chips use tags or
+  descriptive words to filter content"; "Input chips can work as custom filter chips"
+  ([Material 3: chips](https://m3.material.io/components/chips)).
+- Bottom sheets: "A modal bottom sheet … suitable for a menu … to help people focus on their available choices"
+  ([Material 3: bottom sheets](https://m3.material.io/components/bottom-sheets)); "Modal bottom sheets present a set of
+  choices while blocking interaction with the rest of the screen"
+  ([Material 2: bottom sheets](https://m2.material.io/components/sheets-bottom)).
+- Right to left: "In RTL languages, directional UI icons, like back and forward, should be mirrored"
+  ([Material 3: bidirectionality](https://m3.material.io/foundations/layout/bidirectionality-rtl)). Flutter's
+  `chevron_right` mirrors (`matchTextDirection`); `expand_more` does not
+  ([Flutter API](https://api.flutter.dev/flutter/widgets/IconData/matchTextDirection.html)).
+- Tooltips: "To show a tooltip, hover on the parent element on desktop, or tap and hold the element on mobile"
+  ([Material 3: tooltips](https://m3.material.io/components/tooltips)).
+- Expanding: Material 3 only says list items "can expand and collapse in a folder-like manner"
+  ([Material 3: lists](https://m3.material.io/components/lists)). Flutter's `ExpansionTile` shows its arrow "on the right
+  by default in left-to-right languages (i.e. the trailing edge)"
+  ([Flutter API](https://api.flutter.dev/flutter/material/ExpansionTile-class.html)). Material 1's expansion panel has
+  "an arrow that points down when collapsed and points up when expanded"
+  ([Material 1: expansion panels](https://m1.material.io/components/expansion-panels.html), archived).
+- Loading and empty: "Use indeterminate indicators to show that a process is happening, but the wait time is unknown"
+  ([Material 3: progress indicators](https://m3.material.io/components/progress-indicators)); empty states "can include
+  a list without list items, or a search that returns no results"
+  ([Material 2: empty states](https://m2.material.io/design/communication/empty-states.html)).
+
+**Group-by in database apps and spreadsheets, as people use it.**
+- Airtable: "group your records by multiple fields by clicking the Add subgroup option"; "Delete a particular group or
+  subgroup (Trash icon)"; "Collapse or expand all of the groups in the view"; "There is a summary bar at the top of
+  every group … These summary bars let you see the subtotals of each grouping"
+  ([Airtable: grouping records](https://support.airtable.com/articles/7361540623-grouping-records-in-airtable)).
+- Notion: "Group: Group your data by the values in a property"; "Sub-group: Create a second layer of grouping within your
+  existing groups"; "Hide empty groups"; to turn grouping off, "Select Remove grouping"
+  ([Notion: views, filters, sorts and groups](https://www.notion.com/help/views-filters-and-sorts)). "Each group includes
+  a toggle to the left, so you can quickly hide and show groups"
+  ([Notion release notes, 2021-10-19](https://www.notion.com/releases/2021-10-19)).
+- Excel: "Double-click a field in the values area of the PivotTable"; "The detail data that the value field is based on
+  is placed on a new worksheet"; "Select the expand or collapse button next to the item"
+  ([Microsoft: expand, collapse, or show details](https://support.microsoft.com/en-us/excel/expand-collapse-or-show-details-in-a-pivottable-or-pivotchart)).
+  "The sort order applies to all the cells at the same level in the column that contains the cell"
+  ([Microsoft: sort data in a PivotTable](https://support.microsoft.com/en-us/excel/sort-data-in-a-pivottable-or-pivotchart)).
+- Google Sheets: "next to "Rows" or "Columns," click Add"; "To remove a field, click Remove"; "Double-click the cell you
+  want to look at in more detail. You'll see a new sheet with the cell's source data"
+  ([Google: create and use pivot tables](https://support.google.com/docs/answer/1272900?hl=en)).
+- Numbers on iPhone: in a categorized table, "the summary row—a special row above each group (where the group name
+  appears)"; "Tap the disclosure triangle on the left end of the group's summary row"; "The summary row remains visible
+  even when the group is collapsed"
+  ([Apple: intro to categories](https://support.apple.com/guide/numbers-iphone/intro-to-categories-tan7e3e9a388/ios);
+  [Apple: modify category groups](https://support.apple.com/guide/numbers-iphone/change-category-groups-tan7cfc99b73/ios)).
+- *Inference:* the common group-by on a phone or the web is one control to add a level, a delete icon beside each
+  level, a summary line above each group that stays when the group is folded, a toggle at the group line's start, and
+  a tap (or double-click) on a value that opens the rows behind it.
+
+**Revision notes on section 7.** Item 1's "at most three" is Airtable's product limit; Notion offers one sub-group
+layer, and the design caps part 1 at two keys. Item 7 (drill from values, never from headers) is not followed: the
+app's line labels open their records today, and the design keeps that.

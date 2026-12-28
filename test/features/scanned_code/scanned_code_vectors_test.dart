@@ -1,5 +1,5 @@
 // The server's shared test vectors (test/fixtures/scanned_code), read on
-// this host with the engine the app ships.
+// this host with the engine the app ships, and checked against their field.
 import 'dart:convert';
 import 'dart:io';
 
@@ -23,33 +23,68 @@ void main() {
     expect(vectors, hasLength(48));
   });
 
-  group('a stored value reads as the server reads it', () {
+  group('a stored value gets the server\'s verdict', () {
     for (final vector in vectors) {
       test(vector['case']! as String, () {
         final reading = reader.readStored(vector['input']! as String);
-        expect(_verdict(reading), _readingOf(vector), reason: '$reading');
+        expect(
+          _verdict(reading, vector['scan']),
+          (vector['valid'], vector['reason']),
+          reason: '$reading',
+        );
+      });
+    }
+  });
+
+  group('the same value typed gets the same verdict', () {
+    // Typed entry normalizes what it reads, where a stored value must
+    // already be normalized: these two read as the code they stand for.
+    const normalizedWhenTyped = {
+      'unsorted: the net typed in its printed order':
+          '(01)06973325391877(10)YE522545(11)251200(21)032561AD7',
+      'an AI twice, the same value': '(01)06973325391877(21)A1',
+    };
+    for (final vector in vectors) {
+      final name = vector['case']! as String;
+      test(name, () {
+        final reading = reader.readTyped(vector['input']! as String);
+        final normalized = normalizedWhenTyped[name];
+        if (normalized != null) {
+          expect(reading, isA<CodeRead>());
+          expect((reading as CodeRead).code.value, normalized);
+          expect(_verdict(reading, vector['scan']), (true, null));
+        } else {
+          expect(
+            _verdict(reading, vector['scan']),
+            (vector['valid'], vector['reason']),
+            reason: '$reading',
+          );
+        }
       });
     }
   });
 }
 
-/// A reading's verdict: (valid, the problem's stable name).
-(bool, String?) _verdict(CodeReading reading) => switch (reading) {
-      CodeRead() => (true, null),
-      CodeRefused(:final problem) => (false, problem.reason.stableName),
-      EngineUnavailable(:final cause) => throw StateError(cause),
-    };
-
-/// A vector's verdict on its reading alone: a code its field refuses still
-/// reads.
-(bool, String?) _readingOf(Map<String, Object?> vector) {
-  final reason = vector['reason'] as String?;
-  const fieldReasons = {
-    'NO_INSTANCE',
-    'LEVEL_NOT_ACCEPTED',
-    'PRODUCT_NOT_ACCEPTED',
-  };
-  return reason == null || fieldReasons.contains(reason)
-      ? (true, null)
-      : (false, reason);
+/// A reading's verdict for a field with the vector's settings: (valid, the
+/// problem's stable name).
+(bool, String?) _verdict(CodeReading reading, Object? scan) {
+  switch (reading) {
+    case CodeRefused(:final problem):
+      return (false, problem.reason.stableName);
+    case EngineUnavailable(:final cause):
+      throw StateError(cause);
+    case CodeRead(:final code):
+      final settings = (scan as Map<String, Object?>?) ?? const {};
+      final problem = ScannedCodeCheck.problemOf(
+        code,
+        accepts: {
+          for (final name in (settings['accepts'] as List<Object?>?) ?? [])
+            CodeLevel.named(name! as String)!,
+        },
+        gtins: (settings['gtins'] as List<Object?>?)?.cast<String>().toSet(),
+      );
+      return problem == null
+          ? (true, null)
+          : (false, problem.reason.stableName);
+  }
 }

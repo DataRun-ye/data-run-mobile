@@ -84,3 +84,13 @@ once, the error read first, every option set on every call, one instance per
 isolate. The engine gives no error code, so a refusal's reason is read from
 its English message (`lib/src/engine/engine_message.dart`): a new engine
 release can change the messages, so run the tests after a move.
+
+## The field's check
+
+`ScannedCodeCheck.problemOf(code, accepts:, gtins:)` judges a read code
+against its field's settings, as data-run-api's `ScannedCodeCheck` does on
+upload: the code must name one thing (`NO_INSTANCE`: an SSCC `(00)`, or a
+GTIN `(01)` with a serial `(21)`), of a level in `accepts` (empty: both),
+and, when `gtins` is given, carry one of them in `(01)` or `(02)`; an SSCC
+alone names no product, so only its level applies. Reading the settings from
+the form is the field's job.

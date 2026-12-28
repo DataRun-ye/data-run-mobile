@@ -6,6 +6,7 @@ library;
 
 export 'src/code_problem.dart' show CodeProblem, CodeProblemReason;
 export 'src/normalized_code.dart' show CodeLevel, ElementString, NormalizedCode;
+export 'src/scanned_code_check.dart' show ScannedCodeCheck;
 export 'src/scanned_code_reader.dart'
     show
         CodeRead,

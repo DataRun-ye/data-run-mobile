@@ -61,8 +61,47 @@ void main() {
     expect([for (final row in rows) row.id],
         ['01JROWA0000000000000000000', '01JROWB0000000000000000000']);
     expect([for (final row in rows) row.sectionId], ['members', 'members']);
+    expect([for (final row in rows) row.sectionPath],
+        ['household.members', 'household.members']);
     expect([for (final row in rows) row.position], [1, 2]);
     expect([for (final row in rows) row.parent], [null, null]);
+  });
+
+  test(
+      'two repeats of one name under different sections: one section id, '
+      'each row its own section\'s path', () {
+    final rows = RecordRows.of({
+      'east': {
+        'rows': [
+          {'people': 2},
+          {'people': 3},
+        ],
+      },
+      'west': {
+        'rows': [
+          {'people': 5},
+        ],
+      },
+    }, fields: [
+      testField('pplE0000001', 'people', 'IntegerZeroOrPositive', 'east.rows',
+          'People'),
+      testField('pplW0000001', 'people', 'IntegerZeroOrPositive', 'west.rows',
+          'People'),
+    ].map(Template.fromJsonFactory), sections: [
+      testSection('east'),
+      testSection('east.rows', repeatable: true),
+      testSection('west'),
+      testSection('west.rows', repeatable: true),
+    ].map(Template.fromJsonFactory));
+
+    expect([for (final row in rows) row.sectionId], ['rows', 'rows', 'rows']);
+    expect([for (final row in rows) row.sectionPath],
+        ['east.rows', 'east.rows', 'west.rows']);
+    expect([for (final row in rows) row.values], [
+      {'pplE0000001': 2},
+      {'pplE0000001': 3},
+      {'pplW0000001': 5},
+    ]);
   });
 
   test(
@@ -137,6 +176,7 @@ void main() {
     ]);
     expect([for (final row in rows) row.sectionId],
         ['members', 'visits', 'visits', 'members', 'visits']);
+    expect(rows[1].sectionPath, 'household.members.visits');
     expect([for (final row in rows) row.position], [1, 1, 2, 2, 1]);
     expect(rows[1].parent, same(rows[0]));
     expect(rows[2].parent, same(rows[0]));

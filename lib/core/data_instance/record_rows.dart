@@ -7,7 +7,8 @@ import 'package:datarunmobile/core/form/template_util/element_tree_service.dart'
 /// One row of a repeating section in a record's data: the phone's
 /// counterpart of the server's `NormalizedRow`.
 class RecordRow {
-  RecordRow._(this.id, this.parent, this.sectionId, this.position, this.values);
+  RecordRow._(this.id, this.parent, this.sectionId, this.sectionPath,
+      this.position, this.values);
 
   /// The row's id as stored (`_id`, else an older app's `_uid` or
   /// `repeatUid`), or null when the row holds none: reading never makes one.
@@ -17,8 +18,15 @@ class RecordRow {
   /// row.
   final RecordRow? parent;
 
-  /// The id of its repeating section.
+  /// The id of its repeating section, as the form version names it: a
+  /// section's id is its name, which two sections under different parents
+  /// may share. [sectionPath] tells them apart.
   final String sectionId;
+
+  /// The data path of its repeating section: where its list is stored,
+  /// the keys from the record's root joined by dots. Unique among the
+  /// version's sections.
+  final String sectionPath;
 
   /// Its 1-based position among the items of its list, as stored. It is not
   /// the row's stored `_index`.
@@ -82,6 +90,7 @@ abstract final class RecordRows {
               RepeatMetadataNormalizer.readRepeatRowId(item),
               row,
               repeat.id,
+              path,
               index + 1,
               UnmodifiableMapView(own),
             );

@@ -321,6 +321,50 @@ void main() {
   });
 
   test(
+      'two repeats of one name under different sections are counted apart, '
+      'each by its own path', () async {
+    const east = 'east.rows';
+    const west = 'west.rows';
+    final form = await storeTestForm(db, 'form-two-lists',
+        sections: [
+          testSection('main'),
+          testSection('east', order: 2),
+          testSection(east, repeatable: true, label: 'East rows'),
+          testSection('west', order: 3),
+          testSection(west, repeatable: true, label: 'West rows'),
+        ],
+        fields: [
+          testField('pplE0000001', 'people_east', 'IntegerZeroOrPositive',
+              east, 'People east'),
+          testField('pplW0000001', 'people_west', 'IntegerZeroOrPositive',
+              west, 'People west'),
+        ]);
+    await storeTestRecord(db,
+        id: 't1',
+        formId: 'form-two-lists',
+        assignment: 'a-north',
+        data: {
+          'east': {
+            'rows': [
+              {'people_east': 2},
+              {'people_east': 3},
+              {'people_east': 4},
+            ],
+          },
+          'west': {
+            'rows': [
+              {'people_west': 5},
+            ],
+          },
+        });
+
+    final facts = await factsOf(form);
+
+    expect(SummaryLayout.of(form).repeats.map((r) => r.path), [east, west]);
+    expect(facts['t1']!.rows, {east: 3, west: 1});
+  });
+
+  test(
       'a repeat inside the counted repeat: the record\'s rows are the outer '
       'rows, however many inner rows each holds', () async {
     const members = '$householdRows.members';

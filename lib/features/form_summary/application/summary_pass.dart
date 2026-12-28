@@ -165,8 +165,8 @@ RecordFacts _factsOf(
     for (final repeat in layout.repeats) {
       final section = version.sections[repeat.path];
       if (section == null) continue;
-      rows[repeat.path] =
-          rowsOf().where((row) => row.sectionId == section.id).length;
+      final at = ElementTreeService.getNamePath(section);
+      rows[repeat.path] = rowsOf().where((row) => row.sectionPath == at).length;
     }
 
     return RecordFacts(

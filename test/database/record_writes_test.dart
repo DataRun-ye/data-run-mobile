@@ -386,7 +386,9 @@ void main() {
     });
   });
 
-  test('a new draft (DataInstancesDao.createDraft) holds no data', () async {
+  test(
+      'a new draft (DataInstancesDao.createDraft) holds no data, and is dated '
+      'as it is made', () async {
     final start = startOfWrite();
 
     final draft = await db.dataInstancesDao
@@ -403,6 +405,13 @@ void main() {
     expect(made.formData, isNull);
     expect(made.startEntryTime.isBefore(start), isFalse);
     expect(made.createdDate!.isBefore(start), isFalse);
+    expect(made.lastModifiedDate!.isBefore(start), isFalse);
+    expect(made.updatedAtClient!.isBefore(start), isFalse);
+    expect(made.finishedEntryTime, isNull);
+    expect(made.lastSyncDate, isNull);
+    expect(made.lastSyncMessage, isNull);
+    expect(made.deleted, isFalse);
+    expect(made.deletedAt, isNull);
   });
 }
 

@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:datarunmobile/core/form/element_template/scan_settings.dart';
+import 'package:datarunmobile/core/util/latin_digits_input_formatter.dart';
 import 'package:datarunmobile/features/scanned_code/application/entered_code.dart';
 import 'package:datarunmobile/features/scanned_code/application/scan_session.dart';
 import 'package:datarunmobile/features/scanned_code/presentation/label_date.dart';
@@ -409,8 +410,13 @@ class _TypedEntryDialogState extends State<TypedEntryDialog> {
       textInputAction: last ? TextInputAction.done : TextInputAction.next,
       autocorrect: false,
       enableSuggestions: false,
+      // An Arabic keyboard types ٠-٩: they become 0-9 as the app's other
+      // number boxes take them, and a number box drops anything else.
       inputFormatters: [
-        if (box.numeric) FilteringTextInputFormatter.digitsOnly,
+        if (box.numeric)
+          ...digitsOnlyInputFormatters
+        else
+          const LatinDigitsInputFormatter(),
         LengthLimitingTextInputFormatter(box.maxLength),
       ],
       style: theme.textTheme.titleMedium?.copyWith(

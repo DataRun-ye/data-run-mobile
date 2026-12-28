@@ -187,6 +187,28 @@ void main() {
     expect(entered.method, EntryMethod.typed);
   });
 
+  testWidgets(
+      'digits typed on an Arabic keyboard (Arabic-Indic, Persian) are kept as '
+      '0-9 in every box', (tester) async {
+    await open(tester);
+    await type(tester, 'رقم بندل', '٠٦٩٧٣٣٢٥٣٩١٨٧٦٨٢٧٤');
+    expect(
+        tester.widget<TextField>(box('رقم بندل')).controller!.text, baleNumber);
+    expect(find.text('الرقم سليم'), findsOneWidget);
+    await type(tester, 'العدد', '۴٦');
+    expect(tester.widget<TextField>(box('العدد')).controller!.text, '46');
+
+    await tester.tap(find.text('ناموسية'));
+    await tester.pumpAndSettle();
+    await type(tester, 'رقم الصنف', '٠٦٩٧٣٣٢٥٣٩١٨٧٧');
+    await type(tester, 'الرقم التسلسلي', '٠٣٢٥٦١AD7');
+    await type(tester, 'التشغيلة', 'YE٥٢٢٥٤٥');
+    await type(tester, 'تاريخ الإنتاج', '٢٥١٢٠٠');
+    await press(tester, 'استخدام الرمز');
+
+    expect((await result)!.code.value, netCode);
+  });
+
   testWidgets('a date that cannot be, and one cut short', (tester) async {
     await open(tester, startLevel: CodeLevel.tradeItem);
     await type(tester, 'تاريخ الإنتاج', '251300');

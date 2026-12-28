@@ -167,8 +167,9 @@ class ScanSession {
   /// same message is not repeated within [repeatAfter].
   ({String subject, ScanEvent event, DateTime at})? _last;
 
-  /// The identity accepted last, and when it was last in the frame.
-  ({String identity, DateTime seen})? _accepted;
+  /// The code accepted last, and when it, or a part of it, was last in the
+  /// frame.
+  ({NormalizedCode code, DateTime seen})? _accepted;
 
   DateTime? _lastFrame;
   bool _hinting = false;
@@ -200,7 +201,7 @@ class ScanSession {
     }
     _last = (subject: subject, event: decided, at: now);
     if (decided is LabelAccepted) {
-      _accepted = (identity: decided.code.identity!, seen: now);
+      _accepted = (code: decided.code, seen: now);
       _alone = null;
     }
     return decided;
@@ -262,6 +263,7 @@ class ScanSession {
         _alone = null;
         return const LabelHint(ScanHint.moreThanOneLabel);
       }
+      if (_justAccepted(now, number: number)) return null;
       if (refused.isNotEmpty) return _refusedSymbol(refused.first);
       return _incomplete('number ${number.elements.join()}', now,
           Refusal.countMissing,
@@ -271,6 +273,9 @@ class ScanSession {
       return _judge(_reader.readLabel([items.single.$1]), now);
     }
     if (contents.isNotEmpty) {
+      if (_justAccepted(now, contents: [for (final c in contents) c.$2])) {
+        return null;
+      }
       if (refused.isNotEmpty) return _refusedSymbol(refused.first);
       return _incomplete('content ${contents.first.$2.elements.join()}', now,
           Refusal.baleNumberMissing);
@@ -286,6 +291,31 @@ class ScanSession {
           : null;
     }
     return null;
+  }
+
+  /// Whether one barcode of a bale's label alone is a part of the code just
+  /// accepted, still in view as the camera moves off it: the bale [number]
+  /// whose `(00)` is that code's, or [contents] whose element strings it
+  /// all holds. Its time in the frame is then the code's, so it stays
+  /// ignored as long as the code would ([acceptedIgnoredFor]).
+  bool _justAccepted(DateTime now,
+      {SymbolRead? number, List<SymbolRead> contents = const []}) {
+    final accepted = _accepted;
+    if (accepted == null ||
+        now.difference(accepted.seen) >= acceptedIgnoredFor) {
+      return false;
+    }
+    final code = accepted.code;
+    final matches = number != null
+        ? number.elements.any(
+            (element) => element.ai == '00' && element.printed == code.identity)
+        : contents.isNotEmpty &&
+            contents.every(
+                (content) => content.elements.every(code.elements.contains));
+    if (!matches) return false;
+    _accepted = (code: code, seen: now);
+    _alone = null;
+    return true;
   }
 
   /// One barcode of a bale's label alone: H1, then after [incompleteAfter]
@@ -320,12 +350,11 @@ class ScanSession {
         if (problem != null) {
           return LabelRefused(refusalOf(problem), problem: problem);
         }
-        final identity = code.identity!;
         final accepted = _accepted;
         if (accepted != null &&
-            accepted.identity == identity &&
+            accepted.code.identity == code.identity &&
             now.difference(accepted.seen) < acceptedIgnoredFor) {
-          _accepted = (identity: identity, seen: now);
+          _accepted = (code: accepted.code, seen: now);
           return null;
         }
         final row = duplicateRow?.call(code);

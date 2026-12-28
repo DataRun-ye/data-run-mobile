@@ -229,6 +229,60 @@ void main() {
       expect(accepted(scan.onFrame([_baleNumber, _baleContent], at(400))),
           _baleCode);
     });
+
+    test(
+        'a bale: one of its barcodes alone, as the camera moves off it, is '
+        'the bale just accepted: no hint, no refusal, no second accept', () {
+      for (final strip in [_baleNumber, _baleContent]) {
+        final scan = session();
+        expect(accepted(scan.onFrame([_baleNumber, _baleContent], at(0))),
+            _baleCode);
+        for (var ms = 250; ms <= 4000; ms += 250) {
+          expect(scan.onFrame([strip], at(ms)), isNull,
+              reason: '${strip.rawValue} at $ms ms');
+        }
+        expect(scan.onFrame([_baleNumber, _baleContent], at(4250)), isNull,
+            reason: 'still in view: still the bale just accepted');
+      }
+    });
+
+    test('a bale: its number alone beside a misread of its content strip', () {
+      final scan = session();
+      accepted(scan.onFrame([_baleNumber, _baleContent], at(0)));
+      expect(
+          scan.onFrame([
+            _baleNumber,
+            const ScannedSymbol(Symbology.code128, ']C10206973325391876'),
+          ], at(250)),
+          isNull);
+    });
+
+    test(
+        'a bale\'s barcode alone 3 s after the bale left is told again: H1, '
+        'then R4b', () {
+      final scan = session();
+      accepted(scan.onFrame([_baleNumber, _baleContent], at(0)));
+      expect(scan.onFrame([_baleNumber], at(3000)),
+          isA<LabelHint>().having((h) => h.hint, 'hint', ScanHint.bothBarcodes));
+      expect(refused(scan.onFrame([_baleNumber], at(6000))),
+          Refusal.countMissing);
+    });
+
+    test('another bale\'s barcode alone is told at once', () {
+      final scan = session();
+      accepted(scan.onFrame([_baleNumber, _baleContent], at(0)));
+      expect(scan.onFrame([_otherBaleNumber], at(250)),
+          isA<LabelHint>().having((h) => h.hint, 'hint', ScanHint.bothBarcodes));
+      final otherContent = ScannedSymbol(
+        Symbology.code128,
+        ']C1020697332539187711251200' '10YE522545$_gs' '3740',
+      );
+      final scanAgain = session();
+      accepted(scanAgain.onFrame([_baleNumber, _baleContent], at(0)));
+      expect(scanAgain.onFrame([otherContent], at(250)),
+          isA<LabelHint>().having((h) => h.hint, 'hint', ScanHint.bothBarcodes),
+          reason: 'a count the bale just accepted does not hold');
+    });
   });
 
   test('a hint clears once its labels have left the frame', () {

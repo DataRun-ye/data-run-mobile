@@ -46,3 +46,41 @@ the app), exports only the engine's API (`-fvisibility=hidden`), keeps the
 linters' messages in English (`GS1_LINTER_ERR_STR_EN`), and on Android aligns
 it to 16 KB pages (`-Wl,-z,max-page-size=16384`), as Google Play requires of
 64-bit libraries. A C compiler is all it needs: on Linux, clang or gcc.
+
+## Reading codes
+
+`package:scanned_code/scanned_code.dart` gives `ScannedCodeReader`, which
+reads a value into a `CodeReading`: `CodeRead` with its `NormalizedCode`,
+`CodeRefused` with its `CodeProblem`, or `EngineUnavailable`.
+
+- `readScan(ScannedSymbol)`: one symbol as the camera library returns it, a
+  `Symbology` (Code 128, Data Matrix) and its raw value. A GS1 DataMatrix
+  comes with a leading GS, which is dropped after `]d2`; a GS1-128 comes with
+  `]C1`; a DataMatrix holding a Digital Link URI is read as one. A symbol
+  without FNC1 holds no GS1 data.
+- `readTyped(String)`: a code typed from a label's printed text, element
+  strings in brackets in any order.
+- `readStored(String)`: a stored value, read as data-run-api's upload check
+  reads it: it must already be normalized.
+
+A normalized code is the element strings in printed form, sorted by AI, each
+AI once (an AI a symbol repeats with the same data is kept once), e.g.
+`(01)06973325391877(10)YE522545(11)251200(21)032561AD7`; a scanned and a
+typed code are the same. A date stays as printed: day `00` is the month's
+last day, and showing or comparing dates is the app's job. A refusal's
+`CodeProblemReason` has the server's stable name, so the phone and an upload
+give the same reason; the shared vectors (`test/fixtures/scanned_code/` at
+the app's root) hold both to it.
+
+The engine loads on the first read, or on `loadEngine()`, once per isolate,
+and each isolate has its own instance. If its library cannot load, or the
+engine fails its check on loading, every read returns `EngineUnavailable`:
+typed entry goes through the same engine. No read throws for it.
+
+The rules the engine's use needs (from the engine spike, data-run-api
+`docs/features/scanned-code/research/2026-12-28-gs1-engine-ffi-spike.md`)
+are kept in `lib/src/engine/gs1_engine.dart`: each result copied out at
+once, the error read first, every option set on every call, one instance per
+isolate. The engine gives no error code, so a refusal's reason is read from
+its English message (`lib/src/engine/engine_message.dart`): a new engine
+release can change the messages, so run the tests after a move.

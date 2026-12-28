@@ -1,0 +1,338 @@
+[
+  {
+    "case": "net: GTIN, batch, production date (day 00) and serial",
+    "input": "(01)06973325391877(10)YE522545(11)251200(21)032561AD7",
+    "valid": true,
+    "reason": null
+  },
+  {
+    "case": "bale: SSCC with its content symbol, merged",
+    "input": "(00)069733253918768274(02)06973325391877(10)YE522545(11)251200(37)50",
+    "valid": true,
+    "reason": null
+  },
+  {
+    "case": "bale: SSCC alone",
+    "input": "(00)069733253918768274",
+    "valid": true,
+    "reason": null
+  },
+  {
+    "case": "bale: SSCC with content and count, no batch",
+    "input": "(00)069733253918768274(02)06973325391877(37)50",
+    "valid": true,
+    "reason": null
+  },
+  {
+    "case": "net: best-before date",
+    "input": "(01)06973325391877(15)270131(21)A1",
+    "valid": true,
+    "reason": null
+  },
+  {
+    "case": "net: 29 February of a leap year",
+    "input": "(01)06973325391877(17)280229(21)A1",
+    "valid": true,
+    "reason": null
+  },
+  {
+    "case": "net: an escaped bracket in the batch",
+    "input": "(01)06973325391877(10)YE\\(1)(21)A1",
+    "valid": true,
+    "reason": null
+  },
+  {
+    "case": "bale: the content symbol alone, without (00)",
+    "input": "(02)06973325391877(10)YE522545(11)251200(37)50",
+    "valid": false,
+    "reason": "REQUIRED_AI"
+  },
+  {
+    "case": "raw GS1-128 scan of the SSCC, with its symbology identifier",
+    "input": "]C100069733253918768274",
+    "valid": false,
+    "reason": "RAW_SCAN"
+  },
+  {
+    "case": "raw DataMatrix scan of the net, with its symbology identifier",
+    "input": "]d201069733253918771125120010YE522545\u001d21032561AD7",
+    "valid": false,
+    "reason": "RAW_SCAN"
+  },
+  {
+    "case": "raw DataMatrix value as the camera library returns it, leading GS",
+    "input": "\u001d01069733253918771125120010YE522545\u001d21032561AD7",
+    "valid": false,
+    "reason": "RAW_SCAN"
+  },
+  {
+    "case": "digits only, no AIs",
+    "input": "6973325391877",
+    "valid": false,
+    "reason": "NOT_ELEMENT_STRINGS"
+  },
+  {
+    "case": "an AI without its closing bracket",
+    "input": "(01",
+    "valid": false,
+    "reason": "NOT_ELEMENT_STRINGS"
+  },
+  {
+    "case": "a one-digit AI, which no AI is",
+    "input": "(1)23",
+    "valid": false,
+    "reason": "UNKNOWN_AI"
+  },
+  {
+    "case": "unknown AI (89)",
+    "input": "(01)06973325391877(21)032561AD7(89)123",
+    "valid": false,
+    "reason": "UNKNOWN_AI"
+  },
+  {
+    "case": "unsorted: the net typed in its printed order",
+    "input": "(01)06973325391877(11)251200(10)YE522545(21)032561AD7",
+    "valid": false,
+    "reason": "NOT_SORTED"
+  },
+  {
+    "case": "an AI twice, different values",
+    "input": "(01)06973325391877(21)A1(21)A2",
+    "valid": false,
+    "reason": "REPEATED_AI"
+  },
+  {
+    "case": "an AI twice, the same value",
+    "input": "(01)06973325391877(21)A1(21)A1",
+    "valid": false,
+    "reason": "REPEATED_AI"
+  },
+  {
+    "case": "GTIN of 13 digits",
+    "input": "(01)0697332539187(21)A1",
+    "valid": false,
+    "reason": "BAD_LENGTH"
+  },
+  {
+    "case": "serial of 21 characters",
+    "input": "(01)06973325391877(21)ABCDEFGHIJKLMNOPQRSTU",
+    "valid": false,
+    "reason": "BAD_LENGTH"
+  },
+  {
+    "case": "count of 9 digits",
+    "input": "(00)069733253918768274(02)06973325391877(37)123456789",
+    "valid": false,
+    "reason": "BAD_LENGTH"
+  },
+  {
+    "case": "a letter in the GTIN",
+    "input": "(01)0697332539187X(21)A1",
+    "valid": false,
+    "reason": "BAD_CHARACTER"
+  },
+  {
+    "case": "a space in the batch",
+    "input": "(01)06973325391877(10)YE 522545(21)A1",
+    "valid": false,
+    "reason": "BAD_CHARACTER"
+  },
+  {
+    "case": "a character outside cset82 in the batch",
+    "input": "(01)06973325391877(10)YE#1(21)A1",
+    "valid": false,
+    "reason": "BAD_CHARACTER"
+  },
+  {
+    "case": "wrong GTIN check digit",
+    "input": "(01)06973325391878(10)YE522545(11)251200(21)032561AD7",
+    "valid": false,
+    "reason": "CHECK_DIGIT"
+  },
+  {
+    "case": "wrong SSCC check digit",
+    "input": "(00)069733253918768275",
+    "valid": false,
+    "reason": "CHECK_DIGIT"
+  },
+  {
+    "case": "wrong check digit of the content GTIN",
+    "input": "(00)069733253918768274(02)06973325391878(37)50",
+    "valid": false,
+    "reason": "CHECK_DIGIT"
+  },
+  {
+    "case": "month 13",
+    "input": "(01)06973325391877(10)YE522545(11)251300(21)032561AD7",
+    "valid": false,
+    "reason": "BAD_DATE"
+  },
+  {
+    "case": "29 February of a common year",
+    "input": "(01)06973325391877(17)270229(21)A1",
+    "valid": false,
+    "reason": "BAD_DATE"
+  },
+  {
+    "case": "31 April",
+    "input": "(01)06973325391877(17)270431(21)A1",
+    "valid": false,
+    "reason": "BAD_DATE"
+  },
+  {
+    "case": "(01) with (37)",
+    "input": "(01)06973325391877(21)032561AD7(37)50",
+    "valid": false,
+    "reason": "EXCLUDED_AI"
+  },
+  {
+    "case": "(01) with (37), (00) present",
+    "input": "(00)069733253918768274(01)06973325391877(37)50",
+    "valid": false,
+    "reason": "EXCLUDED_AI"
+  },
+  {
+    "case": "(01) with (02)",
+    "input": "(01)06973325391877(02)06973325391877(21)A1",
+    "valid": false,
+    "reason": "EXCLUDED_AI"
+  },
+  {
+    "case": "(02) without (37)",
+    "input": "(00)069733253918768274(02)06973325391877",
+    "valid": false,
+    "reason": "REQUIRED_AI"
+  },
+  {
+    "case": "(37) without (02)",
+    "input": "(00)069733253918768274(37)50",
+    "valid": false,
+    "reason": "REQUIRED_AI"
+  },
+  {
+    "case": "(21) without (01)",
+    "input": "(00)069733253918768274(21)A1",
+    "valid": false,
+    "reason": "REQUIRED_AI"
+  },
+  {
+    "case": "a batch with an SSCC alone",
+    "input": "(00)069733253918768274(10)YE522545",
+    "valid": false,
+    "reason": "REQUIRED_AI"
+  },
+  {
+    "case": "a GTIN alone: a product, not one item",
+    "input": "(01)06973325391877",
+    "valid": false,
+    "reason": "NO_INSTANCE"
+  },
+  {
+    "case": "the net without its serial",
+    "input": "(01)06973325391877(10)YE522545(11)251200",
+    "valid": false,
+    "reason": "NO_INSTANCE"
+  },
+  {
+    "case": "a net where only logistic units are accepted",
+    "input": "(01)06973325391877(10)YE522545(11)251200(21)032561AD7",
+    "scan": {
+      "accepts": [
+        "LOGISTIC_UNIT"
+      ]
+    },
+    "valid": false,
+    "reason": "LEVEL_NOT_ACCEPTED"
+  },
+  {
+    "case": "a bale where only trade items are accepted",
+    "input": "(00)069733253918768274(02)06973325391877(10)YE522545(11)251200(37)50",
+    "scan": {
+      "accepts": [
+        "TRADE_ITEM"
+      ]
+    },
+    "valid": false,
+    "reason": "LEVEL_NOT_ACCEPTED"
+  },
+  {
+    "case": "an SSCC where logistic units are accepted",
+    "input": "(00)069733253918768274",
+    "scan": {
+      "accepts": [
+        "LOGISTIC_UNIT"
+      ]
+    },
+    "valid": true,
+    "reason": null
+  },
+  {
+    "case": "a net of a listed product",
+    "input": "(01)06973325391877(10)YE522545(11)251200(21)032561AD7",
+    "scan": {
+      "gtins": [
+        "06973325391877"
+      ]
+    },
+    "valid": true,
+    "reason": null
+  },
+  {
+    "case": "a net of another product",
+    "input": "(01)06973325391877(10)YE522545(11)251200(21)032561AD7",
+    "scan": {
+      "gtins": [
+        "06291041500213"
+      ]
+    },
+    "valid": false,
+    "reason": "PRODUCT_NOT_ACCEPTED"
+  },
+  {
+    "case": "a bale whose content is another product",
+    "input": "(00)069733253918768274(02)06973325391877(10)YE522545(11)251200(37)50",
+    "scan": {
+      "gtins": [
+        "06291041500213"
+      ]
+    },
+    "valid": false,
+    "reason": "PRODUCT_NOT_ACCEPTED"
+  },
+  {
+    "case": "an SSCC alone names no product",
+    "input": "(00)069733253918768274",
+    "scan": {
+      "gtins": [
+        "06291041500213"
+      ]
+    },
+    "valid": true,
+    "reason": null
+  },
+  {
+    "case": "an SSCC alone, gtins listed, where only trade items are accepted: its level still applies",
+    "input": "(00)069733253918768274",
+    "scan": {
+      "accepts": [
+        "TRADE_ITEM"
+      ],
+      "gtins": [
+        "06291041500213"
+      ]
+    },
+    "valid": false,
+    "reason": "LEVEL_NOT_ACCEPTED"
+  },
+  {
+    "case": "an SSCC alone, gtins listed: its check digit still applies",
+    "input": "(00)069733253918768275",
+    "scan": {
+      "gtins": [
+        "06291041500213"
+      ]
+    },
+    "valid": false,
+    "reason": "CHECK_DIGIT"
+  }
+]

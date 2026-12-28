@@ -33,6 +33,10 @@ class ScanWords {
 
   String get net => level(CodeLevel.tradeItem);
 
+  /// Whether R4b's way out types the bale's count: only when the field fills
+  /// a count field; else it types the code, from the bale number read.
+  bool get typesCount => settings.fills.count != null;
+
   /// H0-H3.
   String hint(ScanHint hint) => switch (hint) {
         ScanHint.aim => _s.scanHintAim,
@@ -59,7 +63,8 @@ class ScanWords {
           ),
         Refusal.countMissing => (
             title: _s.scanCountMissingTitle(bale),
-            body: _s.scanCountMissingBody,
+            body:
+                typesCount ? _s.scanCountMissingBody : _s.scanNumberMissingBody,
           ),
         Refusal.duplicate => (
             title: _s.scanDuplicateTitle,

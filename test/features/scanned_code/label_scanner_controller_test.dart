@@ -34,10 +34,13 @@ void main() {
     accepted = [];
   });
 
-  const baleWords = ScanSettings(levelLabels: {
-    'LOGISTIC_UNIT': {'ar': 'بندل'},
-    'TRADE_ITEM': {'ar': 'ناموسية'},
-  });
+  const baleWords = ScanSettings(
+    levelLabels: {
+      'LOGISTIC_UNIT': {'ar': 'بندل'},
+      'TRADE_ITEM': {'ar': 'ناموسية'},
+    },
+    fills: ScanFills(count: 'nets'),
+  );
 
   Future<LabelScannerController> pumpScanner(
     WidgetTester tester, {
@@ -227,6 +230,28 @@ void main() {
     await tester.tap(find.widgetWithText(TextButton, 'كتابة الرمز'));
     await tester.pump();
     expect(typed, ['(00)069733253918768274', 'empty']);
+    await close(tester, controller);
+  });
+
+  testWidgets(
+      'R4b for a field that fills no count: no count to type, so its way out '
+      'is «كتابة الرمز», with the bale number read', (tester) async {
+    final typed = <String?>[];
+    final controller = await pumpScanner(tester,
+        settings: const ScanSettings(levelLabels: {
+          'LOGISTIC_UNIT': {'ar': 'بندل'},
+        }),
+        onType: ({baleNumber}) => typed.add(baleNumber?.value));
+
+    await frame(tester, [baleNumberStrip]);
+    await hold(tester, [baleNumberStrip], const Duration(seconds: 3));
+    expect(find.text('لم يُقرأ عدد بندل'), findsOneWidget);
+    expect(find.text('اجعل الباركودين معًا داخل الإطار، أو اكتب الرمز.'),
+        findsOneWidget);
+    expect(find.widgetWithText(TextButton, 'كتابة العدد'), findsNothing);
+    await tester.tap(find.widgetWithText(TextButton, 'كتابة الرمز'));
+    await tester.pump();
+    expect(typed, ['(00)069733253918768274']);
     await close(tester, controller);
   });
 

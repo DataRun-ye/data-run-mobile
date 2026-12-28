@@ -21,7 +21,7 @@ enum TypedEntryAction { useCode, add }
 /// element the label prints, for a label the camera cannot read. It builds
 /// the code from the boxes and checks it as a scan is checked; on success it
 /// plays the accept signal and closes with the code. A typed bale is `(00)`
-/// alone, its count typed beside it.
+/// alone, its count typed beside it when the field fills a count.
 class TypedEntryDialog extends StatefulWidget {
   const TypedEntryDialog({
     super.key,
@@ -41,9 +41,8 @@ class TypedEntryDialog extends StatefulWidget {
   /// accepted in the record; a bale when null.
   final CodeLevel? startLevel;
 
-  /// A bale's number as the camera read it without its count (R4b,
-  /// «كتابة العدد»): the box starts with it, and the code stays scanned
-  /// while it is kept.
+  /// A bale's number as the camera read it without its count (R4b): the
+  /// box starts with it, and the code stays scanned while it is kept.
   final NormalizedCode? scannedBaleNumber;
 
   /// The row of the open record that holds a code already (R6).
@@ -123,8 +122,12 @@ class _TypedEntryDialogState extends State<TypedEntryDialog> {
     return _levels.first;
   }
 
+  /// Whether a typed bale's count is asked: only when the field fills a
+  /// count field with it (`scan.fills.count`); else it would go nowhere.
+  bool get _asksCount => widget.settings.fills.count != null;
+
   List<_Box> get _boxes => _level == CodeLevel.logisticUnit
-      ? const [_Box.baleNumber, _Box.count]
+      ? [_Box.baleNumber, if (_asksCount) _Box.count]
       : const [_Box.gtin, _Box.serial, _Box.batch, _Box.date];
 
   String? get _prefilled => widget.scannedBaleNumber?.data('00');
@@ -137,7 +140,7 @@ class _TypedEntryDialogState extends State<TypedEntryDialog> {
     }
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      _focus[_prefilled != null ? _Box.count : _boxes.first]!.requestFocus();
+      _focus[_prefilled != null ? _boxes.last : _boxes.first]!.requestFocus();
     });
   }
 
@@ -318,7 +321,7 @@ class _TypedEntryDialogState extends State<TypedEntryDialog> {
     Navigator.of(context).pop(EnteredCode(
       code,
       scanned ? EntryMethod.scanned : EntryMethod.typed,
-      count: bale ? int.parse(_text[_Box.count]!.text) : null,
+      count: bale && _asksCount ? int.parse(_text[_Box.count]!.text) : null,
     ));
   }
 

@@ -19,8 +19,8 @@ typedef OpenTypedEntry = void Function({NormalizedCode? baleNumber});
 /// 40 % of the height, and the camera reads only inside it.
 ///
 /// With [onType], the refusals the design gives a way out (R3, R4 and R5:
-/// «كتابة الرمز»; R4b: «كتابة العدد») and the camera's failures (R7b, R7c)
-/// open typed entry.
+/// «كتابة الرمز»; R4b: «كتابة العدد», or «كتابة الرمز» for a field that
+/// fills no count) and the camera's failures (R7b, R7c) open typed entry.
 class LabelScannerView extends StatelessWidget {
   const LabelScannerView({
     super.key,
@@ -44,7 +44,7 @@ class LabelScannerView extends StatelessWidget {
           onPressed: () => onType(),
         ),
       Refusal.countMissing => (
-          label: s.scanTypeCount,
+          label: words.typesCount ? s.scanTypeCount : s.scanTypeCode,
           onPressed: () => onType(baleNumber: refused.baleNumber),
         ),
       _ => null,

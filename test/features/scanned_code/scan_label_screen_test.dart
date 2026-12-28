@@ -38,7 +38,7 @@ void main() {
           onPressed: () => result = Navigator.of(context).push(
             MaterialPageRoute(
               builder: (_) => const ScanLabelScreen(
-                settings: ScanSettings.none,
+                settings: ScanSettings(fills: ScanFills(count: 'nets')),
                 signals: _Silent(),
               ),
             ),

@@ -29,6 +29,7 @@ void main() {
       'TRADE_ITEM': {'ar': 'ناموسية'},
     },
     gtins: [itnGtin],
+    fills: ScanFills(count: 'nets'),
   );
   const baleNumber = '069733253918768274';
   final reader = ScannedCodeReader();
@@ -242,6 +243,40 @@ void main() {
 
     expect(
         find.text('مكرر: هذا الملصق مُضاف من قبل في الصف 3.'), findsOneWidget);
+  });
+
+  testWidgets(
+      'a field that fills no count: a typed bale is its number alone, with '
+      'no count box', (tester) async {
+    await open(tester,
+        settings: const ScanSettings(levelLabels: {
+          'LOGISTIC_UNIT': {'ar': 'بندل'},
+        }));
+    expect(box('العدد'), findsNothing);
+
+    await type(tester, 'رقم بندل', baleNumber);
+    await press(tester, 'استخدام الرمز');
+
+    final entered = (await result)!;
+    expect(entered.code.value, '(00)$baleNumber');
+    expect(entered.count, isNull);
+  });
+
+  testWidgets(
+      'R4b\'s way out for a field that fills no count: the bale number as '
+      'read, kept SCANNED, and nothing more to type', (tester) async {
+    final scanned = (reader.readScan(
+                const ScannedSymbol(Symbology.code128, baleNumberStrip))
+            as CodeRead)
+        .code;
+    await open(tester,
+        settings: const ScanSettings(), scannedBaleNumber: scanned);
+    expect(box('العدد'), findsNothing);
+    await press(tester, 'استخدام الرمز');
+
+    final entered = (await result)!;
+    expect(entered.method, EntryMethod.scanned);
+    expect(entered.count, isNull);
   });
 
   testWidgets('the level choice shows only when the field accepts both',

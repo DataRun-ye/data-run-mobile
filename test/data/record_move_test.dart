@@ -7,6 +7,7 @@ import 'package:datarunmobile/data/reference_entry_repository.dart';
 import 'package:datarunmobile/database/app_database.dart';
 import 'package:datarunmobile/database/shared/submission_status.dart';
 import 'package:datarunmobile/features/data_instance/application/reference_upload_payload_builder.dart';
+import 'package:datarunmobile/features/data_instance/application/submission_table_service.dart';
 import 'package:datarunmobile/features/data_instance/presentation/record_place_actions.dart';
 import 'package:datarunmobile/generated/l10n.dart';
 import 'package:drift/drift.dart' show Value;
@@ -449,11 +450,8 @@ void main() {
           await dao.markUploadFailed(await dao.prepareUpload(['sent0000001']),
               FailureSnapshot.fromError(Exception('connection reset')));
           // Not held as far as the phone knows: deleted for good.
-          expect(
-              await (db.delete(db.dataInstances)
-                    ..where((r) => r.id.equals('sent0000001')))
-                  .go(),
-              1);
+          expect(await recordsTableOf(db).deleteLocalOnly(['sent0000001']),
+              LocalSubmissionDeletionResult.deleted);
           expect(await dao.getById('sent0000001'), isNull);
         }
       ),

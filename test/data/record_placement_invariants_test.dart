@@ -621,11 +621,8 @@ Future<void> _leaveAndPick(AppDatabase db, RecordPlacement placement,
   final (sender, carried) = senders[random.nextInt(senders.length)];
   final dao = db.dataInstancesDao;
   if (!sender.isToUpdate && random.nextBool()) {
-    expect(
-        await (db.delete(db.dataInstances)
-              ..where((r) => r.id.equals(sender.id)))
-            .go(),
-        1);
+    expect(await recordsTableOf(db).deleteLocalOnly([sender.id]),
+        LocalSubmissionDeletionResult.deleted);
     expect(await dao.getById(sender.id), isNull, reason: 'deleted for good');
     _count('route: a sent record the phone does not know held, deleted');
   } else {

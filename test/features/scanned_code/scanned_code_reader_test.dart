@@ -371,6 +371,35 @@ void main() {
       expect((problem.reason, problem.ai), (CodeProblemReason.badLength, '10'));
     });
 
+    test('typed text gives the reason a stored value gives', () {
+      for (final (text, reason, ai) in [
+        // An AI that is not digits is no element string.
+        ('(ABC)1', CodeProblemReason.notElementStrings, null),
+        ('(01)06973325391877(1A)2', CodeProblemReason.notElementStrings, null),
+        // An AI without data, last.
+        ('(01)06973325391877(10)', CodeProblemReason.badLength, '10'),
+        // An AI DataRun does not read.
+        ('(01)06973325391877(21)A1(89)1', CodeProblemReason.unknownAi, '89'),
+      ]) {
+        final typed = problemOf(reader.readTyped(text));
+        expect((typed.reason, typed.ai), (reason, ai), reason: text);
+        final stored = problemOf(reader.readStored(text));
+        expect((stored.reason, stored.ai), (reason, ai), reason: text);
+      }
+    });
+
+    test('a Digital Link naming an AI DataRun does not read', () {
+      final problem = problemOf(
+        reader.readScan(
+          const ScannedSymbol(
+            Symbology.dataMatrix,
+            'https://id.gs1.org/01/06973325391877/21/A1?89=123',
+          ),
+        ),
+      );
+      expect((problem.reason, problem.ai), (CodeProblemReason.unknownAi, '89'));
+    });
+
     test('a stored AI without data, last', () {
       final problem = problemOf(reader.readStored('(01)06973325391877(10)'));
       expect((problem.reason, problem.ai), (CodeProblemReason.badLength, '10'));

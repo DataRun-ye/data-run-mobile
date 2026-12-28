@@ -114,16 +114,23 @@ final class ScannedCodeReader {
     if (engine == null) {
       return load.unavailable!;
     }
-    final typed = text.replaceAll(_spaces, '');
-    if (typed.isEmpty) {
-      return _refused(CodeProblemReason.notElementStrings);
-    }
-    if (_isRawScan(typed)) {
+    if (_isRawScan(text.trim())) {
       return _refused(CodeProblemReason.rawScan);
     }
-    return _normalized(
-      engine.readBracketed(_forEngine(typed), requisites: false),
-    );
+    final typed = text.replaceAll(_spaces, '');
+    // The element strings as typed, in any order; then sorted and checked as
+    // a stored value is, so typed text gets the reason a stored value gets.
+    final elements = <ElementString>[];
+    for (final element in _bracketed(typed)) {
+      if (element == null) {
+        return _refused(CodeProblemReason.notElementStrings);
+      }
+      if (!dataRunAIs.contains(element.ai)) {
+        return _refused(CodeProblemReason.unknownAi, ai: quotedAi(element.ai));
+      }
+      elements.add(element);
+    }
+    return readStored(_sortedOnce(elements));
   }
 
   /// Reads a stored value as the server checks it on upload (data-run-api's
@@ -140,32 +147,13 @@ final class ScannedCodeReader {
     if (_isRawScan(value)) {
       return _refused(CodeProblemReason.rawScan);
     }
-    if (!value.startsWith('(')) {
-      return _refused(CodeProblemReason.notElementStrings);
-    }
     final elements = <ElementString>[];
     String? previous;
-    var at = 0;
-    while (at < value.length) {
-      final close = value.indexOf(')', at + 1);
-      if (close < 0) {
+    for (final read in _bracketed(value)) {
+      if (read == null) {
         return _refused(CodeProblemReason.notElementStrings);
       }
-      final ai = value.substring(at + 1, close);
-      if (!_digits.hasMatch(ai)) {
-        return _refused(CodeProblemReason.notElementStrings);
-      }
-      final data = StringBuffer();
-      at = close + 1;
-      while (at < value.length && value[at] != '(') {
-        if (value[at] == r'\' &&
-            at + 1 < value.length &&
-            value[at + 1] == '(') {
-          at++;
-        }
-        data.write(value[at]);
-        at++;
-      }
+      final ai = read.ai;
       if (!dataRunAIs.contains(ai)) {
         return _refused(CodeProblemReason.unknownAi, ai: quotedAi(ai));
       }
@@ -177,12 +165,11 @@ final class ScannedCodeReader {
           ai: ai,
         );
       }
-      final element = ElementString(ai, data.toString());
-      final problem = _dataProblem(engine, element);
+      final problem = _dataProblem(engine, read);
       if (problem != null) {
         return CodeRefused(problem);
       }
-      elements.add(element);
+      elements.add(read);
       previous = ai;
     }
     final code = NormalizedCode.checked(elements);
@@ -203,10 +190,57 @@ final class ScannedCodeReader {
       case EngineElements(:final elements) when elements.isEmpty:
         return _refused(CodeProblemReason.notElementStrings);
       case EngineElements(:final elements):
-        final sorted = {
-          for (final (ai, data) in elements) ElementString(ai, data),
-        }.toList()..sort((a, b) => a.ai.compareTo(b.ai));
-        return readStored(NormalizedCode.checked(sorted).value);
+        return readStored(
+          _sortedOnce([
+            for (final (ai, data) in elements) ElementString(ai, data),
+          ]),
+        );
+    }
+  }
+
+  /// [elements] as a stored value is written: sorted by AI, an element
+  /// repeated with the same data kept once (GS1 lets a label repeat an AI
+  /// with the same value). An AI repeated with other data stays twice, for
+  /// [readStored] to refuse.
+  static String _sortedOnce(Iterable<ElementString> elements) {
+    final sorted = elements.toSet().toList()
+      ..sort((a, b) => a.ai.compareTo(b.ai));
+    return sorted.map((element) => element.printed).join();
+  }
+
+  /// The element strings of bracketed text, one by one as [value] holds
+  /// them, `\(` in data read as `(`; null where it holds no element string
+  /// (it does not start with `(`, or an AI is not closed or not digits),
+  /// and nothing after.
+  static Iterable<ElementString?> _bracketed(String value) sync* {
+    if (!value.startsWith('(')) {
+      yield null;
+      return;
+    }
+    var at = 0;
+    while (at < value.length) {
+      final close = value.indexOf(')', at + 1);
+      if (close < 0) {
+        yield null;
+        return;
+      }
+      final ai = value.substring(at + 1, close);
+      if (!_digits.hasMatch(ai)) {
+        yield null;
+        return;
+      }
+      final data = StringBuffer();
+      at = close + 1;
+      while (at < value.length && value[at] != '(') {
+        if (value[at] == r'\' &&
+            at + 1 < value.length &&
+            value[at + 1] == '(') {
+          at++;
+        }
+        data.write(value[at]);
+        at++;
+      }
+      yield ElementString(ai, data.toString());
     }
   }
 

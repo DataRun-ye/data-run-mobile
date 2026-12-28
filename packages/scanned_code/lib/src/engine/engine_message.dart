@@ -10,8 +10,9 @@ const dataRunAIs = {
 ///
 /// The engine gives no error code, only an English message (its `tr_EN.h`,
 /// and its linters' `gs1_lint_err_str`, built with `GS1_LINTER_ERR_STR_EN`),
-/// so the reason is read from the message of the pinned release; the
-/// reader's tests pin the messages DataRun's codes meet. A message about an
+/// so the reason is read from the message of the pinned release. Every
+/// message of that release is decided, and a test over the vendored source
+/// (engine_messages_test) fails on one that is not. A message about an
 /// AI that DataRun does not read is `UNKNOWN_AI`, as the server finds an
 /// unknown AI before anything else about it. A message not known here is
 /// `NOT_ELEMENT_STRINGS`: the code is refused all the same.
@@ -76,6 +77,16 @@ final _messages = <(RegExp, CodeProblemReason Function(RegExpMatch))>[
     RegExp(r'^AI \((\d+)\) contains illegal \^ character$'),
     _is(CodeProblemReason.badCharacter),
   ),
+  // A Digital Link URI's elements, in its path or its query.
+  (
+    RegExp(r'^AI \((\d+)\) value (?:path|query) element is empty$'),
+    _is(CodeProblemReason.badLength),
+  ),
+  (
+    RegExp(r'^Unknown AI \((\d+)\) in query parameters$'),
+    _is(CodeProblemReason.unknownAi),
+  ),
+  (RegExp(r'^AI \((\d+)\) is duplicated$'), _is(CodeProblemReason.repeatedAi)),
   (RegExp(r'^AI \((\d+)\): (.*)$'), (match) => _linterReason(match.group(2)!)),
   (
     RegExp(r'^It is invalid to pair AI \((\d+)\) with AI \((\d+)\)$'),
@@ -96,25 +107,27 @@ final _messages = <(RegExp, CodeProblemReason Function(RegExpMatch))>[
   (RegExp(r'^Maximum data length is '), _is(CodeProblemReason.badLength)),
 ];
 
-/// The reason a linter's message gives, for the linters DataRun's AIs use:
-/// the character sets, `csum`, `gcppos2` and `yymmd0`.
-CodeProblemReason _linterReason(String linterMessage) {
-  if (linterMessage.startsWith('A non-')) {
-    // "A non-digit character …", "A non-CSET 82 character …"
-    return CodeProblemReason.badCharacter;
-  }
-  if (linterMessage == 'The numeric check digit is incorrect.') {
-    return CodeProblemReason.checkDigit;
-  }
-  if (linterMessage.startsWith('The date ')) {
-    // "… contains an illegal month of the year.", "… day of the month."
-    return CodeProblemReason.badDate;
-  }
-  if (linterMessage.startsWith('The component is too short') ||
-      linterMessage.startsWith('The component is too long')) {
-    return CodeProblemReason.badLength;
-  }
-  // "The GS1 Company Prefix is invalid.": gcppos2 without a prefix list
-  // refuses only what is not digits.
-  return CodeProblemReason.badCharacter;
-}
+/// The reason a linter's message gives, for the linters DataRun's AIs run:
+/// the character sets N and X (CSET 82), `csum`, `gcppos2`, `yymmd0` and
+/// `yymmdd`. Any other linter's message is NOT_ELEMENT_STRINGS, as any
+/// message not known here is: the code is refused all the same.
+CodeProblemReason _linterReason(String linterMessage) =>
+    _linterReasons[linterMessage] ?? CodeProblemReason.notElementStrings;
+
+const _linterReasons = {
+  'A non-digit character was found where a digit is expected.':
+      CodeProblemReason.badCharacter,
+  'A non-CSET 82 character was found where a CSET 82 character is expected.':
+      CodeProblemReason.badCharacter,
+  'The numeric check digit is incorrect.': CodeProblemReason.checkDigit,
+  'The component is too short to perform a numeric check digit calculation.':
+      CodeProblemReason.badLength,
+  // gcppos2 without a prefix list refuses only what is not digits.
+  'The GS1 Company Prefix is invalid.': CodeProblemReason.badCharacter,
+  'The component is shorter than the minimum length GS1 Company Prefix.':
+      CodeProblemReason.badLength,
+  'The date is too short.': CodeProblemReason.badLength,
+  'The date is too long.': CodeProblemReason.badLength,
+  'The date contains an illegal month of the year.': CodeProblemReason.badDate,
+  'The date contains an illegal day of the month.': CodeProblemReason.badDate,
+};

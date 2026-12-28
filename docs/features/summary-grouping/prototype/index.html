@@ -1,0 +1,1028 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>نموذج تجميع الملخص بأكثر من مفتاح</title>
+<meta name="claude:search" content="A clickable phone prototype, in Arabic, of a form summary that groups records by several keys like a pivot table: days as lines and movement types as columns, nested groups with subtotals, totals that are held back when adding them would mean nothing (stock balances across days), a view and filter sheet, and drill-down from a cell to its records. It looks like an Android Material 3 app screen at phone width. Also a mobile pivot table, crosstab or grouped report mock-up.">
+<!--
+  Clickable prototype of concept C (nested groups, the last key optionally across) from ../design.md.
+  Self-contained: no network resources. Every value, place, team and code is invented.
+  Colours are the app's scheme: ColorScheme.fromSeed(Colors.blue, contrastLevel: 0.5), light and dark,
+  as the scan-flow prototype uses them. The state icons only approximate the app's StatusBadge.
+  The app's font is Rubik; this file uses the phone's own sans-serif font.
+  For screenshots, ?demo=<state>&theme=dark&ts=2 opens a state directly (see DEMOS at the end of the script).
+-->
+<style>
+:root {
+  --primary:#003862; --onPrimary:#FFFFFF; --primaryContainer:#46709E; --onPrimaryContainer:#FFFFFF;
+  --secondaryContainer:#616E7F; --onSecondaryContainer:#FFFFFF;
+  --tertiary:#412F4E; --tertiaryContainer:#7A6587; --onTertiaryContainer:#FFFFFF;
+  --error:#740006;
+  --surface:#F8F9FF; --surfaceLow:#F2F3FA; --surfaceC:#E6E8EE; --surfaceHigh:#DBDDE3; --surfaceHighest:#D0D1D7;
+  --onSurface:#0E1116; --onSurfaceVariant:#32363D; --outline:#4E535A; --outlineVariant:#696D75;
+  --inverseSurface:#2E3135; --inverseOnSurface:#EFF0F7;
+  --totals:#BCC1CC; --corner:#7B99BB; --scrim:rgba(0,0,0,.42);
+  --barBg:var(--primary); --barFg:var(--onPrimary);
+  --ts:1;
+  --font: "Rubik", "Noto Sans Arabic", "Segoe UI", Roboto, system-ui, sans-serif;
+}
+[data-theme="dark"] {
+  --primary:#C6DEFF; --onPrimary:#002746; --primaryContainer:#6A94C4; --onPrimaryContainer:#000000;
+  --secondaryContainer:#8592A4; --onSecondaryContainer:#000000;
+  --tertiary:#EDD3FB; --tertiaryContainer:#9F89AD; --onTertiaryContainer:#000000;
+  --error:#FFD2CC;
+  --surface:#111418; --surfaceLow:#1B1E22; --surfaceC:#25282D; --surfaceHigh:#303337; --surfaceHighest:#3B3E43;
+  --onSurface:#FFFFFF; --onSurfaceVariant:#D9DCE5; --outline:#AEB2BA; --outlineVariant:#8C9098;
+  --inverseSurface:#E1E2E8; --inverseOnSurface:#272A2F;
+  --totals:#3F4650; --corner:#4F6E90; --scrim:rgba(0,0,0,.6);
+  --barBg:var(--surface); --barFg:var(--onSurface);
+}
+* { box-sizing:border-box; }
+html, body { margin:0; height:100%; }
+body { font-family:var(--font); background:#5b5f66; color:#111; -webkit-tap-highlight-color:transparent; }
+button { font-family:inherit; cursor:pointer; }
+.num, .ltr { direction:ltr; unicode-bidi:isolate; font-variant-numeric:tabular-nums; }
+
+.t-titleLarge { font-size:calc(22px*var(--ts)); line-height:1.27; font-weight:400; }
+.t-titleMedium { font-size:calc(16px*var(--ts)); line-height:1.5; font-weight:500; }
+.t-titleSmall { font-size:calc(14px*var(--ts)); line-height:1.43; font-weight:500; }
+.t-bodyMedium { font-size:calc(14px*var(--ts)); line-height:1.43; }
+.t-bodySmall { font-size:calc(12px*var(--ts)); line-height:1.33; }
+.t-labelLarge { font-size:calc(14px*var(--ts)); line-height:1.43; font-weight:500; }
+.t-labelMedium { font-size:calc(12px*var(--ts)); line-height:1.33; font-weight:500; }
+
+.stage { display:flex; gap:24px; align-items:flex-start; justify-content:center; padding:24px; min-height:100%; }
+.phone { position:relative; width:360px; height:min(780px, calc(100vh - 48px)); min-height:600px; overflow:hidden;
+  background:var(--surface); color:var(--onSurface); border-radius:18px; box-shadow:0 10px 40px rgba(0,0,0,.45); }
+@media (max-width:760px) {
+  .stage { display:block; padding:0; }
+  .phone { width:100vw; height:100vh; height:100dvh; min-height:0; border-radius:0; box-shadow:none; }
+  .sim { margin:0; border-radius:0; max-width:none; width:auto !important; }
+}
+.screen { position:absolute; inset:0; display:flex; flex-direction:column; background:var(--surface); }
+.screen[hidden] { display:none; }
+
+/* app bar */
+.appbar { flex:none; min-height:56px; display:flex; align-items:center; gap:2px; padding:0 4px; background:var(--barBg); color:var(--barFg); }
+.titlebox { flex:1; min-width:0; padding:4px 4px; }
+.titlebox h1 { margin:0; font-weight:400; font-size:calc(18px * min(var(--ts), 1.34)); line-height:1.3; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.titlebox .sub { font-size:calc(12px * min(var(--ts), 1.34)); line-height:1.33; opacity:.86; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.icon-btn { position:relative; width:48px; height:48px; border:0; background:transparent; color:inherit; border-radius:24px; display:grid; place-items:center; flex:none; }
+.icon-btn:active { background:rgba(127,127,127,.2); }
+.icon-btn .bdg { position:absolute; top:6px; left:6px; min-width:18px; height:18px; border-radius:9px; padding:0 4px; background:#FFB4AB; color:#690005; font-size:11px; font-weight:700; display:grid; place-items:center; }
+.icon-btn .bdg[hidden] { display:none; }
+svg.i { width:24px; height:24px; fill:currentColor; flex:none; }
+.mirror { transform:scaleX(-1); }
+
+/* above the table */
+.above { flex:none; }
+.chips { display:flex; align-items:center; gap:4px; padding:4px 4px 0 0; }
+.chips .scrollx { flex:1; min-width:0; overflow-x:auto; display:flex; gap:6px; padding:0 8px 0 6px; scrollbar-width:none; }
+.chips .scrollx::-webkit-scrollbar { display:none; }
+.chip { flex:none; min-height:32px; display:inline-flex; align-items:center; gap:4px; border-radius:8px; padding:0 4px 0 8px;
+  border:1px solid var(--outline); background:transparent; color:var(--onSurfaceVariant); white-space:nowrap; }
+.chip.measure { background:var(--secondaryContainer); color:var(--onSecondaryContainer); border-color:transparent; padding:0 12px 0 6px; }
+.chip .x { width:32px; height:32px; margin:-1px; border:0; background:transparent; color:inherit; display:grid; place-items:center; border-radius:16px; }
+.chip svg.i { width:18px; height:18px; }
+.reset { flex:none; min-height:40px; border:0; background:transparent; color:var(--primary); padding:0 12px; border-radius:20px; }
+.why { display:flex; align-items:center; gap:8px; flex-wrap:wrap; padding:4px 12px 0; color:var(--onSurfaceVariant); }
+.why .act { border:0; background:transparent; color:var(--primary); font-weight:600; min-height:40px; padding:0 8px; }
+.notice { display:flex; gap:6px; align-items:flex-start; padding:2px 12px; color:var(--onSurfaceVariant); }
+.notice svg { width:16px; height:16px; margin-top:2px; }
+
+/* the table */
+.tablewrap { flex:1; overflow:auto; margin-top:10px; position:relative; overscroll-behavior:contain; }
+table.st { min-width:100%; border-collapse:separate; border-spacing:0; font-size:calc(14px*var(--ts)); line-height:1.43; }
+.st th, .st td { padding:6px 8px; height:48px; border-bottom:1px solid color-mix(in srgb, var(--outlineVariant) 55%, transparent);
+  white-space:nowrap; text-align:center; vertical-align:middle; background:var(--surface); }
+.st thead th, .st thead td { position:sticky; z-index:3; }
+.st thead tr.band th { height:auto; padding:4px 8px; color:var(--onSurfaceVariant); font-weight:500; font-size:calc(12px*var(--ts)); border-bottom:0; text-align:right; }
+.st thead tr.band th .bl { display:inline-block; position:sticky; right:0; }
+.st thead tr.heads th { font-weight:500; cursor:pointer; white-space:normal; min-width:72px; max-width:140px; }
+.st thead tr.heads th .h { display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+.st thead tr.heads th .arrow { font-size:.8em; color:var(--onSurfaceVariant); }
+.st .lab { position:sticky; right:0; z-index:2; background:var(--surfaceC); text-align:right; white-space:normal; min-width:96px; max-width:162px; }
+.st thead .lab { z-index:5; background:var(--corner); }
+table.st.nested .lab { min-width:136px; }
+.st .lab .lt { display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+.st tr.tot td, .st tr.tot th { background:var(--totals); font-weight:700; border-top:1px solid var(--outlineVariant); }
+.st tr.tot .lab { background:var(--totals); }
+.st tr.h0 td, .st tr.h0 .lab { background:var(--surfaceHigh); font-weight:600; }
+.st tr.h1 td, .st tr.h1 .lab { background:var(--surfaceC); font-weight:600; }
+.st td.cell { cursor:pointer; }
+.st td.cell:active { filter:brightness(.92); }
+.st td.muted { color:var(--onSurfaceVariant); font-weight:400; font-size:calc(12px*var(--ts)); }
+.st td.held { color:var(--onSurfaceVariant); font-weight:400; font-size:calc(12px*var(--ts)); }
+.st td.total-col, .st th.total-col { border-right:1px solid var(--outline); }
+.labrow { display:flex; align-items:center; gap:2px; }
+.chev { width:40px; height:40px; margin:-6px 0 -6px 0; border:0; background:transparent; color:var(--onSurface); display:grid; place-items:center; border-radius:20px; flex:none; }
+.chev svg { width:22px; height:22px; }
+.chev-room { width:40px; flex:none; }
+.indent { flex:none; }
+.placecode { color:var(--onSurfaceVariant); font-size:.86em; font-weight:400; }
+.states { display:flex; gap:8px; justify-content:center; align-items:center; }
+.states span { display:inline-flex; align-items:center; gap:2px; }
+.states svg { width:16px; height:16px; }
+.st-draft { color:var(--onSurfaceVariant); } .st-final { color:var(--primary); } .st-synced { color:var(--tertiary); }
+.fab { position:absolute; bottom:16px; left:16px; width:56px; height:56px; border-radius:16px; border:0; z-index:8;
+  background:var(--primaryContainer); color:var(--onPrimaryContainer); display:grid; place-items:center; box-shadow:0 3px 8px rgba(0,0,0,.35); }
+.empty { padding:24px 16px; color:var(--onSurfaceVariant); text-align:center; }
+
+/* drill-down */
+.ctx { background:var(--surfaceHighest); padding:8px 16px; }
+.ctx .muted { color:var(--onSurfaceVariant); }
+.dlist { flex:1; overflow:auto; }
+.dlist table { width:100%; border-collapse:collapse; font-size:calc(14px*var(--ts)); }
+.dlist th { text-align:right; font-weight:600; padding:10px 8px; background:color-mix(in srgb, var(--primary) 8%, transparent); border-bottom:1px solid var(--outline); position:sticky; top:0; }
+.dlist td { padding:10px 8px; border-bottom:.5px solid var(--outlineVariant); }
+.dlist td.n, .dlist th.n { text-align:left; }
+.dlist .two { line-height:1.35; }
+.dlist .two .s { color:var(--onSurfaceVariant); font-size:.86em; }
+
+/* sheets */
+.scrim { position:absolute; inset:0; background:var(--scrim); z-index:30; }
+.sheet { position:absolute; left:0; right:0; bottom:0; max-height:90%; z-index:31; background:var(--surfaceLow); color:var(--onSurface);
+  border-radius:28px 28px 0 0; display:flex; flex-direction:column; box-shadow:0 -2px 10px rgba(0,0,0,.3); }
+.sheet .handle { width:32px; height:4px; border-radius:2px; background:var(--outlineVariant); margin:16px auto 6px; flex:none; }
+.sheet .body { flex:1; overflow:auto; padding-bottom:8px; }
+.sheet h2 { margin:12px 16px 4px; font-weight:600; }
+.sheet .cap { margin:10px 16px 2px; color:var(--onSurfaceVariant); }
+.sheet .grp { margin:8px 16px 0; color:var(--onSurfaceVariant); }
+.sheet .foot { flex:none; display:flex; gap:8px; padding:8px 16px 12px; border-top:1px solid var(--outlineVariant); }
+.sheet .foot button { flex:1; min-height:48px; border-radius:24px; }
+.btn-out { background:transparent; color:var(--primary); border:1px solid var(--outline); }
+.btn-fill { background:var(--primary); color:var(--onPrimary); border:0; }
+.opt { display:flex; align-items:center; gap:12px; min-height:48px; padding:4px 16px 4px 8px; width:100%; border:0; background:transparent; color:var(--onSurface); text-align:right; }
+.opt[disabled] { color:color-mix(in srgb, var(--onSurface) 45%, transparent); cursor:default; }
+.opt .grow { flex:1; }
+.opt .hint { color:var(--onSurfaceVariant); font-size:calc(12px*var(--ts)); }
+.radio { width:20px; height:20px; border-radius:10px; border:2px solid var(--onSurfaceVariant); flex:none; display:grid; place-items:center; }
+.radio.on { border-color:var(--primary); }
+.radio.on::after { content:""; width:10px; height:10px; border-radius:5px; background:var(--primary); }
+.box { width:18px; height:18px; border-radius:2px; border:2px solid var(--onSurfaceVariant); flex:none; display:grid; place-items:center; }
+.box.on { background:var(--primary); border-color:var(--primary); }
+.box.on::after { content:""; width:5px; height:10px; border:solid var(--onPrimary); border-width:0 2px 2px 0; transform:rotate(45deg) translate(-1px,-1px); }
+.seg { display:flex; margin:6px 16px; border:1px solid var(--outline); border-radius:20px; overflow:hidden; }
+.seg button { flex:1; min-height:40px; border:0; background:transparent; color:var(--onSurface); padding:0 8px; }
+.seg button + button { border-right:1px solid var(--outline); }
+.seg button.on { background:var(--secondaryContainer); color:var(--onSecondaryContainer); }
+.lvl { display:flex; align-items:center; gap:8px; min-height:56px; padding:4px 4px 4px 0; }
+.lvl .pick { flex:1; display:flex; align-items:center; gap:8px; min-height:48px; border:0; background:transparent; color:var(--onSurface); padding:0 16px 0 8px; text-align:right; }
+.lvl .pick .k { color:var(--onSurfaceVariant); }
+.lvl .pick .v { flex:1; font-weight:500; }
+.lvl .x { width:48px; height:48px; border:0; background:transparent; color:var(--onSurfaceVariant); display:grid; place-items:center; border-radius:24px; }
+.sw { display:flex; align-items:center; gap:12px; padding:8px 16px; min-height:56px; width:100%; border:0; background:transparent; color:var(--onSurface); text-align:right; }
+.sw[aria-disabled="true"] { cursor:default; }
+.sw .txt { flex:1; }
+.sw .reason { display:block; color:var(--onSurfaceVariant); font-size:calc(12px*var(--ts)); margin-top:2px; }
+.track { width:52px; height:32px; border-radius:16px; background:var(--surfaceHighest); border:2px solid var(--outline); position:relative; flex:none; }
+.track::after { content:""; position:absolute; top:6px; right:6px; width:16px; height:16px; border-radius:8px; background:var(--outline); transition:right .15s; }
+.track.on { background:var(--primary); border-color:var(--primary); }
+.track.on::after { right:24px; width:24px; height:24px; top:2px; border-radius:12px; background:var(--onPrimary); }
+.sw[aria-disabled="true"] .track { opacity:.38; }
+.grid2 { display:flex; flex-wrap:wrap; padding:0 8px; }
+.grid2 .opt { width:50%; padding-right:8px; }
+.chosen { display:flex; align-items:center; min-height:48px; padding:0 16px 0 4px; }
+.chosen .grow { flex:1; }
+.sheet .search { margin:4px 16px 8px; }
+.sheet .search input { width:100%; min-height:44px; border-radius:22px; border:1px solid var(--outline); background:transparent; color:var(--onSurface); padding:0 16px; font:inherit; }
+.divider { height:1px; background:var(--outlineVariant); margin:12px 0 4px; }
+
+/* tooltip, snackbar, dialog */
+.tip { position:absolute; z-index:50; max-width:260px; background:var(--inverseSurface); color:var(--inverseOnSurface); padding:8px 12px; border-radius:8px; box-shadow:0 2px 6px rgba(0,0,0,.35); pointer-events:none; }
+.snack { position:absolute; left:16px; right:16px; bottom:16px; z-index:45; background:var(--inverseSurface); color:var(--inverseOnSurface); border-radius:8px; padding:14px 16px; box-shadow:0 3px 8px rgba(0,0,0,.35); }
+.dialog { position:absolute; z-index:41; left:24px; right:24px; top:30%; background:var(--surfaceHigh); color:var(--onSurface); border-radius:28px; padding:24px; }
+.dialog p { margin:0 0 16px; }
+.dialog .row { display:flex; justify-content:flex-end; }
+.dialog button { min-height:40px; border:0; background:transparent; color:var(--primary); padding:0 12px; border-radius:20px; }
+
+/* simulator panel (not part of the app) */
+.sim { width:340px; max-width:100%; background:#f4f4f0; color:#1d1d1d; border-radius:14px; padding:16px; font-size:14px; line-height:1.5; }
+.sim h2 { margin:0 0 4px; font-size:17px; }
+.sim h3 { margin:16px 0 6px; font-size:14px; color:#444; }
+.sim p { margin:4px 0; color:#333; }
+.sim .grid { display:grid; grid-template-columns:1fr 1fr; gap:6px; }
+.sim button { min-height:40px; border:1px dashed #777; background:#fff; border-radius:8px; padding:6px 8px; font-size:13px; color:#1d1d1d; text-align:right; }
+.sim button.on { background:#1d1d1d; color:#fff; border-style:solid; }
+.sim .tour-text { background:#fff; border:1px solid #1d1d1d; border-radius:8px; padding:8px 10px; min-height:7em; }
+.sim .tag { display:inline-block; background:#ffe08a; color:#3a2a00; border-radius:4px; padding:0 6px; font-size:12px; }
+.sim .opts { display:flex; flex-wrap:wrap; gap:6px; }
+.sim ol { margin:4px 0; padding-right:20px; }
+.sim li { margin:2px 0; }
+.sim .note { font-size:12px; color:#555; }
+.sim .status { margin-top:8px; font-size:12px; color:#555; min-height:18px; }
+.step3 { position:absolute; top:62px; left:8px; z-index:9; background:#ffe08a; color:#3a2a00; border-radius:4px; padding:0 6px; font-size:11px; pointer-events:none; }
+</style>
+</head>
+<body>
+<div class="stage">
+<div class="phone" id="phone" data-theme="light">
+
+  <section class="screen" id="scr-summary" aria-label="الملخص">
+    <header class="appbar">
+      <button class="icon-btn" aria-label="رجوع" id="btn-home"><svg class="i mirror" viewBox="0 0 24 24"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></svg></button>
+      <div class="titlebox"><h1 id="form-title"></h1><div class="sub" id="form-sub"></div></div>
+      <button class="icon-btn" aria-label="بحث" id="btn-search"><svg class="i" viewBox="0 0 24 24"><path d="M15.5 14h-.79l-.28-.27A6.47 6.47 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg></button>
+      <button class="icon-btn" aria-label="العرض والتصفية" id="btn-sheet"><svg class="i" viewBox="0 0 24 24"><path d="M10 18h4v-2h-4v2zM3 6v2h18V6H3zm3 7h12v-2H6v2z"/></svg><span class="bdg" id="badge" hidden></span></button>
+      <button class="icon-btn" aria-label="سجلات هذا الهاتف فقط" id="btn-info"><svg class="i" viewBox="0 0 24 24"><path d="M11 7h2v2h-2zm0 4h2v6h-2zm1-9C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8z"/></svg></button>
+    </header>
+    <div class="above" id="above"></div>
+    <div class="tablewrap" id="tablewrap"><table class="st" id="tbl"></table></div>
+    <button class="fab" aria-label="سجل جديد" id="btn-add"><svg class="i" viewBox="0 0 24 24"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg></button>
+    <span class="step3" id="step3tag" hidden>بعد الخطوة 3 (ليست من التطبيق)</span>
+  </section>
+
+  <section class="screen" id="scr-drill" hidden aria-label="السجلات">
+    <header class="appbar">
+      <button class="icon-btn" aria-label="رجوع إلى الملخص" id="drill-back"><svg class="i mirror" viewBox="0 0 24 24"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></svg></button>
+      <div class="titlebox"><h1 id="drill-title"></h1><div class="sub" id="drill-sub"></div></div>
+    </header>
+    <div class="ctx t-bodyMedium" id="drill-ctx"></div>
+    <div class="dlist" id="drill-list"></div>
+  </section>
+
+  <div id="layer"></div>
+</div>
+
+<aside class="sim" aria-label="محاكاة">
+  <h2>لوحة النموذج (ليست من التطبيق)</h2>
+  <p>كل الأرقام والأماكن والفرق مخترعة. الاستمارة الأولى مثل استمارة حركة المخزن: كل سجل حركة واحدة.</p>
+  <h3>جولة خطوة بخطوة</h3>
+  <p class="tour-text" id="tour-text">اضغط «التالي» لترى المشرف يقرأ دفتر المخزن من الملخص، ثم يغيّر العرض.</p>
+  <div class="grid"><button id="tour-prev">السابق</button><button id="tour-next">التالي</button></div>
+  <h3>الاستمارة</h3>
+  <div class="grid" id="sim-forms">
+    <button data-form="movement" class="on">حركة المخزن</button>
+    <button data-form="receipt">استلام الناموسيات <span class="tag">الخطوة 3</span></button>
+  </div>
+  <h3>أو جرّب بنفسك</h3>
+  <div class="grid">
+    <button id="sim-reopen">إغلاق الملخص وفتحه</button>
+    <button id="sim-reset">البدء من جديد</button>
+  </div>
+  <div class="status" id="sim-status"></div>
+  <h3>العرض</h3>
+  <div class="opts" id="sim-view">
+    <button data-theme="light" class="on">فاتح</button><button data-theme="dark">داكن</button>
+    <button data-ts="1" class="on">نص 1.0</button><button data-ts="1.3">نص 1.3</button><button data-ts="2">نص 2.0</button>
+  </div>
+  <h3>مهام التجربة</h3>
+  <ol>
+    <li>اقرأ دفتر اليوم 3: افتتاحي + وارد − صادر = ختامي.</li>
+    <li>ما مجموع الوارد، وما مجموع الصادر، في كل الأيام؟</li>
+    <li>من استلم أكثر ناموسيات من الصادر؟</li>
+    <li>افتح سجلات صادر اليوم 2.</li>
+    <li>غيّر العرض، أغلق الملخص وافتحه، ثم عد إلى عرض الاستمارة.</li>
+    <li><span class="tag">الخطوة 3</span> البنادل والناموسيات المنفردة في كل يوم: كم؟</li>
+  </ol>
+  <p class="note">ضغطة مطوّلة على «لا يُجمع» تقول السبب. لكل مهمة: الوقت، وعدد الضغطات، والأخطاء.</p>
+</aside>
+</div>
+
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const phone = $('phone');
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const ICON = {
+  chevDown: '<svg viewBox="0 0 24 24" class="i"><path d="M16.59 8.59 12 13.17 7.41 8.59 6 10l6 6 6-6z"/></svg>',
+  chevStart: '<svg viewBox="0 0 24 24" class="i"><path d="M15.41 7.41 14 6l-6 6 6 6 1.41-1.41L10.83 12z"/></svg>',
+  close: '<svg viewBox="0 0 24 24" class="i"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>',
+  drop: '<svg viewBox="0 0 24 24" class="i"><path d="M7 10l5 5 5-5z"/></svg>',
+  next: '<svg viewBox="0 0 24 24" class="i mirror"><path d="M10 6 8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"/></svg>',
+  add: '<svg viewBox="0 0 24 24" class="i"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg>',
+  draft: '<svg viewBox="0 0 24 24"><path fill="currentColor" d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04a1 1 0 0 0 0-1.41l-2.34-2.34a1 1 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></svg>',
+  final: '<svg viewBox="0 0 24 24"><path fill="currentColor" d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm-2 15-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/></svg>',
+  synced: '<svg viewBox="0 0 24 24"><path fill="currentColor" d="M19.35 10.04A7.49 7.49 0 0 0 12 4C9.11 4 6.6 5.64 5.35 8.04A5.99 5.99 0 0 0 0 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.65-4.96zM10 17l-3.5-3.5 1.41-1.41L10 14.17 15.18 9l1.41 1.41L10 17z"/></svg>',
+  info: '<svg viewBox="0 0 24 24"><path fill="currentColor" d="M11 7h2v2h-2zm0 4h2v6h-2zm1-9a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 18a8 8 0 1 1 0-16 8 8 0 0 1 0 16z"/></svg>',
+};
+const STATES = [
+  { id: 'draft', label: 'مسودة' }, { id: 'final', label: 'نهائية' }, { id: 'synced', label: 'مرسلة' },
+];
+
+// ---------- invented data ----------
+let seed = 11;
+const rnd = () => (seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff;
+const PLACES = [{ id: 'p1', name: 'المخزن الرئيسي', code: '4101' }, { id: 'p2', name: 'مخزن الفرع', code: '4102' }];
+const DAYS = [1, 2, 3, 4, 5, 6].map(d => ({ id: 'd' + d, label: 'اليوم ' + d, date: `${20 + d}/12/2026` }));
+const TX = [
+  { id: 'opening', label: 'رصيد افتتاحي' }, { id: 'IN', label: 'وارد' },
+  { id: 'OUT', label: 'صادر' }, { id: 'closing', label: 'رصيد ختامي' },
+];
+const FROMTO = [{ id: 'team', label: 'فريق' }, { id: 'other', label: 'جهة أخرى' }];
+const TEAMS = Array.from({ length: 18 }, (_, i) => ({ id: 't' + (101 + i), label: 'فريق ' + (101 + i) }));
+const stateOfDay = d => d <= 4 ? 'synced' : d === 5 ? 'final' : 'draft';
+
+function movementRecords() {
+  seed = 11;
+  const recs = []; let n = 1;
+  const add = (o) => recs.push(Object.assign({ id: 'm' + (n++) }, o));
+  const plan = {
+    p1: { start: 12000, inByDay: { 1: 3000, 3: 2500, 5: 1500 }, outs: [5, 4, 5, 4, 5, 3], teams: TEAMS.slice(0, 12), lo: 300 },
+    p2: { start: 4000, inByDay: { 2: 1500, 4: 1000 }, outs: [2, 3, 2, 3, 2, 2], teams: TEAMS.slice(12), lo: 200 },
+  };
+  for (const p of PLACES) {
+    const pl = plan[p.id]; let bal = pl.start; let ti = 0;
+    for (const day of DAYS) {
+      const d = +day.id.slice(1); const st = stateOfDay(d);
+      const base = { place: p.id, workday: day.id, entry: day.date, state: st };
+      add({ ...base, transaction: 'opening', qty: bal });
+      const inn = pl.inByDay[d] || 0;
+      if (inn) add({ ...base, transaction: 'IN', from_to: 'other', qty: inn });
+      let out = 0;
+      for (let k = 0; k < pl.outs[d - 1]; k++) {
+        const q = pl.lo + 50 * Math.floor(rnd() * 12);
+        out += q;
+        add({ ...base, transaction: 'OUT', from_to: 'team', team: pl.teams[ti++ % pl.teams.length].id, qty: q });
+      }
+      const closing = bal + inn - out;
+      if (d < 6) {
+        // one closing typed in a day late
+        const entry = (p.id === 'p2' && d === 2) ? DAYS[2].date : day.date;
+        add({ ...base, entry, transaction: 'closing', qty: closing });
+      }
+      bal = closing;
+    }
+  }
+  return recs;
+}
+
+function receiptRecords() {
+  seed = 5;
+  const plan = [
+    { place: 'p1', d: 1, bales: 12, nets: 7, opened: 9 },
+    { place: 'p2', d: 2, bales: 6, nets: 3 },
+    { place: 'p1', d: 3, bales: 10, nets: 0 },
+    { place: 'p2', d: 4, bales: 8, nets: 2, opened: 3 },
+    { place: 'p1', d: 5, bales: 9, nets: 4 },
+    { place: 'p2', d: 6, bales: 5, nets: 0 },
+  ];
+  let n = 1; let tail = 8200;
+  return plan.map(r => {
+    const rows = [];
+    for (let b = 1; b <= r.bales; b++) rows.push({ level: 'bale', entry: b === 4 ? 'typed' : 'scan', count: b === r.opened ? 46 : 50, lvl: 'بندل', code: '…' + (tail += 37) });
+    for (let k = 1; k <= r.nets; k++) rows.push({ level: 'net', entry: 'scan', count: 1, lvl: 'ناموسية', code: '…' + (61000 + Math.floor(rnd() * 900)).toString(36).toUpperCase() });
+    const day = DAYS[r.d - 1];
+    return { id: 'r' + (n++), place: r.place, workday: day.id, entry: day.date, state: stateOfDay(r.d), note: String(450 + n * 3).padStart(4, '0'),
+      expected: r.bales * 50 + r.nets, rows };
+  });
+}
+
+// ---------- forms: their keys, measures and declared default view ----------
+const optionKey = (id, label, from, options) => ({ id, label, from, options, val: u => u.k[id] ?? '' });
+const FORMS = {
+  movement: {
+    id: 'movement', label: 'حركة المخزن', units: [{ id: 'records', label: 'السجلات' }],
+    records: movementRecords(),
+    keys: [
+      { id: 'place', label: 'المكان', from: 'record', builtin: true, options: PLACES.map(p => ({ id: p.id, label: p.name, code: p.code })), val: u => u.k.place },
+      { id: 'entry', label: 'يوم الإدخال', from: 'record', builtin: true, options: DAYS.map(d => ({ id: d.date, label: d.date })), val: u => u.k.entry },
+      optionKey('workday', 'اليوم', 'record', DAYS),
+      optionKey('transaction', 'نوع الحركة', 'record', TX),
+      optionKey('from_to', 'طرف الحركة', 'record', FROMTO),
+      optionKey('team', 'الفريق', 'record', TEAMS),
+    ],
+    measures: {
+      records: [
+        { id: 'records', label: 'السجلات', kind: 'count' },
+        { id: 'qty', label: 'الكمية', kind: 'sum', splitBy: 'transaction', balance: { over: 'workday', values: ['opening', 'closing'] } },
+      ],
+    },
+    // summaryGroup: workday 1, transaction 2; summaryColumns: transaction
+    def: { unit: 'records', keys: ['workday', 'transaction'], columns: true, cell: 'qty' },
+  },
+  receipt: {
+    id: 'receipt', label: 'استلام الناموسيات', step3: true,
+    units: [{ id: 'records', label: 'السجلات' }, { id: 'rows', label: 'قراءات الباركود' }],
+    records: receiptRecords(),
+    keys: [
+      { id: 'place', label: 'المكان', from: 'record', builtin: true, options: PLACES.map(p => ({ id: p.id, label: p.name, code: p.code })), val: u => u.k.place },
+      { id: 'entry', label: 'يوم الإدخال', from: 'record', builtin: true, options: DAYS.map(d => ({ id: d.date, label: d.date })), val: u => u.k.entry },
+      optionKey('workday', 'اليوم', 'record', DAYS),
+      optionKey('level', 'المستوى', 'row', [{ id: 'bale', label: 'بندل' }, { id: 'net', label: 'ناموسية' }]),
+      optionKey('method', 'طريقة الإدخال', 'row', [{ id: 'scan', label: 'ممسوح' }, { id: 'typed', label: 'مكتوب' }]),
+    ],
+    measures: {
+      records: [
+        { id: 'records', label: 'السجلات', kind: 'count' },
+        { id: 'rows', label: 'قراءات الباركود', kind: 'rows' },
+        { id: 'count', label: 'العدد', kind: 'sum' },
+        { id: 'expected', label: 'العدد المتوقع', kind: 'sum', header: true },
+      ],
+      rows: [
+        { id: 'rows', label: 'قراءات الباركود', kind: 'count' },
+        { id: 'records', label: 'السجلات', kind: 'distinct' },
+        { id: 'count', label: 'العدد', kind: 'sum' },
+      ],
+    },
+    // summaryCount on the repeat; summaryGroup: workday 1, level 2; summaryColumns: level
+    def: { unit: 'rows', keys: ['workday', 'level'], columns: true, cell: 'count' },
+  },
+};
+
+function unitsOf(form, unit) {
+  if (form.id === 'movement') {
+    return form.records.map(r => ({ rec: r, recId: r.id, state: r.state,
+      k: { place: r.place, entry: r.entry, workday: r.workday, transaction: r.transaction, from_to: r.from_to, team: r.team },
+      n: { qty: r.qty } }));
+  }
+  if (unit === 'records') {
+    return form.records.map(r => ({ rec: r, recId: r.id, state: r.state, rows: r.rows.length,
+      k: { place: r.place, entry: r.entry, workday: r.workday },
+      n: { count: r.rows.reduce((a, x) => a + x.count, 0), expected: r.expected } }));
+  }
+  const out = [];
+  for (const r of form.records) {
+    r.rows.forEach((row, i) => out.push({ rec: r, row, rowNo: i + 1, recId: r.id, state: r.state,
+      k: { place: r.place, entry: r.entry, workday: r.workday, level: row.level, method: row.entry },
+      n: { count: row.count } }));
+  }
+  return out;
+}
+
+// ---------- state ----------
+const S = {
+  form: 'movement',
+  layout: null,              // unit, keys, columns, cell
+  sort: null,                // { col, asc }
+  states: new Set(),         // empty = every state
+  values: {},                // key id -> value id
+  folded: new Set(),
+  kept: { movement: null, receipt: null },
+  screen: 'summary',
+  drill: null,
+};
+const F = () => FORMS[S.form];
+const clone = o => JSON.parse(JSON.stringify(o));
+const keyDef = id => F().keys.find(k => k.id === id);
+const keysAt = unit => F().keys.filter(k => unit === 'rows' || k.from === 'record');
+const measuresAt = unit => F().measures[unit];
+const measure = id => measuresAt(S.layout.unit).find(m => m.id === id);
+const optOf = (k, v) => k.options.find(o => o.id === v);
+const optLabel = (k, v) => v === '' || v == null ? 'بلا قيمة' : (optOf(k, v)?.label ?? v);
+const optOrder = (k, v) => { if (v === '' || v == null) return 1e9; const i = k.options.findIndex(o => o.id === v); return i < 0 ? 1e8 : i; };
+const unitLabel = () => F().units.find(u => u.id === S.layout.unit).label;
+const isDefault = () => JSON.stringify(S.layout) === JSON.stringify(F().def);
+const filtersOn = () => (S.states.size ? 1 : 0) + Object.keys(S.values).length;
+
+function keptUnits() {
+  return unitsOf(F(), S.layout.unit).filter(u =>
+    (!S.states.size || S.states.has(u.state)) &&
+    Object.entries(S.values).every(([k, v]) => (keyDef(k).val(u) ?? '') === v));
+}
+
+// ---------- the one computation: units grouped by the keys, every level from its units ----------
+function evalMeasure(m, units, splitValue) {
+  if (splitValue !== undefined) units = units.filter(u => (u.k[m.splitBy] ?? '') === splitValue);
+  if (m.kind === 'count') return { v: units.length, count: true };
+  if (m.kind === 'distinct') return { v: new Set(units.map(u => u.recId)).size, count: true };
+  if (m.kind === 'rows') return { v: units.reduce((a, u) => a + u.rows, 0), count: true };
+  const has = units.filter(u => u.n[m.id] != null);
+  if (!has.length) return { none: true };
+  if (m.splitBy) {
+    const vals = new Set(has.map(u => u.k[m.splitBy] ?? ''));
+    if (vals.size > 1) return { held: splitReason(m) };
+    const v = [...vals][0];
+    if (m.balance && (!m.balance.values || m.balance.values.includes(v))) {
+      const over = new Set(has.map(u => u.k[m.balance.over] ?? ''));
+      if (over.size > 1) return { held: balanceReason(m) };
+    }
+  } else if (m.balance) {
+    const over = new Set(has.map(u => u.k[m.balance.over] ?? ''));
+    if (over.size > 1) return { held: balanceReason(m) };
+  }
+  return { v: has.reduce((a, u) => a + u.n[m.id], 0) };
+}
+const splitReason = m => `${m.label}: لا تُجمع قيمها عبر «${keyDef(m.splitBy).label}»`;
+function balanceReason(m) {
+  const k = keyDef(m.splitBy);
+  const names = m.balance.values ? m.balance.values.map(v => optLabel(k, v)).join('، ') : m.label;
+  return `${names}: أرصدة لا تُجمع عبر «${keyDef(m.balance.over).label}»`;
+}
+
+function shape() {
+  const L = S.layout;
+  const units = keptUnits();
+  const across = L.columns && L.keys.length >= 2 ? L.keys[L.keys.length - 1] : null;
+  const down = across ? L.keys.slice(0, -1) : L.keys.slice();
+  const root = { id: '', units, path: [], depth: -1 };
+  (function split(node, depth) {
+    if (depth >= down.length) return;
+    const k = keyDef(down[depth]); const m = new Map();
+    for (const u of node.units) { const v = k.val(u) ?? ''; if (!m.has(v)) m.set(v, []); m.get(v).push(u); }
+    node.children = [...m].map(([v, us]) => ({ id: node.id + '/' + k.id + '=' + v, key: k, value: v, label: optLabel(k, v),
+      code: optOf(k, v)?.code, order: optOrder(k, v), units: us, depth, path: [...node.path, optLabel(k, v)] }));
+    node.children.sort((a, b) => a.order - b.order);
+    node.children.forEach(c => split(c, depth + 1));
+  })(root, 0);
+  let acrossValues = [];
+  if (across) {
+    const k = keyDef(across);
+    acrossValues = [...new Set(units.map(u => k.val(u) ?? ''))].sort((a, b) => optOrder(k, a) - optOrder(k, b));
+  }
+  return { units, root, down, across, acrossValues };
+}
+
+function columnsFor(sh) {
+  const L = S.layout; const cols = [];
+  if (sh.across) {
+    const m = measure(L.cell); const k = keyDef(sh.across);
+    for (const v of sh.acrossValues) cols.push({ id: 'x:' + v, label: optLabel(k, v), eval: us => evalMeasure(m, us.filter(u => (k.val(u) ?? '') === v)), across: v });
+    if (m.splitBy !== sh.across) cols.push({ id: 'total', label: 'الإجمالي', eval: us => evalMeasure(m, us), total: true });
+  } else {
+    for (const m of measuresAt(L.unit)) {
+      if (m.splitBy && !L.keys.includes(m.splitBy)) {
+        const k = keyDef(m.splitBy);
+        const vals = [...new Set(sh.units.filter(u => u.n[m.id] != null).map(u => u.k[m.splitBy] ?? ''))].sort((a, b) => optOrder(k, a) - optOrder(k, b));
+        for (const v of vals) cols.push({ id: 'm:' + m.id + ':' + v, label: `${m.label}: ${optLabel(k, v)}`, eval: us => evalMeasure(m, us, v) });
+      } else {
+        cols.push({ id: 'm:' + m.id, label: m.label, eval: us => evalMeasure(m, us) });
+      }
+    }
+  }
+  cols.push({ id: 'states', label: 'الحالة', states: true });
+  return cols;
+}
+
+// the lines, top to bottom: header lines carry subtotals; the folded hide their children
+function linesOf(sh, cols) {
+  const out = [];
+  const sortCol = S.sort && cols.find(c => c.id === S.sort.col);
+  const byLabel = S.sort && S.sort.col === 'label';
+  const val = n => { const r = sortCol.eval(n.units); return r.v ?? null; };
+  (function walk(node) {
+    let kids = node.children || [];
+    if (byLabel) kids = kids.slice().sort((a, b) => b.order - a.order);
+    else if (sortCol) {
+      kids = kids.slice().sort((a, b) => {
+        const va = val(a), vb = val(b);
+        if (va == null || vb == null) return va == null && vb == null ? a.order - b.order : (va == null ? 1 : -1);
+        return (S.sort.asc ? 1 : -1) * (va - vb) || a.order - b.order;
+      });
+    }
+    for (const c of kids) {
+      const header = c.depth < sh.down.length - 1;
+      out.push({ node: c, header, level: c.depth });
+      if (header && !S.folded.has(c.id)) walk(c);
+    }
+  })(sh.root);
+  return out;
+}
+
+// ---------- rendering ----------
+function fmt(r) { return r.v != null ? String(r.v) : ''; }
+function cellHtml(col, units, opts = {}) {
+  if (col.states) {
+    const cnt = {}; units.forEach(u => cnt[u.state] = (cnt[u.state] || 0) + 1);
+    const parts = STATES.filter(s => cnt[s.id]).map(s => `<span class="st-${s.id}" title="${s.label}">${ICON[s.id]}<b class="num">${cnt[s.id]}</b></span>`);
+    return `<td class="${opts.cls || ''}"><div class="states">${parts.join('') || '<span class="num">0</span>'}</div></td>`;
+  }
+  const r = col.eval(units);
+  const tc = col.total ? ' total-col' : '';
+  const tap = units.length ? ' cell' : '';
+  const data = units.length ? ` data-col="${esc(col.id)}"` : '';
+  if (r.held) return `<td class="held${tc}${tap}"${data} data-reason="${esc(r.held)}" aria-label="لا يُجمع. ${esc(r.held)}">لا يُجمع</td>`;
+  if (r.none) return `<td class="muted${tc}${tap}"${data}>—</td>`;
+  const muted = r.v === 0 && S.layout.columns ? ' muted' : '';
+  return `<td class="${muted}${tc}${tap}"${data}><span class="num">${fmt(r)}</span></td>`;
+}
+
+function render() {
+  if (!S.layout) S.layout = clone(S.kept[S.form] || F().def);
+  const f = F(); const L = S.layout;
+  $('form-title').textContent = f.label;
+  $('form-sub').textContent = subtitle();
+  $('step3tag').hidden = !f.step3;
+  const b = filtersOn(); $('badge').hidden = !b; $('badge').textContent = b;
+  const sh = shape(); const cols = columnsFor(sh);
+  renderAbove(sh);
+  const lines = linesOf(sh, cols);
+  const firstGroups = (sh.root.children || []).length;
+  const keyLabels = sh.down.map(k => keyDef(k).label).join(' / ');
+  const sortMark = c => S.sort && S.sort.col === c.id ? `<span class="arrow">${S.sort.asc ? '▲' : '▼'}</span>` : '';
+  let h = '<thead>';
+  if (sh.across) {
+    h += `<tr class="band"><th class="lab"></th><th colspan="${sh.acrossValues.length}"><span class="bl">${esc(keyDef(sh.across).label)}</span></th>${cols.slice(sh.acrossValues.length).map(c => `<th class="${c.total ? 'total-col' : ''}"></th>`).join('')}</tr>`;
+  }
+  h += `<tr class="heads"><th class="lab" data-col="label"><div class="h">${esc(keyLabels)}</div>${sortMark({ id: 'label' })}</th>${cols.map(c => `<th data-col="${esc(c.id)}" class="${c.total ? 'total-col' : ''}" title="${esc(c.label)}"><div class="h">${esc(c.label)}</div>${sortMark(c)}</th>`).join('')}</tr>`;
+  h += `<tr class="tot"><th class="lab cell" data-line="*" scope="row"><div class="labrow"><span class="chev-room"></span><span class="lt">الإجمالي (${firstGroups})</span></div></th>${cols.map(c => cellHtml(c, sh.units)).join('')}</tr>`;
+  h += '</thead><tbody>';
+  const nested = sh.down.length > 1;
+  lines.forEach((ln, i) => {
+    const n = ln.node; const cls = ln.header ? 'h' + ln.level : '';
+    const chev = ln.header
+      ? `<button class="chev" data-fold="${esc(n.id)}" aria-label="${S.folded.has(n.id) ? 'فتح' : 'طيّ'} ${esc(n.label)}">${S.folded.has(n.id) ? ICON.chevStart : ICON.chevDown}</button>`
+      : (nested ? '<span class="chev-room"></span>' : '');
+    const label = n.code ? `${esc(n.label)} <span class="placecode num">${esc(n.code)}</span>` : esc(n.label);
+    const ind = nested ? `<span class="indent" style="width:${16 * ln.level}px"></span>` : '';
+    h += `<tr class="${cls}" data-line="${i}"><th class="lab cell" data-line="${i}" scope="row"><div class="labrow">${ind}${chev}<span class="lt">${label}</span></div></th>${cols.map(c => cellHtml(c, n.units)).join('')}</tr>`;
+  });
+  h += '</tbody>';
+  const tbl = $('tbl'); tbl.innerHTML = h; tbl.classList.toggle('nested', nested);
+  S._lines = lines; S._cols = cols; S._sh = sh;
+  stickHeads();
+}
+
+function stickHeads() {
+  const rows = $('tbl').tHead ? [...$('tbl').tHead.rows] : [];
+  let top = 0;
+  for (const r of rows) { for (const c of r.cells) c.style.top = top + 'px'; top += r.getBoundingClientRect().height; }
+  // the band's label stays beside the pinned column while the columns scroll under it
+  const lab = $('tbl').tHead && $('tbl').tHead.querySelector('.lab');
+  if (lab) $('tbl').tHead.querySelectorAll('.bl').forEach(b => b.style.right = (lab.getBoundingClientRect().width + 8) + 'px');
+}
+
+function subtitle() {
+  const parts = [];
+  const place = S.values.place ? optLabel(keyDef('place'), S.values.place) : 'كل الأماكن';
+  parts.push(place);
+  if (S.states.size) parts.push(STATES.filter(s => S.states.has(s.id)).map(s => s.label).join(' · '));
+  for (const [k, v] of Object.entries(S.values)) if (k !== 'place') parts.push(`${keyDef(k).label}: ${optLabel(keyDef(k), v)}`);
+  return parts.join(' · ');
+}
+
+function layoutChipText() {
+  const L = S.layout; const across = L.columns && L.keys.length >= 2;
+  const down = (across ? L.keys.slice(0, -1) : L.keys).map(k => keyDef(k).label).join(' ثم ');
+  let t = 'تجميع: ' + down;
+  if (across) t += '، أعمدة: ' + keyDef(L.keys[L.keys.length - 1]).label;
+  if (F().units.length > 1 && L.unit !== F().def.unit) t = 'يُعدّ: ' + unitLabel() + '، ' + t;
+  return t;
+}
+
+function renderAbove(sh) {
+  const L = S.layout; let h = '';
+  const chips = [];
+  if (sh.across) {
+    const m = measure(L.cell);
+    chips.push(`<button class="chip measure t-labelLarge" id="chip-measure">${ICON.drop}القيمة: ${esc(m.label)}</button>`);
+  }
+  if (S.states.size) chips.push(chip('states', 'الحالة: ' + STATES.filter(s => S.states.has(s.id)).map(s => s.label).join(' · ')));
+  for (const [k, v] of Object.entries(S.values)) chips.push(chip('v:' + k, `${keyDef(k).label}: ${optLabel(keyDef(k), v)}`));
+  const layoutOff = !isDefault();
+  if (layoutOff) chips.push(chip('layout', layoutChipText()));
+  const anyOff = layoutOff || filtersOn();
+  if (chips.length) {
+    h += `<div class="chips"><div class="scrollx">${chips.join('')}</div>${anyOff ? '<button class="reset t-labelLarge" id="btn-reset">إعادة الضبط</button>' : ''}</div>`;
+  }
+  if (sh.across) {
+    const m = measure(L.cell);
+    if (m.splitBy === sh.across) h += `<div class="why t-bodySmall">${esc(splitReason(m))}</div>`;
+    else if (m.splitBy && !L.keys.includes(m.splitBy)) {
+      const can = L.keys.length < 3;
+      h += `<div class="why t-bodySmall"><span>${esc(splitReason(m))}</span>${can ? `<button class="act t-labelLarge" id="btn-addsplit">إضافة «${esc(keyDef(m.splitBy).label)}» إلى التجميع</button>` : ''}</div>`;
+    }
+  }
+  if (L.unit === 'rows') {
+    const recs = unitsOf(F(), 'records').filter(u => (!S.states.size || S.states.has(u.state)) && u.rows === 0).length;
+    if (recs) h += `<div class="notice t-bodySmall">${ICON.info}<span>سجلات بلا صفوف لا تظهر هنا: <span class="num">${recs}</span></span></div>`;
+  }
+  if (!sh.units.length) h += `<div class="empty t-bodyMedium">لا توجد سجلات</div>`;
+  $('above').innerHTML = h;
+}
+const chip = (id, text) => `<span class="chip t-labelLarge" data-chip="${esc(id)}"><span data-open="1">${esc(text)}</span><button class="x" data-unchip="${esc(id)}" aria-label="إزالة">${ICON.close}</button></span>`;
+
+// ---------- interaction on the summary ----------
+let pressTimer = null; let tipShown = false;
+const tw = $('tablewrap');
+tw.addEventListener('pointerdown', e => {
+  const td = e.target.closest('td[data-reason]'); if (!td) return;
+  tipShown = false;
+  pressTimer = setTimeout(() => { tipShown = true; showTip(td, td.dataset.reason); }, 480);
+});
+['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => tw.addEventListener(ev, () => clearTimeout(pressTimer)));
+tw.addEventListener('contextmenu', e => { if (e.target.closest('td[data-reason]')) e.preventDefault(); });
+tw.addEventListener('click', e => {
+  if (tipShown) { tipShown = false; return; }
+  const fold = e.target.closest('[data-fold]');
+  if (fold) { const id = fold.dataset.fold; S.folded.has(id) ? S.folded.delete(id) : S.folded.add(id); render(); return; }
+  const th = e.target.closest('thead tr.heads th');
+  if (th) { sortBy(th.dataset.col); return; }
+  const lab = e.target.closest('th.lab[data-line]');
+  if (lab) { openLine(lab.dataset.line, null); return; }
+  const td = e.target.closest('td.cell');
+  if (td) { const tr = td.closest('tr'); openLine(tr.classList.contains('tot') ? '*' : tr.dataset.line, td.dataset.col); }
+});
+// a header's tap sorts: the label column toggles its order; a number column goes most first, then least first, then back
+function sortBy(col) {
+  if (col === 'states') return;
+  if (col === 'label') S.sort = S.sort && S.sort.col === 'label' ? null : { col: 'label', asc: false };
+  else if (!S.sort || S.sort.col !== col) S.sort = { col, asc: false };
+  else if (!S.sort.asc) S.sort.asc = true;
+  else S.sort = null;
+  render();
+}
+
+function openLine(line, colId) {
+  const sh = S._sh; const cols = S._cols;
+  const node = line === '*' ? { units: sh.units, path: [] } : S._lines[+line].node;
+  let units = node.units; const path = node.path.slice();
+  const col = colId && cols.find(c => c.id === colId);
+  if (col && col.across !== undefined) {
+    const k = keyDef(sh.across); units = units.filter(u => (k.val(u) ?? '') === col.across); path.push(optLabel(k, col.across));
+  } else if (col && col.id.startsWith('m:') && col.id.split(':').length === 3) {
+    const [, mid, v] = col.id.split(':'); const m = measure(mid);
+    units = units.filter(u => (u.k[m.splitBy] ?? '') === v); path.push(optLabel(keyDef(m.splitBy), v));
+  }
+  if (!units.length) return;
+  openDrill(path.length ? path.join(' · ') : 'الإجمالي', units);
+}
+
+$('above').addEventListener('click', e => {
+  if (e.target.closest('#chip-measure')) { pickMeasure(); return; }
+  if (e.target.closest('#btn-reset')) { resetView(); return; }
+  if (e.target.closest('#btn-addsplit')) {
+    const m = measure(S.layout.cell); const L = S.layout;
+    L.keys.splice(L.keys.length - 1, 0, m.splitBy); keep(); render(); return;
+  }
+  const x = e.target.closest('[data-unchip]');
+  if (x) {
+    const id = x.dataset.unchip;
+    if (id === 'states') S.states.clear();
+    else if (id.startsWith('v:')) delete S.values[id.slice(2)];
+    else if (id === 'layout') { S.layout = clone(F().def); S.kept[S.form] = null; S.sort = null; }
+    render(); return;
+  }
+  if (e.target.closest('[data-open]')) openSheet();
+});
+$('btn-sheet').onclick = () => openSheet();
+$('btn-search').onclick = () => snack('البحث كما اليوم: يطابق عناوين المجموعات في كل المستويات.');
+$('btn-add').onclick = () => snack('سجل جديد، كما اليوم.');
+$('btn-home').onclick = () => simStatus('في النموذج لا شاشة رئيسية.');
+$('btn-info').onclick = () => dialog('يجمع الملخص السجلات المحفوظة على هذا الهاتف فقط. سجلات الهواتف الأخرى لا تظهر هنا، حتى بعد إرسالها.');
+
+function keep() { S.kept[S.form] = isDefault() ? null : clone(S.layout); }
+function resetView() {
+  S.layout = clone(F().def); S.kept[S.form] = null; S.states.clear(); S.values = {}; S.sort = null; S.folded.clear();
+  closeLayer(); render();
+}
+
+// ---------- drill-down ----------
+function openDrill(title, units) {
+  const f = F(); const rows = S.layout.unit === 'rows';
+  $('drill-title').textContent = title;
+  $('drill-sub').textContent = f.label;
+  const recIds = new Set(units.map(u => u.recId));
+  $('drill-ctx').innerHTML = rows
+    ? `قراءات الباركود: <b class="num">${units.length}</b> · السجلات: <b class="num">${recIds.size}</b>`
+    : `السجلات: <b class="num">${units.length}</b>`;
+  const st = s => `<span class="st-${s}">${ICON[s].replace('<svg', '<svg width="16" height="16"')}</span> ${STATES.find(x => x.id === s).label}`;
+  let h = '<table>';
+  if (f.id === 'movement') {
+    h += '<tr><th>المكان</th><th>اليوم</th><th>نوع الحركة</th><th class="n">الكمية</th><th>الحالة</th></tr>';
+    for (const u of units) {
+      const r = u.rec;
+      const who = r.team ? optLabel(keyDef('team'), r.team) : r.from_to === 'other' ? 'جهة أخرى' : '';
+      h += `<tr><td>${esc(optLabel(keyDef('place'), r.place))}</td><td>${esc(optLabel(keyDef('workday'), r.workday))}</td><td class="two">${esc(optLabel(keyDef('transaction'), r.transaction))}${who ? `<div class="s">${esc(who)}</div>` : ''}</td><td class="n num">${r.qty}</td><td>${st(r.state)}</td></tr>`;
+    }
+  } else if (rows) {
+    h += '<tr><th>القراءة</th><th class="n">العدد</th><th>السجل</th></tr>';
+    for (const u of units) {
+      h += `<tr><td class="two">${esc(u.row.lvl)} <span class="ltr">${esc(u.row.code)}</span><div class="s">${u.row.entry === 'typed' ? 'مكتوب' : 'ممسوح'} · الصف <span class="num">${u.rowNo}</span></div></td><td class="n num">${u.row.count}</td><td class="two">${esc(optLabel(keyDef('workday'), u.rec.workday))}<div class="s">${esc(optLabel(keyDef('place'), u.rec.place))} · سند <span class="num">${u.rec.note}</span></div></td></tr>`;
+    }
+  } else {
+    h += '<tr><th>المكان</th><th>اليوم</th><th class="n">القراءات</th><th class="n">العدد</th><th>الحالة</th></tr>';
+    for (const u of units) h += `<tr><td>${esc(optLabel(keyDef('place'), u.rec.place))}</td><td>${esc(optLabel(keyDef('workday'), u.rec.workday))}</td><td class="n num">${u.rows}</td><td class="n num">${u.n.count}</td><td>${st(u.state)}</td></tr>`;
+  }
+  $('drill-list').innerHTML = h + '</table>';
+  show('scr-drill');
+}
+$('drill-back').onclick = () => { show('scr-summary'); render(); };
+function show(id) { ['scr-summary', 'scr-drill'].forEach(s => $(s).hidden = s !== id); S.screen = id; }
+
+// ---------- the sheet «العرض والتصفية» ----------
+function columnsCheck() {
+  const L = S.layout;
+  if (L.keys.length < 2) return { ok: false, reason: 'أضف مفتاحًا ثانيًا ليصير آخر مفتاح أعمدة.' };
+  const last = keyDef(L.keys[L.keys.length - 1]);
+  const vals = new Set(keptUnits().map(u => last.val(u) ?? ''));
+  if (vals.size > 12) return { ok: false, reason: `لـ«${last.label}» أكثر من 12 قيمة، فلا يُعرض أعمدة.` };
+  return { ok: true };
+}
+function openSheet(keepScroll) {
+  const was = keepScroll ? (document.querySelector('#layer .sheet .body')?.scrollTop || 0) : 0;
+  closeLayer();
+  const L = S.layout; const f = F();
+  const lay = $('layer');
+  const keys = keysAt(L.unit);
+  const grouped = L.unit === 'rows';
+  const radio = k => `<button class="opt" data-k1="${k.id}"><span class="radio ${L.keys[0] === k.id ? 'on' : ''}"></span><span class="grow t-bodyMedium">${esc(k.label)}</span></button>`;
+  let body = `<h2 class="t-titleMedium">العرض</h2>`;
+  if (f.units.length > 1) {
+    body += `<div class="cap t-labelLarge">يُعدّ</div><div class="seg">${f.units.map(u => `<button class="t-labelLarge ${L.unit === u.id ? 'on' : ''}" data-unit="${u.id}">${esc(u.label)}</button>`).join('')}</div>`;
+  }
+  body += `<div class="cap t-labelLarge">تجميع حسب</div>`;
+  if (grouped) {
+    body += `<div class="grp t-labelMedium">من السجل</div>` + keys.filter(k => k.from === 'record').map(radio).join('');
+    body += `<div class="grp t-labelMedium">من ${esc(unitLabel())}</div>` + keys.filter(k => k.from === 'row').map(radio).join('');
+  } else body += keys.map(radio).join('');
+  for (let lvl = 1; lvl < 3; lvl++) {
+    if (lvl > L.keys.length) break;
+    const cur = L.keys[lvl];
+    body += `<div class="lvl"><button class="pick t-bodyMedium" data-lvl="${lvl}"><span class="k">ثم حسب</span><span class="v">${cur ? esc(keyDef(cur).label) : 'لا شيء'}</span>${ICON.next}</button>${cur ? `<button class="x" data-unlvl="${lvl}" aria-label="إزالة ${esc(keyDef(cur).label)}">${ICON.close}</button>` : '<span style="width:48px"></span>'}</div>`;
+  }
+  if (L.keys.length >= 2) {
+    const chk = columnsCheck(); const last = keyDef(L.keys[L.keys.length - 1]);
+    const on = L.columns && chk.ok;
+    body += `<button class="sw" id="sw-cols" aria-disabled="${!chk.ok}" role="switch" aria-checked="${on}"><span class="txt t-bodyMedium">عرض «${esc(last.label)}» أعمدة${chk.ok ? '' : `<span class="reason">${esc(chk.reason)}</span>`}</span><span class="track ${on ? 'on' : ''}"></span></button>`;
+    if (on) {
+      const m = measure(L.cell);
+      body += `<div class="lvl"><button class="pick t-bodyMedium" id="pick-cell"><span class="k">في الخلايا</span><span class="v">${esc(m.label)}</span>${ICON.next}</button><span style="width:48px"></span></div>`;
+    }
+  }
+  body += `<div class="divider"></div><h2 class="t-titleMedium">التصفية</h2><div class="cap t-labelLarge">الحالة</div><div class="grid2">`;
+  body += `<button class="opt" data-state="*"><span class="box ${S.states.size ? '' : 'on'}"></span><span class="grow t-bodyMedium">الكل</span></button>`;
+  for (const s of STATES) body += `<button class="opt" data-state="${s.id}"><span class="box ${!S.states.size || S.states.has(s.id) ? 'on' : ''}"></span><span class="st-${s.id}" style="display:inline-flex">${ICON[s.id].replace('<svg', '<svg width="18" height="18"')}</span><span class="grow t-bodyMedium">${s.label}</span></button>`;
+  body += `</div><div class="cap t-labelLarge">تصفية حسب</div>`;
+  for (const [k, v] of Object.entries(S.values)) body += `<div class="chosen t-bodyMedium"><span class="grow">${esc(keyDef(k).label)}: ${esc(optLabel(keyDef(k), v))}</span><button class="x icon-btn" data-unval="${k}" aria-label="حذف">${ICON.close}</button></div>`;
+  body += `<button class="opt" id="add-filter">${ICON.add}<span class="grow t-bodyMedium">إضافة تصفية</span>${ICON.next}</button>`;
+  lay.innerHTML = `<div class="scrim" id="scrim"></div><div class="sheet" role="dialog" aria-label="العرض والتصفية"><div class="handle"></div><div class="body">${body}</div><div class="foot"><button class="btn-out t-labelLarge" id="sh-reset">إعادة الضبط</button><button class="btn-fill t-labelLarge" id="sh-done">تم</button></div></div>`;
+  wireSheet();
+  if (was) lay.querySelector('.sheet .body').scrollTop = was;
+}
+function wireSheet() {
+  const lay = $('layer'); const L = S.layout;
+  $('scrim').onclick = closeLayer; $('sh-done').onclick = closeLayer; $('sh-reset').onclick = resetView;
+  lay.querySelectorAll('[data-unit]').forEach(b => b.onclick = () => setUnit(b.dataset.unit));
+  lay.querySelectorAll('[data-k1]').forEach(b => b.onclick = () => {
+    const id = b.dataset.k1; const at = L.keys.indexOf(id);
+    if (at === 0) return;
+    if (at > 0) { L.keys[at] = L.keys[0]; L.keys[0] = id; } else L.keys[0] = id;
+    S.sort = null; afterLayout();
+  });
+  lay.querySelectorAll('[data-lvl]').forEach(b => b.onclick = () => pickLevel(+b.dataset.lvl));
+  lay.querySelectorAll('[data-unlvl]').forEach(b => b.onclick = () => { L.keys.splice(+b.dataset.unlvl); afterLayout(); });
+  const sw = $('sw-cols');
+  if (sw) sw.onclick = () => { if (sw.getAttribute('aria-disabled') === 'true') return; L.columns = !L.columns; afterLayout(); };
+  const pc = $('pick-cell'); if (pc) pc.onclick = () => pickMeasure(true);
+  lay.querySelectorAll('[data-state]').forEach(b => b.onclick = () => {
+    const id = b.dataset.state;
+    if (id === '*') S.states.clear();
+    else {
+      const ticked = S.states.size ? new Set(S.states) : new Set(STATES.map(s => s.id));
+      if (ticked.has(id)) { if (ticked.size === 1) return; ticked.delete(id); } else ticked.add(id);
+      S.states = ticked.size === STATES.length ? new Set() : ticked;
+    }
+    render(); openSheet(true);
+  });
+  lay.querySelectorAll('[data-unval]').forEach(b => b.onclick = () => { delete S.values[b.dataset.unval]; render(); openSheet(true); });
+  $('add-filter').onclick = addFilter;
+}
+function afterLayout() {
+  const L = S.layout;
+  if (L.columns && !columnsCheck().ok) L.columns = false;
+  if (L.keys.length < 2) L.columns = false;
+  if (!measure(L.cell)) L.cell = measuresAt(L.unit)[0].id;
+  keep(); render(); openSheet(true);
+}
+function setUnit(unit) {
+  const L = S.layout; if (L.unit === unit) return;
+  const ok = new Set(keysAt(unit).map(k => k.id));
+  const dropped = L.keys.filter(k => !ok.has(k));
+  L.unit = unit; L.keys = L.keys.filter(k => ok.has(k));
+  if (!L.keys.length) L.keys = ['workday'];
+  for (const k of Object.keys(S.values)) if (!ok.has(k)) { delete S.values[k]; dropped.push(k); }
+  const sums = measuresAt(unit);
+  if (!sums.find(m => m.id === L.cell)) L.cell = (sums.find(m => m.kind === 'sum') || sums[0]).id;
+  S.sort = null; afterLayout();
+  if (dropped.length) snack('أُزيل من التجميع: ' + [...new Set(dropped)].map(k => keyDef(k).label).join('، ') + '.');
+}
+function pickLevel(lvl) {
+  const L = S.layout;
+  const items = [{ id: '', label: 'لا شيء', on: !L.keys[lvl] }].concat(keysAt(L.unit).map(k => {
+    const used = L.keys.indexOf(k.id);
+    return { id: k.id, label: k.label, on: L.keys[lvl] === k.id, disabled: used >= 0 && used !== lvl, hint: used >= 0 && used !== lvl ? 'المستوى ' + (used + 1) : '' };
+  }));
+  choiceSheet('ثم حسب', items, id => {
+    if (!id) L.keys.splice(lvl); else L.keys[lvl] = id;
+    S.sort = null; afterLayout();
+  }, '', false, () => openSheet(true));
+}
+function pickMeasure(fromSheet) {
+  const L = S.layout;
+  const items = measuresAt(L.unit).map(m => ({ id: m.id, label: m.label, on: L.cell === m.id }));
+  const foot = L.unit === 'rows' ? 'أرقام رأس السجل تظهر حين يُعدّ «السجلات».' : '';
+  choiceSheet('في الخلايا', items, id => { L.cell = id; keep(); render(); if (fromSheet) openSheet(true); else closeLayer(); }, foot, false, fromSheet ? () => openSheet(true) : null);
+}
+function addFilter() {
+  const items = keysAt(S.layout.unit).map(k => ({ id: k.id, label: k.label, on: k.id in S.values }));
+  choiceSheet('إضافة تصفية', items, kid => {
+    const k = keyDef(kid); const cnt = {};
+    keptUnitsIgnoring(kid).forEach(u => { const v = k.val(u) ?? ''; cnt[v] = (cnt[v] || 0) + 1; });
+    const vals = Object.keys(cnt).sort((a, b) => optOrder(k, a) - optOrder(k, b)).map(v => ({ id: v, label: optLabel(k, v), hint: `(${cnt[v]})`, on: S.values[kid] === v }));
+    choiceSheet(k.label, vals, v => { S.values[kid] = v; render(); openSheet(true); }, '', true, () => openSheet(true));
+  }, '', false, () => openSheet(true));
+}
+function keptUnitsIgnoring(kid) { const v = S.values[kid]; delete S.values[kid]; const us = keptUnits(); if (v !== undefined) S.values[kid] = v; return us; }
+function choiceSheet(title, items, onPick, foot = '', search = false, back = null) {
+  const lay = $('layer');
+  lay.innerHTML = `<div class="scrim" id="scrim"></div><div class="sheet" role="dialog" aria-label="${esc(title)}"><div class="handle"></div><h2 class="t-titleMedium">${esc(title)}</h2>${search ? '<div class="search"><input type="search" placeholder="بحث..." id="ch-search"></div>' : ''}<div class="body">${items.map(it => `<button class="opt" data-pick="${esc(it.id)}" ${it.disabled ? 'disabled' : ''}><span class="radio ${it.on ? 'on' : ''}"></span><span class="grow t-bodyMedium">${esc(it.label)}</span>${it.hint ? `<span class="hint">${esc(it.hint)}</span>` : ''}</button>`).join('')}${foot ? `<p class="cap t-bodySmall">${esc(foot)}</p>` : ''}</div></div>`;
+  $('scrim').onclick = () => back ? back() : closeLayer();
+  lay.querySelectorAll('[data-pick]').forEach(b => b.onclick = () => { if (b.disabled) return; onPick(b.dataset.pick); });
+  const s = $('ch-search');
+  if (s) s.oninput = () => lay.querySelectorAll('[data-pick]').forEach(b => b.hidden = !b.textContent.includes(s.value.trim()));
+}
+function closeLayer() { $('layer').innerHTML = ''; }
+
+// ---------- tooltip, snackbar, dialog ----------
+function showTip(td, text) {
+  const p = phone.getBoundingClientRect(); const r = td.getBoundingClientRect();
+  const el = document.createElement('div'); el.className = 'tip t-bodySmall'; el.textContent = text; phone.appendChild(el);
+  const w = el.offsetWidth;
+  el.style.top = Math.max(4, r.top - p.top - el.offsetHeight - 6) + 'px';
+  el.style.left = Math.min(Math.max(8, r.left - p.left + r.width / 2 - w / 2), p.width - w - 8) + 'px';
+  setTimeout(() => el.remove(), 3000);
+}
+function snack(text) {
+  document.querySelectorAll('.snack').forEach(s => s.remove());
+  const el = document.createElement('div'); el.className = 'snack t-bodyMedium'; el.textContent = text; phone.appendChild(el);
+  setTimeout(() => el.remove(), 4000);
+}
+function dialog(text) {
+  $('layer').innerHTML = `<div class="scrim" id="scrim"></div><div class="dialog t-bodyMedium" role="dialog"><p>${esc(text)}</p><div class="row"><button class="t-labelLarge" id="dlg-ok">حسنًا</button></div></div>`;
+  $('scrim').onclick = closeLayer; $('dlg-ok').onclick = closeLayer;
+}
+function simStatus(t) { $('sim-status').textContent = t; clearTimeout(simStatus.t); simStatus.t = setTimeout(() => $('sim-status').textContent = '', 5000); }
+
+// ---------- simulator panel ----------
+function setForm(id) {
+  S.form = id; S.layout = null; S.states.clear(); S.values = {}; S.sort = null; S.folded.clear();
+  document.querySelectorAll('#sim-forms button').forEach(b => b.classList.toggle('on', b.dataset.form === id));
+  closeLayer(); show('scr-summary'); render();
+}
+document.querySelectorAll('#sim-forms button').forEach(b => b.onclick = () => setForm(b.dataset.form));
+$('sim-reopen').onclick = () => {
+  S.layout = null; S.states.clear(); S.values = {}; S.folded.clear(); closeLayer(); show('scr-summary'); render();
+  simStatus(S.kept[S.form] ? 'فُتح على العرض الذي تركته. التصفية لا تبقى.' : 'فُتح على عرض الاستمارة الافتراضي.');
+};
+$('sim-reset').onclick = () => { S.kept = { movement: null, receipt: null }; setForm(S.form); };
+function setTheme(t) { phone.dataset.theme = t; document.querySelectorAll('#sim-view [data-theme]').forEach(b => b.classList.toggle('on', b.dataset.theme === t)); }
+function setTs(v) { phone.style.setProperty('--ts', v); document.querySelectorAll('#sim-view [data-ts]').forEach(b => b.classList.toggle('on', b.dataset.ts === String(v))); if (S.screen === 'scr-summary' || S.screen === 'summary') stickHeads(); }
+document.querySelectorAll('#sim-view button').forEach(b => b.onclick = () => { if (b.dataset.theme) setTheme(b.dataset.theme); if (b.dataset.ts) { setTs(b.dataset.ts); render(); } });
+window.addEventListener('resize', stickHeads);
+
+// ---------- demos for screenshots (?demo=...) ----------
+function cellAt(lineLabel, colLabel) {
+  const ci = S._cols.findIndex(c => c.label === colLabel);
+  const li = S._lines.findIndex(l => l.node.label === lineLabel);
+  if (ci < 0 || li < 0) return null;
+  return $('tbl').tBodies[0].rows[li].cells[ci + 1];
+}
+const DEMOS = {
+  'default': () => setForm('movement'),
+  'totals-tip': () => { setForm('movement'); setTimeout(() => { const td = $('tbl').querySelector('tr.tot td[data-reason]'); if (td) showTip(td, td.dataset.reason); }, 300); },
+  'drill': () => { setForm('movement'); openLine(String(S._lines.findIndex(l => l.node.label === 'اليوم 2')), 'x:OUT'); },
+  'records-measure': () => { setForm('movement'); S.layout.cell = 'records'; keep(); render(); },
+  'sheet': () => { setForm('movement'); openSheet(); },
+  'nested': () => { setForm('movement'); S.layout.columns = false; keep(); render(); },
+  'nested-folded': () => { setForm('movement'); S.layout.columns = false; keep(); render(); ['اليوم 1', 'اليوم 2', 'اليوم 3'].forEach(l => { const n = S._lines.find(x => x.node.label === l); if (n) S.folded.add(n.node.id); }); render(); },
+  'one-key': () => { setForm('movement'); S.layout.keys = ['workday']; S.layout.columns = false; keep(); render(); },
+  'team': () => { setForm('movement'); S.values = { transaction: 'OUT' }; S.layout.keys = ['team', 'workday']; S.layout.columns = false; S.sort = { col: 'm:qty:OUT', asc: false }; keep(); render(); },
+  'team-sheet': () => { setForm('movement'); S.values = { transaction: 'OUT' }; S.layout.keys = ['workday', 'team']; S.layout.columns = false; keep(); render(); openSheet(); },
+  'add-split': () => { setForm('movement'); S.layout.keys = ['place', 'workday']; S.layout.columns = true; keep(); render(); },
+  'rows': () => setForm('receipt'),
+  'rows-sheet': () => { setForm('receipt'); openSheet(); },
+  'rows-drill': () => { setForm('receipt'); openLine(String(S._lines.findIndex(l => l.node.label === 'اليوم 1')), 'x:net'); },
+  'rows-records': () => { setForm('receipt'); S.layout = { unit: 'records', keys: ['workday'], columns: false, cell: 'count' }; keep(); render(); },
+};
+
+// ---------- guided tour ----------
+const TOUR = [
+  ['default', 'المشرف يفتح ملخص «حركة المخزن». الاستمارة تضبط عرضه الافتراضي: الأيام سطورًا، وأنواع الحركة أعمدة، والكمية في الخلايا. كل سطر يُقرأ كدفتر المخزن، للمخزنين معًا: افتتاحي + وارد − صادر = ختامي.'],
+  ['totals-tip', 'سطر الإجمالي: الوارد والصادر يُجمعان على كل الأيام. الرصيد الافتتاحي والختامي لا يُجمعان عبر الأيام: «لا يُجمع»، وضغطة مطوّلة تقول السبب. ولا عمود «الإجمالي»: الكمية لا تُجمع عبر أنواع الحركة، كما يقول السطر تحت «القيمة».'],
+  ['drill', 'ضغطة على خلية تفتح سجلاتها: «اليوم 2 · صادر» يفتح سجلات الصادر في اليوم 2 من المخزنين، وعنوانها يسمّي المسار.'],
+  ['records-measure', '«القيمة: السجلات»: عدد السجلات يُجمع عبر أنواع الحركة، فيظهر عمود «الإجمالي». تغيير القيمة لا يعيد التجميع. والعرض الآن غير عرض الاستمارة، فيظهر في السطر العلوي مع «إعادة الضبط».'],
+  ['sheet', '«العرض والتصفية»: تجميع حسب «اليوم»، ثم حسب «نوع الحركة»، ومفتاح «عرض «نوع الحركة» أعمدة»، و«في الخلايا». كل تغيير يظهر خلف النافذة مباشرة.'],
+  ['nested', 'بإطفاء الأعمدة: مجموعات متداخلة. كل يوم سطر عنوان بمجموعه، وتحته أنواع الحركة. كمية سطر اليوم «لا يُجمع»: فيه أنواع مختلفة. عدد السجلات يُجمع.'],
+  ['nested-folded', 'السهم في أول سطر العنوان يطوي اليوم أو يفتحه. الطيّ يخفي السطور فقط، ولا يغيّر أي مجموع.'],
+  ['one-key', 'تجميع حسب «اليوم» وحده: الكمية تنقسم أعمدة حسب نوع الحركة من نفسها (summaryBy على الكمية). اليوم يجمع الملخص الأنواع هنا في رقم واحد بلا معنى.'],
+  ['team', 'من استلم كم؟ تصفية «نوع الحركة: صادر»، ثم تجميع حسب «الفريق» ثم «اليوم»، مرتبًا بالكمية من الأكثر. مجموع كل فريق في سطر عنوانه.'],
+  ['team-sheet', 'لو صار «الفريق» آخر مفتاح: له أكثر من 12 قيمة، فلا يصير أعمدة، والنافذة تقول السبب. «اليوم» يصير أعمدة، لأن له ست قيم.'],
+  ['add-split', 'المكان سطورًا والأيام أعمدة: كل خلية تخلط أنواع الحركة، فتقول «لا يُجمع». السطر تحت «القيمة» يقول السبب ويعرض «إضافة «نوع الحركة» إلى التجميع».'],
+  ['default', 'إغلاق الملخص ثم فتحه يعيد العرض الذي تركه المشرف، لهذه الاستمارة على هذا الهاتف («إغلاق الملخص وفتحه» في اللوحة). التصفية لا تبقى. و«إعادة الضبط» يعيد عرض الاستمارة، لا «حسب المكان».'],
+  ['rows', 'بعد الخطوة 3 من نموذج الصفوف: استمارة الاستلام تُعدّ «قراءات الباركود». كل قراءة ترث يوم سجلها ومكانه. الأيام سطور، والمستوى (بندل، ناموسية) أعمدة، والعدد في الخلايا، والإجمالي يُجمع.'],
+  ['rows-sheet', '«يُعدّ»: السجلات أو قراءات الباركود. المفاتيح في مجموعتين: «من السجل» و«من قراءات الباركود». عند «السجلات» تختفي مفاتيح القراءات، ويقول الشريط ما أُزيل.'],
+  ['rows-drill', 'ضغطة على خلية تفتح القراءات نفسها، مع يوم كل قراءة وسجلها: «اليوم 1 · ناموسية» يفتح الناموسيات المنفردة السبع.'],
+];
+let tourI = -1;
+function tourGo(i) {
+  tourI = Math.max(0, Math.min(TOUR.length - 1, i));
+  S.kept = { movement: null, receipt: null };
+  closeLayer(); document.querySelectorAll('.tip,.snack').forEach(e => e.remove());
+  DEMOS[TOUR[tourI][0]]();
+  $('tour-text').textContent = `${tourI + 1} من ${TOUR.length}: ${TOUR[tourI][1]}`;
+  $('tour-prev').disabled = tourI === 0;
+  $('tour-next').textContent = tourI === TOUR.length - 1 ? 'من البداية' : 'التالي';
+}
+$('tour-next').onclick = () => tourGo(tourI === TOUR.length - 1 ? 0 : tourI + 1);
+$('tour-prev').onclick = () => tourGo(tourI - 1);
+
+const q = new URLSearchParams(location.search);
+if (q.get('theme')) setTheme(q.get('theme'));
+if (q.get('ts')) setTs(q.get('ts'));
+render();
+if (q.get('demo') && DEMOS[q.get('demo')]) DEMOS[q.get('demo')]();
+</script>
+</body>
+</html>

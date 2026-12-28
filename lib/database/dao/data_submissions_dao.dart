@@ -551,6 +551,7 @@ class DataInstancesDao extends DatabaseAccessor<AppDatabase>
           orgUnitCode: orgUnit?.code,
           formData: FormDataUtil.extractTemplateValue(
                   submission.formData ?? {}, formVersion.fields,
+                  sections: formVersion.sections,
                   createdAt: submission.createdDate)
               .lock);
     });

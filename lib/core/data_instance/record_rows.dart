@@ -24,17 +24,19 @@ class RecordRow {
   /// the row's stored `_index`.
   final int position;
 
-  /// Its own values as stored, by field id: those of its section's fields
-  /// and of the fields of the plain sections inside it, each that the row
-  /// holds, null included. A nested row's values are on the nested row.
+  /// Its own values as stored, by field id: those of the fields read with
+  /// ([RecordRows.of]) that sit in its section or in a plain section inside
+  /// it, each the row holds, null included. A nested row's values are on
+  /// the nested row.
   final Map<String, Object?> values;
 }
 
 /// Reads the rows of a record's data.
 abstract final class RecordRows {
-  /// The rows of [data], read with the form version's [fields] and
-  /// [sections]: depth first, each list in stored order, a row before the
-  /// rows nested in it.
+  /// The rows of [data], read with the form version's [sections] (all of
+  /// them: a repeat inside a repeat no section names is not found) and the
+  /// [fields] whose values the rows hold: depth first, each list in stored
+  /// order, a row before the rows nested in it.
   ///
   /// A list at a repeating section's data path holds that section's rows,
   /// one per map in it; any other item is no row. A path is matched as the

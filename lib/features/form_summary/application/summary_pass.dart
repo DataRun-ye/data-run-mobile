@@ -3,6 +3,7 @@ import 'dart:isolate';
 
 import 'package:datarunmobile/core/data_instance/form_data_aggregator.dart';
 import 'package:datarunmobile/core/data_instance/form_data_util.dart';
+import 'package:datarunmobile/core/data_instance/record_rows.dart';
 import 'package:datarunmobile/core/form/element_template/template.dart';
 import 'package:datarunmobile/core/form/template_util/element_tree_service.dart';
 import 'package:datarunmobile/core/util/string_extension.dart';
@@ -134,6 +135,9 @@ RecordFacts _factsOf(
         record.formData == null ? const {} : jsonDecode(record.formData!);
     if (decoded is! Map) return unreadable();
     final data = Map<String, dynamic>.from(decoded);
+    List<RecordRow>? read;
+    List<RecordRow> rowsOf() => read ??= RecordRows.of(data,
+        fields: version.rowFields, sections: version.allSections);
 
     var lacksColumns = false;
     final values = <String, Object?>{};
@@ -144,7 +148,9 @@ RecordFacts _factsOf(
         continue;
       }
       final value = _valueOf(column.kind, data, field, record.createdDate,
-          splitBy: version.splits[column.path], inRepeat: column.inRepeat);
+          splitBy: version.splits[column.path],
+          inRepeat: column.inRepeat,
+          rows: rowsOf);
       if (value != null) values[column.path] = value;
     }
 
@@ -159,9 +165,8 @@ RecordFacts _factsOf(
     for (final repeat in layout.repeats) {
       final section = version.sections[repeat.path];
       if (section == null) continue;
-      final raw = FormDataUtil.getRawByPath(
-          data, ElementTreeService.getNamePath(section)!);
-      rows[repeat.path] = raw is List ? raw.length : 0;
+      rows[repeat.path] =
+          rowsOf().where((row) => row.sectionId == section.id).length;
     }
 
     return RecordFacts(
@@ -186,12 +191,16 @@ Object? _valueOf(
   DateTime? createdDate, {
   Template? splitBy,
   bool inRepeat = false,
+  required List<RecordRow> Function() rows,
 }) {
   switch (kind) {
     case SummaryValueKind.sum:
       // The records table's own value: the sum of the record's rows, or
       // of each choice's rows apart when the field is split by a choice.
-      final value = FormDataUtil.valueOf(data, field, splitBy: splitBy);
+      final value = (splitBy == null
+              ? null
+              : FormDataUtil.splitSums(rows(), field, splitBy)) ??
+          FormDataUtil.valueOf(data, field);
       return value is num || value is SplitSums ? value : null;
     case SummaryValueKind.yesShare:
       final raw = _raw(data, field);
@@ -241,7 +250,8 @@ List<DateTime> _dates(Object? raw) {
 /// A version's fields at the summary's paths, and its sections at the
 /// counted repeats' paths, decoded once for all the version's records.
 class _VersionFields {
-  const _VersionFields(this.fields, this.sections, this.splits);
+  const _VersionFields(this.fields, this.sections, this.splits,
+      this.rowFields, this.allSections);
 
   final Map<String, Template> fields;
   final Map<String, Template> sections;
@@ -249,6 +259,13 @@ class _VersionFields {
   /// The choice each split column's field names in this version, by the
   /// field's path.
   final Map<String, Template> splits;
+
+  /// The fields the summary reads on rows: each split column's field and
+  /// its choice.
+  final List<Template> rowFields;
+
+  /// Every section of the version: what a record's rows are read with.
+  final List<Template> allSections;
 
   static _VersionFields? read(StoredVersion? stored, SummaryLayout layout) {
     if (stored == null) return null;
@@ -269,13 +286,21 @@ class _VersionFields {
             field == null ? null : FormDataUtil.splitByOf(field, all);
         if (splitBy != null) splits[column.path] = splitBy;
       }
+      final allSections = converter.fromSql(stored.sections);
       return _VersionFields(
         fields,
         {
-          for (final section in converter.fromSql(stored.sections))
+          for (final section in allSections)
             if (repeats.contains(section.path)) section.path!: section,
         },
         splits,
+        [
+          for (final MapEntry(key: path, value: splitBy) in splits.entries) ...[
+            fields[path]!,
+            splitBy,
+          ],
+        ],
+        allSections,
       );
     } catch (_) {
       return null;

@@ -4891,6 +4891,316 @@ class S {
       args: [],
     );
   }
+
+  /// `Scan the label`
+  String get scanLabelTitle {
+    return Intl.message(
+      'Scan the label',
+      name: 'scanLabelTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Light`
+  String get scanLight {
+    return Intl.message('Light', name: 'scanLight', desc: '', args: []);
+  }
+
+  /// `Tap to scan the label`
+  String get scanTapToScan {
+    return Intl.message(
+      'Tap to scan the label',
+      name: 'scanTapToScan',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Point the camera at the label`
+  String get scanHintAim {
+    return Intl.message(
+      'Point the camera at the label',
+      name: 'scanHintAim',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Get both barcodes inside the frame`
+  String get scanHintBothBarcodes {
+    return Intl.message(
+      'Get both barcodes inside the frame',
+      name: 'scanHintBothBarcodes',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `More than one label shows. Bring the camera closer to one label.`
+  String get scanHintMoreThanOneLabel {
+    return Intl.message(
+      'More than one label shows. Bring the camera closer to one label.',
+      name: 'scanHintMoreThanOneLabel',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Label not reading? Try the light.`
+  String get scanHintNotReading {
+    return Intl.message(
+      'Label not reading? Try the light.',
+      name: 'scanHintNotReading',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Another product`
+  String get scanOtherProductTitle {
+    return Intl.message(
+      'Another product',
+      name: 'scanOtherProductTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Not one of this form's products. Set it aside.`
+  String get scanOtherProductBody {
+    return Intl.message(
+      'Not one of this form\'s products. Set it aside.',
+      name: 'scanOtherProductBody',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Not a {logisticUnit} or {tradeItem} label`
+  String scanNotALabelTitle(String logisticUnit, String tradeItem) {
+    return Intl.message(
+      'Not a $logisticUnit or $tradeItem label',
+      name: 'scanNotALabelTitle',
+      desc: '',
+      args: [logisticUnit, tradeItem],
+    );
+  }
+
+  /// `Point the camera at a {logisticUnit} or {tradeItem} label.`
+  String scanNotALabelBody(String logisticUnit, String tradeItem) {
+    return Intl.message(
+      'Point the camera at a $logisticUnit or $tradeItem label.',
+      name: 'scanNotALabelBody',
+      desc: '',
+      args: [logisticUnit, tradeItem],
+    );
+  }
+
+  /// `Not a {level} label`
+  String scanNotLevelTitle(String level) {
+    return Intl.message(
+      'Not a $level label',
+      name: 'scanNotLevelTitle',
+      desc: '',
+      args: [level],
+    );
+  }
+
+  /// `Accepted in this form: {level}.`
+  String scanNotLevelBody(String level) {
+    return Intl.message(
+      'Accepted in this form: $level.',
+      name: 'scanNotLevelBody',
+      desc: '',
+      args: [level],
+    );
+  }
+
+  /// `The label could not be read`
+  String get scanUnreadableTitle {
+    return Intl.message(
+      'The label could not be read',
+      name: 'scanUnreadableTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Try again.`
+  String get scanUnreadableBody {
+    return Intl.message(
+      'Try again.',
+      name: 'scanUnreadableBody',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `The {bale} number was not read`
+  String scanNumberMissingTitle(String bale) {
+    return Intl.message(
+      'The $bale number was not read',
+      name: 'scanNumberMissingTitle',
+      desc: '',
+      args: [bale],
+    );
+  }
+
+  /// `Get both barcodes inside the frame.`
+  String get scanNumberMissingBody {
+    return Intl.message(
+      'Get both barcodes inside the frame.',
+      name: 'scanNumberMissingBody',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `The {bale} count was not read`
+  String scanCountMissingTitle(String bale) {
+    return Intl.message(
+      'The $bale count was not read',
+      name: 'scanCountMissingTitle',
+      desc: '',
+      args: [bale],
+    );
+  }
+
+  /// `Get both barcodes inside the frame.`
+  String get scanCountMissingBody {
+    return Intl.message(
+      'Get both barcodes inside the frame.',
+      name: 'scanCountMissingBody',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Duplicate`
+  String get scanDuplicateTitle {
+    return Intl.message(
+      'Duplicate',
+      name: 'scanDuplicateTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `This label is already in row {row}.`
+  String scanDuplicateBody(String row) {
+    return Intl.message(
+      'This label is already in row $row.',
+      name: 'scanDuplicateBody',
+      desc: '',
+      args: [row],
+    );
+  }
+
+  /// `The reader could not start`
+  String get scanReaderFailedTitle {
+    return Intl.message(
+      'The reader could not start',
+      name: 'scanReaderFailedTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Scanning and typing a code are unavailable on this phone.`
+  String get scanReaderFailedBody {
+    return Intl.message(
+      'Scanning and typing a code are unavailable on this phone.',
+      name: 'scanReaderFailedBody',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Camera not allowed`
+  String get scanCameraNotAllowedTitle {
+    return Intl.message(
+      'Camera not allowed',
+      name: 'scanCameraNotAllowedTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Allow the app to use the camera in Settings.`
+  String get scanCameraNotAllowedBody {
+    return Intl.message(
+      'Allow the app to use the camera in Settings.',
+      name: 'scanCameraNotAllowedBody',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Camera unavailable`
+  String get scanCameraUnavailableTitle {
+    return Intl.message(
+      'Camera unavailable',
+      name: 'scanCameraUnavailableTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Close any app using it and try again.`
+  String get scanCameraUnavailableBody {
+    return Intl.message(
+      'Close any app using it and try again.',
+      name: 'scanCameraUnavailableBody',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Shipping unit`
+  String get scanLogisticUnit {
+    return Intl.message(
+      'Shipping unit',
+      name: 'scanLogisticUnit',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Item`
+  String get scanTradeItem {
+    return Intl.message('Item', name: 'scanTradeItem', desc: '', args: []);
+  }
+
+  /// `From the label: {count}`
+  String scanCountFromLabel(String count) {
+    return Intl.message(
+      'From the label: $count',
+      name: 'scanCountFromLabel',
+      desc: '',
+      args: [count],
+    );
+  }
+
+  /// `On the label: {count}`
+  String scanCountOnLabel(String count) {
+    return Intl.message(
+      'On the label: $count',
+      name: 'scanCountOnLabel',
+      desc: '',
+      args: [count],
+    );
+  }
+
+  /// `Scanning does not work in this field: its settings in the form are wrong.`
+  String get scanSettingsRefused {
+    return Intl.message(
+      'Scanning does not work in this field: its settings in the form are wrong.',
+      name: 'scanSettingsRefused',
+      desc: '',
+      args: [],
+    );
+  }
 }
 
 class AppLocalizationDelegate extends LocalizationsDelegate<S> {

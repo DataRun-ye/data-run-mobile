@@ -28,13 +28,20 @@ enum Refusal {
 }
 
 /// A hint while reading (design 1.3): no sound, no vibration; it leaves as
-/// soon as its cause does.
+/// soon as its cause does. A session gives H1 and H2; H0 and H3 come from
+/// the time nothing is read, which the screen keeps.
 enum ScanHint {
+  /// H0: nothing in view, the resting text under the frame.
+  aim,
+
   /// H1: one barcode of a bale's label in the frame, the other not.
   bothBarcodes,
 
   /// H2: more than one label in the frame.
   moreThanOneLabel,
+
+  /// H3: nothing read for a while with the camera running.
+  notReading,
 }
 
 /// What a frame, or the time since the last one, changed.

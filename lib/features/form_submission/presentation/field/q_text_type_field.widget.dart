@@ -3,6 +3,8 @@ import 'package:datarunmobile/core/form/ui/factories/hint_provider.dart';
 import 'package:datarunmobile/features/form_submission/application/element/form_element.dart';
 import 'package:datarunmobile/features/form_submission/application/element/form_element_validator/form_element_validator.dart';
 import 'package:datarunmobile/features/form_submission/application/element/form_instance.dart';
+import 'package:datarunmobile/features/scanned_code/application/scan_fills.dart';
+import 'package:datarunmobile/features/scanned_code/presentation/scan_count_helper.dart';
 import 'package:flutter/material.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:reactive_forms/reactive_forms.dart';
@@ -46,6 +48,34 @@ class QTextTypeFieldState<T> extends ConsumerState<QTextTypeField<T>> {
     final elementPath = widget.element.elementPath!;
     final control = formInstance.form.control(elementPath) as FormControl<T>;
 
+    // A count a scan fills shows the label's count under it.
+    final codeControl = widget.element.template.type.isNumeric
+        ? codeFieldCounting(widget.element, formInstance.formFlatTemplate)
+            ?.mountedControl
+        : null;
+    if (codeControl == null) {
+      return _field(formInstance, elementPath, control, null);
+    }
+    return ReactiveValueListenableBuilder<String>(
+      formControl: codeControl,
+      builder: (context, code, _) => ReactiveValueListenableBuilder<T>(
+        formControl: control,
+        builder: (context, count, _) => _field(
+          formInstance,
+          elementPath,
+          control,
+          scanCountHelper(code.value, count.value as num?),
+        ),
+      ),
+    );
+  }
+
+  Widget _field(
+    FormInstance formInstance,
+    String elementPath,
+    FormControl<T> control,
+    ({String text, bool changed})? labelCount,
+  ) {
     return ReactiveTextField<T>(
       controller: widget.element.template.type.isNumeric ? _controller : null,
       onTapOutside: control.hasFocus
@@ -69,7 +99,11 @@ class QTextTypeFieldState<T> extends ConsumerState<QTextTypeField<T>> {
           enabled: control.enabled,
           labelText: widget.element.label,
           hintText:
-              appLocator<HintProvider>().provideHint(widget.element.type)),
+              appLocator<HintProvider>().provideHint(widget.element.type),
+          helperText: labelCount?.text,
+          helperStyle: labelCount != null && labelCount.changed
+              ? TextStyle(color: Theme.of(context).colorScheme.tertiary)
+              : null),
       onSubmitted: (control) => formInstance.moveToNextElement(elementPath),
     );
   }

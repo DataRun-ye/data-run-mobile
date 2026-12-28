@@ -3487,6 +3487,198 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'From the place\'s list: stays in this record'**
   String get splitRowFromList;
+
+  /// No description provided for @scanLabelTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan the label'**
+  String get scanLabelTitle;
+
+  /// No description provided for @scanLight.
+  ///
+  /// In en, this message translates to:
+  /// **'Light'**
+  String get scanLight;
+
+  /// No description provided for @scanTapToScan.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap to scan the label'**
+  String get scanTapToScan;
+
+  /// No description provided for @scanHintAim.
+  ///
+  /// In en, this message translates to:
+  /// **'Point the camera at the label'**
+  String get scanHintAim;
+
+  /// No description provided for @scanHintBothBarcodes.
+  ///
+  /// In en, this message translates to:
+  /// **'Get both barcodes inside the frame'**
+  String get scanHintBothBarcodes;
+
+  /// No description provided for @scanHintMoreThanOneLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'More than one label shows. Bring the camera closer to one label.'**
+  String get scanHintMoreThanOneLabel;
+
+  /// No description provided for @scanHintNotReading.
+  ///
+  /// In en, this message translates to:
+  /// **'Label not reading? Try the light.'**
+  String get scanHintNotReading;
+
+  /// No description provided for @scanOtherProductTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Another product'**
+  String get scanOtherProductTitle;
+
+  /// No description provided for @scanOtherProductBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Not one of this form\'s products. Set it aside.'**
+  String get scanOtherProductBody;
+
+  /// No description provided for @scanNotALabelTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Not a {logisticUnit} or {tradeItem} label'**
+  String scanNotALabelTitle(String logisticUnit, String tradeItem);
+
+  /// No description provided for @scanNotALabelBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Point the camera at a {logisticUnit} or {tradeItem} label.'**
+  String scanNotALabelBody(String logisticUnit, String tradeItem);
+
+  /// No description provided for @scanNotLevelTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Not a {level} label'**
+  String scanNotLevelTitle(String level);
+
+  /// No description provided for @scanNotLevelBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Accepted in this form: {level}.'**
+  String scanNotLevelBody(String level);
+
+  /// No description provided for @scanUnreadableTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'The label could not be read'**
+  String get scanUnreadableTitle;
+
+  /// No description provided for @scanUnreadableBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again.'**
+  String get scanUnreadableBody;
+
+  /// No description provided for @scanNumberMissingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'The {bale} number was not read'**
+  String scanNumberMissingTitle(String bale);
+
+  /// No description provided for @scanNumberMissingBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Get both barcodes inside the frame.'**
+  String get scanNumberMissingBody;
+
+  /// No description provided for @scanCountMissingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'The {bale} count was not read'**
+  String scanCountMissingTitle(String bale);
+
+  /// No description provided for @scanCountMissingBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Get both barcodes inside the frame.'**
+  String get scanCountMissingBody;
+
+  /// No description provided for @scanDuplicateTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Duplicate'**
+  String get scanDuplicateTitle;
+
+  /// No description provided for @scanDuplicateBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This label is already in row {row}.'**
+  String scanDuplicateBody(String row);
+
+  /// No description provided for @scanReaderFailedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'The reader could not start'**
+  String get scanReaderFailedTitle;
+
+  /// No description provided for @scanReaderFailedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Scanning and typing a code are unavailable on this phone.'**
+  String get scanReaderFailedBody;
+
+  /// No description provided for @scanCameraNotAllowedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Camera not allowed'**
+  String get scanCameraNotAllowedTitle;
+
+  /// No description provided for @scanCameraNotAllowedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow the app to use the camera in Settings.'**
+  String get scanCameraNotAllowedBody;
+
+  /// No description provided for @scanCameraUnavailableTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Camera unavailable'**
+  String get scanCameraUnavailableTitle;
+
+  /// No description provided for @scanCameraUnavailableBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Close any app using it and try again.'**
+  String get scanCameraUnavailableBody;
+
+  /// No description provided for @scanLogisticUnit.
+  ///
+  /// In en, this message translates to:
+  /// **'Shipping unit'**
+  String get scanLogisticUnit;
+
+  /// No description provided for @scanTradeItem.
+  ///
+  /// In en, this message translates to:
+  /// **'Item'**
+  String get scanTradeItem;
+
+  /// No description provided for @scanCountFromLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'From the label: {count}'**
+  String scanCountFromLabel(String count);
+
+  /// No description provided for @scanCountOnLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'On the label: {count}'**
+  String scanCountOnLabel(String count);
+
+  /// No description provided for @scanSettingsRefused.
+  ///
+  /// In en, this message translates to:
+  /// **'Scanning does not work in this field: its settings in the form are wrong.'**
+  String get scanSettingsRefused;
 }
 
 class _AppLocalizationsDelegate

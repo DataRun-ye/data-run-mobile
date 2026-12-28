@@ -1,0 +1,151 @@
+import 'package:datarunmobile/core/form/element_template/field_template.entity.dart';
+import 'package:datarunmobile/core/form/element_template/scan_settings.dart';
+import 'package:datarunmobile/core/form/element_template/template.dart';
+import 'package:datarunmobile/core/logging/new_app_logging.dart';
+import 'package:datarunmobile/data/form_template_repository.dart';
+import 'package:datarunmobile/database/shared/value_type.dart';
+
+/// The fields a scanned-code field's `fills` name, resolved once against
+/// its form version, by id; or why the settings cannot be used.
+sealed class ScanFillTargets {
+  const ScanFillTargets();
+
+  static final _resolved = Expando<Map<String, ScanFillTargets>>();
+
+  /// The targets of [field]'s fills in [form], resolved on first use; a
+  /// refusal is logged then.
+  static ScanFillTargets of(FormTemplateRepository form, FieldTemplate field) =>
+      (_resolved[form] ??= {})[field.id] ??= switch (resolve(form, field)) {
+        final FillsRefused refused => _logged(field, refused),
+        final targets => targets,
+      };
+
+  static FillsRefused _logged(FieldTemplate field, FillsRefused refused) {
+    logError('scanned code: `${field.name}` cannot be scanned: '
+        '${refused.problems.join('; ')}');
+    return refused;
+  }
+
+  /// Resolves [field]'s fills as data-run-api's publish check judges them
+  /// (`ScanSettingsValidator`): each names a field of the form in the
+  /// scanned field's repeat scope (its row, a plain group inside the row
+  /// included, or the record when it does not repeat); `count` a number
+  /// field that can hold a count; `entryMethod` a Text field, or a
+  /// SelectOne whose option set holds options in use coded SCANNED and
+  /// TYPED.
+  static ScanFillTargets resolve(
+    FormTemplateRepository form,
+    FieldTemplate field,
+  ) {
+    final fills = field.scan?.fills;
+    if (fills == null || fills.isEmpty) return const FillTargets();
+    final templates = form.rootsFlatLookupMap().values;
+    final fieldsByName = {
+      for (final template in templates)
+        if (template is FieldTemplate && template.name != null)
+          template.name!: template,
+    };
+    final sectionsByPath = {
+      for (final template in templates)
+        if (template is! FieldTemplate && template.path != null)
+          template.path!: template,
+    };
+    final scope = _scopeOf(field, sectionsByPath);
+
+    FieldTemplate? target(String setting, String? name, List<String> problems,
+        String? Function(FieldTemplate) typeProblem) {
+      if (name == null) return null;
+      final where = 'fills.$setting';
+      final found = fieldsByName[name];
+      if (found == null) {
+        problems.add('$where names `$name`, which is no field of this form');
+        return null;
+      }
+      final targetScope = _scopeOf(found, sectionsByPath);
+      if (targetScope != scope) {
+        problems.add('$where names `$name`, which is ${_placeOf(targetScope)}:'
+            ' a fill writes beside the scanned field, ${_placeOf(scope)}');
+        return null;
+      }
+      if (typeProblem(found) case final problem?) {
+        problems.add('$where names `$name`, $problem');
+        return null;
+      }
+      return found;
+    }
+
+    final problems = <String>[];
+    final count = target('count', fills.count, problems, (found) {
+      if (_countTypes.contains(found.type)) return null;
+      return 'whose type is ${found.type?.name}: count needs a number field '
+          'that can hold a count (${_countTypes.map((t) => t.name).join(', ')})';
+    });
+    final entryMethod =
+        target('entryMethod', fills.entryMethod, problems, (found) {
+      if (found.type == ValueType.Text) return null;
+      if (found.type != ValueType.SelectOne) {
+        return 'whose type is ${found.type?.name}: entryMethod needs a Text '
+            'field, or a SelectOne whose options are coded SCANNED and TYPED';
+      }
+      final optionSet = found.optionSet;
+      if (optionSet == null) {
+        return 'a SelectOne field without an option set';
+      }
+      final codes = {
+        for (final option in form.optionMap[optionSet] ?? const [])
+          if (!option.deleted) option.code,
+      };
+      final missing =
+          EntryMethod.values.map((m) => m.stableName).where((c) => !codes.contains(c));
+      if (missing.isEmpty) return null;
+      return 'whose option set `$optionSet` has no option coded '
+          '${missing.join(' and ')}';
+    });
+    if (problems.isNotEmpty) return FillsRefused(problems);
+    return FillTargets(countId: count?.id, entryMethodId: entryMethod?.id);
+  }
+
+  /// The number types a counted quantity fits: every one that holds a
+  /// positive whole number.
+  static const _countTypes = {
+    ValueType.Number,
+    ValueType.Integer,
+    ValueType.IntegerPositive,
+    ValueType.IntegerZeroOrPositive,
+  };
+
+  /// The path of [template]'s nearest repeated section, the section it is
+  /// in or one that section is nested in; null when it is in none.
+  static String? _scopeOf(
+      Template template, Map<String, Template> sectionsByPath) {
+    final parts = (template.path ?? '').split('.');
+    for (var end = parts.length - 1; end > 0; end--) {
+      final path = parts.sublist(0, end).join('.');
+      if (sectionsByPath[path]?.repeatable ?? false) return path;
+    }
+    return null;
+  }
+
+  static String _placeOf(String? scope) => scope == null
+      ? 'outside any repeated section'
+      : 'in the rows of `$scope`';
+}
+
+/// The fills' target fields, by id; null for a fill not set.
+final class FillTargets extends ScanFillTargets {
+  const FillTargets({this.countId, this.entryMethodId});
+
+  final String? countId;
+  final String? entryMethodId;
+}
+
+/// Fills a publish check refuses, with its problems: the field fills
+/// nothing and cannot be scanned until the form is corrected.
+final class FillsRefused extends ScanFillTargets {
+  const FillsRefused(this.problems);
+
+  final List<String> problems;
+
+  @override
+  String toString() => 'FillsRefused(${problems.join('; ')})';
+}

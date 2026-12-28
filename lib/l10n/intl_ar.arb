@@ -887,5 +887,106 @@
     }
   },
   "splitChooseAllIsWhole": "إن اخترتها كلها انتقل السجل كله.",
-  "splitRowFromList": "من قائمة المكان: يبقى في هذا السجل"
+  "splitRowFromList": "من قائمة المكان: يبقى في هذا السجل",
+  "scanLabelTitle": "مسح الملصق",
+  "scanLight": "الإضاءة",
+  "scanTapToScan": "اضغط لمسح الملصق",
+  "scanHintAim": "وجّه الكاميرا إلى الملصق",
+  "scanHintBothBarcodes": "اجعل الباركودين معًا داخل الإطار",
+  "scanHintMoreThanOneLabel": "يظهر أكثر من ملصق. قرّب الكاميرا من ملصق واحد.",
+  "scanHintNotReading": "لا يُقرأ الملصق؟ جرّب الإضاءة.",
+  "scanOtherProductTitle": "صنف آخر",
+  "scanOtherProductBody": "ليس من أصناف هذه الاستمارة. ضعه جانبًا.",
+  "scanNotALabelTitle": "ليس ملصق {logisticUnit} أو {tradeItem}",
+  "@scanNotALabelTitle": {
+    "placeholders": {
+      "logisticUnit": {
+        "type": "String"
+      },
+      "tradeItem": {
+        "type": "String"
+      }
+    }
+  },
+  "scanNotALabelBody": "وجّه الكاميرا إلى ملصق {logisticUnit} أو {tradeItem}.",
+  "@scanNotALabelBody": {
+    "placeholders": {
+      "logisticUnit": {
+        "type": "String"
+      },
+      "tradeItem": {
+        "type": "String"
+      }
+    }
+  },
+  "scanNotLevelTitle": "ليس ملصق {level}",
+  "@scanNotLevelTitle": {
+    "placeholders": {
+      "level": {
+        "type": "String"
+      }
+    }
+  },
+  "scanNotLevelBody": "المقبول في هذه الاستمارة: {level}.",
+  "@scanNotLevelBody": {
+    "placeholders": {
+      "level": {
+        "type": "String"
+      }
+    }
+  },
+  "scanUnreadableTitle": "تعذّرت قراءة الملصق",
+  "scanUnreadableBody": "جرّب مرة أخرى.",
+  "scanNumberMissingTitle": "لم يُقرأ رقم {bale}",
+  "@scanNumberMissingTitle": {
+    "placeholders": {
+      "bale": {
+        "type": "String"
+      }
+    }
+  },
+  "scanNumberMissingBody": "اجعل الباركودين معًا داخل الإطار.",
+  "scanCountMissingTitle": "لم يُقرأ عدد {bale}",
+  "@scanCountMissingTitle": {
+    "placeholders": {
+      "bale": {
+        "type": "String"
+      }
+    }
+  },
+  "scanCountMissingBody": "اجعل الباركودين معًا داخل الإطار.",
+  "scanDuplicateTitle": "مكرر",
+  "scanDuplicateBody": "هذا الملصق مُضاف من قبل في الصف {row}.",
+  "@scanDuplicateBody": {
+    "placeholders": {
+      "row": {
+        "type": "String"
+      }
+    }
+  },
+  "scanReaderFailedTitle": "تعذّر تشغيل القارئ",
+  "scanReaderFailedBody": "المسح وكتابة الرمز غير متاحين على هذا الهاتف.",
+  "scanCameraNotAllowedTitle": "لم يُسمح بالكاميرا",
+  "scanCameraNotAllowedBody": "اسمح للتطبيق باستخدام الكاميرا من الإعدادات.",
+  "scanCameraUnavailableTitle": "الكاميرا غير متاحة",
+  "scanCameraUnavailableBody": "أغلق أي تطبيق يستخدمها ثم أعد المحاولة.",
+  "scanLogisticUnit": "وحدة شحن",
+  "scanTradeItem": "قطعة",
+  "scanCountFromLabel": "من الملصق: {count}",
+  "@scanCountFromLabel": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "scanCountOnLabel": "على الملصق: {count}",
+  "@scanCountOnLabel": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "scanSettingsRefused": "لا يعمل المسح في هذا الحقل: إعداداته في الاستمارة غير صحيحة."
 }

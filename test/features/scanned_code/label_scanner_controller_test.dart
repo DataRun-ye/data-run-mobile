@@ -1,0 +1,381 @@
+import 'dart:async';
+
+import 'package:datarunmobile/core/form/element_template/scan_settings.dart';
+import 'package:datarunmobile/features/scanned_code/application/scan_session.dart';
+import 'package:datarunmobile/features/scanned_code/presentation/label_scanner_controller.dart';
+import 'package:datarunmobile/features/scanned_code/presentation/label_scanner_view.dart';
+import 'package:datarunmobile/features/scanned_code/presentation/scan_signals.dart';
+import 'package:datarunmobile/features/scanned_code/presentation/scan_words.dart';
+import 'package:datarunmobile/generated/l10n.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:mobile_scanner/mobile_scanner.dart';
+import 'package:scanned_code/scanned_code.dart';
+
+import 'support/fake_scanner_platform.dart';
+import 'support/itn_labels.dart';
+
+/// The camera and what it reads, as a scan screen uses it (scan-flow
+/// design 1.2-1.4 and 1.8): the camera's settings, accepts that leave the
+/// camera reading, the strip and its timing, the signals, and the panels
+/// that replace the camera.
+void main() {
+  setUpAll(() => S.load(const Locale('ar')));
+  final platform = useFakeScanner();
+
+  late DateTime now;
+  late _Signals signals;
+  late List<String> accepted;
+
+  setUp(() {
+    now = DateTime(2026, 12, 29, 9);
+    signals = _Signals();
+    accepted = [];
+  });
+
+  const baleWords = ScanSettings(levelLabels: {
+    'LOGISTIC_UNIT': {'ar': 'بندل'},
+    'TRADE_ITEM': {'ar': 'ناموسية'},
+  });
+
+  Future<LabelScannerController> pumpScanner(
+    WidgetTester tester, {
+    ScanSettings settings = baleWords,
+    ScannedCodeReader? reader,
+    DuplicateRow? duplicateRow,
+  }) async {
+    final controller = LabelScannerController(
+      settings: settings,
+      onAccepted: (code) => accepted.add(code.value),
+      reader: reader,
+      duplicateRow: duplicateRow,
+      signals: signals,
+      now: () => now,
+    );
+    await tester.pumpWidget(MaterialApp(
+      localizationsDelegates: const [
+        S.delegate,
+        GlobalMaterialLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+      ],
+      supportedLocales: S.delegate.supportedLocales,
+      locale: const Locale('ar'),
+      home: Scaffold(
+        appBar: AppBar(actions: [ScanTorchButton(controller: controller)]),
+        body: LabelScannerView(
+          controller: controller,
+          words: ScanWords(settings, 'ar'),
+        ),
+      ),
+    ));
+    await settleCamera(tester);
+    return controller;
+  }
+
+  /// Sends a frame, then lets the screen show what it made: the frame
+  /// arrives on the pump's last microtasks, and the next pump draws.
+  Future<void> frame(WidgetTester tester, List<String> symbols) async {
+    platform().frame(symbols);
+    await tester.pump();
+    await tester.pump();
+  }
+
+  /// Keeps [symbols] in view for [duration]: the camera sends a frame of
+  /// them every 250 ms while they stay.
+  Future<void> hold(
+      WidgetTester tester, List<String> symbols, Duration duration) async {
+    const every = Duration(milliseconds: 250);
+    for (var held = Duration.zero; held < duration; held += every) {
+      now = now.add(every);
+      platform().frame(symbols);
+      await tester.pump(every);
+    }
+    await tester.pump();
+  }
+
+  Future<void> wait(WidgetTester tester, Duration duration) async {
+    now = now.add(duration);
+    await tester.pump(duration);
+  }
+
+  Future<void> close(
+      WidgetTester tester, LabelScannerController controller) async {
+    await tester.pumpWidget(const SizedBox());
+    controller.dispose();
+  }
+
+  testWidgets(
+      'the camera starts once, set for labels: GS1-128 and DataMatrix only, '
+      'at 1920 x 1080, reading only inside the frame', (tester) async {
+    final errors = <Object>[];
+    late LabelScannerController controller;
+    await runZonedGuarded(() async {
+      controller = await pumpScanner(tester);
+    }, (error, _) => errors.add(error));
+
+    expect(platform().starts, 1);
+    expect(errors, isEmpty);
+    final options = platform().startOptions.single;
+    expect(options.formats, [BarcodeFormat.code128, BarcodeFormat.dataMatrix]);
+    expect(options.cameraResolution, const Size(1920, 1080));
+    expect(platform().scanWindows.last, isNotNull);
+    expect(find.text('وجّه الكاميرا إلى الملصق'), findsOneWidget);
+    await close(tester, controller);
+  });
+
+  testWidgets(
+      'a bale\'s two strips in one frame: accepted with its signal and the '
+      'flash, and the camera reads on to the next label', (tester) async {
+    final controller = await pumpScanner(tester);
+
+    await frame(tester, [baleNumberStrip, baleContentStrip]);
+
+    expect(accepted, [baleCode]);
+    expect(signals.played, ['accepted']);
+    expect(controller.flashing, isTrue);
+
+    await wait(tester, const Duration(milliseconds: 300));
+    expect(controller.flashing, isFalse);
+
+    await frame(tester, [netSymbol]);
+    expect(accepted, [baleCode, netCode]);
+    expect(platform().stops, 0);
+    await close(tester, controller);
+  });
+
+  testWidgets(
+      'a refusal shows its strip with the refused signal for 3 s, then the '
+      'resting hint; the camera keeps reading under it', (tester) async {
+    final controller = await pumpScanner(
+      tester,
+      settings: const ScanSettings(gtins: ['00000000000017']),
+    );
+
+    await frame(tester, [netSymbol]);
+
+    expect(find.text('صنف آخر'), findsOneWidget);
+    expect(find.text('ليس من أصناف هذه الاستمارة. ضعه جانبًا.'),
+        findsOneWidget);
+    expect(signals.played, ['refused']);
+
+    await wait(tester, const Duration(seconds: 3));
+    expect(find.text('صنف آخر'), findsNothing);
+    expect(find.text('وجّه الكاميرا إلى الملصق'), findsOneWidget);
+    expect(accepted, isEmpty);
+    await close(tester, controller);
+  });
+
+  testWidgets(
+      'a new event replaces a refusal\'s strip before its 3 s are up',
+      (tester) async {
+    final controller = await pumpScanner(
+      tester,
+      settings: const ScanSettings(accepts: ['LOGISTIC_UNIT'], levelLabels: {
+        'LOGISTIC_UNIT': {'ar': 'بندل'},
+      }),
+    );
+
+    await frame(tester, [netSymbol]);
+    expect(find.text('ليس ملصق بندل'), findsOneWidget);
+    expect(find.text('المقبول في هذه الاستمارة: بندل.'), findsOneWidget);
+
+    await wait(tester, const Duration(seconds: 1));
+    await frame(tester, [baleContentStrip]);
+    expect(find.text('ليس ملصق بندل'), findsNothing);
+    expect(find.text('اجعل الباركودين معًا داخل الإطار'), findsOneWidget);
+    await close(tester, controller);
+  });
+
+  testWidgets(
+      'one strip of a bale: H1 at once; after 3 s R4b, with no signal, '
+      'staying while nothing new is read', (tester) async {
+    final controller = await pumpScanner(tester);
+
+    await frame(tester, [baleNumberStrip]);
+    expect(find.text('اجعل الباركودين معًا داخل الإطار'), findsOneWidget);
+
+    await hold(tester, [baleNumberStrip], const Duration(seconds: 3));
+    expect(find.text('لم يُقرأ عدد بندل'), findsOneWidget);
+    expect(controller.message, isA<RefusalMessage>());
+
+    await wait(tester, const Duration(seconds: 10));
+    expect(find.text('لم يُقرأ عدد بندل'), findsOneWidget);
+    expect(signals.played, isEmpty);
+    await close(tester, controller);
+  });
+
+  testWidgets(
+      'a hint leaves with its cause: the resting hint once nothing is read',
+      (tester) async {
+    final controller = await pumpScanner(tester);
+
+    await frame(tester, [baleNumberStrip, otherBaleNumberStrip]);
+    expect(find.text('يظهر أكثر من ملصق. قرّب الكاميرا من ملصق واحد.'),
+        findsOneWidget);
+
+    await wait(tester, const Duration(seconds: 1));
+    expect(find.text('وجّه الكاميرا إلى الملصق'), findsOneWidget);
+    await close(tester, controller);
+  });
+
+  testWidgets(
+      'a label already in the record: the duplicate strip with its row and '
+      'two pulses', (tester) async {
+    final controller = await pumpScanner(
+      tester,
+      duplicateRow: (code) => code.value == netCode ? 3 : null,
+    );
+
+    await frame(tester, [netSymbol]);
+
+    expect(find.text('مكرر'), findsOneWidget);
+    expect(find.text('هذا الملصق مُضاف من قبل في الصف 3.'), findsOneWidget);
+    expect(signals.played, ['duplicate']);
+    expect(accepted, isEmpty);
+    await close(tester, controller);
+  });
+
+  testWidgets('nothing read for 8 s: H3, until a frame is read',
+      (tester) async {
+    final controller = await pumpScanner(tester);
+
+    await wait(tester, const Duration(seconds: 8));
+    expect(find.text('لا يُقرأ الملصق؟ جرّب الإضاءة.'), findsOneWidget);
+
+    await frame(tester, [baleContentStrip]);
+    expect(find.text('لا يُقرأ الملصق؟ جرّب الإضاءة.'), findsNothing);
+    await close(tester, controller);
+  });
+
+  testWidgets('a barcode without GS1 data alone for 2 s: R2', (tester) async {
+    final controller = await pumpScanner(tester);
+
+    await frame(tester, ['ABC-123']);
+    expect(find.text('ليس ملصق بندل أو ناموسية'), findsNothing);
+    await hold(tester, ['ABC-123'], const Duration(seconds: 2));
+    expect(find.text('ليس ملصق بندل أو ناموسية'), findsOneWidget);
+    expect(find.text('وجّه الكاميرا إلى ملصق بندل أو ناموسية.'),
+        findsOneWidget);
+    await close(tester, controller);
+  });
+
+  testWidgets(
+      'symbols of other kinds, or without a value, are not read',
+      (tester) async {
+    final controller = await pumpScanner(tester);
+
+    platform().barcodes(const [
+      Barcode(rawValue: '0123456789012', format: BarcodeFormat.ean13),
+      Barcode(format: BarcodeFormat.code128),
+    ]);
+    await tester.pump();
+    await tester.pump();
+    await wait(tester, const Duration(seconds: 3));
+    platform().barcodes(const [
+      Barcode(rawValue: '0123456789012', format: BarcodeFormat.ean13),
+    ]);
+    await tester.pump();
+
+    expect(controller.message, const HintMessage(ScanHint.aim));
+    expect(signals.played, isEmpty);
+    await close(tester, controller);
+  });
+
+  testWidgets('paused, it reads nothing and stops the camera; resumed, both '
+      'start again', (tester) async {
+    final controller = await pumpScanner(tester);
+
+    await controller.pause();
+    await tester.pump();
+    await frame(tester, [netSymbol]);
+    expect(accepted, isEmpty);
+    expect(platform().stops, 1);
+
+    unawaited(controller.resume());
+    await settleCamera(tester);
+    await frame(tester, [netSymbol]);
+    expect(accepted, [netCode]);
+    expect(platform().starts, 2);
+    await close(tester, controller);
+  });
+
+  testWidgets('the light is the app bar\'s action, crossed out while off',
+      (tester) async {
+    final controller = await pumpScanner(tester);
+
+    final light = find.byTooltip('الإضاءة');
+    expect(light, findsOneWidget);
+    expect(find.byIcon(Icons.flash_off), findsOneWidget);
+
+    await tester.tap(light);
+    await settleCamera(tester);
+    expect(platform().torchToggles, 1);
+    expect(find.byIcon(Icons.flash_on), findsOneWidget);
+    await close(tester, controller);
+  });
+
+  testWidgets(
+      'the camera not allowed: its panel replaces the camera, with no light',
+      (tester) async {
+    platform().startError = const MobileScannerException(
+        errorCode: MobileScannerErrorCode.permissionDenied);
+    final controller = await pumpScanner(tester);
+
+    expect(controller.failure, ScannerFailure.cameraNotAllowed);
+    expect(find.text('لم يُسمح بالكاميرا'), findsOneWidget);
+    expect(find.text('اسمح للتطبيق باستخدام الكاميرا من الإعدادات.'),
+        findsOneWidget);
+    expect(find.byTooltip('الإضاءة'), findsNothing);
+    expect(find.text('وجّه الكاميرا إلى الملصق'), findsNothing);
+    await close(tester, controller);
+  });
+
+  testWidgets(
+      'the camera failing otherwise: its panel, and trying again starts it',
+      (tester) async {
+    platform().startError = const MobileScannerException(
+        errorCode: MobileScannerErrorCode.genericError);
+    final controller = await pumpScanner(tester);
+
+    expect(find.text('الكاميرا غير متاحة'), findsOneWidget);
+    platform().startError = null;
+    await tester.tap(find.text('إعادة المحاولة'));
+    await settleCamera(tester);
+
+    expect(platform().starts, 2);
+    expect(controller.failure, isNull);
+    expect(find.text('وجّه الكاميرا إلى الملصق'), findsOneWidget);
+    await close(tester, controller);
+  });
+
+  testWidgets(
+      'the reader not loading: its panel, and the camera never starts',
+      (tester) async {
+    final controller = await pumpScanner(
+      tester,
+      reader: ScannedCodeReader.failingToLoad(StateError('no library')),
+    );
+
+    expect(controller.failure, ScannerFailure.readerUnavailable);
+    expect(find.text('تعذّر تشغيل القارئ'), findsOneWidget);
+    expect(find.text('المسح وكتابة الرمز غير متاحين على هذا الهاتف.'),
+        findsOneWidget);
+    expect(platform().starts, 0);
+    await close(tester, controller);
+  });
+}
+
+class _Signals extends ScanSignals {
+  final played = <String>[];
+
+  @override
+  Future<void> accepted() async => played.add('accepted');
+
+  @override
+  Future<void> refused() async => played.add('refused');
+
+  @override
+  Future<void> duplicate() async => played.add('duplicate');
+}

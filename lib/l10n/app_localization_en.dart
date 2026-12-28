@@ -2093,4 +2093,124 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get splitRowFromList => 'From the place\'s list: stays in this record';
+
+  @override
+  String get scanLabelTitle => 'Scan the label';
+
+  @override
+  String get scanLight => 'Light';
+
+  @override
+  String get scanTapToScan => 'Tap to scan the label';
+
+  @override
+  String get scanHintAim => 'Point the camera at the label';
+
+  @override
+  String get scanHintBothBarcodes => 'Get both barcodes inside the frame';
+
+  @override
+  String get scanHintMoreThanOneLabel =>
+      'More than one label shows. Bring the camera closer to one label.';
+
+  @override
+  String get scanHintNotReading => 'Label not reading? Try the light.';
+
+  @override
+  String get scanOtherProductTitle => 'Another product';
+
+  @override
+  String get scanOtherProductBody =>
+      'Not one of this form\'s products. Set it aside.';
+
+  @override
+  String scanNotALabelTitle(String logisticUnit, String tradeItem) {
+    return 'Not a $logisticUnit or $tradeItem label';
+  }
+
+  @override
+  String scanNotALabelBody(String logisticUnit, String tradeItem) {
+    return 'Point the camera at a $logisticUnit or $tradeItem label.';
+  }
+
+  @override
+  String scanNotLevelTitle(String level) {
+    return 'Not a $level label';
+  }
+
+  @override
+  String scanNotLevelBody(String level) {
+    return 'Accepted in this form: $level.';
+  }
+
+  @override
+  String get scanUnreadableTitle => 'The label could not be read';
+
+  @override
+  String get scanUnreadableBody => 'Try again.';
+
+  @override
+  String scanNumberMissingTitle(String bale) {
+    return 'The $bale number was not read';
+  }
+
+  @override
+  String get scanNumberMissingBody => 'Get both barcodes inside the frame.';
+
+  @override
+  String scanCountMissingTitle(String bale) {
+    return 'The $bale count was not read';
+  }
+
+  @override
+  String get scanCountMissingBody => 'Get both barcodes inside the frame.';
+
+  @override
+  String get scanDuplicateTitle => 'Duplicate';
+
+  @override
+  String scanDuplicateBody(String row) {
+    return 'This label is already in row $row.';
+  }
+
+  @override
+  String get scanReaderFailedTitle => 'The reader could not start';
+
+  @override
+  String get scanReaderFailedBody =>
+      'Scanning and typing a code are unavailable on this phone.';
+
+  @override
+  String get scanCameraNotAllowedTitle => 'Camera not allowed';
+
+  @override
+  String get scanCameraNotAllowedBody =>
+      'Allow the app to use the camera in Settings.';
+
+  @override
+  String get scanCameraUnavailableTitle => 'Camera unavailable';
+
+  @override
+  String get scanCameraUnavailableBody =>
+      'Close any app using it and try again.';
+
+  @override
+  String get scanLogisticUnit => 'Shipping unit';
+
+  @override
+  String get scanTradeItem => 'Item';
+
+  @override
+  String scanCountFromLabel(String count) {
+    return 'From the label: $count';
+  }
+
+  @override
+  String scanCountOnLabel(String count) {
+    return 'On the label: $count';
+  }
+
+  @override
+  String get scanSettingsRefused =>
+      'Scanning does not work in this field: its settings in the form are wrong.';
 }

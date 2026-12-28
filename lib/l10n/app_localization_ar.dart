@@ -2126,4 +2126,123 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get splitRowFromList => 'من قائمة المكان: يبقى في هذا السجل';
+
+  @override
+  String get scanLabelTitle => 'مسح الملصق';
+
+  @override
+  String get scanLight => 'الإضاءة';
+
+  @override
+  String get scanTapToScan => 'اضغط لمسح الملصق';
+
+  @override
+  String get scanHintAim => 'وجّه الكاميرا إلى الملصق';
+
+  @override
+  String get scanHintBothBarcodes => 'اجعل الباركودين معًا داخل الإطار';
+
+  @override
+  String get scanHintMoreThanOneLabel =>
+      'يظهر أكثر من ملصق. قرّب الكاميرا من ملصق واحد.';
+
+  @override
+  String get scanHintNotReading => 'لا يُقرأ الملصق؟ جرّب الإضاءة.';
+
+  @override
+  String get scanOtherProductTitle => 'صنف آخر';
+
+  @override
+  String get scanOtherProductBody => 'ليس من أصناف هذه الاستمارة. ضعه جانبًا.';
+
+  @override
+  String scanNotALabelTitle(String logisticUnit, String tradeItem) {
+    return 'ليس ملصق $logisticUnit أو $tradeItem';
+  }
+
+  @override
+  String scanNotALabelBody(String logisticUnit, String tradeItem) {
+    return 'وجّه الكاميرا إلى ملصق $logisticUnit أو $tradeItem.';
+  }
+
+  @override
+  String scanNotLevelTitle(String level) {
+    return 'ليس ملصق $level';
+  }
+
+  @override
+  String scanNotLevelBody(String level) {
+    return 'المقبول في هذه الاستمارة: $level.';
+  }
+
+  @override
+  String get scanUnreadableTitle => 'تعذّرت قراءة الملصق';
+
+  @override
+  String get scanUnreadableBody => 'جرّب مرة أخرى.';
+
+  @override
+  String scanNumberMissingTitle(String bale) {
+    return 'لم يُقرأ رقم $bale';
+  }
+
+  @override
+  String get scanNumberMissingBody => 'اجعل الباركودين معًا داخل الإطار.';
+
+  @override
+  String scanCountMissingTitle(String bale) {
+    return 'لم يُقرأ عدد $bale';
+  }
+
+  @override
+  String get scanCountMissingBody => 'اجعل الباركودين معًا داخل الإطار.';
+
+  @override
+  String get scanDuplicateTitle => 'مكرر';
+
+  @override
+  String scanDuplicateBody(String row) {
+    return 'هذا الملصق مُضاف من قبل في الصف $row.';
+  }
+
+  @override
+  String get scanReaderFailedTitle => 'تعذّر تشغيل القارئ';
+
+  @override
+  String get scanReaderFailedBody =>
+      'المسح وكتابة الرمز غير متاحين على هذا الهاتف.';
+
+  @override
+  String get scanCameraNotAllowedTitle => 'لم يُسمح بالكاميرا';
+
+  @override
+  String get scanCameraNotAllowedBody =>
+      'اسمح للتطبيق باستخدام الكاميرا من الإعدادات.';
+
+  @override
+  String get scanCameraUnavailableTitle => 'الكاميرا غير متاحة';
+
+  @override
+  String get scanCameraUnavailableBody =>
+      'أغلق أي تطبيق يستخدمها ثم أعد المحاولة.';
+
+  @override
+  String get scanLogisticUnit => 'وحدة شحن';
+
+  @override
+  String get scanTradeItem => 'قطعة';
+
+  @override
+  String scanCountFromLabel(String count) {
+    return 'من الملصق: $count';
+  }
+
+  @override
+  String scanCountOnLabel(String count) {
+    return 'على الملصق: $count';
+  }
+
+  @override
+  String get scanSettingsRefused =>
+      'لا يعمل المسح في هذا الحقل: إعداداته في الاستمارة غير صحيحة.';
 }

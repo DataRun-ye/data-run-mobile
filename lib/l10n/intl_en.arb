@@ -993,5 +993,106 @@
     }
   },
   "splitChooseAllIsWhole": "If you choose them all, the whole record moves.",
-  "splitRowFromList": "From the place's list: stays in this record"
+  "splitRowFromList": "From the place's list: stays in this record",
+  "scanLabelTitle": "Scan the label",
+  "scanLight": "Light",
+  "scanTapToScan": "Tap to scan the label",
+  "scanHintAim": "Point the camera at the label",
+  "scanHintBothBarcodes": "Get both barcodes inside the frame",
+  "scanHintMoreThanOneLabel": "More than one label shows. Bring the camera closer to one label.",
+  "scanHintNotReading": "Label not reading? Try the light.",
+  "scanOtherProductTitle": "Another product",
+  "scanOtherProductBody": "Not one of this form's products. Set it aside.",
+  "scanNotALabelTitle": "Not a {logisticUnit} or {tradeItem} label",
+  "@scanNotALabelTitle": {
+    "placeholders": {
+      "logisticUnit": {
+        "type": "String"
+      },
+      "tradeItem": {
+        "type": "String"
+      }
+    }
+  },
+  "scanNotALabelBody": "Point the camera at a {logisticUnit} or {tradeItem} label.",
+  "@scanNotALabelBody": {
+    "placeholders": {
+      "logisticUnit": {
+        "type": "String"
+      },
+      "tradeItem": {
+        "type": "String"
+      }
+    }
+  },
+  "scanNotLevelTitle": "Not a {level} label",
+  "@scanNotLevelTitle": {
+    "placeholders": {
+      "level": {
+        "type": "String"
+      }
+    }
+  },
+  "scanNotLevelBody": "Accepted in this form: {level}.",
+  "@scanNotLevelBody": {
+    "placeholders": {
+      "level": {
+        "type": "String"
+      }
+    }
+  },
+  "scanUnreadableTitle": "The label could not be read",
+  "scanUnreadableBody": "Try again.",
+  "scanNumberMissingTitle": "The {bale} number was not read",
+  "@scanNumberMissingTitle": {
+    "placeholders": {
+      "bale": {
+        "type": "String"
+      }
+    }
+  },
+  "scanNumberMissingBody": "Get both barcodes inside the frame.",
+  "scanCountMissingTitle": "The {bale} count was not read",
+  "@scanCountMissingTitle": {
+    "placeholders": {
+      "bale": {
+        "type": "String"
+      }
+    }
+  },
+  "scanCountMissingBody": "Get both barcodes inside the frame.",
+  "scanDuplicateTitle": "Duplicate",
+  "scanDuplicateBody": "This label is already in row {row}.",
+  "@scanDuplicateBody": {
+    "placeholders": {
+      "row": {
+        "type": "String"
+      }
+    }
+  },
+  "scanReaderFailedTitle": "The reader could not start",
+  "scanReaderFailedBody": "Scanning and typing a code are unavailable on this phone.",
+  "scanCameraNotAllowedTitle": "Camera not allowed",
+  "scanCameraNotAllowedBody": "Allow the app to use the camera in Settings.",
+  "scanCameraUnavailableTitle": "Camera unavailable",
+  "scanCameraUnavailableBody": "Close any app using it and try again.",
+  "scanLogisticUnit": "Shipping unit",
+  "scanTradeItem": "Item",
+  "scanCountFromLabel": "From the label: {count}",
+  "@scanCountFromLabel": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "scanCountOnLabel": "On the label: {count}",
+  "@scanCountOnLabel": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "scanSettingsRefused": "Scanning does not work in this field: its settings in the form are wrong."
 }

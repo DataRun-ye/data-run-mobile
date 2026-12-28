@@ -1,0 +1,110 @@
+import 'dart:async';
+
+import 'package:datarunmobile/core/form/element_template/scan_settings.dart';
+import 'package:datarunmobile/features/scanned_code/presentation/scan_label_screen.dart';
+import 'package:datarunmobile/features/scanned_code/presentation/scan_signals.dart';
+import 'package:datarunmobile/generated/l10n.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:scanned_code/scanned_code.dart';
+
+import 'support/fake_scanner_platform.dart';
+import 'support/itn_labels.dart';
+
+/// The single-field flow's camera (scan-flow design part 1): it opens the
+/// camera once, and closes with the label it accepts.
+void main() {
+  setUpAll(() => S.load(const Locale('ar')));
+  final platform = useFakeScanner();
+
+  /// Opens the screen from a button; the result is its future.
+  Future<Future<NormalizedCode?> Function()> openScreen(
+      WidgetTester tester) async {
+    late Future<NormalizedCode?> result;
+    await tester.pumpWidget(MaterialApp(
+      locale: const Locale('ar'),
+      localizationsDelegates: const [
+        S.delegate,
+        GlobalMaterialLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+      ],
+      supportedLocales: S.delegate.supportedLocales,
+      home: Builder(
+        builder: (context) => TextButton(
+          onPressed: () => result = Navigator.of(context).push(
+            MaterialPageRoute(
+              builder: (_) => const ScanLabelScreen(
+                settings: ScanSettings.none,
+                signals: _Silent(),
+              ),
+            ),
+          ),
+          child: const Text('open'),
+        ),
+      ),
+    ));
+    await tester.tap(find.text('open'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    await settleCamera(tester);
+    return () => result;
+  }
+
+  /// App 6.1.2's top error (`controllerInitializing`): the old screen
+  /// called `start()` itself while `MobileScanner` also started its
+  /// auto-start controller.
+  testWidgets('opening the camera starts it once, with no error',
+      (tester) async {
+    final errors = <Object>[];
+    await runZonedGuarded(() async {
+      await openScreen(tester);
+    }, (error, _) => errors.add(error));
+
+    expect(platform().starts, 1);
+    expect(errors, isEmpty);
+    expect(find.text('مسح الملصق'), findsOneWidget);
+    expect(find.byTooltip('الإضاءة'), findsOneWidget);
+    expect(find.byIcon(Icons.cameraswitch), findsNothing);
+    expect(find.byIcon(Icons.flip_camera_android), findsNothing);
+  });
+
+  testWidgets('a label accepted: the flash, then the screen closes with it',
+      (tester) async {
+    final result = await openScreen(tester);
+
+    platform().frame([netSymbol]);
+    await tester.pump();
+    await tester.pump();
+    expect(find.text('مسح الملصق'), findsOneWidget,
+        reason: 'the flash shows first');
+
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.pumpAndSettle();
+    expect(find.text('مسح الملصق'), findsNothing);
+    expect((await result())?.value, netCode);
+  });
+
+  testWidgets('closed without a label, it gives none', (tester) async {
+    final result = await openScreen(tester);
+
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+
+    expect(await result(), isNull);
+  });
+}
+
+class _Silent extends ScanSignals {
+  const _Silent();
+
+  @override
+  Future<void> accepted() async {}
+
+  @override
+  Future<void> refused() async {}
+
+  @override
+  Future<void> duplicate() async {}
+}

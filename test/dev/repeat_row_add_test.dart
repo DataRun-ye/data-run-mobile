@@ -360,20 +360,48 @@ void main() {
       graph.instance.dispose();
     });
 
-    test('a value its field cannot hold is a type error', () {
+    test(
+        'a value its field cannot hold, alone or among values that fit, adds '
+        'no row and changes nothing', () {
       final graph = _open(_listRepository(), {'rows': <Object?>[]});
       final rows = graph.root.element('rows') as RepeatSection;
 
-      expect(() => graph.instance.appendRow(rows, values: {'fldCod00001': 12}),
-          throwsA(isA<TypeError>()));
+      for (final values in [
+        {'fldCod00001': 12},
+        {'fldCod00001': '0106291234567897', 'fldQty00001': 'three'},
+        {'fldQty00001': 3, 'fldNot00001': true},
+      ]) {
+        expect(() => graph.instance.appendRow(rows, values: values),
+            throwsArgumentError,
+            reason: '$values');
+      }
+      expect(rows.elements, isEmpty);
+      expect(rows.elementControl.controls, isEmpty);
+      expect(graph.instance.form.dirty, isFalse);
+      graph.instance.dispose();
+    });
+
+    test('fill a read-only field too: filling it is the caller\'s job', () {
+      final graph = _open(_listRepository(), {'rows': <Object?>[]});
+      final rows = graph.root.element('rows') as RepeatSection;
+
+      final added =
+          graph.instance.appendRow(rows, values: {'fldHow00001': 'scan'});
+
+      expect(
+          (added.element('entry_method') as FieldInstance)
+              .elementState
+              .readOnly,
+          isTrue);
+      expect(added.value['entry_method'], 'scan');
       graph.instance.dispose();
     });
   });
 }
 
 /// A household list's structure: a repeat of rows, each picking an entry,
-/// with a scanned code, a quantity, a plain section of details and a
-/// repeat of visits.
+/// with a scanned code, how it was entered (read-only), a quantity, a
+/// plain section of details and a repeat of visits.
 FormTemplateRepository _listRepository() => formRepositoryFromJson({
       'uid': 'list-form-v1',
       'name': 'List form',
@@ -382,6 +410,7 @@ FormTemplateRepository _listRepository() => formRepositoryFromJson({
       'fields': [
         {'id': 'fldEnt00001', 'name': 'entry', 'parent': 'rows', 'type': 'Reference'},
         {'id': 'fldCod00001', 'name': 'code', 'parent': 'rows', 'type': 'ScannedCode'},
+        {'id': 'fldHow00001', 'name': 'entry_method', 'parent': 'rows', 'type': 'Text', 'readOnly': true},
         {'id': 'fldQty00001', 'name': 'quantity', 'parent': 'rows', 'type': 'IntegerZeroOrPositive'},
         {'id': 'fldNot00001', 'name': 'note', 'parent': 'details', 'type': 'Text'},
         {'id': 'fldVst00001', 'name': 'visit_note', 'parent': 'visits', 'type': 'Text'},

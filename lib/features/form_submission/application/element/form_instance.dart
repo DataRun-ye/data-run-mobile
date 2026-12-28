@@ -9,8 +9,6 @@ import 'package:datarunmobile/app/di/injection.dart';
 import 'package:datarunmobile/core/form/builder/form_element_builder.dart';
 import 'package:datarunmobile/core/form/builder/form_element_control_builder.dart';
 import 'package:datarunmobile/core/form/element_iterator/form_element_iterator.dart';
-import 'package:datarunmobile/core/form/element_template/field_template.entity.dart';
-import 'package:datarunmobile/core/form/element_template/section_template.entity.dart';
 import 'package:datarunmobile/data/form_template_repository.dart';
 import 'package:datarunmobile/features/form_submission/application/element/form_element.dart';
 import 'package:datarunmobile/features/form_submission/application/element/form_element_exception.dart';
@@ -201,27 +199,20 @@ class FormInstance {
   ///
   /// Then each of [values], by field id, is given to its field as an entry
   /// gives it ([FieldInstance.updateValue]), in the row's order: a field of
-  /// the row's section, or of a plain section inside it. An id of any other
-  /// field (a nested repeat's included) is an [ArgumentError], before
-  /// anything is added; a value its field cannot hold is a [TypeError].
+  /// the row's section, or of a plain section inside it, read-only or not.
+  /// All or nothing: an id of any other field (a nested repeat's included),
+  /// or a value its field cannot hold ([FieldInstance.canHold]), is an
+  /// [ArgumentError], thrown before anything is added.
   RepeatItemInstance appendRow(RepeatSection repeat,
       {Map<String, Object?> values = const {}}) {
-    if (values.isNotEmpty) {
-      final ids = _rowFieldIds(repeat.template).toSet();
-      final unknown = values.keys.where((id) => !ids.contains(id)).toList();
-      if (unknown.isNotEmpty) {
-        throw ArgumentError.value(
-            unknown, 'values', 'no field of a row of ${repeat.template.name}');
-      }
-    }
+    final itemInstance = FormElementBuilder.buildRepeatItem(
+        form, formFlatTemplate, repeat.template);
+    final given = _givenValues(itemInstance, values);
 
     repeat.elementControl.add(
       FormControl<Map<String, Object?>>(value: const {}),
       emitEvent: false,
     );
-
-    final itemInstance = FormElementBuilder.buildRepeatItem(
-        form, formFlatTemplate, repeat.template);
     repeat.add(itemInstance);
     _bindReferenceFields(itemInstance);
     itemInstance.bindControlReferences();
@@ -230,25 +221,47 @@ class FormInstance {
     itemInstance.evaluate(emitEvent: false);
     repeat.elementControl.markAsDirty();
 
-    if (values.isNotEmpty) {
-      for (final field in _rowFields(itemInstance)) {
-        final id = field.template.id;
-        if (values.containsKey(id)) field.updateValue(values[id]);
-      }
+    for (final (field, value) in given) {
+      field.updateValue(value);
     }
     return itemInstance;
   }
 
-  /// The ids of the fields a row of [section] holds: its own and those of
-  /// the plain sections inside it, in order.
-  static Iterable<String> _rowFieldIds(SectionTemplate section) sync* {
-    for (final child in section.children) {
-      if (child is FieldTemplate) {
-        yield child.id;
-      } else if (child is SectionTemplate && !child.repeatable) {
-        yield* _rowFieldIds(child);
+  /// [values], by field id, paired with the fields of [row] they go to, in
+  /// the row's order. An [ArgumentError] when an id names no field of the
+  /// row, or a field cannot hold its value.
+  static List<(FieldInstance<dynamic>, Object?)> _givenValues(
+      RepeatItemInstance row, Map<String, Object?> values) {
+    if (values.isEmpty) return const [];
+    final unknown = {...values.keys};
+    final given = <(FieldInstance<dynamic>, Object?)>[];
+    final misfits = <String, Object?>{};
+    for (final field in _rowFields(row)) {
+      final id = field.template.id;
+      if (!unknown.remove(id)) continue;
+      final value = values[id];
+      if (field.canHold(value)) {
+        given.add((field, value));
+      } else {
+        misfits[id] = value;
       }
     }
+    if (unknown.isNotEmpty) {
+      throw ArgumentError.value(unknown.join(', '), 'values',
+          'no field of a row of ${row.template.name}');
+    }
+    // The ids and the types given, not the values: an error may be
+    // reported off the phone.
+    if (misfits.isNotEmpty) {
+      throw ArgumentError.value(
+          [
+            for (final MapEntry(:key, :value) in misfits.entries)
+              '$key: ${value.runtimeType}',
+          ].join(', '),
+          'values',
+          'fields that cannot hold the type given');
+    }
+    return given;
   }
 
   /// The fields [row] holds: its own and those of the plain sections inside

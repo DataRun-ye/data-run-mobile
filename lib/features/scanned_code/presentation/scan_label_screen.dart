@@ -1,18 +1,21 @@
 import 'package:datarunmobile/core/form/element_template/scan_settings.dart';
+import 'package:datarunmobile/features/scanned_code/application/entered_code.dart';
 import 'package:datarunmobile/features/scanned_code/application/scan_session.dart';
 import 'package:datarunmobile/features/scanned_code/presentation/label_scanner_controller.dart';
 import 'package:datarunmobile/features/scanned_code/presentation/label_scanner_view.dart';
 import 'package:datarunmobile/features/scanned_code/presentation/scan_signals.dart';
 import 'package:datarunmobile/features/scanned_code/presentation/scan_words.dart';
+import 'package:datarunmobile/features/scanned_code/presentation/typed_entry_dialog.dart';
 import 'package:datarunmobile/generated/l10n.dart';
 import 'package:flutter/material.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:scanned_code/scanned_code.dart';
 
 /// The single-field flow's camera (scan-flow design part 1): it scans one
-/// label for one field and closes once a label is accepted, giving its
-/// code. It serves a scanned-code field outside a repeat, and a re-scan
-/// from the row editor.
+/// label for one field and closes once a label is accepted, scanned or
+/// typed, giving its code. It serves a scanned-code field outside a repeat,
+/// and a re-scan from the row editor. Its bottom bar opens typed entry
+/// (design 1.8), as do the refusals and failures that offer it.
 class ScanLabelScreen extends StatefulWidget {
   const ScanLabelScreen({
     super.key,
@@ -33,12 +36,12 @@ class ScanLabelScreen extends StatefulWidget {
 
   /// Opens the camera for a field with [settings]: the accepted code, or
   /// null when the screen is closed without one.
-  static Future<NormalizedCode?> open(
+  static Future<EnteredCode?> open(
     BuildContext context, {
     required ScanSettings settings,
     DuplicateRow? duplicateRow,
   }) =>
-      Navigator.of(context).push<NormalizedCode>(
+      Navigator.of(context).push<EnteredCode>(
         MaterialPageRoute(
           builder: (_) => ScanLabelScreen(
             settings: settings,
@@ -70,8 +73,38 @@ class _ScanLabelScreenState extends State<ScanLabelScreen> {
     if (_closing) return;
     _closing = true;
     Future<void>.delayed(_controller.flashFor, () {
-      if (mounted) Navigator.of(context).pop(code);
+      if (mounted) {
+        Navigator.of(context).pop(EnteredCode(code, EntryMethod.scanned));
+      }
     });
+  }
+
+  /// Typed entry over the camera, which pauses meanwhile; a code given
+  /// closes the screen with it, else the camera reads again.
+  Future<void> _type({NormalizedCode? baleNumber}) async {
+    if (_closing) return;
+    await _controller.pause();
+    if (!mounted) return;
+    final entered = await Navigator.of(context).push<EnteredCode>(
+      MaterialPageRoute(
+        fullscreenDialog: true,
+        builder: (_) => TypedEntryDialog(
+          settings: widget.settings,
+          action: TypedEntryAction.useCode,
+          scannedBaleNumber: baleNumber,
+          duplicateRow: widget.duplicateRow,
+          reader: widget.reader,
+          signals: widget.signals,
+        ),
+      ),
+    );
+    if (!mounted) return;
+    if (entered != null) {
+      _closing = true;
+      Navigator.of(context).pop(entered);
+    } else {
+      await _controller.resume();
+    }
   }
 
   @override
@@ -92,7 +125,49 @@ class _ScanLabelScreenState extends State<ScanLabelScreen> {
         title: Text(S.of(context).scanLabelTitle),
         actions: [ScanTorchButton(controller: _controller)],
       ),
-      body: LabelScannerView(controller: _controller, words: words),
+      body: LabelScannerView(
+        controller: _controller,
+        words: words,
+        onType: _type,
+      ),
+      bottomNavigationBar: ScanBottomBar(onType: _type),
+    );
+  }
+}
+
+/// The camera screen's bottom bar (design 1.8): solid, at least 72 dp tall,
+/// with «كتابة الرمز» at its start, an outlined button with the keyboard
+/// icon.
+class ScanBottomBar extends StatelessWidget {
+  const ScanBottomBar({super.key, required this.onType});
+
+  final VoidCallback onType;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Material(
+      color: theme.colorScheme.surfaceContainer,
+      child: SafeArea(
+        top: false,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 72),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+            child: Row(
+              children: [
+                Flexible(
+                  child: OutlinedButton.icon(
+                    onPressed: onType,
+                    icon: const Icon(Icons.keyboard),
+                    label: Text(S.of(context).scanTypeCode),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
     );
   }
 }

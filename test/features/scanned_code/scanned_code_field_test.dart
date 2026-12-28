@@ -1,6 +1,7 @@
 import 'package:datarunmobile/app/di/injection.dart';
 import 'package:datarunmobile/core/form/builder/form_element_builder.dart';
 import 'package:datarunmobile/core/form/builder/form_element_control_builder.dart';
+import 'package:datarunmobile/core/form/element_template/scan_settings.dart';
 import 'package:datarunmobile/core/form/ui/factories/hint_provider.dart';
 import 'package:datarunmobile/core/form/ui/factories/hint_provider_impl.dart';
 import 'package:datarunmobile/database/app_database.dart';
@@ -9,6 +10,7 @@ import 'package:datarunmobile/features/form_submission/application/element/form_
 import 'package:datarunmobile/features/form_submission/application/element/form_metadata.dart';
 import 'package:datarunmobile/features/form_submission/application/field_context_registry.dart';
 import 'package:datarunmobile/features/form_submission/presentation/field/q_text_type_field.widget.dart';
+import 'package:datarunmobile/features/scanned_code/application/entered_code.dart';
 import 'package:datarunmobile/features/scanned_code/presentation/scanned_code_field.dart';
 import 'package:datarunmobile/generated/l10n.dart';
 import 'package:drift/native.dart';
@@ -24,9 +26,9 @@ import '../../support/app_theme.dart';
 import 'support/itn_labels.dart';
 
 /// A scanned-code field in a record (scan-flow design 1.6): a tap opens
-/// the camera, an accepted label stores its normalized code and fills the
-/// count and how it was entered, and the count field says what the label
-/// carries. Every value here is invented.
+/// the camera and «كتابة الرمز» typed entry; an accepted code is stored
+/// normalized and fills the count and how it was entered, and the count
+/// field says what the label carries. Every value here is invented.
 void main() {
   setUpAll(() => S.load(const Locale('ar')));
 
@@ -34,14 +36,18 @@ void main() {
   NormalizedCode code(String stored) =>
       (reader.readStored(stored) as CodeRead).code;
 
+  final field = find.descendant(
+      of: find.byType(ScannedCodeField), matching: find.byType(InputDecorator));
+
   late AppDatabase database;
   late FormInstance instance;
   late Section root;
 
-  void buildForm({Map<String, Object?> fills = const {
-    'count': 'nets',
-    'entryMethod': 'how',
-  }}) {
+  void buildForm(
+      {Map<String, Object?> fills = const {
+        'count': 'nets',
+        'entryMethod': 'how',
+      }}) {
     final repository = formRepositoryFromJson({
       'uid': 'receipt-v1',
       'name': 'Receipt',
@@ -106,8 +112,11 @@ void main() {
   });
 
   var opened = 0;
-  Future<void> pumpField(WidgetTester tester, NormalizedCode? scanned) async {
+  CodeLevel? typingFrom;
+  Future<void> pumpField(WidgetTester tester, NormalizedCode? scanned,
+      {EnteredCode? typed}) async {
     opened = 0;
+    typingFrom = null;
     await tester.pumpWidget(ProviderScope(
       child: MaterialApp(
         locale: const Locale('ar'),
@@ -127,7 +136,13 @@ void main() {
                 element: root.element('code') as FieldInstance<String>,
                 openScanner: (_, __) async {
                   opened++;
-                  return scanned;
+                  return scanned == null
+                      ? null
+                      : EnteredCode(scanned, EntryMethod.scanned);
+                },
+                openTypedEntry: (_, __, level) async {
+                  typingFrom = level;
+                  return typed;
                 },
               ),
               QTextTypeField<int>(
@@ -146,6 +161,42 @@ void main() {
 
     expect(find.text('اضغط لمسح الملصق'), findsOneWidget);
     expect(find.byIcon(Icons.qr_code_scanner), findsOneWidget);
+    expect(find.widgetWithText(TextButton, 'كتابة الرمز'), findsOneWidget);
+  });
+
+  testWidgets(
+      '«كتابة الرمز» under it: a typed bale stores (00) alone, and fills the '
+      'count typed and TYPED', (tester) async {
+    buildForm();
+    final typed = code('(00)069733253918768274');
+    await pumpField(tester, null,
+        typed: EnteredCode(typed, EntryMethod.typed, count: 46));
+
+    await tester.tap(find.widgetWithText(TextButton, 'كتابة الرمز'));
+    await tester.pumpAndSettle();
+
+    expect(opened, 0, reason: 'the camera stays closed');
+    expect(typingFrom, isNull, reason: 'an empty field starts on a bale');
+    expect(root.element('code').value, '(00)069733253918768274');
+    expect(root.element('nets').value, 46);
+    expect(root.element('how').value, 'TYPED');
+    expect(find.textContaining('الملصق:'), findsNothing,
+        reason: 'a typed bale carries no count of its own');
+  });
+
+  testWidgets('typed entry starts on the level the field holds',
+      (tester) async {
+    buildForm();
+    await pumpField(tester, code(netCode));
+    await tester.tap(field);
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.widgetWithText(TextButton, 'كتابة الرمز'));
+    await tester.pumpAndSettle();
+
+    expect(typingFrom, CodeLevel.tradeItem);
+    expect(root.element('code').value, netCode,
+        reason: 'closed without a code, nothing changes');
   });
 
   testWidgets(
@@ -154,7 +205,7 @@ void main() {
     buildForm();
     await pumpField(tester, code(baleCode));
 
-    await tester.tap(find.byType(ScannedCodeField));
+    await tester.tap(field);
     await tester.pumpAndSettle();
 
     expect(opened, 1);
@@ -169,7 +220,7 @@ void main() {
       (tester) async {
     buildForm();
     await pumpField(tester, code(baleCode));
-    await tester.tap(find.byType(ScannedCodeField));
+    await tester.tap(field);
     await tester.pumpAndSettle();
 
     await tester.enterText(find.byType(TextField), '46');
@@ -191,7 +242,7 @@ void main() {
   testWidgets('a net fills 1 and shows no label count', (tester) async {
     buildForm();
     await pumpField(tester, code(netCode));
-    await tester.tap(find.byType(ScannedCodeField));
+    await tester.tap(field);
     await tester.pumpAndSettle();
 
     expect(root.element('code').value, netCode);
@@ -203,7 +254,7 @@ void main() {
       (tester) async {
     buildForm();
     await pumpField(tester, null);
-    await tester.tap(find.byType(ScannedCodeField));
+    await tester.tap(field);
     await tester.pumpAndSettle();
 
     expect(opened, 1);
@@ -221,7 +272,7 @@ void main() {
       find.text('لا يعمل المسح في هذا الحقل: إعداداته في الاستمارة غير صحيحة.'),
       findsOneWidget,
     );
-    await tester.tap(find.byType(ScannedCodeField), warnIfMissed: false);
+    await tester.tap(field, warnIfMissed: false);
     await tester.pumpAndSettle();
     expect(opened, 0);
     expect(root.element('code').value, isNull);

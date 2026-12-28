@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:datarunmobile/core/form/element_template/scan_settings.dart';
+import 'package:datarunmobile/features/scanned_code/application/entered_code.dart';
 import 'package:datarunmobile/features/scanned_code/presentation/scan_label_screen.dart';
 import 'package:datarunmobile/features/scanned_code/presentation/scan_signals.dart';
 import 'package:datarunmobile/generated/l10n.dart';
@@ -14,15 +15,15 @@ import 'support/fake_scanner_platform.dart';
 import 'support/itn_labels.dart';
 
 /// The single-field flow's camera (scan-flow design part 1): it opens the
-/// camera once, and closes with the label it accepts.
+/// camera once, and closes with the label it accepts, scanned or typed.
 void main() {
   setUpAll(() => S.load(const Locale('ar')));
   final platform = useFakeScanner();
 
   /// Opens the screen from a button; the result is its future.
-  Future<Future<NormalizedCode?> Function()> openScreen(
+  Future<Future<EnteredCode?> Function()> openScreen(
       WidgetTester tester) async {
-    late Future<NormalizedCode?> result;
+    late Future<EnteredCode?> result;
     await tester.pumpWidget(MaterialApp(
       locale: const Locale('ar'),
       localizationsDelegates: const [
@@ -84,7 +85,47 @@ void main() {
     await tester.pump(const Duration(milliseconds: 300));
     await tester.pumpAndSettle();
     expect(find.text('مسح الملصق'), findsNothing);
-    expect((await result())?.value, netCode);
+    final entered = (await result())!;
+    expect(entered.code.value, netCode);
+    expect(entered.method, EntryMethod.scanned);
+  });
+
+  testWidgets(
+      '«كتابة الرمز» in the bottom bar: the camera pauses under typed entry, '
+      'and a code typed closes the screen with it', (tester) async {
+    final result = await openScreen(tester);
+    expect(find.widgetWithText(OutlinedButton, 'كتابة الرمز'), findsOneWidget);
+    expect(tester.getSize(find.byType(ScanBottomBar)).height,
+        greaterThanOrEqualTo(72));
+
+    await tester.tap(find.widgetWithText(OutlinedButton, 'كتابة الرمز'));
+    await tester.pumpAndSettle();
+    expect(platform().stops, 1, reason: 'the camera pauses');
+    expect(find.widgetWithText(FilledButton, 'استخدام الرمز'), findsOneWidget);
+
+    await tester.enterText(
+        find.widgetWithText(TextField, 'رقم وحدة شحن'), '069733253918768274');
+    await tester.enterText(find.widgetWithText(TextField, 'العدد'), '50');
+    await tester.tap(find.widgetWithText(FilledButton, 'استخدام الرمز'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('مسح الملصق'), findsNothing);
+    final entered = (await result())!;
+    expect(entered.code.value, '(00)069733253918768274');
+    expect(entered.method, EntryMethod.typed);
+    expect(entered.count, 50);
+  });
+
+  testWidgets('typed entry closed: the camera reads again', (tester) async {
+    await openScreen(tester);
+    await tester.tap(find.widgetWithText(OutlinedButton, 'كتابة الرمز'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('إغلاق'));
+    await tester.pumpAndSettle();
+    await settleCamera(tester);
+
+    expect(find.text('مسح الملصق'), findsOneWidget);
+    expect(platform().starts, 2);
   });
 
   testWidgets('a camera refused shows its words, never the plugin details',
@@ -101,11 +142,15 @@ void main() {
     }, (error, _) => errors.add(error));
 
     expect(find.text('لم يُسمح بالكاميرا'), findsOneWidget);
-    expect(find.text('اسمح للتطبيق باستخدام الكاميرا من الإعدادات.'),
+    expect(
+        find.text(
+            'اسمح للتطبيق باستخدام الكاميرا من الإعدادات، أو اكتب الرمز.'),
         findsOneWidget);
     expect(find.textContaining(internalDetails), findsNothing);
     expect(find.textContaining('permissionDenied'), findsNothing);
     expect(errors, isEmpty);
+    expect(find.widgetWithText(FilledButton, 'كتابة الرمز'), findsOneWidget,
+        reason: 'typing the code is the way out (R7b)');
   });
 
   testWidgets('closed without a label, it gives none', (tester) async {

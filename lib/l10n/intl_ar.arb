@@ -881,7 +881,7 @@
   "scanHintAim": "وجّه الكاميرا إلى الملصق",
   "scanHintBothBarcodes": "اجعل الباركودين معًا داخل الإطار",
   "scanHintMoreThanOneLabel": "يظهر أكثر من ملصق. قرّب الكاميرا من ملصق واحد.",
-  "scanHintNotReading": "لا يُقرأ الملصق؟ جرّب الإضاءة.",
+  "scanHintNotReading": "لا يُقرأ الملصق؟ جرّب الإضاءة، أو اكتب الرمز.",
   "scanOtherProductTitle": "صنف آخر",
   "scanOtherProductBody": "ليس من أصناف هذه الاستمارة. ضعه جانبًا.",
   "scanNotALabelTitle": "ليس ملصق {logisticUnit} أو {tradeItem}",
@@ -923,7 +923,7 @@
     }
   },
   "scanUnreadableTitle": "تعذّرت قراءة الملصق",
-  "scanUnreadableBody": "جرّب مرة أخرى.",
+  "scanUnreadableBody": "جرّب مرة أخرى، أو اكتب الرمز.",
   "scanNumberMissingTitle": "لم يُقرأ رقم {bale}",
   "@scanNumberMissingTitle": {
     "placeholders": {
@@ -932,7 +932,7 @@
       }
     }
   },
-  "scanNumberMissingBody": "اجعل الباركودين معًا داخل الإطار.",
+  "scanNumberMissingBody": "اجعل الباركودين معًا داخل الإطار، أو اكتب الرمز.",
   "scanCountMissingTitle": "لم يُقرأ عدد {bale}",
   "@scanCountMissingTitle": {
     "placeholders": {
@@ -941,7 +941,7 @@
       }
     }
   },
-  "scanCountMissingBody": "اجعل الباركودين معًا داخل الإطار.",
+  "scanCountMissingBody": "اجعل الباركودين معًا داخل الإطار، أو اكتب العدد.",
   "scanDuplicateTitle": "مكرر",
   "scanDuplicateBody": "هذا الملصق مُضاف من قبل في الصف {row}.",
   "@scanDuplicateBody": {
@@ -954,9 +954,9 @@
   "scanReaderFailedTitle": "تعذّر تشغيل القارئ",
   "scanReaderFailedBody": "المسح وكتابة الرمز غير متاحين على هذا الهاتف.",
   "scanCameraNotAllowedTitle": "لم يُسمح بالكاميرا",
-  "scanCameraNotAllowedBody": "اسمح للتطبيق باستخدام الكاميرا من الإعدادات.",
+  "scanCameraNotAllowedBody": "اسمح للتطبيق باستخدام الكاميرا من الإعدادات، أو اكتب الرمز.",
   "scanCameraUnavailableTitle": "الكاميرا غير متاحة",
-  "scanCameraUnavailableBody": "أغلق أي تطبيق يستخدمها ثم أعد المحاولة.",
+  "scanCameraUnavailableBody": "أغلق أي تطبيق يستخدمها ثم أعد المحاولة، أو اكتب الرمز.",
   "scanLogisticUnit": "وحدة شحن",
   "scanTradeItem": "قطعة",
   "scanCountFromLabel": "من الملصق: {count}",
@@ -992,6 +992,67 @@
         "type": "String"
       },
       "field": {
+        "type": "String"
+      }
+    }
+  },
+  "scanTypeCode": "كتابة الرمز",
+  "scanTypeCount": "كتابة العدد",
+  "scanUseCode": "استخدام الرمز",
+  "scanAdd": "إضافة",
+  "scanCloseWithoutAdding": "إغلاق دون إضافة",
+  "scanLabelKind": "نوع الملصق",
+  "scanBaleNumber": "رقم {bale}",
+  "@scanBaleNumber": {
+    "placeholders": {
+      "bale": {
+        "type": "String"
+      }
+    }
+  },
+  "scanBaleNumberHelp": "الأرقام بعد (00)، 18 رقمًا",
+  "scanCount": "العدد",
+  "scanCountHelp": "المطبوع بعد (37)، أو ما عددته",
+  "scanGtin": "رقم الصنف",
+  "scanGtinHelp": "الأرقام بعد (01)، 14 رقمًا",
+  "scanSerial": "الرقم التسلسلي",
+  "scanSerialHelp": "بعد (21)",
+  "scanBatch": "التشغيلة",
+  "scanBatchHelp": "بعد (10)، اختياري",
+  "scanProductionDate": "تاريخ الإنتاج",
+  "scanProductionDateHelp": "بعد (11)، 6 أرقام، اختياري",
+  "scanDigitsOf": "{typed} من {max}",
+  "@scanDigitsOf": {
+    "placeholders": {
+      "typed": {
+        "type": "String"
+      },
+      "max": {
+        "type": "String"
+      }
+    }
+  },
+  "scanNumberSound": "الرقم سليم",
+  "scanNumberWrong": "في الرقم خطأ. قارنه بالمطبوع رقمًا رقمًا.",
+  "scanRequired": "هذا مطلوب.",
+  "scanDigitsShort": "ناقص: كُتب {typed} من {max} رقمًا.",
+  "@scanDigitsShort": {
+    "placeholders": {
+      "typed": {
+        "type": "String"
+      },
+      "max": {
+        "type": "String"
+      }
+    }
+  },
+  "scanCountRequired": "اكتب العدد.",
+  "scanDateShort": "التاريخ 6 أرقام كما هو مطبوع.",
+  "scanDateImpossible": "تاريخ غير ممكن. قارنه بالمطبوع.",
+  "scanDateMeans": "أي {date}",
+  "@scanDateMeans": {
+    "placeholders": {
+      "date": {
         "type": "String"
       }
     }

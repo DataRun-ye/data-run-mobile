@@ -1,12 +1,15 @@
+import 'package:datarunmobile/features/scanned_code/application/scan_session.dart';
 import 'package:datarunmobile/features/scanned_code/presentation/label_scanner_controller.dart';
 import 'package:datarunmobile/features/scanned_code/presentation/scan_strip.dart';
 import 'package:datarunmobile/features/scanned_code/presentation/scan_words.dart';
 import 'package:datarunmobile/generated/l10n.dart';
 import 'package:flutter/material.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
+import 'package:scanned_code/scanned_code.dart';
 
-/// A refusal's action on this screen, or null for none.
-typedef StripActionOf = StripAction? Function(RefusalMessage message);
+/// Opens typed entry from the camera (design 1.5): with the bale number the
+/// camera read, for R4b's «كتابة العدد»; else empty.
+typedef OpenTypedEntry = void Function({NormalizedCode? baleNumber});
 
 /// The camera with its frame and the strip under it (scan-flow design 1.8),
 /// or the panel that replaces it when the reader or the camera fails (R7).
@@ -14,19 +17,39 @@ typedef StripActionOf = StripAction? Function(RefusalMessage message);
 ///
 /// The frame is the width less 16 dp each side and 150 dp tall, centred at
 /// 40 % of the height, and the camera reads only inside it.
+///
+/// With [onType], the refusals the design gives a way out (R3, R4 and R5:
+/// «كتابة الرمز»; R4b: «كتابة العدد») and the camera's failures (R7b, R7c)
+/// open typed entry.
 class LabelScannerView extends StatelessWidget {
   const LabelScannerView({
     super.key,
     required this.controller,
     required this.words,
-    this.actionOf,
+    this.onType,
   });
 
   final LabelScannerController controller;
   final ScanWords words;
+  final OpenTypedEntry? onType;
 
-  /// A refusal's action here, such as typing the code.
-  final StripActionOf? actionOf;
+  /// The action of [message]'s strip, or null for none.
+  StripAction? _actionOf(RefusalMessage message, S s) {
+    final onType = this.onType;
+    if (onType == null) return null;
+    final refused = message.refused;
+    return switch (refused.refusal) {
+      Refusal.unreadable || Refusal.baleNumberMissing => (
+          label: s.scanTypeCode,
+          onPressed: () => onType(),
+        ),
+      Refusal.countMissing => (
+          label: s.scanTypeCount,
+          onPressed: () => onType(baleNumber: refused.baleNumber),
+        ),
+      _ => null,
+    };
+  }
 
   static const frameHeight = 150.0;
   static const _margin = 16.0;
@@ -62,6 +85,7 @@ class LabelScannerView extends StatelessWidget {
                         ? ScannerFailure.cameraNotAllowed
                         : ScannerFailure.cameraUnavailable,
                     onRetry: controller.retry,
+                    onType: onType == null ? null : () => onType!(),
                   ),
                 ),
               ),
@@ -84,7 +108,7 @@ class LabelScannerView extends StatelessWidget {
                     message: message,
                     words: words,
                     action: message is RefusalMessage
-                        ? actionOf?.call(message)
+                        ? _actionOf(message, S.of(context))
                         : null,
                   ),
                 ),
@@ -157,14 +181,24 @@ class _FramePainter extends CustomPainter {
 }
 
 /// The panel that replaces the camera when the reader or the camera fails
-/// (R7): what happened, what to do, and the way out.
+/// (R7): what happened, what to do, and the way out. When the camera fails,
+/// typing the code is the primary way out; when the reader does, typing
+/// cannot run either, so it offers none.
 class ScanFailurePanel extends StatelessWidget {
-  const ScanFailurePanel({super.key, required this.failure, this.onRetry});
+  const ScanFailurePanel({
+    super.key,
+    required this.failure,
+    this.onRetry,
+    this.onType,
+  });
 
   final ScannerFailure failure;
 
   /// Starts the camera again (R7c).
   final VoidCallback? onRetry;
+
+  /// Opens typed entry (R7b, R7c).
+  final VoidCallback? onType;
 
   @override
   Widget build(BuildContext context) {
@@ -188,6 +222,10 @@ class ScanFailurePanel extends StatelessWidget {
     };
     final theme = Theme.of(context);
     final onRetry = this.onRetry;
+    final onType =
+        failure == ScannerFailure.readerUnavailable ? null : this.onType;
+    final retry =
+        failure == ScannerFailure.cameraUnavailable && onRetry != null;
     return ColoredBox(
       color: theme.colorScheme.surface,
       child: Center(
@@ -204,13 +242,27 @@ class ScanFailurePanel extends StatelessWidget {
               const SizedBox(height: 8),
               Text(body,
                   textAlign: TextAlign.center,
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant)),
-              if (failure == ScannerFailure.cameraUnavailable &&
-                  onRetry != null) ...[
-                const SizedBox(height: 24),
-                FilledButton(onPressed: onRetry, child: Text(s.retry)),
-              ],
+                  style: theme.textTheme.bodyMedium
+                      ?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+              if (onType != null || retry) const SizedBox(height: 24),
+              Wrap(
+                alignment: WrapAlignment.center,
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  if (onType != null)
+                    FilledButton.icon(
+                      onPressed: onType,
+                      icon: const Icon(Icons.keyboard),
+                      label: Text(s.scanTypeCode),
+                    ),
+                  if (retry)
+                    onType == null
+                        ? FilledButton(onPressed: onRetry, child: Text(s.retry))
+                        : OutlinedButton(
+                            onPressed: onRetry, child: Text(s.retry)),
+                ],
+              ),
             ],
           ),
         ),

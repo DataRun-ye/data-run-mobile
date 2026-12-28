@@ -44,6 +44,7 @@ void main() {
     ScanSettings settings = baleWords,
     ScannedCodeReader? reader,
     DuplicateRow? duplicateRow,
+    OpenTypedEntry? onType,
   }) async {
     final controller = LabelScannerController(
       settings: settings,
@@ -67,6 +68,7 @@ void main() {
         body: LabelScannerView(
           controller: controller,
           words: ScanWords(settings, 'ar'),
+          onType: onType,
         ),
       ),
     ));
@@ -207,6 +209,28 @@ void main() {
   });
 
   testWidgets(
+      'R4b\'s «كتابة العدد» opens typed entry with the bale number read; '
+      'R4\'s «كتابة الرمز» with none', (tester) async {
+    final typed = <String?>[];
+    final controller = await pumpScanner(tester,
+        onType: ({baleNumber}) => typed.add(baleNumber?.value ?? 'empty'));
+
+    await frame(tester, [baleNumberStrip]);
+    await hold(tester, [baleNumberStrip], const Duration(seconds: 3));
+    await tester.tap(find.widgetWithText(TextButton, 'كتابة العدد'));
+    await tester.pump();
+    expect(typed, ['(00)069733253918768274']);
+
+    await wait(tester, const Duration(seconds: 4));
+    await frame(tester, [baleContentStrip]);
+    await hold(tester, [baleContentStrip], const Duration(seconds: 3));
+    await tester.tap(find.widgetWithText(TextButton, 'كتابة الرمز'));
+    await tester.pump();
+    expect(typed, ['(00)069733253918768274', 'empty']);
+    await close(tester, controller);
+  });
+
+  testWidgets(
       'a hint leaves with its cause: the resting hint once nothing is read',
       (tester) async {
     final controller = await pumpScanner(tester);
@@ -242,10 +266,10 @@ void main() {
     final controller = await pumpScanner(tester);
 
     await wait(tester, const Duration(seconds: 8));
-    expect(find.text('لا يُقرأ الملصق؟ جرّب الإضاءة.'), findsOneWidget);
+    expect(find.text('لا يُقرأ الملصق؟ جرّب الإضاءة، أو اكتب الرمز.'), findsOneWidget);
 
     await frame(tester, [baleContentStrip]);
-    expect(find.text('لا يُقرأ الملصق؟ جرّب الإضاءة.'), findsNothing);
+    expect(find.text('لا يُقرأ الملصق؟ جرّب الإضاءة، أو اكتب الرمز.'), findsNothing);
     await close(tester, controller);
   });
 
@@ -325,7 +349,7 @@ void main() {
 
     expect(controller.failure, ScannerFailure.cameraNotAllowed);
     expect(find.text('لم يُسمح بالكاميرا'), findsOneWidget);
-    expect(find.text('اسمح للتطبيق باستخدام الكاميرا من الإعدادات.'),
+    expect(find.text('اسمح للتطبيق باستخدام الكاميرا من الإعدادات، أو اكتب الرمز.'),
         findsOneWidget);
     expect(find.byTooltip('الإضاءة'), findsNothing);
     expect(find.text('وجّه الكاميرا إلى الملصق'), findsNothing);

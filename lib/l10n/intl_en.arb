@@ -987,7 +987,7 @@
   "scanHintAim": "Point the camera at the label",
   "scanHintBothBarcodes": "Get both barcodes inside the frame",
   "scanHintMoreThanOneLabel": "More than one label shows. Bring the camera closer to one label.",
-  "scanHintNotReading": "Label not reading? Try the light.",
+  "scanHintNotReading": "Label not reading? Try the light, or type the code.",
   "scanOtherProductTitle": "Another product",
   "scanOtherProductBody": "Not one of this form's products. Set it aside.",
   "scanNotALabelTitle": "Not a {logisticUnit} or {tradeItem} label",
@@ -1029,7 +1029,7 @@
     }
   },
   "scanUnreadableTitle": "The label could not be read",
-  "scanUnreadableBody": "Try again.",
+  "scanUnreadableBody": "Try again, or type the code.",
   "scanNumberMissingTitle": "The {bale} number was not read",
   "@scanNumberMissingTitle": {
     "placeholders": {
@@ -1038,7 +1038,7 @@
       }
     }
   },
-  "scanNumberMissingBody": "Get both barcodes inside the frame.",
+  "scanNumberMissingBody": "Get both barcodes inside the frame, or type the code.",
   "scanCountMissingTitle": "The {bale} count was not read",
   "@scanCountMissingTitle": {
     "placeholders": {
@@ -1047,7 +1047,7 @@
       }
     }
   },
-  "scanCountMissingBody": "Get both barcodes inside the frame.",
+  "scanCountMissingBody": "Get both barcodes inside the frame, or type the count.",
   "scanDuplicateTitle": "Duplicate",
   "scanDuplicateBody": "This label is already in row {row}.",
   "@scanDuplicateBody": {
@@ -1060,9 +1060,9 @@
   "scanReaderFailedTitle": "The reader could not start",
   "scanReaderFailedBody": "Scanning and typing a code are unavailable on this phone.",
   "scanCameraNotAllowedTitle": "Camera not allowed",
-  "scanCameraNotAllowedBody": "Allow the app to use the camera in Settings.",
+  "scanCameraNotAllowedBody": "Allow the app to use the camera in Settings, or type the code.",
   "scanCameraUnavailableTitle": "Camera unavailable",
-  "scanCameraUnavailableBody": "Close any app using it and try again.",
+  "scanCameraUnavailableBody": "Close any app using it and try again, or type the code.",
   "scanLogisticUnit": "Shipping unit",
   "scanTradeItem": "Item",
   "scanCountFromLabel": "From the label: {count}",
@@ -1098,6 +1098,67 @@
         "type": "String"
       },
       "field": {
+        "type": "String"
+      }
+    }
+  },
+  "scanTypeCode": "Type the code",
+  "scanTypeCount": "Type the count",
+  "scanUseCode": "Use the code",
+  "scanAdd": "Add",
+  "scanCloseWithoutAdding": "Close without adding",
+  "scanLabelKind": "Label kind",
+  "scanBaleNumber": "{bale} number",
+  "@scanBaleNumber": {
+    "placeholders": {
+      "bale": {
+        "type": "String"
+      }
+    }
+  },
+  "scanBaleNumberHelp": "The digits after (00), 18 digits",
+  "scanCount": "Count",
+  "scanCountHelp": "Printed after (37), or what you counted",
+  "scanGtin": "Product number",
+  "scanGtinHelp": "The digits after (01), 14 digits",
+  "scanSerial": "Serial number",
+  "scanSerialHelp": "After (21)",
+  "scanBatch": "Batch",
+  "scanBatchHelp": "After (10), optional",
+  "scanProductionDate": "Production date",
+  "scanProductionDateHelp": "After (11), 6 digits, optional",
+  "scanDigitsOf": "{typed} of {max}",
+  "@scanDigitsOf": {
+    "placeholders": {
+      "typed": {
+        "type": "String"
+      },
+      "max": {
+        "type": "String"
+      }
+    }
+  },
+  "scanNumberSound": "The number is right",
+  "scanNumberWrong": "The number has a mistake. Compare it with the print, digit by digit.",
+  "scanRequired": "This is required.",
+  "scanDigitsShort": "Incomplete: {typed} of {max} digits typed.",
+  "@scanDigitsShort": {
+    "placeholders": {
+      "typed": {
+        "type": "String"
+      },
+      "max": {
+        "type": "String"
+      }
+    }
+  },
+  "scanCountRequired": "Type the count.",
+  "scanDateShort": "The date is 6 digits, as printed.",
+  "scanDateImpossible": "That date is not possible. Compare it with the print.",
+  "scanDateMeans": "That is {date}",
+  "@scanDateMeans": {
+    "placeholders": {
+      "date": {
         "type": "String"
       }
     }

@@ -132,14 +132,14 @@ void main() {
     const message = RefusalMessage(LabelRefused(Refusal.unreadable));
 
     await pumpStrip(tester, message, action: action);
-    final body = tester.getRect(find.text('جرّب مرة أخرى.'));
+    final body = tester.getRect(find.text('جرّب مرة أخرى، أو اكتب الرمز.'));
     var button = tester.getRect(find.byType(TextButton));
     expect(button.right, lessThanOrEqualTo(body.left));
     expect(button.height, greaterThanOrEqualTo(48));
 
     await pumpStrip(tester, message, action: action, textScale: 2);
     expect(tester.takeException(), isNull);
-    final bodyAt2 = tester.getRect(find.text('جرّب مرة أخرى.'));
+    final bodyAt2 = tester.getRect(find.text('جرّب مرة أخرى، أو اكتب الرمز.'));
     button = tester.getRect(find.byType(TextButton));
     expect(button.top, greaterThanOrEqualTo(bodyAt2.bottom));
     expect(button.height, greaterThanOrEqualTo(48));

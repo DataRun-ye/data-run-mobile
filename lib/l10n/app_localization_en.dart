@@ -2074,7 +2074,8 @@ class AppLocalizationsEn extends AppLocalizations {
       'More than one label shows. Bring the camera closer to one label.';
 
   @override
-  String get scanHintNotReading => 'Label not reading? Try the light.';
+  String get scanHintNotReading =>
+      'Label not reading? Try the light, or type the code.';
 
   @override
   String get scanOtherProductTitle => 'Another product';
@@ -2107,7 +2108,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get scanUnreadableTitle => 'The label could not be read';
 
   @override
-  String get scanUnreadableBody => 'Try again.';
+  String get scanUnreadableBody => 'Try again, or type the code.';
 
   @override
   String scanNumberMissingTitle(String bale) {
@@ -2115,7 +2116,8 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get scanNumberMissingBody => 'Get both barcodes inside the frame.';
+  String get scanNumberMissingBody =>
+      'Get both barcodes inside the frame, or type the code.';
 
   @override
   String scanCountMissingTitle(String bale) {
@@ -2123,7 +2125,8 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get scanCountMissingBody => 'Get both barcodes inside the frame.';
+  String get scanCountMissingBody =>
+      'Get both barcodes inside the frame, or type the count.';
 
   @override
   String get scanDuplicateTitle => 'Duplicate';
@@ -2145,14 +2148,14 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get scanCameraNotAllowedBody =>
-      'Allow the app to use the camera in Settings.';
+      'Allow the app to use the camera in Settings, or type the code.';
 
   @override
   String get scanCameraUnavailableTitle => 'Camera unavailable';
 
   @override
   String get scanCameraUnavailableBody =>
-      'Close any app using it and try again.';
+      'Close any app using it and try again, or type the code.';
 
   @override
   String get scanLogisticUnit => 'Shipping unit';
@@ -2186,5 +2189,96 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String refusedScannedCodeInRow(String row, String field) {
     return 'The server did not accept this record: the label\'s code in row $row ($field) is not accepted. Edit the record and scan the right label in that row again, or delete the row, then make it final and send it again.';
+  }
+
+  @override
+  String get scanTypeCode => 'Type the code';
+
+  @override
+  String get scanTypeCount => 'Type the count';
+
+  @override
+  String get scanUseCode => 'Use the code';
+
+  @override
+  String get scanAdd => 'Add';
+
+  @override
+  String get scanCloseWithoutAdding => 'Close without adding';
+
+  @override
+  String get scanLabelKind => 'Label kind';
+
+  @override
+  String scanBaleNumber(String bale) {
+    return '$bale number';
+  }
+
+  @override
+  String get scanBaleNumberHelp => 'The digits after (00), 18 digits';
+
+  @override
+  String get scanCount => 'Count';
+
+  @override
+  String get scanCountHelp => 'Printed after (37), or what you counted';
+
+  @override
+  String get scanGtin => 'Product number';
+
+  @override
+  String get scanGtinHelp => 'The digits after (01), 14 digits';
+
+  @override
+  String get scanSerial => 'Serial number';
+
+  @override
+  String get scanSerialHelp => 'After (21)';
+
+  @override
+  String get scanBatch => 'Batch';
+
+  @override
+  String get scanBatchHelp => 'After (10), optional';
+
+  @override
+  String get scanProductionDate => 'Production date';
+
+  @override
+  String get scanProductionDateHelp => 'After (11), 6 digits, optional';
+
+  @override
+  String scanDigitsOf(String typed, String max) {
+    return '$typed of $max';
+  }
+
+  @override
+  String get scanNumberSound => 'The number is right';
+
+  @override
+  String get scanNumberWrong =>
+      'The number has a mistake. Compare it with the print, digit by digit.';
+
+  @override
+  String get scanRequired => 'This is required.';
+
+  @override
+  String scanDigitsShort(String typed, String max) {
+    return 'Incomplete: $typed of $max digits typed.';
+  }
+
+  @override
+  String get scanCountRequired => 'Type the count.';
+
+  @override
+  String get scanDateShort => 'The date is 6 digits, as printed.';
+
+  @override
+  String get scanDateImpossible =>
+      'That date is not possible. Compare it with the print.';
+
+  @override
+  String scanDateMeans(String date) {
+    return 'That is $date';
   }
 }

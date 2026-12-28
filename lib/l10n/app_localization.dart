@@ -3449,7 +3449,7 @@ abstract class AppLocalizations {
   /// No description provided for @scanHintNotReading.
   ///
   /// In en, this message translates to:
-  /// **'Label not reading? Try the light.'**
+  /// **'Label not reading? Try the light, or type the code.'**
   String get scanHintNotReading;
 
   /// No description provided for @scanOtherProductTitle.
@@ -3497,7 +3497,7 @@ abstract class AppLocalizations {
   /// No description provided for @scanUnreadableBody.
   ///
   /// In en, this message translates to:
-  /// **'Try again.'**
+  /// **'Try again, or type the code.'**
   String get scanUnreadableBody;
 
   /// No description provided for @scanNumberMissingTitle.
@@ -3509,7 +3509,7 @@ abstract class AppLocalizations {
   /// No description provided for @scanNumberMissingBody.
   ///
   /// In en, this message translates to:
-  /// **'Get both barcodes inside the frame.'**
+  /// **'Get both barcodes inside the frame, or type the code.'**
   String get scanNumberMissingBody;
 
   /// No description provided for @scanCountMissingTitle.
@@ -3521,7 +3521,7 @@ abstract class AppLocalizations {
   /// No description provided for @scanCountMissingBody.
   ///
   /// In en, this message translates to:
-  /// **'Get both barcodes inside the frame.'**
+  /// **'Get both barcodes inside the frame, or type the count.'**
   String get scanCountMissingBody;
 
   /// No description provided for @scanDuplicateTitle.
@@ -3557,7 +3557,7 @@ abstract class AppLocalizations {
   /// No description provided for @scanCameraNotAllowedBody.
   ///
   /// In en, this message translates to:
-  /// **'Allow the app to use the camera in Settings.'**
+  /// **'Allow the app to use the camera in Settings, or type the code.'**
   String get scanCameraNotAllowedBody;
 
   /// No description provided for @scanCameraUnavailableTitle.
@@ -3569,7 +3569,7 @@ abstract class AppLocalizations {
   /// No description provided for @scanCameraUnavailableBody.
   ///
   /// In en, this message translates to:
-  /// **'Close any app using it and try again.'**
+  /// **'Close any app using it and try again, or type the code.'**
   String get scanCameraUnavailableBody;
 
   /// No description provided for @scanLogisticUnit.
@@ -3619,6 +3619,168 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The server did not accept this record: the label\'s code in row {row} ({field}) is not accepted. Edit the record and scan the right label in that row again, or delete the row, then make it final and send it again.'**
   String refusedScannedCodeInRow(String row, String field);
+
+  /// No description provided for @scanTypeCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Type the code'**
+  String get scanTypeCode;
+
+  /// No description provided for @scanTypeCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Type the count'**
+  String get scanTypeCount;
+
+  /// No description provided for @scanUseCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Use the code'**
+  String get scanUseCode;
+
+  /// No description provided for @scanAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add'**
+  String get scanAdd;
+
+  /// No description provided for @scanCloseWithoutAdding.
+  ///
+  /// In en, this message translates to:
+  /// **'Close without adding'**
+  String get scanCloseWithoutAdding;
+
+  /// No description provided for @scanLabelKind.
+  ///
+  /// In en, this message translates to:
+  /// **'Label kind'**
+  String get scanLabelKind;
+
+  /// No description provided for @scanBaleNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'{bale} number'**
+  String scanBaleNumber(String bale);
+
+  /// No description provided for @scanBaleNumberHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'The digits after (00), 18 digits'**
+  String get scanBaleNumberHelp;
+
+  /// No description provided for @scanCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Count'**
+  String get scanCount;
+
+  /// No description provided for @scanCountHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Printed after (37), or what you counted'**
+  String get scanCountHelp;
+
+  /// No description provided for @scanGtin.
+  ///
+  /// In en, this message translates to:
+  /// **'Product number'**
+  String get scanGtin;
+
+  /// No description provided for @scanGtinHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'The digits after (01), 14 digits'**
+  String get scanGtinHelp;
+
+  /// No description provided for @scanSerial.
+  ///
+  /// In en, this message translates to:
+  /// **'Serial number'**
+  String get scanSerial;
+
+  /// No description provided for @scanSerialHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'After (21)'**
+  String get scanSerialHelp;
+
+  /// No description provided for @scanBatch.
+  ///
+  /// In en, this message translates to:
+  /// **'Batch'**
+  String get scanBatch;
+
+  /// No description provided for @scanBatchHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'After (10), optional'**
+  String get scanBatchHelp;
+
+  /// No description provided for @scanProductionDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Production date'**
+  String get scanProductionDate;
+
+  /// No description provided for @scanProductionDateHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'After (11), 6 digits, optional'**
+  String get scanProductionDateHelp;
+
+  /// No description provided for @scanDigitsOf.
+  ///
+  /// In en, this message translates to:
+  /// **'{typed} of {max}'**
+  String scanDigitsOf(String typed, String max);
+
+  /// No description provided for @scanNumberSound.
+  ///
+  /// In en, this message translates to:
+  /// **'The number is right'**
+  String get scanNumberSound;
+
+  /// No description provided for @scanNumberWrong.
+  ///
+  /// In en, this message translates to:
+  /// **'The number has a mistake. Compare it with the print, digit by digit.'**
+  String get scanNumberWrong;
+
+  /// No description provided for @scanRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'This is required.'**
+  String get scanRequired;
+
+  /// No description provided for @scanDigitsShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Incomplete: {typed} of {max} digits typed.'**
+  String scanDigitsShort(String typed, String max);
+
+  /// No description provided for @scanCountRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Type the count.'**
+  String get scanCountRequired;
+
+  /// No description provided for @scanDateShort.
+  ///
+  /// In en, this message translates to:
+  /// **'The date is 6 digits, as printed.'**
+  String get scanDateShort;
+
+  /// No description provided for @scanDateImpossible.
+  ///
+  /// In en, this message translates to:
+  /// **'That date is not possible. Compare it with the print.'**
+  String get scanDateImpossible;
+
+  /// No description provided for @scanDateMeans.
+  ///
+  /// In en, this message translates to:
+  /// **'That is {date}'**
+  String scanDateMeans(String date);
 }
 
 class _AppLocalizationsDelegate

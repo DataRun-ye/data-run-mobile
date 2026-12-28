@@ -4852,10 +4852,10 @@ class S {
     );
   }
 
-  /// `Label not reading? Try the light.`
+  /// `Label not reading? Try the light, or type the code.`
   String get scanHintNotReading {
     return Intl.message(
-      'Label not reading? Try the light.',
+      'Label not reading? Try the light, or type the code.',
       name: 'scanHintNotReading',
       desc: '',
       args: [],
@@ -4932,10 +4932,10 @@ class S {
     );
   }
 
-  /// `Try again.`
+  /// `Try again, or type the code.`
   String get scanUnreadableBody {
     return Intl.message(
-      'Try again.',
+      'Try again, or type the code.',
       name: 'scanUnreadableBody',
       desc: '',
       args: [],
@@ -4952,10 +4952,10 @@ class S {
     );
   }
 
-  /// `Get both barcodes inside the frame.`
+  /// `Get both barcodes inside the frame, or type the code.`
   String get scanNumberMissingBody {
     return Intl.message(
-      'Get both barcodes inside the frame.',
+      'Get both barcodes inside the frame, or type the code.',
       name: 'scanNumberMissingBody',
       desc: '',
       args: [],
@@ -4972,10 +4972,10 @@ class S {
     );
   }
 
-  /// `Get both barcodes inside the frame.`
+  /// `Get both barcodes inside the frame, or type the count.`
   String get scanCountMissingBody {
     return Intl.message(
-      'Get both barcodes inside the frame.',
+      'Get both barcodes inside the frame, or type the count.',
       name: 'scanCountMissingBody',
       desc: '',
       args: [],
@@ -5032,10 +5032,10 @@ class S {
     );
   }
 
-  /// `Allow the app to use the camera in Settings.`
+  /// `Allow the app to use the camera in Settings, or type the code.`
   String get scanCameraNotAllowedBody {
     return Intl.message(
-      'Allow the app to use the camera in Settings.',
+      'Allow the app to use the camera in Settings, or type the code.',
       name: 'scanCameraNotAllowedBody',
       desc: '',
       args: [],
@@ -5052,10 +5052,10 @@ class S {
     );
   }
 
-  /// `Close any app using it and try again.`
+  /// `Close any app using it and try again, or type the code.`
   String get scanCameraUnavailableBody {
     return Intl.message(
-      'Close any app using it and try again.',
+      'Close any app using it and try again, or type the code.',
       name: 'scanCameraUnavailableBody',
       desc: '',
       args: [],
@@ -5134,6 +5134,256 @@ class S {
       name: 'refusedScannedCodeInRow',
       desc: '',
       args: [row, field],
+    );
+  }
+
+  /// `Type the code`
+  String get scanTypeCode {
+    return Intl.message(
+      'Type the code',
+      name: 'scanTypeCode',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Type the count`
+  String get scanTypeCount {
+    return Intl.message(
+      'Type the count',
+      name: 'scanTypeCount',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Use the code`
+  String get scanUseCode {
+    return Intl.message(
+      'Use the code',
+      name: 'scanUseCode',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Add`
+  String get scanAdd {
+    return Intl.message('Add', name: 'scanAdd', desc: '', args: []);
+  }
+
+  /// `Close without adding`
+  String get scanCloseWithoutAdding {
+    return Intl.message(
+      'Close without adding',
+      name: 'scanCloseWithoutAdding',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Label kind`
+  String get scanLabelKind {
+    return Intl.message(
+      'Label kind',
+      name: 'scanLabelKind',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `{bale} number`
+  String scanBaleNumber(String bale) {
+    return Intl.message(
+      '$bale number',
+      name: 'scanBaleNumber',
+      desc: '',
+      args: [bale],
+    );
+  }
+
+  /// `The digits after (00), 18 digits`
+  String get scanBaleNumberHelp {
+    return Intl.message(
+      'The digits after (00), 18 digits',
+      name: 'scanBaleNumberHelp',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Count`
+  String get scanCount {
+    return Intl.message('Count', name: 'scanCount', desc: '', args: []);
+  }
+
+  /// `Printed after (37), or what you counted`
+  String get scanCountHelp {
+    return Intl.message(
+      'Printed after (37), or what you counted',
+      name: 'scanCountHelp',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Product number`
+  String get scanGtin {
+    return Intl.message('Product number', name: 'scanGtin', desc: '', args: []);
+  }
+
+  /// `The digits after (01), 14 digits`
+  String get scanGtinHelp {
+    return Intl.message(
+      'The digits after (01), 14 digits',
+      name: 'scanGtinHelp',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Serial number`
+  String get scanSerial {
+    return Intl.message(
+      'Serial number',
+      name: 'scanSerial',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `After (21)`
+  String get scanSerialHelp {
+    return Intl.message(
+      'After (21)',
+      name: 'scanSerialHelp',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Batch`
+  String get scanBatch {
+    return Intl.message('Batch', name: 'scanBatch', desc: '', args: []);
+  }
+
+  /// `After (10), optional`
+  String get scanBatchHelp {
+    return Intl.message(
+      'After (10), optional',
+      name: 'scanBatchHelp',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Production date`
+  String get scanProductionDate {
+    return Intl.message(
+      'Production date',
+      name: 'scanProductionDate',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `After (11), 6 digits, optional`
+  String get scanProductionDateHelp {
+    return Intl.message(
+      'After (11), 6 digits, optional',
+      name: 'scanProductionDateHelp',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `{typed} of {max}`
+  String scanDigitsOf(String typed, String max) {
+    return Intl.message(
+      '$typed of $max',
+      name: 'scanDigitsOf',
+      desc: '',
+      args: [typed, max],
+    );
+  }
+
+  /// `The number is right`
+  String get scanNumberSound {
+    return Intl.message(
+      'The number is right',
+      name: 'scanNumberSound',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `The number has a mistake. Compare it with the print, digit by digit.`
+  String get scanNumberWrong {
+    return Intl.message(
+      'The number has a mistake. Compare it with the print, digit by digit.',
+      name: 'scanNumberWrong',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `This is required.`
+  String get scanRequired {
+    return Intl.message(
+      'This is required.',
+      name: 'scanRequired',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Incomplete: {typed} of {max} digits typed.`
+  String scanDigitsShort(String typed, String max) {
+    return Intl.message(
+      'Incomplete: $typed of $max digits typed.',
+      name: 'scanDigitsShort',
+      desc: '',
+      args: [typed, max],
+    );
+  }
+
+  /// `Type the count.`
+  String get scanCountRequired {
+    return Intl.message(
+      'Type the count.',
+      name: 'scanCountRequired',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `The date is 6 digits, as printed.`
+  String get scanDateShort {
+    return Intl.message(
+      'The date is 6 digits, as printed.',
+      name: 'scanDateShort',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `That date is not possible. Compare it with the print.`
+  String get scanDateImpossible {
+    return Intl.message(
+      'That date is not possible. Compare it with the print.',
+      name: 'scanDateImpossible',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `That is {date}`
+  String scanDateMeans(String date) {
+    return Intl.message(
+      'That is $date',
+      name: 'scanDateMeans',
+      desc: '',
+      args: [date],
     );
   }
 }

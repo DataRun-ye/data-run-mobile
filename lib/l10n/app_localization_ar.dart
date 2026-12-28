@@ -2108,7 +2108,8 @@ class AppLocalizationsAr extends AppLocalizations {
       'يظهر أكثر من ملصق. قرّب الكاميرا من ملصق واحد.';
 
   @override
-  String get scanHintNotReading => 'لا يُقرأ الملصق؟ جرّب الإضاءة.';
+  String get scanHintNotReading =>
+      'لا يُقرأ الملصق؟ جرّب الإضاءة، أو اكتب الرمز.';
 
   @override
   String get scanOtherProductTitle => 'صنف آخر';
@@ -2140,7 +2141,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get scanUnreadableTitle => 'تعذّرت قراءة الملصق';
 
   @override
-  String get scanUnreadableBody => 'جرّب مرة أخرى.';
+  String get scanUnreadableBody => 'جرّب مرة أخرى، أو اكتب الرمز.';
 
   @override
   String scanNumberMissingTitle(String bale) {
@@ -2148,7 +2149,8 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
-  String get scanNumberMissingBody => 'اجعل الباركودين معًا داخل الإطار.';
+  String get scanNumberMissingBody =>
+      'اجعل الباركودين معًا داخل الإطار، أو اكتب الرمز.';
 
   @override
   String scanCountMissingTitle(String bale) {
@@ -2156,7 +2158,8 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
-  String get scanCountMissingBody => 'اجعل الباركودين معًا داخل الإطار.';
+  String get scanCountMissingBody =>
+      'اجعل الباركودين معًا داخل الإطار، أو اكتب العدد.';
 
   @override
   String get scanDuplicateTitle => 'مكرر';
@@ -2178,14 +2181,14 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get scanCameraNotAllowedBody =>
-      'اسمح للتطبيق باستخدام الكاميرا من الإعدادات.';
+      'اسمح للتطبيق باستخدام الكاميرا من الإعدادات، أو اكتب الرمز.';
 
   @override
   String get scanCameraUnavailableTitle => 'الكاميرا غير متاحة';
 
   @override
   String get scanCameraUnavailableBody =>
-      'أغلق أي تطبيق يستخدمها ثم أعد المحاولة.';
+      'أغلق أي تطبيق يستخدمها ثم أعد المحاولة، أو اكتب الرمز.';
 
   @override
   String get scanLogisticUnit => 'وحدة شحن';
@@ -2219,5 +2222,94 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String refusedScannedCodeInRow(String row, String field) {
     return 'لم يقبل السيرفر هذا السجل: رمز الملصق في الصف $row ($field) غير مقبول. عدّل السجل وامسح الملصق الصحيح في ذلك الصف من جديد، أو احذف الصف، ثم اجعله نهائياً وأرسله من جديد.';
+  }
+
+  @override
+  String get scanTypeCode => 'كتابة الرمز';
+
+  @override
+  String get scanTypeCount => 'كتابة العدد';
+
+  @override
+  String get scanUseCode => 'استخدام الرمز';
+
+  @override
+  String get scanAdd => 'إضافة';
+
+  @override
+  String get scanCloseWithoutAdding => 'إغلاق دون إضافة';
+
+  @override
+  String get scanLabelKind => 'نوع الملصق';
+
+  @override
+  String scanBaleNumber(String bale) {
+    return 'رقم $bale';
+  }
+
+  @override
+  String get scanBaleNumberHelp => 'الأرقام بعد (00)، 18 رقمًا';
+
+  @override
+  String get scanCount => 'العدد';
+
+  @override
+  String get scanCountHelp => 'المطبوع بعد (37)، أو ما عددته';
+
+  @override
+  String get scanGtin => 'رقم الصنف';
+
+  @override
+  String get scanGtinHelp => 'الأرقام بعد (01)، 14 رقمًا';
+
+  @override
+  String get scanSerial => 'الرقم التسلسلي';
+
+  @override
+  String get scanSerialHelp => 'بعد (21)';
+
+  @override
+  String get scanBatch => 'التشغيلة';
+
+  @override
+  String get scanBatchHelp => 'بعد (10)، اختياري';
+
+  @override
+  String get scanProductionDate => 'تاريخ الإنتاج';
+
+  @override
+  String get scanProductionDateHelp => 'بعد (11)، 6 أرقام، اختياري';
+
+  @override
+  String scanDigitsOf(String typed, String max) {
+    return '$typed من $max';
+  }
+
+  @override
+  String get scanNumberSound => 'الرقم سليم';
+
+  @override
+  String get scanNumberWrong => 'في الرقم خطأ. قارنه بالمطبوع رقمًا رقمًا.';
+
+  @override
+  String get scanRequired => 'هذا مطلوب.';
+
+  @override
+  String scanDigitsShort(String typed, String max) {
+    return 'ناقص: كُتب $typed من $max رقمًا.';
+  }
+
+  @override
+  String get scanCountRequired => 'اكتب العدد.';
+
+  @override
+  String get scanDateShort => 'التاريخ 6 أرقام كما هو مطبوع.';
+
+  @override
+  String get scanDateImpossible => 'تاريخ غير ممكن. قارنه بالمطبوع.';
+
+  @override
+  String scanDateMeans(String date) {
+    return 'أي $date';
   }
 }

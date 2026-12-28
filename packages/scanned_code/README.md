@@ -35,3 +35,14 @@ git -C <clone> ls-tree -r --name-only $C src/c-lib \
   | grep -E '^src/c-lib/((ai|dl|scandata|syn|gs1encoders)\.(c|h)|aitable\.inc|debug\.h|enc-private\.h|tr\.h|tr_EN\.h|syntax/gs1syntaxdictionary\.(c|h)|syntax/gs1syntaxdictionary-utils\.h|syntax/lint_[^/]+\.c)$' \
   | xargs git -C <clone> archive $C LICENSE CHANGES | tar -x -C $DEST
 ```
+
+## The build
+
+`hook/build.dart` compiles the library with the app, through Dart's build
+hooks (`native_toolchain_c`): for each Android ABI the app builds, with the
+app's NDK, and for the host, so `flutter test` runs it. It builds a release
+library (`-O2`, `NDEBUG` defined, so the engine's `assert()` calls never abort
+the app), exports only the engine's API (`-fvisibility=hidden`), keeps the
+linters' messages in English (`GS1_LINTER_ERR_STR_EN`), and on Android aligns
+it to 16 KB pages (`-Wl,-z,max-page-size=16384`), as Google Play requires of
+64-bit libraries. A C compiler is all it needs: on Linux, clang or gcc.

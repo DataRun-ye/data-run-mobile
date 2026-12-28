@@ -1,0 +1,13 @@
+name: scanned_code
+description: >-
+  GS1's Barcode Syntax Engine, built into the app from its vendored C source
+  by a build hook, to read a scanned-code field's codes.
+publish_to: none
+
+environment:
+  sdk: ^3.10.0
+
+dependencies:
+  code_assets: ^1.0.0
+  hooks: ^1.0.0
+  native_toolchain_c: ^0.17.4

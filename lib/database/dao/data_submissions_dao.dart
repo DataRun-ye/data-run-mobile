@@ -325,43 +325,6 @@ class DataInstancesDao extends DatabaseAccessor<AppDatabase>
     return marked;
   }
 
-  Future<void> markDeleted(String id) async {
-    final now = Value(DateTime.now().toUtc());
-    await (update(dataInstances)..where((t) => t.id.equals(id))).write(
-      DataInstancesCompanion(
-          deleted: Value(true),
-          finishedEntryTime: now,
-          lastModifiedDate: now,
-          updatedAtClient: now),
-    );
-  }
-
-  Future<int> deleteById(String id) async {
-    return _softDelete(id);
-  }
-
-  /// hard delete
-  Future<int> _hardDeleteById(String id) {
-    return (delete(dataInstances)..where((tbl) => tbl.id.equals(id))).go();
-  }
-
-  /// hard delete
-  Future<int> _hardDeleteObject(DataInstance submission) {
-    return _hardDeleteById(submission.id);
-  }
-
-  Future<int> _softDelete(String? id) async {
-    if (id == null) return 0;
-    final submissionToDelete = await getById(id);
-    if (submissionToDelete == null) return 0;
-    if (submissionToDelete.isToUpdate) {
-      await markDeleted(id);
-      return 1;
-    } else {
-      return await _hardDeleteObject(submissionToDelete);
-    }
-  }
-
   /// watch the status of submission belonging to an
   /// item (i.e, the aggregation level) (e.g. Assignment, Form,..)
   /// by passing the item id and the item level

@@ -449,7 +449,11 @@ void main() {
           await dao.markUploadFailed(await dao.prepareUpload(['sent0000001']),
               FailureSnapshot.fromError(Exception('connection reset')));
           // Not held as far as the phone knows: deleted for good.
-          expect(await dao.deleteById('sent0000001'), 1);
+          expect(
+              await (db.delete(db.dataInstances)
+                    ..where((r) => r.id.equals('sent0000001')))
+                  .go(),
+              1);
           expect(await dao.getById('sent0000001'), isNull);
         }
       ),

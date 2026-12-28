@@ -217,6 +217,7 @@ table.rt td.num, table.rt th.num { text-align:left; }
 .sim p { margin:4px 0; color:#333; }
 .sim .grid { display:grid; grid-template-columns:1fr 1fr; gap:6px; }
 .sim button { min-height:40px; border:1px dashed #777; background:#fff; border-radius:8px; padding:6px 8px; font-size:13px; color:#1d1d1d; text-align:right; }
+.sim .tour-text { background:#fff; border:1px solid #1d1d1d; border-radius:8px; padding:8px 10px; min-height:6em; }
 .sim button.on { background:#1d1d1d; color:#fff; border-style:solid; }
 .sim .opts { display:flex; flex-wrap:wrap; gap:6px; }
 .sim ol { margin:4px 0; padding-right:20px; }
@@ -294,6 +295,10 @@ table.rt td.num, table.rt th.num { text-align:left; }
 <aside class="sim" aria-label="محاكاة">
   <h2>محاكاة الكاميرا (ليست من التطبيق)</h2>
   <p>لا كاميرا في هذا النموذج. في شاشة المسح، اضغط على الكاميرا لتوجيهها إلى الملصق التالي في الكومة (12 بندلًا ثم 7 ناموسيات منفردة)، أو اختر حالة:</p>
+  <h3>جولة: استلام كامل خطوة بخطوة</h3>
+  <p class="tour-text" id="tour-text">اضغط «التالي» لترى استلامًا كاملًا من البداية: 12 بندل و7 ناموسيات منفردة.</p>
+  <div class="grid"><button id="tour-prev">السابق</button><button id="tour-next">التالي</button></div>
+  <h3>أو جرّب بنفسك</h3>
   <div class="grid" id="sim-events">
     <button data-ev="next">الملصق التالي في الكومة</button>
     <button data-ev="dupBale">البندل الأخير مرة أخرى</button>
@@ -924,6 +929,36 @@ const DEMOS = {
   'scan-full': () => { seed(12, 7); typedRow(S.rows[3]); S.rows[8].count = 46; openScan(); },
   'record-done': () => { seed(12, 7); typedRow(S.rows[3]); S.rows[8].count = 46; renderRecord(); },
 };
+
+// ---------- guided tour: one whole receipt, step by step ----------
+const TOUR = [
+  ['record-empty', 'رئيس الفريق يفتح استمارة الاستلام. في الرأس: رقم سند التسليم، والعدد المتوقع كما في السند: 607 ناموسية، أي 12 بندل × 50، و7 ناموسيات منفردة × 1.'],
+  ['scan-idle', 'يضغط «مسح الباركود». تفتح الكاميرا فوق قائمة الصفوف. يوجّهها إلى ملصق البندل الأول، والباركودان (رقم البندل وعدده) معًا داخل الإطار العريض، دون إمالة الهاتف.'],
+  ['scan-accepted', 'كل ملصق سليم يُضاف صفًّا بنفسه، دون ضغطة: «بندل …» والعدد 50 مقروءًا من الملصق. الكاميرا تبقى مفتوحة للملصق التالي.'],
+  ['scan-duplicate', 'إن مُسح البندل نفسه مرة ثانية: «مكرر، مُضاف من قبل في الصف 3»، ولا يُضاف صف جديد.'],
+  ['scan-refused', 'ملصق صنف آخر في الكومة: يُرفض مع السبب «صنف آخر»، فيضعه جانبًا. المسح لا يتوقف.'],
+  ['scan-incomplete', 'إن قُرئ رقم البندل وحده دون باركود العدد: تلميح بجمع الباركودين في الإطار، ثم زر «كتابة العدد» إن تعذّر.'],
+  ['typed', 'ملصق ملطّخ لا يُقرأ: «كتابة الرمز»، فيكتب رقم البندل المطبوع بعد (00)، والعدد. يُعلَّم الصف «مكتوب» بأيقونة لوحة المفاتيح.'],
+  ['sheet', 'البندل التاسع وُجد مفتوحًا، وعدّ فيه 46: يضغط صفه ويغيّر العدد إلى 46. يبقى «على الملصق 50» ظاهرًا بجانبه، فيُعرف أين النقص.'],
+  ['scan-full', 'بعد الـ12 بندل، يمسح الناموسيات المنفردة السبع واحدة واحدة: لكل ناموسية ملصقها المربّع (رقم الصنف ورقمها التسلسلي)، وعدد كل صف 1.'],
+  ['record-done', 'يضغط «إنهاء». المجموع 603 = 11 بندل × 50 (550) + 46 من البندل المفتوح + 7 ناموسيات منفردة. السند يقول 607، فيظهر «ينقص 4»، وهو نقص البندل المفتوح.'],
+];
+let tourI = -1;
+function softReset() {
+  ['stripTimer', 'hintTimer', 'idleTimer', 'pauseTimer', 'labelTimer', 'snackTimer'].forEach(k => clearTimeout(S[k]));
+  Object.assign(S, { rows: [], stack: 0, lastAccepted: null, lastBale: null, failed: false, paused: false, overlayOpen: false, nextId: 1 });
+  $('layer').innerHTML = ''; clearBand(); show('scr-record'); render();
+}
+function tourGo(i) {
+  tourI = Math.max(0, Math.min(TOUR.length - 1, i));
+  softReset();
+  DEMOS[TOUR[tourI][0]]();
+  $('tour-text').textContent = `${tourI + 1} من ${TOUR.length}: ${TOUR[tourI][1]}`;
+  $('tour-prev').disabled = tourI === 0;
+  $('tour-next').textContent = tourI === TOUR.length - 1 ? 'من البداية' : 'التالي';
+}
+$('tour-next').onclick = () => tourGo(tourI === TOUR.length - 1 ? 0 : tourI + 1);
+$('tour-prev').onclick = () => tourGo(tourI - 1);
 const q = new URLSearchParams(location.search);
 if (q.get('theme')) setTheme(q.get('theme'));
 if (q.get('ts')) setTs(q.get('ts'));

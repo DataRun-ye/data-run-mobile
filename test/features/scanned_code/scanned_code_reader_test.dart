@@ -271,7 +271,8 @@ void main() {
     });
   });
 
-  test('an AI the engine knows and DataRun does not read is unknown', () {
+  test('an AI of GS1\'s dictionary that no ITN label prints is read, as the '
+      'server reads it', () {
     final reading = reader.readScan(
       const ScannedSymbol(
         Symbology.code128,
@@ -280,8 +281,17 @@ void main() {
         '240ABC',
       ),
     );
-    expect(refused(reading), CodeProblemReason.unknownAi);
-    expect((reading as CodeRefused).problem.ai, '240');
+    expect(
+        (reading as CodeRead).code.value, '(01)06973325391877(21)A1(240)ABC');
+  });
+
+  test('an AI GS1\'s dictionary does not hold is unknown', () {
+    expect(refused(reader.readStored('(01)06973325391877(21)A1(89)1')),
+        CodeProblemReason.unknownAi);
+    expect(
+        refused(reader.readScan(
+            const ScannedSymbol(Symbology.code128, ']C1891234'))),
+        CodeProblemReason.unknownAi);
   });
 
   group('an unknown AI is quoted at most four digits, as the server does',
@@ -301,13 +311,13 @@ void main() {
       );
     });
 
-    test('scanned', () {
+    test('scanned, where the engine cannot tell where the AI ends: none', () {
       final problem = problemOf(
         reader.readScan(
-          const ScannedSymbol(Symbology.code128, ']C10106973325391877240ABC'),
+          const ScannedSymbol(Symbology.code128, ']C10106973325391877891ABC'),
         ),
       );
-      expect((problem.reason, problem.ai), (CodeProblemReason.unknownAi, '240'));
+      expect((problem.reason, problem.ai), (CodeProblemReason.unknownAi, null));
     });
 
     test('typed', () {
@@ -384,7 +394,7 @@ void main() {
         ('(01)06973325391877(1A)2', CodeProblemReason.notElementStrings, null),
         // An AI without data, last.
         ('(01)06973325391877(10)', CodeProblemReason.badLength, '10'),
-        // An AI DataRun does not read.
+        // An AI GS1's dictionary does not hold.
         ('(01)06973325391877(21)A1(89)1', CodeProblemReason.unknownAi, '89'),
       ]) {
         final typed = problemOf(reader.readTyped(text));
@@ -394,7 +404,7 @@ void main() {
       }
     });
 
-    test('a Digital Link naming an AI DataRun does not read', () {
+    test('a Digital Link naming an AI GS1\'s dictionary does not hold', () {
       final problem = problemOf(
         reader.readScan(
           const ScannedSymbol(
@@ -413,9 +423,29 @@ void main() {
 
     test('stored data longer than any AI\'s', () {
       final problem = problemOf(
-        reader.readStored('(01)06973325391877(10)${'A' * 9000}'),
+        reader.readStored('(01)06973325391877(10)${'A' * 91}'),
       );
       expect((problem.reason, problem.ai), (CodeProblemReason.badLength, '10'));
+    });
+
+    test('a stored value longer than the engine reads, as a whole', () {
+      final problem = problemOf(
+        reader.readStored('(01)06973325391877(10)${'A' * 9000}'),
+      );
+      expect((problem.reason, problem.ai), (CodeProblemReason.badLength, null));
+    });
+
+    test('an unknown AI with data too long is unknown first', () {
+      expect(refused(reader.readStored('(89)${'A' * 91}')),
+          CodeProblemReason.unknownAi);
+      expect(refused(reader.readStored('(01)06973325391877(89)')),
+          CodeProblemReason.unknownAi);
+    });
+
+    test('a linter outside the usual problems: BAD_VALUE', () {
+      final problem =
+          problemOf(reader.readStored('(01)06973325391877(21)A1(422)000'));
+      expect((problem.reason, problem.ai), (CodeProblemReason.badValue, '422'));
     });
 
     test('an element\'s problem comes before a later one\'s, as on upload', () {
@@ -515,15 +545,12 @@ void main() {
           CodeProblemReason.checkDigit);
     });
 
-    test('an AI DataRun does not read is refused', () {
+    test('an AI GS1\'s dictionary does not hold is refused', () {
       final read = reader.readSymbol(
         const ScannedSymbol(
-            Symbology.code128, ']C10106973325391877' '21A1$_gs' '240ABC'),
+            Symbology.code128, ']C10106973325391877' '21A1$_gs' '891'),
       );
-      expect(
-        ((read as CodeRefused).problem.reason, read.problem.ai),
-        (CodeProblemReason.unknownAi, '240'),
-      );
+      expect((read as CodeRefused).problem.reason, CodeProblemReason.unknownAi);
     });
   });
 

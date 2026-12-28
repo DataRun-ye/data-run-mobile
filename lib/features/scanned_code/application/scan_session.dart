@@ -372,7 +372,8 @@ class ScanSession {
         CodeProblemReason.badLength ||
         CodeProblemReason.badCharacter ||
         CodeProblemReason.checkDigit ||
-        CodeProblemReason.badDate =>
+        CodeProblemReason.badDate ||
+        CodeProblemReason.badValue =>
           Refusal.unreadable,
       };
 }

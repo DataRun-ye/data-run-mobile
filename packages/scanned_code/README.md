@@ -93,11 +93,13 @@ are kept in `lib/src/engine/gs1_engine.dart`: each result copied out at
 once, the error read first, every option set on every call, one instance per
 isolate. The engine gives no error code, so a refusal's reason is read from
 its English message (`lib/src/engine/engine_message.dart`). Every message of
-the vendored release is decided there, a message not known reading as
-NOT_ELEMENT_STRINGS; `test/features/scanned_code/engine_messages_test.dart`
+the vendored release is decided there as data-run-api's `EngineRefusals`
+decides it: a linter's message not known reading as BAD_VALUE, any other
+as NOT_ELEMENT_STRINGS; `test/features/scanned_code/engine_messages_test.dart`
 reads the vendored `tr_EN.h` and linter table and fails on a message a new
-release adds or changes. An AI DataRun does not read is quoted at most four
-digits, as the server quotes it.
+release adds or changes. Every AI of GS1's Syntax Dictionary, as the engine
+embeds it, is read, as the server reads it; an AI the dictionary does not
+hold is UNKNOWN_AI, quoted at most four digits, as the server quotes it.
 
 ## The field's check
 

@@ -32,6 +32,8 @@ const _aboutElementStrings = {
   'TR_EN_REQUIRED_AIS_NOT_SATISFIED': CodeProblemReason.requiredAi,
   'TR_EN_INSTANCES_OF_AI_HAVE_DIFFERENT_VALUES': CodeProblemReason.repeatedAi,
   'TR_EN_DUPLICATE_AI': CodeProblemReason.repeatedAi,
+  'TR_EN_SERIAL_NOT_PRESENT': CodeProblemReason.requiredAi,
+  'TR_EN_TOO_MANY_AIS': CodeProblemReason.badLength,
 };
 
 /// The engine's other messages, by their name in tr_EN.h: about its own
@@ -41,11 +43,9 @@ const _aboutElementStrings = {
 const _otherMessages = {
   'TR_EN_AI_TABLE_BROKEN_PREFIXES_DIFFER_IN_LENGTH',
   'TR_EN_AI_LINTER_ERROR', // its linter's text decides; see below
-  'TR_EN_TOO_MANY_AIS',
   'TR_EN_AI_PARSE_FAILED',
   'TR_EN_MISSING_FNC1_IN_FIRST_POSITION',
   'TR_EN_AI_DATA_EMPTY',
-  'TR_EN_SERIAL_NOT_PRESENT',
   'TR_EN_FAILED_TO_REALLOC_FOR_KEY_QUALIFIERS',
   'TR_EN_FAILED_TO_MALLOC_FOR_KEY_QUALIFIERS',
   'TR_EN_TOO_MANY_DL_KEY_QUALIFIERS',
@@ -118,9 +118,18 @@ const _otherMessages = {
   'TR_EN_DOMAIN_CONTAINS_ILLEGAL_CHARACTERS',
 };
 
-/// The messages of the linters DataRun's AIs run (N, X, csum, gcppos2,
-/// yymmd0, yymmdd), and the reason each gives.
-const _dataRunLinters = {
+/// Linters' messages and the reason each gives, as the server reads them
+/// (data-run-api's `EngineRefusals`): the character sets, check digits and
+/// check characters, dates and times, lengths. Any other is BAD_VALUE.
+const _linters = {
+  'The alphanumeric check-character pair are incorrect.':
+      CodeProblemReason.checkDigit,
+  'The IBAN is invalid since the check characters are incorrect.':
+      CodeProblemReason.checkDigit,
+  'The IBAN contains an invalid character.': CodeProblemReason.badCharacter,
+  'The time contains an illegal hour.': CodeProblemReason.badDate,
+  'A valid ISO 3166 three-digit country code is required.':
+      CodeProblemReason.badValue,
   'A non-digit character was found where a digit is expected.':
       CodeProblemReason.badCharacter,
   'A non-CSET 82 character was found where a CSET 82 character is expected.':
@@ -205,28 +214,39 @@ void main() {
       expect(linterMessages, hasLength(_linterMessages),
           reason: 'the linters changed: decide the new messages in '
               'engine_message.dart, then update the count');
-      expect(linterMessages.toSet().containsAll(_dataRunLinters.keys), isTrue);
+      expect(linterMessages.toSet().containsAll(_linters.keys), isTrue,
+          reason: 'a message decided here is not in the table');
     });
 
-    test('of a linter DataRun\'s AIs run gives its reason', () {
-      for (final MapEntry(key: text, value: reason)
-          in _dataRunLinters.entries) {
+    test('gives its reason', () {
+      for (final MapEntry(key: text, value: reason) in _linters.entries) {
         expect(reasonOf('AI (10): $text'), reason, reason: text);
       }
     });
 
-    test('of any other linter gives NOT_ELEMENT_STRINGS', () {
+    test('is always about the AI\'s value, never NOT_ELEMENT_STRINGS', () {
       for (final text in linterMessages) {
-        if (text.isEmpty || _dataRunLinters.containsKey(text)) continue;
-        expect(reasonOf('AI (10): $text'), CodeProblemReason.notElementStrings,
-            reason: text);
+        if (text.isEmpty) continue;
+        expect(
+          reasonOf('AI (422): $text'),
+          isIn(const {
+            CodeProblemReason.badCharacter,
+            CodeProblemReason.checkDigit,
+            CodeProblemReason.badDate,
+            CodeProblemReason.badLength,
+            CodeProblemReason.badValue,
+          }),
+          reason: text,
+        );
       }
     });
   });
 
-  test('a message about an AI DataRun does not read gives UNKNOWN_AI', () {
-    expect(reasonOf('AI (8030): The numeric check digit is incorrect.'),
-        CodeProblemReason.unknownAi);
+  test('an AI the engine knows is the AI the problem is about', () {
+    final problem = problemOfRefusal(const EngineRefusal(
+        'AI (8030): The numeric check digit is incorrect.', ''));
+    expect(problem.reason, CodeProblemReason.checkDigit);
+    expect(problem.ai, '8030');
     expect(reasonOf('Unknown AI (89) in query parameters'),
         CodeProblemReason.unknownAi);
   });

@@ -38,8 +38,8 @@ sealed class SymbolReading {
   const SymbolReading();
 }
 
-/// A GS1 symbol's element strings, checked alone: their syntax, their
-/// lengths and check digits, and that DataRun reads their AIs. Not their
+/// A GS1 symbol's element strings, checked alone: their AIs known to GS1's
+/// dictionary, their syntax, lengths and check digits. Not their
 /// associations, which may need the label's other symbol: a bale's content
 /// symbol, `(02)` and `(37)`, is valid only with the `(00)` of the other.
 final class SymbolRead extends SymbolReading {
@@ -159,9 +159,6 @@ final class ScannedCodeReader {
       case EngineElements(:final elements):
         final byAi = <String, ElementString>{};
         for (final (ai, data) in elements) {
-          if (!dataRunAIs.contains(ai)) {
-            return _refused(CodeProblemReason.unknownAi, ai: quotedAi(ai));
-          }
           final element = ElementString(ai, data);
           if ((byAi[ai] ?? element) != element) {
             return _refused(CodeProblemReason.repeatedAi, ai: ai);
@@ -223,9 +220,6 @@ final class ScannedCodeReader {
       if (element == null) {
         return _refused(CodeProblemReason.notElementStrings);
       }
-      if (!dataRunAIs.contains(element.ai)) {
-        return _refused(CodeProblemReason.unknownAi, ai: quotedAi(element.ai));
-      }
       elements.add(element);
     }
     return readStored(_sortedOnce(elements));
@@ -234,8 +228,8 @@ final class ScannedCodeReader {
   /// Reads a stored value as the server checks it on upload (data-run-api's
   /// `NormalizedCode.read`): it must already be a normalized code, sorted by
   /// AI, each AI once. The first problem is found in the server's order:
-  /// each element string in turn (its AI known, sorted and once, then its
-  /// data), then the associations.
+  /// each element string in turn (its AI known to GS1's dictionary, sorted
+  /// and once, then its data), then the associations.
   CodeReading readStored(String value) {
     final load = _load();
     final engine = load.engine;
@@ -245,6 +239,12 @@ final class ScannedCodeReader {
     if (_isRawScan(value)) {
       return _refused(CodeProblemReason.rawScan);
     }
+    if (!value.startsWith('(')) {
+      return _refused(CodeProblemReason.notElementStrings);
+    }
+    if (value.length > _maxInput) {
+      return _refused(CodeProblemReason.badLength);
+    }
     final elements = <ElementString>[];
     String? previous;
     for (final read in _bracketed(value)) {
@@ -252,8 +252,17 @@ final class ScannedCodeReader {
         return _refused(CodeProblemReason.notElementStrings);
       }
       final ai = read.ai;
-      if (!dataRunAIs.contains(ai)) {
-        return _refused(CodeProblemReason.unknownAi, ai: quotedAi(ai));
+      // The engine reads the element alone, without the associations, which
+      // need the others. Data it cannot be given (none, which it reads as no
+      // element, or more than any AI holds, which can overflow its buffer) is
+      // a wrong length; the AI is still asked about, with a digit for data.
+      final sendable = read.data.isNotEmpty && read.data.length <= _maxAiData;
+      final problem = _problemOf(engine.readBracketed(
+        ElementString(ai, sendable ? _forEngine(read.data) : '0').printed,
+        requisites: false,
+      ));
+      if (problem?.reason == CodeProblemReason.unknownAi) {
+        return CodeRefused(problem!);
       }
       if (previous != null && ai.compareTo(previous) <= 0) {
         return _refused(
@@ -263,7 +272,9 @@ final class ScannedCodeReader {
           ai: ai,
         );
       }
-      final problem = _dataProblem(engine, read);
+      if (!sendable) {
+        return _refused(CodeProblemReason.badLength, ai: ai);
+      }
       if (problem != null) {
         return CodeRefused(problem);
       }
@@ -342,21 +353,15 @@ final class ScannedCodeReader {
     }
   }
 
-  /// The problem of one element string's data, the engine checking it alone
-  /// (so without the associations, which need the others).
-  static CodeProblem? _dataProblem(Gs1Engine engine, ElementString element) {
-    // The engine reads data at the end of its input as no element at all, and
-    // data longer than any AI's (90 characters) can overflow its buffer: both
-    // are a wrong length, as the server finds them.
-    if (element.data.isEmpty || element.data.length > 90) {
-      return CodeProblem(CodeProblemReason.badLength, ai: element.ai);
-    }
-    final read = engine.readBracketed(
-      ElementString(element.ai, _forEngine(element.data)).printed,
-      requisites: false,
-    );
-    return read is EngineRefusal ? problemOfRefusal(read) : null;
-  }
+  /// The longest data of any AI in GS1's dictionary; longer data is never
+  /// sent to the engine.
+  static const _maxAiData = 90;
+
+  /// The longest input the engine reads, its `MAX_DATA`.
+  static const _maxInput = 8191;
+
+  static CodeProblem? _problemOf(EngineResult read) =>
+      read is EngineRefusal ? problemOfRefusal(read) : null;
 
   static final _digits = RegExp(r'^\d+$');
 

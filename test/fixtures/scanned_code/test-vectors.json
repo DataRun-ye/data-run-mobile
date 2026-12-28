@@ -334,5 +334,71 @@
     },
     "valid": false,
     "reason": "CHECK_DIGIT"
+  },
+  {
+    "case": "net with an additional product id (240), an AI no ITN label prints",
+    "input": "(01)06973325391877(21)032561AD7(240)ABC-123",
+    "valid": true,
+    "reason": null
+  },
+  {
+    "case": "bale with a company's internal code (91)",
+    "input": "(00)069733253918768274(91)ANY-INTERNAL",
+    "valid": true,
+    "reason": null
+  },
+  {
+    "case": "net with an expiry date and time (7003)",
+    "input": "(01)06973325391877(10)YE522545(21)032561AD7(7003)2512312359",
+    "valid": true,
+    "reason": null
+  },
+  {
+    "case": "(240) of 31 characters, one more than it holds",
+    "input": "(01)06973325391877(21)A1(240)XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX",
+    "valid": false,
+    "reason": "BAD_LENGTH"
+  },
+  {
+    "case": "(91) of 91 characters, longer than any AI holds",
+    "input": "(00)069733253918768274(91)AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+    "valid": false,
+    "reason": "BAD_LENGTH"
+  },
+  {
+    "case": "an empty serial at the end",
+    "input": "(01)06973325391877(21)",
+    "valid": false,
+    "reason": "BAD_LENGTH"
+  },
+  {
+    "case": "a letter outside ASCII in the batch",
+    "input": "(01)06973325391877(10)Yé(21)A1",
+    "valid": false,
+    "reason": "BAD_CHARACTER"
+  },
+  {
+    "case": "(7003) in month 13",
+    "input": "(01)06973325391877(21)A1(7003)2513312359",
+    "valid": false,
+    "reason": "BAD_DATE"
+  },
+  {
+    "case": "(7003) at hour 24",
+    "input": "(01)06973325391877(21)A1(7003)2512312460",
+    "valid": false,
+    "reason": "BAD_DATE"
+  },
+  {
+    "case": "(422) with a country code that is none",
+    "input": "(01)06973325391877(21)A1(422)000",
+    "valid": false,
+    "reason": "BAD_VALUE"
+  },
+  {
+    "case": "(240) without a GTIN",
+    "input": "(00)069733253918768274(240)ABC",
+    "valid": false,
+    "reason": "REQUIRED_AI"
   }
 ]

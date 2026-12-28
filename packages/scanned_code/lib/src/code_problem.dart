@@ -9,8 +9,8 @@ final class CodeProblem {
   final CodeProblemReason reason;
 
   /// The AI the problem is about, when it is about one, e.g. `01` for a GTIN
-  /// whose check digit is wrong. An AI DataRun does not read is quoted as
-  /// the server quotes it ([quotedAi]): at most four digits.
+  /// whose check digit is wrong. An unknown AI is quoted as the server
+  /// quotes it ([quotedAi]): at most four digits.
   final String? ai;
 
   /// The engine's own words, in English, when the engine found the problem:
@@ -42,7 +42,8 @@ enum CodeProblemReason {
   /// Not element strings in brackets, `(AI)data`; for a symbol, no GS1 data.
   notElementStrings('NOT_ELEMENT_STRINGS'),
 
-  /// An AI that DataRun does not read.
+  /// An AI that GS1's Syntax Dictionary, as the engine embeds it, does not
+  /// hold.
   unknownAi('UNKNOWN_AI'),
 
   /// An AI after a higher one: the value is not normalized.
@@ -57,11 +58,17 @@ enum CodeProblemReason {
   /// An AI's data holds a character its format does not allow.
   badCharacter('BAD_CHARACTER'),
 
-  /// The check digit of `(00)`, `(01)` or `(02)` is wrong.
+  /// An AI's check digit or check characters are wrong, such as the last
+  /// digit of a GTIN or an SSCC.
   checkDigit('CHECK_DIGIT'),
 
-  /// A date AI's data is not a date, YYMMDD with day 00 allowed.
+  /// An AI's date or time is not one, such as month 13; a date YYMMDD may
+  /// have day 00.
   badDate('BAD_DATE'),
+
+  /// An AI's data breaks another rule of GS1's dictionary for it, such as a
+  /// country code that is none.
+  badValue('BAD_VALUE'),
 
   /// Two AIs that may not come together, such as `(01)` and `(37)`.
   excludedAi('EXCLUDED_AI'),

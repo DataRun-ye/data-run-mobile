@@ -19,8 +19,8 @@ void main() {
     expect(reader.loadEngine(), isNull);
   });
 
-  test('there are 48 vectors', () {
-    expect(vectors, hasLength(48));
+  test('there are 59 vectors', () {
+    expect(vectors, hasLength(59));
   });
 
   group('a stored value gets the server\'s verdict', () {

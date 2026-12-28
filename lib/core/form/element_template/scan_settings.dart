@@ -14,6 +14,7 @@ final class ScanSettings {
     this.levelLabels = const {},
     this.gtins,
     this.fills = const ScanFills(),
+    this.expectedCount,
   });
 
   /// No settings: both levels, any product, nothing filled.
@@ -32,6 +33,12 @@ final class ScanSettings {
 
   /// `fills`: the fields a scan writes beside the code.
   final ScanFills fills;
+
+  /// `expectedCount`: the field that holds the record's expected count, by
+  /// its `name`: a number field outside every repeated section, such as the
+  /// count a waybill gives; null when absent. The counter shows it beside
+  /// what has been counted; nothing compares the two.
+  final String? expectedCount;
 
   /// The levels the field accepts, as the server reads [accepts]: both when
   /// absent or empty (an empty list is refused at publish); otherwise the
@@ -92,6 +99,7 @@ final class ScanSettings {
       },
       gtins: _texts(json['gtins']),
       fills: ScanFills.fromJson(json['fills']),
+      expectedCount: _name(json['expectedCount']),
     );
   }
 
@@ -101,11 +109,17 @@ final class ScanSettings {
         if (levelLabels.isNotEmpty) 'levelLabels': levelLabels,
         if (gtins != null) 'gtins': gtins,
         if (!fills.isEmpty) 'fills': fills.toJson(),
+        if (expectedCount != null) 'expectedCount': expectedCount,
       };
 
   static List<String>? _texts(Object? value) =>
       value is List ? List.unmodifiable(value.whereType<String>()) : null;
 }
+
+/// A field's name as a setting gives it: a string that is not blank, else
+/// null.
+String? _name(Object? value) =>
+    value is String && value.trim().isNotEmpty ? value : null;
 
 /// What a scan fills in beside its code, `scan.fills`: each names a field
 /// by its `name`, in the scanned field's repeat scope (the same row, a plain
@@ -118,19 +132,18 @@ final class ScanFills {
   /// count as packed, `(37)`, and 1 for a net.
   final String? count;
 
-  /// `entryMethod`: a Text field that gets how the code was entered,
-  /// [EntryMethod.scanned] or [EntryMethod.typed].
+  /// `entryMethod`: a field that gets how the code was entered,
+  /// [EntryMethod.scanned] or [EntryMethod.typed], by its code: a Text
+  /// field, or a SelectOne whose option set holds both codes.
   final String? entryMethod;
 
   bool get isEmpty => count == null && entryMethod == null;
 
   static ScanFills fromJson(Object? json) {
     if (json is! Map) return const ScanFills();
-    String? name(Object? value) =>
-        value is String && value.trim().isNotEmpty ? value : null;
     return ScanFills(
-      count: name(json['count']),
-      entryMethod: name(json['entryMethod']),
+      count: _name(json['count']),
+      entryMethod: _name(json['entryMethod']),
     );
   }
 

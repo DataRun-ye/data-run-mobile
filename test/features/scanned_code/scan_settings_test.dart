@@ -33,6 +33,7 @@ void main() {
       },
       'gtins': ['06973325391877'],
       'fills': {'count': 'quantity', 'entryMethod': 'entry'},
+      'expectedCount': 'expected',
     }).scan!;
 
     expect(scan.acceptedLevels, {CodeLevel.logisticUnit});
@@ -42,6 +43,7 @@ void main() {
     expect(scan.gtins, ['06973325391877']);
     expect(scan.fills.count, 'quantity');
     expect(scan.fills.entryMethod, 'entry');
+    expect(scan.expectedCount, 'expected');
   });
 
   test('absent: both levels, any product, nothing filled', () {
@@ -51,6 +53,7 @@ void main() {
     expect(none.acceptedLevels, CodeLevel.values.toSet());
     expect(none.gtins, isNull);
     expect(none.fills.isEmpty, isTrue);
+    expect(none.expectedCount, isNull);
     expect(none.problemOf(bale), isNull);
     expect(none.problemOf(net), isNull);
   });
@@ -86,11 +89,14 @@ void main() {
       'levelLabels': ['بندل'],
       'gtins': [6973325391877, '06973325391877'],
       'fills': {'count': 3, 'entryMethod': ' '},
+      'expectedCount': ' ',
     }).scan!;
     expect(mixed.acceptedLevels, CodeLevel.values.toSet());
     expect(mixed.levelLabels, isEmpty);
     expect(mixed.gtins, ['06973325391877']);
     expect(mixed.fills.isEmpty, isTrue);
+    expect(mixed.expectedCount, isNull);
+    expect(field({'expectedCount': 12}).scan!.expectedCount, isNull);
   });
 
   group('accepts', () {
@@ -159,6 +165,7 @@ void main() {
       },
       'gtins': ['06973325391877'],
       'fills': {'count': 'quantity', 'entryMethod': 'entry'},
+      'expectedCount': 'expected',
     };
     final stored = jsonDecode(jsonEncode(Template.toJsonFactory(field(sent))))
         as Map<String, dynamic>;

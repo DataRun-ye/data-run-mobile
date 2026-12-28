@@ -77,13 +77,8 @@ void writeScanFills(
   if (targets.countId case final id?) {
     final value = count ?? labelCountOf(code);
     if (value != null) {
-      switch (ScanFillScope.field(scope, id)) {
-        case final FieldInstance<int> target:
-          _fill(target, value);
-        case final FieldInstance<double> target:
-          _fill(target, value.toDouble());
-        default:
-          break;
+      if (ScanFillScope.field(scope, id) case final FieldInstance<int> target) {
+        _fill(target, value);
       }
     }
   }

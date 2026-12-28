@@ -105,11 +105,10 @@ sealed class ScanFillTargets {
     return FillTargets(countId: count?.id, entryMethodId: entryMethod?.id);
   }
 
-  /// The number types a counted quantity fits: every one that holds a
-  /// positive whole number.
+  /// The types a counted quantity fits, as data-run-api's publish check
+  /// takes them: the whole numbers that are never negative. Number and
+  /// Integer are refused.
   static const _countTypes = {
-    ValueType.Number,
-    ValueType.Integer,
     ValueType.IntegerPositive,
     ValueType.IntegerZeroOrPositive,
   };

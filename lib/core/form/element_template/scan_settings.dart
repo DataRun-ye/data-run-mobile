@@ -35,8 +35,9 @@ final class ScanSettings {
   final ScanFills fills;
 
   /// `expectedCount`: the field that holds the record's expected count, by
-  /// its `name`: a number field outside every repeated section, such as the
-  /// count a waybill gives; null when absent. The counter shows it beside
+  /// its `name`: a whole-number field that is never negative
+  /// (IntegerPositive or IntegerZeroOrPositive) outside every repeated
+  /// section, such as the count a waybill gives; null when absent. The counter shows it beside
   /// what has been counted; nothing compares the two.
   final String? expectedCount;
 
@@ -128,7 +129,8 @@ String? _name(Object? value) =>
 final class ScanFills {
   const ScanFills({this.count, this.entryMethod});
 
-  /// `count`: a number field that gets the counted quantity: a bale's
+  /// `count`: a whole-number field that is never negative (IntegerPositive
+  /// or IntegerZeroOrPositive) that gets the counted quantity: a bale's
   /// count as packed, `(37)`, and 1 for a net.
   final String? count;
 

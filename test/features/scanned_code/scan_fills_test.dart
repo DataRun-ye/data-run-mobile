@@ -41,6 +41,7 @@ void main() {
     Map<String, Object?>? rowFills,
     List<String> entryCodes = const ['SCANNED', 'TYPED'],
     bool deletedTyped = false,
+    String netsType = 'IntegerPositive',
   }) {
     final repository = formRepositoryFromJson({
       'uid': 'receipt-v1',
@@ -56,7 +57,11 @@ void main() {
             'fills': {'count': 'waybill_count', 'entryMethod': 'waybill_how'},
           },
         },
-        {'id': 'count-field', 'name': 'waybill_count', 'type': 'Integer'},
+        {
+          'id': 'count-field',
+          'name': 'waybill_count',
+          'type': 'IntegerZeroOrPositive',
+        },
         {'id': 'how-field', 'name': 'waybill_how', 'type': 'Text'},
         {
           'id': 'bale-code-field',
@@ -72,7 +77,7 @@ void main() {
         {
           'id': 'bale-nets-field',
           'name': 'bale_nets',
-          'type': 'Number',
+          'type': netsType,
           'path': 'bales.bale_nets',
           'parent': 'bales-section',
         },
@@ -156,9 +161,13 @@ void main() {
 
   List<String> refusalOf(Map<String, Object?> fills,
       {List<String> entryCodes = const ['SCANNED', 'TYPED'],
-      bool deletedTyped = false}) {
+      bool deletedTyped = false,
+      String netsType = 'IntegerPositive'}) {
     final (:root, :form) = build(
-        rowFills: fills, entryCodes: entryCodes, deletedTyped: deletedTyped);
+        rowFills: fills,
+        entryCodes: entryCodes,
+        deletedTyped: deletedTyped,
+        netsType: netsType);
     final field = row(root).element('bale_code') as FieldInstance<String>;
     return switch (ScanFillTargets.resolve(form, field.template)) {
       FillsRefused(:final problems) => problems,
@@ -180,7 +189,7 @@ void main() {
   });
 
   test(
-      'a net in a row fills 1 into a decimal count, and the code into a '
+      'a net in a row fills 1 into its count, and the code into a '
       'SelectOne in a group inside the row', () {
     final (:root, :form) = build();
     final bales = row(root);
@@ -188,8 +197,8 @@ void main() {
 
     writeScanFills(field, targetsOf(form, field), net, EntryMethod.scanned);
 
-    expect(bales.element('bale_nets').value, 1.0);
-    expect(bales.element('bale_nets'), isA<FieldInstance<double>>());
+    expect(bales.element('bale_nets').value, 1);
+    expect(bales.element('bale_nets'), isA<FieldInstance<int>>());
     expect(bales.element('details.bale_how').value, 'SCANNED');
     expect(root.element('waybill_count').value, isNull,
         reason: 'a fill writes beside the scanned field only');
@@ -203,7 +212,7 @@ void main() {
     writeScanFills(field, targetsOf(form, field), typedBale, EntryMethod.typed,
         count: 46);
 
-    expect(bales.element('bale_nets').value, 46.0);
+    expect(bales.element('bale_nets').value, 46);
     expect(bales.element('details.bale_how').value, 'TYPED');
   });
 
@@ -253,11 +262,21 @@ void main() {
           startsWith('fills.count names `bale_how`, whose type is SelectOne'));
     });
 
+    test('a count in a number field that can be negative or a fraction', () {
+      for (final type in ['Number', 'Integer']) {
+        expect(refusalOf({'count': 'bale_nets'}, netsType: type), [
+          'fills.count names `bale_nets`, whose type is $type: count needs a '
+              'number field that can hold a count (IntegerPositive, '
+              'IntegerZeroOrPositive)',
+        ]);
+      }
+    });
+
     test('an entry method that is a number, or a SelectOne without both codes',
         () {
       expect(refusalOf({'entryMethod': 'bale_nets'}).single,
           startsWith('fills.entryMethod names `bale_nets`, whose type is '
-              'Number'));
+              'IntegerPositive'));
       expect(refusalOf({'entryMethod': 'bale_how'}, entryCodes: ['SCANNED']),
           ['fills.entryMethod names `bale_how`, whose option set `os-entry` '
               'has no option coded TYPED']);

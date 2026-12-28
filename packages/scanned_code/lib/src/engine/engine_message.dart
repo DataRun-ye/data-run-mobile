@@ -10,10 +10,10 @@ const dataRunAIs = {
 ///
 /// The engine gives no error code, only an English message (its `tr_EN.h`,
 /// and its linters' `gs1_lint_err_str`, built with `GS1_LINTER_ERR_STR_EN`),
-/// so the reason is read from the message of the pinned release; the tests
-/// hold each message a DataRun AI can give. A message about an AI that
-/// DataRun does not read is `UNKNOWN_AI`, as the server finds an unknown AI
-/// before anything else about it. A message not known here is
+/// so the reason is read from the message of the pinned release; the
+/// reader's tests pin the messages DataRun's codes meet. A message about an
+/// AI that DataRun does not read is `UNKNOWN_AI`, as the server finds an
+/// unknown AI before anything else about it. A message not known here is
 /// `NOT_ELEMENT_STRINGS`: the code is refused all the same.
 CodeProblem problemOfRefusal(EngineRefusal refusal) {
   final message = refusal.message;

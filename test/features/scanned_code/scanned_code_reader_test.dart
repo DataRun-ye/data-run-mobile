@@ -264,6 +264,82 @@ void main() {
     expect((reading as CodeRefused).problem.ai, '240');
   });
 
+  group('the engine\'s messages give the server\'s reasons', () {
+    CodeProblem problemOf(CodeReading reading) => switch (reading) {
+          CodeRefused(:final problem) => problem,
+          _ => throw StateError('not refused: $reading'),
+        };
+
+    test('scan data no AI begins', () {
+      final problem = problemOf(
+        reader.readScan(const ScannedSymbol(Symbology.code128, ']C10Z123')),
+      );
+      expect(problem.reason, CodeProblemReason.unknownAi);
+      expect(problem.engineMessage, startsWith('No known AI is a prefix of'));
+    });
+
+    test('a scanned batch longer than (10) allows', () {
+      final problem = problemOf(
+        reader.readScan(
+          const ScannedSymbol(
+            Symbology.code128,
+            ']C10106973325391877'
+            '10ABCDEFGHIJKLMNOPQRSTU',
+          ),
+        ),
+      );
+      expect((problem.reason, problem.ai), (CodeProblemReason.badLength, '10'));
+    });
+
+    test('a scanned GTIN cut short', () {
+      final problem = problemOf(
+        reader.readScan(const ScannedSymbol(Symbology.code128, ']C101069733')),
+      );
+      expect((problem.reason, problem.ai), (CodeProblemReason.badLength, '01'));
+    });
+
+    test('a typed ^, which the engine takes for FNC1', () {
+      final problem = problemOf(
+        reader.readTyped('(01)06973325391877(10)A^B(21)A1'),
+      );
+      expect(
+        (problem.reason, problem.ai),
+        (CodeProblemReason.badCharacter, '10'),
+      );
+    });
+
+    test('a typed AI without data', () {
+      final problem = problemOf(
+        reader.readTyped('(01)06973325391877(10)(21)A1'),
+      );
+      expect((problem.reason, problem.ai), (CodeProblemReason.badLength, '10'));
+    });
+
+    test('a stored AI without data, last', () {
+      final problem = problemOf(reader.readStored('(01)06973325391877(10)'));
+      expect((problem.reason, problem.ai), (CodeProblemReason.badLength, '10'));
+    });
+
+    test('stored data longer than any AI\'s', () {
+      final problem = problemOf(
+        reader.readStored('(01)06973325391877(10)${'A' * 9000}'),
+      );
+      expect((problem.reason, problem.ai), (CodeProblemReason.badLength, '10'));
+    });
+
+    test('an element\'s problem comes before a later one\'s, as on upload', () {
+      // A bad character in (01) and a (10) out of order: the server finds
+      // (01)'s first, element by element.
+      final problem = problemOf(
+        reader.readStored('(01)0697332539187X(21)A1(10)B'),
+      );
+      expect(
+        (problem.reason, problem.ai),
+        (CodeProblemReason.badCharacter, '01'),
+      );
+    });
+  });
+
   test('each isolate reads with its own engine', () async {
     Future<String> readOnAnotherIsolate(String typed) =>
         Isolate.run(() => '${ScannedCodeReader().readTyped(typed)}');

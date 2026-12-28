@@ -7,6 +7,7 @@ import 'package:datarunmobile/generated/l10n.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:scanned_code/scanned_code.dart';
 
 import 'support/fake_scanner_platform.dart';
@@ -84,6 +85,27 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('مسح الملصق'), findsNothing);
     expect((await result())?.value, netCode);
+  });
+
+  testWidgets('a camera refused shows its words, never the plugin details',
+      (tester) async {
+    const internalDetails = 'CameraAccessException: device-internal details';
+    platform().startError = const MobileScannerException(
+      errorCode: MobileScannerErrorCode.permissionDenied,
+      errorDetails: MobileScannerErrorDetails(message: internalDetails),
+    );
+    final errors = <Object>[];
+    await runZonedGuarded(() async {
+      await openScreen(tester);
+      await tester.pump();
+    }, (error, _) => errors.add(error));
+
+    expect(find.text('لم يُسمح بالكاميرا'), findsOneWidget);
+    expect(find.text('اسمح للتطبيق باستخدام الكاميرا من الإعدادات.'),
+        findsOneWidget);
+    expect(find.textContaining(internalDetails), findsNothing);
+    expect(find.textContaining('permissionDenied'), findsNothing);
+    expect(errors, isEmpty);
   });
 
   testWidgets('closed without a label, it gives none', (tester) async {

@@ -4,8 +4,25 @@ import 'package:datarunmobile/core/data_instance/repeat_metadata_normalizer.dart
 import 'package:datarunmobile/core/form/element_template/template.dart';
 import 'package:datarunmobile/core/form/template_util/element_tree_service.dart';
 
-/// One row of a repeating section in a record's data: the phone's
-/// counterpart of the server's `NormalizedRow`.
+/// One row of a repeating section in a record's data, as the phone reads
+/// it: a subset of the server's `NormalizedRow`, not the same shape. It has
+/// no `idOrigin`, `storedId` or `unmapped`, and it reads differently:
+/// - ids: a row's id is its `_id`, else an older app's `_uid` or
+///   `repeatUid`, a blank one being none, and none is made. The server
+///   reads `_id` alone, derives an id for a row without one, and derives
+///   another for a row whose id an earlier row already has.
+/// - a JSON null is a field's value here; the server drops it.
+/// - a field one row stores at two paths (a field placed in two sections)
+///   keeps the last value the walk meets; the server keeps the pinned
+///   version's, else the first.
+/// - keys are walked in stored order; the server sorts them, so the rows
+///   of sibling repeats can come in another order.
+/// - a list at a repeat's path that holds a non-object: its objects are
+///   rows and the other items are skipped, though a row's [position]
+///   counts them; the server reads no row from such a list and keeps it
+///   unmapped.
+/// - paths are read with one version's sections and fields; the server
+///   also resolves a path that only the form's other versions define.
 class RecordRow {
   RecordRow._(this.id, this.parent, this.sectionId, this.sectionPath,
       this.position, this.values);

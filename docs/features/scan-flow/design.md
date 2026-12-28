@@ -45,7 +45,12 @@ and a colon: «بندل: 12 · ناموسية: 7 · المجموع: 607», and a
 the singular word as a heading. App-owned words with numbers («الصف 3», «يوم 2») stay as they are. The prototype follows this rule,
 and a switch in its panel shows the counter with and without an expected count (Q2).
 
-## 1. Release A pieces
+## 1. The pieces, and the single-field flow
+
+> Release A, which would have shipped this part alone inside today's row-by-row flow, was skipped by the owner on
+> 2026-12-29. These pieces are built first as the full flow's components. Where this part says "Release A", read **the
+> single-field flow**: a scanned-code field outside a repeat, or a re-scan from the row editor, where accepting a label
+> closes the camera.
 
 These ship first, inside today's flow, where each row is added in the row editor and the camera opens for one row
 ([repeat_table.widget.dart:295-317](https://github.com/DataRun-ye/data-run-mobile/blob/b9a1b292922d4d1b733c3ef1bcf94929f5da738f/lib/features/form_submission/presentation/section/repeat_table.widget.dart#L295-L317),
@@ -213,7 +218,7 @@ for an opened bale.
   camera looks like a broken scanner [R].
 - At text 2.0 the strip grows to three lines. The frame keeps its size.
 
-## 2. The full flow, for the release after Release A
+## 2. The full flow: the first release
 
 ### 2.1 Context and tasks
 
@@ -436,23 +441,23 @@ The [repeat-model study](https://github.com/DataRun-ye/data-run-mobile/blob/4ff6
   [spec, item 1](https://github.com/DataRun-ye/data-run-api/blob/b19cc7174ad8e838ee87d3af4131e213d76e9a8a/docs/features/scanned-code/spec.md#what-practice-settles),
   "a second read of the same identity is a duplicate"].
 
-## 3. Questions: settled and open
+## 3. Questions: settled
 
-Settled by the engineering lead on 2026-12-28. The owner may overrule any of these after the try-out:
+All settled by 2026-12-29. The owner may still overrule any of them.
 
-- **Q1, where the level words come from.** The field's settings carry a word per accepted level, in the element labels'
-  shape (locale to text), singular only (the counts rule in section 0). Without it, the app falls back to «وحدة شحن» and
-  «قطعة». Added to [data-run-api#48](https://github.com/DataRun-ye/data-run-api/issues/48).
-- **Q3, the accept screen in Release A.** It goes (1.4). The row editor still shows what was read before the row is
-  saved, which is the check the accept screen gave.
-- **Q5, a typed bale's count from `(02)` + `(37)`.** No. A typed bale carries `(00)` only, and the count is typed as a
-  number. On the server, `products` applies only to a code that carries a GTIN, so a bare `(00)` passes the product check.
-  Its level and check digit are still checked, and the row is marked typed.
-- **Q6, the 30 s rest.** 30 s is the starting value. The owner's try-out on the phones in use tunes it.
-
-Open, for the owner:
-
-| # | Question | What its answer changes |
-| --- | --- | --- |
-| Q2 | Which header field holds the expected count, if any? A form question, batched with the form changes ([datarun-activity-ops#4](https://github.com/DataRun-ye/datarun-activity-ops/issues/4)). | With one: the counter shows «603 من 607» and the done line flags a shortfall. Without one: totals only, and T6 is checked by eye. |
-| Q4 | Are «بندل» and «ناموسية» the words operations use? They become the form's level words (Q1). | Only the form's configuration. |
+- **Q1, where the level words come from:** the field's settings carry one word per accepted level (`levelLabels`), in
+  the element labels' shape (locale to text), singular only (the counts rule in section 0). When a level has none, the
+  app falls back to «وحدة شحن» and «قطعة». Built in [data-run-api#48](https://github.com/DataRun-ye/data-run-api/issues/48).
+- **Q2, the expected count (owner, 2026-12-29):** it is shown when the form links one. The field's settings name a
+  number field in the header, so the counter reads «603 من 607» and the finish line flags a shortfall. When the form has
+  no such link, or the field is left empty, the counter shows totals only. A shortfall never blocks finishing. The ITN
+  receipt form links `expected_nets`
+  ([accepted proposal](https://github.com/DataRun-ye/datarun-activity-ops/issues/4#issuecomment-8164714720)).
+- **Q3, the accept screen:** it goes. In the full flow, each label adds its row with undo. In the single-field flow
+  (1.4), accepting closes the camera, and the field shows what was read.
+- **Q4, the words (owner, 2026-12-29):** «بندل» and «ناموسية». They are the ITN receipt form's `levelLabels` in the
+  accepted proposal. Another form sets its own.
+- **Q5, a typed bale's count from `(02)` + `(37)`:** no. A typed bale carries `(00)` only, and its count is typed as a
+  number. On the server, `gtins` judge only a code that carries a GTIN, so a bare `(00)` passes the product check; its
+  level and check digit are still checked, and the row is marked typed.
+- **Q6, the 30 s rest:** 30 s is the starting value, tuned by the owner's check on the phones in use.

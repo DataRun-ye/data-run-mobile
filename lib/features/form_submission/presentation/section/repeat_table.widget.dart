@@ -299,7 +299,7 @@ class RepeatTableState extends ConsumerState<RepeatTable> {
                     final formWasDirty = formInstance.form.dirty;
                     final formWasTouched = formInstance.form.touched;
                     final repeatItem =
-                        formInstance.onAddRepeatedItem(_repeatInstance);
+                        formInstance.appendRow(_repeatInstance);
                     _dataSource.replaceItems(_repeatInstance.elements);
 
                     await _showEditPanel(
@@ -441,7 +441,7 @@ class RepeatTableState extends ConsumerState<RepeatTable> {
 
       wasDirtyBeforeEdit = formInstance.form.dirty;
       wasTouchedBeforeEdit = formInstance.form.touched;
-      currentItem = formInstance.onAddRepeatedItem(_repeatInstance);
+      currentItem = formInstance.appendRow(_repeatInstance);
       currentIsNew = true;
       _dataSource.replaceItems(_repeatInstance.elements);
     }

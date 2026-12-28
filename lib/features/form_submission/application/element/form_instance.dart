@@ -191,21 +191,26 @@ class FormInstance {
     // return updatedSubmission;
   }
 
-  RepeatItemInstance onAddRepeatedItem(RepeatSection parent) {
-    parent.elementControl.add(
+  /// Adds a row at the end of [repeat]: the one way a row is added, by the
+  /// row table's add and its save and add another alike. The row holds its
+  /// fields' defaults and has no id until its value is first read
+  /// ([RepeatItemInstance.ensureUid]); its rules are evaluated, and the form
+  /// is dirty.
+  RepeatItemInstance appendRow(RepeatSection repeat) {
+    repeat.elementControl.add(
       FormControl<Map<String, Object?>>(value: const {}),
       emitEvent: false,
     );
 
     final itemInstance = FormElementBuilder.buildRepeatItem(
-        form, formFlatTemplate, parent.template);
-    parent.add(itemInstance);
+        form, formFlatTemplate, repeat.template);
+    repeat.add(itemInstance);
     _bindReferenceFields(itemInstance);
     itemInstance.bindControlReferences();
     _invalidateReferenceValidation();
     itemInstance.resolveDependencies();
     itemInstance.evaluate(emitEvent: false);
-    parent.elementControl.markAsDirty();
+    repeat.elementControl.markAsDirty();
     return itemInstance;
   }
 

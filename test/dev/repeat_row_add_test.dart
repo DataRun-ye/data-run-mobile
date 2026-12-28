@@ -95,7 +95,7 @@ void main() {
     final patients = graph.root.element('patients') as RepeatSection;
     final before = patients.elements.single;
 
-    final added = graph.instance.onAddRepeatedItem(patients);
+    final added = graph.instance.appendRow(patients);
 
     expect(patients.elements, [same(before), same(added)]);
     expect(added.parentSection, same(patients));
@@ -114,7 +114,7 @@ void main() {
     final graph = _open(caseRepository(), onePatient);
     final patients = graph.root.element('patients') as RepeatSection;
 
-    final added = graph.instance.onAddRepeatedItem(patients);
+    final added = graph.instance.appendRow(patients);
 
     expect(added.uid, isNull);
     final first = (graph.root.value['patients'] as List).last as Map;
@@ -136,7 +136,7 @@ void main() {
       final graph = _open(caseRepository(defaults: defaults), onePatient);
       final patients = graph.root.element('patients') as RepeatSection;
 
-      final added = graph.instance.onAddRepeatedItem(patients);
+      final added = graph.instance.appendRow(patients);
       final value = Map.of(added.value)..remove(RepeatMetadataNormalizer.idKey);
 
       expect(value, {
@@ -161,7 +161,7 @@ void main() {
       final graph = _open(caseRepository(defaults: defaults), onePatient);
       final patients = graph.root.element('patients') as RepeatSection;
 
-      final added = graph.instance.onAddRepeatedItem(patients);
+      final added = graph.instance.appendRow(patients);
 
       expect(added.element('investigations').visible, shown,
           reason: '$defaults');
@@ -179,7 +179,7 @@ void main() {
     final patients = graph.root.element('patients') as RepeatSection;
     expect(graph.instance.form.dirty, isFalse);
 
-    graph.instance.onAddRepeatedItem(patients);
+    graph.instance.appendRow(patients);
 
     expect(graph.instance.form.dirty, isTrue);
     expect(patients.elementControl.dirty, isTrue);
@@ -194,7 +194,7 @@ void main() {
     final events = <List<RepeatItemInstance>>[];
     final subscription = patients.collectionChanges.skip(1).listen(events.add);
 
-    final added = graph.instance.onAddRepeatedItem(patients);
+    final added = graph.instance.appendRow(patients);
     await Future<void>.delayed(Duration.zero);
 
     expect(events, hasLength(1));
@@ -210,7 +210,7 @@ void main() {
     final graph = _open(caseRepository(), onePatient);
     final patients = graph.root.element('patients') as RepeatSection;
 
-    final added = graph.instance.onAddRepeatedItem(patients);
+    final added = graph.instance.appendRow(patients);
     (added.element('PatientName') as FieldInstance<String>)
         .updateValue('Patient B', emitEvent: false);
     await graph.instance.saveFormData();
@@ -245,7 +245,7 @@ void main() {
     final investigations =
         patients.elements.single.element('investigations') as RepeatSection;
 
-    final added = graph.instance.onAddRepeatedItem(investigations);
+    final added = graph.instance.appendRow(investigations);
     await graph.instance.saveFormData();
 
     final row = (((await stored())['patients'] as List).single
@@ -268,7 +268,7 @@ void main() {
     final rows = graph.root.element('rows') as RepeatSection;
     final first = rows.elements.single.element('entry') as ReferenceFieldInstance;
 
-    final added = graph.instance.onAddRepeatedItem(rows);
+    final added = graph.instance.appendRow(rows);
     final entry = added.element('entry') as ReferenceFieldInstance;
     expect(entry.hasDuplicateValue, isFalse);
     entry.updateValue('pEast000001', emitEvent: false);

@@ -444,6 +444,36 @@ void main() {
     ]);
   });
 
+  group('a code\'s identity, the part that names one thing', () {
+    test('a bale\'s is its SSCC, typed alone or scanned whole', () {
+      final whole = read(reader.readTyped(_baleLabel));
+      final typed = read(reader.readTyped('(00)069733253918768274'));
+      expect(whole.identity, '(00)069733253918768274');
+      expect(typed.identity, whole.identity);
+      expect(typed.value, isNot(whole.value));
+    });
+
+    test('a net\'s is its GTIN and serial, not its batch or date', () {
+      final net = read(reader.readTyped(_net));
+      expect(net.identity, '(01)06973325391877(21)032561AD7');
+      expect(
+        read(reader.readTyped('(01)06973325391877(21)032561AD7')).identity,
+        net.identity,
+      );
+    });
+
+    test('a serial holding a bracket keeps it escaped', () {
+      expect(read(reader.readTyped(r'(01)06973325391877(21)A\(1')).identity,
+          r'(01)06973325391877(21)A\(1');
+    });
+
+    test('a code that names no single thing has none', () {
+      expect(
+          read(reader.readTyped('(01)06973325391877(10)YE522545')).identity,
+          isNull);
+    });
+  });
+
   group('one symbol of a label, read alone', () {
     test('the bale\'s content strip: its elements, without its SSCC', () {
       final read = reader.readSymbol(

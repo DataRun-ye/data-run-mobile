@@ -96,6 +96,20 @@ final class NormalizedCode {
   /// SSCC alone.
   String? get product => data('01') ?? data('02');
 
+  /// The part of this code that names one thing, its instance code, in
+  /// printed form: `(00)` for a logistic unit, `(01)` with `(21)` for a trade
+  /// item; null for a code that names no single thing. Two codes with the
+  /// same identity name the same thing, so a second read of it is a
+  /// duplicate: a bale typed as `(00)` alone is the bale scanned whole.
+  /// Duplicates are keyed by it, never by the whole value, a row's id or a
+  /// position.
+  String? get identity => switch (level) {
+        CodeLevel.logisticUnit => ElementString('00', data('00')!).printed,
+        CodeLevel.tradeItem => ElementString('01', data('01')!).printed +
+            ElementString('21', data('21')!).printed,
+        null => null,
+      };
+
   @override
   bool operator ==(Object other) =>
       other is NormalizedCode && other.value == value;

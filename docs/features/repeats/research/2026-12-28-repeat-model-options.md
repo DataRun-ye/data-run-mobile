@@ -95,7 +95,7 @@ and is taken if a low-end phone measurement calls for it.
    [M, the core's study]. A split gives the rows it moves new ids
    ([record_placement.dart:596-600](https://github.com/DataRun-ye/data-run-mobile/blob/92363fe544d050ab0fcf6fbedb9c3405419b25c7/lib/data/record_placement.dart#L596-L600),
    [:1094-1117](https://github.com/DataRun-ye/data-run-mobile/blob/92363fe544d050ab0fcf6fbedb9c3405419b25c7/lib/data/record_placement.dart#L1094-L1117))
-   [M]. A duplicate therefore means the same code, never the same row id [R].
+   [M]. A duplicate therefore means the same code's identity, never the same row id [R].
 5. **The old analytics keeps rows that a later copy dropped.** The ETL upserts the rows it finds, keyed by row id,
    and deletes none of them
    ([EventProcessorServiceImpl.java:78-93](https://github.com/DataRun-ye/data-run-api/blob/292f379dfb55a0f7deff582be3af9eeb52443920/src/main/java/org/nmcpye/datarun/etl/service/impl/EventProcessorServiceImpl.java#L78-L93),
@@ -260,8 +260,10 @@ isolate.
    and the entry method, then saves with `saveFormData(within: row)`. The scan screen never builds row controls or
    opens the row editor. Saving after each accepted label works today; its cost grows with rows, so it is measured on
    the low-end phone at a receipt's size.
-5. **The code is the identity.** Duplicates are keyed by the normalized code (D1), never by `_id` or position. A
-   row's position appears only in what the user reads ("row 3").
+5. **The code's identity is the key.** Duplicates are keyed by the identity part of the normalized code (D1): the SSCC
+   `(00)` for a bale, the GTIN and serial `(01)`+`(21)` for a net. They are never keyed by the whole string, nor by `_id`
+   or position. A bale typed as `(00)` alone, or read without its count barcode, has a shorter string than the same bale
+   scanned whole, yet it is the same bale. A row's position appears only in what the user reads ("row 3").
 6. **The movement kind is read wherever it lives**, header or row, through the dimensions the reader passes down. The
    check then works for either form shape, whichever the spec's open question chooses.
 7. **The server's list reads current state:** the normalizer over `data_submission.form_data`, never

@@ -253,8 +253,6 @@ class MessageLookup extends MessageLookupByLibrary {
     "aboutTapToCopy": MessageLookupByLibrary.simpleMessage(
       "Tap the email or the number to copy it",
     ),
-    "accept": MessageLookupByLibrary.simpleMessage("Accept"),
-    "acceptCode": MessageLookupByLibrary.simpleMessage("Accept code?"),
     "accountDisabled": MessageLookupByLibrary.simpleMessage(
       "This account is disabled. Contact your system administrator for details.",
     ),
@@ -302,7 +300,6 @@ class MessageLookup extends MessageLookupByLibrary {
     "badRequestToEndPoint": m5,
     "badResponse": m6,
     "barcodeQrScan": MessageLookupByLibrary.simpleMessage("Barcode/QR Code"),
-    "batch": MessageLookupByLibrary.simpleMessage("Batch"),
     "booleanFieldHint": MessageLookupByLibrary.simpleMessage("Enter a Boolean"),
     "cancel": MessageLookupByLibrary.simpleMessage("Cancel"),
     "cancelSyncing": MessageLookupByLibrary.simpleMessage("Cancel Syncing"),
@@ -339,9 +336,6 @@ class MessageLookup extends MessageLookupByLibrary {
     "connectionError": m8,
     "connectionTimeout": m9,
     "contact": MessageLookupByLibrary.simpleMessage("Contact"),
-    "controllerNotReady": MessageLookupByLibrary.simpleMessage(
-      "Controller not ready.",
-    ),
     "coordinatesFieldHint": MessageLookupByLibrary.simpleMessage(
       "Select Coordinates",
     ),
@@ -350,7 +344,6 @@ class MessageLookup extends MessageLookupByLibrary {
     "copyToClipboard": MessageLookupByLibrary.simpleMessage(
       "Copy To Clipboard",
     ),
-    "count": MessageLookupByLibrary.simpleMessage("Count"),
     "created": MessageLookupByLibrary.simpleMessage("Created"),
     "createdDate": MessageLookupByLibrary.simpleMessage("Created Date"),
     "currentOperations": MessageLookupByLibrary.simpleMessage(
@@ -483,7 +476,6 @@ class MessageLookup extends MessageLookupByLibrary {
     "genericError": MessageLookupByLibrary.simpleMessage("Generic Error"),
     "goBack": MessageLookupByLibrary.simpleMessage("Back"),
     "groupBy": MessageLookupByLibrary.simpleMessage("Group by"),
-    "gtin": MessageLookupByLibrary.simpleMessage("GTIN"),
     "hiddenCheckFailedBody": MessageLookupByLibrary.simpleMessage(
       "Nothing was saved: what saving would delete from this record could not be told. Leave without saving, then open the record again; if it happens again, tell your system administrator.",
     ),
@@ -530,9 +522,6 @@ class MessageLookup extends MessageLookupByLibrary {
       "internet Is Connected",
     ),
     "invalidData": m24,
-    "invalidScannedCode": MessageLookupByLibrary.simpleMessage(
-      "Invalid scanned code!",
-    ),
     "itemRemoved": MessageLookupByLibrary.simpleMessage("Item Removed"),
     "language": MessageLookupByLibrary.simpleMessage("Language"),
     "lastConfigurationSyncTime": MessageLookupByLibrary.simpleMessage(
@@ -810,7 +799,6 @@ class MessageLookup extends MessageLookupByLibrary {
       "Train without affecting real data: what you send is checked but not counted as real work",
     ),
     "preferences": MessageLookupByLibrary.simpleMessage("Preferences"),
-    "productionDate": MessageLookupByLibrary.simpleMessage("Production Date"),
     "progressFieldHint": MessageLookupByLibrary.simpleMessage("fieldHintText"),
     "reassigned": MessageLookupByLibrary.simpleMessage("Reassigned"),
     "receiveTimeout": m45,
@@ -887,7 +875,6 @@ class MessageLookup extends MessageLookupByLibrary {
     "requestCancelled": MessageLookupByLibrary.simpleMessage(
       "request cancelled",
     ),
-    "rescan": MessageLookupByLibrary.simpleMessage("Rescan"),
     "rescheduled": MessageLookupByLibrary.simpleMessage("Rescheduled"),
     "reset": MessageLookupByLibrary.simpleMessage("Reset"),
     "resources": MessageLookupByLibrary.simpleMessage("Resources"),
@@ -903,7 +890,6 @@ class MessageLookup extends MessageLookupByLibrary {
     "saveAndEditNext": MessageLookupByLibrary.simpleMessage(
       "Save and Edit Next",
     ),
-    "scanBarcode": MessageLookupByLibrary.simpleMessage("Scan barcode"),
     "scanCameraNotAllowedBody": MessageLookupByLibrary.simpleMessage(
       "Allow the app to use the camera in Settings.",
     ),
@@ -916,7 +902,6 @@ class MessageLookup extends MessageLookupByLibrary {
     "scanCameraUnavailableTitle": MessageLookupByLibrary.simpleMessage(
       "Camera unavailable",
     ),
-    "scanCodeFieldHint": MessageLookupByLibrary.simpleMessage("Scan Code"),
     "scanCountFromLabel": m57,
     "scanCountMissingBody": MessageLookupByLibrary.simpleMessage(
       "Get both barcodes inside the frame.",
@@ -972,9 +957,6 @@ class MessageLookup extends MessageLookupByLibrary {
       "The label could not be read",
     ),
     "scanYourCode": MessageLookupByLibrary.simpleMessage("Scan your code"),
-    "scanningIsUnsupportedOnThisDevice": MessageLookupByLibrary.simpleMessage(
-      "Scanning is unsupported on this device",
-    ),
     "scope": MessageLookupByLibrary.simpleMessage("Scope"),
     "search": MessageLookupByLibrary.simpleMessage("Search..."),
     "searchOrgUnitsHelpText": MessageLookupByLibrary.simpleMessage(
@@ -1004,7 +986,6 @@ class MessageLookup extends MessageLookupByLibrary {
     "send": MessageLookupByLibrary.simpleMessage("Send"),
     "sendTimeout": m66,
     "sent": MessageLookupByLibrary.simpleMessage("Sent"),
-    "serial": MessageLookupByLibrary.simpleMessage("Serial"),
     "serverError": m67,
     "serverRetainedSubmissionsCannotBeDeleted":
         MessageLookupByLibrary.simpleMessage(

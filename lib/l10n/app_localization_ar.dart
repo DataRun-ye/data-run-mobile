@@ -308,9 +308,6 @@ class AppLocalizationsAr extends AppLocalizations {
   String get version => 'الإصدار';
 
   @override
-  String get accept => 'قبول';
-
-  @override
   String get level => 'المستوى';
 
   @override
@@ -563,40 +560,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get barcodeQrScan => 'Barcode/QR Code';
 
   @override
-  String get acceptCode => 'معلومات الكود؟';
-
-  @override
-  String get scanBarcode => 'قارئ باركود';
-
-  @override
-  String get invalidScannedCode => 'باركود غير صالح!';
-
-  @override
-  String get rescan => 'إعادة مسح';
-
-  @override
-  String get gtin => 'الرقم التجاري';
-
-  @override
-  String get batch => 'رقم التشغيلة';
-
-  @override
-  String get serial => 'التسلسلي';
-
-  @override
-  String get count => 'الكمية';
-
-  @override
-  String get productionDate => 'تاريخ الانتاج';
-
-  @override
-  String get controllerNotReady => 'المتحكم غير جاهز.';
-
-  @override
   String get permissionDenied => 'تم رفض الإذن';
-
-  @override
-  String get scanningIsUnsupportedOnThisDevice => 'الجهاز لا يدعم مسح الباركود';
 
   @override
   String get genericError => 'خطأ غير محدد';
@@ -1077,9 +1041,6 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get yesOrNoFieldHint => 'اختر نعم أو لا';
-
-  @override
-  String get scanCodeFieldHint => 'امسح الرمز';
 
   @override
   String get coordinatesFieldHint => 'اختر إحداثيات';

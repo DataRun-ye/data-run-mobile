@@ -530,12 +530,6 @@ abstract class AppLocalizations {
   /// **'Version'**
   String get version;
 
-  /// No description provided for @accept.
-  ///
-  /// In en, this message translates to:
-  /// **'Accept'**
-  String get accept;
-
   /// No description provided for @level.
   ///
   /// In en, this message translates to:
@@ -1022,77 +1016,11 @@ abstract class AppLocalizations {
   /// **'Barcode/QR Code'**
   String get barcodeQrScan;
 
-  /// No description provided for @acceptCode.
-  ///
-  /// In en, this message translates to:
-  /// **'Accept code?'**
-  String get acceptCode;
-
-  /// No description provided for @scanBarcode.
-  ///
-  /// In en, this message translates to:
-  /// **'Scan barcode'**
-  String get scanBarcode;
-
-  /// No description provided for @invalidScannedCode.
-  ///
-  /// In en, this message translates to:
-  /// **'Invalid scanned code!'**
-  String get invalidScannedCode;
-
-  /// No description provided for @rescan.
-  ///
-  /// In en, this message translates to:
-  /// **'Rescan'**
-  String get rescan;
-
-  /// No description provided for @gtin.
-  ///
-  /// In en, this message translates to:
-  /// **'GTIN'**
-  String get gtin;
-
-  /// No description provided for @batch.
-  ///
-  /// In en, this message translates to:
-  /// **'Batch'**
-  String get batch;
-
-  /// No description provided for @serial.
-  ///
-  /// In en, this message translates to:
-  /// **'Serial'**
-  String get serial;
-
-  /// No description provided for @count.
-  ///
-  /// In en, this message translates to:
-  /// **'Count'**
-  String get count;
-
-  /// No description provided for @productionDate.
-  ///
-  /// In en, this message translates to:
-  /// **'Production Date'**
-  String get productionDate;
-
-  /// No description provided for @controllerNotReady.
-  ///
-  /// In en, this message translates to:
-  /// **'Controller not ready.'**
-  String get controllerNotReady;
-
   /// No description provided for @permissionDenied.
   ///
   /// In en, this message translates to:
   /// **'Permission denied'**
   String get permissionDenied;
-
-  /// No description provided for @scanningIsUnsupportedOnThisDevice.
-  ///
-  /// In en, this message translates to:
-  /// **'Scanning is unsupported on this device'**
-  String get scanningIsUnsupportedOnThisDevice;
 
   /// No description provided for @genericError.
   ///
@@ -1897,12 +1825,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Select Yes or No'**
   String get yesOrNoFieldHint;
-
-  /// No description provided for @scanCodeFieldHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Scan Code'**
-  String get scanCodeFieldHint;
 
   /// No description provided for @coordinatesFieldHint.
   ///

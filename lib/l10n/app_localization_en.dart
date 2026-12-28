@@ -303,9 +303,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get version => 'Version';
 
   @override
-  String get accept => 'Accept';
-
-  @override
   String get level => 'Level';
 
   @override
@@ -560,41 +557,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get barcodeQrScan => 'Barcode/QR Code';
 
   @override
-  String get acceptCode => 'Accept code?';
-
-  @override
-  String get scanBarcode => 'Scan barcode';
-
-  @override
-  String get invalidScannedCode => 'Invalid scanned code!';
-
-  @override
-  String get rescan => 'Rescan';
-
-  @override
-  String get gtin => 'GTIN';
-
-  @override
-  String get batch => 'Batch';
-
-  @override
-  String get serial => 'Serial';
-
-  @override
-  String get count => 'Count';
-
-  @override
-  String get productionDate => 'Production Date';
-
-  @override
-  String get controllerNotReady => 'Controller not ready.';
-
-  @override
   String get permissionDenied => 'Permission denied';
-
-  @override
-  String get scanningIsUnsupportedOnThisDevice =>
-      'Scanning is unsupported on this device';
 
   @override
   String get genericError => 'Generic Error';
@@ -1072,9 +1035,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get yesOrNoFieldHint => 'Select Yes or No';
-
-  @override
-  String get scanCodeFieldHint => 'Scan Code';
 
   @override
   String get coordinatesFieldHint => 'Select Coordinates';

@@ -255,8 +255,6 @@ class MessageLookup extends MessageLookupByLibrary {
     "aboutTapToCopy": MessageLookupByLibrary.simpleMessage(
       "اضغط على البريد أو الرقم لنسخه",
     ),
-    "accept": MessageLookupByLibrary.simpleMessage("قبول"),
-    "acceptCode": MessageLookupByLibrary.simpleMessage("معلومات الكود؟"),
     "accountDisabled": MessageLookupByLibrary.simpleMessage(
       "تم تعطيل هذا الحساب. يرجى الاتصال بمسؤول النظام للمساعدة.",
     ),
@@ -304,7 +302,6 @@ class MessageLookup extends MessageLookupByLibrary {
     "badRequestToEndPoint": m5,
     "badResponse": m6,
     "barcodeQrScan": MessageLookupByLibrary.simpleMessage("Barcode/QR Code"),
-    "batch": MessageLookupByLibrary.simpleMessage("رقم التشغيلة"),
     "booleanFieldHint": MessageLookupByLibrary.simpleMessage(
       "أدخل قيمة منطقية",
     ),
@@ -343,16 +340,12 @@ class MessageLookup extends MessageLookupByLibrary {
     "connectionError": m8,
     "connectionTimeout": m9,
     "contact": MessageLookupByLibrary.simpleMessage("للتواصل"),
-    "controllerNotReady": MessageLookupByLibrary.simpleMessage(
-      "المتحكم غير جاهز.",
-    ),
     "coordinatesFieldHint": MessageLookupByLibrary.simpleMessage(
       "اختر إحداثيات",
     ),
     "copiedToClipboard": m10,
     "copyAll": MessageLookupByLibrary.simpleMessage("نسخ الكل"),
     "copyToClipboard": MessageLookupByLibrary.simpleMessage("نسخ للحافظة"),
-    "count": MessageLookupByLibrary.simpleMessage("الكمية"),
     "created": MessageLookupByLibrary.simpleMessage("الإنشاء"),
     "createdDate": MessageLookupByLibrary.simpleMessage("تاريخ الإنشاء"),
     "currentOperations": MessageLookupByLibrary.simpleMessage(
@@ -479,7 +472,6 @@ class MessageLookup extends MessageLookupByLibrary {
     "genericError": MessageLookupByLibrary.simpleMessage("خطأ غير محدد"),
     "goBack": MessageLookupByLibrary.simpleMessage("رجوع"),
     "groupBy": MessageLookupByLibrary.simpleMessage("تجميع حسب"),
-    "gtin": MessageLookupByLibrary.simpleMessage("الرقم التجاري"),
     "hiddenCheckFailedBody": MessageLookupByLibrary.simpleMessage(
       "لم يُحفظ شيء: تعذّر معرفة ما سيحذفه الحفظ من هذا السجل. اخرج دون حفظ ثم افتح السجل مرة أخرى، وإن تكرر ذلك فأبلغ مسؤول النظام.",
     ),
@@ -526,9 +518,6 @@ class MessageLookup extends MessageLookupByLibrary {
       "متصل بالإنترنت",
     ),
     "invalidData": m24,
-    "invalidScannedCode": MessageLookupByLibrary.simpleMessage(
-      "باركود غير صالح!",
-    ),
     "itemRemoved": MessageLookupByLibrary.simpleMessage("تم الحذف"),
     "language": MessageLookupByLibrary.simpleMessage("اللغة"),
     "lastConfigurationSyncTime": MessageLookupByLibrary.simpleMessage(
@@ -800,7 +789,6 @@ class MessageLookup extends MessageLookupByLibrary {
       "تدرّب دون التأثير على البيانات الفعلية: يُفحص ما ترسله ولا يُحتسب عملاً فعلياً",
     ),
     "preferences": MessageLookupByLibrary.simpleMessage("التفضيلات"),
-    "productionDate": MessageLookupByLibrary.simpleMessage("تاريخ الانتاج"),
     "progressFieldHint": MessageLookupByLibrary.simpleMessage("أدخل تقدمًا"),
     "reassigned": MessageLookupByLibrary.simpleMessage("إعادة تعيين فريق آخر"),
     "receiveTimeout": m45,
@@ -871,7 +859,6 @@ class MessageLookup extends MessageLookupByLibrary {
     "reported": MessageLookupByLibrary.simpleMessage("مرسل"),
     "reportedResources": MessageLookupByLibrary.simpleMessage("موارد المرسلة"),
     "requestCancelled": MessageLookupByLibrary.simpleMessage("تم إلغاء الطلب"),
-    "rescan": MessageLookupByLibrary.simpleMessage("إعادة مسح"),
     "rescheduled": MessageLookupByLibrary.simpleMessage("جدولة"),
     "reset": MessageLookupByLibrary.simpleMessage("إعادة الضبط"),
     "resources": MessageLookupByLibrary.simpleMessage("الموارد"),
@@ -885,7 +872,6 @@ class MessageLookup extends MessageLookupByLibrary {
     "saveAndCheck": MessageLookupByLibrary.simpleMessage("حفظ وتحقق"),
     "saveAndClose": MessageLookupByLibrary.simpleMessage("حفظ"),
     "saveAndEditNext": MessageLookupByLibrary.simpleMessage("حفظ ثم التالي"),
-    "scanBarcode": MessageLookupByLibrary.simpleMessage("قارئ باركود"),
     "scanCameraNotAllowedBody": MessageLookupByLibrary.simpleMessage(
       "اسمح للتطبيق باستخدام الكاميرا من الإعدادات.",
     ),
@@ -898,7 +884,6 @@ class MessageLookup extends MessageLookupByLibrary {
     "scanCameraUnavailableTitle": MessageLookupByLibrary.simpleMessage(
       "الكاميرا غير متاحة",
     ),
-    "scanCodeFieldHint": MessageLookupByLibrary.simpleMessage("امسح الرمز"),
     "scanCountFromLabel": m57,
     "scanCountMissingBody": MessageLookupByLibrary.simpleMessage(
       "اجعل الباركودين معًا داخل الإطار.",
@@ -952,9 +937,6 @@ class MessageLookup extends MessageLookupByLibrary {
       "تعذّرت قراءة الملصق",
     ),
     "scanYourCode": MessageLookupByLibrary.simpleMessage("مسح كود"),
-    "scanningIsUnsupportedOnThisDevice": MessageLookupByLibrary.simpleMessage(
-      "الجهاز لا يدعم مسح الباركود",
-    ),
     "scope": MessageLookupByLibrary.simpleMessage("المسؤلية"),
     "search": MessageLookupByLibrary.simpleMessage("بحث..."),
     "searchOrgUnitsHelpText": MessageLookupByLibrary.simpleMessage(
@@ -982,7 +964,6 @@ class MessageLookup extends MessageLookupByLibrary {
     "send": MessageLookupByLibrary.simpleMessage("إرسال"),
     "sendTimeout": m66,
     "sent": MessageLookupByLibrary.simpleMessage("مرسلة"),
-    "serial": MessageLookupByLibrary.simpleMessage("التسلسلي"),
     "serverError": m67,
     "serverRetainedSubmissionsCannotBeDeleted":
         MessageLookupByLibrary.simpleMessage(

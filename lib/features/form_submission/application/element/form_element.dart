@@ -23,13 +23,11 @@ import 'package:datarunmobile/features/form_submission/presentation/field/custom
 import 'package:equatable/equatable.dart';
 import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/material.dart';
-import 'package:gs1_barcode_parser/gs1_barcode_parser.dart';
 import 'package:reactive_forms/reactive_forms.dart';
 import 'package:rxdart/rxdart.dart';
 
 part 'element_dependency.extension.dart';
 part 'field_instance.dart';
-part 'gs1_scanned_item.dart';
 part 'repeat_section.dart';
 part 'repeat_item_instance.dart';
 part 'section_element.dart';

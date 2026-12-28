@@ -120,9 +120,37 @@ class ErrorMessage {
       // sent again, as their words are ([FinalRefusal]).
       'E4128' => S.current.submissionFormVersionNotOnServer,
       'E4129' => S.current.submissionServerError,
+      'E4130' => _scannedCodeRefused(failure?.detail),
       _ => null,
     };
   }
+
+  /// E4130, a scanned code its field does not accept: "E4130: The code in
+  /// `bale_code` (row 2 of `bales`) is not accepted: <why>" (data-run-api's
+  /// `ScannedCodeCheck`: the field by its name, then its rows from the
+  /// innermost). The message names the field and its row, the outer rows'
+  /// numbers first for a nested repeat (`3.2`), each kept left to right.
+  /// The why is the server's English, with no stable name for its problem,
+  /// so it is not shown.
+  static String _scannedCodeRefused(String? detail) {
+    final where = _scannedCodeWhere.firstMatch(detail ?? '');
+    if (where == null) return S.current.refusedScannedCode;
+    final field = '\u2066${where.group(1)!}\u2069';
+    final rows = [
+      for (final row in _scannedCodeRow.allMatches(where.group(2) ?? ''))
+        row.group(1)!,
+    ];
+    if (rows.isEmpty) return S.current.refusedScannedCodeIn(field);
+    return S.current.refusedScannedCodeInRow(
+      '\u2066${rows.reversed.join('.')}\u2069',
+      field,
+    );
+  }
+
+  static final _scannedCodeWhere = RegExp(
+    r'^\s*E4130\s*:\s*The code in `([^`]+)`(?: \(([^)]*)\))? is not accepted',
+  );
+  static final _scannedCodeRow = RegExp(r'row (\d+)');
 
   /// Two answers of the server for one item carry no code before
   /// data-run-api 6.5.13 (E4128 and E4129 since): a form version it does

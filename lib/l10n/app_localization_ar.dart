@@ -2206,4 +2206,18 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get scanSettingsRefused =>
       'لا يعمل المسح في هذا الحقل: إعداداته في الاستمارة غير صحيحة.';
+
+  @override
+  String get refusedScannedCode =>
+      'لم يقبل السيرفر هذا السجل: فيه رمز ملصق غير مقبول. عدّل السجل وامسح الملصق الصحيح من جديد، ثم اجعله نهائياً وأرسله من جديد.';
+
+  @override
+  String refusedScannedCodeIn(String field) {
+    return 'لم يقبل السيرفر هذا السجل: رمز الملصق في $field غير مقبول. عدّل السجل وامسح الملصق الصحيح من جديد، ثم اجعله نهائياً وأرسله من جديد.';
+  }
+
+  @override
+  String refusedScannedCodeInRow(String row, String field) {
+    return 'لم يقبل السيرفر هذا السجل: رمز الملصق في الصف $row ($field) غير مقبول. عدّل السجل وامسح الملصق الصحيح في ذلك الصف من جديد، أو احذف الصف، ثم اجعله نهائياً وأرسله من جديد.';
+  }
 }

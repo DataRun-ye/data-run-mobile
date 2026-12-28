@@ -21,6 +21,11 @@ import 'package:datarunmobile/core/exception/server_failure.dart';
 ///   refuses it so that the stored record, or a supervisor's correction of it,
 ///   is not overwritten by the phone's copy. A re-send could only be accepted
 ///   by overwriting that correction once edit is granted.
+/// - `E4130`, a scanned code its field does not accept (from data-run-api's
+///   scanned-code release): decided by the record's own value and the
+///   settings of the form version it was made with, which a publish never
+///   changes. Sending it again unchanged is refused again; editing it, the
+///   label scanned again or its row deleted, sends it again.
 ///
 /// Every other failure is sent again, as before:
 /// - access and configuration: `E4110` (no or unknown assignment), `E4114`,
@@ -35,7 +40,13 @@ import 'package:datarunmobile/core/exception/server_failure.dart';
 /// - every failed request: only one refused item of a request that arrived
 ///   can be final.
 abstract final class FinalRefusal {
-  static const Set<String> codes = {'E4117', 'E4118', 'E4123', 'E4127'};
+  static const Set<String> codes = {
+    'E4117',
+    'E4118',
+    'E4123',
+    'E4127',
+    'E4130',
+  };
 
   /// The one final code that also says the server holds this very record:
   /// E4127 is answered only for a stored record of the same form, made by the

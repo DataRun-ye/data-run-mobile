@@ -3601,6 +3601,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Scanning does not work in this field: its settings in the form are wrong.'**
   String get scanSettingsRefused;
+
+  /// No description provided for @refusedScannedCode.
+  ///
+  /// In en, this message translates to:
+  /// **'The server did not accept this record: a label\'s code in it is not accepted. Edit the record and scan the right label again, then make it final and send it again.'**
+  String get refusedScannedCode;
+
+  /// No description provided for @refusedScannedCodeIn.
+  ///
+  /// In en, this message translates to:
+  /// **'The server did not accept this record: the label\'s code in {field} is not accepted. Edit the record and scan the right label again, then make it final and send it again.'**
+  String refusedScannedCodeIn(String field);
+
+  /// No description provided for @refusedScannedCodeInRow.
+  ///
+  /// In en, this message translates to:
+  /// **'The server did not accept this record: the label\'s code in row {row} ({field}) is not accepted. Edit the record and scan the right label in that row again, or delete the row, then make it final and send it again.'**
+  String refusedScannedCodeInRow(String row, String field);
 }
 
 class _AppLocalizationsDelegate

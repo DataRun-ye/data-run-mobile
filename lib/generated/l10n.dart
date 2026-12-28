@@ -5106,6 +5106,36 @@ class S {
       args: [],
     );
   }
+
+  /// `The server did not accept this record: a label's code in it is not accepted. Edit the record and scan the right label again, then make it final and send it again.`
+  String get refusedScannedCode {
+    return Intl.message(
+      'The server did not accept this record: a label\'s code in it is not accepted. Edit the record and scan the right label again, then make it final and send it again.',
+      name: 'refusedScannedCode',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `The server did not accept this record: the label's code in {field} is not accepted. Edit the record and scan the right label again, then make it final and send it again.`
+  String refusedScannedCodeIn(String field) {
+    return Intl.message(
+      'The server did not accept this record: the label\'s code in $field is not accepted. Edit the record and scan the right label again, then make it final and send it again.',
+      name: 'refusedScannedCodeIn',
+      desc: '',
+      args: [field],
+    );
+  }
+
+  /// `The server did not accept this record: the label's code in row {row} ({field}) is not accepted. Edit the record and scan the right label in that row again, or delete the row, then make it final and send it again.`
+  String refusedScannedCodeInRow(String row, String field) {
+    return Intl.message(
+      'The server did not accept this record: the label\'s code in row $row ($field) is not accepted. Edit the record and scan the right label in that row again, or delete the row, then make it final and send it again.',
+      name: 'refusedScannedCodeInRow',
+      desc: '',
+      args: [row, field],
+    );
+  }
 }
 
 class AppLocalizationDelegate extends LocalizationsDelegate<S> {

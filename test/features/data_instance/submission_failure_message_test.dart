@@ -16,7 +16,8 @@ import 'package:flutter_test/flutter_test.dart';
 /// (StoredSubmissionGuard) and E4127. E4111 to E4113, E4115 and E4116 are
 /// reserved and no longer raised; their texts stay for older answers. Since
 /// 6.5.13 the two answers that had no code lead with E4128 and E4129
-/// (`ErrorCode.java` on release/6.5.13).
+/// (`ErrorCode.java` on release/6.5.13); from the scanned-code release,
+/// E4130 refuses a scanned code its field does not accept.
 const _serverItemCodes = [
   'E4110',
   'E4114',
@@ -33,6 +34,7 @@ const _serverItemCodes = [
   'E4127',
   'E4128',
   'E4129',
+  'E4130',
 ];
 
 /// The server answers each refused item with its code first, then its
@@ -66,7 +68,7 @@ void main() {
         'every code whose remedy is an edit says to make the record final '
         '(N7)', () async {
       // An edited record is a draft, and a draft is never sent.
-      for (final code in ['E4117', 'E4118', 'E4119', 'E4120']) {
+      for (final code in ['E4117', 'E4118', 'E4119', 'E4120', 'E4130']) {
         expect(submissionSyncFailureMessage(_stored(code)), contains('نهائياً'),
             reason: code);
       }
@@ -87,6 +89,35 @@ void main() {
       };
       for (final MapEntry(key: code, value: text) in kept.entries) {
         expect(submissionSyncFailureMessage(_stored(code)), text, reason: code);
+      }
+    });
+
+    test(
+        'a scanned code refused names its field and row, never the '
+        'server\'s English', () async {
+      String shown(String text) => submissionSyncFailureMessage(
+          FailureSnapshot.fromServerResponse(text).encode());
+      const why = 'is not accepted: it is the code as the camera read it, as '
+          'app versions before the scanned-code release send it: update the '
+          'app, then scan it again';
+
+      expect(shown('E4130: The code in `bale_code` (row 2 of `bales`) $why'),
+          S.current.refusedScannedCodeInRow('\u20662\u2069', '\u2066bale_code\u2069'));
+      expect(
+          shown('E4130: The code in `net_code` (row 2 of `nets`, row 3 of '
+              '`bales`) $why'),
+          S.current.refusedScannedCodeInRow(
+              '\u20663.2\u2069', '\u2066net_code\u2069'),
+          reason: 'a nested row: the outer row first');
+      expect(shown('E4130: The code in `waybill` $why'),
+          S.current.refusedScannedCodeIn('\u2066waybill\u2069'));
+      expect(shown('E4130: another text'), S.current.refusedScannedCode);
+      for (final text in [
+        shown('E4130: The code in `bale_code` (row 2 of `bales`) $why'),
+        shown('E4130: The code in `waybill` $why'),
+      ]) {
+        expect(text, isNot(contains('camera')));
+        expect(text, contains('نهائياً'));
       }
     });
 

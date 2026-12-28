@@ -8,10 +8,9 @@ problem's stable name.
 
 - Source: `DataRun-ye/data-run-api`,
   `docs/features/scanned-code/test-vectors.json`, branch
-  `feat/scanned-code-settings`, commit `59c08f8c` (2026-12-28, "test: shared
-  scanned-code test vectors, checked against GS1's engine"), unchanged at
-  `18f2bfb4`.
-- SHA-256: `57abee6ecb2cf3c5ecea44cab058eb5f1375841ca7d8c3183e464b79f5d15cf8`.
+  `feat/scanned-code-settings`, commit `1010c3a3` (2026-12-29, "docs: AIs
+  sort as text on both sides, so (240) comes before (37)"): 62 vectors.
+- SHA-256: `92e1c91c783fa0f2888e9dea2515a07ec6dcd060b8894fe3b82399df14c11fb8`.
 
 The server's copy is the authority: when it changes, copy it again and update
 the lines above. `test/features/scanned_code/scanned_code_vectors_test.dart`

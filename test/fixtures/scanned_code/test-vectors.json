@@ -378,6 +378,12 @@
     "reason": "BAD_CHARACTER"
   },
   {
+    "case": "a letter outside ASCII in (8010), whose CSET 39 allows #",
+    "input": "(00)069733253918768274(8010)0697332é",
+    "valid": false,
+    "reason": "BAD_CHARACTER"
+  },
+  {
     "case": "(7003) in month 13",
     "input": "(01)06973325391877(21)A1(7003)2513312359",
     "valid": false,
@@ -400,5 +406,17 @@
     "input": "(00)069733253918768274(240)ABC",
     "valid": false,
     "reason": "REQUIRED_AI"
+  },
+  {
+    "case": "AIs sorted as text: (240) before (37)",
+    "input": "(00)069733253918768274(02)06973325391877(10)YE522545(11)251200(240)ABC(37)50",
+    "valid": true,
+    "reason": null
+  },
+  {
+    "case": "AIs sorted as numbers: (37) before (240)",
+    "input": "(00)069733253918768274(02)06973325391877(10)YE522545(11)251200(37)50(240)ABC",
+    "valid": false,
+    "reason": "NOT_SORTED"
   }
 ]

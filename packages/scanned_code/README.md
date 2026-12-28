@@ -41,11 +41,12 @@ git -C <clone> ls-tree -r --name-only $C src/c-lib \
 `hook/build.dart` compiles the library with the app, through Dart's build
 hooks (`native_toolchain_c`): for each Android ABI the app builds, with the
 app's NDK, and for the host, so `flutter test` runs it. It builds a release
-library (`-O2`, `NDEBUG` defined, so the engine's `assert()` calls never abort
-the app), exports only the engine's API (`-fvisibility=hidden`), keeps the
-linters' messages in English (`GS1_LINTER_ERR_STR_EN`), and on Android aligns
-it to 16 KB pages (`-Wl,-z,max-page-size=16384`), as Google Play requires of
-64-bit libraries. A C compiler is all it needs: on Linux, clang or gcc.
+library (`-O2`) with the engine's `assert()` calls kept (`NDEBUG` not
+defined), as upstream builds, tests and fuzzes it: a broken invariant stops
+the app as a fault would, rather than corrupting memory unseen. It exports
+only the engine's API (`-fvisibility=hidden`), keeps the linters' messages in
+English (`GS1_LINTER_ERR_STR_EN`), and on Android aligns it to 16 KB pages
+(`-Wl,-z,max-page-size=16384`), as Google Play requires of 64-bit libraries. A C compiler is all it needs: on Linux, clang or gcc.
 
 ## Reading codes
 

@@ -3,14 +3,19 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>نموذج تجميع الملخص بأكثر من مفتاح</title>
-<meta name="claude:search" content="A clickable phone prototype, in Arabic, of a form summary that groups records by several keys like a pivot table: days as lines and movement types as columns, nested groups with subtotals, totals that are held back when adding them would mean nothing (stock balances across days), a view and filter sheet, and drill-down from a cell to its records. It looks like an Android Material 3 app screen at phone width. Also a mobile pivot table, crosstab or grouped report mock-up.">
+<title>نموذج تجميع الملخص بمفتاحين</title>
 <!--
-  Clickable prototype of concept C (nested groups, the last key optionally across) from ../design.md.
+  Clickable prototype of concept A′ from ../design.md: one key, a number split into one column per option of
+  its choice field, and one optional «ثم حسب» level with subtotals. The columns view (concept C) is deferred:
+  only the simulator panel turns it on, marked «لاحقاً», so a try-out can compare the two.
   Self-contained: no network resources. Every value, place, team and code is invented.
-  Colours are the app's scheme: ColorScheme.fromSeed(Colors.blue, contrastLevel: 0.5), light and dark,
-  as the scan-flow prototype uses them. The state icons only approximate the app's StatusBadge.
-  The app's font is Rubik; this file uses the phone's own sans-serif font.
+  Colours are the app's scheme: ColorScheme.fromSeed(Colors.blue, contrastLevel: 0.5), light and dark.
+  The state icons only approximate the app's StatusBadge.
+  Fonts: the app names Rubik but does not bundle it, so a phone draws Roboto and, for Arabic, Noto Naskh
+  Arabic (test/support/real_fonts.dart); this file names the same two.
+  Column widths follow the app's rule (form_summary_screen.dart, the table's LayoutBuilder): the label column
+  fits its widest label on one line, 96 dp up to 45 % of the width; a value column is at least 84 dp, as wide
+  as its widest number and as its header on two lines; what is left is shared out, else the table scrolls.
   For screenshots, ?demo=<state>&theme=dark&ts=2 opens a state directly (see DEMOS at the end of the script).
 -->
 <style>
@@ -25,7 +30,7 @@
   --totals:#BCC1CC; --corner:#7B99BB; --scrim:rgba(0,0,0,.42);
   --barBg:var(--primary); --barFg:var(--onPrimary);
   --ts:1;
-  --font: "Rubik", "Noto Sans Arabic", "Segoe UI", Roboto, system-ui, sans-serif;
+  --font: "Roboto", "Noto Naskh Arabic", "Noto Sans Arabic", system-ui, sans-serif;
 }
 [data-theme="dark"] {
   --primary:#C6DEFF; --onPrimary:#002746; --primaryContainer:#6A94C4; --onPrimaryContainer:#000000;
@@ -87,29 +92,27 @@ svg.i { width:24px; height:24px; fill:currentColor; flex:none; }
 .chip svg.i { width:18px; height:18px; }
 .reset { flex:none; min-height:40px; border:0; background:transparent; color:var(--primary); padding:0 12px; border-radius:20px; }
 .why { display:flex; align-items:center; gap:8px; flex-wrap:wrap; padding:4px 12px 0; color:var(--onSurfaceVariant); }
-.why .act { border:0; background:transparent; color:var(--primary); font-weight:600; min-height:40px; padding:0 8px; }
 .notice { display:flex; gap:6px; align-items:flex-start; padding:2px 12px; color:var(--onSurfaceVariant); }
-.notice svg { width:16px; height:16px; margin-top:2px; }
+.notice svg { width:16px; height:16px; margin-top:2px; flex:none; }
 
 /* the table */
-.tablewrap { flex:1; overflow:auto; margin-top:10px; position:relative; overscroll-behavior:contain; }
-table.st { min-width:100%; border-collapse:separate; border-spacing:0; font-size:calc(14px*var(--ts)); line-height:1.43; }
+.tablewrap { flex:1; overflow:auto; margin-top:10px; position:relative; overscroll-behavior:contain; padding-bottom:88px; }
+table.st { table-layout:fixed; border-collapse:separate; border-spacing:0; font-size:calc(14px*var(--ts)); line-height:1.43; }
 .st th, .st td { padding:6px 8px; height:48px; border-bottom:1px solid color-mix(in srgb, var(--outlineVariant) 55%, transparent);
-  white-space:nowrap; text-align:center; vertical-align:middle; background:var(--surface); }
+  white-space:nowrap; text-align:center; vertical-align:middle; background:var(--surface); overflow:hidden; font-weight:400; }
+.st tr > :last-child { padding-left:20px; }
 .st thead th, .st thead td { position:sticky; z-index:3; }
-.st thead tr.band th { height:auto; padding:4px 8px; color:var(--onSurfaceVariant); font-weight:500; font-size:calc(12px*var(--ts)); border-bottom:0; text-align:right; }
+.st thead tr.band th { height:auto; padding:4px 8px; color:var(--onSurfaceVariant); font-weight:500; font-size:calc(12px*var(--ts)); border-bottom:0; text-align:right; overflow:visible; }
 .st thead tr.band th .bl { display:inline-block; position:sticky; right:0; }
-.st thead tr.heads th { font-weight:500; cursor:pointer; white-space:normal; min-width:72px; max-width:140px; }
+.st thead tr.heads th { font-weight:500; cursor:pointer; white-space:normal; }
 .st thead tr.heads th .h { display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
 .st thead tr.heads th .arrow { font-size:.8em; color:var(--onSurfaceVariant); }
-.st .lab { position:sticky; right:0; z-index:2; background:var(--surfaceC); text-align:right; white-space:normal; min-width:96px; max-width:162px; }
+.st .lab { position:sticky; right:0; z-index:2; background:var(--surfaceC); text-align:right; white-space:normal; padding-right:12px; }
 .st thead .lab { z-index:5; background:var(--corner); }
-table.st.nested .lab { min-width:136px; }
 .st .lab .lt { display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
 .st tr.tot td, .st tr.tot th { background:var(--totals); font-weight:700; border-top:1px solid var(--outlineVariant); }
 .st tr.tot .lab { background:var(--totals); }
 .st tr.h0 td, .st tr.h0 .lab { background:var(--surfaceHigh); font-weight:600; }
-.st tr.h1 td, .st tr.h1 .lab { background:var(--surfaceC); font-weight:600; }
 .st td.cell { cursor:pointer; }
 .st td.cell:active { filter:brightness(.92); }
 .st td.muted { color:var(--onSurfaceVariant); font-weight:400; font-size:calc(12px*var(--ts)); }
@@ -128,10 +131,13 @@ table.st.nested .lab { min-width:136px; }
 .fab { position:absolute; bottom:16px; left:16px; width:56px; height:56px; border-radius:16px; border:0; z-index:8;
   background:var(--primaryContainer); color:var(--onPrimaryContainer); display:grid; place-items:center; box-shadow:0 3px 8px rgba(0,0,0,.35); }
 .empty { padding:24px 16px; color:var(--onSurfaceVariant); text-align:center; }
+.loading { flex:1; display:grid; place-items:center; }
+.loading[hidden], .tablewrap[hidden], .above[hidden] { display:none; }
+.spinner { width:40px; height:40px; border-radius:50%; border:4px solid var(--surfaceHighest); border-top-color:var(--primary); animation:spin 1s linear infinite; }
+@keyframes spin { to { transform:rotate(360deg); } }
 
 /* drill-down */
 .ctx { background:var(--surfaceHighest); padding:8px 16px; }
-.ctx .muted { color:var(--onSurfaceVariant); }
 .dlist { flex:1; overflow:auto; }
 .dlist table { width:100%; border-collapse:collapse; font-size:calc(14px*var(--ts)); }
 .dlist th { text-align:right; font-weight:600; padding:10px 8px; background:color-mix(in srgb, var(--primary) 8%, transparent); border-bottom:1px solid var(--outline); position:sticky; top:0; }
@@ -168,19 +174,10 @@ table.st.nested .lab { min-width:136px; }
 .seg button + button { border-right:1px solid var(--outline); }
 .seg button.on { background:var(--secondaryContainer); color:var(--onSecondaryContainer); }
 .lvl { display:flex; align-items:center; gap:8px; min-height:56px; padding:4px 4px 4px 0; }
-.lvl .pick { flex:1; display:flex; align-items:center; gap:8px; min-height:48px; border:0; background:transparent; color:var(--onSurface); padding:0 16px 0 8px; text-align:right; }
+.lvl .pick { flex:1; min-width:0; display:flex; align-items:center; gap:8px; min-height:48px; border:0; background:transparent; color:var(--onSurface); padding:0 16px 0 8px; text-align:right; flex-wrap:wrap; }
 .lvl .pick .k { color:var(--onSurfaceVariant); }
 .lvl .pick .v { flex:1; font-weight:500; }
-.lvl .x { width:48px; height:48px; border:0; background:transparent; color:var(--onSurfaceVariant); display:grid; place-items:center; border-radius:24px; }
-.sw { display:flex; align-items:center; gap:12px; padding:8px 16px; min-height:56px; width:100%; border:0; background:transparent; color:var(--onSurface); text-align:right; }
-.sw[aria-disabled="true"] { cursor:default; }
-.sw .txt { flex:1; }
-.sw .reason { display:block; color:var(--onSurfaceVariant); font-size:calc(12px*var(--ts)); margin-top:2px; }
-.track { width:52px; height:32px; border-radius:16px; background:var(--surfaceHighest); border:2px solid var(--outline); position:relative; flex:none; }
-.track::after { content:""; position:absolute; top:6px; right:6px; width:16px; height:16px; border-radius:8px; background:var(--outline); transition:right .15s; }
-.track.on { background:var(--primary); border-color:var(--primary); }
-.track.on::after { right:24px; width:24px; height:24px; top:2px; border-radius:12px; background:var(--onPrimary); }
-.sw[aria-disabled="true"] .track { opacity:.38; }
+.lvl .x { width:48px; height:48px; border:0; background:transparent; color:var(--onSurfaceVariant); display:grid; place-items:center; border-radius:24px; flex:none; }
 .grid2 { display:flex; flex-wrap:wrap; padding:0 8px; }
 .grid2 .opt { width:50%; padding-right:8px; }
 .chosen { display:flex; align-items:center; min-height:48px; padding:0 16px 0 4px; }
@@ -205,6 +202,7 @@ table.st.nested .lab { min-width:136px; }
 .sim .grid { display:grid; grid-template-columns:1fr 1fr; gap:6px; }
 .sim button { min-height:40px; border:1px dashed #777; background:#fff; border-radius:8px; padding:6px 8px; font-size:13px; color:#1d1d1d; text-align:right; }
 .sim button.on { background:#1d1d1d; color:#fff; border-style:solid; }
+.sim button.wide { grid-column:1 / -1; }
 .sim .tour-text { background:#fff; border:1px solid #1d1d1d; border-radius:8px; padding:8px 10px; min-height:7em; }
 .sim .tag { display:inline-block; background:#ffe08a; color:#3a2a00; border-radius:4px; padding:0 6px; font-size:12px; }
 .sim .opts { display:flex; flex-wrap:wrap; gap:6px; }
@@ -212,7 +210,9 @@ table.st.nested .lab { min-width:136px; }
 .sim li { margin:2px 0; }
 .sim .note { font-size:12px; color:#555; }
 .sim .status { margin-top:8px; font-size:12px; color:#555; min-height:18px; }
-.step3 { position:absolute; top:62px; left:8px; z-index:9; background:#ffe08a; color:#3a2a00; border-radius:4px; padding:0 6px; font-size:11px; pointer-events:none; }
+.tags { flex:none; display:flex; flex-wrap:wrap; gap:4px; padding:3px 8px 0; pointer-events:none; }
+.tags span { background:#ffe08a; color:#3a2a00; border-radius:4px; padding:0 6px; font-size:11px; }
+.tags[hidden], .tags span[hidden] { display:none; }
 </style>
 </head>
 <body>
@@ -227,10 +227,11 @@ table.st.nested .lab { min-width:136px; }
       <button class="icon-btn" aria-label="العرض والتصفية" id="btn-sheet"><svg class="i" viewBox="0 0 24 24"><path d="M10 18h4v-2h-4v2zM3 6v2h18V6H3zm3 7h12v-2H6v2z"/></svg><span class="bdg" id="badge" hidden></span></button>
       <button class="icon-btn" aria-label="سجلات هذا الهاتف فقط" id="btn-info"><svg class="i" viewBox="0 0 24 24"><path d="M11 7h2v2h-2zm0 4h2v6h-2zm1-9C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8z"/></svg></button>
     </header>
+    <div class="tags" id="tags" hidden><span id="tag-step3" hidden>بعد الخطوة 3 (ليست من التطبيق)</span><span id="tag-later" hidden>لاحقاً: ليس من الجزء 1</span></div>
     <div class="above" id="above"></div>
+    <div class="loading" id="loading" hidden><div class="spinner" role="progressbar" aria-label="جارٍ التحميل"></div></div>
     <div class="tablewrap" id="tablewrap"><table class="st" id="tbl"></table></div>
     <button class="fab" aria-label="سجل جديد" id="btn-add"><svg class="i" viewBox="0 0 24 24"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg></button>
-    <span class="step3" id="step3tag" hidden>بعد الخطوة 3 (ليست من التطبيق)</span>
   </section>
 
   <section class="screen" id="scr-drill" hidden aria-label="السجلات">
@@ -247,7 +248,7 @@ table.st.nested .lab { min-width:136px; }
 
 <aside class="sim" aria-label="محاكاة">
   <h2>لوحة النموذج (ليست من التطبيق)</h2>
-  <p>كل الأرقام والأماكن والفرق مخترعة. الاستمارة الأولى مثل استمارة حركة المخزن: كل سجل حركة واحدة.</p>
+  <p>كل الأرقام والأماكن والفرق مخترعة. الاستمارة الأولى مثل استمارة حركة المخزن: كل سجل حركة واحدة، والجرد (الرصيد الافتتاحي والختامي) في حقل خاص به.</p>
   <h3>جولة خطوة بخطوة</h3>
   <p class="tour-text" id="tour-text">اضغط «التالي» لترى المشرف يقرأ دفتر المخزن من الملخص، ثم يغيّر العرض.</p>
   <div class="grid"><button id="tour-prev">السابق</button><button id="tour-next">التالي</button></div>
@@ -260,7 +261,12 @@ table.st.nested .lab { min-width:136px; }
   <div class="grid">
     <button id="sim-reopen">إغلاق الملخص وفتحه</button>
     <button id="sim-reset">البدء من جديد</button>
+    <button id="sim-loading" class="wide">أثناء القراءة (التحميل)</button>
   </div>
+  <h3>حدّ معروف</h3>
+  <div class="grid"><button id="sim-missing" class="wide" aria-pressed="false">جرد ختامي لـ«مخزن الفرع» في اليوم 5 لم يُكتب بعد</button></div>
+  <h3>لاحقاً <span class="tag">ليس في الجزء 1</span></h3>
+  <div class="grid"><button id="sim-later" class="wide" aria-pressed="false">آخر مفتاح أعمدة (للمقارنة فقط)</button></div>
   <div class="status" id="sim-status"></div>
   <h3>العرض</h3>
   <div class="opts" id="sim-view">
@@ -270,13 +276,14 @@ table.st.nested .lab { min-width:136px; }
   <h3>مهام التجربة</h3>
   <ol>
     <li>اقرأ دفتر اليوم 3: افتتاحي + وارد − صادر = ختامي.</li>
-    <li>ما مجموع الوارد، وما مجموع الصادر، في كل الأيام؟</li>
+    <li>ما مجموع الوارد، وما مجموع الصادر، في كل الأيام؟ ولماذا لا يظهر مجموع الجرد؟</li>
     <li>من استلم أكثر ناموسيات من الصادر؟</li>
     <li>افتح سجلات صادر اليوم 2.</li>
     <li>غيّر العرض، أغلق الملخص وافتحه، ثم عد إلى عرض الاستمارة.</li>
+    <li><span class="tag">لاحقاً</span> قارن الدفتر نفسه بالأعمدة: أيّهما أوضح؟</li>
     <li><span class="tag">الخطوة 3</span> البنادل والناموسيات المنفردة في كل يوم: كم؟</li>
   </ol>
-  <p class="note">ضغطة مطوّلة على «لا يُجمع» تقول السبب. لكل مهمة: الوقت، وعدد الضغطات، والأخطاء.</p>
+  <p class="note">سطر التنبيه فوق الجدول يقول لماذا «لا يُجمع»؛ والضغطة المطوّلة تقوله أيضًا. لكل مهمة: الوقت، وعدد الضغطات، والأخطاء.</p>
 </aside>
 </div>
 
@@ -301,6 +308,9 @@ const STATES = [
   { id: 'draft', label: 'مسودة' }, { id: 'final', label: 'نهائية' }, { id: 'synced', label: 'مرسلة' },
 ];
 
+// ---------- the simulator's own switches (not the app's) ----------
+const SIM = { missing: false, later: false };
+
 // ---------- invented data ----------
 let seed = 11;
 const rnd = () => (seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff;
@@ -314,6 +324,8 @@ const FROMTO = [{ id: 'team', label: 'فريق' }, { id: 'other', label: 'جهة
 const TEAMS = Array.from({ length: 18 }, (_, i) => ({ id: 't' + (101 + i), label: 'فريق ' + (101 + i) }));
 const stateOfDay = d => d <= 4 ? 'synced' : d === 5 ? 'final' : 'draft';
 
+// Each record is one movement. A movement's quantity is in «الكمية»; an opening or closing count is in a
+// field of its own, «الجرد», declared not added across «اليوم».
 function movementRecords() {
   seed = 11;
   const recs = []; let n = 1;
@@ -327,7 +339,7 @@ function movementRecords() {
     for (const day of DAYS) {
       const d = +day.id.slice(1); const st = stateOfDay(d);
       const base = { place: p.id, workday: day.id, entry: day.date, state: st };
-      add({ ...base, transaction: 'opening', qty: bal });
+      add({ ...base, transaction: 'opening', stock: bal });
       const inn = pl.inByDay[d] || 0;
       if (inn) add({ ...base, transaction: 'IN', from_to: 'other', qty: inn });
       let out = 0;
@@ -337,10 +349,11 @@ function movementRecords() {
         add({ ...base, transaction: 'OUT', from_to: 'team', team: pl.teams[ti++ % pl.teams.length].id, qty: q });
       }
       const closing = bal + inn - out;
-      if (d < 6) {
+      // day 6 is still being typed: no closing yet; with the panel's known limit, one day-5 closing is missing too
+      if (d < 6 && !(SIM.missing && p.id === 'p2' && d === 5)) {
         // one closing typed in a day late
         const entry = (p.id === 'p2' && d === 2) ? DAYS[2].date : day.date;
-        add({ ...base, entry, transaction: 'closing', qty: closing });
+        add({ ...base, entry, transaction: 'closing', stock: closing });
       }
       bal = closing;
     }
@@ -371,44 +384,40 @@ function receiptRecords() {
 
 // ---------- forms: their keys, measures and declared default view ----------
 const optionKey = (id, label, from, options) => ({ id, label, from, options, val: u => u.k[id] ?? '' });
+const placeKey = { id: 'place', label: 'المكان', from: 'record', builtin: true, options: PLACES.map(p => ({ id: p.id, label: p.name, code: p.code })), val: u => u.k.place };
+const entryKey = { id: 'entry', label: 'يوم الإدخال', from: 'record', builtin: true, options: DAYS.map(d => ({ id: d.date, label: d.date })), val: u => u.k.entry };
 const FORMS = {
   movement: {
-    id: 'movement', label: 'حركة المخزن', units: [{ id: 'records', label: 'السجلات' }],
+    id: 'movement', label: 'حركة المخزن', grains: [{ id: 'records', label: 'السجلات' }],
     records: movementRecords(),
-    keys: [
-      { id: 'place', label: 'المكان', from: 'record', builtin: true, options: PLACES.map(p => ({ id: p.id, label: p.name, code: p.code })), val: u => u.k.place },
-      { id: 'entry', label: 'يوم الإدخال', from: 'record', builtin: true, options: DAYS.map(d => ({ id: d.date, label: d.date })), val: u => u.k.entry },
-      optionKey('workday', 'اليوم', 'record', DAYS),
-      optionKey('transaction', 'نوع الحركة', 'record', TX),
-      optionKey('from_to', 'طرف الحركة', 'record', FROMTO),
-      optionKey('team', 'الفريق', 'record', TEAMS),
-    ],
+    keys: [placeKey, entryKey, optionKey('workday', 'اليوم', 'record', DAYS), optionKey('transaction', 'نوع الحركة', 'record', TX),
+      optionKey('from_to', 'طرف الحركة', 'record', FROMTO), optionKey('team', 'الفريق', 'record', TEAMS)],
     measures: {
       records: [
         { id: 'records', label: 'السجلات', kind: 'count' },
-        { id: 'qty', label: 'الكمية', kind: 'sum', splitBy: 'transaction', balance: { over: 'workday', values: ['opening', 'closing'] } },
+        // summaryBy: transaction
+        { id: 'qty', label: 'الكمية', kind: 'sum', splitBy: 'transaction' },
+        // summaryBy: transaction; and the generic setting: not added across workday
+        { id: 'stock', label: 'الجرد', kind: 'sum', splitBy: 'transaction', notAcross: ['workday'] },
       ],
     },
-    // summaryGroup: workday 1, transaction 2; summaryColumns: transaction
-    def: { unit: 'records', keys: ['workday', 'transaction'], columns: true, cell: 'qty' },
+    // summaryGroup: workday 1
+    def: { grain: 'records', keys: ['workday'] },
+    cell: 'qty',
   },
   receipt: {
     id: 'receipt', label: 'استلام الناموسيات', step3: true,
-    units: [{ id: 'records', label: 'السجلات' }, { id: 'rows', label: 'قراءات الباركود' }],
+    grains: [{ id: 'records', label: 'السجلات' }, { id: 'rows', label: 'قراءات الباركود' }],
     records: receiptRecords(),
-    keys: [
-      { id: 'place', label: 'المكان', from: 'record', builtin: true, options: PLACES.map(p => ({ id: p.id, label: p.name, code: p.code })), val: u => u.k.place },
-      { id: 'entry', label: 'يوم الإدخال', from: 'record', builtin: true, options: DAYS.map(d => ({ id: d.date, label: d.date })), val: u => u.k.entry },
-      optionKey('workday', 'اليوم', 'record', DAYS),
+    keys: [placeKey, entryKey, optionKey('workday', 'اليوم', 'record', DAYS),
       optionKey('level', 'المستوى', 'row', [{ id: 'bale', label: 'بندل' }, { id: 'net', label: 'ناموسية' }]),
-      optionKey('method', 'طريقة الإدخال', 'row', [{ id: 'scan', label: 'ممسوح' }, { id: 'typed', label: 'مكتوب' }]),
-    ],
+      optionKey('method', 'طريقة الإدخال', 'row', [{ id: 'scan', label: 'ممسوح' }, { id: 'typed', label: 'مكتوب' }])],
     measures: {
       records: [
         { id: 'records', label: 'السجلات', kind: 'count' },
         { id: 'rows', label: 'قراءات الباركود', kind: 'rows' },
         { id: 'count', label: 'العدد', kind: 'sum' },
-        { id: 'expected', label: 'العدد المتوقع', kind: 'sum', header: true },
+        { id: 'expected', label: 'العدد المتوقع', kind: 'sum' },
       ],
       rows: [
         { id: 'rows', label: 'قراءات الباركود', kind: 'count' },
@@ -416,18 +425,19 @@ const FORMS = {
         { id: 'count', label: 'العدد', kind: 'sum' },
       ],
     },
-    // summaryCount on the repeat; summaryGroup: workday 1, level 2; summaryColumns: level
-    def: { unit: 'rows', keys: ['workday', 'level'], columns: true, cell: 'count' },
+    // the grain declared on the repeat; summaryGroup: workday 1, level 2
+    def: { grain: 'rows', keys: ['workday', 'level'] },
+    cell: 'count',
   },
 };
 
-function unitsOf(form, unit) {
+function itemsOf(form, grain) {
   if (form.id === 'movement') {
     return form.records.map(r => ({ rec: r, recId: r.id, state: r.state,
       k: { place: r.place, entry: r.entry, workday: r.workday, transaction: r.transaction, from_to: r.from_to, team: r.team },
-      n: { qty: r.qty } }));
+      n: { qty: r.qty, stock: r.stock } }));
   }
-  if (unit === 'records') {
+  if (grain === 'records') {
     return form.records.map(r => ({ rec: r, recId: r.id, state: r.state, rows: r.rows.length,
       k: { place: r.place, entry: r.entry, workday: r.workday },
       n: { count: r.rows.reduce((a, x) => a + x.count, 0), expected: r.expected } }));
@@ -444,117 +454,120 @@ function unitsOf(form, unit) {
 // ---------- state ----------
 const S = {
   form: 'movement',
-  layout: null,              // unit, keys, columns, cell
-  sort: null,                // { col, asc }
+  sort: null,                // { col, asc }: kept as a part of the view
   states: new Set(),         // empty = every state
   values: {},                // key id -> value id
   folded: new Set(),
-  kept: { movement: null, receipt: null },
+  kept: { movement: {}, receipt: {} },   // only the parts the person changed: first, then, sort, grain
+  cell: null,                // the deferred columns view's cell measure (simulator only)
   screen: 'summary',
-  drill: null,
 };
 const F = () => FORMS[S.form];
-const clone = o => JSON.parse(JSON.stringify(o));
 const keyDef = id => F().keys.find(k => k.id === id);
-const keysAt = unit => F().keys.filter(k => unit === 'rows' || k.from === 'record');
-const measuresAt = unit => F().measures[unit];
-const measure = id => measuresAt(S.layout.unit).find(m => m.id === id);
+const keysAt = grain => F().keys.filter(k => grain === 'rows' || k.from === 'record');
+const measuresAt = grain => F().measures[grain];
 const optOf = (k, v) => k.options.find(o => o.id === v);
 const optLabel = (k, v) => v === '' || v == null ? 'بلا قيمة' : (optOf(k, v)?.label ?? v);
 const optOrder = (k, v) => { if (v === '' || v == null) return 1e9; const i = k.options.findIndex(o => o.id === v); return i < 0 ? 1e8 : i; };
-const unitLabel = () => F().units.find(u => u.id === S.layout.unit).label;
-const isDefault = () => JSON.stringify(S.layout) === JSON.stringify(F().def);
 const filtersOn = () => (S.states.size ? 1 : 0) + Object.keys(S.values).length;
 
-function keptUnits() {
-  return unitsOf(F(), S.layout.unit).filter(u =>
+// The view shown: the form's default, with the parts the person changed.
+function view() {
+  const def = F().def; const kept = S.kept[S.form];
+  const first = kept.first ?? def.keys[0];
+  let then = 'then' in kept ? kept.then : def.keys[1];
+  if (then === first) then = undefined;
+  const grain = kept.grain ?? def.grain;
+  let keys = [first, then].filter(Boolean).filter(k => keysAt(grain).some(x => x.id === k));
+  if (!keys.length) keys = [keysAt(grain)[0].id];
+  return { grain, keys };
+}
+const sameAsDefault = v => v.grain === F().def.grain && v.keys.join() === F().def.keys.join();
+const grainLabel = g => F().grains.find(x => x.id === g).label;
+
+function keptItems(v) {
+  return itemsOf(F(), v.grain).filter(u =>
     (!S.states.size || S.states.has(u.state)) &&
-    Object.entries(S.values).every(([k, v]) => (keyDef(k).val(u) ?? '') === v));
+    Object.entries(S.values).every(([k, val]) => (keyDef(k)?.val(u) ?? '') === val));
 }
 
-// ---------- the one computation: units grouped by the keys, every level from its units ----------
-function evalMeasure(m, units, splitValue) {
-  if (splitValue !== undefined) units = units.filter(u => (u.k[m.splitBy] ?? '') === splitValue);
-  if (m.kind === 'count') return { v: units.length, count: true };
-  if (m.kind === 'distinct') return { v: new Set(units.map(u => u.recId)).size, count: true };
-  if (m.kind === 'rows') return { v: units.reduce((a, u) => a + u.rows, 0), count: true };
-  const has = units.filter(u => u.n[m.id] != null);
+// ---------- the one computation: items grouped by the keys, every level from its items ----------
+let REASONS = new Map();     // field id -> the numbers held back across it, for the notice line
+function evalMeasure(m, items, option) {
+  if (option !== undefined) items = items.filter(u => (u.k[m.splitBy] ?? '') === option);
+  if (m.kind === 'count') return { v: items.length, count: true };
+  if (m.kind === 'distinct') return { v: new Set(items.map(u => u.recId)).size, count: true };
+  if (m.kind === 'rows') return { v: items.reduce((a, u) => a + u.rows, 0), count: true };
+  const has = items.filter(u => u.n[m.id] != null);
   if (!has.length) return { none: true };
-  if (m.splitBy) {
-    const vals = new Set(has.map(u => u.k[m.splitBy] ?? ''));
-    if (vals.size > 1) return { held: splitReason(m) };
-    const v = [...vals][0];
-    if (m.balance && (!m.balance.values || m.balance.values.includes(v))) {
-      const over = new Set(has.map(u => u.k[m.balance.over] ?? ''));
-      if (over.size > 1) return { held: balanceReason(m) };
-    }
-  } else if (m.balance) {
-    const over = new Set(has.map(u => u.k[m.balance.over] ?? ''));
-    if (over.size > 1) return { held: balanceReason(m) };
+  // never added across: the choice field it is split by, and the fields the generic setting names
+  for (const f of [m.splitBy, ...(m.notAcross || [])].filter(Boolean)) {
+    if (new Set(has.map(u => u.k[f] ?? '')).size > 1) return { held: f };
   }
   return { v: has.reduce((a, u) => a + u.n[m.id], 0) };
 }
-const splitReason = m => `${m.label}: لا تُجمع قيمها عبر «${keyDef(m.splitBy).label}»`;
-function balanceReason(m) {
-  const k = keyDef(m.splitBy);
-  const names = m.balance.values ? m.balance.values.map(v => optLabel(k, v)).join('، ') : m.label;
-  return `${names}: أرصدة لا تُجمع عبر «${keyDef(m.balance.over).label}»`;
-}
+const reasonText = (field, labels) => `لا يُجمع عبر «${keyDef(field).label}»: ${labels.join('، ')}`;
 
-function shape() {
-  const L = S.layout;
-  const units = keptUnits();
-  const across = L.columns && L.keys.length >= 2 ? L.keys[L.keys.length - 1] : null;
-  const down = across ? L.keys.slice(0, -1) : L.keys.slice();
-  const root = { id: '', units, path: [], depth: -1 };
+function shape(v) {
+  const items = keptItems(v);
+  const across = SIM.later && v.keys.length === 2 ? v.keys[1] : null;
+  const down = across ? v.keys.slice(0, 1) : v.keys.slice();
+  const root = { id: '', items, path: [], depth: -1 };
   (function split(node, depth) {
     if (depth >= down.length) return;
     const k = keyDef(down[depth]); const m = new Map();
-    for (const u of node.units) { const v = k.val(u) ?? ''; if (!m.has(v)) m.set(v, []); m.get(v).push(u); }
-    node.children = [...m].map(([v, us]) => ({ id: node.id + '/' + k.id + '=' + v, key: k, value: v, label: optLabel(k, v),
-      code: optOf(k, v)?.code, order: optOrder(k, v), units: us, depth, path: [...node.path, optLabel(k, v)] }));
+    for (const u of node.items) { const val = k.val(u) ?? ''; if (!m.has(val)) m.set(val, []); m.get(val).push(u); }
+    node.children = [...m].map(([val, us]) => ({ id: node.id + '/' + k.id + '=' + val, key: k, value: val, label: optLabel(k, val),
+      code: optOf(k, val)?.code, order: optOrder(k, val), items: us, depth, path: [...node.path, optLabel(k, val)] }));
     node.children.sort((a, b) => a.order - b.order);
     node.children.forEach(c => split(c, depth + 1));
   })(root, 0);
   let acrossValues = [];
   if (across) {
     const k = keyDef(across);
-    acrossValues = [...new Set(units.map(u => k.val(u) ?? ''))].sort((a, b) => optOrder(k, a) - optOrder(k, b));
+    acrossValues = [...new Set(items.map(u => k.val(u) ?? ''))].sort((a, b) => optOrder(k, a) - optOrder(k, b));
   }
-  return { units, root, down, across, acrossValues };
+  return { v, items, root, down, across, acrossValues };
 }
 
+function cellMeasures(v) {
+  // in the deferred columns view, a split number goes in the cells only when its choice field is a key
+  return measuresAt(v.grain).filter(m => !m.splitBy || v.keys.includes(m.splitBy));
+}
 function columnsFor(sh) {
-  const L = S.layout; const cols = [];
+  const v = sh.v; const cols = [];
   if (sh.across) {
-    const m = measure(L.cell); const k = keyDef(sh.across);
-    for (const v of sh.acrossValues) cols.push({ id: 'x:' + v, label: optLabel(k, v), eval: us => evalMeasure(m, us.filter(u => (k.val(u) ?? '') === v)), across: v });
-    if (m.splitBy !== sh.across) cols.push({ id: 'total', label: 'الإجمالي', eval: us => evalMeasure(m, us), total: true });
+    const ms = cellMeasures(v); if (!ms.find(m => m.id === S.cell)) S.cell = (ms.find(m => m.id === F().cell) || ms[0]).id;
+    const m = ms.find(x => x.id === S.cell); const k = keyDef(sh.across);
+    for (const val of sh.acrossValues) cols.push({ id: 'x:' + val, label: optLabel(k, val), m, eval: us => evalMeasure(m, us.filter(u => (k.val(u) ?? '') === val)), across: val });
+    if (m.splitBy !== sh.across && !(m.notAcross || []).includes(sh.across)) cols.push({ id: 'total', label: 'الإجمالي', m, eval: us => evalMeasure(m, us), total: true });
   } else {
-    for (const m of measuresAt(L.unit)) {
-      if (m.splitBy && !L.keys.includes(m.splitBy)) {
+    for (const m of measuresAt(v.grain)) {
+      if (m.splitBy && !v.keys.includes(m.splitBy)) {
         const k = keyDef(m.splitBy);
-        const vals = [...new Set(sh.units.filter(u => u.n[m.id] != null).map(u => u.k[m.splitBy] ?? ''))].sort((a, b) => optOrder(k, a) - optOrder(k, b));
-        for (const v of vals) cols.push({ id: 'm:' + m.id + ':' + v, label: `${m.label}: ${optLabel(k, v)}`, eval: us => evalMeasure(m, us, v) });
-      } else {
-        cols.push({ id: 'm:' + m.id, label: m.label, eval: us => evalMeasure(m, us) });
+        const vals = [...new Set(sh.items.filter(u => u.n[m.id] != null).map(u => u.k[m.splitBy] ?? ''))].sort((a, b) => optOrder(k, a) - optOrder(k, b));
+        if (vals.length) {
+          for (const val of vals) cols.push({ id: 'm:' + m.id + ':' + val, label: `${m.label}: ${optLabel(k, val)}`, m, eval: us => evalMeasure(m, us, val) });
+          continue;
+        }
       }
+      cols.push({ id: 'm:' + m.id, label: m.label, m, eval: us => evalMeasure(m, us) });
     }
   }
   cols.push({ id: 'states', label: 'الحالة', states: true });
   return cols;
 }
 
-// the lines, top to bottom: header lines carry subtotals; the folded hide their children
+// the lines, top to bottom: header lines carry subtotals; a sort orders the first level only
 function linesOf(sh, cols) {
   const out = [];
   const sortCol = S.sort && cols.find(c => c.id === S.sort.col);
   const byLabel = S.sort && S.sort.col === 'label';
-  const val = n => { const r = sortCol.eval(n.units); return r.v ?? null; };
+  const val = n => { const r = sortCol.eval(n.items); return r.v ?? null; };
   (function walk(node) {
     let kids = node.children || [];
-    if (byLabel) kids = kids.slice().sort((a, b) => b.order - a.order);
-    else if (sortCol) {
+    if (node.depth === -1 && byLabel) kids = kids.slice().sort((a, b) => b.order - a.order);
+    else if (node.depth === -1 && sortCol) {
       kids = kids.slice().sort((a, b) => {
         const va = val(a), vb = val(b);
         if (va == null || vb == null) return va == null && vb == null ? a.order - b.order : (va == null ? 1 : -1);
@@ -571,57 +584,129 @@ function linesOf(sh, cols) {
 }
 
 // ---------- rendering ----------
-function fmt(r) { return r.v != null ? String(r.v) : ''; }
-function cellHtml(col, units, opts = {}) {
+function cellHtml(col, items) {
   if (col.states) {
-    const cnt = {}; units.forEach(u => cnt[u.state] = (cnt[u.state] || 0) + 1);
+    const cnt = {}; items.forEach(u => cnt[u.state] = (cnt[u.state] || 0) + 1);
     const parts = STATES.filter(s => cnt[s.id]).map(s => `<span class="st-${s.id}" title="${s.label}">${ICON[s.id]}<b class="num">${cnt[s.id]}</b></span>`);
-    return `<td class="${opts.cls || ''}"><div class="states">${parts.join('') || '<span class="num">0</span>'}</div></td>`;
+    return `<td><div class="states">${parts.join('') || '<span class="num">0</span>'}</div></td>`;
   }
-  const r = col.eval(units);
+  const r = col.eval(items);
   const tc = col.total ? ' total-col' : '';
-  const tap = units.length ? ' cell' : '';
-  const data = units.length ? ` data-col="${esc(col.id)}"` : '';
-  if (r.held) return `<td class="held${tc}${tap}"${data} data-reason="${esc(r.held)}" aria-label="لا يُجمع. ${esc(r.held)}">لا يُجمع</td>`;
+  const tap = items.length ? ' cell' : '';
+  const data = items.length ? ` data-col="${esc(col.id)}"` : '';
+  if (r.held) {
+    const labels = REASONS.get(r.held) || new Set(); labels.add(col.m.label); REASONS.set(r.held, labels);
+    const why = reasonText(r.held, [col.m.label]);
+    return `<td class="held${tc}${tap}"${data} data-reason="${esc(why)}" aria-label="لا يُجمع. ${esc(why)}">لا يُجمع</td>`;
+  }
   if (r.none) return `<td class="muted${tc}${tap}"${data}>—</td>`;
-  const muted = r.v === 0 && S.layout.columns ? ' muted' : '';
-  return `<td class="${muted}${tc}${tap}"${data}><span class="num">${fmt(r)}</span></td>`;
+  const muted = r.v === 0 && SIM.later ? ' muted' : '';
+  return `<td class="${muted}${tc}${tap}"${data}><span class="num">${r.v}</span></td>`;
 }
 
 function render() {
-  if (!S.layout) S.layout = clone(S.kept[S.form] || F().def);
-  const f = F(); const L = S.layout;
+  const f = F(); const v = view();
   $('form-title').textContent = f.label;
   $('form-sub').textContent = subtitle();
-  $('step3tag').hidden = !f.step3;
+  $('tag-step3').hidden = !f.step3;
+  $('tag-later').hidden = !(SIM.later && v.keys.length === 2);
+  $('tags').hidden = $('tag-step3').hidden && $('tag-later').hidden;
   const b = filtersOn(); $('badge').hidden = !b; $('badge').textContent = b;
-  const sh = shape(); const cols = columnsFor(sh);
-  renderAbove(sh);
+  REASONS = new Map();
+  const sh = shape(v); const cols = columnsFor(sh);
   const lines = linesOf(sh, cols);
   const firstGroups = (sh.root.children || []).length;
   const keyLabels = sh.down.map(k => keyDef(k).label).join(' / ');
+  const nested = sh.down.length > 1;
   const sortMark = c => S.sort && S.sort.col === c.id ? `<span class="arrow">${S.sort.asc ? '▲' : '▼'}</span>` : '';
   let h = '<thead>';
   if (sh.across) {
     h += `<tr class="band"><th class="lab"></th><th colspan="${sh.acrossValues.length}"><span class="bl">${esc(keyDef(sh.across).label)}</span></th>${cols.slice(sh.acrossValues.length).map(c => `<th class="${c.total ? 'total-col' : ''}"></th>`).join('')}</tr>`;
   }
   h += `<tr class="heads"><th class="lab" data-col="label"><div class="h">${esc(keyLabels)}</div>${sortMark({ id: 'label' })}</th>${cols.map(c => `<th data-col="${esc(c.id)}" class="${c.total ? 'total-col' : ''}" title="${esc(c.label)}"><div class="h">${esc(c.label)}</div>${sortMark(c)}</th>`).join('')}</tr>`;
-  h += `<tr class="tot"><th class="lab cell" data-line="*" scope="row"><div class="labrow"><span class="chev-room"></span><span class="lt">الإجمالي (${firstGroups})</span></div></th>${cols.map(c => cellHtml(c, sh.units)).join('')}</tr>`;
+  const room = nested ? '<span class="chev-room"></span>' : '';
+  h += `<tr class="tot"><th class="lab cell" data-line="*" scope="row"><div class="labrow">${room}<span class="lt">الإجمالي (${firstGroups})</span></div></th>${cols.map(c => cellHtml(c, sh.items)).join('')}</tr>`;
   h += '</thead><tbody>';
-  const nested = sh.down.length > 1;
   lines.forEach((ln, i) => {
     const n = ln.node; const cls = ln.header ? 'h' + ln.level : '';
     const chev = ln.header
-      ? `<button class="chev" data-fold="${esc(n.id)}" aria-label="${S.folded.has(n.id) ? 'فتح' : 'طيّ'} ${esc(n.label)}">${S.folded.has(n.id) ? ICON.chevStart : ICON.chevDown}</button>`
-      : (nested ? '<span class="chev-room"></span>' : '');
+      ? `<button class="chev" data-fold="${esc(n.id)}" aria-label="${S.folded.has(n.id) ? 'فتح' : 'طيّ'} ${esc(n.label)}" aria-expanded="${!S.folded.has(n.id)}">${S.folded.has(n.id) ? ICON.chevStart : ICON.chevDown}</button>`
+      : room;
     const label = n.code ? `${esc(n.label)} <span class="placecode num">${esc(n.code)}</span>` : esc(n.label);
-    const ind = nested ? `<span class="indent" style="width:${16 * ln.level}px"></span>` : '';
-    h += `<tr class="${cls}" data-line="${i}"><th class="lab cell" data-line="${i}" scope="row"><div class="labrow">${ind}${chev}<span class="lt">${label}</span></div></th>${cols.map(c => cellHtml(c, n.units)).join('')}</tr>`;
+    const ind = nested && ln.level ? `<span class="indent" style="width:${16 * ln.level}px"></span>` : '';
+    h += `<tr class="${cls}" data-line="${i}"><th class="lab cell" data-line="${i}" scope="row"><div class="labrow">${ind}${chev}<span class="lt">${label}</span></div></th>${cols.map(c => cellHtml(c, n.items)).join('')}</tr>`;
   });
   h += '</tbody>';
-  const tbl = $('tbl'); tbl.innerHTML = h; tbl.classList.toggle('nested', nested);
+  const tbl = $('tbl'); tbl.innerHTML = h;
   S._lines = lines; S._cols = cols; S._sh = sh;
+  renderAbove(sh);
+  fitColumns();
   stickHeads();
+}
+
+// ---------- column widths, by the app's rule ----------
+const measureCtx = document.createElement('canvas').getContext('2d');
+function textW(text, px, weight) { measureCtx.font = `${weight} ${px}px ${getComputedStyle(phone).fontFamily}`; return measureCtx.measureText(text).width; }
+function twoLinesW(text, px, weight) {
+  const words = text.split(/\s+/).filter(Boolean); let best = textW(text, px, weight);
+  for (let i = 1; i < words.length; i++) best = Math.min(best, Math.max(textW(words.slice(0, i).join(' '), px, weight), textW(words.slice(i).join(' '), px, weight)));
+  return best;
+}
+// the app's _shareWidth: the minimums when they do not fit; else the rest shared, first toward one-line headers
+function shareWidth(mins, ones, maxes, room) {
+  const total = mins.reduce((a, b) => a + b, 0);
+  if (!mins.length || total > room) return mins;
+  let extra = room - total;
+  const short = mins.map((m, i) => Math.max(0, Math.min(ones[i], maxes[i]) - m));
+  const needed = short.reduce((a, b) => a + b, 0);
+  const k = needed <= 0 ? 0 : Math.min(1, extra / needed);
+  const w = mins.map((m, i) => m + short[i] * k); extra -= needed * k;
+  while (extra > 0.01) {
+    const grow = w.map((x, i) => (x < maxes[i] - 0.01 ? i : -1)).filter(i => i >= 0);
+    if (!grow.length) break;
+    const sum = grow.reduce((a, i) => a + w[i], 0); let used = 0;
+    for (const i of grow) { const add = Math.min(maxes[i] - w[i], extra * w[i] / sum); w[i] += add; used += add; }
+    extra -= used; if (used < 0.01) break;
+  }
+  return w;
+}
+function fitColumns() {
+  const tbl = $('tbl'); const ts = parseFloat(getComputedStyle(phone).getPropertyValue('--ts')) || 1;
+  const W = $('tablewrap').clientWidth; const M = 12, SP = 16, CELL = 84, GMIN = 96, GMAX = Math.max(GMIN, W * 0.45 - M);
+  const body = 14 * ts;
+  tbl.querySelector('colgroup')?.remove(); tbl.style.width = 'auto';
+  const heads = [...tbl.tHead.querySelector('tr.heads').cells];
+  const lines = [...tbl.querySelectorAll('tr.tot, tbody tr')];
+  let widest = 0;
+  for (const tr of lines) {
+    const lab = tr.cells[0]; const lt = lab.querySelector('.lt');
+    const lead = [...lab.querySelectorAll('.indent, .chev, .chev-room')].reduce((a, e) => a + parseFloat(getComputedStyle(e).width) + 2, 0);
+    const weight = tr.classList.contains('tot') ? 700 : tr.classList.contains('h0') ? 600 : 400;
+    widest = Math.max(widest, lead + textW(lt.textContent, body, weight));
+  }
+  const group = Math.ceil(Math.min(Math.max(widest + SP / 2 + 1, GMIN), GMAX));
+  const mins = [], ones = [];
+  for (let c = 1; c < heads.length; c++) {
+    const last = c === heads.length - 1;
+    let values = 0;
+    for (const tr of lines) {
+      const td = tr.cells[c]; if (!td) continue;
+      const st = td.querySelector('.states'); const num = td.querySelector('.num');
+      const bold = tr.classList.contains('tot') ? 700 : tr.classList.contains('h0') ? 600 : 400;
+      const w = st ? [...st.children].reduce((a, e) => a + e.getBoundingClientRect().width, 0) + 8 * Math.max(0, st.children.length - 1)
+        : num ? textW(num.textContent, body, bold) : textW(td.textContent.trim(), 12 * ts, 400);
+      values = Math.max(values, w);
+    }
+    const valuesW = last ? Math.max(values + SP / 2, CELL) : Math.max(CELL, values + SP + 2);
+    const pad = (last ? SP / 2 : SP) + 18 + 1;
+    const label = heads[c].title;
+    const min = Math.ceil(Math.max(valuesW, twoLinesW(label, body, 500) + pad));
+    mins.push(min); ones.push(Math.max(min, Math.ceil(textW(label, body, 500) + pad)));
+  }
+  const widths = shareWidth(mins, ones, mins.map(m => Math.max(m, Math.min(200, 2 * m))), W - 2 * M - group);
+  const cols = [M + group, ...widths]; cols[cols.length - 1] += M;
+  const cg = document.createElement('colgroup'); cg.innerHTML = cols.map(w => `<col style="width:${w.toFixed(1)}px">`).join('');
+  tbl.prepend(cg); tbl.style.width = cols.reduce((a, b) => a + b, 0).toFixed(1) + 'px';
 }
 
 function stickHeads() {
@@ -642,57 +727,57 @@ function subtitle() {
   return parts.join(' · ');
 }
 
-function layoutChipText() {
-  const L = S.layout; const across = L.columns && L.keys.length >= 2;
-  const down = (across ? L.keys.slice(0, -1) : L.keys).map(k => keyDef(k).label).join(' ثم ');
-  let t = 'تجميع: ' + down;
-  if (across) t += '، أعمدة: ' + keyDef(L.keys[L.keys.length - 1]).label;
-  if (F().units.length > 1 && L.unit !== F().def.unit) t = 'يُعدّ: ' + unitLabel() + '، ' + t;
+function viewChipText(sh) {
+  const v = sh.v;
+  let t = 'تجميع: ' + sh.down.map(k => keyDef(k).label).join(' ثم ');
+  if (sh.across) t += '، أعمدة: ' + keyDef(sh.across).label;
+  if (F().grains.length > 1 && v.grain !== F().def.grain) t = 'يُعدّ: ' + grainLabel(v.grain) + '، ' + t;
   return t;
 }
 
 function renderAbove(sh) {
-  const L = S.layout; let h = '';
+  let h = '';
   const chips = [];
-  if (sh.across) {
-    const m = measure(L.cell);
-    chips.push(`<button class="chip measure t-labelLarge" id="chip-measure">${ICON.drop}القيمة: ${esc(m.label)}</button>`);
-  }
+  // what leaves records out comes first, then how they are laid out
   if (S.states.size) chips.push(chip('states', 'الحالة: ' + STATES.filter(s => S.states.has(s.id)).map(s => s.label).join(' · ')));
   for (const [k, v] of Object.entries(S.values)) chips.push(chip('v:' + k, `${keyDef(k).label}: ${optLabel(keyDef(k), v)}`));
-  const layoutOff = !isDefault();
-  if (layoutOff) chips.push(chip('layout', layoutChipText()));
-  const anyOff = layoutOff || filtersOn();
-  if (chips.length) {
+  const viewOff = !sameAsDefault(sh.v);
+  if (viewOff) chips.push(chip('view', viewChipText(sh)));
+  if (sh.across) {
+    const m = cellMeasures(sh.v).find(x => x.id === S.cell);
+    chips.push(`<button class="chip measure t-labelLarge" id="chip-measure">${ICON.drop}القيمة: ${esc(m.label)}</button>`);
+  }
+  const anyOff = viewOff || filtersOn() || Object.keys(S.kept[S.form]).length;
+  if (chips.length || anyOff) {
     h += `<div class="chips"><div class="scrollx">${chips.join('')}</div>${anyOff ? '<button class="reset t-labelLarge" id="btn-reset">إعادة الضبط</button>' : ''}</div>`;
   }
   if (sh.across) {
-    const m = measure(L.cell);
-    if (m.splitBy === sh.across) h += `<div class="why t-bodySmall">${esc(splitReason(m))}</div>`;
-    else if (m.splitBy && !L.keys.includes(m.splitBy)) {
-      const can = L.keys.length < 3;
-      h += `<div class="why t-bodySmall"><span>${esc(splitReason(m))}</span>${can ? `<button class="act t-labelLarge" id="btn-addsplit">إضافة «${esc(keyDef(m.splitBy).label)}» إلى التجميع</button>` : ''}</div>`;
-    }
+    const m = cellMeasures(sh.v).find(x => x.id === S.cell);
+    if (m.splitBy === sh.across || (m.notAcross || []).includes(sh.across)) h += `<div class="why t-bodySmall">${esc(reasonText(sh.across, [m.label]))}</div>`;
   }
-  if (L.unit === 'rows') {
-    const recs = unitsOf(F(), 'records').filter(u => (!S.states.size || S.states.has(u.state)) && u.rows === 0).length;
+  // one notice line whenever a cell is held back, saying why
+  if (REASONS.size) h += `<div class="notice t-bodySmall" id="held-notice">${ICON.info}<span>${[...REASONS].map(([field, labels]) => esc(reasonText(field, [...labels]))).join('؛ ')}</span></div>`;
+  if (sh.v.grain === 'rows') {
+    const recs = itemsOf(F(), 'records').filter(u => (!S.states.size || S.states.has(u.state)) && u.rows === 0).length;
     if (recs) h += `<div class="notice t-bodySmall">${ICON.info}<span>سجلات بلا صفوف لا تظهر هنا: <span class="num">${recs}</span></span></div>`;
   }
-  if (!sh.units.length) h += `<div class="empty t-bodyMedium">لا توجد سجلات</div>`;
+  // as today's summary says it of an empty line (summaryRowNoMatch): what happened; «إعادة الضبط» is beside it
+  if (!sh.items.length && filtersOn()) h += `<div class="empty t-bodyMedium">لا سجل يطابق التصفية أو البحث.</div>`;
   $('above').innerHTML = h;
 }
-const chip = (id, text) => `<span class="chip t-labelLarge" data-chip="${esc(id)}"><span data-open="1">${esc(text)}</span><button class="x" data-unchip="${esc(id)}" aria-label="إزالة">${ICON.close}</button></span>`;
+const chip = (id, text) => `<span class="chip t-labelLarge" data-chip="${esc(id)}"><span data-open="1">${esc(text)}</span><button class="x" data-unchip="${esc(id)}" aria-label="إزالة ${esc(text)}">${ICON.close}</button></span>`;
 
 // ---------- interaction on the summary ----------
 let pressTimer = null; let tipShown = false;
 const tw = $('tablewrap');
 tw.addEventListener('pointerdown', e => {
-  const td = e.target.closest('td[data-reason]'); if (!td) return;
+  const td = e.target.closest('td[data-reason], tbody th.lab, tr.tot th.lab'); if (!td) return;
   tipShown = false;
-  pressTimer = setTimeout(() => { tipShown = true; showTip(td, td.dataset.reason); }, 480);
+  const text = td.dataset.reason || td.querySelector('.lt')?.textContent;
+  pressTimer = setTimeout(() => { tipShown = true; showTip(td, text); }, 480);
 });
 ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => tw.addEventListener(ev, () => clearTimeout(pressTimer)));
-tw.addEventListener('contextmenu', e => { if (e.target.closest('td[data-reason]')) e.preventDefault(); });
+tw.addEventListener('contextmenu', e => { if (e.target.closest('td[data-reason], th.lab')) e.preventDefault(); });
 tw.addEventListener('click', e => {
   if (tipShown) { tipShown = false; return; }
   const fold = e.target.closest('[data-fold]');
@@ -704,86 +789,82 @@ tw.addEventListener('click', e => {
   const td = e.target.closest('td.cell');
   if (td) { const tr = td.closest('tr'); openLine(tr.classList.contains('tot') ? '*' : tr.dataset.line, td.dataset.col); }
 });
-// a header's tap sorts: the label column toggles its order; a number column goes most first, then least first, then back
+// a header's tap sorts the first level: the label column toggles its order; a number column goes most first, then least first, then back
 function sortBy(col) {
   if (col === 'states') return;
   if (col === 'label') S.sort = S.sort && S.sort.col === 'label' ? null : { col: 'label', asc: false };
   else if (!S.sort || S.sort.col !== col) S.sort = { col, asc: false };
-  else if (!S.sort.asc) S.sort.asc = true;
+  else if (!S.sort.asc) S.sort = { col, asc: true };
   else S.sort = null;
+  S.kept[S.form].sort = S.sort;
   render();
 }
 
 function openLine(line, colId) {
   const sh = S._sh; const cols = S._cols;
-  const node = line === '*' ? { units: sh.units, path: [] } : S._lines[+line].node;
-  let units = node.units; const path = node.path.slice();
+  const node = line === '*' ? { items: sh.items, path: [] } : S._lines[+line].node;
+  let items = node.items; const path = node.path.slice();
   const col = colId && cols.find(c => c.id === colId);
   if (col && col.across !== undefined) {
-    const k = keyDef(sh.across); units = units.filter(u => (k.val(u) ?? '') === col.across); path.push(optLabel(k, col.across));
+    const k = keyDef(sh.across); items = items.filter(u => (k.val(u) ?? '') === col.across); path.push(optLabel(k, col.across));
   } else if (col && col.id.startsWith('m:') && col.id.split(':').length === 3) {
-    const [, mid, v] = col.id.split(':'); const m = measure(mid);
-    units = units.filter(u => (u.k[m.splitBy] ?? '') === v); path.push(optLabel(keyDef(m.splitBy), v));
+    const [, mid, val] = col.id.split(':'); const m = col.m;
+    items = items.filter(u => (u.k[m.splitBy] ?? '') === val && u.n[mid] != null); path.push(optLabel(keyDef(m.splitBy), val));
   }
-  if (!units.length) return;
-  openDrill(path.length ? path.join(' · ') : 'الإجمالي', units);
+  if (!items.length) return;
+  openDrill(path.length ? path.join(' · ') : 'الإجمالي', items);
 }
 
 $('above').addEventListener('click', e => {
   if (e.target.closest('#chip-measure')) { pickMeasure(); return; }
   if (e.target.closest('#btn-reset')) { resetView(); return; }
-  if (e.target.closest('#btn-addsplit')) {
-    const m = measure(S.layout.cell); const L = S.layout;
-    L.keys.splice(L.keys.length - 1, 0, m.splitBy); keep(); render(); return;
-  }
   const x = e.target.closest('[data-unchip]');
   if (x) {
     const id = x.dataset.unchip;
     if (id === 'states') S.states.clear();
     else if (id.startsWith('v:')) delete S.values[id.slice(2)];
-    else if (id === 'layout') { S.layout = clone(F().def); S.kept[S.form] = null; S.sort = null; }
+    else if (id === 'view') { S.kept[S.form] = {}; S.sort = null; }
     render(); return;
   }
   if (e.target.closest('[data-open]')) openSheet();
 });
 $('btn-sheet').onclick = () => openSheet();
-$('btn-search').onclick = () => snack('البحث كما اليوم: يطابق عناوين المجموعات في كل المستويات.');
+$('btn-search').onclick = () => snack('البحث كما اليوم: يُبقي السطور التي يطابق عنوانها، أو عنوان سطر فوقها، والمجاميع لما بقي.');
 $('btn-add').onclick = () => snack('سجل جديد، كما اليوم.');
 $('btn-home').onclick = () => simStatus('في النموذج لا شاشة رئيسية.');
 $('btn-info').onclick = () => dialog('يجمع الملخص السجلات المحفوظة على هذا الهاتف فقط. سجلات الهواتف الأخرى لا تظهر هنا، حتى بعد إرسالها.');
 
-function keep() { S.kept[S.form] = isDefault() ? null : clone(S.layout); }
 function resetView() {
-  S.layout = clone(F().def); S.kept[S.form] = null; S.states.clear(); S.values = {}; S.sort = null; S.folded.clear();
+  S.kept[S.form] = {}; S.states.clear(); S.values = {}; S.sort = null; S.folded.clear();
   closeLayer(); render();
 }
 
 // ---------- drill-down ----------
-function openDrill(title, units) {
-  const f = F(); const rows = S.layout.unit === 'rows';
+function openDrill(title, items) {
+  const f = F(); const rows = view().grain === 'rows';
   $('drill-title').textContent = title;
   $('drill-sub').textContent = f.label;
-  const recIds = new Set(units.map(u => u.recId));
+  const recIds = new Set(items.map(u => u.recId));
   $('drill-ctx').innerHTML = rows
-    ? `قراءات الباركود: <b class="num">${units.length}</b> · السجلات: <b class="num">${recIds.size}</b>`
-    : `السجلات: <b class="num">${units.length}</b>`;
+    ? `قراءات الباركود: <b class="num">${items.length}</b> · السجلات: <b class="num">${recIds.size}</b>`
+    : `السجلات: <b class="num">${items.length}</b>`;
   const st = s => `<span class="st-${s}">${ICON[s].replace('<svg', '<svg width="16" height="16"')}</span> ${STATES.find(x => x.id === s).label}`;
   let h = '<table>';
   if (f.id === 'movement') {
-    h += '<tr><th>المكان</th><th>اليوم</th><th>نوع الحركة</th><th class="n">الكمية</th><th>الحالة</th></tr>';
-    for (const u of units) {
+    h += '<tr><th>المكان</th><th>اليوم</th><th>نوع الحركة</th><th class="n">الكمية</th><th class="n">الجرد</th><th>الحالة</th></tr>';
+    for (const u of items) {
       const r = u.rec;
       const who = r.team ? optLabel(keyDef('team'), r.team) : r.from_to === 'other' ? 'جهة أخرى' : '';
-      h += `<tr><td>${esc(optLabel(keyDef('place'), r.place))}</td><td>${esc(optLabel(keyDef('workday'), r.workday))}</td><td class="two">${esc(optLabel(keyDef('transaction'), r.transaction))}${who ? `<div class="s">${esc(who)}</div>` : ''}</td><td class="n num">${r.qty}</td><td>${st(r.state)}</td></tr>`;
+      h += `<tr><td>${esc(optLabel(keyDef('place'), r.place))}</td><td>${esc(optLabel(keyDef('workday'), r.workday))}</td><td class="two">${esc(optLabel(keyDef('transaction'), r.transaction))}${who ? `<div class="s">${esc(who)}</div>` : ''}</td><td class="n num">${r.qty ?? '—'}</td><td class="n num">${r.stock ?? '—'}</td><td>${st(r.state)}</td></tr>`;
     }
   } else if (rows) {
     h += '<tr><th>القراءة</th><th class="n">العدد</th><th>السجل</th></tr>';
-    for (const u of units) {
+    for (const u of items) {
       h += `<tr><td class="two">${esc(u.row.lvl)} <span class="ltr">${esc(u.row.code)}</span><div class="s">${u.row.entry === 'typed' ? 'مكتوب' : 'ممسوح'} · الصف <span class="num">${u.rowNo}</span></div></td><td class="n num">${u.row.count}</td><td class="two">${esc(optLabel(keyDef('workday'), u.rec.workday))}<div class="s">${esc(optLabel(keyDef('place'), u.rec.place))} · سند <span class="num">${u.rec.note}</span></div></td></tr>`;
     }
   } else {
     h += '<tr><th>المكان</th><th>اليوم</th><th class="n">القراءات</th><th class="n">العدد</th><th>الحالة</th></tr>';
-    for (const u of units) h += `<tr><td>${esc(optLabel(keyDef('place'), u.rec.place))}</td><td>${esc(optLabel(keyDef('workday'), u.rec.workday))}</td><td class="n num">${u.rows}</td><td class="n num">${u.n.count}</td><td>${st(u.state)}</td></tr>`;
+    for (const u of items) h += `<tr><td>${esc(optLabel(keyDef('place'), u.rec.place))}</td><td>${esc(optLabel(keyDef('workday'), u.rec.workday))}</td><td class="n num">${u.rows}</td><td class="n num">${u.n.count}</td><td>${st(u.state)}</td></tr>`;
   }
   $('drill-list').innerHTML = h + '</table>';
   show('scr-drill');
@@ -792,70 +873,49 @@ $('drill-back').onclick = () => { show('scr-summary'); render(); };
 function show(id) { ['scr-summary', 'scr-drill'].forEach(s => $(s).hidden = s !== id); S.screen = id; }
 
 // ---------- the sheet «العرض والتصفية» ----------
-function columnsCheck() {
-  const L = S.layout;
-  if (L.keys.length < 2) return { ok: false, reason: 'أضف مفتاحًا ثانيًا ليصير آخر مفتاح أعمدة.' };
-  const last = keyDef(L.keys[L.keys.length - 1]);
-  const vals = new Set(keptUnits().map(u => last.val(u) ?? ''));
-  if (vals.size > 12) return { ok: false, reason: `لـ«${last.label}» أكثر من 12 قيمة، فلا يُعرض أعمدة.` };
-  return { ok: true };
-}
 function openSheet(keepScroll) {
   const was = keepScroll ? (document.querySelector('#layer .sheet .body')?.scrollTop || 0) : 0;
   closeLayer();
-  const L = S.layout; const f = F();
+  const v = view(); const f = F();
   const lay = $('layer');
-  const keys = keysAt(L.unit);
-  const grouped = L.unit === 'rows';
-  const radio = k => `<button class="opt" data-k1="${k.id}"><span class="radio ${L.keys[0] === k.id ? 'on' : ''}"></span><span class="grow t-bodyMedium">${esc(k.label)}</span></button>`;
+  const keys = keysAt(v.grain);
+  const radio = k => `<button class="opt" data-k1="${k.id}" role="radio" aria-checked="${v.keys[0] === k.id}"><span class="radio ${v.keys[0] === k.id ? 'on' : ''}"></span><span class="grow t-bodyMedium">${esc(k.label)}</span></button>`;
   let body = `<h2 class="t-titleMedium">العرض</h2>`;
-  if (f.units.length > 1) {
-    body += `<div class="cap t-labelLarge">يُعدّ</div><div class="seg">${f.units.map(u => `<button class="t-labelLarge ${L.unit === u.id ? 'on' : ''}" data-unit="${u.id}">${esc(u.label)}</button>`).join('')}</div>`;
+  if (f.grains.length > 1) {
+    body += `<div class="cap t-labelLarge">يُعدّ</div><div class="seg">${f.grains.map(g => `<button class="t-labelLarge ${v.grain === g.id ? 'on' : ''}" data-grain="${g.id}">${esc(g.label)}</button>`).join('')}</div>`;
   }
   body += `<div class="cap t-labelLarge">تجميع حسب</div>`;
-  if (grouped) {
+  if (v.grain === 'rows') {
     body += `<div class="grp t-labelMedium">من السجل</div>` + keys.filter(k => k.from === 'record').map(radio).join('');
-    body += `<div class="grp t-labelMedium">من ${esc(unitLabel())}</div>` + keys.filter(k => k.from === 'row').map(radio).join('');
+    body += `<div class="grp t-labelMedium">من ${esc(grainLabel(v.grain))}</div>` + keys.filter(k => k.from === 'row').map(radio).join('');
   } else body += keys.map(radio).join('');
-  for (let lvl = 1; lvl < 3; lvl++) {
-    if (lvl > L.keys.length) break;
-    const cur = L.keys[lvl];
-    body += `<div class="lvl"><button class="pick t-bodyMedium" data-lvl="${lvl}"><span class="k">ثم حسب</span><span class="v">${cur ? esc(keyDef(cur).label) : 'لا شيء'}</span>${ICON.next}</button>${cur ? `<button class="x" data-unlvl="${lvl}" aria-label="إزالة ${esc(keyDef(cur).label)}">${ICON.close}</button>` : '<span style="width:48px"></span>'}</div>`;
-  }
-  if (L.keys.length >= 2) {
-    const chk = columnsCheck(); const last = keyDef(L.keys[L.keys.length - 1]);
-    const on = L.columns && chk.ok;
-    body += `<button class="sw" id="sw-cols" aria-disabled="${!chk.ok}" role="switch" aria-checked="${on}"><span class="txt t-bodyMedium">عرض «${esc(last.label)}» أعمدة${chk.ok ? '' : `<span class="reason">${esc(chk.reason)}</span>`}</span><span class="track ${on ? 'on' : ''}"></span></button>`;
-    if (on) {
-      const m = measure(L.cell);
-      body += `<div class="lvl"><button class="pick t-bodyMedium" id="pick-cell"><span class="k">في الخلايا</span><span class="v">${esc(m.label)}</span>${ICON.next}</button><span style="width:48px"></span></div>`;
-    }
-  }
+  const cur = v.keys[1];
+  body += cur
+    ? `<div class="lvl"><button class="pick t-bodyMedium" data-lvl="1"><span class="k">ثم حسب</span><span class="v">${esc(keyDef(cur).label)}</span>${ICON.next}</button><button class="x" data-unlvl="1" aria-label="إزالة المستوى «${esc(keyDef(cur).label)}»">${ICON.close}</button></div>`
+    : `<button class="opt" id="add-level" data-lvl="1">${ICON.add}<span class="grow t-bodyMedium">إضافة مستوى</span>${ICON.next}</button>`;
   body += `<div class="divider"></div><h2 class="t-titleMedium">التصفية</h2><div class="cap t-labelLarge">الحالة</div><div class="grid2">`;
   body += `<button class="opt" data-state="*"><span class="box ${S.states.size ? '' : 'on'}"></span><span class="grow t-bodyMedium">الكل</span></button>`;
   for (const s of STATES) body += `<button class="opt" data-state="${s.id}"><span class="box ${!S.states.size || S.states.has(s.id) ? 'on' : ''}"></span><span class="st-${s.id}" style="display:inline-flex">${ICON[s.id].replace('<svg', '<svg width="18" height="18"')}</span><span class="grow t-bodyMedium">${s.label}</span></button>`;
   body += `</div><div class="cap t-labelLarge">تصفية حسب</div>`;
-  for (const [k, v] of Object.entries(S.values)) body += `<div class="chosen t-bodyMedium"><span class="grow">${esc(keyDef(k).label)}: ${esc(optLabel(keyDef(k), v))}</span><button class="x icon-btn" data-unval="${k}" aria-label="حذف">${ICON.close}</button></div>`;
+  for (const [k, val] of Object.entries(S.values)) body += `<div class="chosen t-bodyMedium"><span class="grow">${esc(keyDef(k).label)}: ${esc(optLabel(keyDef(k), val))}</span><button class="x icon-btn" data-unval="${k}" aria-label="حذف">${ICON.close}</button></div>`;
   body += `<button class="opt" id="add-filter">${ICON.add}<span class="grow t-bodyMedium">إضافة تصفية</span>${ICON.next}</button>`;
   lay.innerHTML = `<div class="scrim" id="scrim"></div><div class="sheet" role="dialog" aria-label="العرض والتصفية"><div class="handle"></div><div class="body">${body}</div><div class="foot"><button class="btn-out t-labelLarge" id="sh-reset">إعادة الضبط</button><button class="btn-fill t-labelLarge" id="sh-done">تم</button></div></div>`;
   wireSheet();
   if (was) lay.querySelector('.sheet .body').scrollTop = was;
 }
 function wireSheet() {
-  const lay = $('layer'); const L = S.layout;
+  const lay = $('layer'); const kept = S.kept[S.form];
   $('scrim').onclick = closeLayer; $('sh-done').onclick = closeLayer; $('sh-reset').onclick = resetView;
-  lay.querySelectorAll('[data-unit]').forEach(b => b.onclick = () => setUnit(b.dataset.unit));
+  lay.querySelectorAll('[data-grain]').forEach(b => b.onclick = () => setGrain(b.dataset.grain));
   lay.querySelectorAll('[data-k1]').forEach(b => b.onclick = () => {
-    const id = b.dataset.k1; const at = L.keys.indexOf(id);
-    if (at === 0) return;
-    if (at > 0) { L.keys[at] = L.keys[0]; L.keys[0] = id; } else L.keys[0] = id;
-    S.sort = null; afterLayout();
+    const v = view(); const id = b.dataset.k1;
+    if (v.keys[0] === id) return;
+    // a key already at the second level swaps with the first
+    if (v.keys[1] === id) kept.then = v.keys[0];
+    kept.first = id; S.sort = null; delete kept.sort; afterView();
   });
-  lay.querySelectorAll('[data-lvl]').forEach(b => b.onclick = () => pickLevel(+b.dataset.lvl));
-  lay.querySelectorAll('[data-unlvl]').forEach(b => b.onclick = () => { L.keys.splice(+b.dataset.unlvl); afterLayout(); });
-  const sw = $('sw-cols');
-  if (sw) sw.onclick = () => { if (sw.getAttribute('aria-disabled') === 'true') return; L.columns = !L.columns; afterLayout(); };
-  const pc = $('pick-cell'); if (pc) pc.onclick = () => pickMeasure(true);
+  lay.querySelectorAll('[data-lvl]').forEach(b => b.onclick = () => pickLevel());
+  lay.querySelectorAll('[data-unlvl]').forEach(b => b.onclick = () => { kept.then = ''; afterView(); });
   lay.querySelectorAll('[data-state]').forEach(b => b.onclick = () => {
     const id = b.dataset.state;
     if (id === '*') S.states.clear();
@@ -869,52 +929,42 @@ function wireSheet() {
   lay.querySelectorAll('[data-unval]').forEach(b => b.onclick = () => { delete S.values[b.dataset.unval]; render(); openSheet(true); });
   $('add-filter').onclick = addFilter;
 }
-function afterLayout() {
-  const L = S.layout;
-  if (L.columns && !columnsCheck().ok) L.columns = false;
-  if (L.keys.length < 2) L.columns = false;
-  if (!measure(L.cell)) L.cell = measuresAt(L.unit)[0].id;
-  keep(); render(); openSheet(true);
-}
-function setUnit(unit) {
-  const L = S.layout; if (L.unit === unit) return;
-  const ok = new Set(keysAt(unit).map(k => k.id));
-  const dropped = L.keys.filter(k => !ok.has(k));
-  L.unit = unit; L.keys = L.keys.filter(k => ok.has(k));
-  if (!L.keys.length) L.keys = ['workday'];
+function afterView() { checkLater(); render(); openSheet(true); }
+function setGrain(grain) {
+  const v = view(); if (v.grain === grain) return;
+  const ok = new Set(keysAt(grain).map(k => k.id));
+  const dropped = v.keys.filter(k => !ok.has(k));
+  const kept = S.kept[S.form]; kept.grain = grain;
+  if (dropped.includes(v.keys[0])) kept.first = v.keys.find(k => ok.has(k)) || 'workday';
+  if (v.keys[1] && dropped.includes(v.keys[1])) kept.then = '';
   for (const k of Object.keys(S.values)) if (!ok.has(k)) { delete S.values[k]; dropped.push(k); }
-  const sums = measuresAt(unit);
-  if (!sums.find(m => m.id === L.cell)) L.cell = (sums.find(m => m.kind === 'sum') || sums[0]).id;
-  S.sort = null; afterLayout();
+  S.sort = null; delete kept.sort; afterView();
   if (dropped.length) snack('أُزيل من التجميع: ' + [...new Set(dropped)].map(k => keyDef(k).label).join('، ') + '.');
 }
-function pickLevel(lvl) {
-  const L = S.layout;
-  const items = [{ id: '', label: 'لا شيء', on: !L.keys[lvl] }].concat(keysAt(L.unit).map(k => {
-    const used = L.keys.indexOf(k.id);
-    return { id: k.id, label: k.label, on: L.keys[lvl] === k.id, disabled: used >= 0 && used !== lvl, hint: used >= 0 && used !== lvl ? 'المستوى ' + (used + 1) : '' };
-  }));
-  choiceSheet('ثم حسب', items, id => {
-    if (!id) L.keys.splice(lvl); else L.keys[lvl] = id;
-    S.sort = null; afterLayout();
-  }, '', false, () => openSheet(true));
+function pickLevel() {
+  const v = view(); const kept = S.kept[S.form];
+  const items = keysAt(v.grain).map(k => {
+    const first = v.keys[0] === k.id;
+    return { id: k.id, label: k.label, on: v.keys[1] === k.id, disabled: first, hint: first ? 'المستوى 1' : '' };
+  });
+  choiceSheet('ثم حسب', items, id => { kept.then = id; S.folded.clear(); afterView(); }, '', false, () => openSheet(true));
 }
-function pickMeasure(fromSheet) {
-  const L = S.layout;
-  const items = measuresAt(L.unit).map(m => ({ id: m.id, label: m.label, on: L.cell === m.id }));
-  const foot = L.unit === 'rows' ? 'أرقام رأس السجل تظهر حين يُعدّ «السجلات».' : '';
-  choiceSheet('في الخلايا', items, id => { L.cell = id; keep(); render(); if (fromSheet) openSheet(true); else closeLayer(); }, foot, false, fromSheet ? () => openSheet(true) : null);
+function pickMeasure() {
+  const v = view();
+  const items = cellMeasures(v).map(m => ({ id: m.id, label: m.label, on: S.cell === m.id }));
+  choiceSheet('في الخلايا', items, id => { S.cell = id; render(); closeLayer(); });
 }
 function addFilter() {
-  const items = keysAt(S.layout.unit).map(k => ({ id: k.id, label: k.label, on: k.id in S.values }));
+  const v = view();
+  const items = keysAt(v.grain).map(k => ({ id: k.id, label: k.label, on: k.id in S.values }));
   choiceSheet('إضافة تصفية', items, kid => {
     const k = keyDef(kid); const cnt = {};
-    keptUnitsIgnoring(kid).forEach(u => { const v = k.val(u) ?? ''; cnt[v] = (cnt[v] || 0) + 1; });
-    const vals = Object.keys(cnt).sort((a, b) => optOrder(k, a) - optOrder(k, b)).map(v => ({ id: v, label: optLabel(k, v), hint: `(${cnt[v]})`, on: S.values[kid] === v }));
-    choiceSheet(k.label, vals, v => { S.values[kid] = v; render(); openSheet(true); }, '', true, () => openSheet(true));
+    keptItemsIgnoring(kid, v).forEach(u => { const val = k.val(u) ?? ''; cnt[val] = (cnt[val] || 0) + 1; });
+    const vals = Object.keys(cnt).sort((a, b) => optOrder(k, a) - optOrder(k, b)).map(val => ({ id: val, label: optLabel(k, val), hint: `(${cnt[val]})`, on: S.values[kid] === val }));
+    choiceSheet(k.label, vals, val => { S.values[kid] = val; render(); openSheet(true); }, '', true, () => openSheet(true));
   }, '', false, () => openSheet(true));
 }
-function keptUnitsIgnoring(kid) { const v = S.values[kid]; delete S.values[kid]; const us = keptUnits(); if (v !== undefined) S.values[kid] = v; return us; }
+function keptItemsIgnoring(kid, v) { const val = S.values[kid]; delete S.values[kid]; const us = keptItems(v); if (val !== undefined) S.values[kid] = val; return us; }
 function choiceSheet(title, items, onPick, foot = '', search = false, back = null) {
   const lay = $('layer');
   lay.innerHTML = `<div class="scrim" id="scrim"></div><div class="sheet" role="dialog" aria-label="${esc(title)}"><div class="handle"></div><h2 class="t-titleMedium">${esc(title)}</h2>${search ? '<div class="search"><input type="search" placeholder="بحث..." id="ch-search"></div>' : ''}<div class="body">${items.map(it => `<button class="opt" data-pick="${esc(it.id)}" ${it.disabled ? 'disabled' : ''}><span class="radio ${it.on ? 'on' : ''}"></span><span class="grow t-bodyMedium">${esc(it.label)}</span>${it.hint ? `<span class="hint">${esc(it.hint)}</span>` : ''}</button>`).join('')}${foot ? `<p class="cap t-bodySmall">${esc(foot)}</p>` : ''}</div></div>`;
@@ -947,68 +997,95 @@ function simStatus(t) { $('sim-status').textContent = t; clearTimeout(simStatus.
 
 // ---------- simulator panel ----------
 function setForm(id) {
-  S.form = id; S.layout = null; S.states.clear(); S.values = {}; S.sort = null; S.folded.clear();
+  S.form = id; S.states.clear(); S.values = {}; S.sort = S.kept[id].sort ?? null; S.folded.clear(); S.cell = null;
   document.querySelectorAll('#sim-forms button').forEach(b => b.classList.toggle('on', b.dataset.form === id));
-  closeLayer(); show('scr-summary'); render();
+  closeLayer(); show('scr-summary'); loading(false); checkLater(); render();
 }
+function rebuildMovement() { FORMS.movement.records = movementRecords(); }
+// the deferred columns view needs two keys, and a last key with at most 12 values among all the records
+function checkLater() {
+  if (!SIM.later) return;
+  const v = view();
+  if (v.keys.length < 2) {
+    const split = measuresAt(v.grain).find(m => m.splitBy && m.splitBy !== v.keys[0]);
+    const second = split ? split.splitBy : keysAt(v.grain).find(k => k.id !== v.keys[0]).id;
+    S.kept[S.form].then = second;
+  }
+  const last = keyDef(view().keys[1]);
+  const all = new Set(itemsOf(F(), v.grain).map(u => last.val(u) ?? ''));
+  if (all.size > 12) { setLater(false); simStatus(`لـ«${last.label}» أكثر من 12 قيمة بين كل السجلات، فلا يُعرض أعمدة.`); }
+}
+function setLater(on) {
+  SIM.later = on; const b = $('sim-later'); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on);
+}
+function setMissing(on) {
+  SIM.missing = on; const b = $('sim-missing'); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); rebuildMovement();
+}
+function loading(on) { $('loading').hidden = !on; $('tablewrap').hidden = on; $('above').hidden = on; }
 document.querySelectorAll('#sim-forms button').forEach(b => b.onclick = () => setForm(b.dataset.form));
 $('sim-reopen').onclick = () => {
-  S.layout = null; S.states.clear(); S.values = {}; S.folded.clear(); closeLayer(); show('scr-summary'); render();
-  simStatus(S.kept[S.form] ? 'فُتح على العرض الذي تركته. التصفية لا تبقى.' : 'فُتح على عرض الاستمارة الافتراضي.');
+  S.states.clear(); S.values = {}; S.folded.clear(); S.sort = S.kept[S.form].sort ?? null; closeLayer(); show('scr-summary'); render();
+  simStatus(Object.keys(S.kept[S.form]).length ? 'فُتح على العرض الذي تركته. التصفية لا تبقى.' : 'فُتح على عرض الاستمارة الافتراضي.');
 };
-$('sim-reset').onclick = () => { S.kept = { movement: null, receipt: null }; setForm(S.form); };
+$('sim-reset').onclick = () => { S.kept = { movement: {}, receipt: {} }; setLater(false); setMissing(false); setForm(S.form); };
+$('sim-loading').onclick = () => { loading(true); setTimeout(() => { loading(false); render(); }, 1500); };
+$('sim-missing').onclick = () => { setMissing(!SIM.missing); if (S.form === 'movement') render(); };
+$('sim-later').onclick = () => { setLater(!SIM.later); if (!SIM.later && S.kept[S.form].then && !F().def.keys[1]) delete S.kept[S.form].then; checkLater(); render(); };
 function setTheme(t) { phone.dataset.theme = t; document.querySelectorAll('#sim-view [data-theme]').forEach(b => b.classList.toggle('on', b.dataset.theme === t)); }
-function setTs(v) { phone.style.setProperty('--ts', v); document.querySelectorAll('#sim-view [data-ts]').forEach(b => b.classList.toggle('on', b.dataset.ts === String(v))); if (S.screen === 'scr-summary' || S.screen === 'summary') stickHeads(); }
+function setTs(v) { phone.style.setProperty('--ts', v); document.querySelectorAll('#sim-view [data-ts]').forEach(b => b.classList.toggle('on', b.dataset.ts === String(v))); }
 document.querySelectorAll('#sim-view button').forEach(b => b.onclick = () => { if (b.dataset.theme) setTheme(b.dataset.theme); if (b.dataset.ts) { setTs(b.dataset.ts); render(); } });
-window.addEventListener('resize', stickHeads);
+window.addEventListener('resize', () => render());
 
 // ---------- demos for screenshots (?demo=...) ----------
-function cellAt(lineLabel, colLabel) {
-  const ci = S._cols.findIndex(c => c.label === colLabel);
-  const li = S._lines.findIndex(l => l.node.label === lineLabel);
-  if (ci < 0 || li < 0) return null;
-  return $('tbl').tBodies[0].rows[li].cells[ci + 1];
+function fresh(form, { missing = false, later = false } = {}) {
+  S.kept = { movement: {}, receipt: {} }; setMissing(missing); setLater(later); setForm(form);
 }
+const lineOf = (...path) => String(S._lines.findIndex(l => l.node.path.join('/') === path.join('/')));
 const DEMOS = {
-  'default': () => setForm('movement'),
-  'totals-tip': () => { setForm('movement'); setTimeout(() => { const td = $('tbl').querySelector('tr.tot td[data-reason]'); if (td) showTip(td, td.dataset.reason); }, 300); },
-  'drill': () => { setForm('movement'); openLine(String(S._lines.findIndex(l => l.node.label === 'اليوم 2')), 'x:OUT'); },
-  'records-measure': () => { setForm('movement'); S.layout.cell = 'records'; keep(); render(); },
-  'sheet': () => { setForm('movement'); openSheet(); },
-  'nested': () => { setForm('movement'); S.layout.columns = false; keep(); render(); },
-  'nested-folded': () => { setForm('movement'); S.layout.columns = false; keep(); render(); ['اليوم 1', 'اليوم 2', 'اليوم 3'].forEach(l => { const n = S._lines.find(x => x.node.label === l); if (n) S.folded.add(n.node.id); }); render(); },
-  'one-key': () => { setForm('movement'); S.layout.keys = ['workday']; S.layout.columns = false; keep(); render(); },
-  'team': () => { setForm('movement'); S.values = { transaction: 'OUT' }; S.layout.keys = ['team', 'workday']; S.layout.columns = false; S.sort = { col: 'm:qty:OUT', asc: false }; keep(); render(); },
-  'team-sheet': () => { setForm('movement'); S.values = { transaction: 'OUT' }; S.layout.keys = ['workday', 'team']; S.layout.columns = false; keep(); render(); openSheet(); },
-  'add-split': () => { setForm('movement'); S.layout.keys = ['place', 'workday']; S.layout.columns = true; keep(); render(); },
-  'rows': () => setForm('receipt'),
-  'rows-sheet': () => { setForm('receipt'); openSheet(); },
-  'rows-drill': () => { setForm('receipt'); openLine(String(S._lines.findIndex(l => l.node.label === 'اليوم 1')), 'x:net'); },
-  'rows-records': () => { setForm('receipt'); S.layout = { unit: 'records', keys: ['workday'], columns: false, cell: 'count' }; keep(); render(); },
+  'default': () => fresh('movement'),
+  'totals-tip': () => { fresh('movement'); setTimeout(() => { const td = $('tbl').querySelector('tr.tot td[data-reason]'); if (td) { const tw = $('tablewrap'); tw.scrollLeft += td.getBoundingClientRect().left - tw.getBoundingClientRect().left - 8; showTip(td, td.dataset.reason); } }, 300); },
+  'drill': () => { fresh('movement'); openLine(lineOf('اليوم 2'), 'm:qty:OUT'); },
+  'sheet': () => { fresh('movement'); openSheet(); },
+  'then-pick': () => { fresh('movement'); pickLevel(); },
+  'then-by': () => { fresh('movement'); S.kept.movement.then = 'transaction'; render(); },
+  'nested-folded': () => { DEMOS['then-by'](); ['اليوم 1', 'اليوم 2', 'اليوم 3'].forEach(l => { const n = S._lines.find(x => x.node.label === l); if (n) S.folded.add(n.node.id); }); render(); },
+  'team': () => { fresh('movement'); S.values = { transaction: 'OUT' }; Object.assign(S.kept.movement, { first: 'team', then: 'workday' }); S.sort = S.kept.movement.sort = { col: 'm:qty:OUT', asc: false }; render(); },
+  'place': () => { fresh('movement'); S.kept.movement.first = 'place'; render(); },
+  'filtered': () => { fresh('movement'); S.states = new Set(['draft', 'final']); S.values = { place: 'p2' }; render(); },
+  'missing': () => fresh('movement', { missing: true }),
+  'missing-drill': () => { fresh('movement', { missing: true }); openLine(lineOf('اليوم 5'), 'm:stock:closing'); },
+  'empty': () => { fresh('movement'); S.values = { team: 't101', transaction: 'IN' }; render(); },
+  'loading': () => { fresh('movement'); loading(true); },
+  'later': () => fresh('movement', { later: true }),
+  'later-count': () => { fresh('movement', { later: true }); S.cell = 'stock'; render(); },
+  'rows': () => fresh('receipt'),
+  'rows-sheet': () => { fresh('receipt'); openSheet(); },
+  'rows-drill': () => { fresh('receipt'); openLine(lineOf('اليوم 1', 'ناموسية'), null); },
+  'rows-records': () => { fresh('receipt'); Object.assign(S.kept.receipt, { grain: 'records', then: '' }); render(); },
 };
 
 // ---------- guided tour ----------
 const TOUR = [
-  ['default', 'المشرف يفتح ملخص «حركة المخزن». الاستمارة تضبط عرضه الافتراضي: الأيام سطورًا، وأنواع الحركة أعمدة، والكمية في الخلايا. كل سطر يُقرأ كدفتر المخزن، للمخزنين معًا: افتتاحي + وارد − صادر = ختامي.'],
-  ['totals-tip', 'سطر الإجمالي: الوارد والصادر يُجمعان على كل الأيام. الرصيد الافتتاحي والختامي لا يُجمعان عبر الأيام: «لا يُجمع»، وضغطة مطوّلة تقول السبب. ولا عمود «الإجمالي»: الكمية لا تُجمع عبر أنواع الحركة، كما يقول السطر تحت «القيمة».'],
+  ['default', 'المشرف يفتح ملخص «حركة المخزن». الاستمارة تضبط عرضه الافتراضي: حسب «اليوم». الكمية لا تُجمع عبر «نوع الحركة»، فتنقسم أعمدة: وارد وصادر. والجرد (الرصيد الافتتاحي والختامي) في حقل خاص به، وينقسم كذلك. كل يوم سطر واحد؛ الأعمدة الباقية بالسحب جانبًا تحت عمود الأيام المثبّت.'],
+  ['totals-tip', 'سطر الإجمالي: الوارد والصادر يُجمعان على كل الأيام. الجرد لا يُجمع عبر «اليوم»، فخليتاه «لا يُجمع»، وسطر التنبيه فوق الجدول يقول السبب. الضغطة المطوّلة تقوله أيضًا.'],
   ['drill', 'ضغطة على خلية تفتح سجلاتها: «اليوم 2 · صادر» يفتح سجلات الصادر في اليوم 2 من المخزنين، وعنوانها يسمّي المسار.'],
-  ['records-measure', '«القيمة: السجلات»: عدد السجلات يُجمع عبر أنواع الحركة، فيظهر عمود «الإجمالي». تغيير القيمة لا يعيد التجميع. والعرض الآن غير عرض الاستمارة، فيظهر في السطر العلوي مع «إعادة الضبط».'],
-  ['sheet', '«العرض والتصفية»: تجميع حسب «اليوم»، ثم حسب «نوع الحركة»، ومفتاح «عرض «نوع الحركة» أعمدة»، و«في الخلايا». كل تغيير يظهر خلف النافذة مباشرة.'],
-  ['nested', 'بإطفاء الأعمدة: مجموعات متداخلة. كل يوم سطر عنوان بمجموعه، وتحته أنواع الحركة. كمية سطر اليوم «لا يُجمع»: فيه أنواع مختلفة. عدد السجلات يُجمع.'],
+  ['sheet', '«العرض والتصفية»: «تجميع حسب» كما اليوم، وتحته سطر جديد واحد: «إضافة مستوى»، كما «إضافة تصفية» تحت التصفية. كل تغيير يظهر خلف النافذة مباشرة.'],
+  ['then-pick', '«إضافة مستوى» يفتح «ثم حسب»: قائمة المفاتيح. مفتاح المستوى الأول معطّل فيها، ويقول ذلك. والمستوى الثاني يُزال بـ✕ بجانبه في النافذة.'],
+  ['then-by', 'حسب «اليوم» ثم «نوع الحركة»: كل يوم سطر عنوان بمجاميعه، وتحته أنواع الحركة. كمية سطر اليوم «لا يُجمع» لأن فيه أنواعًا مختلفة، والتنبيه يقول ذلك. عدد السجلات يُجمع.'],
   ['nested-folded', 'السهم في أول سطر العنوان يطوي اليوم أو يفتحه. الطيّ يخفي السطور فقط، ولا يغيّر أي مجموع.'],
-  ['one-key', 'تجميع حسب «اليوم» وحده: الكمية تنقسم أعمدة حسب نوع الحركة من نفسها (summaryBy على الكمية). اليوم يجمع الملخص الأنواع هنا في رقم واحد بلا معنى.'],
-  ['team', 'من استلم كم؟ تصفية «نوع الحركة: صادر»، ثم تجميع حسب «الفريق» ثم «اليوم»، مرتبًا بالكمية من الأكثر. مجموع كل فريق في سطر عنوانه.'],
-  ['team-sheet', 'لو صار «الفريق» آخر مفتاح: له أكثر من 12 قيمة، فلا يصير أعمدة، والنافذة تقول السبب. «اليوم» يصير أعمدة، لأن له ست قيم.'],
-  ['add-split', 'المكان سطورًا والأيام أعمدة: كل خلية تخلط أنواع الحركة، فتقول «لا يُجمع». السطر تحت «القيمة» يقول السبب ويعرض «إضافة «نوع الحركة» إلى التجميع».'],
-  ['default', 'إغلاق الملخص ثم فتحه يعيد العرض الذي تركه المشرف، لهذه الاستمارة على هذا الهاتف («إغلاق الملخص وفتحه» في اللوحة). التصفية لا تبقى. و«إعادة الضبط» يعيد عرض الاستمارة، لا «حسب المكان».'],
-  ['rows', 'بعد الخطوة 3 من نموذج الصفوف: استمارة الاستلام تُعدّ «قراءات الباركود». كل قراءة ترث يوم سجلها ومكانه. الأيام سطور، والمستوى (بندل، ناموسية) أعمدة، والعدد في الخلايا، والإجمالي يُجمع.'],
-  ['rows-sheet', '«يُعدّ»: السجلات أو قراءات الباركود. المفاتيح في مجموعتين: «من السجل» و«من قراءات الباركود». عند «السجلات» تختفي مفاتيح القراءات، ويقول الشريط ما أُزيل.'],
-  ['rows-drill', 'ضغطة على خلية تفتح القراءات نفسها، مع يوم كل قراءة وسجلها: «اليوم 1 · ناموسية» يفتح الناموسيات المنفردة السبع.'],
+  ['team', 'من استلم كم؟ تصفية «نوع الحركة: صادر»، ثم تجميع حسب «الفريق» ثم «اليوم»، مرتبًا بالكمية من الأكثر. الترتيب للفرق فقط؛ الأيام داخل كل فريق بترتيبها. التصفية أولًا في السطر العلوي، ثم العرض، ثم «إعادة الضبط».'],
+  ['place', 'حسب «المكان»: كل مخزن سطر. الجرد عبر الأيام «لا يُجمع» في كل سطر، والوارد والصادر يُجمعان. إغلاق الملخص وفتحه يعيد هذا العرض؛ و«إعادة الضبط» يعيد عرض الاستمارة.'],
+  ['missing', 'حدّ معروف: جرد «مخزن الفرع» الختامي لليوم 5 لم يُكتب بعد. الرصيد الختامي لليوم 5 يظهر أقل، بلا تنبيه: الملخص لا يعرف أن سجلًا ينقص.'],
+  ['missing-drill', 'الضغط على الخلية يُظهر السجلات الموجودة ومكان كل منها: سجل «المخزن الرئيسي» وحده.'],
+  ['later', 'لاحقاً، ليس في الجزء 1، ومن اللوحة فقط: آخر مفتاح أعمدة. الأيام سطور، وأنواع الحركة أعمدة، وقيمة واحدة في الخلايا. الخلايا تحمل حقلًا واحدًا: «الكمية» تملأ الوارد والصادر، وعمودا الرصيد فارغان.'],
+  ['later-count', '«القيمة: الجرد» يملأ عمودَي الرصيد ويُفرغ الوارد والصادر. دفتر اليوم لا يجتمع في سطر واحد هنا؛ في العرض الافتراضي يجتمع.'],
+  ['rows', 'بعد الخطوة 3 من نموذج الصفوف: استمارة الاستلام تُعدّ «قراءات الباركود». كل قراءة ترث يوم سجلها ومكانه. حسب «اليوم» ثم «المستوى»: سطر اليوم يجمع العدد عبر المستويين.'],
+  ['rows-sheet', '«يُعدّ»: السجلات أو قراءات الباركود. المفاتيح في مجموعتين: «من السجل» و«من قراءات الباركود».'],
+  ['rows-drill', 'ضغطة على سطر تفتح القراءات نفسها، مع يوم كل قراءة وسجلها: «اليوم 1 · ناموسية» يفتح الناموسيات المنفردة السبع.'],
 ];
 let tourI = -1;
 function tourGo(i) {
   tourI = Math.max(0, Math.min(TOUR.length - 1, i));
-  S.kept = { movement: null, receipt: null };
   closeLayer(); document.querySelectorAll('.tip,.snack').forEach(e => e.remove());
   DEMOS[TOUR[tourI][0]]();
   $('tour-text').textContent = `${tourI + 1} من ${TOUR.length}: ${TOUR[tourI][1]}`;
@@ -1023,6 +1100,8 @@ if (q.get('theme')) setTheme(q.get('theme'));
 if (q.get('ts')) setTs(q.get('ts'));
 render();
 if (q.get('demo') && DEMOS[q.get('demo')]) DEMOS[q.get('demo')]();
+// the widths are measured in the phone's fonts: measure again once they have loaded
+if (document.fonts) document.fonts.ready.then(() => { if (S.screen === 'scr-summary' || S.screen === 'summary') { render(); } });
 </script>
 </body>
 </html>

@@ -411,17 +411,25 @@ final class ScannedCodeReader {
   /// [text] as the engine can read it: a character it would misread (a
   /// control character other than GS, `|`, which it reads as a composite
   /// symbol's separator, or a character outside ASCII, whose UTF-8 bytes it
-  /// would count one by one) becomes `#`, which no GS1 data allows, so the
-  /// engine finds the same problem at the same place.
+  /// would count one by one) becomes `^`, which the engine refuses in every
+  /// AI's data (it is its own FNC1) and in scan data, and which no Digital
+  /// Link URI may hold. So a code holding one is always refused for a bad
+  /// character: at its AI in element strings, as a whole in scan data. Not
+  /// `#`: CSET 39, which (8010) uses, allows it, and a URI reads it as its
+  /// fragment's start.
   static String _forEngine(String text) {
     final out = StringBuffer();
     for (final unit in text.codeUnits) {
       final misread =
           (unit < 0x20 && unit != 0x1D) || unit == 0x7C || unit > 0x7E;
-      out.writeCharCode(misread ? 0x23 : unit);
+      out.writeCharCode(misread ? _misread : unit);
     }
     return out.toString();
   }
+
+  /// `^`, what [_forEngine] gives the engine for a character it would
+  /// misread.
+  static const _misread = 0x5E;
 }
 
 /// The engine of one isolate, loaded on first use. A static is per isolate,

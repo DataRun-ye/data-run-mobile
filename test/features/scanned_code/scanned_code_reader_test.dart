@@ -271,6 +271,46 @@ void main() {
     });
   });
 
+  // The engine is given a character it would misread as one it refuses in
+  // every AI's data. `#` was such a character for most AIs, but CSET 39,
+  // which (8010) uses, allows it, and a Digital Link URI reads it as its
+  // fragment's start.
+  group('a character the engine would misread is refused wherever it is', () {
+    test('stored or typed, in data whose character set allows #', () {
+      for (final cpid in [
+        '(00)069733253918768274(8010)0697332é',
+        // Thirty characters, as (8010) allows: its UTF-8 bytes are more.
+        '(00)069733253918768274(8010)0697332ABCDEFGHIJKLMNOPQRSTUVé',
+      ]) {
+        for (final reading in [
+          reader.readStored(cpid),
+          reader.readTyped(cpid),
+        ]) {
+          final problem = (reading as CodeRefused).problem;
+          expect((problem.reason, problem.ai),
+              (CodeProblemReason.badCharacter, '8010'),
+              reason: cpid);
+        }
+      }
+    });
+
+    test('scanned, in data whose character set allows #', () {
+      final reading = reader.readScan(ScannedSymbol(
+        Symbology.code128,
+        ']C10006973325391876827480100697332é',
+      ));
+      expect(refused(reading), CodeProblemReason.badCharacter);
+    });
+
+    test('scanned in a Digital Link URI, never cut at it', () {
+      final reading = reader.readScan(ScannedSymbol(
+        Symbology.dataMatrix,
+        'https://id.gs1.org/01/09520123456788/21/ABé12',
+      ));
+      expect(reading, isA<CodeRefused>());
+    });
+  });
+
   test('an AI of GS1\'s dictionary that no ITN label prints is read, as the '
       'server reads it', () {
     final reading = reader.readScan(

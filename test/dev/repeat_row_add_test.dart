@@ -277,8 +277,103 @@ void main() {
     expect(first.hasDuplicateValue, isTrue);
     graph.instance.dispose();
   });
+
+  group('values given to the add', () {
+    test(
+        'fill the row\'s fields by field id, its own and a plain section\'s, '
+        'as stored and as an entry gives them', () async {
+      final data = <String, Object?>{'rows': <Object?>[]};
+      await storeRecord(data);
+      final graph = _open(_listRepository(), data);
+      final rows = graph.root.element('rows') as RepeatSection;
+
+      final added = graph.instance.appendRow(rows, values: {
+        'fldCod00001': '0106291234567897',
+        'fldQty00001': 3,
+        'fldNot00001': 'Invented note',
+      });
+      expect(added.uid, isNull, reason: 'made when its value is first read');
+      await graph.instance.saveFormData(within: added);
+
+      final row = ((await stored())['rows'] as List).single as Map;
+      expect(row, containsPair('code', '0106291234567897'));
+      expect(row, containsPair('quantity', 3));
+      expect(row['details'], {'note': 'Invented note'});
+      expect(row[RepeatMetadataNormalizer.idKey], added.uid);
+      expect(graph.instance.form.dirty, isTrue);
+      graph.instance.dispose();
+    });
+
+    test('replace the fields\' defaults, and the row\'s rules follow them',
+        () {
+      final graph = _open(
+          caseRepository(defaults: {'is_test_preformed': 'yes'}), onePatient);
+      final patients = graph.root.element('patients') as RepeatSection;
+
+      final added = graph.instance
+          .appendRow(patients, values: {'GQbku0J0BTA': 'no'});
+
+      expect(added.value['is_test_preformed'], 'no');
+      expect(added.element('investigations').visible, isFalse);
+      graph.instance.dispose();
+    });
+
+    test(
+        'an entry given takes part in the record\'s duplicate check, as one '
+        'picked does', () {
+      final graph = _open(_listRepository(), {
+        'rows': [
+          {'_id': '01K0ROW0000000000000000000', 'entry': 'pEast000001'},
+        ],
+      });
+      final rows = graph.root.element('rows') as RepeatSection;
+      final first =
+          rows.elements.single.element('entry') as ReferenceFieldInstance;
+
+      final added =
+          graph.instance.appendRow(rows, values: {'fldEnt00001': 'pEast000001'});
+
+      expect((added.element('entry') as ReferenceFieldInstance).hasDuplicateValue,
+          isTrue);
+      expect(first.hasDuplicateValue, isTrue);
+      graph.instance.dispose();
+    });
+
+    test(
+        'naming no field of the row, or a nested repeat\'s field, adds no row '
+        'and changes nothing', () {
+      final graph = _open(_listRepository(), {'rows': <Object?>[]});
+      final rows = graph.root.element('rows') as RepeatSection;
+
+      for (final values in [
+        {'fldVst00001': 'a nested row\'s'},
+        {'fldCod00001': '0106291234567897', 'fldUnknown1': 'x'},
+        {'code': 'a name, not an id'},
+      ]) {
+        expect(() => graph.instance.appendRow(rows, values: values),
+            throwsArgumentError,
+            reason: '$values');
+      }
+      expect(rows.elements, isEmpty);
+      expect(rows.elementControl.controls, isEmpty);
+      expect(graph.instance.form.dirty, isFalse);
+      graph.instance.dispose();
+    });
+
+    test('a value its field cannot hold is a type error', () {
+      final graph = _open(_listRepository(), {'rows': <Object?>[]});
+      final rows = graph.root.element('rows') as RepeatSection;
+
+      expect(() => graph.instance.appendRow(rows, values: {'fldCod00001': 12}),
+          throwsA(isA<TypeError>()));
+      graph.instance.dispose();
+    });
+  });
 }
 
+/// A household list's structure: a repeat of rows, each picking an entry,
+/// with a scanned code, a quantity, a plain section of details and a
+/// repeat of visits.
 FormTemplateRepository _listRepository() => formRepositoryFromJson({
       'uid': 'list-form-v1',
       'name': 'List form',
@@ -286,10 +381,15 @@ FormTemplateRepository _listRepository() => formRepositoryFromJson({
       'versionNumber': 1,
       'fields': [
         {'id': 'fldEnt00001', 'name': 'entry', 'parent': 'rows', 'type': 'Reference'},
-        {'id': 'fldNot00001', 'name': 'note', 'parent': 'rows', 'type': 'Text'},
+        {'id': 'fldCod00001', 'name': 'code', 'parent': 'rows', 'type': 'ScannedCode'},
+        {'id': 'fldQty00001', 'name': 'quantity', 'parent': 'rows', 'type': 'IntegerZeroOrPositive'},
+        {'id': 'fldNot00001', 'name': 'note', 'parent': 'details', 'type': 'Text'},
+        {'id': 'fldVst00001', 'name': 'visit_note', 'parent': 'visits', 'type': 'Text'},
       ],
       'sections': [
         {'id': 'rows', 'name': 'rows', 'repeatable': true},
+        {'id': 'details', 'name': 'details', 'parent': 'rows'},
+        {'id': 'visits', 'name': 'visits', 'parent': 'rows', 'repeatable': true},
       ],
       'options': <Object?>[],
     });

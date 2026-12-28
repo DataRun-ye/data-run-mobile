@@ -9,6 +9,8 @@ import 'package:datarunmobile/app/di/injection.dart';
 import 'package:datarunmobile/core/form/builder/form_element_builder.dart';
 import 'package:datarunmobile/core/form/builder/form_element_control_builder.dart';
 import 'package:datarunmobile/core/form/element_iterator/form_element_iterator.dart';
+import 'package:datarunmobile/core/form/element_template/field_template.entity.dart';
+import 'package:datarunmobile/core/form/element_template/section_template.entity.dart';
 import 'package:datarunmobile/data/form_template_repository.dart';
 import 'package:datarunmobile/features/form_submission/application/element/form_element.dart';
 import 'package:datarunmobile/features/form_submission/application/element/form_element_exception.dart';
@@ -196,7 +198,23 @@ class FormInstance {
   /// fields' defaults and has no id until its value is first read
   /// ([RepeatItemInstance.ensureUid]); its rules are evaluated, and the form
   /// is dirty.
-  RepeatItemInstance appendRow(RepeatSection repeat) {
+  ///
+  /// Then each of [values], by field id, is given to its field as an entry
+  /// gives it ([FieldInstance.updateValue]), in the row's order: a field of
+  /// the row's section, or of a plain section inside it. An id of any other
+  /// field (a nested repeat's included) is an [ArgumentError], before
+  /// anything is added; a value its field cannot hold is a [TypeError].
+  RepeatItemInstance appendRow(RepeatSection repeat,
+      {Map<String, Object?> values = const {}}) {
+    if (values.isNotEmpty) {
+      final ids = _rowFieldIds(repeat.template).toSet();
+      final unknown = values.keys.where((id) => !ids.contains(id)).toList();
+      if (unknown.isNotEmpty) {
+        throw ArgumentError.value(
+            unknown, 'values', 'no field of a row of ${repeat.template.name}');
+      }
+    }
+
     repeat.elementControl.add(
       FormControl<Map<String, Object?>>(value: const {}),
       emitEvent: false,
@@ -211,7 +229,38 @@ class FormInstance {
     itemInstance.resolveDependencies();
     itemInstance.evaluate(emitEvent: false);
     repeat.elementControl.markAsDirty();
+
+    if (values.isNotEmpty) {
+      for (final field in _rowFields(itemInstance)) {
+        final id = field.template.id;
+        if (values.containsKey(id)) field.updateValue(values[id]);
+      }
+    }
     return itemInstance;
+  }
+
+  /// The ids of the fields a row of [section] holds: its own and those of
+  /// the plain sections inside it, in order.
+  static Iterable<String> _rowFieldIds(SectionTemplate section) sync* {
+    for (final child in section.children) {
+      if (child is FieldTemplate) {
+        yield child.id;
+      } else if (child is SectionTemplate && !child.repeatable) {
+        yield* _rowFieldIds(child);
+      }
+    }
+  }
+
+  /// The fields [row] holds: its own and those of the plain sections inside
+  /// it, in order.
+  static Iterable<FieldInstance<dynamic>> _rowFields(Section row) sync* {
+    for (final element in row.elements.values) {
+      if (element is FieldInstance) {
+        yield element;
+      } else if (element is Section) {
+        yield* _rowFields(element);
+      }
+    }
   }
 
   void materializeRepeatItem(RepeatItemInstance item) {

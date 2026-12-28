@@ -276,6 +276,36 @@ void main() {
       expect(facts['r1']!.unreadable, isFalse);
     });
 
+    test(
+        'a repeat\'s rows are counted as the record stores them: with their '
+        'metadata or without, none in an empty list', () async {
+      await storeTestRecord(db,
+          id: 'r-saved',
+          formId: householdForm,
+          assignment: 'a-north',
+          data: householdRecord(households: [
+            {
+              ...household(),
+              '_id': '01JROWA0000000000000000000',
+              '_index': 1,
+              '_parentId': 'r-saved',
+              '_submissionUid': 'r-saved',
+            },
+            household(),
+            household(),
+          ]));
+      await storeTestRecord(db,
+          id: 'r-none',
+          formId: householdForm,
+          assignment: 'a-north',
+          data: householdRecord(households: []));
+
+      final facts = await factsOf(form);
+
+      expect(facts['r-saved']!.rows, {householdRows: 3});
+      expect(facts['r-none']!.rows, {householdRows: 0});
+    });
+
     test('runs on another isolate with the same result', () async {
       final input = await readSummaryInput(db,
           activityId: testActivity,
@@ -288,6 +318,52 @@ void main() {
       expect(there.map((f) => [f.id, f.state, f.values, f.rows]).toList(),
           here.map((f) => [f.id, f.state, f.values, f.rows]).toList());
     });
+  });
+
+  test(
+      'a repeat inside the counted repeat: the record\'s rows are the outer '
+      'rows, however many inner rows each holds', () async {
+    const members = '$householdRows.members';
+    final form = await storeTestForm(db, 'form-nested',
+        sections: [
+          testSection('main'),
+          testSection('households', order: 2),
+          testSection(householdRows, repeatable: true, label: 'Households'),
+          testSection(members, repeatable: true, label: 'Members'),
+        ],
+        fields: [
+          testField('pop01', 'population', 'IntegerZeroOrPositive',
+              householdRows, 'Population'),
+          testField('slp01', 'sleepers', 'IntegerZeroOrPositive', members,
+              'Sleepers'),
+        ]);
+    await storeTestRecord(db,
+        id: 'n1',
+        formId: 'form-nested',
+        assignment: 'a-north',
+        data: householdRecord(households: [
+          {
+            'population': 3,
+            'members': [
+              {'sleepers': 1},
+              {'sleepers': 2},
+            ],
+          },
+          {'population': 2},
+          {
+            'population': 1,
+            'members': [
+              {'sleepers': 4},
+            ],
+          },
+        ]));
+
+    final facts = await factsOf(form);
+
+    expect(SummaryLayout.of(form).repeats.map((r) => r.path), [householdRows]);
+    expect(facts['n1']!.rows, {householdRows: 3});
+    expect(facts['n1']!.values,
+        {'$householdRows.pop01': 6, '$members.slp01': 7});
   });
 
   test('a form without repeats: dates and yes/no on the record', () async {

@@ -260,6 +260,139 @@ void main() {
 
       expect(stored.properties['summaryBy'], 'category');
     });
+
+    // A split number and its choice, in the section [parent] at
+    // [parentPath], and the record's value for the number.
+    List<FieldTemplate> splitFields(String parent, String parentPath) => [
+          FieldTemplate.fromJson({
+            'id': 'qty01',
+            'name': 'quantity',
+            'type': 'IntegerZeroOrPositive',
+            'parent': parent,
+            'path': '$parentPath.qty01',
+            'properties': {'summaryBy': 'category'},
+          }),
+          FieldTemplate.fromJson({
+            'id': 'cat01',
+            'name': 'category',
+            'type': 'SelectOne',
+            'parent': parent,
+            'path': '$parentPath.cat01',
+            'optionSet': 'items',
+          }),
+        ];
+    Object? splitValue(
+            Map<String, dynamic> data, String parent, String parentPath) =>
+        FormDataUtil.extractTemplateValue(
+                data, splitFields(parent, parentPath))['$parentPath.qty01']!
+            .value;
+
+    test('lists the choices in the order the rows first hold them', () {
+      final value = splitValue({
+        'invoice': {
+          'lines': [
+            {'category': 'tags', 'quantity': 20},
+            {'category': 'nets', 'quantity': 100},
+            {'category': 'tags', 'quantity': 5},
+          ],
+        },
+      }, 'lines', 'invoice.lines');
+
+      expect((value as SplitSums).sums.keys, ['tags', 'nets']);
+      expect(value.sums, {'tags': 25, 'nets': 100});
+    });
+
+    test(
+        'inside a repeat inside a repeat, sums the inner rows of every outer '
+        'row; an outer row without them adds nothing', () {
+      expect(
+        splitValue({
+          'invoice': {
+            'boxes': [
+              {
+                'lines': [
+                  {'category': 'nets', 'quantity': 2},
+                  {'category': 'tags', 'quantity': 1},
+                ],
+              },
+              <String, dynamic>{},
+              {
+                'lines': [
+                  {'category': 'nets', 'quantity': 3},
+                ],
+              },
+            ],
+          },
+        }, 'lines', 'invoice.boxes.lines'),
+        const SplitSums(sums: {'nets': 5, 'tags': 1}, optionSet: 'items'),
+      );
+    });
+
+    test(
+        'in a plain section inside the row, sums the rows that hold it; a '
+        'row without it adds nothing', () {
+      expect(
+        splitValue({
+          'invoice': {
+            'lines': [
+              {
+                'detail': {'category': 'nets', 'quantity': 4},
+              },
+              {
+                'detail': {'category': 'nets', 'quantity': 6},
+              },
+              <String, dynamic>{},
+            ],
+          },
+        }, 'detail', 'invoice.lines.detail'),
+        const SplitSums(sums: {'nets': 10}, optionSet: 'items'),
+      );
+    });
+
+    test(
+        'a row whose quantity is no number adds nothing; a choice stored as '
+        'a number is its text; a row of no choice is the blank choice', () {
+      expect(
+        splitValue({
+          'invoice': {
+            'lines': [
+              {'category': 'nets', 'quantity': '12'},
+              {'category': 'tags', 'quantity': 3},
+              {'category': 7, 'quantity': 1},
+              {'category': null, 'quantity': 2},
+              'not a row',
+            ],
+          },
+        }, 'lines', 'invoice.lines'),
+        const SplitSums(sums: {'tags': 3, '7': 1, '': 2}, optionSet: 'items'),
+      );
+    });
+
+    test('no row holding a number is no split: the plain sum, none', () {
+      for (final lines in [
+        <Object?>[],
+        [
+          {'category': 'nets'},
+        ],
+        null,
+      ]) {
+        expect(
+            splitValue({
+              'invoice': {'lines': lines},
+            }, 'lines', 'invoice.lines'),
+            isNull,
+            reason: '$lines');
+      }
+    });
+
+    test('outside every repeat, no split: the number as the record holds it',
+        () {
+      expect(
+          splitValue({
+            'invoice': {'category': 'nets', 'quantity': 4},
+          }, 'invoice', 'invoice'),
+          4);
+    });
   });
 
   group('a field\'s aggregation set in its properties', () {

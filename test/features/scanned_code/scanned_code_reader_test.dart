@@ -19,6 +19,12 @@ const _net = '(01)06973325391877(10)YE522545(11)251200(21)032561AD7';
 const _baleLabel =
     '(00)069733253918768274(02)06973325391877(10)YE522545(11)251200(37)50';
 
+/// The bale label's two GS1-128 strips as ML Kit returns them: the SSCC,
+/// and the content (GTIN of contents, production date, batch, count).
+const _baleSsccStrip = ']C100069733253918768274';
+const _baleContentStrip = ']C1020697332539187711251200'
+    '10YE522545${_gs}3750';
+
 void main() {
   final reader = ScannedCodeReader();
 
@@ -438,6 +444,126 @@ void main() {
     ]);
   });
 
+  group('one symbol of a label, read alone', () {
+    test('the bale\'s content strip: its elements, without its SSCC', () {
+      final read = reader.readSymbol(
+        const ScannedSymbol(Symbology.code128, _baleContentStrip),
+      ) as SymbolRead;
+      expect(read.elements.join(),
+          '(02)06973325391877(10)YE522545(11)251200(37)50');
+      expect(read.holds('37'), isTrue);
+      expect(read.holds('00'), isFalse);
+    });
+
+    test('the bale\'s SSCC strip', () {
+      final read = reader.readSymbol(
+        const ScannedSymbol(Symbology.code128, _baleSsccStrip),
+      ) as SymbolRead;
+      expect(read.elements.join(), '(00)069733253918768274');
+    });
+
+    test('a net\'s DataMatrix, sorted by AI', () {
+      final read = reader.readSymbol(
+        const ScannedSymbol(Symbology.dataMatrix, _netDataMatrix),
+      ) as SymbolRead;
+      expect(read.elements.join(), _net);
+    });
+
+    test('without FNC1 holds no GS1 data', () {
+      expect(
+        reader.readSymbol(const ScannedSymbol(Symbology.code128, 'ABC-123')),
+        isA<NotGs1Symbol>(),
+      );
+    });
+
+    test('a check digit wrong in it is refused', () {
+      final read = reader.readSymbol(
+        ScannedSymbol(
+            Symbology.code128, _baleSsccStrip.replaceFirst('8274', '8275')),
+      );
+      expect((read as CodeRefused).problem.reason,
+          CodeProblemReason.checkDigit);
+    });
+
+    test('an AI DataRun does not read is refused', () {
+      final read = reader.readSymbol(
+        const ScannedSymbol(
+            Symbology.code128, ']C10106973325391877' '21A1$_gs' '240ABC'),
+      );
+      expect(
+        ((read as CodeRefused).problem.reason, read.problem.ai),
+        (CodeProblemReason.unknownAi, '240'),
+      );
+    });
+  });
+
+  group('a label of two symbols, joined', () {
+    test('the bale\'s two strips make its whole code, in either order', () {
+      for (final symbols in [
+        const [
+          ScannedSymbol(Symbology.code128, _baleSsccStrip),
+          ScannedSymbol(Symbology.code128, _baleContentStrip),
+        ],
+        const [
+          ScannedSymbol(Symbology.code128, _baleContentStrip),
+          ScannedSymbol(Symbology.code128, _baleSsccStrip),
+        ],
+      ]) {
+        final code = read(reader.readLabel(symbols));
+        expect(code.value, _baleLabel);
+        expect(code.level, CodeLevel.logisticUnit);
+        expect(code.data('37'), '50');
+      }
+    });
+
+    test('the same as the label typed', () {
+      final scanned = read(reader.readLabel(const [
+        ScannedSymbol(Symbology.code128, _baleSsccStrip),
+        ScannedSymbol(Symbology.code128, _baleContentStrip),
+      ]));
+      expect(scanned, read(reader.readTyped(_baleLabel)));
+    });
+
+    test('the content strip alone still needs its SSCC', () {
+      expect(
+        refused(reader.readLabel(const [
+          ScannedSymbol(Symbology.code128, _baleContentStrip),
+        ])),
+        CodeProblemReason.requiredAi,
+      );
+    });
+
+    test('one symbol alone reads as readScan reads it', () {
+      final symbol =
+          const ScannedSymbol(Symbology.dataMatrix, _netDataMatrix);
+      expect(read(reader.readLabel([symbol])), read(reader.readScan(symbol)));
+    });
+
+    test('two labels\' SSCCs together repeat (00) with other data', () {
+      final reading = reader.readLabel([
+        const ScannedSymbol(Symbology.code128, _baleSsccStrip),
+        const ScannedSymbol(Symbology.code128, ']C100069733253918768281'),
+      ]);
+      expect(refused(reading), CodeProblemReason.repeatedAi);
+      expect((reading as CodeRefused).problem.ai, '00');
+    });
+
+    test('a symbol without GS1 data in it is no code', () {
+      expect(
+        refused(reader.readLabel(const [
+          ScannedSymbol(Symbology.code128, _baleSsccStrip),
+          ScannedSymbol(Symbology.code128, 'ABC-123'),
+        ])),
+        CodeProblemReason.notElementStrings,
+      );
+    });
+
+    test('no symbol is no code', () {
+      expect(refused(reader.readLabel(const [])),
+          CodeProblemReason.notElementStrings);
+    });
+  });
+
   group('an engine that cannot load', () {
     final failing = ScannedCodeReader.failingToLoad(
       ArgumentError(
@@ -462,6 +588,19 @@ void main() {
       );
       expect(failing.readTyped(_net), isA<EngineUnavailable>());
       expect(failing.readStored(_net), isA<EngineUnavailable>());
+      expect(
+        failing.readSymbol(
+          const ScannedSymbol(Symbology.code128, _baleSsccStrip),
+        ),
+        isA<EngineUnavailable>(),
+      );
+      expect(
+        failing.readLabel(const [
+          ScannedSymbol(Symbology.code128, _baleSsccStrip),
+          ScannedSymbol(Symbology.code128, _baleContentStrip),
+        ]),
+        isA<EngineUnavailable>(),
+      );
     });
 
     test('nor does it touch this isolate’s engine', () {

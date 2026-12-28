@@ -30,6 +30,40 @@ sealed class CodeReading {
   const CodeReading();
 }
 
+/// What one symbol holds, read alone before it is joined with the other
+/// symbols of its label ([ScannedCodeReader.readSymbol]): its element
+/// strings, a symbol without GS1 data, the problem that refused it, or the
+/// news that the engine cannot run on this phone.
+sealed class SymbolReading {
+  const SymbolReading();
+}
+
+/// A GS1 symbol's element strings, checked alone: their syntax, their
+/// lengths and check digits, and that DataRun reads their AIs. Not their
+/// associations, which may need the label's other symbol: a bale's content
+/// symbol, `(02)` and `(37)`, is valid only with the `(00)` of the other.
+final class SymbolRead extends SymbolReading {
+  const SymbolRead(this.elements);
+
+  /// The element strings, sorted by AI, each once.
+  final List<ElementString> elements;
+
+  /// Whether this symbol holds [ai].
+  bool holds(String ai) => elements.any((element) => element.ai == ai);
+
+  @override
+  String toString() => 'SymbolRead(${elements.join()})';
+}
+
+/// A symbol that holds no GS1 data: it does not begin with FNC1, as a plain
+/// Code 128 or a DataMatrix of text does.
+final class NotGs1Symbol extends SymbolReading {
+  const NotGs1Symbol();
+
+  @override
+  String toString() => 'NotGs1Symbol()';
+}
+
 /// A code that passed the syntax and association checks. The field's own
 /// settings are `ScannedCodeCheck`'s.
 final class CodeRead extends CodeReading {
@@ -42,7 +76,7 @@ final class CodeRead extends CodeReading {
 }
 
 /// A value that is not a code, and why.
-final class CodeRefused extends CodeReading {
+final class CodeRefused extends CodeReading implements SymbolReading {
   const CodeRefused(this.problem);
 
   final CodeProblem problem;
@@ -54,7 +88,7 @@ final class CodeRefused extends CodeReading {
 /// The engine cannot run on this phone: its native library did not load, or
 /// it failed its check on loading. Nothing can be read, typed entry included,
 /// since typed text goes through the same engine.
-final class EngineUnavailable extends CodeReading {
+final class EngineUnavailable extends CodeReading implements SymbolReading {
   const EngineUnavailable(this.cause);
 
   /// What failed, for logs and reports.
@@ -100,6 +134,70 @@ final class ScannedCodeReader {
     return _normalized(
       engine.readScanData(_forEngine(scanData), requisites: false),
     );
+  }
+
+  /// Reads one symbol alone, for a label of more than one: its element
+  /// strings, checked but for their associations ([SymbolRead]); or why
+  /// they are refused; or [NotGs1Symbol] for a symbol without GS1 data.
+  /// [readLabel] joins a label's symbols and checks them as one code.
+  SymbolReading readSymbol(ScannedSymbol symbol) {
+    final load = _load();
+    final engine = load.engine;
+    if (engine == null) {
+      return load.unavailable!;
+    }
+    final scanData = _scanData(symbol);
+    if (scanData == null) {
+      return const NotGs1Symbol();
+    }
+    final read = engine.readScanData(_forEngine(scanData), requisites: false);
+    switch (read) {
+      case EngineRefusal():
+        return CodeRefused(problemOfRefusal(read));
+      case EngineElements(:final elements) when elements.isEmpty:
+        return _refused(CodeProblemReason.notElementStrings);
+      case EngineElements(:final elements):
+        final byAi = <String, ElementString>{};
+        for (final (ai, data) in elements) {
+          if (!dataRunAIs.contains(ai)) {
+            return _refused(CodeProblemReason.unknownAi, ai: quotedAi(ai));
+          }
+          final element = ElementString(ai, data);
+          if ((byAi[ai] ?? element) != element) {
+            return _refused(CodeProblemReason.repeatedAi, ai: ai);
+          }
+          byAi[ai] = element;
+        }
+        final sorted = byAi.values.toList()
+          ..sort((a, b) => a.ai.compareTo(b.ai));
+        return SymbolRead(List.unmodifiable(sorted));
+    }
+  }
+
+  /// Reads a label of one or more symbols as one code: a bale's label is
+  /// its SSCC symbol and its content symbol, one data set on two symbols
+  /// (GS1 makes `(02)` and `(37)` valid only with the `(00)` of the same
+  /// unit). The symbols' element strings are joined (an AI two symbols hold
+  /// with the same data kept once, with other data REPEATED_AI), then
+  /// checked as one stored value is, associations included.
+  CodeReading readLabel(List<ScannedSymbol> symbols) {
+    final elements = <ElementString>[];
+    for (final symbol in symbols) {
+      switch (readSymbol(symbol)) {
+        case EngineUnavailable unavailable:
+          return unavailable;
+        case CodeRefused refused:
+          return refused;
+        case NotGs1Symbol():
+          return _refused(CodeProblemReason.notElementStrings);
+        case SymbolRead(elements: final read):
+          elements.addAll(read);
+      }
+    }
+    if (elements.isEmpty) {
+      return _refused(CodeProblemReason.notElementStrings);
+    }
+    return readStored(_sortedOnce(elements));
   }
 
   /// Reads a code typed from a label's printed text (its HRI), element

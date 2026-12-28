@@ -127,6 +127,7 @@ class RepeatTableState extends ConsumerState<RepeatTable> {
       elements: widget.repeatInstance.elements,
       referenceAssignmentUid:
           appLocator<FormInstance>().formMetadata.assignmentId,
+      form: appLocator<FormInstance>().formFlatTemplate,
       onEdit: onEdit,
       onDelete: onDelete,
       onSelectionChanged: () {

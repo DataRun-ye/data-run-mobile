@@ -1056,5 +1056,42 @@
         "type": "String"
       }
     }
+  },
+  "scanSpokenTail": "{level} ينتهي بـ {tail}",
+  "@scanSpokenTail": {
+    "placeholders": {
+      "level": {
+        "type": "String"
+      },
+      "tail": {
+        "type": "String"
+      }
+    }
+  },
+  "scanTyped": "مكتوب",
+  "scanScanned": "ممسوح",
+  "scanDetailCount": "العدد: {count}",
+  "@scanDetailCount": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "scanDetailBatch": "تشغيلة {batch}",
+  "@scanDetailBatch": {
+    "placeholders": {
+      "batch": {
+        "type": "String"
+      }
+    }
+  },
+  "scanDetailDate": "إنتاج {date}",
+  "@scanDetailDate": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
   }
 }

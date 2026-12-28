@@ -2312,4 +2312,30 @@ class AppLocalizationsAr extends AppLocalizations {
   String scanDateMeans(String date) {
     return 'أي $date';
   }
+
+  @override
+  String scanSpokenTail(String level, String tail) {
+    return '$level ينتهي بـ $tail';
+  }
+
+  @override
+  String get scanTyped => 'مكتوب';
+
+  @override
+  String get scanScanned => 'ممسوح';
+
+  @override
+  String scanDetailCount(String count) {
+    return 'العدد: $count';
+  }
+
+  @override
+  String scanDetailBatch(String batch) {
+    return 'تشغيلة $batch';
+  }
+
+  @override
+  String scanDetailDate(String date) {
+    return 'إنتاج $date';
+  }
 }

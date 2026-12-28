@@ -5386,6 +5386,56 @@ class S {
       args: [date],
     );
   }
+
+  /// `{level} ending in {tail}`
+  String scanSpokenTail(String level, String tail) {
+    return Intl.message(
+      '$level ending in $tail',
+      name: 'scanSpokenTail',
+      desc: '',
+      args: [level, tail],
+    );
+  }
+
+  /// `Typed`
+  String get scanTyped {
+    return Intl.message('Typed', name: 'scanTyped', desc: '', args: []);
+  }
+
+  /// `Scanned`
+  String get scanScanned {
+    return Intl.message('Scanned', name: 'scanScanned', desc: '', args: []);
+  }
+
+  /// `Count: {count}`
+  String scanDetailCount(String count) {
+    return Intl.message(
+      'Count: $count',
+      name: 'scanDetailCount',
+      desc: '',
+      args: [count],
+    );
+  }
+
+  /// `Batch {batch}`
+  String scanDetailBatch(String batch) {
+    return Intl.message(
+      'Batch $batch',
+      name: 'scanDetailBatch',
+      desc: '',
+      args: [batch],
+    );
+  }
+
+  /// `Made {date}`
+  String scanDetailDate(String date) {
+    return Intl.message(
+      'Made $date',
+      name: 'scanDetailDate',
+      desc: '',
+      args: [date],
+    );
+  }
 }
 
 class AppLocalizationDelegate extends LocalizationsDelegate<S> {

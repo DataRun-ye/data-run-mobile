@@ -7,7 +7,9 @@ import 'package:datarunmobile/features/form_submission/application/element/form_
 import 'package:datarunmobile/features/scanned_code/application/entered_code.dart';
 import 'package:datarunmobile/features/scanned_code/application/scan_fill_targets.dart';
 import 'package:datarunmobile/features/scanned_code/application/scan_fills.dart';
+import 'package:datarunmobile/features/scanned_code/presentation/code_text.dart';
 import 'package:datarunmobile/features/scanned_code/presentation/scan_label_screen.dart';
+import 'package:datarunmobile/features/scanned_code/presentation/scan_words.dart';
 import 'package:datarunmobile/features/scanned_code/presentation/typed_entry_dialog.dart';
 import 'package:datarunmobile/generated/l10n.dart';
 import 'package:flutter/material.dart';
@@ -31,7 +33,10 @@ typedef OpenTypedEntryFor = Future<EnteredCode?> Function(
 /// A scanned-code field in a form (scan-flow design 1.6): a tap opens the
 /// camera, and «كتابة الرمز» under it typed entry; a code accepted either
 /// way is stored normalized and fills the fields its settings name beside
-/// it.
+/// it. Filled, it reads in two lines: «بندل …8274», then «العدد: 50 ·
+/// تشغيلة YE522545 · إنتاج 12/2025», with «مكتوب» first and the keyboard
+/// for its icon when the code was typed. A value that does not read as a
+/// code shows as stored.
 class ScannedCodeField extends StatelessWidget {
   const ScannedCodeField({
     super.key,
@@ -73,6 +78,11 @@ class ScannedCodeField extends StatelessWidget {
     final targets =
         ScanFillTargets.of(formInstance.formFlatTemplate, element.template);
     final theme = Theme.of(context);
+    final texts = CodeTexts(ScanWords(
+      settings,
+      Localizations.localeOf(context).languageCode,
+      S.of(context),
+    ));
     return ReactiveFormField<String, String>(
       formControl: control,
       validationMessages: validationMessages(),
@@ -89,13 +99,19 @@ class ScannedCodeField extends StatelessWidget {
               count: entered.count);
         }
 
+        final typed = !empty &&
+            entryMethodOf(element, formInstance.formFlatTemplate) ==
+                EntryMethod.typed;
+        final details = empty
+            ? null
+            : texts.details(value, method: typed ? EntryMethod.typed : null);
         final decorator = InkWell(
           onTap: () async => enter(await openScanner(field.context, settings)),
           child: InputDecorator(
             decoration: InputDecoration(
               labelText: element.label,
               hintText: appLocator<HintProvider>().provideHint(element.type),
-              prefixIcon: const Icon(Icons.qr_code_scanner),
+              prefixIcon: Icon(typed ? Icons.keyboard : Icons.qr_code_scanner),
               errorText:
                   refused ? S.of(context).scanSettingsRefused : field.errorText,
               errorMaxLines: 3,
@@ -104,10 +120,24 @@ class ScannedCodeField extends StatelessWidget {
             isEmpty: empty,
             child: empty
                 ? null
-                : Text(
-                    // A left-to-right run inside the line.
-                    '\u2066$value\u2069',
-                    style: theme.textTheme.titleMedium,
+                : Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        texts.headline(value),
+                        style: theme.textTheme.titleMedium?.copyWith(
+                          color: theme.colorScheme.onSurface,
+                        ),
+                      ),
+                      if (details != null)
+                        Text(
+                          details,
+                          style: theme.textTheme.bodyMedium?.copyWith(
+                            color: theme.colorScheme.onSurfaceVariant,
+                          ),
+                        ),
+                    ],
                   ),
           ),
         );
@@ -124,7 +154,7 @@ class ScannedCodeField extends StatelessWidget {
                   onPressed: () async => enter(await openTypedEntry(
                     field.context,
                     settings,
-                    empty ? null : _levelOf(value),
+                    empty ? null : texts.codeOf(value)?.level,
                   )),
                   icon: const Icon(Icons.keyboard),
                   label: Text(S.of(context).scanTypeCode),
@@ -137,10 +167,4 @@ class ScannedCodeField extends StatelessWidget {
     );
   }
 
-  /// The level of the code the field holds, where typed entry starts.
-  static CodeLevel? _levelOf(String value) =>
-      switch (ScannedCodeReader().readStored(value)) {
-        CodeRead(:final code) => code.level,
-        _ => null,
-      };
 }

@@ -18,6 +18,9 @@ class ScanWords {
 
   S get _s => _strings ?? S.current;
 
+  /// The app's words these are read from.
+  S get strings => _s;
+
   /// The word for [level]: the form's, else the app's.
   String level(CodeLevel level) =>
       settings.levelLabel(level, languageCode) ??

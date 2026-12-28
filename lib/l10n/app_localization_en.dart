@@ -2281,4 +2281,30 @@ class AppLocalizationsEn extends AppLocalizations {
   String scanDateMeans(String date) {
     return 'That is $date';
   }
+
+  @override
+  String scanSpokenTail(String level, String tail) {
+    return '$level ending in $tail';
+  }
+
+  @override
+  String get scanTyped => 'Typed';
+
+  @override
+  String get scanScanned => 'Scanned';
+
+  @override
+  String scanDetailCount(String count) {
+    return 'Count: $count';
+  }
+
+  @override
+  String scanDetailBatch(String batch) {
+    return 'Batch $batch';
+  }
+
+  @override
+  String scanDetailDate(String date) {
+    return 'Made $date';
+  }
 }

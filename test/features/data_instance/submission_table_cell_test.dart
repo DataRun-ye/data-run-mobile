@@ -1,4 +1,5 @@
 import 'package:datarunmobile/core/data_instance/field_value.dart';
+import 'package:datarunmobile/core/form/element_template/scan_settings.dart';
 import 'package:datarunmobile/core/data_instance/form_data_aggregator.dart';
 import 'package:datarunmobile/core/element_instance/display_value_lookup.dart';
 import 'package:datarunmobile/database/app_database.dart';
@@ -206,19 +207,36 @@ void main() {
   });
 
   group('a scanned code cell', () {
-    testWidgets('shows a code shorter than 10 characters whole',
-        (tester) async {
-      await pumpCell(tester, field(ValueType.ScannedCode, 'AB12'));
+    const bale = '(00)069733253918768274(02)06973325391877(10)YE522545'
+        '(11)251200(37)50';
 
-      expect(find.text('AB12'), findsOneWidget);
+    testWidgets('reads the form\'s word for its level, then its tail',
+        (tester) async {
+      await pumpCell(
+          tester,
+          FieldValue(
+            id: 'field1',
+            name: 'field',
+            valueType: ValueType.ScannedCode,
+            value: bale,
+            scan: const ScanSettings(levelLabels: {
+              'LOGISTIC_UNIT': {'en': 'Bale'},
+            }),
+          ),
+          width: 200);
+
+      expect(find.text('Bale \u2066…8274\u2069'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('shows a longer code\'s first 10 characters', (tester) async {
-      await pumpCell(tester, field(ValueType.ScannedCode, '0123456789ABCDEF'),
-          width: 200);
+    testWidgets('a value that is no code shows as stored, cut to the column',
+        (tester) async {
+      await pumpCell(tester, field(ValueType.ScannedCode, 'AB12'));
+      expect(find.text('\u2066AB12\u2069'), findsOneWidget);
 
-      expect(find.text('0123456789'), findsOneWidget);
+      await pumpCell(
+          tester, field(ValueType.ScannedCode, ']C100069733253918768274'));
+      expect(tester.takeException(), isNull);
     });
   });
 

@@ -1,56 +1,111 @@
 import 'package:datarunmobile/core/form/builder/form_element_builder.dart';
 import 'package:datarunmobile/core/form/builder/form_element_control_builder.dart';
+import 'package:datarunmobile/data/form_template_repository.dart';
 import 'package:datarunmobile/features/form_submission/application/element/form_element.dart';
 import 'package:datarunmobile/features/form_submission/presentation/section/repeat_table_rows_source.dart';
 import 'package:datarunmobile/generated/l10n.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:intl/intl.dart';
 import 'package:reactive_forms/reactive_forms.dart';
 
 import '../../dev/support/form_template_fixture.dart';
 
-/// A scanned code in the form's repeat table. Every code here is invented.
+/// A scanned code in the form's repeat table (scan-flow design 1.7): the
+/// level's word and the code's tail, lengthened where two rows share it;
+/// the keyboard for a typed row; the label's count when the row has no
+/// count of its own. Every code here is invented.
 void main() {
-  late FieldInstance<dynamic> codeField;
+  setUpAll(() async {
+    Intl.defaultLocale = 'ar';
+    await S.load(const Locale('ar'));
+  });
+  tearDownAll(() => Intl.defaultLocale = null);
 
-  setUp(() {
-    final repository = formRepositoryFromJson({
-      'uid': 'scan-form-v1',
-      'name': 'Scan form',
-      'versionUid': 'scan-form-v1',
+  String ltr(String text) => '\u2066$text\u2069';
+  const bale = '(00)069733253918768274(02)06973325391877(10)YE522545'
+      '(11)251200(37)50';
+  const sameTail = '(00)069733253918148274';
+  const other = '(00)069733253918768281';
+
+  late FormTemplateRepository repository;
+  late RepeatSection bales;
+
+  void build(List<Map<String, Object?>> rows, {bool countField = true}) {
+    repository = formRepositoryFromJson({
+      'uid': 'receipt-v1',
+      'name': 'Receipt',
+      'versionUid': 'receipt-v1',
       'versionNumber': 1,
       'fields': [
         {
           'id': 'code-field',
           'name': 'code',
-          'label': {'en': 'Code'},
+          'label': {'ar': 'الملصق'},
           'type': 'ScannedCode',
+          'path': 'bales.code',
+          'parent': 'bales-section',
+          'scan': {
+            'levelLabels': {
+              'LOGISTIC_UNIT': {'ar': 'بندل'},
+            },
+            'fills': {
+              if (countField) 'count': 'nets',
+              'entryMethod': 'how',
+            },
+          },
+        },
+        {
+          'id': 'nets-field',
+          'name': 'nets',
+          'type': 'IntegerPositive',
+          'path': 'bales.nets',
+          'parent': 'bales-section',
+        },
+        {
+          'id': 'how-field',
+          'name': 'how',
+          'label': {'ar': 'الإدخال'},
+          'type': 'Text',
+          'path': 'bales.how',
+          'parent': 'bales-section',
         },
       ],
-      'sections': <Object?>[],
-      'options': <Object?>[],
+      'sections': [
+        {
+          'id': 'bales-section',
+          'name': 'bales',
+          'path': 'bales',
+          'repeatable': true,
+        },
+      ],
     });
+    final value = <String, Object?>{
+      'bales': [
+        for (final (index, row) in rows.indexed) {'_id': 'row-$index', ...row},
+      ],
+    };
     final form = FormGroup(
-      FormElementControlBuilder.formDataControls(repository, const {}),
-    );
+        FormElementControlBuilder.formDataControls(repository, value));
     final root = Section(
       template: repository.rootSection,
       form: form,
-      elements: FormElementBuilder.buildFormElements(
-        form,
-        repository,
-        initialFormValue: const {},
-      ),
+      elements: FormElementBuilder.buildFormElements(form, repository,
+          initialFormValue: value),
     )..bindControlReferences();
-    codeField = root.element('code') as FieldInstance<dynamic>;
-  });
+    bales = root.element('bales') as RepeatSection;
+  }
 
-  Future<void> pumpValue(WidgetTester tester, String code) async {
-    codeField.updateValue(code);
-    final source = RepeatTableDataSource();
+  FieldInstance<dynamic> fieldOf(int row, String name) =>
+      bales.elements[row].element(name) as FieldInstance<dynamic>;
+
+  late RepeatTableDataSource source;
+  Future<void> pumpCell(WidgetTester tester, int row, String name) async {
+    source = RepeatTableDataSource(form: repository, elements: bales.elements);
     addTearDown(source.dispose);
     await tester.pumpWidget(MaterialApp(
+      locale: const Locale('ar'),
       localizationsDelegates: const [
         S.delegate,
         GlobalMaterialLocalizations.delegate,
@@ -58,21 +113,82 @@ void main() {
         GlobalCupertinoLocalizations.delegate,
       ],
       supportedLocales: S.delegate.supportedLocales,
-      home: Scaffold(body: source.userFriendlyValue(codeField)),
+      home: Scaffold(body: source.userFriendlyValue(fieldOf(row, name))),
     ));
     await tester.pumpAndSettle();
   }
 
-  testWidgets('a code shorter than 10 characters shows whole', (tester) async {
-    await pumpValue(tester, 'AB12');
+  testWidgets('a bale reads «بندل …8274», with the scanner icon',
+      (tester) async {
+    build([
+      {'code': bale, 'nets': 50, 'how': 'SCANNED'},
+    ]);
+    await pumpCell(tester, 0, 'code');
 
-    expect(find.text('AB12'), findsOneWidget);
+    expect(find.text('بندل ${ltr('…8274')}'), findsOneWidget);
+    expect(find.byIcon(Icons.qr_code_scanner), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('a longer code shows its first 10 characters', (tester) async {
-    await pumpValue(tester, '0123456789ABCDEF');
+  testWidgets('two rows sharing a tail both show more', (tester) async {
+    build([
+      {'code': bale},
+      {'code': sameTail, 'how': 'TYPED'},
+      {'code': other},
+    ]);
+    await pumpCell(tester, 0, 'code');
+    expect(find.text('بندل ${ltr('…68274')}'), findsOneWidget);
+    await pumpCell(tester, 1, 'code');
+    expect(find.text('بندل ${ltr('…48274')}'), findsOneWidget);
+    await pumpCell(tester, 2, 'code');
+    expect(find.text('بندل ${ltr('…8281')}'), findsOneWidget);
+  });
 
-    expect(find.text('0123456789'), findsOneWidget);
+  testWidgets(
+      'a typed row has the keyboard, and says «مكتوب»; its entry method '
+      'column reads the word', (tester) async {
+    build([
+      {'code': sameTail, 'how': 'TYPED'},
+    ]);
+    await pumpCell(tester, 0, 'code');
+    expect(find.byIcon(Icons.keyboard), findsOneWidget);
+    expect(find.bySemanticsLabel(RegExp('مكتوب')), findsOneWidget);
+
+    await pumpCell(tester, 0, 'how');
+    expect(find.text('مكتوب'), findsOneWidget);
+    expect(find.text('TYPED'), findsNothing);
+  });
+
+  testWidgets('a row without a count field of its own adds the label\'s count',
+      (tester) async {
+    build([
+      {'code': bale},
+    ], countField: false);
+    await pumpCell(tester, 0, 'code');
+
+    expect(find.text('بندل ${ltr('…8274')} · العدد: ${ltr('50')}'),
+        findsOneWidget);
+  });
+
+  testWidgets('a raw code an older app stored shows as stored, whole',
+      (tester) async {
+    build([
+      {'code': ']C100069733253918768274'},
+    ]);
+    await pumpCell(tester, 0, 'code');
+
+    expect(find.text(ltr(']C100069733253918768274')), findsOneWidget);
+  });
+
+  testWidgets('a row as a screen reader says it: «بندل ينتهي بـ 8274»',
+      (tester) async {
+    build([
+      {'code': bale, 'nets': 50, 'how': 'SCANNED'},
+    ]);
+    await pumpCell(tester, 0, 'code');
+
+    final spoken = source.spokenLabelOf(0);
+    expect(spoken, contains('الملصق: بندل ينتهي بـ 8274'));
+    expect(spoken, contains('الإدخال: ممسوح'));
   });
 }

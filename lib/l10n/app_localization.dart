@@ -3781,6 +3781,42 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'That is {date}'**
   String scanDateMeans(String date);
+
+  /// No description provided for @scanSpokenTail.
+  ///
+  /// In en, this message translates to:
+  /// **'{level} ending in {tail}'**
+  String scanSpokenTail(String level, String tail);
+
+  /// No description provided for @scanTyped.
+  ///
+  /// In en, this message translates to:
+  /// **'Typed'**
+  String get scanTyped;
+
+  /// No description provided for @scanScanned.
+  ///
+  /// In en, this message translates to:
+  /// **'Scanned'**
+  String get scanScanned;
+
+  /// No description provided for @scanDetailCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Count: {count}'**
+  String scanDetailCount(String count);
+
+  /// No description provided for @scanDetailBatch.
+  ///
+  /// In en, this message translates to:
+  /// **'Batch {batch}'**
+  String scanDetailBatch(String batch);
+
+  /// No description provided for @scanDetailDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Made {date}'**
+  String scanDetailDate(String date);
 }
 
 class _AppLocalizationsDelegate

@@ -22,7 +22,8 @@ class FormDataUtil {
           appearance: (template as FieldTemplate).appearance,
           optionSet: template.optionSet,
           value: aggregationValue,
-          createdAt: createdAt);
+          createdAt: createdAt,
+          scan: template.scan);
     }
 
     return formValues;

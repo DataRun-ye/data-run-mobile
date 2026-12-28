@@ -112,3 +112,37 @@ FieldInstance<String>? codeFieldCounting(
   }
   return null;
 }
+
+/// The scanned-code field beside [methodField] whose scans fill it with how
+/// the code was entered, in [form]; null for none.
+FieldInstance<String>? codeFieldMarking(
+  FieldInstance<dynamic> methodField,
+  FormTemplateRepository form,
+) {
+  final scope = ScanFillScope.of(methodField);
+  if (scope == null) return null;
+  for (final code in ScanFillScope.codeFields(scope)) {
+    if (ScanFillTargets.of(form, code.template) case FillTargets(
+          :final entryMethodId?
+        ) when entryMethodId == methodField.template.id) {
+      return code;
+    }
+  }
+  return null;
+}
+
+/// How [codeField]'s code was entered, as the field its settings fill with
+/// it holds it; null when they name none, or it holds no method.
+EntryMethod? entryMethodOf(
+  FieldInstance<String> codeField,
+  FormTemplateRepository form,
+) {
+  final scope = ScanFillScope.of(codeField);
+  if (scope == null) return null;
+  if (ScanFillTargets.of(form, codeField.template) case FillTargets(
+        :final entryMethodId?
+      )) {
+    return EntryMethod.named(ScanFillScope.field(scope, entryMethodId)?.value);
+  }
+  return null;
+}

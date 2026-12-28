@@ -1162,5 +1162,42 @@
         "type": "String"
       }
     }
+  },
+  "scanSpokenTail": "{level} ending in {tail}",
+  "@scanSpokenTail": {
+    "placeholders": {
+      "level": {
+        "type": "String"
+      },
+      "tail": {
+        "type": "String"
+      }
+    }
+  },
+  "scanTyped": "Typed",
+  "scanScanned": "Scanned",
+  "scanDetailCount": "Count: {count}",
+  "@scanDetailCount": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "scanDetailBatch": "Batch {batch}",
+  "@scanDetailBatch": {
+    "placeholders": {
+      "batch": {
+        "type": "String"
+      }
+    }
+  },
+  "scanDetailDate": "Made {date}",
+  "@scanDetailDate": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
   }
 }

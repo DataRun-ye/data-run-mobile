@@ -92,7 +92,7 @@ Active:
 - `lib/features/form_submission/application/element/form_instance.dart` reduces `formSection.value` into a full nested map.
 - `lib/features/form_submission/application/element/form_instance.dart` merges the full form value into `formSubmission.formData`.
 - `lib/features/form_submission/application/element/form_instance.dart` writes through `_db.dataInstancesDao.updateData(...)`.
-- `lib/database/dao/data_submissions_dao.dart` overwrites `formData`, sets sync state to draft, and updates timestamps.
+- `lib/database/dao/data_submissions_dao.dart` overwrites `formData`, sets sync state to draft, and updates timestamps, through the record writer (`writeRecord`).
 - `lib/database/tables/data_submissions.table.dart` stores `formData` as a nullable JSON text column through `NullAwareMapConverter`.
 - `lib/database/converters/null_aware_map.converter.dart` converts the whole map to/from JSON.
 - `lib/features/form_submission/application/element/form_instance.dart` marks a submission final through `dataInstancesDao.markFinal`.

@@ -24,8 +24,9 @@ import 'package:datarunmobile/datasource/readers/row_reader.dart';
 /// parse threw on that shape and skipped the version, and their merge
 /// matched them on the wrong id; option properties and filters are a
 /// future design), `releaseNotes`, `dataTemplate`, the dates; per element,
-/// `resourceType` and `scannedCodeProperties` (no feature reads them, and
-/// their parsers threw), and what else the element parser ignores.
+/// `resourceType` and `scannedCodeProperties` (no feature reads them; a
+/// scanned-code field's settings are its `scan`), and what else the element
+/// parser ignores.
 ///
 /// A version whose element cannot be parsed is skipped and reported, and
 /// the stored versions of its form are kept: the phone goes on with the

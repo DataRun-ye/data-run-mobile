@@ -278,6 +278,48 @@ void main() {
     expect((reading as CodeRefused).problem.ai, '240');
   });
 
+  group('an unknown AI is quoted at most four digits, as the server does',
+      () {
+    CodeProblem problemOf(CodeReading reading) => switch (reading) {
+          CodeRefused(:final problem) => problem,
+          _ => throw StateError('not refused: $reading'),
+        };
+
+    test('stored', () {
+      final problem = problemOf(
+        reader.readStored('(01)06973325391877(${'9' * 500})1'),
+      );
+      expect(
+        (problem.reason, problem.ai),
+        (CodeProblemReason.unknownAi, '9999…'),
+      );
+    });
+
+    test('scanned', () {
+      final problem = problemOf(
+        reader.readScan(
+          const ScannedSymbol(Symbology.code128, ']C10106973325391877240ABC'),
+        ),
+      );
+      expect((problem.reason, problem.ai), (CodeProblemReason.unknownAi, '240'));
+    });
+
+    test('typed', () {
+      final problem = problemOf(
+        reader.readTyped('(01)06973325391877(${'9' * 500})1'),
+      );
+      expect(
+        (problem.reason, problem.ai),
+        (CodeProblemReason.unknownAi, '9999…'),
+      );
+    });
+
+    test('a short AI whole', () {
+      final problem = problemOf(reader.readStored('(89)123'));
+      expect((problem.reason, problem.ai), (CodeProblemReason.unknownAi, '89'));
+    });
+  });
+
   group('the engine\'s messages give the server\'s reasons', () {
     CodeProblem problemOf(CodeReading reading) => switch (reading) {
           CodeRefused(:final problem) => problem,

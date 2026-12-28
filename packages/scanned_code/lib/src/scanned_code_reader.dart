@@ -167,7 +167,7 @@ final class ScannedCodeReader {
         at++;
       }
       if (!dataRunAIs.contains(ai)) {
-        return _refused(CodeProblemReason.unknownAi, ai: ai);
+        return _refused(CodeProblemReason.unknownAi, ai: quotedAi(ai));
       }
       if (previous != null && ai.compareTo(previous) <= 0) {
         return _refused(

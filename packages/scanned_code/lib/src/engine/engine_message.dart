@@ -33,7 +33,7 @@ CodeProblem problemOfRefusal(EngineRefusal refusal) {
     if (unknown.isNotEmpty) {
       return CodeProblem(
         CodeProblemReason.unknownAi,
-        ai: unknown.first,
+        ai: quotedAi(unknown.first),
         engineMessage: detail,
       );
     }

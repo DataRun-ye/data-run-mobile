@@ -9,7 +9,8 @@ final class CodeProblem {
   final CodeProblemReason reason;
 
   /// The AI the problem is about, when it is about one, e.g. `01` for a GTIN
-  /// whose check digit is wrong.
+  /// whose check digit is wrong. An AI DataRun does not read is quoted as
+  /// the server quotes it ([quotedAi]): at most four digits.
   final String? ai;
 
   /// The engine's own words, in English, when the engine found the problem:
@@ -23,6 +24,13 @@ final class CodeProblem {
     if (engineMessage != null) engineMessage!,
   ].join(' ');
 }
+
+/// [digits], the number between an AI's brackets, as a refusal quotes it:
+/// at most four digits, as many as the longest AI has, then an ellipsis, as
+/// the server quotes it (`NormalizedCode.echoed` in data-run-api), so a long
+/// run of digits is never echoed whole.
+String quotedAi(String digits) =>
+    digits.length <= 4 ? digits : '${digits.substring(0, 4)}…';
 
 /// The problems, in the order they are looked for, each with its stable name
 /// as the server and the shared test vectors write it.

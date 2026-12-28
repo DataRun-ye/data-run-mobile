@@ -222,6 +222,20 @@ void main() {
       );
     });
 
+    test('the spaces a label prints between and inside its elements are '
+        'left out', () {
+      expect(
+        read(reader.readTyped(
+          '(01) 06973325391877 (11) 251200 (10) YE522545 (21) 032561AD7',
+        )).value,
+        _net,
+      );
+      expect(
+        read(reader.readTyped('(00) 0 6973325 391876827 4')).value,
+        '(00)069733253918768274',
+      );
+    });
+
     test('empty is no code', () {
       expect(
           refused(reader.readTyped(' ')), CodeProblemReason.notElementStrings);

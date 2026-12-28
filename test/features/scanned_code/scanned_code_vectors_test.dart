@@ -38,11 +38,14 @@ void main() {
 
   group('the same value typed gets the same verdict', () {
     // Typed entry normalizes what it reads, where a stored value must
-    // already be normalized: these two read as the code they stand for.
+    // already be normalized: these read as the code they stand for. A
+    // space typed is the label's print spacing, which no GS1 character set
+    // holds, so it is left out.
     const normalizedWhenTyped = {
       'unsorted: the net typed in its printed order':
           '(01)06973325391877(10)YE522545(11)251200(21)032561AD7',
       'an AI twice, the same value': '(01)06973325391877(21)A1',
+      'a space in the batch': '(01)06973325391877(10)YE522545(21)A1',
     };
     for (final vector in vectors) {
       final name = vector['case']! as String;

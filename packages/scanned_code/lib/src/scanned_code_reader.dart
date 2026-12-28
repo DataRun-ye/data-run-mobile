@@ -105,14 +105,16 @@ final class ScannedCodeReader {
   /// Reads a code typed from a label's printed text (its HRI), element
   /// strings in brackets in any order, e.g.
   /// `(01)06973325391877(11)251200(10)YE522545(21)032561AD7`; a `(` in data
-  /// is written `\(`.
+  /// is written `\(`. Every space is left out: labels print the text with
+  /// spaces (`(01) 06973325391877 (21) …`), and no GS1 character set holds
+  /// one.
   CodeReading readTyped(String text) {
     final load = _load();
     final engine = load.engine;
     if (engine == null) {
       return load.unavailable!;
     }
-    final typed = text.trim();
+    final typed = text.replaceAll(_spaces, '');
     if (typed.isEmpty) {
       return _refused(CodeProblemReason.notElementStrings);
     }
@@ -225,6 +227,8 @@ final class ScannedCodeReader {
   }
 
   static final _digits = RegExp(r'^\d+$');
+
+  static final _spaces = RegExp(r'\s');
 
   static const _gs = '\x1D';
 

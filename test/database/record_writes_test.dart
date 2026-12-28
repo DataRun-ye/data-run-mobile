@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:collection/collection.dart';
 import 'package:datarunmobile/core/data_instance/repeat_metadata_normalizer.dart';
 import 'package:datarunmobile/data/record_placement.dart';
@@ -16,6 +18,55 @@ import '../support/records_harness.dart';
 /// records never sent is pinned in `submission_table_service_test.dart`.
 /// Every form, place and value is invented.
 void main() {
+  test(
+      'only the records DAO writes the records table: a record is made, its '
+      'data changed and it is deleted through the record writer', () {
+    const table = r'dataInstances|dataInstancesDao\.table';
+    // A name a file gives the table: `final records = db.dataInstances;`.
+    final alias =
+        RegExp(r'\b(?:final|var)\s+(\w+)\s*=\s*[\w.]*\b(?:' + table + r')\s*;');
+    // A name a file gives the DAO: `final dao = db.dataInstancesDao;`.
+    final daoAlias =
+        RegExp(r'\b(?:final|var)\s+(\w+)\s*=\s*[\w.]*\bdataInstancesDao\s*;');
+    final found = <String>[];
+    for (final file in Directory('lib')
+        .listSync(recursive: true)
+        .whereType<File>()
+        .where((f) =>
+            f.path.endsWith('.dart') &&
+            !f.path.endsWith('.g.dart') &&
+            !f.path.endsWith('data_submissions_dao.dart'))) {
+      final code = file
+          .readAsLinesSync()
+          .map((line) => line.replaceFirst(RegExp(r'//.*'), ''))
+          .join('\n');
+      final names = [
+        table,
+        for (final match in alias.allMatches(code)) match.group(1)!,
+        for (final match in daoAlias.allMatches(code))
+          '${match.group(1)}\\.table',
+      ].join('|');
+      final writes = RegExp(
+          // drift: the table is a write's first argument.
+          r'\b(?:update|into|delete|deleteWhere|insertAll\w*'
+          r'|insertOnConflictUpdate|replace\w*)\(\s*(?:[\w.]*\.)?(?:'
+          '$names'
+          r')\s*[,)]'
+          // drift's managers, and SQL.
+          r'|\bmanagers\.dataInstances\b[^;]*\.(?:update|create|bulkCreate'
+          r'|delete)\('
+          r'|\b(?:UPDATE|INSERT\s+INTO|DELETE\s+FROM|REPLACE\s+INTO)\s+'
+          r'data_instances\b');
+      for (final match in writes.allMatches(code)) {
+        final line = code.substring(0, match.start).split('\n').length;
+        found.add('${file.path}:$line');
+      }
+    }
+    expect(found, isEmpty,
+        reason: 'write a record through DataInstancesDao.insertRecord, '
+            'writeRecord or deleteRecords');
+  });
+
   final collected = DateTime.utc(2026, 5, 1, 7, 30);
   final edited = DateTime.utc(2026, 5, 2, 9);
   late AppDatabase db;

@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:datarunmobile/core/data_instance/form_data_aggregator.dart';
 import 'package:datarunmobile/core/form/element_template/get_item_local_string.dart';
+import 'package:datarunmobile/core/form/element_template/scan_settings.dart';
 import 'package:datarunmobile/core/form/element_template/template.dart';
 import 'package:datarunmobile/core/form/rule/rule.dart';
 import 'package:datarunmobile/core/form/rule/validation_rule.dart';
@@ -45,6 +46,11 @@ class FieldTemplate extends Template {
   final IList<String> appearance;
   final Aggregation? aggregation;
 
+  /// A scanned-code field's settings, `scan`; null when the version sends
+  /// none, and the field then accepts both levels and any product and fills
+  /// nothing ([ScanSettings.none]).
+  final ScanSettings? scan;
+
   @override
   bool get repeatable => false;
 
@@ -64,6 +70,7 @@ class FieldTemplate extends Template {
     this.defaultValue,
     this.validationRule,
     this.aggregation,
+    this.scan,
     Iterable<Rule>? rules,
     Iterable<String>? appearance,
     this.label = const IMap.empty(),
@@ -177,6 +184,7 @@ class FieldTemplate extends Template {
       defaultValue: json['defaultValue'],
       appearance: appearance,
       aggregation: aggregation,
+      scan: ScanSettings.fromJson(json['scan']),
     );
   }
 
@@ -203,6 +211,7 @@ class FieldTemplate extends Template {
       'parent': parent,
       'appearance': appearance.unlockView,
       'aggregation': aggregation?.name,
+      if (scan != null) 'scan': scan!.toJson(),
     };
   }
 

@@ -12,7 +12,9 @@ import 'package:datarunmobile/datasource/readers/row_reader.dart';
 /// Read: `uid`, `templateUid` and `versionNumber` (required; the newest
 /// number starts new records), `fields` (required) and `sections`, each
 /// element through the form engine's own parser (Template.fromJsonFactory,
-/// which reads what the engine uses).
+/// which reads what the engine uses), a scanned-code field's `scan`
+/// settings included (ScanSettings, read tolerantly: a key it does not know
+/// is ignored, a value of another type reads as absent).
 ///
 /// A field `type` this app does not know is read as ValueType.Unknown and
 /// reported: the form shows the field as unsupported and keeps its value.

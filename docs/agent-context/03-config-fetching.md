@@ -245,7 +245,12 @@ only that:
   `properties` (its `aggregation`, the date pickers' and the summary's
   keys), `appearance` (its texts: a list's text items, a JSON text of a
   list, or one text; anything else is none, never a skipped version),
-  `aggregation` (the phone's own stored value);
+  `aggregation` (the phone's own stored value), `scan` (a scanned-code
+  field's settings, `ScanSettings`: `accepts`, `levelLabels`, `gtins` and
+  `fills` with `count` and `entryMethod`, as data-run-api's scanned-code
+  glossary defines them; a key the app does not know is ignored and a
+  value of another type reads as absent, never a skipped version; absent:
+  both levels, any product, nothing filled);
 - per section: `id`, `name`, `path`, `parent`, `order`, `repeatable`,
   `itemTitle`, `children`, `rules`, `label`, `properties`;
 - per rule: `expression`, `action`, `assignedValue` (an Assign rule's

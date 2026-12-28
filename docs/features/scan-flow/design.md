@@ -37,6 +37,12 @@ Buttons use the verbal noun (مصدر), as most of the app's buttons do («حف�
 pronoun suffix. «مسح» on its own also means "wipe" or "erase", so the scan button always says what it scans:
 «مسح الباركود».
 
+**Counts beside a level word.** The level words come from the form (Q1), one singular form per language. So no text puts a
+number before a level word, which would need Arabic agreement («بندلان», «3 بنادل», «12 بندلًا»). A count follows a label
+and a colon: «بندل: 12 · ناموسية: 7 · المجموع: 607», and a row's count reads «العدد: 50». Tiles and column headings use
+the singular word as a heading. App-owned words with numbers («الصف 3», «يوم 2») stay as they are. The prototype's agreeing
+phrases are illustrations written for the ITN words only.
+
 ## 1. Release A pieces
 
 These ship first, inside today's flow, where each row is added in the row editor and the camera opens for one row
@@ -64,8 +70,8 @@ plays on a muted phone [S], so the colour, icon and words carry the meaning on t
 | # | State | When (the check that fails) | Arabic: title · body · action | English gloss | Strip |
 | --- | --- | --- | --- | --- | --- |
 | R1 | Wrong product | The label is valid, but its GTIN is not in the field's `products`. | **صنف آخر** · ليس من أصناف هذه الاستمارة. ضعه جانبًا. | Another product · Not one of this form's products. Set it aside. | error, ✕ |
-| R2 | Not a bale or net | A GS1 code whose level the field does not accept: a GTIN without a serial, a code with no `(00)`/`(01)`, an AI the field does not know; or a non-GS1 barcode alone in the frame for 2 s. | **ليس ملصق بندل أو ناموسية** · وجّه الكاميرا إلى ملصق البندل أو الناموسية. | Not a bale or net label · Point the camera at the bale's or the net's label. | error, ✕ |
-| R2a | The same, when the field accepts one level | E.g. `accepts: [bale]` and a net is read. | **ليس ملصق بندل** · تقبل هذه الاستمارة البنادل فقط. | Not a bale label · This form takes bales only. | error, ✕ |
+| R2 | Not a bale or net | A GS1 code whose level the field does not accept: a GTIN without a serial, a code with no `(00)`/`(01)`, an AI the field does not know; or a non-GS1 barcode alone in the frame for 2 s. | **ليس ملصق بندل أو ناموسية** · وجّه الكاميرا إلى ملصق بندل أو ناموسية. | Not a bale or net label · Point the camera at a bale's or a net's label. | error, ✕ |
+| R2a | The same, when the field accepts one level | E.g. `accepts: [bale]` and a net is read. | **ليس ملصق بندل** · المقبول في هذه الاستمارة: بندل. | Not a bale label · Accepted in this form: bale. | error, ✕ |
 | R3 | A check digit failed (scanned) | The engine rejects a check digit. | **تعذّرت قراءة الملصق** · جرّب مرة أخرى، أو اكتب الرمز. · [كتابة الرمز] | The label could not be read · Try again, or type the code. | error, ✕ |
 | R3t | A check digit failed (typed) | At the last digit of a typed number. | Under the field: في الرقم خطأ. قارنه بالمطبوع رقمًا رقمًا. | The number has a mistake. Compare it with the print, digit by digit. | field error |
 | R4 | Bale label incomplete: no `(00)` | The content barcode `(02)…(37)` has been in the frame for 3 s with no bale number. Before 3 s this is hint H1, not a refusal. | **لم يُقرأ رقم البندل** · اجعل الباركودين معًا داخل الإطار، أو اكتب الرمز. · [كتابة الرمز] | The bale number was not read · Get both barcodes inside the frame, or type the code. | neutral, no sound |
@@ -84,7 +90,7 @@ Notes:
 - The words never name GTIN, AI, SSCC or check digits. The only GS1 marks shown are the bracketed AIs in typed entry,
   because they are printed on the label.
 - R1 and R2 do not say "invalid": the label is fine, it just does not belong here.
-- Bale and net words come from the field's level labels (open question Q1). The examples use «بندل» and «ناموسية».
+- Bale and net words come from the field's level labels (Q1, settled). The examples use «بندل» and «ناموسية».
   Messages stay correct for any noun: «هذا الملصق مُضاف» agrees with «الملصق», never with the level's word.
 - **R8, duplicate in another record on this phone:** **مكرر** · مُضاف من قبل في سجل آخر على هذا الهاتف (يوم 2).
   ("Already in another record on this phone (day 2).") It has the duplicate's signal and strip. #39's scope held this
@@ -141,7 +147,7 @@ keyboard leaves no room for a sheet at text 2.0 on 360 dp].
 | Level | Box | Keyboard | Required | Inline feedback |
 | --- | --- | --- | --- | --- |
 | Bale | **رقم البندل**, helper «الأرقام بعد (00)، 18 رقمًا» | numbers | yes | a counter «12 من 18»; at 18: ✓ «الرقم سليم», or R3t, or R6 |
-| Bale | **عدد الناموسيات**, helper «المطبوع بعد (37)، أو ما عددته» | numbers | yes | a whole number |
+| Bale | **العدد**, helper «المطبوع بعد (37)، أو ما عددته» | numbers | yes | a whole number |
 | Net | **رقم الصنف**, helper «الأرقام بعد (01)، 14 رقمًا» | numbers | yes | a counter; at 14: ✓, R3t, or R1 under the box |
 | Net | **الرقم التسلسلي**, helper «بعد (21)» | text, upper case | yes | R6 when complete and already in the record |
 | Net | **التشغيلة**, helper «بعد (10)، اختياري» | text, upper case | no | |
@@ -163,7 +169,7 @@ keyboard leaves no room for a sheet at text 2.0 on 360 dp].
 | State | Line 1 (titleMedium, onSurface) | Line 2 (bodyMedium, onSurfaceVariant) | Under the field |
 | --- | --- | --- | --- |
 | Empty | Hint «اضغط لمسح الملصق», with the scanner icon | | text button «كتابة الرمز» |
-| Bale, scanned | «بندل …8274» | «50 ناموسية · تشغيلة YE522545 · إنتاج 12/2025» | «كتابة الرمز» |
+| Bale, scanned | «بندل …8274» | «العدد: 50 · تشغيلة YE522545 · إنتاج 12/2025» | «كتابة الرمز» |
 | Net, scanned | «ناموسية …61AD7» | «تشغيلة YE522545 · إنتاج 12/2025» | «كتابة الرمز» |
 | Typed | the keyboard icon in place of the scanner icon | «مكتوب · …» first | «كتابة الرمز» |
 
@@ -177,7 +183,7 @@ for an opened bale.
   digits of a bale number, or the last 5 characters of a net's serial. If two rows of the record share a tail, both
   show more characters until they differ. The full code stays in the data.
 - **The count:** when the row has its own count field, that column shows the number. When it has none, the cell adds the
-  label's count: «بندل …8274 · 50 ناموسية».
+  label's count: «بندل …8274 · العدد: 50».
 - **A typed row's mark:** the cell's leading icon is the keyboard (`Icons.keyboard`) in place of the scanner icon it
   shows today ([:261](https://github.com/DataRun-ye/data-run-mobile/blob/b9a1b292922d4d1b733c3ef1bcf94929f5da738f/lib/features/form_submission/presentation/section/repeat_table_rows_source.dart#L261)).
   The screen reader says «مكتوب». The entry-method column, if the form shows it, spells it out.
@@ -185,7 +191,7 @@ for an opened bale.
   `251200` → «12/2025». A full date reads «15/12/2025». Digits are always Latin.
 - **Direction:** the tail and every code are a left-to-right run inside the Arabic line, with the «…» to their left:
   «بندل …8274».
-- **Spoken row:** «الصف 3، بندل ينتهي بـ 8274، 50 ناموسية، ممسوح».
+- **Spoken row:** «الصف 3، بندل ينتهي بـ 8274، العدد 50، ممسوح».
 
 ### 1.8 Camera screen layout in Release A (360 dp)
 
@@ -268,7 +274,7 @@ Record ──[مسح الباركود]──▶ Scan screen ──[إنهاء] o
 | S8 | Paused | After 30 s without a read, or on return from the background: the preview dims; «المسح متوقف لتوفير البطارية.» with «متابعة المسح» | Tap anywhere in the band | — |
 | S9 | Offline | Nothing changes. Every check above runs on the phone. Duplicates across phones are listed by the server after upload and never shown here ([spec D5](https://github.com/DataRun-ye/data-run-api/blob/b19cc7174ad8e838ee87d3af4131e213d76e9a8a/docs/features/scanned-code/spec.md#decisions)). | — | — |
 | S10 | Reader or camera failed | R7a, R7b or R7c in the band. The list, counter, row sheet and typed entry still work. | The panel's actions | — |
-| S11 | Done | «إنهاء» and back do the same: return to the record. Its repeat table shows the rows. A line above the table gives the totals: «12 بندلًا · 7 ناموسيات منفردة · 607 ناموسيات». | Make the record final, as today | — |
+| S11 | Done | «إنهاء» and back do the same: return to the record. Its repeat table shows the rows. A line above the table gives the totals: «بندل: 12 · ناموسية: 7 · المجموع: 607». | Make the record final, as today | — |
 
 Rules across states:
 
@@ -428,13 +434,23 @@ The [repeat-model study](https://github.com/DataRun-ye/data-run-mobile/blob/4ff6
   [spec, item 1](https://github.com/DataRun-ye/data-run-api/blob/b19cc7174ad8e838ee87d3af4131e213d76e9a8a/docs/features/scanned-code/spec.md#what-practice-settles),
   "a second read of the same identity is a duplicate"].
 
-## 3. Open questions that would change the design
+## 3. Questions: settled and open
+
+Settled by the engineering lead on 2026-12-28. The owner may overrule any of these after the try-out:
+
+- **Q1, where the level words come from.** The field's settings carry a word per accepted level, in the element labels'
+  shape (locale to text), singular only (the counts rule in section 0). Without it, the app falls back to «وحدة شحن» and
+  «قطعة». Added to [data-run-api#48](https://github.com/DataRun-ye/data-run-api/issues/48).
+- **Q3, the accept screen in Release A.** It goes (1.4). The row editor still shows what was read before the row is
+  saved, which is the check the accept screen gave.
+- **Q5, a typed bale's count from `(02)` + `(37)`.** No. A typed bale carries `(00)` only, and the count is typed as a
+  number. On the server, `products` applies only to a code that carries a GTIN, so a bare `(00)` passes the product check.
+  Its level and check digit are still checked, and the row is marked typed.
+- **Q6, the 30 s rest.** 30 s is the starting value. The owner's try-out on the phones in use tunes it.
+
+Open, for the owner:
 
 | # | Question | What its answer changes |
 | --- | --- | --- |
-| Q1 | Where do the level words («بندل», «ناموسية») come from? The data design's `accepts` names levels, not words ([spec, settings](https://github.com/DataRun-ye/data-run-api/blob/b19cc7174ad8e838ee87d3af4131e213d76e9a8a/docs/features/scanned-code/spec.md#settings-on-the-field-working-names)). Recommendation: a label per accepted level in the field's settings, falling back to «وحدة شحن» and «قطعة». | The server setting ([data-run-api#48](https://github.com/DataRun-ye/data-run-api/issues/48)) gains a label per level. Every message, row and counter uses it. Without it, the app would hardcode ITN words, against the generic design. |
-| Q2 | Which header field holds the expected count, if any? | With one: the counter shows «603 من 607» and the done line flags a shortfall. Without one: totals only, and T6 is checked by eye. |
-| Q3 | Does the owner keep the accept screen in Release A (1.4)? | If kept: one more tap per label in Release A, and 1.4 is dropped. Part 2 has no accept screen either way. |
-| Q4 | Are «بنادل» and «ناموسية منفردة» the words operations use? | Copy only: the counter, S11 and R2a. |
-| Q5 | May a typed bale take its count from the bale label's `(37)` when typed in full? | If yes: typed entry adds optional boxes for `(02)` and `(37)` (17 more digits). If no: the count is typed as a number, as designed. |
-| Q6 | Is the 30 s rest right for the phones in use? | A bench on two phones sets it. Too short adds taps after every walk to a stack; too long costs battery and heat. |
+| Q2 | Which header field holds the expected count, if any? A form question, batched with the form changes ([datarun-activity-ops#4](https://github.com/DataRun-ye/datarun-activity-ops/issues/4)). | With one: the counter shows «603 من 607» and the done line flags a shortfall. Without one: totals only, and T6 is checked by eye. |
+| Q4 | Are «بندل» and «ناموسية» the words operations use? They become the form's level words (Q1). | Only the form's configuration. |

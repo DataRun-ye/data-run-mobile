@@ -2046,8 +2046,8 @@ void main() {
   // keyboard the count raises leaves the count in view first, whole: the
   // actions stay under it, in view, where the two fit above the keyboard;
   // else they follow it, a scroll away, and the keyboard's done key saves.
-  group('the row sheet on a small phone', () {
-    for (final window in [small, const Size(360, 640)]) {
+  group('the row sheet, on a small phone and a taller one', () {
+    for (final window in [small, const Size(360, 640), tall]) {
       for (final locale in const [Locale('ar'), Locale('en')]) {
         for (final (name, scaler) in const [
           ('text 1.0', TextScaler.noScaling),
@@ -2059,7 +2059,8 @@ void main() {
               'in ${locale.languageCode} at $name on a ${window.height.toInt()} '
               'dp window, the actions in view, a scrollbar where the details '
               'scroll; under a keyboard of 280 or 330 dp, the count whole in '
-              'view, then the actions', (tester) async {
+              'view, the actions under it where the two fit above the '
+              'keyboard, else after it, a scroll away', (tester) async {
             await openIn(tester, locale,
                 textScale: 1,
                 scaler: scaler,
@@ -2123,21 +2124,46 @@ void main() {
                   window.width,
                   window.height - keyboard);
               final what = 'a keyboard of ${keyboard.toInt()} dp';
-              final view = tester.getRect(find
+              final scroll = find
                   .descendant(of: sheet, matching: find.byType(Scrollable))
+                  .first;
+              final view = tester.getRect(scroll);
+              final count = find.byType(TextField);
+              expectWhole(count, view, '$what: the count');
+              expectWhole(count, shown, '$what: the count');
+              // The actions' row, its padding with it.
+              final footer = tester.getRect(find
+                  .ancestor(of: actions.first, matching: find.byType(Padding))
                   .first);
-              expectWhole(find.byType(TextField), view, '$what: the count');
-              expectWhole(find.byType(TextField), shown, '$what: the count');
-              // The actions in view, or a scroll away.
-              final position = tester
-                  .state<ScrollableState>(find
-                      .descendant(of: sheet, matching: find.byType(Scrollable))
-                      .first)
-                  .position;
-              position.jumpTo(position.maxScrollExtent);
-              await tester.pump();
-              for (final action in actions) {
-                expectWhole(action, shown, '$what: an action');
+              final fit = tester.getSize(count).height + footer.height <=
+                  shown.height + 0.01;
+              final scrolled =
+                  find.descendant(of: scroll, matching: actions.first);
+              if (fit) {
+                // In view with the count as it stands, without a scroll.
+                expect(scrolled, findsNothing,
+                    reason: '$what: the actions in the details\' scroll, '
+                        'the count ${tester.getRect(count)} and they '
+                        '$footer fitting in $shown');
+                for (final action in actions) {
+                  expectWhole(action, shown, '$what: an action');
+                }
+              } else {
+                // After the count in the details, a scroll away.
+                expect(scrolled, findsOneWidget,
+                    reason: '$what: the actions over the keyboard, the count '
+                        '${tester.getRect(count)} and they $footer not '
+                        'fitting in $shown');
+                expect(tester.getRect(actions.first).top,
+                    greaterThanOrEqualTo(tester.getRect(count).bottom),
+                    reason: '$what: the actions after the count');
+                final position =
+                    tester.state<ScrollableState>(scroll).position;
+                position.jumpTo(position.maxScrollExtent);
+                await tester.pump();
+                for (final action in actions) {
+                  expectWhole(action, shown, '$what: an action, scrolled to');
+                }
               }
             }
             tester.view.viewInsets = FakeViewPadding.zero;

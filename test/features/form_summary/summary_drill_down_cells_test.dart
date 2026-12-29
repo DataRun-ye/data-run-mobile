@@ -154,6 +154,27 @@ void main() {
   });
 
   testWidgets(
+      'a split cell looks for its records when tapped, never as it is '
+      'built: the whole table drawn finds none', (tester) async {
+    final form = (await tester.runAsync(store))!;
+    final searches = splitRecordSearchesForTesting;
+    await open(tester, form);
+    final table = summaryTable(tester);
+    expect(columnOf(tester, 'Quantity: In'), greaterThan(0));
+    expect(
+        tester.getSize(summaryTableFinder).width,
+        greaterThanOrEqualTo(
+            table.columns.fold<double>(0, (sum, c) => sum + c.width)),
+        reason: 'every column, its split cells, drawn');
+    expect(splitRecordSearchesForTesting, searches);
+
+    final into = (await tapCell(tester, 1, 'Quantity: In'))!;
+    expect(into.recordIds!.toList(), ['m1', 'm3']);
+    expect(splitRecordSearchesForTesting, searches + 1, reason: 'the tap');
+    await unmountRecordsScreen(tester);
+  });
+
+  testWidgets(
       'two keys: a level-2 line\'s split cell opens its option\'s records '
       'there, titled with the path and the option', (tester) async {
     final form = (await tester.runAsync(store))!;

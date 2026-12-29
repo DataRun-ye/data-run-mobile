@@ -58,6 +58,11 @@ import 'package:stacked_services/stacked_services.dart';
 @visibleForTesting
 int summaryBuildsForTesting = 0;
 
+/// How many times a summary screen looked for the records behind a split
+/// cell: once a tap on one, never as its cells are built.
+@visibleForTesting
+int splitRecordSearchesForTesting = 0;
+
 /// A form's records in one activity, one row per group, with a pinned
 /// totals row: what a team checks against its paper report. A tap on a row
 /// opens the records behind it. It shows this phone's records only.
@@ -1187,16 +1192,20 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
           _cellText(column, row, totals: totals) == summaryNoValue) {
         return null;
       }
+      // A split cell's records are looked for on its tap: as cells are
+      // built, the totals line's would go through every record each time.
+      // A cell with none to open shows «—», which takes no tap above.
       if (column.id
           case SummaryColumn(kind: 'value', :final path?, :final choice?)) {
-        final ids = source.splitRecordIds(row, path, choice);
-        if (ids.isEmpty) return null;
         final option = column.option;
-        return () => _open(source, line, keys,
-            title: title,
-            totals: totals,
-            recordIds: ids,
-            option: option == null ? null : _valueLabel(option));
+        return () {
+          splitRecordSearchesForTesting++;
+          _open(source, line, keys,
+              title: title,
+              totals: totals,
+              recordIds: source.splitRecordIds(row, path, choice),
+              option: option == null ? null : _valueLabel(option));
+        };
       }
       return () => _open(source, line, keys, title: title, totals: totals);
     }

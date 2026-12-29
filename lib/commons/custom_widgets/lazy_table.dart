@@ -621,7 +621,16 @@ class _LazyTableState extends State<LazyTable> {
     // The table in a room [width] wide: the sideways scroll's rests, and the
     // blank room after the last column that takes its end to one.
     Widget table(double width) {
-      _rests.layOut(edges, width - pinnedEdge);
+      // New rests settle the scroll as new extents do (the viewport then
+      // applies its dimensions anew, and a scroll at rest goes to the
+      // nearest rest): with the extents kept, a correction of nothing
+      // makes it apply them anew. Columns that change their widths but not
+      // their total move their edges, not the scroll's end.
+      if (_rests.layOut(edges, width - pinnedEdge) &&
+          _horizontal.hasClients &&
+          _horizontal.position.hasPixels) {
+        _horizontal.position.correctBy(0);
+      }
       final blank = _rests.blank;
       return TableView.builder(
         // Only the cells in view, none beyond: with an accessibility service
@@ -772,7 +781,8 @@ class _LazyTableState extends State<LazyTable> {
 ///
 /// The table lays it out ([layOut]) whenever it lays out its columns, and
 /// [_RestingPhysics] reads it as the scroll settles: a Scrollable keeps
-/// the physics it was first given while they are of the same type.
+/// the physics it was first given while they are of the same type. The
+/// table settles the scroll again whenever the rests change.
 class _SidewaysRests {
   List<double> _edges = const [0];
   double _room = 0;
@@ -789,9 +799,9 @@ class _SidewaysRests {
 
   /// The rests for the scrolling columns' [edges] (where each starts, from
   /// the scroll's start, and where the last ends) in [room] beside the
-  /// pinned ones.
-  void layOut(List<double> edges, double room) {
-    if (room == _room && listEquals(edges, _edges)) return;
+  /// pinned ones; whether they changed.
+  bool layOut(List<double> edges, double room) {
+    if (room == _room && listEquals(edges, _edges)) return false;
     _edges = edges;
     _room = room;
     // Where the scroll would end, the last column at the far edge; and
@@ -813,7 +823,9 @@ class _SidewaysRests {
       stretches.add((0, 0));
       blank = 0;
     }
+    if (listEquals(stretches, _stretches)) return false;
     _stretches = stretches;
+    return true;
   }
 
   /// Whether [offset] is a rest, give or take [tolerance].

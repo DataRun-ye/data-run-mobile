@@ -794,6 +794,22 @@ void main() {
   });
 
   testWidgets(
+      'new widths with the same total come to rest on the nearest of the new '
+      'edges, as new widths with another total do', (tester) async {
+    await pumpTable(tester, widths: restWidths);
+    final position = scroll(tester, Axis.horizontal);
+    position.jumpTo(120);
+    await tester.pumpAndSettle();
+    expect(position.pixels, 120);
+    // The edges after the pinned column at 0, 60, 240, 360: 120 is none.
+    await pumpTable(tester,
+        widths: [100, 60, 180, for (var i = 0; i < 9; i++) 120.0]);
+    await tester.pumpAndSettle();
+    expect(position.maxScrollExtent, 1080, reason: 'the same extent');
+    expect(position.pixels, 60);
+  });
+
+  testWidgets(
       'on a card, the far edge fades into the card\'s colour as it is '
       'painted, its elevation\'s tint included', (tester) async {
     await pumpTable(

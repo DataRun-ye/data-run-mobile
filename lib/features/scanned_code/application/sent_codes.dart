@@ -1,3 +1,5 @@
+import 'package:datarunmobile/core/exception/failure_snapshot.dart';
+import 'package:datarunmobile/core/exception/final_refusal.dart';
 import 'package:datarunmobile/core/form/element_template/field_template.entity.dart';
 import 'package:datarunmobile/data/form_template_repository.dart';
 import 'package:datarunmobile/database/app_database.dart';
@@ -20,10 +22,20 @@ final class SentCodes {
   /// a copy of it: it answered once that it does (`isToUpdate`, never
   /// cleared), or the record is synced. A record sent and edited since
   /// counts too: the server compares with its copy, the phone with what the
-  /// record held when opened. They differ only by codes an app up to 6.1.x
-  /// stored after the last send, which the upload judges.
+  /// record held when opened. The two differ by codes stored after the last
+  /// send that the phone never judged against their field's settings: a raw
+  /// scan an app up to 6.1.x stored, and a code this app took while its copy
+  /// of the form version lacked those settings (stored in an older format,
+  /// before the sync fetched it again). The upload judges them.
+  ///
+  /// None, so every code is judged, when the record's last send was refused
+  /// for a code ([FinalRefusal.scannedCodeRefused]): a code it held is not
+  /// the server's, and its field is to show why. The server names only the
+  /// first code it refuses, by field and row, never by value, so no held
+  /// code counts as the server's until a send succeeds.
   factory SentCodes.ofRecord(FormTemplateRepository form, DataInstance record) {
-    final sent = record.isToUpdate || record.syncState.isSynced;
+    final sent = (record.isToUpdate || record.syncState.isSynced) &&
+        !_lastSendRefusedACode(record);
     return sent ? SentCodes.of(form, record.formData) : none;
   }
 
@@ -54,6 +66,13 @@ final class SentCodes {
   /// The codes [field] held, in any row.
   Set<String> at(FieldTemplate field) =>
       _byField[_keysOf(field)?.join('.')] ?? const {};
+
+  /// Whether [record]'s last send was refused for a scanned code: its last
+  /// failure, kept until the next send, is E4130.
+  static bool _lastSendRefusedACode(DataInstance record) =>
+      FinalRefusal.codeOf(
+          FailureSnapshot.tryDecode(record.lastSyncMessage)?.serverFailure) ==
+      FinalRefusal.scannedCodeRefused;
 
   /// The keys that lead to [field]'s values in form data: its path's
   /// sections by name, then its own name, as the server reads them.

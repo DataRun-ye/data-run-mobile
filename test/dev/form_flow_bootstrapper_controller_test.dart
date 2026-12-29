@@ -1,5 +1,6 @@
 import 'package:datarunmobile/app/di/injection.dart';
 import 'package:datarunmobile/app/stacked/app.router.dart';
+import 'package:datarunmobile/core/sync/sync_summary_model.dart';
 import 'package:datarunmobile/core/exception/d_exception.dart';
 import 'package:datarunmobile/data/form_template_list_service.dart';
 import 'package:datarunmobile/data/option_set_service.dart';
@@ -99,9 +100,10 @@ void main() {
   group('a record\'s scanned codes, as the form opens it', () {
     /// A raw scan an app up to 6.1.x stored, at the record's field and in
     /// a row, in a record of [state] the person may edit: its assignment
-    /// grants the form.
+    /// grants the form. With [refusedWith], the record is sent first and
+    /// the upload answers it refused with that text.
     Future<FormInstance> open(InstanceSyncStatus state,
-        {required bool toUpdate}) async {
+        {required bool toUpdate, String? refusedWith}) async {
       await storeTestForm(db, 'form-1', sections: [
         testSection('main'),
         testSection('main.bales', repeatable: true),
@@ -127,6 +129,15 @@ void main() {
               },
             }),
           ));
+      if (refusedWith != null) {
+        final dao = db.dataInstancesDao;
+        await dao.applyUploadResult(
+            await dao.prepareUpload(['submission-1']),
+            ImportSummaryModel(
+                created: const [],
+                updated: const [],
+                failed: {'submission-1': refusedWith}));
+      }
       appLocator
         ..registerSingleton<NavigationService>(_RecordingNavigation())
         ..registerSingleton<OptionSetService>(OptionSetService())
@@ -164,6 +175,23 @@ void main() {
       pallet(instance).updateValue(otherBaleNumberStrip);
       expect(control.errors, contains(StoredCodeValidator.errorKey),
           reason: 'a code the server does not hold');
+    });
+
+    test(
+        'a record sent, made final under 6.1.x and refused by the upload '
+        'with E4130: as it opens, its codes are judged', () async {
+      final instance = await open(InstanceSyncStatus.finalized,
+          toUpdate: true,
+          refusedWith: 'E4130: The code in `code` (row 1 of `bales`) is not '
+              'accepted: it is not a code the label holds');
+      final stored = await db.dataInstancesDao.getById('submission-1');
+      expect(stored!.syncState, InstanceSyncStatus.refused);
+
+      expect(bales(instance).elements.single.element('code').errors,
+          contains(StoredCodeValidator.errorKey),
+          reason: 'the code the server refused');
+      expect(instance.form.control('main.pallet').errors,
+          contains(StoredCodeValidator.errorKey));
     });
 
     test('a draft never sent: its codes are judged, in its controls too',

@@ -54,6 +54,11 @@ abstract final class FinalRefusal {
   /// form's record with the same uid, not this one.
   static const String alreadyReceived = 'E4127';
 
+  /// The final code that refuses a scanned code: the first new code of the
+  /// record its field does not accept. Until the record is sent again, the
+  /// phone judges every code it holds (SentCodes.ofRecord).
+  static const String scannedCodeRefused = 'E4130';
+
   /// The final code of a refused item, or null when the failure is not final.
   static String? codeOf(ServerFailure? failure) {
     final code = failure?.serverCode;

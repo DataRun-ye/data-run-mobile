@@ -1,4 +1,5 @@
 import 'package:datarunmobile/app/di/injection.dart';
+import 'package:datarunmobile/core/exception/failure_snapshot.dart';
 import 'package:datarunmobile/core/form/builder/form_element_builder.dart';
 import 'package:datarunmobile/core/form/builder/form_element_control_builder.dart';
 import 'package:datarunmobile/data/form_template_repository.dart';
@@ -69,14 +70,19 @@ void main() {
   });
 
   /// A raw scan an app up to 6.1.x stored at the record's field and in its
-  /// second row; a normalized code in its first.
-  DataInstance record(InstanceSyncStatus state, {required bool toUpdate}) =>
+  /// second row; a normalized code in its first. [refusedWith], the
+  /// server's answer to its last send.
+  DataInstance record(InstanceSyncStatus state,
+          {required bool toUpdate, String? refusedWith}) =>
       DataInstance(
         id: 'submission-1',
         formTemplate: 'receipt',
         templateVersion: 'receipt-v1',
         syncState: state,
         isToUpdate: toUpdate,
+        lastSyncMessage: refusedWith == null
+            ? null
+            : FailureSnapshot.fromServerResponse(refusedWith).encode(),
         deleted: false,
         startEntryTime: DateTime.utc(2026, 12, 29),
         formData: {
@@ -252,6 +258,40 @@ void main() {
     expect(codeIn(instance, 1).errors, contains(StoredCodeValidator.errorKey));
     expect(codeIn(instance, 0).hasErrors, isFalse, reason: 'a code accepted');
     expect(instance.formSection.hasErrors, isTrue);
+  });
+
+  for (final (kind, state) in [
+    ('as the upload left it', InstanceSyncStatus.refused),
+    ('then changed and kept as a draft', InstanceSyncStatus.draft),
+  ]) {
+    test(
+        'a record sent, then refused with E4130, $kind: every code is judged, '
+        'so the field shows why', () {
+      final instance = open(
+          record(state,
+              toUpdate: true,
+              refusedWith: 'E4130: The code in `code` (row 2 of `bales`) is '
+                  'not accepted: it is not a code the label holds'),
+          enabled: true);
+
+      expect(codeIn(instance, 1).errors, contains(StoredCodeValidator.errorKey),
+          reason: 'the code the server refused');
+      expect(pallet(instance).errors, contains(StoredCodeValidator.errorKey),
+          reason: 'every code: the server names only the first it refuses');
+      expect(codeIn(instance, 0).hasErrors, isFalse, reason: 'a code accepted');
+    });
+  }
+
+  test(
+      'a record sent, then refused for another reason (E4117): the codes it '
+      'held are not judged', () {
+    final instance = open(
+        record(InstanceSyncStatus.refused,
+            toUpdate: true,
+            refusedWith: 'E4117: The household value is not valid'),
+        enabled: true);
+
+    expect(instance.formSection.hasErrors, isFalse);
   });
 
   test('a record never sent, made final under 6.1.x: judged as a draft', () {

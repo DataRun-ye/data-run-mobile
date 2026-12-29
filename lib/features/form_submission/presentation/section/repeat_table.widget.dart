@@ -6,21 +6,15 @@ import 'package:datarunmobile/core/form/element_template/field_template.entity.d
 import 'package:datarunmobile/core/form/element_template/get_item_local_string.dart';
 import 'package:datarunmobile/core/common/confirmation_service.dart';
 import 'package:datarunmobile/app/di/injection.dart';
-import 'package:datarunmobile/commons/errors_management/d_exception_reporter.dart';
 import 'package:datarunmobile/features/form_submission/application/element/form_element.dart';
 import 'package:datarunmobile/features/form_submission/application/element/form_instance.dart';
-import 'package:datarunmobile/features/form_submission/application/repeat_row_edit_session.dart';
-import 'package:datarunmobile/features/form_submission/presentation/section/edit_row_screen.dart';
+import 'package:datarunmobile/features/form_submission/presentation/section/repeat_row_editor.dart';
 import 'package:datarunmobile/features/form_submission/presentation/section/repeat_table_rows_source.dart';
 import 'package:datarunmobile/features/form_submission/presentation/section/repeat_row_edit_result.dart';
-import 'package:datarunmobile/features/form_submission/presentation/section/repeat_row_edit_session_scope.dart';
-import 'package:datarunmobile/features/form_submission/presentation/widgets/form_metadata_inherit_widget.dart';
-import 'package:datarunmobile/features/form_submission/presentation/widgets/hidden_content_save_guard.dart';
 import 'package:datarunmobile/generated/l10n.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
-import 'package:reactive_forms/reactive_forms.dart';
 
 class RepeatTable extends StatefulHookConsumerWidget {
   const RepeatTable({
@@ -455,67 +449,17 @@ class RepeatTableState extends ConsumerState<RepeatTable> {
     required bool isNew,
     bool? formWasDirtyBeforeEdit,
     bool? formWasTouchedBeforeEdit,
-  }) async {
-    final enclosingSession = RepeatRowEditSessionScope.maybeOf(context);
-    formInstance.materializeRepeatItem(repeatItem);
-    final session = RepeatRowEditSession(
-      formInstance: formInstance,
-      parent: _repeatInstance,
-      item: repeatItem,
-      isNew: isNew,
-      formWasDirtyBeforeEdit: formWasDirtyBeforeEdit,
-      formWasTouchedBeforeEdit: formWasTouchedBeforeEdit,
-    );
-    RepeatRowEditResult? action;
-    final navigator = Navigator.of(context);
-    final route = MaterialPageRoute<RepeatRowEditResult>(
-      builder: (_) => FormMetadataWidget(
-        formMetadata: formInstance.formMetadata,
-        child: ReactiveForm(
-          formGroup: repeatItem.elementControl,
-          child: Builder(builder: (context) {
-            final title =
-                '${S.of(context).editItem}: ${_repeatInstance.template.itemTitle ?? _repeatInstance.label}';
-
-            return EditRowScreen(
-              title: title,
-              item: repeatItem,
-              session: session,
-              onSave: () async {
-                // A save of the record deletes what a rule hides; asked
-                // first. A row of a row saves with its row, later.
-                if (!await saveRowAskingFirst(context, session,
-                    enclosingSession: enclosingSession)) {
-                  return false;
-                }
-                _dataSource.replaceItems(_repeatInstance.elements);
-                return true;
-              },
-              onSaveError: (error, stackTrace) {
-                DExceptionReporter.instance.report(
-                  error,
-                  stackTrace: stackTrace,
-                  showToUser: true,
-                );
-              },
-            );
-          }),
-        ),
-      ),
-    );
-    try {
-      action = await navigator.push(route);
-      await route.completed;
-    } finally {
-      if (action == RepeatRowEditResult.discarded) {
-        session.discard();
-      } else {
-        formInstance.dematerializeRepeatItem(repeatItem);
-      }
-      _dataSource.replaceItems(_repeatInstance.elements);
-    }
-    return action;
-  }
+  }) =>
+      editRepeatRow(
+        context,
+        formInstance,
+        _repeatInstance,
+        repeatItem,
+        isNew: isNew,
+        formWasDirtyBeforeEdit: formWasDirtyBeforeEdit,
+        formWasTouchedBeforeEdit: formWasTouchedBeforeEdit,
+        onRowsChanged: () => _dataSource.replaceItems(_repeatInstance.elements),
+      );
 }
 
 /// A column of a repeat's table before its width: its share of the

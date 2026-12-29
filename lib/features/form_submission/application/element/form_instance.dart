@@ -16,6 +16,7 @@ import 'package:datarunmobile/features/form_submission/application/element/form_
 import 'package:datarunmobile/features/form_submission/application/field_context_registry.dart';
 import 'package:datarunmobile/features/form_submission/application/form_reference_check.dart';
 import 'package:datarunmobile/features/form_submission/application/hidden_stored_content.dart';
+import 'package:datarunmobile/features/scanned_code/application/row_codes.dart';
 import 'package:datarunmobile/features/scanned_code/application/sent_codes.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -234,7 +235,35 @@ class FormInstance {
     for (final (field, value) in given) {
       field.updateValue(value);
     }
+    _trackCodes(repeat, itemInstance);
     return itemInstance;
+  }
+
+  /// The codes of each repeat's scanned-code fields asked for so far
+  /// ([rowCodes]), by the repeat, then the field's id.
+  final _rowCodes = Expando<Map<String, RowCodes>>();
+
+  /// The instance codes the rows of [repeat] hold at the scanned-code field
+  /// of id [fieldId] (scan-flow design 2.5, R6): its rows read once, now,
+  /// then kept current as rows are added ([appendRow]), removed
+  /// ([removeRepeatedItems]), put back ([restoreRemovedRow]), rebuilt
+  /// ([restoreRepeatedItem]) or changed. [identityOf], read on the first
+  /// call only, is for tests.
+  RowCodes rowCodes(RepeatSection repeat, String fieldId,
+          {IdentityOf? identityOf}) =>
+      (_rowCodes[repeat] ??= {})[fieldId] ??=
+          RowCodes(repeat, fieldId, identityOf: identityOf);
+
+  void _trackCodes(RepeatSection repeat, RepeatItemInstance row) {
+    for (final codes in _rowCodes[repeat]?.values ?? const <RowCodes>[]) {
+      codes.track(row);
+    }
+  }
+
+  void _untrackCodes(RepeatSection repeat, RepeatItemInstance row) {
+    for (final codes in _rowCodes[repeat]?.values ?? const <RowCodes>[]) {
+      codes.untrack(row);
+    }
   }
 
   /// [values], by field id, paired with the fields of [row] they go to, in
@@ -413,6 +442,7 @@ class FormInstance {
     indexedItems.sort((left, right) => right.index.compareTo(left.index));
     for (var position = 0; position < indexedItems.length; position++) {
       final indexedItem = indexedItems[position];
+      _untrackCodes(parent, indexedItem.item);
       indexedItem.item.dispose();
       final removedControl = parent.elementControl.removeAt(
         indexedItem.index,
@@ -448,6 +478,7 @@ class FormInstance {
       throw StateError('Cannot restore a repeat row outside its parent');
     }
 
+    _untrackCodes(parent, item);
     item.dispose();
     final removedControl = parent.elementControl.removeAt(
       index,
@@ -492,6 +523,7 @@ class FormInstance {
     _formSection.resolveDependencies();
     _formSection.evaluate(emitEvent: true);
     parent.elementControl.updateValueAndValidity();
+    _trackCodes(parent, restoredItem);
     return restoredItem;
   }
 
@@ -525,6 +557,7 @@ class FormInstance {
     item.resolveDependencies();
     item.evaluate(emitEvent: false);
     parent.elementControl.markAsDirty();
+    _trackCodes(parent, item);
     return item;
   }
 

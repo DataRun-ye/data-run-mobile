@@ -64,6 +64,11 @@ class FieldInstance<T> extends FormElementInstance<T> {
   Object? _lastNotifiedControlValue = _uninitializedControlValue;
   static final Object _uninitializedControlValue = Object();
 
+  /// Called after each new value this field takes, by an entry, a rule or
+  /// a fill: the record's codes of a repeat (RowCodes) follow a scanned-code
+  /// field in a row so. One listener at a time.
+  VoidCallback? valueListener;
+
   @override
   T? reduceValue() => mountedControl?.value ?? _retainedValue;
 
@@ -127,6 +132,7 @@ class FieldInstance<T> extends FormElementInstance<T> {
     }
 
     _lastNotifiedControlValue = value is List ? List.of(value) : value;
+    valueListener?.call();
     notifySubscribers(emitEvent: emitEvent);
   }
 

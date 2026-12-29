@@ -1,7 +1,7 @@
 # Grouping and pivots on phones: established practice
 
 > **Origin:** research by an agent on 2026-12-29 for the [summary grouping design](../design.md). Sources were read on
-> that day; sections 8 and 9 were added during the design's two revisions the same day. Each claim is marked **a source
+> that day; sections [8](#8-added-during-the-designs-revision-2026-12-29) and [9](#9-added-in-the-second-revision-2026-12-29) were added during the design's two revisions the same day. Each claim is marked **a source
 > says**, with its link, or **inference**, which is the agent's reasoning. ODK and DHIS2 are not used as references.
 > Research is evidence for the design, not authority over it.
 
@@ -181,7 +181,7 @@ pages render by script; their text was read from the JSON content files the page
   ([Kimball Group: periodic snapshot fact table](https://www.kimballgroup.com/data-warehouse-business-intelligence-resources/kimball-techniques/dimensional-modeling-techniques/periodic-snapshot-fact-table/)).
 - *Inference:* a count taken at a moment is a snapshot. Kimball keeps snapshots apart from transactions, and every tool
   above declares "not across this dimension" on the measure, not on the values of a type. Taking a first or last value
-  per entity needs an entity; the summary has none it can trust (see the design's rejected options).
+  per entity needs an entity; the summary has none it can trust (see [the design's rejected options](../design.md#37-considered-and-rejected)).
 
 **Material Design.**
 - Data tables: "To reverse the sort order of a column, a user taps the header name or arrow icon"; an arrow next to the
@@ -240,7 +240,7 @@ pages render by script; their text was read from the JSON content files the page
   level, a summary line above each group that stays when the group is folded, a toggle at the group line's start, and
   a tap (or double-click) on a value that opens the rows behind it.
 
-**Revision notes on section 7.** Item 1's "at most three" is Airtable's product limit; Notion offers one sub-group
+**Revision notes on [section 7](#7-what-this-means-for-the-design).** Item 1's "at most three" is Airtable's product limit; Notion offers one sub-group
 layer, and the design caps part 1 at two keys. Item 7 (drill from values, never from headers) is not followed: the
 app's line labels open their records today, and the design keeps that.
 
@@ -257,10 +257,10 @@ Read on the same day, for the revision that followed a check of the first.
   aggregation is performed, and all values for leaf and nonleaf members in a dimension are supplied directly from the
   fact table … If no value can be read from the fact table for a member, the value for that member is set to null"
   ([Microsoft Learn: use aggregate functions](https://learn.microsoft.com/en-us/analysis-services/multidimensional-models/use-aggregate-functions)).
-  The same page's `FirstNonEmpty` and `LastNonEmpty` retrieve a child's value (section 8).
+  The same page's `FirstNonEmpty` and `LastNonEmpty` retrieve a child's value ([section 8](#8-added-during-the-designs-revision-2026-12-29)).
 - *Inference:* in both, *non-additive* means added on no dimension; a measure added on some is *semi-additive*. Neither
   tool blanks a cell because values mix: the semiadditive functions return a first or last value, as dbt's
-  `window_choice` does (section 8), and only `None` leaves cells empty, on every dimension, wherever the fact table
+  `window_choice` does ([section 8](#8-added-during-the-designs-revision-2026-12-29)), and only `None` leaves cells empty, on every dimension, wherever the fact table
   supplies no value. A cell that names a held-back sum has no model in these tools.
 
 **Groups and sorting in Airtable.**

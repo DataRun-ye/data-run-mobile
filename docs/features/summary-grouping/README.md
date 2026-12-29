@@ -7,7 +7,7 @@ two keys, in a way that stays usable on a phone. It also adds a generic setting 
 across a field where its sum means nothing, such as a stock count added across days. It has been through context and
 tasks, pattern research, two concepts compared on the same tasks, the model, flows and states, a comparison with the
 common patterns, a heuristics pass at 360 dp, a rule sheet and a prototype. The owner confirmed the names and tried the prototype on 2026-12-29; real use across forms is the
-judgement. Next comes the build, with the design's test plan as its acceptance criteria. The form's default grouping also needs the
+judgement. Next comes the build, with [the design's test plan](design.md#82-test-plan-in-plain-words) as its acceptance criteria. The form's default grouping also needs the
 form version to carry properties on the server and the phone ([design.md, section 10](design.md#10-the-two-parts)).
 
 The owner decided on 2026-12-29 to design once, for a record's own fields and for the rows of a repeat, and to build
@@ -55,8 +55,8 @@ to the panel, and a slim bar at the bottom holds the tour's step (a tap shows al
   `?demo=then-by&theme=dark&ts=2` or `?demo=default&land=740`. The states: `default`, `landscape`, `totals-tip`,
   `drill`, `sheet`, `then-pick`, `then-by`, `nested-folded`, `team`, `place`, `filtered`, `missing`, `missing-drill`,
   `empty`, `loading`, `later`, `later-count`, `rows`, `rows-sheet`, `rows-drill`, `rows-records`.
-- **Fonts:** its columns are sized by the app's width rule, in the fonts the browser has. The measured fit (design
-  section 2.3) used Roboto for the numbers and Noto Naskh Arabic for the Arabic, as a phone draws them; a computer
+- **Fonts:** its columns are sized by the app's width rule, in the fonts the browser has. The measured fit ([design
+  section 2.3](design.md#23-measured-fit-m)) used Roboto for the numbers and Noto Naskh Arabic for the Arabic, as a phone draws them; a computer
   without Roboto draws the digits in Noto Naskh Arabic, and its widths differ a little.
 
 Research is evidence, not authority. The names marked † in [design.md](design.md#11-names-to-confirm) were confirmed

@@ -5,7 +5,7 @@
 > twice the same day with the design. Each term has one meaning here, and each idea one term. The feature's new docs
 > and code use these words: the rule comes from data-run-api's
 > [AGENTS.md:51-53](https://github.com/DataRun-ye/data-run-api/blob/26645b2ff674a7becac8e1a2cbad76abb933d9ee/AGENTS.md?plain=1#L51-L53)
-> (this repository's AGENTS.md has no such line). The Arabic shown to people is listed in the design's
+> (this repository's [AGENTS.md](../../../AGENTS.md) has no such line). The Arabic shown to people is listed in the design's
 > [screen copy](design.md#screen-copy) and is separate.
 
 ## Records, rows and lines
@@ -44,7 +44,7 @@
 | split columns | A number with `summaryBy` shown as one column per option of its choice field, when that choice field is not a key. The options are those the form's records hold, all of them, not only the kept ones, so a filter never changes the columns. | — |
 | additive | A number that adds up across every key: the nets a team received. | not a quantity moved, which adds up within IN or within OUT but not across them |
 | snapshot count | A number that states a level at one moment: a stock count at opening or closing. A form keeps it in a field of its own, declared not added across its day field. | — |
-| not added across | A number's declared property: its sums are never taken over records that hold different values of the named fields. `summaryBy`'s choice field is one such field; `summaryNotAddedAcross`† names others. Kimball and Analysis Services call such a measure semi-additive ([research §4, §8, §9](research/2026-12-29-grouping-patterns.md#9-added-in-the-second-revision-2026-12-29)). | not "non-additive", which there means added across nothing |
+| not added across | A number's declared property: its sums are never taken over records that hold different values of the named fields. `summaryBy`'s choice field is one such field; `summaryNotAddedAcross`† names others. Kimball and Analysis Services call such a measure semi-additive (research [§4](research/2026-12-29-grouping-patterns.md#4-data-practice-one-aggregation-and-totals-that-mean-something), [§8](research/2026-12-29-grouping-patterns.md#8-added-during-the-designs-revision-2026-12-29), [§9](research/2026-12-29-grouping-patterns.md#9-added-in-the-second-revision-2026-12-29)). | not "non-additive", which there means added across nothing |
 | held back | What one cell, subtotal or total does when its sum would mean nothing: its records mix values of a field the number is not added across, or the number's declaration fails safe. It shows «لا يُجمع», not a sum. Only that cell; where values do not mix, the number's other cells keep their sums. | not "not counted" |
 | «لا يُجمع» | The one word on screen for a held-back cell, on every screen and in the export. | — |
 | not counted | A record whose own version lacks a field a declaration names, or holds it as another type: its number is added to no cell. It still counts as a record, opens in the drill-down, and is counted in the older-versions notice, which says its columns are empty. | not "held back" |

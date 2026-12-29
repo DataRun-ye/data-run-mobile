@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:datarunmobile/features/form_submission/application/element/form_element.dart';
 import 'package:datarunmobile/features/form_submission/application/element/form_element_validator/form_element_validator.dart';
 import 'package:datarunmobile/features/scanned_code/application/scan_fills.dart';
@@ -5,6 +7,7 @@ import 'package:datarunmobile/features/scanned_code/application/scanned_rows.dar
 import 'package:datarunmobile/features/scanned_code/presentation/code_text.dart';
 import 'package:datarunmobile/features/scanned_code/presentation/label_date.dart';
 import 'package:datarunmobile/generated/l10n.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:reactive_forms/reactive_forms.dart';
@@ -52,25 +55,69 @@ class ScannedRowSheet extends StatefulWidget {
   /// The row's headline, as the list shows it.
   final String headline;
 
-  /// Opens the sheet for [row] over [context]'s screen.
+  /// Opens the sheet for [row] over [context]'s screen, as
+  /// `showModalBottomSheet` does, but for its barrier's first moment
+  /// ([_RowSheetRoute]).
   static Future<RowSheetResult?> open(
     BuildContext context, {
     required ScannedRows rows,
     required RepeatItemInstance row,
     required CodeTexts texts,
     required String headline,
-  }) =>
-      showModalBottomSheet<RowSheetResult>(
-        context: context,
-        isScrollControlled: true,
-        useSafeArea: true,
-        showDragHandle: true,
-        builder: (_) => ScannedRowSheet(
-            rows: rows, row: row, texts: texts, headline: headline),
-      );
+  }) {
+    final navigator = Navigator.of(context);
+    final localizations = MaterialLocalizations.of(context);
+    return navigator.push(_RowSheetRoute(
+      builder: (_) => ScannedRowSheet(
+          rows: rows, row: row, texts: texts, headline: headline),
+      capturedThemes:
+          InheritedTheme.capture(from: context, to: navigator.context),
+      barrierLabel: localizations.scrimLabel,
+      barrierOnTapHint:
+          localizations.scrimOnTapHint(localizations.bottomSheetLabel),
+      modalBarrierColor: Theme.of(context).bottomSheetTheme.modalBarrierColor,
+    ));
+  }
 
   @override
   State<ScannedRowSheet> createState() => _ScannedRowSheetState();
+}
+
+/// The row sheet's route, as `showModalBottomSheet` makes it but for its
+/// barrier: a tap there closes the sheet only once a double tap's time
+/// ([kDoubleTapTimeout]) has passed since it opened. A row opens its sheet
+/// once the camera stops, which may be at once, so a double tap's second
+/// tap can land on the barrier of the sheet the first opened: it must not
+/// close it. A drag down and back close it as ever.
+class _RowSheetRoute extends ModalBottomSheetRoute<RowSheetResult> {
+  _RowSheetRoute({
+    required super.builder,
+    required super.capturedThemes,
+    required super.barrierLabel,
+    required super.barrierOnTapHint,
+    required super.modalBarrierColor,
+  }) : super(isScrollControlled: true, useSafeArea: true, showDragHandle: true);
+
+  Timer? _opening;
+  bool _opened = false;
+
+  @override
+  bool get barrierDismissible => _opened && super.barrierDismissible;
+
+  @override
+  void install() {
+    super.install();
+    _opening = Timer(kDoubleTapTimeout, () {
+      _opened = true;
+      if (isActive) changedInternalState();
+    });
+  }
+
+  @override
+  void dispose() {
+    _opening?.cancel();
+    super.dispose();
+  }
 }
 
 class _ScannedRowSheetState extends State<ScannedRowSheet> {

@@ -19,6 +19,7 @@ import 'package:datarunmobile/features/scanned_code/presentation/scanned_row_she
 import 'package:datarunmobile/features/scanned_code/presentation/typed_entry_dialog.dart';
 import 'package:datarunmobile/generated/l10n.dart';
 import 'package:drift/native.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
@@ -829,6 +830,56 @@ void main() {
     await settleCamera(tester);
     expect(find.byType(ScannedRowSheet), findsNothing);
     expect(find.byType(ContinuousScanScreen), findsOneWidget);
+  });
+
+  testWidgets(
+      'a double tap on a row, the camera quick to stop: the second tap, on '
+      'the barrier of the sheet the first opened, leaves it open; a tap '
+      'there later closes it, and back and a drag down as ever',
+      (tester) async {
+    await openScreen(tester, stored: [
+      receiptRow('b1', baleWith(sscc(1)), 50),
+    ]);
+    final row = tester.getCenter(rowTile(baleHead(1)));
+    final sheet = find.byType(ScannedRowSheet);
+    Future<void> closed() async {
+      await tester.pumpAndSettle();
+      expect(sheet, findsNothing);
+      await settleCamera(tester);
+    }
+
+    // The camera stops at once: the second tap, 100 ms after the first,
+    // comes once the sheet is coming up.
+    await tester.tapAt(row);
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(tester.getRect(find.byType(BottomSheet)).top, greaterThan(row.dy),
+        reason: 'the second tap lands on the barrier');
+    await tester.tapAt(row);
+    await tester.pumpAndSettle();
+    expect(sheet, findsOneWidget);
+
+    // A double tap's time later, a tap on the barrier closes the sheet.
+    await tester.pump(kDoubleTapTimeout);
+    await tester.tapAt(const Offset(180, 20));
+    await closed();
+
+    // Within that time, back closes it, and so does a drag down.
+    await tester.tapAt(row);
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(sheet, findsOneWidget);
+    await tester.binding.handlePopRoute();
+    await closed();
+    expect(find.byType(ContinuousScanScreen), findsOneWidget);
+
+    await tester.tapAt(row);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 260));
+    await tester.flingFrom(
+        tester.getRect(find.byType(BottomSheet)).topCenter +
+            const Offset(0, 12),
+        const Offset(0, 300),
+        1000);
+    await closed();
   });
 
   testWidgets(

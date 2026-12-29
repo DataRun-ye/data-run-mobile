@@ -49,10 +49,11 @@ void main() {
     bool showBottomBorder = false,
     Decoration? decoration,
     ThemeData? theme,
+    double devicePixelRatio = 1,
     Widget Function(Widget table) around = _itself,
   }) async {
-    tester.view.devicePixelRatio = 1;
-    tester.view.physicalSize = const Size(400, 600);
+    tester.view.devicePixelRatio = devicePixelRatio;
+    tester.view.physicalSize = const Size(400, 600) * devicePixelRatio;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(MaterialApp(
       theme: theme,
@@ -596,8 +597,6 @@ void main() {
   // eleven of 120, in 400: 300 dp of room beside the pinned column, and a
   // column's edge every 120 dp of the scroll.
   final restWidths = [100.0, for (var i = 0; i < 11; i++) 120.0];
-  bool onEdge(double pixels) =>
-      (pixels / 120 - (pixels / 120).roundToDouble()).abs() < 1e-6;
 
   for (final direction in TextDirection.values) {
     final ltr = direction == TextDirection.ltr;
@@ -662,37 +661,48 @@ void main() {
       expect(position.pixels, 240, reason: 'jumped to 190');
     });
 
-    testWidgets(
-        '${direction.name}: a fling comes to rest on a column\'s edge in its '
-        'direction, either way; one too weak to pass half a column goes on '
-        'to the next edge, not back', (tester) async {
-      await pumpTable(tester, direction: direction, widths: restWidths);
-      final position = scroll(tester, Axis.horizontal);
-      for (final toEnd in [150.0, -150.0]) {
-        await tester.flingFrom(const Offset(200, band), fingerBy(toEnd), 1500);
-        await tester.pump();
-        final letGo = position.pixels;
-        await tester.pumpAndSettle();
-        final rest = position.pixels;
-        expect(onEdge(rest), isTrue, reason: 'flung $toEnd: at $rest');
-        expect(toEnd > 0 ? rest > letGo : rest < letGo, isTrue,
-            reason: 'flung $toEnd, let go at $letGo: at $rest');
-      }
+    // A phone's screen draws 3 pixels a dp, or more: the scroll's
+    // tolerance shrinks with them.
+    for (final ratio in [1.0, 3.0]) {
+      testWidgets(
+          '${direction.name}, ${ratio.toStringAsFixed(0)} pixels a dp: a '
+          'fling comes to rest exactly on a column\'s edge in its direction, '
+          'either way; one too weak to pass half a column goes on to the next '
+          'edge, not back',
+          variant: TargetPlatformVariant.mobile(), (tester) async {
+        await pumpTable(tester,
+            direction: direction, widths: restWidths, devicePixelRatio: ratio);
+        final position = scroll(tester, Axis.horizontal);
+        for (final toEnd in [150.0, -150.0]) {
+          await tester.flingFrom(
+              const Offset(200, band), fingerBy(toEnd), 1500);
+          await tester.pump();
+          final letGo = position.pixels;
+          await tester.pumpAndSettle();
+          final rest = position.pixels;
+          expect(rest, (rest / 120).roundToDouble() * 120,
+              reason: 'flung $toEnd: on an edge');
+          expect(toEnd > 0 ? rest > letGo : rest < letGo, isTrue,
+              reason: 'flung $toEnd, let go at $letGo: at $rest');
+        }
 
-      // Columns of 290: half of one is 145. A fling of 200 dp a second
-      // (the least is 50), let go 50 dp on.
-      await pumpTable(tester,
-          direction: direction,
-          widths: [100.0, for (var i = 0; i < 8; i++) 290.0]);
-      position.jumpTo(290);
-      await tester.pumpAndSettle();
-      await tester.flingFrom(const Offset(200, band), fingerBy(50), 200,
-          initialOffset: fingerBy(20));
-      await tester.pump();
-      expect(position.pixels, closeTo(290 + 50, 0.5), reason: 'let go');
-      await tester.pumpAndSettle();
-      expect(position.pixels, 580);
-    });
+        // Columns of 290: half of one is 145. A fling of 200 dp a second
+        // (the least is 50), let go 50 dp on (iOS holds the first 3.5 dp
+        // of a drag back).
+        await pumpTable(tester,
+            direction: direction,
+            widths: [100.0, for (var i = 0; i < 8; i++) 290.0],
+            devicePixelRatio: ratio);
+        position.jumpTo(290);
+        await tester.pumpAndSettle();
+        await tester.flingFrom(const Offset(200, band), fingerBy(50), 200,
+            initialOffset: fingerBy(20));
+        await tester.pump();
+        expect(position.pixels, closeTo(290 + 50, 4), reason: 'let go');
+        await tester.pumpAndSettle();
+        expect(position.pixels, 580);
+      });
+    }
 
     testWidgets(
         '${direction.name}: the scroll\'s end is a column\'s edge too, with '

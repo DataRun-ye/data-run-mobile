@@ -880,8 +880,11 @@ class _RestingPhysics extends ScrollPhysics {
       return super.createBallisticSimulation(position, velocity);
     }
     final tolerance = toleranceFor(position);
+    // Off the rest by less than the tolerance (a fling's friction stops
+    // within a pixel of it, 0.17 dp at 3 pixels a dp), a spring still
+    // takes it there: only on it is the column's edge at the edge.
     Simulation? settleOn(double rest) =>
-        (rest - pixels).abs() < tolerance.distance &&
+        (rest - pixels).abs() < precisionErrorTolerance &&
                 velocity.abs() < tolerance.velocity
             ? null
             : ScrollSpringSimulation(spring, pixels, rest, velocity,

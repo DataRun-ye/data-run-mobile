@@ -556,13 +556,26 @@ cue than dots [S: NN/g, research §5]. Today it is not [M]: at text 1.0 on 360 d
    is 4 dp of `highlightColor` made opaque, #BCBCBC on the light theme [M: Flutter 3.44.8, `material/scrollbar.dart`
    and `theme_data.dart`], 1.8:1 on the surface, under the 3:1 that WCAG asks of what identifies a component and its
    state [S: research §9]. The design sets it to `outline`: 7.4:1 light, 8.7:1 dark (section 9) [R].
-2. **At the scroll's start, the screen's edge cuts a column, never a boundary:** at least 16 dp and at most half of
-   that column shows [R]. When the minimums leave more than half of it on screen, the columns before it widen together,
-   sharing the difference, until it shows half. When they leave less than 16 dp, or nothing, the edge moves into the
-   column before, which then shows half. With no column before it to widen, the widths stay. Half, because numbers
+2. **At the scroll's start, the screen's edge cuts a column, never a boundary:** at least 48 dp and at most half of
+   that column shows, or just 48 dp where half is less [R]. 48 dp is the far edge's 32 dp fade (3) and 16 dp clear of
+   it: a column shown under the fade alone reads as a shade, not as another column [M: the build's renders]. When the minimums leave more than half of it on screen, the columns before it widen together,
+   sharing the difference, until it shows half. When they leave less than 48 dp, or nothing, the edge moves into the
+   column before, which then shows its most. With no column before it to widen, the widths stay (English, text 2.0,
+   320 dp then shows 37 dp [M]). Half, because numbers
    are centred: a column cut near its end shows a number almost whole, and in Arabic the hidden side is a number's
    start, so 13700 can read 3700; a cut at the middle slices it visibly [M: the prototype, first tried at two thirds,
-   showed numbers that looked whole]. 16 dp is enough for the lines and shading to read as one more column [R].
+   showed numbers that looked whole].
+3. **The edges say what lies beyond them, and a scroll rests on a column's edge** (2026-12-29, from the build) [M]:
+   - the far edge fades over 32 dp while columns lie beyond it, as Android's `View` fading edges do; with no column
+     pinned, the start edge fades the same way while columns lie before it;
+   - scrolled from its start, the pinned columns' edge is a 1 dp line in `outlineVariant` with a shadow beside it, as
+     spreadsheets mark frozen columns; the line keeps it visible in the dark theme, where the shadow alone measured
+     1.03:1;
+   - where a sideways scroll comes to rest, a column's edge meets the pinned edge, as spreadsheets scroll by whole
+     columns: a drag settles on the nearest edge, a fling on the edge nearest its stop in its direction, a mouse
+     wheel's notch on the next edge; the end of the scroll is an edge too, with blank room after the last column.
+     Without it a column rested half under the pinned one, and «لا يُجمع» read «يُجمع» [M: the build's renders].
+   The records and repeat tables share all three, through `LazyTable`.
 
 What it costs [M, 2.3]: in portrait, OUT at text 1.0 goes from whole to half, and nothing that was whole goes at 1.3
 or 2.0. In landscape it costs none of the ledger's four values at text 1.0 and 1.3; at 2.0 on 640 dp it costs the
@@ -699,9 +712,8 @@ today's grouping chip does, and the chip itself opens the sheet.
 - **The ledger's column order.** The default shows the records, IN, OUT, opening, closing, in the fields' form order;
   a ledger reads opening, IN, OUT, closing. Left as it is.
 - **A cut number read as a value: settled in the build (2026-12-29).** The build's renders showed that at text 2.0
-  the cut falls between glyphs, so 21960 reads «960» [M]. The edge rule alone does not prevent it. `LazyTable` adds a
-  fading edge, 32 dp, on the side where more columns lie, as Android's `View` fading edges do. It also adds a shadow on
-  the pinned label column while columns lie under it, as spreadsheets do. The records and repeat tables share both.
+  the cut falls between glyphs, so 21960 reads «960» [M]. The edge rule alone does not prevent it. `LazyTable` fades
+  the edge where more columns lie, marks the pinned edge, and rests a scroll on a column's edge (4.5, rule 3).
 - **T3 under a filter.** Because the split columns come from every record, a filter to OUT keeps the IN and count
   columns, their cells «—», before the sorted column (2.2).
 
@@ -820,7 +832,8 @@ and four things change [R]:
     column's; a held-back cell its records; a «—» cell nothing; an empty place line as today; the title names the path.
 13. **Search, sort, paging.** A search keeps lines whose label or header line matches, and the subtotals and totals are
     those of the lines kept; a sort orders level 1 only; a page holds whole level-1 groups.
-14. **Wider than the screen.** At the scroll's start the edge cuts a column, showing 16 dp to half of it; the thumb
+14. **Wider than the screen.** At the scroll's start the edge cuts a column, showing 48 dp to half of it; a scroll
+    rests on a column's edge, and no column rests half under the pinned ones; the thumb
     shows at rest whenever the table overflows, in the summary, the records table and the repeat table; a table that
     fits (landscape 740 dp, text 1.0) shows none.
 15. **Volume,** the existing test extended, before any key encoding: 2,009 and 3,000 records with two keys, every total
@@ -897,7 +910,10 @@ it, as today. **Motion:** folding is instant, as in spreadsheets; the table's ro
 would cost a relayout per frame [R, from the build].
 
 **Export («مشاركة»):** with two keys, one column per key, as Excel's tabular form [S]; header lines become subtotal lines
-labelled «{group} · الإجمالي». A held-back cell exports as «لا يُجمع».
+labelled «{group} · الإجمالي». A form's empty place, which has no lines under it, exports as its own line, as the
+screen shows it. A held-back cell exports as «لا يُجمع». A spreadsheet's column headings are a label's plain words,
+with no direction marks, so a sheet can look one up; the shared text keeps the marks that order labels joined in one
+line.
 
 ## 10. The two parts
 
@@ -1049,6 +1065,7 @@ states. The cells show one measure, picked from the chip «القيمة: {measur
 | `summaryBy` means only "not added across"; two keys at most; today's chip order; the notice line; the split in `summary_pass.dart` only | the coordinator, on findings 5, 7, 8, 9 and 10 |
 | The thumb at rest when a table overflows; a column always cut at the edge; landscape named for T1; no column chooser and no cards in part 1, cards only if T1 fails at text 1.3 or above | the coordinator, on the check's finding 1 (the coordinator measured the landscape fit) |
 | The edge cut at 16 dp to half a column, not "the next column"; the thumb coloured `outline` | the designer [R], from the prototype (4.5): a cut near a column's end hid a number's leading digits |
+| The edge cut raised to 48 dp, clear of the fade; the fading edges, the pinned edge's line and shadow, and a scroll resting on a column's edge, in `LazyTable` for every table; export headings without direction marks | the coordinator, 2026-12-29, from the build's renders and its review (4.5, rule 3): a cut number read as a value, and «لا يُجمع» read «يُجمع» |
 | The hold-back named as this design's own rule; departures 11-13 | the coordinator, on the check's finding 2 |
 | The form's default as an ordered key list on the form version, the built-in keys included; the per-field level rejected | the coordinator, on the check's finding 3; the server and phone measured by the designer (10) |
 | `summaryGrain`† moved to the form version, as one value | the designer [R], to match the default's place and drop the two-repeats rule |

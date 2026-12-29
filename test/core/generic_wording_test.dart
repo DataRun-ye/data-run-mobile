@@ -113,6 +113,8 @@ void main() {
       'fullNameIsRequired',
       'pleaseUseLettersOnly',
       'entryDay',
+      // How a scanned row's code was entered: scanned or typed.
+      'scanEntryMethod',
     };
     final texts = (jsonDecode(File('lib/l10n/intl_ar.arb').readAsStringSync())
         as Map<String, dynamic>);

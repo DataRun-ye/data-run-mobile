@@ -489,6 +489,7 @@ class LabelScannerController extends ChangeNotifier
     unawaited(_captures.cancel());
     camera.removeListener(_onCamera);
     unawaited(camera.dispose());
+    unawaited(signals.release());
     super.dispose();
   }
 }

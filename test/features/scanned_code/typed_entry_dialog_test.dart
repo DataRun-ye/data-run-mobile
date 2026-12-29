@@ -121,6 +121,7 @@ void main() {
     expect(entered.method, EntryMethod.typed);
     expect(signals.accepts, 1);
     expect(find.text('كتابة الرمز'), findsNothing);
+    expect(signals.releases, 1, reason: 'closed, it lets go of its tones');
   });
 
   testWidgets(
@@ -367,6 +368,10 @@ void main() {
 
 class _Signals extends ScanSignals {
   int accepts = 0;
+  int releases = 0;
+
+  @override
+  Future<void> release() async => releases++;
 
   @override
   Future<void> accepted() async => accepts++;

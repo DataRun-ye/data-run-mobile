@@ -161,6 +161,8 @@ class _TypedEntryDialogState extends State<TypedEntryDialog> {
     for (final node in _focus.values) {
       node.dispose();
     }
+    // Its accept's tone plays on as it closes; the tones go after it.
+    unawaited(widget.signals.release());
     super.dispose();
   }
 

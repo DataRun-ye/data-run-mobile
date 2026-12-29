@@ -907,6 +907,15 @@ void main() {
     }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
   });
 
+  testWidgets('closed, the screen lets go of its tones', (tester) async {
+    final controller = await pumpScanner(tester);
+    await frame(tester, [netSymbol]);
+    expect(signals.played, ['accepted']);
+
+    await close(tester, controller);
+    expect(signals.played, ['accepted', 'released']);
+  });
+
   testWidgets(
       'the camera failing otherwise: its panel, and trying again starts it',
       (tester) async {
@@ -953,4 +962,7 @@ class _Signals extends ScanSignals {
 
   @override
   Future<void> duplicate() async => played.add('duplicate');
+
+  @override
+  Future<void> release() async => played.add('released');
 }

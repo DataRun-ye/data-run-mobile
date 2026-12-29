@@ -19,16 +19,13 @@ import 'itn_labels.dart';
 /// expected count, and a repeat of transactions, each a scanned code, its
 /// count and how it was entered. The configuration only: every id, label
 /// and value here is invented. [rowFields] adds fields to each row, as
-/// `{name: type}`, mandatory; [codeRules] and [countRules] give the code's
-/// and the count's fields rules; [expectedCount] names the header field
+/// `{name: type}`, mandatory; [expectedCount] names the header field
 /// the counter reads, `expected_nets` unless [linkExpected] is false;
 /// [countFill] names the field the count fills. [partsShownWhen] adds a
 /// repeat inside each row, `parts`, of one text field, `part`, shown while
 /// the rule's expression holds.
 FormTemplateRepository receiptForm({
   Map<String, String> rowFields = const {},
-  List<Map<String, Object?>> codeRules = const [],
-  List<Map<String, Object?>> countRules = const [],
   bool linkExpected = true,
   String? countFill = 'count',
   String? partsShownWhen,
@@ -84,7 +81,6 @@ FormTemplateRepository receiptForm({
           'parent': 'transactions-section',
           'order': 1,
           'label': {'ar': 'الباركود', 'en': 'Barcode'},
-          if (codeRules.isNotEmpty) 'rules': codeRules,
           'scan': {
             'accepts': ['LOGISTIC_UNIT', 'TRADE_ITEM'],
             'gtins': [itnGtin],
@@ -109,7 +105,6 @@ FormTemplateRepository receiptForm({
           'mandatory': true,
           'showInSummary': true,
           'label': {'ar': 'العدد', 'en': 'Count'},
-          if (countRules.isNotEmpty) 'rules': countRules,
         },
         {
           'id': 'method-field',

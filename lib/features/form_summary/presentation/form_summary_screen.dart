@@ -1639,6 +1639,16 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
       return _StateCounts(
           states: row.states, weight: weight, background: background);
     }
+    // «—» muted in the label style, as «لا يُجمع»: nothing to add up, never
+    // the only sign of it, since the dash itself says so.
+    if (text == summaryNoValue) {
+      final theme = Theme.of(context);
+      return Center(
+        child: Text(text,
+            style: theme.textTheme.labelMedium
+                ?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+      );
+    }
     return Center(
       child: Text(text,
           style: style,

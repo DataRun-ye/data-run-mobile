@@ -6,7 +6,7 @@
 <title>نموذج تجميع الملخص بمفتاحين</title>
 <!--
   Clickable prototype of concept A′ from ../design.md: one key, a number split into one column per option of
-  its choice field, and one optional «ثم حسب» level with subtotals. The columns view (concept C) is deferred:
+  its choice field, and one optional «ثم حسب» level with subtotals. The cross-tab (concept C) is deferred:
   only the simulator panel turns it on, marked «لاحقاً», so a try-out can compare the two.
   Self-contained: no network resources. Every value, place, team and code is invented.
   Colours are the app's scheme: ColorScheme.fromSeed(Colors.blue, contrastLevel: 0.5), light and dark.
@@ -16,7 +16,9 @@
   Column widths follow the app's rule (form_summary_screen.dart, the table's LayoutBuilder): the label column
   fits its widest label on one line, 96 dp up to 45 % of the width; a value column is at least 84 dp, as wide
   as its widest number and as its header on two lines; what is left is shared out, else the table scrolls.
-  For screenshots, ?demo=<state>&theme=dark&ts=2 opens a state directly (see DEMOS at the end of the script).
+  The design adds two cues when it scrolls: the screen's edge cuts a column, showing at least 16 dp and at most
+  half of it, and the horizontal thumb stays visible.
+  For screenshots, ?demo=<state>&theme=dark&ts=2&land=740 opens a state directly (see DEMOS at the end of the script).
 -->
 <style>
 :root {
@@ -60,10 +62,23 @@ button { font-family:inherit; cursor:pointer; }
 .stage { display:flex; gap:24px; align-items:flex-start; justify-content:center; padding:24px; min-height:100%; }
 .phone { position:relative; width:360px; height:min(780px, calc(100vh - 48px)); min-height:600px; overflow:hidden;
   background:var(--surface); color:var(--onSurface); border-radius:18px; box-shadow:0 10px 40px rgba(0,0,0,.45); }
-@media (max-width:760px) {
+/* the simulator's landscape frame, on a wide screen only: a phone turned on its side */
+.phone.land { width:var(--landW, 740px); height:360px; min-height:0; }
+/* the simulator's bar on a phone (not part of the app): the tour's step, back and next, the text size */
+.phonebar { display:none; }
+@media (max-width:760px), (max-height:520px) {
+  :root { --barH:52px; }
+  body { padding-bottom:var(--barH); }
   .stage { display:block; padding:0; }
-  .phone { width:100vw; height:100vh; height:100dvh; min-height:0; border-radius:0; box-shadow:none; }
+  .phone, .phone.land { width:100vw; height:calc(100vh - var(--barH)); height:calc(100dvh - var(--barH)); min-height:0; border-radius:0; box-shadow:none; }
   .sim { margin:0; border-radius:0; max-width:none; width:auto !important; }
+  .phonebar { position:fixed; left:0; right:0; bottom:0; z-index:100; height:var(--barH); display:flex; align-items:stretch; gap:4px;
+    padding:4px; background:#f4f4f0; color:#1d1d1d; border-top:2px dashed #777; font-size:13px; line-height:1.35; }
+  .phonebar button { flex:none; min-width:52px; border:1px dashed #777; background:#fff; color:#1d1d1d; border-radius:8px; padding:0 6px; font-size:13px; }
+  .phonebar button[disabled] { opacity:.45; }
+  .phonebar .pb-text { flex:1; min-width:0; text-align:right; padding:2px 6px; overflow:hidden; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; }
+  .phonebar.open .pb-text { position:fixed; left:0; right:0; bottom:var(--barH); max-height:60vh; overflow:auto; display:block; -webkit-line-clamp:unset;
+    border:0; border-top:2px dashed #777; border-radius:0; padding:10px 12px; background:#fff; box-shadow:0 -4px 12px rgba(0,0,0,.25); }
 }
 .screen { position:absolute; inset:0; display:flex; flex-direction:column; background:var(--surface); }
 .screen[hidden] { display:none; }
@@ -96,7 +111,16 @@ svg.i { width:24px; height:24px; fill:currentColor; flex:none; }
 .notice svg { width:16px; height:16px; margin-top:2px; flex:none; }
 
 /* the table */
-.tablewrap { flex:1; overflow:auto; margin-top:10px; position:relative; overscroll-behavior:contain; padding-bottom:88px; }
+/* Vertical scrolling chains to the page at the table's end, so the page scrolls over the table too; the browser's
+   own bars are hidden: the app's bar is drawn below (.hbar), as Flutter's Scrollbar paints it */
+.tablewrap { flex:1; overflow:auto; margin-top:10px; position:relative; overscroll-behavior-x:contain; overscroll-behavior-y:auto;
+  padding-bottom:88px; scrollbar-width:none; }
+.tablewrap::-webkit-scrollbar { display:none; }
+/* the horizontal thumb, kept visible whenever the table overflows (thumbVisibility): 4 dp, 2 dp from the edge, at
+   least 48 dp long, as Flutter's Material Scrollbar on Android; coloured outline (the design's proposal) */
+.hbar { position:absolute; left:0; right:0; bottom:0; height:8px; pointer-events:none; z-index:7; }
+.hbar[hidden] { display:none; }
+.hbar .thumb { position:absolute; bottom:2px; height:4px; border-radius:2px; background:var(--outline); }
 table.st { table-layout:fixed; border-collapse:separate; border-spacing:0; font-size:calc(14px*var(--ts)); line-height:1.43; }
 .st th, .st td { padding:6px 8px; height:48px; border-bottom:1px solid color-mix(in srgb, var(--outlineVariant) 55%, transparent);
   white-space:nowrap; text-align:center; vertical-align:middle; background:var(--surface); overflow:hidden; font-weight:400; }
@@ -231,6 +255,7 @@ table.st { table-layout:fixed; border-collapse:separate; border-spacing:0; font-
     <div class="above" id="above"></div>
     <div class="loading" id="loading" hidden><div class="spinner" role="progressbar" aria-label="جارٍ التحميل"></div></div>
     <div class="tablewrap" id="tablewrap"><table class="st" id="tbl"></table></div>
+    <div class="hbar" id="hbar" hidden><div class="thumb" id="hthumb"></div></div>
     <button class="fab" aria-label="سجل جديد" id="btn-add"><svg class="i" viewBox="0 0 24 24"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg></button>
   </section>
 
@@ -272,7 +297,9 @@ table.st { table-layout:fixed; border-collapse:separate; border-spacing:0; font-
   <div class="opts" id="sim-view">
     <button data-theme="light" class="on">فاتح</button><button data-theme="dark">داكن</button>
     <button data-ts="1" class="on">نص 1.0</button><button data-ts="1.3">نص 1.3</button><button data-ts="2">نص 2.0</button>
+    <button data-land="0" class="on">عمودي</button><button data-land="640">أفقي 640</button><button data-land="740">أفقي 740</button>
   </div>
+  <p class="note">الإطار الأفقي للحاسوب فقط. على الهاتف: أدر الهاتف نفسه، فالتطبيق لا يقفل الاتجاه.</p>
   <h3>مهام التجربة</h3>
   <ol>
     <li>اقرأ دفتر اليوم 3: افتتاحي + وارد − صادر = ختامي.</li>
@@ -283,13 +310,21 @@ table.st { table-layout:fixed; border-collapse:separate; border-spacing:0; font-
     <li><span class="tag">لاحقاً</span> قارن الدفتر نفسه بالأعمدة: أيّهما أوضح؟</li>
     <li><span class="tag">الخطوة 3</span> البنادل والناموسيات المنفردة في كل يوم: كم؟</li>
   </ol>
-  <p class="note">سطر التنبيه فوق الجدول يقول لماذا «لا يُجمع»؛ والضغطة المطوّلة تقوله أيضًا. لكل مهمة: الوقت، وعدد الضغطات، والأخطاء.</p>
+  <p class="note">سطر التنبيه فوق الجدول يقول لماذا «لا يُجمع»؛ والضغطة المطوّلة تقوله أيضًا. لكل مهمة: الوقت، وعدد الضغطات، والأخطاء. المهمة 1: مرة عموديًا بالنص 1.0 و1.3 و2.0، ومرة أفقيًا.</p>
 </aside>
 </div>
+<nav class="phonebar" id="phonebar" aria-label="جولة النموذج (ليست من التطبيق)">
+  <button id="pb-prev">السابق</button>
+  <button class="pb-text" id="pb-text" aria-expanded="false"></button>
+  <button id="pb-next">التالي</button>
+  <button id="pb-ts" aria-label="حجم النص">نص 1.0</button>
+</nav>
 
 <script>
 'use strict';
 const $ = id => document.getElementById(id);
+const q = new URLSearchParams(location.search);
+const LAND_Q = +q.get('land') || 0;   // ?land=640 or 740: the landscape frame, kept across demos
 const phone = $('phone');
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const ICON = {
@@ -325,7 +360,7 @@ const TEAMS = Array.from({ length: 18 }, (_, i) => ({ id: 't' + (101 + i), label
 const stateOfDay = d => d <= 4 ? 'synced' : d === 5 ? 'final' : 'draft';
 
 // Each record is one movement. A movement's quantity is in «الكمية»; an opening or closing count is in a
-// field of its own, «الجرد», declared not added across «اليوم».
+// field of its own, «الجرد», declared not added across «اليوم» (summaryNotAddedAcross).
 function movementRecords() {
   seed = 11;
   const recs = []; let n = 1;
@@ -382,7 +417,7 @@ function receiptRecords() {
   });
 }
 
-// ---------- forms: their keys, measures and declared default view ----------
+// ---------- forms: their keys, measures and declared default ----------
 const optionKey = (id, label, from, options) => ({ id, label, from, options, val: u => u.k[id] ?? '' });
 const placeKey = { id: 'place', label: 'المكان', from: 'record', builtin: true, options: PLACES.map(p => ({ id: p.id, label: p.name, code: p.code })), val: u => u.k.place };
 const entryKey = { id: 'entry', label: 'يوم الإدخال', from: 'record', builtin: true, options: DAYS.map(d => ({ id: d.date, label: d.date })), val: u => u.k.entry };
@@ -397,11 +432,11 @@ const FORMS = {
         { id: 'records', label: 'السجلات', kind: 'count' },
         // summaryBy: transaction
         { id: 'qty', label: 'الكمية', kind: 'sum', splitBy: 'transaction' },
-        // summaryBy: transaction; and the generic setting: not added across workday
+        // summaryBy: transaction; and summaryNotAddedAcross: ["workday"]
         { id: 'stock', label: 'الجرد', kind: 'sum', splitBy: 'transaction', notAcross: ['workday'] },
       ],
     },
-    // summaryGroup: workday 1
+    // on the form version: summaryGroupBy: ["workday"]
     def: { grain: 'records', keys: ['workday'] },
     cell: 'qty',
   },
@@ -425,7 +460,7 @@ const FORMS = {
         { id: 'count', label: 'العدد', kind: 'sum' },
       ],
     },
-    // the grain declared on the repeat; summaryGroup: workday 1, level 2
+    // on the form version: summaryGrain: the barcode repeat's name; summaryGroupBy: ["workday", "level"]
     def: { grain: 'rows', keys: ['workday', 'level'] },
     cell: 'count',
   },
@@ -459,7 +494,7 @@ const S = {
   values: {},                // key id -> value id
   folded: new Set(),
   kept: { movement: {}, receipt: {} },   // only the parts the person changed: first, then, sort, grain
-  cell: null,                // the deferred columns view's cell measure (simulator only)
+  cell: null,                // the deferred cross-tab's cell measure (simulator only)
   screen: 'summary',
 };
 const F = () => FORMS[S.form];
@@ -531,7 +566,7 @@ function shape(v) {
 }
 
 function cellMeasures(v) {
-  // in the deferred columns view, a split number goes in the cells only when its choice field is a key
+  // in the deferred cross-tab, a split number goes in the cells only when its choice field is a key
   return measuresAt(v.grain).filter(m => !m.splitBy || v.keys.includes(m.splitBy));
 }
 function columnsFor(sh) {
@@ -544,8 +579,9 @@ function columnsFor(sh) {
   } else {
     for (const m of measuresAt(v.grain)) {
       if (m.splitBy && !v.keys.includes(m.splitBy)) {
+        // as today (form_summary.dart, splitChoices): the options every record holds, so a filter never changes the columns
         const k = keyDef(m.splitBy);
-        const vals = [...new Set(sh.items.filter(u => u.n[m.id] != null).map(u => u.k[m.splitBy] ?? ''))].sort((a, b) => optOrder(k, a) - optOrder(k, b));
+        const vals = [...new Set(itemsOf(F(), v.grain).filter(u => u.n[m.id] != null).map(u => u.k[m.splitBy] ?? ''))].sort((a, b) => optOrder(k, a) - optOrder(k, b));
         if (vals.length) {
           for (const val of vals) cols.push({ id: 'm:' + m.id + ':' + val, label: `${m.label}: ${optLabel(k, val)}`, m, eval: us => evalMeasure(m, us, val) });
           continue;
@@ -642,6 +678,7 @@ function render() {
   renderAbove(sh);
   fitColumns();
   stickHeads();
+  updateThumb();
 }
 
 // ---------- column widths, by the app's rule ----------
@@ -705,8 +742,38 @@ function fitColumns() {
   }
   const widths = shareWidth(mins, ones, mins.map(m => Math.max(m, Math.min(200, 2 * m))), W - 2 * M - group);
   const cols = [M + group, ...widths]; cols[cols.length - 1] += M;
+  cutAtEdge(cols, W);
   const cg = document.createElement('colgroup'); cg.innerHTML = cols.map(w => `<col style="width:${w.toFixed(1)}px">`).join('');
   tbl.prepend(cg); tbl.style.width = cols.reduce((a, b) => a + b, 0).toFixed(1) + 'px';
+}
+
+// The design's edge rule: when the columns overflow, the screen's edge, at the scroll's start, cuts a column so that
+// at least 16 dp and at most half of it shows, never at a boundary: a column always shows partly at the edge (NN/g),
+// and a centred number there is sliced through its middle, never shown nearly whole without its leading digits. The
+// columns before the cut widen together, sharing the difference: a column showing more than half is pushed out until
+// it shows half; one showing less than 16 dp (or nothing) leaves the edge to the column before it, which then shows
+// half. With no column before that one to widen, the widths stay. cols[0] is the pinned label column.
+function cutAtEdge(cols, W) {
+  if (cols.reduce((a, b) => a + b, 0) <= W + 0.5) return;
+  const visible = W - cols[0];
+  let start = 0, j = 1;
+  while (j < cols.length && start + cols[j] <= visible + 0.01) { start += cols[j]; j++; }
+  if (j >= cols.length) return;
+  const shown = visible - start;
+  const widen = (upto, by) => { const n = upto - 1; if (n < 1 || by <= 0) return; for (let i = 1; i < upto; i++) cols[i] += by / n; };
+  if (shown > cols[j] / 2) widen(j, shown - cols[j] / 2);
+  else if (shown < 16) widen(j - 1, shown + cols[j - 1] / 2);
+}
+
+// The horizontal thumb, drawn as Flutter's Scrollbar draws it with thumbVisibility: whenever the table overflows,
+// from the start edge (the right, in Arabic), its length the share of the width in view.
+function updateThumb() {
+  const tw = $('tablewrap'); const bar = $('hbar'); const th = $('hthumb');
+  const over = !tw.hidden && tw.scrollWidth - tw.clientWidth > 1;
+  bar.hidden = !over; if (!over) return;
+  const track = tw.clientWidth - 4; const len = Math.max(48, track * tw.clientWidth / tw.scrollWidth);
+  const frac = Math.min(1, Math.abs(tw.scrollLeft) / (tw.scrollWidth - tw.clientWidth));
+  th.style.width = len + 'px'; th.style.right = (2 + frac * (track - len)) + 'px';
 }
 
 function stickHeads() {
@@ -777,6 +844,7 @@ tw.addEventListener('pointerdown', e => {
   pressTimer = setTimeout(() => { tipShown = true; showTip(td, text); }, 480);
 });
 ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => tw.addEventListener(ev, () => clearTimeout(pressTimer)));
+tw.addEventListener('scroll', updateThumb, { passive: true });
 tw.addEventListener('contextmenu', e => { if (e.target.closest('td[data-reason], th.lab')) e.preventDefault(); });
 tw.addEventListener('click', e => {
   if (tipShown) { tipShown = false; return; }
@@ -1002,7 +1070,7 @@ function setForm(id) {
   closeLayer(); show('scr-summary'); loading(false); checkLater(); render();
 }
 function rebuildMovement() { FORMS.movement.records = movementRecords(); }
-// the deferred columns view needs two keys, and a last key with at most 12 values among all the records
+// the deferred cross-tab needs two keys, and a last key with at most 12 values among all the records
 function checkLater() {
   if (!SIM.later) return;
   const v = view();
@@ -1021,7 +1089,7 @@ function setLater(on) {
 function setMissing(on) {
   SIM.missing = on; const b = $('sim-missing'); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); rebuildMovement();
 }
-function loading(on) { $('loading').hidden = !on; $('tablewrap').hidden = on; $('above').hidden = on; }
+function loading(on) { $('loading').hidden = !on; $('tablewrap').hidden = on; $('above').hidden = on; updateThumb(); }
 document.querySelectorAll('#sim-forms button').forEach(b => b.onclick = () => setForm(b.dataset.form));
 $('sim-reopen').onclick = () => {
   S.states.clear(); S.values = {}; S.folded.clear(); S.sort = S.kept[S.form].sort ?? null; closeLayer(); show('scr-summary'); render();
@@ -1032,17 +1100,40 @@ $('sim-loading').onclick = () => { loading(true); setTimeout(() => { loading(fal
 $('sim-missing').onclick = () => { setMissing(!SIM.missing); if (S.form === 'movement') render(); };
 $('sim-later').onclick = () => { setLater(!SIM.later); if (!SIM.later && S.kept[S.form].then && !F().def.keys[1]) delete S.kept[S.form].then; checkLater(); render(); };
 function setTheme(t) { phone.dataset.theme = t; document.querySelectorAll('#sim-view [data-theme]').forEach(b => b.classList.toggle('on', b.dataset.theme === t)); }
-function setTs(v) { phone.style.setProperty('--ts', v); document.querySelectorAll('#sim-view [data-ts]').forEach(b => b.classList.toggle('on', b.dataset.ts === String(v))); }
-document.querySelectorAll('#sim-view button').forEach(b => b.onclick = () => { if (b.dataset.theme) setTheme(b.dataset.theme); if (b.dataset.ts) { setTs(b.dataset.ts); render(); } });
+function setTs(v) {
+  phone.style.setProperty('--ts', v);
+  document.querySelectorAll('#sim-view [data-ts]').forEach(b => b.classList.toggle('on', b.dataset.ts === String(v)));
+  $('pb-ts').textContent = 'نص ' + Number(v).toFixed(1);
+}
+// the landscape frame: on a wide screen only; on a phone the real orientation decides
+const phoneLayout = () => matchMedia('(max-width:760px), (max-height:520px)').matches;
+function setLand(w) {
+  w = +w || 0; phone.classList.toggle('land', !!w); if (w) phone.style.setProperty('--landW', w + 'px');
+  document.querySelectorAll('#sim-view [data-land]').forEach(b => b.classList.toggle('on', +b.dataset.land === w));
+}
+document.querySelectorAll('#sim-view button').forEach(b => b.onclick = () => {
+  if (b.dataset.theme) setTheme(b.dataset.theme);
+  if (b.dataset.ts) setTs(b.dataset.ts);
+  if (b.dataset.land !== undefined) setLand(b.dataset.land);
+  render();
+});
+$('pb-ts').onclick = () => { const cur = parseFloat(getComputedStyle(phone).getPropertyValue('--ts')) || 1; setTs(cur < 1.2 ? '1.3' : cur < 1.9 ? '2' : '1'); render(); };
 window.addEventListener('resize', () => render());
 
 // ---------- demos for screenshots (?demo=...) ----------
 function fresh(form, { missing = false, later = false } = {}) {
-  S.kept = { movement: {}, receipt: {} }; setMissing(missing); setLater(later); setForm(form);
+  S.kept = { movement: {}, receipt: {} }; setMissing(missing); setLater(later); if (!LAND_Q) setLand(0); setForm(form);
+  const tw = $('tablewrap'); tw.scrollLeft = 0; tw.scrollTop = 0; updateThumb();   // each state opens at the scroll's start
+}
+// scrolls the table sideways until a column is wholly in view at the end edge
+function scrollToCol(id) {
+  const th = $('tbl').querySelector(`thead tr.heads th[data-col="${id}"]`); if (!th) return;
+  const tw = $('tablewrap'); tw.scrollLeft += th.getBoundingClientRect().left - tw.getBoundingClientRect().left - 8; updateThumb();
 }
 const lineOf = (...path) => String(S._lines.findIndex(l => l.node.path.join('/') === path.join('/')));
 const DEMOS = {
   'default': () => fresh('movement'),
+  'landscape': () => { fresh('movement'); if (!phoneLayout()) { setLand(740); render(); } },
   'totals-tip': () => { fresh('movement'); setTimeout(() => { const td = $('tbl').querySelector('tr.tot td[data-reason]'); if (td) { const tw = $('tablewrap'); tw.scrollLeft += td.getBoundingClientRect().left - tw.getBoundingClientRect().left - 8; showTip(td, td.dataset.reason); } }, 300); },
   'drill': () => { fresh('movement'); openLine(lineOf('اليوم 2'), 'm:qty:OUT'); },
   'sheet': () => { fresh('movement'); openSheet(); },
@@ -1052,7 +1143,7 @@ const DEMOS = {
   'team': () => { fresh('movement'); S.values = { transaction: 'OUT' }; Object.assign(S.kept.movement, { first: 'team', then: 'workday' }); S.sort = S.kept.movement.sort = { col: 'm:qty:OUT', asc: false }; render(); },
   'place': () => { fresh('movement'); S.kept.movement.first = 'place'; render(); },
   'filtered': () => { fresh('movement'); S.states = new Set(['draft', 'final']); S.values = { place: 'p2' }; render(); },
-  'missing': () => fresh('movement', { missing: true }),
+  'missing': () => { fresh('movement', { missing: true }); scrollToCol('m:stock:closing'); },
   'missing-drill': () => { fresh('movement', { missing: true }); openLine(lineOf('اليوم 5'), 'm:stock:closing'); },
   'empty': () => { fresh('movement'); S.values = { team: 't101', transaction: 'IN' }; render(); },
   'loading': () => { fresh('movement'); loading(true); },
@@ -1066,7 +1157,8 @@ const DEMOS = {
 
 // ---------- guided tour ----------
 const TOUR = [
-  ['default', 'المشرف يفتح ملخص «حركة المخزن». الاستمارة تضبط عرضه الافتراضي: حسب «اليوم». الكمية لا تُجمع عبر «نوع الحركة»، فتنقسم أعمدة: وارد وصادر. والجرد (الرصيد الافتتاحي والختامي) في حقل خاص به، وينقسم كذلك. كل يوم سطر واحد؛ الأعمدة الباقية بالسحب جانبًا تحت عمود الأيام المثبّت.'],
+  ['default', 'المشرف يفتح ملخص «حركة المخزن». الاستمارة تضبط عرضه الافتراضي: حسب «اليوم». الكمية لا تُجمع عبر «نوع الحركة»، فتنقسم أعمدة: وارد وصادر. والجرد (الرصيد الافتتاحي والختامي) في حقل خاص به، وينقسم كذلك. كل يوم سطر واحد؛ الأعمدة الباقية بالسحب جانبًا تحت عمود الأيام المثبّت. العمود المقطوع عند الحافة، والشريط في أسفل الجدول، يقولان إن هناك المزيد.'],
+  ['landscape', 'لقراءة سطر اليوم كله: أدر الهاتف أفقيًا. في الوضع الأفقي تظهر أرقام اليوم الأربعة معًا (وارد، صادر، رصيد افتتاحي، رصيد ختامي) بلا سحب جانبي، بالنص 1.0 و1.3. على الحاسوب يدور الإطار هنا وحده؛ على الهاتف أدره بيدك، ثم أعده عموديًا للخطوة التالية.'],
   ['totals-tip', 'سطر الإجمالي: الوارد والصادر يُجمعان على كل الأيام. الجرد لا يُجمع عبر «اليوم»، فخليتاه «لا يُجمع»، وسطر التنبيه فوق الجدول يقول السبب. الضغطة المطوّلة تقوله أيضًا.'],
   ['drill', 'ضغطة على خلية تفتح سجلاتها: «اليوم 2 · صادر» يفتح سجلات الصادر في اليوم 2 من المخزنين، وعنوانها يسمّي المسار.'],
   ['sheet', '«العرض والتصفية»: «تجميع حسب» كما اليوم، وتحته سطر جديد واحد: «إضافة مستوى»، كما «إضافة تصفية» تحت التصفية. كل تغيير يظهر خلف النافذة مباشرة.'],
@@ -1091,13 +1183,24 @@ function tourGo(i) {
   $('tour-text').textContent = `${tourI + 1} من ${TOUR.length}: ${TOUR[tourI][1]}`;
   $('tour-prev').disabled = tourI === 0;
   $('tour-next').textContent = tourI === TOUR.length - 1 ? 'من البداية' : 'التالي';
+  syncBar();
 }
+// the phone's bar mirrors the panel's tour; a tap on its text shows the whole step
+function syncBar() {
+  $('pb-text').textContent = $('tour-text').textContent;
+  $('pb-prev').disabled = $('tour-prev').disabled;
+  $('pb-next').textContent = $('tour-next').textContent;
+}
+$('pb-text').onclick = () => { const open = $('phonebar').classList.toggle('open'); $('pb-text').setAttribute('aria-expanded', open); };
+$('pb-prev').onclick = () => { $('phonebar').classList.remove('open'); $('tour-prev').click(); };
+$('pb-next').onclick = () => { $('phonebar').classList.remove('open'); $('tour-next').click(); };
 $('tour-next').onclick = () => tourGo(tourI === TOUR.length - 1 ? 0 : tourI + 1);
 $('tour-prev').onclick = () => tourGo(tourI - 1);
 
-const q = new URLSearchParams(location.search);
 if (q.get('theme')) setTheme(q.get('theme'));
 if (q.get('ts')) setTs(q.get('ts'));
+if (LAND_Q) setLand(LAND_Q);
+syncBar();
 render();
 if (q.get('demo') && DEMOS[q.get('demo')]) DEMOS[q.get('demo')]();
 // the widths are measured in the phone's fonts: measure again once they have loaded

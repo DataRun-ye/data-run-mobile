@@ -1,4 +1,7 @@
 import 'package:datarunmobile/core/exception/d_error_code.dart';
+import 'package:datarunmobile/core/form/element_template/field_template.entity.dart';
+import 'package:datarunmobile/database/shared/value_type.dart';
+import 'package:fast_immutable_collections/fast_immutable_collections.dart';
 import 'package:datarunmobile/core/exception/failure_snapshot.dart';
 import 'package:datarunmobile/features/data_instance/presentation/submission_failure_dialog.dart';
 import 'package:datarunmobile/features/data_instance/presentation/submission_sync_failure_message.dart';
@@ -93,32 +96,80 @@ void main() {
     });
 
     test(
-        'a scanned code refused names its field and row, never the '
-        'server\'s English', () async {
-      String shown(String text) => submissionSyncFailureMessage(
-          FailureSnapshot.fromServerResponse(text).encode());
+        'a scanned code refused names its field by the form\'s label, and its '
+        'row; never the field\'s internal name or the server\'s English',
+        () async {
+      String shown(String text, {String? Function(String)? fieldLabel}) =>
+          submissionSyncFailureMessage(
+              FailureSnapshot.fromServerResponse(text).encode(),
+              fieldLabel: fieldLabel);
       const why = 'is not accepted: it is the code as the camera read it, as '
           'app versions before the scanned-code release send it: update the '
           'app, then scan it again';
+      String? label(String name) => const {
+            'bale_code': 'رمز البندل',
+            'net_code': 'رمز الناموسية',
+            'waybill': 'بوليصة الشحن',
+          }[name];
 
-      expect(shown('E4130: The code in `bale_code` (row 2 of `bales`) $why'),
-          S.current.refusedScannedCodeInRow('\u20662\u2069', '\u2066bale_code\u2069'));
       expect(
-          shown('E4130: The code in `net_code` (row 2 of `nets`, row 3 of '
-              '`bales`) $why'),
+          shown('E4130: The code in `bale_code` (row 2 of `bales`) $why',
+              fieldLabel: label),
           S.current.refusedScannedCodeInRow(
-              '\u20663.2\u2069', '\u2066net_code\u2069'),
+              '\u20662\u2069', '\u2068رمز البندل\u2069'));
+      expect(
+          shown(
+              'E4130: The code in `net_code` (row 2 of `nets`, row 3 of '
+              '`bales`) $why',
+              fieldLabel: label),
+          S.current.refusedScannedCodeInRow(
+              '\u20663.2\u2069', '\u2068رمز الناموسية\u2069'),
           reason: 'a nested row: the outer row first');
+      expect(shown('E4130: The code in `waybill` $why', fieldLabel: label),
+          S.current.refusedScannedCodeIn('\u2068بوليصة الشحن\u2069'));
+
+      // No label known (the form no longer has the field, or none is
+      // given): the row alone, or no place.
+      expect(shown('E4130: The code in `bale_code` (row 2 of `bales`) $why'),
+          S.current.refusedScannedCodeAtRow('\u20662\u2069'));
       expect(shown('E4130: The code in `waybill` $why'),
-          S.current.refusedScannedCodeIn('\u2066waybill\u2069'));
+          S.current.refusedScannedCode);
+      expect(
+          shown('E4130: The code in `gone` (row 4 of `bales`) $why',
+              fieldLabel: label),
+          S.current.refusedScannedCodeAtRow('\u20664\u2069'));
       expect(shown('E4130: another text'), S.current.refusedScannedCode);
       for (final text in [
         shown('E4130: The code in `bale_code` (row 2 of `bales`) $why'),
+        shown('E4130: The code in `bale_code` (row 2 of `bales`) $why',
+            fieldLabel: label),
         shown('E4130: The code in `waybill` $why'),
+        shown('E4130: The code in `waybill` $why', fieldLabel: label),
       ]) {
         expect(text, isNot(contains('camera')));
+        expect(text, isNot(contains('bale_code')));
+        expect(text, isNot(contains('waybill')));
         expect(text, contains('نهائياً'));
       }
+    });
+
+    test('a field\'s label is read from the form in the phone\'s language',
+        () {
+      final fields = [
+        FieldTemplate(
+          id: 'f1',
+          name: 'bale_code',
+          type: ValueType.ScannedCode,
+          label: IMap(const {'ar': 'رمز البندل', 'en': 'Bale code'}),
+        ),
+        FieldTemplate(id: 'f2', name: 'no_label', type: ValueType.Text),
+      ];
+      expect(fieldLabelIn(fields, 'bale_code', 'ar'), 'رمز البندل');
+      expect(fieldLabelIn(fields, 'bale_code', 'en'), 'Bale code');
+      expect(fieldLabelIn(fields, 'bale_code', 'fr'), 'رمز البندل',
+          reason: 'another language: the form\'s first');
+      expect(fieldLabelIn(fields, 'no_label', 'ar'), isNull);
+      expect(fieldLabelIn(fields, 'missing', 'ar'), isNull);
     });
 
     test('an English phone shows English, never the server text', () async {

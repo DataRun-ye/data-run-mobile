@@ -1083,7 +1083,7 @@
   },
   "scanSettingsRefused": "Scanning does not work in this field: its settings in the form are wrong. Tell your supervisor.",
   "refusedScannedCode": "The server did not accept this record: a label's code in it is not accepted. Edit the record and scan the right label again, then make it final and send it again.",
-  "refusedScannedCodeIn": "The server did not accept this record: the label's code in {field} is not accepted. Edit the record and scan the right label again, then make it final and send it again.",
+  "refusedScannedCodeIn": "The server did not accept this record: the label's code in \"{field}\" is not accepted. Edit the record and scan the right label again, then make it final and send it again.",
   "@refusedScannedCodeIn": {
     "placeholders": {
       "field": {
@@ -1098,6 +1098,14 @@
         "type": "String"
       },
       "field": {
+        "type": "String"
+      }
+    }
+  },
+  "refusedScannedCodeAtRow": "The server did not accept this record: the label's code in row {row} is not accepted. Edit the record and scan the right label in that row again, or delete the row, then make it final and send it again.",
+  "@refusedScannedCodeAtRow": {
+    "placeholders": {
+      "row": {
         "type": "String"
       }
     }

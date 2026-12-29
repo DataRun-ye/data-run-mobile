@@ -2216,12 +2216,17 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String refusedScannedCodeIn(String field) {
-    return 'لم يقبل السيرفر هذا السجل: رمز الملصق في $field غير مقبول. عدّل السجل وامسح الملصق الصحيح من جديد، ثم اجعله نهائياً وأرسله من جديد.';
+    return 'لم يقبل السيرفر هذا السجل: رمز الملصق في \"$field\" غير مقبول. عدّل السجل وامسح الملصق الصحيح من جديد، ثم اجعله نهائياً وأرسله من جديد.';
   }
 
   @override
   String refusedScannedCodeInRow(String row, String field) {
     return 'لم يقبل السيرفر هذا السجل: رمز الملصق في الصف $row ($field) غير مقبول. عدّل السجل وامسح الملصق الصحيح في ذلك الصف من جديد، أو احذف الصف، ثم اجعله نهائياً وأرسله من جديد.';
+  }
+
+  @override
+  String refusedScannedCodeAtRow(String row) {
+    return 'لم يقبل السيرفر هذا السجل: رمز الملصق في الصف $row غير مقبول. عدّل السجل وامسح الملصق الصحيح في ذلك الصف من جديد، أو احذف الصف، ثم اجعله نهائياً وأرسله من جديد.';
   }
 
   @override

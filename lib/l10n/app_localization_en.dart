@@ -2183,12 +2183,17 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String refusedScannedCodeIn(String field) {
-    return 'The server did not accept this record: the label\'s code in $field is not accepted. Edit the record and scan the right label again, then make it final and send it again.';
+    return 'The server did not accept this record: the label\'s code in \"$field\" is not accepted. Edit the record and scan the right label again, then make it final and send it again.';
   }
 
   @override
   String refusedScannedCodeInRow(String row, String field) {
     return 'The server did not accept this record: the label\'s code in row $row ($field) is not accepted. Edit the record and scan the right label in that row again, or delete the row, then make it final and send it again.';
+  }
+
+  @override
+  String refusedScannedCodeAtRow(String row) {
+    return 'The server did not accept this record: the label\'s code in row $row is not accepted. Edit the record and scan the right label in that row again, or delete the row, then make it final and send it again.';
   }
 
   @override

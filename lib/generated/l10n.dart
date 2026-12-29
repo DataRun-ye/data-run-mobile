@@ -5117,10 +5117,10 @@ class S {
     );
   }
 
-  /// `The server did not accept this record: the label's code in {field} is not accepted. Edit the record and scan the right label again, then make it final and send it again.`
+  /// `The server did not accept this record: the label's code in "{field}" is not accepted. Edit the record and scan the right label again, then make it final and send it again.`
   String refusedScannedCodeIn(String field) {
     return Intl.message(
-      'The server did not accept this record: the label\'s code in $field is not accepted. Edit the record and scan the right label again, then make it final and send it again.',
+      'The server did not accept this record: the label\'s code in "$field" is not accepted. Edit the record and scan the right label again, then make it final and send it again.',
       name: 'refusedScannedCodeIn',
       desc: '',
       args: [field],
@@ -5134,6 +5134,16 @@ class S {
       name: 'refusedScannedCodeInRow',
       desc: '',
       args: [row, field],
+    );
+  }
+
+  /// `The server did not accept this record: the label's code in row {row} is not accepted. Edit the record and scan the right label in that row again, or delete the row, then make it final and send it again.`
+  String refusedScannedCodeAtRow(String row) {
+    return Intl.message(
+      'The server did not accept this record: the label\'s code in row $row is not accepted. Edit the record and scan the right label in that row again, or delete the row, then make it final and send it again.',
+      name: 'refusedScannedCodeAtRow',
+      desc: '',
+      args: [row],
     );
   }
 

@@ -7,10 +7,17 @@ import 'package:datarunmobile/core/exception/server_failure.dart';
 import 'package:datarunmobile/generated/l10n.dart';
 import 'package:dio/dio.dart';
 
+/// The label a form gives the field named [name] (its internal `name`), in
+/// the person's language; null when it gives none.
+typedef FieldLabel = String? Function(String name);
+
 class ErrorMessage {
   const ErrorMessage();
 
-  static String getMessage(Object? exception) {
+  /// [exception] in the person's language. A refusal that names a field
+  /// (E4130) names it by its label, which [fieldLabel] gives from the
+  /// record's form; never by the internal name the server quotes.
+  static String getMessage(Object? exception, {FieldLabel? fieldLabel}) {
     return switch (exception) {
       final DioException error => _handleDError(
           NetworkHttpError.fromDioException(error),
@@ -18,6 +25,7 @@ class ErrorMessage {
       final FailureSnapshot failure => _handleFailure(
           failure.errorCode,
           failure.serverFailure,
+          fieldLabel: fieldLabel,
         ),
       final DError error => _handleDError(error),
       final DException dException => _handleDException(dException),
@@ -33,9 +41,11 @@ class ErrorMessage {
 
   static String _handleFailure(
     DRunErrorCode? errorCode,
-    ServerFailure? serverFailure,
-  ) {
-    final domainMessage = _serverFailureMessage(serverFailure);
+    ServerFailure? serverFailure, {
+    FieldLabel? fieldLabel,
+  }) {
+    final domainMessage =
+        _serverFailureMessage(serverFailure, fieldLabel: fieldLabel);
     final serverMessage = serverFailure?.detail;
     return switch (errorCode) {
       DRunErrorCode.validationError =>
@@ -85,7 +95,8 @@ class ErrorMessage {
   /// names uids, is never shown for it. E4111 to E4113, E4115 and E4116 are
   /// no longer raised (reserved in data-run-api's `ErrorCode.java`) and keep
   /// their texts for older answers.
-  static String? _serverFailureMessage(ServerFailure? failure) {
+  static String? _serverFailureMessage(ServerFailure? failure,
+      {FieldLabel? fieldLabel}) {
     final code = failure?.serverCode;
     if (code == null) return _codelessServerMessage(failure?.detail);
     return switch (code) {
@@ -120,7 +131,7 @@ class ErrorMessage {
       // sent again, as their words are ([FinalRefusal]).
       'E4128' => S.current.submissionFormVersionNotOnServer,
       'E4129' => S.current.submissionServerError,
-      'E4130' => _scannedCodeRefused(failure?.detail),
+      'E4130' => _scannedCodeRefused(failure?.detail, fieldLabel),
       _ => null,
     };
   }
@@ -128,23 +139,31 @@ class ErrorMessage {
   /// E4130, a scanned code its field does not accept: "E4130: The code in
   /// `bale_code` (row 2 of `bales`) is not accepted: <why>" (data-run-api's
   /// `ScannedCodeCheck`: the field by its name, then its rows from the
-  /// innermost). The message names the field and its row, the outer rows'
-  /// numbers first for a nested repeat (`3.2`), each kept left to right.
-  /// The why is the server's English, with no stable name for its problem,
-  /// so it is not shown.
-  static String _scannedCodeRefused(String? detail) {
+  /// innermost). The message names the field by the label [fieldLabel]
+  /// gives it, isolated in its own direction, and its row, the outer rows'
+  /// numbers first for a nested repeat (`3.2`), left to right. The field's
+  /// name is internal and never shown: with no label, the message names the
+  /// row alone, or no place. The why is the server's English, with no
+  /// stable name for its problem, so it is not shown.
+  static String _scannedCodeRefused(String? detail, FieldLabel? fieldLabel) {
     final where = _scannedCodeWhere.firstMatch(detail ?? '');
     if (where == null) return S.current.refusedScannedCode;
-    final field = '\u2066${where.group(1)!}\u2069';
+    final label = fieldLabel?.call(where.group(1)!)?.trim();
+    final field =
+        label == null || label.isEmpty ? null : '\u2068$label\u2069';
     final rows = [
       for (final row in _scannedCodeRow.allMatches(where.group(2) ?? ''))
         row.group(1)!,
     ];
-    if (rows.isEmpty) return S.current.refusedScannedCodeIn(field);
-    return S.current.refusedScannedCodeInRow(
-      '\u2066${rows.reversed.join('.')}\u2069',
-      field,
-    );
+    if (rows.isEmpty) {
+      return field == null
+          ? S.current.refusedScannedCode
+          : S.current.refusedScannedCodeIn(field);
+    }
+    final row = '\u2066${rows.reversed.join('.')}\u2069';
+    return field == null
+        ? S.current.refusedScannedCodeAtRow(row)
+        : S.current.refusedScannedCodeInRow(row, field);
   }
 
   static final _scannedCodeWhere = RegExp(

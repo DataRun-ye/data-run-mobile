@@ -268,7 +268,10 @@ void main() {
                       of: find.byWidget(tile.widget),
                       matching: find.byType(Text))
                   .evaluate())
-                (text.widget as Text).data ?? '',
+                switch (text.widget as Text) {
+                  Text(:final data?) => data,
+                  final Text text => text.textSpan?.toPlainText() ?? '',
+                },
             ]) {
               [final number, final headline, ...] => (number, headline),
               final texts => ('?', '$texts'),

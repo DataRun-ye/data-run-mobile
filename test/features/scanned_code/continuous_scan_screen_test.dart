@@ -82,6 +82,16 @@ void main() {
   /// An invented net serial, one per [i].
   String serialOf(int i) => '032561AD${i.toString().padLeft(2, '0')}';
 
+  /// The SSCC of the 17 digits [body], its check digit added.
+  String ssccOf(String body) {
+    var sum = 0;
+    for (var i = 0; i < body.length; i++) {
+      final digit = int.parse(body[body.length - 1 - i]);
+      sum += i.isEven ? digit * 3 : digit;
+    }
+    return '$body${(10 - sum % 10) % 10}';
+  }
+
   /// A net's DataMatrix, of serial [serial].
   List<String> net(String serial) =>
       ['${gs}01${itnGtin}11251200' '10YE522545$gs' '21$serial'];
@@ -807,6 +817,91 @@ void main() {
                 reason: '«$words» at $box, in the counter $tiles');
             expect(tiles.contains(box.bottomRight - const Offset(1, 1)), isTrue,
                 reason: '«$words» at $box, in the counter $tiles');
+          }
+          expect(tester.takeException(), isNull);
+        });
+      }
+
+      // The longest tails design 1.7 allows: two bales' numbers alike to
+      // their last 16 digits (their check digits leave no closer pair),
+      // and two nets' serials alike to their last 19 characters, the
+      // most (21) holds.
+      final longest = {
+        'a bale\'s 17 digits': [
+          for (final (id, body) in const [
+            ('b1', '00697332539000004'),
+            ('b2', '17697332539000004'),
+          ])
+            receiptRow(id, baleWith(ssccOf(body)), 50),
+        ],
+        'a net\'s 20 characters': [
+          for (final (id, serial) in const [
+            ('n1', 'AMWMW0325610AD071234'),
+            ('n2', 'BMWMW0325610AD071234'),
+          ])
+            receiptRow(id, netWith(serial), 1),
+        ],
+      };
+      for (final MapEntry(key: what, value: pair) in longest.entries) {
+        testWidgets(
+            'in ${locale.languageCode} at text $scale on a 360 dp phone, a '
+            'row\'s headline never breaks inside its code\'s tail, for $what: '
+            'a tail wider than its line is drawn smaller; the level\'s word '
+            'as it is', (tester) async {
+          await openIn(tester, locale, textScale: scale, stored: pair);
+
+          final list = tester.state<ScrollableState>(find.descendant(
+              of: find.byType(ListView), matching: find.byType(Scrollable)));
+          // Newest first: the second row, then the first, scrolled to.
+          for (final row in pair.reversed) {
+            final code = row['barcode']! as String;
+            // A bale's number but its first digit; a net's whole serial.
+            final tail = code.startsWith('(00)')
+                ? '…\u2060${code.substring(5, 22)}'
+                : code.substring(code.indexOf('(21)') + 4);
+            final shown = ltr(tail);
+            RenderParagraph? shownIn() =>
+                paragraphsOf(tester, find.byType(ListView))
+                    .where((paragraph) =>
+                        paragraph.text.toPlainText().contains(shown))
+                    .singleOrNull;
+            if (shownIn() == null) {
+              list.position.jumpTo(list.position.maxScrollExtent);
+              await tester.pump();
+            }
+            final headline =
+                shownIn() ?? (throw TestFailure('no row reads $tail'));
+            final words = headline.text.toPlainText();
+            final at = words.indexOf(shown);
+            final boxes = headline.getBoxesForSelection(
+                TextSelection(baseOffset: at, extentOffset: at + shown.length),
+                boxHeightStyle: ui.BoxHeightStyle.max);
+            final line = headline.constraints.maxWidth;
+            expect({for (final box in boxes) box.top.round()}, hasLength(1),
+                reason: '«$words»: $boxes in $line');
+            expect(
+                boxes.every((box) => box.left > -0.5 && box.right < line + 0.5),
+                isTrue,
+                reason: '«$words»: $boxes in $line');
+            // Each text's size, as its spans inherit it.
+            final sizes = <(String, double?)>[];
+            void walk(InlineSpan span, double? size) {
+              final own = span.style?.fontSize ?? size;
+              if (span case TextSpan(:final text, :final children)) {
+                if (text != null) sizes.add((text, own));
+                for (final child in children ?? const <InlineSpan>[]) {
+                  walk(child, own);
+                }
+              }
+            }
+
+            walk(headline.text, null);
+            final level = words.substring(0, words.indexOf(' '));
+            final drawn = {
+              for (final (text, size) in sizes)
+                if (text.contains(level)) size,
+            };
+            expect(drawn, {16}, reason: '«$level» in $sizes');
           }
           expect(tester.takeException(), isNull);
         });

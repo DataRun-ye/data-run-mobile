@@ -990,7 +990,9 @@ class _RowTile extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(headline,
+                        // A long tail (design 1.7) drawn smaller, never
+                        // broken; the level's word may wrap above it.
+                        WholeWordsText(headline,
                             style: theme.textTheme.titleMedium
                                 ?.copyWith(color: colors.onSurface)),
                         if (supporting.isNotEmpty)

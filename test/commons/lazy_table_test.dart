@@ -1,6 +1,6 @@
 import 'package:datarunmobile/commons/custom_widgets/lazy_table.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/semantics.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -16,6 +16,9 @@ void main() {
 
   Finder cell(int row, int column) => find.byKey(ValueKey('cell-$row-$column'));
   Finder header(int column) => find.byKey(ValueKey('head-$column'));
+
+  /// The screen as drawn, one pixel a dp.
+  final screenKey = GlobalKey();
 
   Future<void> pumpTable(
     WidgetTester tester, {
@@ -36,15 +39,20 @@ void main() {
     bool numeric = false,
     bool showBottomBorder = false,
     Decoration? decoration,
+    ThemeData? theme,
+    Widget Function(Widget table) around = _itself,
   }) async {
     tester.view.devicePixelRatio = 1;
     tester.view.physicalSize = const Size(400, 600);
     addTearDown(tester.view.reset);
     await tester.pumpWidget(MaterialApp(
+      theme: theme,
+      builder: (context, child) =>
+          RepaintBoundary(key: screenKey, child: child),
       home: Directionality(
         textDirection: direction,
         child: Scaffold(
-          body: LazyTable(
+          body: around(LazyTable(
             columns: [
               for (var column = 0; column < columnCount; column++)
                 LazyTableColumn(
@@ -81,7 +89,7 @@ void main() {
             rowColor: rowColor,
             showBottomBorder: showBottomBorder,
             decoration: decoration,
-          ),
+          )),
         ),
       ),
     ));
@@ -347,6 +355,104 @@ void main() {
         reason: '3 columns of 100 fit in 400');
   });
 
+  /// The screen as drawn: the colour at a point of it.
+  Future<Color Function(double x, double y)> drawn(WidgetTester tester) async {
+    final boundary =
+        tester.renderObject<RenderRepaintBoundary>(find.byKey(screenKey));
+    final width = boundary.size.width.round();
+    final bytes = (await tester.runAsync(() async {
+      final image = await boundary.toImage();
+      final data = await image.toByteData();
+      image.dispose();
+      return data!;
+    }))!;
+    return (x, y) {
+      final at = (y.floor() * width + x.floor()) * 4;
+      return Color.fromARGB(bytes.getUint8(at + 3), bytes.getUint8(at),
+          bytes.getUint8(at + 1), bytes.getUint8(at + 2));
+    };
+  }
+
+  // The cells drawn in one colour, on the screen's background.
+  const red = Color(0xFFFF0000);
+  WidgetStateProperty<Color?> redRow(int row) =>
+      const WidgetStatePropertyAll(red);
+  // Row 3's band, clear of the dividers and of the thumb.
+  const band = headingHeight + 3 * rowHeight + rowHeight / 2;
+  Matcher drawnAs(Color color, {int tolerance = 6}) => predicate<Color>(
+      (drawn) => [
+            (drawn.r, color.r),
+            (drawn.g, color.g),
+            (drawn.b, color.b),
+          ].every((pair) => ((pair.$1 - pair.$2) * 255).abs() <= tolerance),
+      'drawn as $color');
+
+  for (final direction in TextDirection.values) {
+    final ltr = direction == TextDirection.ltr;
+    testWidgets(
+        '${direction.name}: the far edge, the ${ltr ? 'right' : 'left'}, '
+        'fades out over 32 dp while columns lie beyond it; none once '
+        'scrolled to the end, none on a table that fits', (tester) async {
+      await pumpTable(tester, direction: direction, rowColor: redRow);
+      await tester.pumpAndSettle();
+      final background = Theme.of(tester.element(find.byType(LazyTable)))
+          .scaffoldBackgroundColor;
+      // [inward] dp from the far edge of a table of [width].
+      double far(double inward, {double width = 400}) =>
+          ltr ? width - 1 - inward : 400 - width + inward;
+
+      var at = await drawn(tester);
+      expect(at(far(0), band), drawnAs(background, tolerance: 12),
+          reason: 'at rest, 8 columns lie beyond the edge');
+      expect(at(far(16), band), isNot(drawnAs(red)), reason: 'half faded');
+      expect(at(far(33), band), drawnAs(red), reason: 'past the fade');
+
+      scroll(tester, Axis.horizontal).jumpTo(150);
+      await tester.pump();
+      at = await drawn(tester);
+      expect(at(far(0), band), drawnAs(background, tolerance: 12),
+          reason: 'columns still lie beyond');
+
+      final end = scroll(tester, Axis.horizontal);
+      end.jumpTo(end.maxScrollExtent);
+      await tester.pump();
+      at = await drawn(tester);
+      expect(at(far(0), band), drawnAs(red), reason: 'scrolled to the end');
+
+      await pumpTable(tester,
+          direction: direction, rowColor: redRow, columnCount: 3);
+      await tester.pumpAndSettle();
+      at = await drawn(tester);
+      expect(at(far(0, width: 300), band), drawnAs(red),
+          reason: '3 columns of 100 fit in 400');
+    });
+  }
+
+  testWidgets(
+      'on a card, the far edge fades into the card\'s colour as it is '
+      'painted, its elevation\'s tint included', (tester) async {
+    await pumpTable(
+      tester,
+      rowColor: redRow,
+      theme: ThemeData(
+          cardTheme:
+              const CardThemeData(surfaceTintColor: Colors.blue, elevation: 6)),
+      // The table from 8 to 392, the card around it.
+      around: (table) => Card(
+          margin: EdgeInsets.zero,
+          child: Padding(padding: const EdgeInsets.all(8), child: table)),
+    );
+    await tester.pumpAndSettle();
+    final at = await drawn(tester);
+    final card = at(396, band);
+    final untinted = Theme.of(tester.element(find.byType(Card)))
+        .colorScheme
+        .surfaceContainerLow;
+    expect(card, isNot(drawnAs(untinted)), reason: 'the tint shows');
+    expect(at(391, band), drawnAs(card), reason: 'the edge, as the card');
+    expect(at(358, band), drawnAs(red), reason: 'past the fade');
+  });
+
   testWidgets(
       'a header tap sorts by its column: ascending first, then the other '
       'way on the column already sorted by', (tester) async {
@@ -606,6 +712,8 @@ void main() {
     expect(least, [50 + 10, 300 - 20 - 35 + 10]);
   });
 }
+
+Widget _itself(Widget table) => table;
 
 /// A cell's content: all of its room, a target for taps, and [text] for a
 /// screen reader.

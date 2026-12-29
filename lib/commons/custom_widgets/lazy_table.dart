@@ -1,5 +1,7 @@
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart'
+    show ValueListenable, precisionErrorTolerance;
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/semantics.dart';
@@ -113,7 +115,8 @@ const _minColumnWidth = 50.0;
 /// The header row and the first [pinnedRowCount] rows under it stay at the
 /// top; the first [pinnedColumnCount] columns stay at the start edge, the
 /// right in Arabic and the left in English, where the table starts and
-/// from where it scrolls sideways.
+/// from where it scrolls sideways. While columns lie beyond its far edge,
+/// the table fades out toward that edge.
 ///
 /// It is drawn as the app's data tables are ([DataTableTheme]): the
 /// header in the heading colour and style, a divider over each row under
@@ -257,6 +260,31 @@ class LazyTable extends StatefulWidget {
   State<LazyTable> createState() => _LazyTableState();
 }
 
+/// The colour of the surface under [context], as it is painted: the
+/// nearest [Material] with a colour, its elevation's tint included, as
+/// Material 3 paints it; the scheme's surface under none.
+Color _surfaceUnder(BuildContext context) {
+  final theme = Theme.of(context);
+  Color? painted;
+  context.visitAncestorElements((element) {
+    final material = element.widget;
+    if (material is! Material) return true;
+    final color = material.color ??
+        switch (material.type) {
+          MaterialType.canvas => theme.canvasColor,
+          MaterialType.card => theme.cardColor,
+          _ => null,
+        };
+    if (color == null) return true;
+    painted = theme.useMaterial3
+        ? ElevationOverlay.applySurfaceTint(
+            color, material.surfaceTintColor, material.elevation)
+        : color;
+    return false;
+  });
+  return painted ?? theme.colorScheme.surface;
+}
+
 class _LazyTableState extends State<LazyTable> {
   // The scroll bars follow the table's scrolling through these.
   ScrollController? _ownVertical;
@@ -278,6 +306,24 @@ class _LazyTableState extends State<LazyTable> {
   int _leadColumn = 0;
 
   ScrollController? _followed;
+
+  /// Whether columns lie beyond the far edge, as the sideways scroll last
+  /// said: the table then fades out toward it.
+  final _beyondEnd = ValueNotifier(false);
+
+  /// Follows the sideways scroll's extent beyond the far edge, as it
+  /// scrolls and as the table's room or columns change.
+  bool _onScroll(Notification notification) {
+    final metrics = switch (notification) {
+      ScrollNotification(depth: 0, :final metrics) => metrics,
+      ScrollMetricsNotification(depth: 0, :final metrics) => metrics,
+      _ => null,
+    };
+    if (metrics != null && metrics.axis == Axis.horizontal) {
+      _beyondEnd.value = metrics.extentAfter > precisionErrorTolerance;
+    }
+    return false;
+  }
 
   @override
   void initState() {
@@ -327,6 +373,7 @@ class _LazyTableState extends State<LazyTable> {
   @override
   void dispose() {
     _followed?.removeListener(_updateLeadColumn);
+    _beyondEnd.dispose();
     _ownVertical?.dispose();
     _ownHorizontal?.dispose();
     super.dispose();
@@ -582,8 +629,17 @@ class _LazyTableState extends State<LazyTable> {
     // is drawn in the scheme's outline, 3:1 or more on the table's
     // surfaces, as a mark of a component's state needs (WCAG 1.4.11);
     // Android's resting grey reads 1.8:1 on the light surface. Material's
-    // Scrollbar takes its colour from its theme only.
+    // Scrollbar takes its colour from its theme only. Under the bars, the
+    // far edge fades while columns lie beyond it, as Android fades a
+    // scrolling view's edge: a number the edge cuts between its digits
+    // then reads as cut, not as a shorter number. It fades into the colour
+    // of the surface the table is on, painted over the cells: a mask
+    // (ShaderMask) would draw the whole table through a layer of its own
+    // in every frame of a scroll.
     final outline = theme.colorScheme.outline;
+    final surface = _surfaceUnder(context);
+    final rowsExtent = onGrid(widget.headingRowHeight) +
+        widget.rowCount * onGrid(widget.rowHeight);
     return Align(
       alignment: AlignmentDirectional.topStart,
       child: ConstrainedBox(
@@ -605,7 +661,20 @@ class _LazyTableState extends State<LazyTable> {
                 notificationPredicate: (notification) =>
                     notification.depth == 0 &&
                     notification.metrics.axis == Axis.horizontal,
-                child: Material(type: MaterialType.transparency, child: table),
+                child: NotificationListener<Notification>(
+                  onNotification: _onScroll,
+                  child: CustomPaint(
+                    foregroundPainter: _EdgesPainter(
+                      beyondEnd: _beyondEnd,
+                      vertical: _vertical,
+                      rowsExtent: rowsExtent,
+                      surface: surface,
+                      textDirection: Directionality.of(context),
+                    ),
+                    child:
+                        Material(type: MaterialType.transparency, child: table),
+                  ),
+                ),
               ),
             ),
           ),
@@ -613,6 +682,63 @@ class _LazyTableState extends State<LazyTable> {
       ),
     );
   }
+}
+
+/// What a [LazyTable] paints over its cells, under its scroll bars: while
+/// columns lie beyond the far edge ([beyondEnd]), the edge (the left in
+/// Arabic, the right in English) fading into the [surface] the table is
+/// on, whole [fadeExtent] in from it, over the rows only.
+class _EdgesPainter extends CustomPainter {
+  _EdgesPainter({
+    required this.beyondEnd,
+    required this.vertical,
+    required this.rowsExtent,
+    required this.surface,
+    required this.textDirection,
+  }) : super(repaint: Listenable.merge([beyondEnd, vertical]));
+
+  final ValueListenable<bool> beyondEnd;
+
+  /// The rows' scroll, which moves where the last row ends.
+  final ScrollController vertical;
+
+  /// The header's and the rows' height, from the table's top.
+  final double rowsExtent;
+  final Color surface;
+  final TextDirection textDirection;
+
+  /// Android's fading edge, sized for numbers at a large text size.
+  static const fadeExtent = 32.0;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (!beyondEnd.value) return;
+    final scrolled = vertical.hasClients ? vertical.position.pixels : 0.0;
+    final bottom = math.min(size.height, rowsExtent - scrolled);
+    if (bottom <= 0) return;
+    final ltr = textDirection == TextDirection.ltr;
+    final extent = math.min(fadeExtent, size.width);
+    final rect = ltr
+        ? Rect.fromLTRB(size.width - extent, 0, size.width, bottom)
+        : Rect.fromLTRB(0, 0, extent, bottom);
+    canvas.drawRect(
+      rect,
+      Paint()
+        ..shader = LinearGradient(
+          begin: AlignmentDirectional.centerStart,
+          end: AlignmentDirectional.centerEnd,
+          colors: [surface.withValues(alpha: 0), surface],
+        ).createShader(rect, textDirection: textDirection),
+    );
+  }
+
+  @override
+  bool shouldRepaint(_EdgesPainter oldDelegate) =>
+      oldDelegate.beyondEnd != beyondEnd ||
+      oldDelegate.vertical != vertical ||
+      oldDelegate.rowsExtent != rowsExtent ||
+      oldDelegate.surface != surface ||
+      oldDelegate.textDirection != textDirection;
 }
 
 /// The header's arrow beside the column the rows are sorted by: up for

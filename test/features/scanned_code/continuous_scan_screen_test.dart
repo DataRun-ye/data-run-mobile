@@ -720,6 +720,88 @@ void main() {
       });
     }
 
+    for (final locale in const [Locale('ar'), Locale('en')]) {
+      for (final scale in [1.0, 1.3, 2.0]) {
+        testWidgets(
+            'in ${locale.languageCode} at text $scale, the accept of a bale '
+            'of 1, 50 or 1000 overflows nothing: its words whole in the '
+            'strip, scrolled where it has less room than they take; its '
+            'undo in view', (tester) async {
+          if (locale.languageCode != 'ar') {
+            Intl.defaultLocale = locale.languageCode;
+            addTearDown(() async {
+              Intl.defaultLocale = 'ar';
+              await S.load(const Locale('ar'));
+            });
+          }
+          // The receipt expects its nets: the counter says of how many.
+          await openScreen(tester,
+              textScale: scale,
+              realFonts: true,
+              locale: locale,
+              expected: 607,
+              stored: [
+                for (var i = 1; i <= 3; i++)
+                  receiptRow('b$i', baleWith(sscc(i)), 50),
+              ]);
+          final screen = tester.getRect(find.byType(ContinuousScanScreen));
+          final undo = S.current.undo;
+
+          for (final (index, count) in const [1, 50, 1000].indexed) {
+            final what = 'a bale of $count';
+            await read(tester, bale(4 + index, count: count));
+            await tester.pump();
+            await tester.pump(ContinuousScanScreen.roomMoves);
+            expect(tester.takeException(), isNull, reason: what);
+
+            final shown = tester.getRect(strip());
+            final words = [
+              for (final text in find
+                  .descendant(of: strip(), matching: find.byType(RichText))
+                  .evaluate())
+                tester
+                    .renderObject<RenderParagraph>(find.byWidget(text.widget)),
+            ];
+            expect(
+                words.map((paragraph) => paragraph.text.toPlainText()),
+                contains(contains('$count')),
+                reason: '$what: the strip says it');
+            for (final paragraph in words) {
+              final text = paragraph.text.toPlainText();
+              Rect at() =>
+                  paragraph.localToGlobal(Offset.zero) & paragraph.size;
+              expect(paragraph.didExceedMaxLines, isFalse,
+                  reason: '$what: «$text» cut');
+              // Its start, then its end, scrolled to it if it scrolls.
+              final scrolls = tester.stateList<ScrollableState>(find.ancestor(
+                  of: find.byElementPredicate(
+                      (element) => element.renderObject == paragraph),
+                  matching: find.byType(Scrollable)));
+              final position = scrolls.isEmpty ? null : scrolls.first.position;
+              expect(at().top, greaterThanOrEqualTo(shown.top),
+                  reason: '$what: «$text» at ${at()}, over the strip $shown');
+              expect(at().left >= shown.left && at().right <= shown.right,
+                  isTrue,
+                  reason: '$what: «$text» at ${at()}, beside the strip $shown');
+              position?.jumpTo(position.maxScrollExtent);
+              await tester.pump();
+              expect(at().bottom, lessThanOrEqualTo(shown.bottom),
+                  reason: '$what: «$text» at ${at()}, under the strip $shown');
+              position?.jumpTo(0);
+              await tester.pump();
+            }
+            final button = tester.getRect(find.descendant(
+                of: strip(), matching: find.widgetWithText(TextButton, undo)));
+            expect(
+                screen.contains(button.topLeft) &&
+                    screen.contains(button.bottomRight - const Offset(1, 1)),
+                isTrue,
+                reason: '$what: its undo at $button');
+          }
+        });
+      }
+    }
+
     testWidgets(
         'a strip taller than the band\'s foot moves the counter and the list '
         'down in about 200 ms, and back the same way; the strip shows as '

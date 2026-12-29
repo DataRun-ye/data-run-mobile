@@ -11,7 +11,8 @@ typedef StripAction = ({String label, VoidCallback onPressed});
 /// in the accepted strip, its icon and first words carrying the difference
 /// as much as its colour. Opaque, never translucent: it sits over the
 /// camera's picture. It takes its words' height; given less, a refusal's
-/// body scrolls, its title and action staying in view.
+/// body scrolls, its title and action staying in view, and a title alone
+/// scrolls, its action staying in view.
 class ScanStrip extends StatelessWidget {
   const ScanStrip({
     super.key,
@@ -123,18 +124,18 @@ class _Strip extends StatefulWidget {
 }
 
 class _StripState extends State<_Strip> {
-  final _body = ScrollController();
+  final _scroll = ScrollController();
 
   @override
   void didUpdateWidget(_Strip old) {
     super.didUpdateWidget(old);
-    // A new refusal's words read from their start.
-    if (old.words != widget.words && _body.hasClients) _body.jumpTo(0);
+    // A strip's new words read from their start.
+    if (old.words != widget.words && _scroll.hasClients) _scroll.jumpTo(0);
   }
 
   @override
   void dispose() {
-    _body.dispose();
+    _scroll.dispose();
     super.dispose();
   }
 
@@ -182,6 +183,18 @@ class _StripState extends State<_Strip> {
     // does: one line of words with its action stays 48 dp tall.
     final beside = button != null && !actionBelow;
     const words12 = EdgeInsets.symmetric(vertical: 12);
+    // Words given less height than they take scroll: a body under its
+    // title, or a title alone (an accept's, at a large text, of a long
+    // count).
+    Widget scrolling(Widget words) => Flexible(
+          child: Scrollbar(
+            controller: _scroll,
+            thumbVisibility: true,
+            child: SingleChildScrollView(controller: _scroll, child: words),
+          ),
+        );
+    final title =
+        Text(words.title, style: text.titleSmall?.copyWith(color: foreground));
     return Material(
       color: background,
       elevation: 2,
@@ -200,22 +213,13 @@ class _StripState extends State<_Strip> {
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(words.title,
-                        style: text.titleSmall?.copyWith(color: foreground)),
-                    if (words.body.isNotEmpty) ...[
+                    if (words.body.isEmpty)
+                      scrolling(title)
+                    else ...[
+                      title,
                       const SizedBox(height: 2),
-                      Flexible(
-                        child: Scrollbar(
-                          controller: _body,
-                          thumbVisibility: true,
-                          child: SingleChildScrollView(
-                            controller: _body,
-                            child: Text(words.body,
-                                style:
-                                    text.bodyMedium?.copyWith(color: foreground)),
-                          ),
-                        ),
-                      ),
+                      scrolling(Text(words.body,
+                          style: text.bodyMedium?.copyWith(color: foreground))),
                     ],
                     if (button != null && actionBelow)
                       Align(alignment: AlignmentDirectional.centerEnd, child: button),

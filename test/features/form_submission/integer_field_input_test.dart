@@ -272,6 +272,24 @@ void main() {
       expect(record.instance.form.control(record.count.elementPath!).value, 25);
       await hide(tester, record);
     });
+
+    testWidgets(
+        'a mandatory Integer field, ${place.label}: what it shows when a '
+        'lone minus is typed and the person leaves the box', (tester) async {
+      late _Record record;
+      await tester.runAsync(() async {
+        record =
+            await open('Integer', mandatory: true, inRow: place == _Place.row);
+      });
+      await show(tester, record);
+      await typeKeys(tester, '-');
+      FocusManager.instance.primaryFocus?.unfocus();
+      await tester.pump();
+
+      expect(box(tester), '');
+      expect(find.text('This field is required.'), findsOneWidget);
+      await hide(tester, record);
+    });
   }
 }
 
@@ -306,7 +324,8 @@ const _entries = [
 
 /// Integer and IntegerNegative, the same in each place: the box keeps
 /// digits, Arabic ones as 0-9, and a minus only as its first character; any
-/// other character typed or pasted is dropped.
+/// other character typed or pasted is dropped. Once left, it shows what the
+/// field holds.
 const _signed = {
   'typed 1.2': "box '12', left '12', holds 12, saved 12",
   'typed 1,2': "box '12', left '12', holds 12, saved 12",
@@ -317,9 +336,9 @@ const _signed = {
   'typed 12-3': "box '123', left '123', holds 123, saved 123",
   'typed -7': "box '-7', left '-7', holds -7, saved -7",
   'typed --7': "box '-7', left '-7', holds -7, saved -7",
-  'typed -': "box '-', left '-', holds null, saved null",
-  'typed 007': "box '007', left '007', holds 7, saved 7",
-  'typed -0': "box '-0', left '-0', holds 0, saved 0",
+  'typed -': "box '-', left '', holds null, saved null",
+  'typed 007': "box '007', left '7', holds 7, saved 7",
+  'typed -0': "box '-0', left '0', holds 0, saved 0",
   'typed ١٢٣': "box '123', left '123', holds 123, saved 123",
   'typed ۴۵': "box '45', left '45', holds 45, saved 45",
   'typed 92233720368547758070': "box '9223372036854775807', "
@@ -331,7 +350,8 @@ const _signed = {
 };
 
 /// IntegerPositive and IntegerZeroOrPositive: the box keeps digits only,
-/// Arabic ones as 0-9; any other character typed or pasted is dropped.
+/// Arabic ones as 0-9; any other character typed or pasted is dropped. Once
+/// left, it shows what the field holds.
 const _unsigned = {
   'typed 1.2': "box '12', left '12', holds 12, saved 12",
   'typed 1,2': "box '12', left '12', holds 12, saved 12",
@@ -343,7 +363,7 @@ const _unsigned = {
   'typed -7': "box '7', left '7', holds 7, saved 7",
   'typed --7': "box '7', left '7', holds 7, saved 7",
   'typed -': "box '', left '', holds null, saved null",
-  'typed 007': "box '007', left '007', holds 7, saved 7",
+  'typed 007': "box '007', left '7', holds 7, saved 7",
   'typed -0': "box '0', left '0', holds 0, saved 0",
   'typed ١٢٣': "box '123', left '123', holds 123, saved 123",
   'typed ۴۵': "box '45', left '45', holds 45, saved 45",

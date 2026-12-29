@@ -4,6 +4,7 @@ import 'package:datarunmobile/features/form_submission/application/element/form_
 import 'package:datarunmobile/features/form_submission/application/element/form_element_validator/form_element_validator.dart';
 import 'package:datarunmobile/features/form_submission/application/element/form_instance.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:reactive_forms/reactive_forms.dart';
 
@@ -44,6 +45,18 @@ class QTextTypeFieldState<T> extends ConsumerState<QTextTypeField<T>> {
 
     final elementPath = widget.element.elementPath!;
     final control = formInstance.form.control(elementPath) as FormControl<T>;
+
+    // Once the person leaves an integer box, it shows what the field holds:
+    // a lone minus holds nothing, 007 holds 7.
+    useEffect(() {
+      if (!widget.element.template.type.isInteger) return null;
+      final subscription =
+          control.focusChanges.where((focused) => !focused).listen((_) {
+        final held = control.value?.toString() ?? '';
+        if (_controller.text != held) _controller.text = held;
+      });
+      return subscription.cancel;
+    }, [control]);
 
     return ReactiveTextField<T>(
       controller: widget.element.template.type.isNumeric ? _controller : null,

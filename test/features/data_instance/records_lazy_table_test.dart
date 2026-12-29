@@ -160,11 +160,31 @@ void main() {
       // moves toward the start edge.
       final edit = tester.getRect(editOf(first));
       final work = tester.getRect(find.byTooltip('Work day'));
-      // A jump of 150 comes to rest on a column's edge.
+      // A jump of 150 comes to rest on the edge nearest it of the columns
+      // that scroll, from the scroll's start: after the pinned ones (the
+      // checkboxes' with them), or the table's start with none pinned.
+      // The table sets each edge on a grid of 1/64 dp from its start.
+      double onGrid(double extent) => (extent * 64).roundToDouble() / 64;
+      final staying = pinned ? 1 + table.pinnedColumnCount : 0;
+      var sum = 0.0;
+      final ends = [
+        for (final width in [
+          checkboxes,
+          for (final column in table.columns) column.width,
+        ])
+          onGrid(sum += width),
+      ];
+      final pinnedEdge = staying == 0 ? 0.0 : ends[staying - 1];
+      final edges = [
+        0.0,
+        for (final end in ends.skip(staying)) end - pinnedEdge,
+      ];
+      final by = edges.reduce((nearest, edge) =>
+          (edge - 150).abs() < (nearest - 150).abs() ? edge : nearest);
       recordsSideways(tester).jumpTo(150);
       await tester.pumpAndSettle();
-      final by = recordsSideways(tester).pixels;
-      expect(by, greaterThan(0));
+      expect(recordsSideways(tester).pixels, by,
+          reason: 'the edges: ${edges.take(5)}');
       final moved = tester.getRect(find.byTooltip('Work day'));
       expect(moved.left, closeTo(work.left + (rtl ? by : -by), 0.5));
       if (pinned) {

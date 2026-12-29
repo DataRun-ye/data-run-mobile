@@ -171,6 +171,44 @@ void main() {
     expect(codes().rowHolding(code(baleCode)), 1);
   });
 
+  test(
+      'a row whose add fails, its code read by codes first asked for during '
+      'the add, is dropped from them with it: they count the drop, and '
+      'follow its field no more', () {
+    build([baleCode]);
+    addTearDown(() => FormInstance.debugAppendRowStep = null);
+    late RowCodes asked;
+    late FieldInstance<String> deadCode;
+    late int changesWhileIn;
+    FormInstance.debugAppendRowStep = (at) {
+      if (at != AppendRowStep.valueGiven) return;
+      deadCode = codeField(rows.elements.last);
+      // Made now, the codes read every row there: the new one with them.
+      asked = codes();
+      changesWhileIn = asked.changes;
+      throw StateError('injected');
+    };
+
+    expect(
+        () => instance.appendRow(rows,
+            values: {'code-field': otherBale, 'count-field': 1}),
+        throwsStateError);
+    FormInstance.debugAppendRowStep = null;
+
+    expect(reads, [baleCode, otherBale],
+        reason: 'the codes read the new row while it was in');
+    expect(rows.elements, hasLength(1));
+    expect(asked.changes, greaterThan(changesWhileIn),
+        reason: 'a view made of the codes while the row was in is stale');
+    expect(deadCode.valueListener, isNull);
+    final changes = asked.changes;
+    reads.clear();
+    deadCode.updateValue(typedBale);
+    expect(reads, isEmpty, reason: 'the row taken back is read no more');
+    expect(asked.changes, changes);
+    expect(asked.rowHolding(code(baleCode)), 1);
+  });
+
   test('a row put back after its removal is found again, at its place', () {
     build([baleCode, netCode]);
     codes();

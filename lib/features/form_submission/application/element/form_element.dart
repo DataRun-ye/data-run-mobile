@@ -13,6 +13,7 @@ import 'package:datarunmobile/core/form/rule/rule_action.dart';
 import 'package:datarunmobile/core/form/rule/rule_parse_extension.dart';
 import 'package:datarunmobile/core/logging/new_app_logging.dart';
 import 'package:datarunmobile/core/util/latin_digits_input_formatter.dart';
+import 'package:datarunmobile/core/util/number_field_input_formatter.dart';
 import 'package:datarunmobile/database/shared/form_option.dart';
 import 'package:datarunmobile/database/shared/value_type.dart';
 import 'package:datarunmobile/data/reference_uid.dart';

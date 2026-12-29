@@ -487,17 +487,12 @@ extension FormFieldModelExtensions<T> on FieldInstance<T> {
   /// decimal. Any other box keeps all.
   List<TextInputFormatter> get inputFormatters => switch (type) {
         ValueType.IntegerPositive || ValueType.IntegerZeroOrPositive => [
-            ...digitsOnlyInputFormatters,
-            const WholeNumberInputFormatter(),
+            NumberFieldInputFormatter.unsigned
           ],
         ValueType.Integer || ValueType.IntegerNegative => [
-            ...signedDigitsInputFormatters,
-            const WholeNumberInputFormatter(),
+            NumberFieldInputFormatter.signed
           ],
-        ValueType.Number => [
-            ...decimalInputFormatters,
-            const DecimalNumberInputFormatter(),
-          ],
+        ValueType.Number => [NumberFieldInputFormatter.decimal],
         _ => const [LatinDigitsInputFormatter()],
       };
 

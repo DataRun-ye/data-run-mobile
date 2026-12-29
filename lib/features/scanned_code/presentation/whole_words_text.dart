@@ -100,11 +100,20 @@ class WholeWordsText extends StatelessWidget {
     }
 
     // Its line as high as before: a word drawn smaller moves nothing
-    // under it.
-    TextStyle smaller(TextStyle style, double scale) => style.copyWith(
-          fontSize: (style.fontSize ?? 14) * scale,
-          height: style.height == null ? null : style.height! / scale,
-        );
+    // under it. A line is as high as its size, as the text scaler gives
+    // it, times its style's height; a scaler may scale a smaller size by
+    // more (Android 14's does), so the two sizes are its own.
+    TextStyle smaller(TextStyle style, double scale) {
+      final size = style.fontSize ?? 14;
+      final height = style.height;
+      return style.copyWith(
+        fontSize: size * scale,
+        height: height == null
+            ? null
+            : height * scaler.scale(size) / scaler.scale(size * scale),
+      );
+    }
+
     double widthOf(List<_Piece> pieces, int word, double scale) {
       final painter = TextPainter(
         text: TextSpan(children: [

@@ -401,6 +401,54 @@ void main() {
       expect(asked, [forms, 'referenceEntries']);
     });
 
+    test(
+        'once the session\'s first sync completes after the update, the '
+        'same session\'s sync asks the forms at its next retry: no restart '
+        'needed', () async {
+      // 6.1.3's first sync of the session, not complete: the forms stored
+      // in its format, the place lists to retry.
+      final twoHoursAgo = DateTime.now().subtract(const Duration(hours: 2));
+      await Future.wait([
+        prefs.setString('${SyncMetadataRepository.RESOURCES_SYNCED}:field-user',
+            '{"$forms": ${twoHoursAgo.millisecondsSinceEpoch}}'),
+        prefs.setStringList(
+            '${SyncMetadataRepository.RESOURCES_TO_RETRY}:field-user',
+            ['referenceEntries']),
+        prefs.setString('${SyncMetadataRepository.LAST_RUN_OUTCOME}:field-user',
+            SyncRunOutcome.partial.name),
+        prefs.setInt(
+            '${SyncMetadataRepository.RUNS_SINCE_COMPLETE}:field-user', 1),
+      ]);
+      await lastAttemptAgo(const Duration(hours: 2));
+      final sync = SyncManager(
+        operationTracker: SessionOperationTracker(),
+        settings: _NoSettings(),
+        metadata: metadata(),
+        resources: [
+          _Scripted(forms, () => asked.add(forms), fails: () => false),
+          _Scripted('referenceEntries', () => asked.add('referenceEntries'),
+              fails: () => false),
+        ],
+      );
+      addTearDown(sync.onDispose);
+
+      expect(await scheduler().startIfDue(sync), isTrue);
+      await _settle(sync);
+      expect(asked, ['referenceEntries']);
+      expect(metadata().isInitialSyncDone, isTrue);
+      expect(metadata().formVersionsBehind, isTrue,
+          reason: 'behind once the first sync is done');
+
+      asked.clear();
+      await lastAttemptAgo(const Duration(minutes: 61));
+      expect(scheduler().due, DueSync.failed);
+      expect(await scheduler().startIfDue(sync), isTrue);
+      await _settle(sync);
+      expect(asked, [forms]);
+      expect(metadata().formVersionsBehind, isFalse);
+      expect(scheduler().due, isNull);
+    });
+
     test('wait the hour after a run that started, as any due sync does',
         () async {
       await syncedByOlderApp(const Duration(hours: 2));

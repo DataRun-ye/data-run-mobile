@@ -316,6 +316,38 @@ void main() {
         reason: 'two failures: two hours');
   });
 
+  test(
+      'a due sync that starts nothing reports no start: a resource to retry '
+      'that this app\'s sync does not hold, or the session ending', () async {
+    asked = [];
+    listsFail = false;
+    await lastSyncedAgo(const Duration(hours: 2));
+    // A resource an earlier app recorded to retry, which this app's sync
+    // does not run.
+    await prefs.setStringList(
+        '${SyncMetadataRepository.RESOURCES_TO_RETRY}:field-user', ['gone']);
+    expect(scheduler().due, DueSync.failed);
+    final sync = twoResources();
+    expect(await scheduler().startIfDue(sync), isFalse);
+    expect(sync.isRunning, isFalse);
+
+    await lastSyncedAgo(const Duration(hours: 25));
+    expect(scheduler().due, DueSync.all);
+    final tracker = SessionOperationTracker();
+    await tracker.stopAndWaitForIdle();
+    final ending = SyncManager(
+      operationTracker: tracker,
+      settings: _NoSettings(),
+      metadata: SyncMetadataRepository.forSession(prefs, () => session),
+      resources: [
+        _Scripted('projects', () => asked.add('projects'), fails: () => false),
+      ],
+    );
+    addTearDown(ending.onDispose);
+    expect(await scheduler().startIfDue(ending), isFalse);
+    expect(asked, isEmpty);
+  });
+
   test('offline, nothing is due; before the first sync, one is', () async {
     await lastSyncedAgo(const Duration(days: 3));
     expect(await scheduler(online: false).shouldSync(), isFalse);

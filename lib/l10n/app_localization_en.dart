@@ -2322,6 +2322,9 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get scanRows => 'Scan barcodes';
+
+  @override
   String scanAdded(String row) {
     return 'Added: $row';
   }
@@ -2363,6 +2366,21 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String scanOfExpected(String expected) {
     return 'of $expected';
+  }
+
+  @override
+  String scanShortBy(String count) {
+    return '$count short';
+  }
+
+  @override
+  String scanOverBy(String count) {
+    return '$count over';
+  }
+
+  @override
+  String scanPair(String label, String value) {
+    return '$label: $value';
   }
 
   @override

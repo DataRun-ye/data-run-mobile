@@ -1210,6 +1210,7 @@
       }
     }
   },
+  "scanRows": "Scan barcodes",
   "scanAdded": "Added: {row}",
   "@scanAdded": {
     "placeholders": {
@@ -1246,6 +1247,33 @@
   "@scanOfExpected": {
     "placeholders": {
       "expected": {
+        "type": "String"
+      }
+    }
+  },
+  "scanShortBy": "{count} short",
+  "@scanShortBy": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "scanOverBy": "{count} over",
+  "@scanOverBy": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "scanPair": "{label}: {value}",
+  "@scanPair": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      },
+      "value": {
         "type": "String"
       }
     }

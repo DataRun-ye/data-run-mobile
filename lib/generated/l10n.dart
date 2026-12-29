@@ -5467,6 +5467,11 @@ class S {
     );
   }
 
+  /// `Scan barcodes`
+  String get scanRows {
+    return Intl.message('Scan barcodes', name: 'scanRows', desc: '', args: []);
+  }
+
   /// `Added: {row}`
   String scanAdded(String row) {
     return Intl.message(
@@ -5574,6 +5579,36 @@ class S {
       name: 'scanOfExpected',
       desc: '',
       args: [expected],
+    );
+  }
+
+  /// `{count} short`
+  String scanShortBy(String count) {
+    return Intl.message(
+      '$count short',
+      name: 'scanShortBy',
+      desc: '',
+      args: [count],
+    );
+  }
+
+  /// `{count} over`
+  String scanOverBy(String count) {
+    return Intl.message(
+      '$count over',
+      name: 'scanOverBy',
+      desc: '',
+      args: [count],
+    );
+  }
+
+  /// `{label}: {value}`
+  String scanPair(String label, String value) {
+    return Intl.message(
+      '$label: $value',
+      name: 'scanPair',
+      desc: '',
+      args: [label, value],
     );
   }
 

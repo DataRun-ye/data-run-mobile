@@ -1104,6 +1104,7 @@
       }
     }
   },
+  "scanRows": "مسح الباركود",
   "scanAdded": "أُضيف: {row}",
   "@scanAdded": {
     "placeholders": {
@@ -1140,6 +1141,33 @@
   "@scanOfExpected": {
     "placeholders": {
       "expected": {
+        "type": "String"
+      }
+    }
+  },
+  "scanShortBy": "ينقص {count}",
+  "@scanShortBy": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "scanOverBy": "يزيد {count}",
+  "@scanOverBy": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "scanPair": "{label}: {value}",
+  "@scanPair": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      },
+      "value": {
         "type": "String"
       }
     }

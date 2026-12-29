@@ -2353,6 +2353,9 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
+  String get scanRows => 'مسح الباركود';
+
+  @override
   String scanAdded(String row) {
     return 'أُضيف: $row';
   }
@@ -2394,6 +2397,21 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String scanOfExpected(String expected) {
     return 'من $expected';
+  }
+
+  @override
+  String scanShortBy(String count) {
+    return 'ينقص $count';
+  }
+
+  @override
+  String scanOverBy(String count) {
+    return 'يزيد $count';
+  }
+
+  @override
+  String scanPair(String label, String value) {
+    return '$label: $value';
   }
 
   @override

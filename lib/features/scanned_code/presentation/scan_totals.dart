@@ -108,3 +108,50 @@ class _Tile extends StatelessWidget {
   }
 }
 
+/// The record's totals above its repeat's table, once rows were scanned
+/// (scan-flow design S11): «بندل: 12 · ناموسية: 7 · المجموع: 603 من 607 ·
+/// ينقص 4». What is short or over shows in the tertiary colour; it never
+/// stops the record being made final.
+class ScanTotalsLine extends StatelessWidget {
+  const ScanTotalsLine({super.key, required this.totals, required this.words});
+
+  final ScanTotals totals;
+  final ScanWords words;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = S.of(context);
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final style =
+        theme.textTheme.bodyMedium?.copyWith(color: colors.onSurfaceVariant);
+    final value =
+        TextStyle(color: colors.onSurface, fontWeight: FontWeight.w600);
+    const separator = ' · ';
+    final expected = totals.expected;
+    final shortBy = totals.shortBy ?? 0;
+    final spans = <InlineSpan>[];
+    void pair(String label, Object number) {
+      if (spans.isNotEmpty) spans.add(const TextSpan(text: separator));
+      spans
+        ..add(TextSpan(text: s.scanPair(label, '')))
+        ..add(TextSpan(text: _isolated(number), style: value));
+    }
+
+    for (final level in _levelsOf(words)) {
+      pair(words.level(level), totals.rowsAt(level));
+    }
+    pair(s.scanTotal, totals.counted);
+    if (expected != null) {
+      spans.add(TextSpan(text: ' ${s.scanOfExpected(_isolated(expected))}'));
+    }
+    if (shortBy != 0) {
+      spans.add(TextSpan(
+        text:
+            '$separator${shortBy > 0 ? s.scanShortBy(_isolated(shortBy)) : s.scanOverBy(_isolated(-shortBy))}',
+        style: TextStyle(color: colors.tertiary, fontWeight: FontWeight.w600),
+      ));
+    }
+    return Text.rich(TextSpan(style: style, children: spans));
+  }
+}

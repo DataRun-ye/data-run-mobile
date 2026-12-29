@@ -11,6 +11,10 @@ import 'package:datarunmobile/features/form_submission/application/element/form_
 import 'package:datarunmobile/features/form_submission/presentation/section/repeat_row_editor.dart';
 import 'package:datarunmobile/features/form_submission/presentation/section/repeat_table_rows_source.dart';
 import 'package:datarunmobile/features/form_submission/presentation/section/repeat_row_edit_result.dart';
+import 'package:datarunmobile/features/scanned_code/application/scanned_rows.dart';
+import 'package:datarunmobile/features/scanned_code/presentation/continuous_scan_screen.dart';
+import 'package:datarunmobile/features/scanned_code/presentation/scan_totals.dart';
+import 'package:datarunmobile/features/scanned_code/presentation/scan_words.dart';
 import 'package:datarunmobile/generated/l10n.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
@@ -51,6 +55,10 @@ class RepeatTableState extends ConsumerState<RepeatTable> {
   int _rowsPerPage = _rowsPerPageChoices.first;
 
   static const _rowsPerPageChoices = [5, 10, 25, 50];
+
+  /// The rows a continuous scan adds here (scan-flow design 2.2); null
+  /// when the repeat holds no scanned-code field set for scanning.
+  ScannedRows? _scan;
 
   Future<void> onEdit(RepeatItemInstance itemInstance) async {
     final formInstance = appLocator<FormInstance>();
@@ -134,6 +142,7 @@ class RepeatTableState extends ConsumerState<RepeatTable> {
     // The rows, their ticks and the names their spoken values look up, as
     // they change.
     _dataSource.addListener(_rebuild);
+    _scan = ScannedRows.of(appLocator<FormInstance>(), _repeatInstance);
   }
 
   void _rebuild() {
@@ -142,6 +151,7 @@ class RepeatTableState extends ConsumerState<RepeatTable> {
 
   @override
   void dispose() {
+    _scan?.dispose();
     _dataSource.dispose();
     super.dispose();
   }
@@ -287,6 +297,18 @@ class RepeatTableState extends ConsumerState<RepeatTable> {
               icon: const Icon(Icons.delete_sweep),
               label: Text('${s.delete} ($selected)'),
             ),
+          if (_scan case final scan?)
+            FilledButton.icon(
+              key: const ValueKey('repeat-scan'),
+              onPressed: _dataSource.editable
+                  ? () async {
+                      await ContinuousScanScreen.open(context, scan);
+                      _dataSource.replaceItems(_repeatInstance.elements);
+                    }
+                  : null,
+              icon: const Icon(Icons.qr_code_scanner),
+              label: Text(s.scanRows),
+            ),
           ElevatedButton.icon(
             key: const ValueKey('repeat-add'),
             onPressed: _dataSource.editable
@@ -323,6 +345,11 @@ class RepeatTableState extends ConsumerState<RepeatTable> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               actions,
+              if (_scan case final scan? when _dataSource.rowCount > 0)
+                Padding(
+                  padding: const EdgeInsetsDirectional.fromSTEB(16, 0, 16, 8),
+                  child: _ScanTotals(scan: scan),
+                ),
               // A page's rows show whole: the headings, the rows a page and
               // the bottom border.
               SizedBox(
@@ -460,6 +487,30 @@ class RepeatTableState extends ConsumerState<RepeatTable> {
         formWasTouchedBeforeEdit: formWasTouchedBeforeEdit,
         onRowsChanged: () => _dataSource.replaceItems(_repeatInstance.elements),
       );
+}
+
+/// The record's totals of [scan]'s rows (scan-flow design S11), kept
+/// current with the expected count its header holds.
+class _ScanTotals extends StatelessWidget {
+  const _ScanTotals({required this.scan});
+
+  final ScannedRows scan;
+
+  @override
+  Widget build(BuildContext context) {
+    final words = ScanWords(scan.settings,
+        Localizations.localeOf(context).languageCode, S.of(context));
+    Widget line() => ScanTotalsLine(
+        key: const ValueKey('repeat-scan-totals'),
+        totals: scan.totals,
+        words: words);
+    final expected = scan.expectedField?.mountedControl;
+    if (expected == null) return line();
+    return StreamBuilder<Object?>(
+      stream: expected.valueChanges,
+      builder: (context, _) => line(),
+    );
+  }
 }
 
 /// A column of a repeat's table before its width: its share of the

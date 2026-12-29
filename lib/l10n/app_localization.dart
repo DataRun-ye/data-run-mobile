@@ -3836,6 +3836,12 @@ abstract class AppLocalizations {
   /// **'Made {date}'**
   String scanDetailDate(String date);
 
+  /// No description provided for @scanRows.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan barcodes'**
+  String get scanRows;
+
   /// No description provided for @scanAdded.
   ///
   /// In en, this message translates to:
@@ -3907,6 +3913,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'of {expected}'**
   String scanOfExpected(String expected);
+
+  /// No description provided for @scanShortBy.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} short'**
+  String scanShortBy(String count);
+
+  /// No description provided for @scanOverBy.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} over'**
+  String scanOverBy(String count);
+
+  /// No description provided for @scanPair.
+  ///
+  /// In en, this message translates to:
+  /// **'{label}: {value}'**
+  String scanPair(String label, String value);
 
   /// No description provided for @scanOnLabel.
   ///

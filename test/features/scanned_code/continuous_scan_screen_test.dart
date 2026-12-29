@@ -12,6 +12,7 @@ import 'package:datarunmobile/features/scanned_code/presentation/scan_strip.dart
 import 'package:datarunmobile/generated/l10n.dart';
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/intl.dart';
@@ -19,6 +20,7 @@ import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:scanned_code/scanned_code.dart';
 
 import '../../support/app_theme.dart';
+import '../../support/real_fonts.dart';
 import 'support/fake_scanner_platform.dart';
 import 'support/itn_labels.dart';
 import 'support/receipt_form.dart';
@@ -30,6 +32,7 @@ void main() {
   setUpAll(() async {
     Intl.defaultLocale = 'ar';
     await S.load(const Locale('ar'));
+    await loadRealFonts();
   });
   tearDownAll(() => Intl.defaultLocale = null);
   final platform = useFakeScanner();
@@ -108,6 +111,7 @@ void main() {
     double textScale = 1,
     bool settleTheCamera = true,
     ScannedCodeReader? reader,
+    bool realFonts = false,
   }) async {
     tester.view.devicePixelRatio = 3;
     tester.view.physicalSize = screen * 3;
@@ -120,7 +124,7 @@ void main() {
     addTearDown(rows.dispose);
     await tester.pumpWidget(MaterialApp(
       locale: const Locale('ar'),
-      theme: appTheme(),
+      theme: realFonts ? withRealFonts(appTheme()) : appTheme(),
       localizationsDelegates: const [
         S.delegate,
         GlobalMaterialLocalizations.delegate,
@@ -233,7 +237,7 @@ void main() {
     final top = tester.getRect(rowTile(netHead(serialOf(7))));
     final next = tester.getRect(rowTile(netHead(serialOf(6))));
     expect(top.top, lessThan(next.top));
-    expect(find.text('أُضيف: ${netHead(serialOf(7))} · ${ltr(1)}'),
+    expect(find.text('أُضيف: ${netHead(serialOf(7))}\u00A0·\u00A0${ltr(1)}'),
         findsOneWidget);
     expect(find.widgetWithText(TextButton, 'تراجع'), findsOneWidget);
   });
@@ -275,7 +279,7 @@ void main() {
 
     await show(tester, bale(2));
     await show(tester, net(serialOf(21)));
-    expect(find.text('أُضيف: ${netHead(serialOf(21))} · ${ltr(1)}'),
+    expect(find.text('أُضيف: ${netHead(serialOf(21))}\u00A0·\u00A0${ltr(1)}'),
         findsOneWidget);
     await tester.tap(find.widgetWithText(TextButton, 'تراجع'));
     await tester.pump();
@@ -366,7 +370,9 @@ void main() {
 
     expect(rows.rows, hasLength(1));
     expect(rows.methodOf(rows.rows.single)?.stableName, 'TYPED');
-    expect(find.text('أُضيف: بندل ${ltr('…\u20608274')} · ${ltr(50)} · مكتوب'),
+    expect(
+        find.text('أُضيف: بندل ${ltr('…\u20608274')}\u00A0·\u00A0${ltr(50)} '
+            '· مكتوب'),
         findsOneWidget);
     expect(find.textContaining('مكتوب'), findsWidgets);
     expect(platform().starts, 2, reason: 'reading again');
@@ -448,6 +454,21 @@ void main() {
     await settleCamera(tester);
     expect(find.text('المسح متوقف لتوفير البطارية.'), findsNothing);
     expect(platform().starts, 2);
+  });
+
+  testWidgets(
+      'S3 at text 1.3: the strip keeps a row\'s count with its code, never '
+      'a line of its own', (tester) async {
+    await openScreen(tester, textScale: 1.3, realFonts: true);
+    await show(tester, net(serialOf(7)));
+
+    final title = tester.renderObject<RenderParagraph>(find.descendant(
+        of: strip(), matching: find.textContaining('أُضيف')));
+    final words = title.text.toPlainText();
+    final tail = title.getBoxesForSelection(TextSelection(
+        baseOffset: words.indexOf('…'), extentOffset: words.length));
+    expect({for (final box in tail) box.top}, hasLength(1),
+        reason: '«…1AD07 · 1» on one line: $words');
   });
 
   testWidgets('S8: back from the background, the camera rests', (tester) async {

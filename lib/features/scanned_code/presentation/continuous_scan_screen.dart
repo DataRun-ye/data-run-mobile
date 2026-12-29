@@ -341,14 +341,15 @@ class _ContinuousScanScreenState extends State<ContinuousScanScreen> {
   }
 
   /// The accepted strip's words: the row's headline and count, and «مكتوب»
-  /// for a typed code («أُضيف: بندل …8274 · 50»).
+  /// for a typed code («أُضيف: بندل …8274 · 50»). No-break spaces hold the
+  /// count to the code, so a wrapped line never leaves it alone.
   String _acceptedWords(AcceptedMessage message) {
     final row = _accepted;
     final value = message.code.value;
     final count = row == null ? labelCountOf(message.code) : _rows.countOf(row);
+    final headline = _headlines[value] ?? _texts.headline(value);
     final parts = [
-      _headlines[value] ?? _texts.headline(value),
-      if (count != null) '\u2066$count\u2069',
+      count == null ? headline : '$headline\u00A0·\u00A0\u2066$count\u2069',
       if (message.method == EntryMethod.typed) S.of(context).scanTyped,
     ];
     return S.of(context).scanAdded(parts.join(' · '));

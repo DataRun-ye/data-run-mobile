@@ -4,9 +4,11 @@ import 'package:datarunmobile/database/app_database.dart';
 import 'package:datarunmobile/database/shared/form_template_model.dart';
 import 'package:datarunmobile/di/injection.dart';
 import 'package:datarunmobile/features/form/application/form_provider.dart';
+import 'package:datarunmobile/features/form_summary/application/form_summary.dart';
 import 'package:datarunmobile/features/form_summary/presentation/form_summary_screen.dart';
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -169,6 +171,30 @@ void main() {
             .contains(const EdgeInsetsDirectional.only(start: 16)),
         isTrue);
     expect(table.columns.first.tooltip, 'Place / Work day');
+    await unmountRecordsScreen(tester);
+  });
+
+  testWidgets(
+      'every label of the label column on one line after the chevron\'s '
+      'room, the totals\' too: the column is fitted to each as it leads',
+      (tester) async {
+    // Short labels: the totals' is the widest.
+    final form = (await tester.runAsync(storeThree))!;
+    await open(tester, form,
+        kept: {'groupBy': movementDay, 'thenBy': SummaryKey.team.id});
+    for (final key in [
+      'summary-totals',
+      'summary-row-${lines(tester)[0]}',
+      'summary-row-${lines(tester)[1]}',
+    ]) {
+      final paragraphs = tester.renderObjectList<RenderParagraph>(
+          find.descendant(
+              of: find.byKey(ValueKey(key)), matching: find.byType(RichText)));
+      final label = paragraphs.last;
+      expect(label.getMaxIntrinsicWidth(double.infinity),
+          lessThanOrEqualTo(label.size.width + 0.5),
+          reason: '$key on one line');
+    }
     await unmountRecordsScreen(tester);
   });
 

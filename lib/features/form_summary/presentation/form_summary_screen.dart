@@ -1317,8 +1317,9 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
       // table adds to its width) and half the column spacing at its end.
       final groupMax = math.max(_groupMinWidth,
           constraints.maxWidth * _groupMaxShare - horizontalMargin);
-      // Each label with what leads it (a level-2 line's indent), in its
-      // line's weight.
+      // Each label with what leads it (the chevron's room with two keys,
+      // the totals' too, and a level-2 line's indent), in its line's
+      // weight.
       final labels = [
         widths.sizeOf(titleOf(summary.totals, totals: true),
             weight: FontWeight.bold),
@@ -1326,7 +1327,10 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
           widths.sizeOf(titleOf(line.row, totals: false),
               weight: line.kind == _LineKind.header ? FontWeight.w600 : null),
       ];
-      final leads = [0.0, for (final line in lines) leadOf(line)];
+      final leads = [
+        leadOf(totalsLine),
+        for (final line in lines) leadOf(line),
+      ];
       final widest = [
         for (final (i, size) in labels.indexed) size.width + leads[i],
       ].reduce(math.max);

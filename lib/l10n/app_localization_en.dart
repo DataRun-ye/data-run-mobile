@@ -1624,6 +1624,16 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String summaryKeysPath(Object first, Object second) {
+    return '$first, then $second';
+  }
+
+  @override
+  String summarySubtotalLine(Object group) {
+    return '$group · Total';
+  }
+
+  @override
   String get recordId => 'Record id';
 
   @override

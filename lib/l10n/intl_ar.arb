@@ -547,6 +547,8 @@
   "summaryThenByKey": "ثم حسب: {key}",
   "summaryLevelOne": "المستوى 1",
   "summaryViewChip": "تجميع: {first} ثم {second}",
+  "summaryKeysPath": "{first} ثم {second}",
+  "summarySubtotalLine": "{group} · الإجمالي",
   "recordId": "رقم السجل",
   "lastSendAttempt": "آخر محاولة إرسال",
   "share": "مشاركة",

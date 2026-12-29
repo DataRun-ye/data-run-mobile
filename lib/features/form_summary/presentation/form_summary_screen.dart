@@ -451,14 +451,18 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
   /// columns, the states counted one column each, with its grouping,
   /// filters and search applied, every page; and a short text of its
   /// totals. A cell the screen leaves blank ([summaryNoValue]) is blank, a
-  /// 0 is 0. Null before the records are read, or once the screen is
-  /// gone.
+  /// 0 is 0. Grouped by two keys, one column a key, as a spreadsheet's
+  /// tabular form: each level-1 group's header line becomes its subtotal
+  /// line, «{group} · الإجمالي», over its lines, which name both values;
+  /// folded or not, as the fold is only the screen's. Null before the
+  /// records are read, or once the screen is gone.
   Future<RecordExport?> _exportShown(String formLabel) async {
     final source = _source;
     if (source == null) return null;
     final s = S.of(context);
     final keys = _choices.keysIn(source);
     final groupBy = keys.groupBy;
+    final thenBy = keys.thenBy;
     final shown = _shownFor(source, keys);
     final summary = shown.summary;
     final columns = [
@@ -471,8 +475,8 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
       return text == null || text == summaryNoValue ? '' : text;
     }
 
-    List<String> line(SummaryRow row, String title) => [
-          title,
+    List<String> line(SummaryRow row, List<String> titles) => [
+          ...titles,
           for (final column in columns.skip(1)) cell(column, row),
           for (final state in states) '${row.states[state] ?? 0}',
         ];
@@ -503,7 +507,9 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
     final at = DateTime.now();
     final totals = summary.totals;
     final headings = [
-      for (final column in columns) column.label,
+      if (thenBy != null) ...[_keyLabel(groupBy), _keyLabel(thenBy)],
+      for (final (index, column) in columns.indexed)
+        if (index > 0 || thenBy == null) column.label,
       for (final state in states) recordStateWord(state),
     ];
     if (!mounted) return null;
@@ -514,17 +520,33 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
         activity: activity,
         teams: teams,
         at: at,
-        grouping: _keyLabel(groupBy),
+        grouping: thenBy == null
+            ? _keyLabel(groupBy)
+            : s.summaryKeysPath(_keyLabel(groupBy), _keyLabel(thenBy)),
         filters: filters.isEmpty ? s.all : filters.join(' · '),
       ),
       headings: headings,
       rows: [
-        line(totals, s.summaryTotal(summary.groupCount)),
-        for (final row in shown.rows) line(row, _valueLabel(row.group)),
+        line(totals, [
+          s.summaryTotal(summary.groupCount),
+          if (thenBy != null) '',
+        ]),
+        for (final SummaryGroup(line: header, :lines) in shown.groups)
+          if (thenBy == null)
+            line(header, [_valueLabel(header.group)])
+          else ...[
+            line(
+                header, [s.summarySubtotalLine(_valueLabel(header.group)), '']),
+            for (final child in lines)
+              line(
+                  child, [_valueLabel(header.group), _valueLabel(child.group)]),
+          ],
       ],
-      // The group (a place's code, a value) is text; after it a count
+      // The groups (a place's code, a value) are text; after them a count
       // or a sum is a number, a range or a share text.
-      numberColumns: {for (var i = 1; i < headings.length; i++) i},
+      numberColumns: {
+        for (var i = thenBy == null ? 1 : 2; i < headings.length; i++) i,
+      },
       rightToLeft: Directionality.of(context) == TextDirection.rtl,
       text: exportText(
         form: formLabel,

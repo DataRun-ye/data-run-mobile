@@ -2804,6 +2804,18 @@ abstract class AppLocalizations {
   /// **'Group by: {first}, then {second}'**
   String summaryViewChip(Object first, Object second);
 
+  /// No description provided for @summaryKeysPath.
+  ///
+  /// In en, this message translates to:
+  /// **'{first}, then {second}'**
+  String summaryKeysPath(Object first, Object second);
+
+  /// No description provided for @summarySubtotalLine.
+  ///
+  /// In en, this message translates to:
+  /// **'{group} · Total'**
+  String summarySubtotalLine(Object group);
+
   /// No description provided for @recordId.
   ///
   /// In en, this message translates to:

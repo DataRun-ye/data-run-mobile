@@ -3829,6 +3829,26 @@ class S {
     );
   }
 
+  /// `{first}, then {second}`
+  String summaryKeysPath(Object first, Object second) {
+    return Intl.message(
+      '$first, then $second',
+      name: 'summaryKeysPath',
+      desc: '',
+      args: [first, second],
+    );
+  }
+
+  /// `{group} · Total`
+  String summarySubtotalLine(Object group) {
+    return Intl.message(
+      '$group · Total',
+      name: 'summarySubtotalLine',
+      desc: '',
+      args: [group],
+    );
+  }
+
   /// `Record id`
   String get recordId {
     return Intl.message('Record id', name: 'recordId', desc: '', args: []);

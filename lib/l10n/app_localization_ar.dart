@@ -1630,6 +1630,16 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
+  String summaryKeysPath(Object first, Object second) {
+    return '$first ثم $second';
+  }
+
+  @override
+  String summarySubtotalLine(Object group) {
+    return '$group · الإجمالي';
+  }
+
+  @override
   String get recordId => 'رقم السجل';
 
   @override

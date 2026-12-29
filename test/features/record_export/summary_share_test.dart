@@ -5,6 +5,7 @@ import 'package:datarunmobile/database/shared/form_template_model.dart';
 import 'package:datarunmobile/database/shared/submission_status.dart';
 import 'package:datarunmobile/di/injection.dart';
 import 'package:datarunmobile/features/form/application/form_provider.dart';
+import 'package:datarunmobile/features/form_summary/application/form_summary.dart';
 import 'package:datarunmobile/features/form_summary/presentation/form_summary_screen.dart';
 import 'package:datarunmobile/features/record_export/record_export.dart';
 import 'package:datarunmobile/generated/l10n.dart';
@@ -254,6 +255,56 @@ void main() {
           contains('${s.draft} 1'),
           'سجلات هذا الهاتف فقط',
         ]));
+    expect(tester.takeException(), isNull);
+    await unmountRecordsScreen(tester);
+  });
+
+  testWidgets(
+      'grouped by two keys, one column a key, as a spreadsheet\'s tabular '
+      'form: each level-1 group\'s subtotal line «{group} · الإجمالي» over '
+      'its lines, which name both values; the grouping names both keys; a '
+      'count or a sum is a number cell, the keys text', (tester) async {
+    final form = (await tester.runAsync(store))!;
+    SharedPreferences.setMockInitialValues(
+        {'form_summary.${form.id}.thenBy': SummaryKey.team.id});
+    await appLocator.unregister<SharedPreferences>();
+    appLocator.registerSingleton<SharedPreferences>(
+        await SharedPreferences.getInstance());
+    await open(tester, form);
+    final s = S.current;
+    await shareAs(tester, ExportFormat.csv);
+    final lines = _parse(
+        utf8.decode((await sharedFile(tester, sharer.shared.last)).bytes));
+    expect(lines[3], [s.groupBy, s.summaryKeysPath(s.place, s.team)]);
+    final header = lines[8];
+    expect(header.take(3), [s.place, s.team, s.records]);
+    String cell(List<String> line, String column) =>
+        line[header.indexOf(column)];
+
+    final totals = lines[9];
+    expect(totals[1], '', reason: 'the totals line names no level-2 value');
+    expect(cell(totals, s.records), '2');
+    expect(cell(totals, 'Population'), '4');
+    final body = lines.sublist(10, lines.length - 1);
+    expect(body.map((line) => line.take(2).toList()).take(4), [
+      [s.summarySubtotalLine('0412 الشمال'), ''],
+      ['0412 الشمال', 'الفريق 7'],
+      [s.summarySubtotalLine('0413 الجنوب'), ''],
+      ['0413 الجنوب', 'الفريق 7'],
+    ]);
+    expect(cell(body[0], 'Population'), '4', reason: 'the subtotal');
+    expect(cell(body[1], 'Population'), '4');
+    expect(cell(body[2], 'Weight'), '0');
+    expect(body.map((line) => line.first),
+        contains(s.summarySubtotalLine('0418 الغرب')),
+        reason: 'an empty place keeps its line');
+
+    await shareAs(tester, ExportFormat.xlsx);
+    final xlsx = (await sharedFile(tester, sharer.shared.last)).bytes;
+    expect(xlsxLines(xlsx), asXlsxLines(lines));
+    final cells = xlsxCells(xlsx);
+    expect(xlsxKind(cells[xlsxRef(11, 1)]), 'text', reason: 'a team');
+    expect(xlsxKind(cells[xlsxRef(11, header.indexOf(s.records))]), 'number');
     expect(tester.takeException(), isNull);
     await unmountRecordsScreen(tester);
   });

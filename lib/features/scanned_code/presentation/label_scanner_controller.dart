@@ -89,8 +89,9 @@ enum ScanPause {
 /// camera's settings, the [ScanSession] that turns its frames into labels,
 /// the strip's message and how long it stays, the accept flash, and the
 /// signals. It does not close anything on an accept: it gives each
-/// accepted code to [onAccepted] and goes on reading. A screen that closes
-/// on an accept [pause]s it there; one that keeps scanning does nothing.
+/// accepted code to [onAccepted], signals what the screen did with it, and
+/// goes on reading. A screen that closes on an accept [pause]s it there;
+/// one that keeps scanning does nothing.
 ///
 /// The camera is started and stopped by the `MobileScanner` widget that
 /// shows it (`autoStart`). This controller starts it itself only on
@@ -148,8 +149,11 @@ class LabelScannerController extends ChangeNotifier
 
   final ScanSettings settings;
 
-  /// Called with each label that passed every check.
-  final ValueChanged<NormalizedCode> onAccepted;
+  /// Called with each label that passed every check; it says whether the
+  /// screen took it (a record that cannot add its row does not). The
+  /// accept's flash, strip and signal follow only once it has: a signal
+  /// tells what happened, and a code not taken gets the refusal's.
+  final bool Function(NormalizedCode code) onAccepted;
 
   final ScanSignals signals;
 
@@ -291,8 +295,8 @@ class LabelScannerController extends ChangeNotifier
   Future<void> toggleTorch() => _guarded(camera.toggleTorch);
 
   /// Shows the accepted strip for [code], added another way than by this
-  /// camera (typed entry, which played the accept signal itself), for
-  /// [acceptedShownFor] or until the next event.
+  /// camera (typed entry: the screen that added its row plays the accept
+  /// signal), for [acceptedShownFor] or until the next event.
   void showAccepted(NormalizedCode code, EntryMethod method) {
     final shown = acceptedShownFor;
     if (shown == null || _disposed) return;
@@ -380,6 +384,13 @@ class LabelScannerController extends ChangeNotifier
   void _onEvent(ScanEvent event, DateTime now) {
     switch (event) {
       case LabelAccepted(:final code):
+        // The screen takes the code first, at once (a row's save comes
+        // after, unwaited): then the signal tells what it did.
+        if (!onAccepted(code)) {
+          _setMessage(const HintMessage(ScanHint.aim));
+          unawaited(signals.refused());
+          return;
+        }
         _flashUntil = now.add(flashFor);
         if (acceptedShownFor case final shown?) {
           _setMessage(AcceptedMessage(code, EntryMethod.scanned),
@@ -388,7 +399,6 @@ class LabelScannerController extends ChangeNotifier
           _setMessage(const HintMessage(ScanHint.aim));
         }
         unawaited(signals.accepted());
-        onAccepted(code);
       case LabelRefused():
         if (event.refusal == Refusal.duplicate) {
           unawaited(signals.duplicate());

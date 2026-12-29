@@ -20,8 +20,11 @@ enum TypedEntryAction { useCode, add }
 /// Typed entry (scan-flow design 1.5): a full-screen dialog with one box per
 /// element the label prints, for a label the camera cannot read. It builds
 /// the code from the boxes and checks it as a scan is checked; on success it
-/// plays the accept signal and closes with the code. A typed bale is `(00)`
-/// alone, its count typed beside it when the field fills a count.
+/// closes with the code. To fill a field ([TypedEntryAction.useCode]) it
+/// plays the accept signal as it closes; to add a row
+/// ([TypedEntryAction.add]) the screen that adds it plays the signal, once
+/// the row is added or not. A typed bale is `(00)` alone, its count typed
+/// beside it when the field fills a count.
 class TypedEntryDialog extends StatefulWidget {
   const TypedEntryDialog({
     super.key,
@@ -319,7 +322,9 @@ class _TypedEntryDialogState extends State<TypedEntryDialog> {
     final scanned = bale &&
         _prefilled != null &&
         _text[_Box.baleNumber]!.text == _prefilled;
-    unawaited(widget.signals.accepted());
+    if (widget.action == TypedEntryAction.useCode) {
+      unawaited(widget.signals.accepted());
+    }
     Navigator.of(context).pop(EnteredCode(
       code,
       scanned ? EntryMethod.scanned : EntryMethod.typed,

@@ -308,6 +308,19 @@ void main() {
     expect(entered.count, 50);
   });
 
+  testWidgets(
+      '«إضافة»: it closes with the code and plays no accept: the screen '
+      'that adds the row plays it, once the row is added', (tester) async {
+    await open(tester, action: TypedEntryAction.add);
+    await type(tester, 'رقم بندل', baleNumber);
+    await type(tester, 'العدد', '46');
+    await press(tester, 'إضافة');
+
+    expect((await result)!.code.value, '(00)$baleNumber');
+    expect(signals.accepts, 0);
+    expect(signals.releases, 1, reason: 'closed, it lets go of its tones');
+  });
+
   testWidgets('closed with ✕, it gives nothing', (tester) async {
     await open(tester, action: TypedEntryAction.add);
     await tester.tap(find.byTooltip('إغلاق دون إضافة'));

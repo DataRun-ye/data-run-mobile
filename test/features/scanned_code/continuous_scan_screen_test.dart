@@ -11,6 +11,7 @@ import 'package:datarunmobile/features/form_submission/presentation/section/edit
 import 'package:datarunmobile/features/scanned_code/application/scanned_rows.dart';
 import 'package:datarunmobile/features/scanned_code/presentation/continuous_scan_screen.dart';
 import 'package:datarunmobile/features/scanned_code/presentation/label_scanner_view.dart';
+import 'package:datarunmobile/features/scanned_code/presentation/scan_platform.dart';
 import 'package:datarunmobile/features/scanned_code/presentation/scan_signals.dart';
 import 'package:datarunmobile/features/scanned_code/presentation/scan_strip.dart';
 import 'package:datarunmobile/features/scanned_code/presentation/scan_totals.dart';
@@ -20,6 +21,7 @@ import 'package:datarunmobile/generated/l10n.dart';
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/intl.dart';
@@ -121,6 +123,7 @@ void main() {
     ScannedCodeReader? reader,
     bool realFonts = false,
     Locale locale = const Locale('ar'),
+    ScanSignals? playing,
   }) async {
     tester.view.devicePixelRatio = 3;
     tester.view.physicalSize = screen * 3;
@@ -153,7 +156,7 @@ void main() {
               onPressed: () => Navigator.of(context).push(MaterialPageRoute(
                 builder: (_) => ContinuousScanScreen(
                   rows: rows,
-                  signals: signals,
+                  signals: playing ?? signals,
                   now: () => now,
                   reader: reader,
                 ),
@@ -709,6 +712,89 @@ void main() {
     expect(reporter.reported, [isA<StateError>(), isA<StateError>()]);
     expect(find.textContaining('أُضيف'), findsNothing);
     expect(find.widgetWithText(TextButton, 'تراجع'), findsNothing);
+  });
+
+  group('a signal tells what happened: the phone\'s tones and vibrations', () {
+    final messenger =
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+
+    /// Each tone and vibration the phone was asked for, with the rows the
+    /// record held then.
+    late List<String> played;
+    setUp(() {
+      played = [];
+      messenger.setMockMethodCallHandler(ScanPlatform.channel, (call) async {
+        if (call.method == 'playTone') {
+          played.add('tone ${call.arguments}, ${rows.rows.length} rows');
+        }
+        return true;
+      });
+      messenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+        if (call.method == 'HapticFeedback.vibrate') {
+          played.add('vibrate ${call.arguments}, ${rows.rows.length} rows');
+        }
+        return null;
+      });
+    });
+    tearDown(() {
+      messenger.setMockMethodCallHandler(ScanPlatform.channel, null);
+      messenger.setMockMethodCallHandler(SystemChannels.platform, null);
+    });
+
+    /// Typed entry over the camera: bale [i]'s number and its count, added.
+    Future<void> typeBale(WidgetTester tester, int i) async {
+      await tester.tap(find.widgetWithText(OutlinedButton, 'كتابة الرمز'));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+          find.widgetWithText(TextField, 'رقم بندل'), sscc(i));
+      await tester.enterText(find.widgetWithText(TextField, 'العدد'), '50');
+      await tester.tap(find.widgetWithText(FilledButton, 'إضافة'));
+      await tester.pumpAndSettle();
+      await settleCamera(tester);
+    }
+
+    testWidgets(
+        'an accept, scanned or typed, plays its tone and pulse once the row '
+        'is added', (tester) async {
+      await openScreen(tester, playing: const ScanSignals());
+
+      await show(tester, bale(1));
+      expect(played, [
+        'tone accepted, 1 rows',
+        'vibrate HapticFeedbackType.mediumImpact, 1 rows',
+      ]);
+
+      played.clear();
+      await typeBale(tester, 2);
+      expect(played, [
+        'tone accepted, 2 rows',
+        'vibrate HapticFeedbackType.mediumImpact, 2 rows',
+      ]);
+    });
+
+    testWidgets(
+        'a row the record cannot take, scanned or typed, plays the '
+        'refusal\'s tone and pulse, never the accept\'s', (tester) async {
+      final before = DExceptionReporter.instance;
+      DExceptionReporter.instance = _Reporter();
+      addTearDown(() => DExceptionReporter.instance = before);
+      await openScreen(tester, playing: const ScanSignals());
+      // The repeat's events closed under the screen: adding a row throws.
+      rows.repeat.collectionChanges;
+      rows.repeat.closeCollectionEvents();
+
+      // What was played, without the rows: a failed add here leaves its
+      // row in the repeat, which is not this test's matter.
+      List<String> signalsPlayed() =>
+          [for (final call in played) call.substring(0, call.indexOf(','))];
+
+      await show(tester, bale(1));
+      expect(signalsPlayed(), ['tone refused', 'vibrate null']);
+
+      played.clear();
+      await typeBale(tester, 2);
+      expect(signalsPlayed(), ['tone refused', 'vibrate null']);
+    });
   });
 
   testWidgets(

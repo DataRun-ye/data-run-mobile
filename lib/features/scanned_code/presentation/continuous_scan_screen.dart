@@ -183,21 +183,21 @@ class _ContinuousScanScreenState extends State<ContinuousScanScreen> {
     }
   }
 
-  /// A label the camera accepted: its row, at once.
-  void _scanned(NormalizedCode code) {
-    _added(EnteredCode(code, EntryMethod.scanned));
-  }
+  /// A label the camera accepted: its row, at once; whether it was added,
+  /// which the camera signals.
+  bool _scanned(NormalizedCode code) =>
+      _added(EnteredCode(code, EntryMethod.scanned));
 
   /// Adds [entered]'s row, tinted; false when the record cannot take it
   /// (its form's settings wrong, or anything else): the failure is
   /// reported, and no strip says the row was added nor offers its undo.
+  /// The caller signals what happened.
   bool _added(EnteredCode entered) {
     final RepeatItemInstance row;
     try {
       row = _rows.add(entered);
     } on Object catch (error, stackTrace) {
       _accepted = null;
-      _controller.clearMessage();
       _report(error, stackTrace);
       return false;
     }
@@ -259,8 +259,9 @@ class _ContinuousScanScreenState extends State<ContinuousScanScreen> {
   }
 
   /// Typed entry over the camera, which pauses meanwhile (S6): a code given
-  /// adds its row, with the accepted strip, marked typed, and ends a rest
-  /// (S8).
+  /// adds its row, with the accept signal and the accepted strip, marked
+  /// typed, and ends a rest (S8). A row the record cannot take gets the
+  /// refusal's signal.
   Future<void> _type({NormalizedCode? baleNumber}) async {
     if (_overCamera) return;
     _overCamera = true;
@@ -287,14 +288,21 @@ class _ContinuousScanScreenState extends State<ContinuousScanScreen> {
       _overCamera = false;
     }
     if (!mounted) return;
+    // The row at once, then the signal of what happened: neither waits for
+    // the camera to start again.
+    if (entered != null) {
+      if (_added(entered)) {
+        unawaited(widget.signals.accepted());
+        _controller.showAccepted(entered.code, entered.method);
+      } else {
+        unawaited(widget.signals.refused());
+      }
+    }
     await _controller.resume(ScanPause.typedEntry);
     if (entered == null || !mounted) return;
     // The person is at work again: a resting camera reads again, and the
     // strip shows the row added.
     await _controller.resume(ScanPause.rest);
-    if (mounted && _added(entered)) {
-      _controller.showAccepted(entered.code, entered.method);
-    }
   }
 
   /// A row tapped: the row editor for a row that needs more than the scan

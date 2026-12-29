@@ -74,15 +74,18 @@ class _ScanLabelScreenState extends State<ScanLabelScreen> {
   /// label read again in that time is ignored as just accepted. Closed
   /// meanwhile (back), it closes nothing more: the screen leaving is still
   /// mounted while it animates out, and a pop then would close the screen
-  /// below it.
-  void _accepted(NormalizedCode code) {
-    if (_closing) return;
+  /// below it. It says the code was taken, the screen closing with it; a
+  /// second code accepted while it closes, the camera still running, is
+  /// dropped though signalled.
+  bool _accepted(NormalizedCode code) {
+    if (_closing) return true;
     _closing = true;
     Future<void>.delayed(_controller.flashFor, () {
       if (mounted && (ModalRoute.of(context)?.isCurrent ?? false)) {
         Navigator.of(context).pop(EnteredCode(code, EntryMethod.scanned));
       }
     });
+    return true;
   }
 
   /// Typed entry over the camera, which pauses meanwhile; a code given

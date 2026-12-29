@@ -31,10 +31,15 @@ void main() {
   late _Signals signals;
   late List<String> accepted;
 
+  /// Whether the screen takes each code accepted: a record that cannot add
+  /// its row does not.
+  late bool taking;
+
   setUp(() {
     now = DateTime(2026, 12, 29, 9);
     signals = _Signals();
     accepted = [];
+    taking = true;
   });
 
   const baleWords = ScanSettings(
@@ -53,6 +58,13 @@ void main() {
     if (disposed.add(controller)) controller.dispose();
   }
 
+  /// The screen's side of an accept: the code handed over, and whether it
+  /// was taken.
+  bool take(NormalizedCode code) {
+    accepted.add(code.value);
+    return taking;
+  }
+
   Future<LabelScannerController> pumpScanner(
     WidgetTester tester, {
     ScanSettings settings = baleWords,
@@ -65,7 +77,7 @@ void main() {
   }) async {
     final controller = LabelScannerController(
       settings: settings,
-      onAccepted: (code) => accepted.add(code.value),
+      onAccepted: take,
       reader: reader,
       duplicateRow: duplicateRow,
       signals: signals,
@@ -192,6 +204,22 @@ void main() {
     await close(tester, controller);
   });
 
+  testWidgets(
+      'a code its screen cannot take: handed over, then the refusal\'s '
+      'signal, and neither the flash nor the accepted strip', (tester) async {
+    final controller =
+        await pumpScanner(tester, acceptedShownFor: const Duration(seconds: 5));
+    taking = false;
+
+    await frame(tester, [baleNumberStrip, baleContentStrip]);
+
+    expect(accepted, [baleCode]);
+    expect(signals.played, ['refused']);
+    expect(controller.flashing, isFalse);
+    expect(controller.message, const HintMessage(ScanHint.aim));
+    await close(tester, controller);
+  });
+
   group('the accepted strip (scan-flow design S3)', () {
     const shown = Duration(seconds: 5);
 
@@ -246,7 +274,7 @@ void main() {
       expect(message.code, typed);
       expect(message.method, EntryMethod.typed);
       expect(signals.played, isEmpty,
-          reason: 'typed entry played the accept signal itself');
+          reason: 'the screen that added the row plays its signal');
 
       controller.clearMessage();
       expect(controller.message, const HintMessage(ScanHint.aim));

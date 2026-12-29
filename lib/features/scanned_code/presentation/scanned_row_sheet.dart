@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:datarunmobile/features/form_submission/application/element/form_element.dart';
 import 'package:datarunmobile/features/form_submission/application/element/form_element_validator/form_element_validator.dart';
@@ -9,6 +10,7 @@ import 'package:datarunmobile/features/scanned_code/presentation/label_date.dart
 import 'package:datarunmobile/generated/l10n.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:reactive_forms/reactive_forms.dart';
 import 'package:scanned_code/scanned_code.dart';
@@ -39,6 +41,13 @@ final class RowDeleted extends RowSheetResult {
 /// it: an opened bale's count is the row's tap, the digits and «حفظ»
 /// (design T2). It changes nothing itself: it closes with what the person
 /// chose ([RowSheetResult]).
+///
+/// The actions stay in view under the details, which scroll above them,
+/// with a scrollbar, where the sheet is shorter than they are (a small
+/// phone at a large text). As the keyboard rises, the count comes into
+/// view whole, the actions under it where the two fit above the keyboard;
+/// else the count comes first and the actions follow it, a scroll away
+/// (the keyboard's done key saves).
 class ScannedRowSheet extends StatefulWidget {
   const ScannedRowSheet({
     super.key,
@@ -131,6 +140,18 @@ class _ScannedRowSheetState extends State<ScannedRowSheet> {
   }();
   final _focus = FocusNode();
   String? _error;
+  final _details = ScrollController();
+  final _countKey = GlobalKey();
+  final _actionsKey = GlobalKey();
+
+  /// Whether the actions follow the count, a scroll away: the keyboard up,
+  /// and the count and they too tall together for the sheet.
+  bool _actionsScroll = false;
+
+  /// The keyboard's height as last seen; as it rises, the count is
+  /// brought into view whole ([_revealCount]).
+  double _keyboard = 0;
+  bool _revealCount = false;
 
   NormalizedCode? get _code => widget.rows.codeOf(widget.row);
 
@@ -139,10 +160,44 @@ class _ScannedRowSheetState extends State<ScannedRowSheet> {
       widget.rows.countsIn(widget.row);
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final keyboard = MediaQuery.viewInsetsOf(context).bottom;
+    if (keyboard > _keyboard) _revealCount = true;
+    _keyboard = keyboard;
+  }
+
+  @override
   void dispose() {
     _count.dispose();
     _focus.dispose();
+    _details.dispose();
     super.dispose();
+  }
+
+  /// Where the actions go, the count and they as last laid out, in the
+  /// sheet's [height]; then, the keyboard risen, the count into view.
+  void _place(double height) {
+    if (!mounted) return;
+    final count = _countKey.currentContext?.size?.height;
+    final actions = _actionsKey.currentContext?.size?.height ?? 0;
+    final scroll = _keyboard > 0 && count != null && count + actions > height;
+    if (scroll != _actionsScroll) {
+      setState(() => _actionsScroll = scroll);
+      return;
+    }
+    if (!_revealCount) return;
+    _revealCount = false;
+    final shown = _countKey.currentContext?.findRenderObject();
+    if (shown == null || !_details.hasClients) return;
+    // Whole where the details' room holds it, else from its top.
+    final viewport = RenderAbstractViewport.of(shown);
+    final position = _details.position;
+    final foot = viewport.getOffsetToReveal(shown, 1).offset;
+    final top = viewport.getOffsetToReveal(shown, 0).offset;
+    _details.jumpTo(math
+        .min(math.max(position.pixels, foot), top)
+        .clamp(position.minScrollExtent, position.maxScrollExtent));
   }
 
   /// The count typed, checked by the count field's own validators, its
@@ -206,102 +261,128 @@ class _ScannedRowSheetState extends State<ScannedRowSheet> {
         theme.textTheme.labelMedium?.copyWith(color: colors.onSurfaceVariant);
     final value =
         theme.textTheme.titleMedium?.copyWith(color: colors.onSurface);
+    final actions = Padding(
+      key: _actionsKey,
+      padding: const EdgeInsetsDirectional.fromSTEB(24, 8, 24, 16),
+      child: Row(
+        children: [
+          TextButton.icon(
+            style: TextButton.styleFrom(foregroundColor: colors.error),
+            onPressed: () => Navigator.of(context).pop(const RowDeleted()),
+            icon: const Icon(Icons.delete_outline),
+            label: Text(s.scanDeleteRow),
+          ),
+          const Spacer(),
+          if (_counts) FilledButton(onPressed: _save, child: Text(s.save)),
+        ],
+      ),
+    );
+    final details = Padding(
+      padding: const EdgeInsetsDirectional.fromSTEB(24, 0, 24, 16),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.only(top: 8),
+                  child:
+                      Text(widget.headline, style: theme.textTheme.titleLarge),
+                ),
+              ),
+              IconButton(
+                onPressed: () => Navigator.of(context).pop(),
+                tooltip: s.close,
+                icon: const Icon(Icons.close),
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          Wrap(
+            spacing: 24,
+            runSpacing: 16,
+            children: [
+              for (final (name, text) in pairs)
+                Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(name, style: label),
+                    Text(text, style: value),
+                  ],
+                ),
+            ],
+          ),
+          if (widget.rows.valueOf(widget.row) case final stored?) ...[
+            const SizedBox(height: 16),
+            Text(s.scanCode, style: label),
+            Directionality(
+              textDirection: TextDirection.ltr,
+              // Breaks only between element strings, never inside one.
+              child: Text(
+                stored.replaceAll(' ', '\u00A0').replaceAll('(', '\u200B('),
+                style: theme.textTheme.bodyLarge
+                    ?.copyWith(fontFamily: 'monospace'),
+              ),
+            ),
+          ],
+          if (_counts) ...[
+            const SizedBox(height: 24),
+            TextField(
+              key: _countKey,
+              controller: _count,
+              focusNode: _focus,
+              autofocus: true,
+              keyboardType: TextInputType.number,
+              inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+              textDirection: TextDirection.ltr,
+              textInputAction: TextInputAction.done,
+              onSubmitted: (_) => _save(),
+              onChanged: (_) {
+                if (_error != null) setState(() => _error = null);
+              },
+              decoration: InputDecoration(
+                labelText: s.scanCountFound,
+                helperText: s.scanCountOnLabel(labelCount == null
+                    ? s.scanNotRead
+                    : isolated('$labelCount')),
+                errorText: _error,
+                border: const OutlineInputBorder(),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
     return Padding(
       padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
-      child: SingleChildScrollView(
-        padding: const EdgeInsetsDirectional.fromSTEB(24, 0, 24, 16),
-        child: Column(
+      child: LayoutBuilder(builder: (context, constraints) {
+        WidgetsBinding.instance
+            .addPostFrameCallback((_) => _place(constraints.maxHeight));
+        return Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(
-                  child: Padding(
-                    padding: const EdgeInsets.only(top: 8),
-                    child: Text(widget.headline,
-                        style: theme.textTheme.titleLarge),
+            Flexible(
+              child: Scrollbar(
+                controller: _details,
+                thumbVisibility: true,
+                child: SingleChildScrollView(
+                  controller: _details,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [details, if (_actionsScroll) actions],
                   ),
                 ),
-                IconButton(
-                  onPressed: () => Navigator.of(context).pop(),
-                  tooltip: s.close,
-                  icon: const Icon(Icons.close),
-                ),
-              ],
-            ),
-            const SizedBox(height: 16),
-            Wrap(
-              spacing: 24,
-              runSpacing: 16,
-              children: [
-                for (final (name, text) in pairs)
-                  Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(name, style: label),
-                      Text(text, style: value),
-                    ],
-                  ),
-              ],
-            ),
-            if (widget.rows.valueOf(widget.row) case final stored?) ...[
-              const SizedBox(height: 16),
-              Text(s.scanCode, style: label),
-              Directionality(
-                textDirection: TextDirection.ltr,
-                // Breaks only between element strings, never inside one.
-                child: Text(
-                  stored.replaceAll(' ', '\u00A0').replaceAll('(', '\u200B('),
-                  style: theme.textTheme.bodyLarge
-                      ?.copyWith(fontFamily: 'monospace'),
-                ),
               ),
-            ],
-            if (_counts) ...[
-              const SizedBox(height: 24),
-              TextField(
-                controller: _count,
-                focusNode: _focus,
-                autofocus: true,
-                keyboardType: TextInputType.number,
-                inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                textDirection: TextDirection.ltr,
-                textInputAction: TextInputAction.done,
-                onSubmitted: (_) => _save(),
-                onChanged: (_) {
-                  if (_error != null) setState(() => _error = null);
-                },
-                decoration: InputDecoration(
-                  labelText: s.scanCountFound,
-                  helperText: s.scanCountOnLabel(labelCount == null
-                      ? s.scanNotRead
-                      : isolated('$labelCount')),
-                  errorText: _error,
-                  border: const OutlineInputBorder(),
-                ),
-              ),
-            ],
-            const SizedBox(height: 24),
-            Row(
-              children: [
-                TextButton.icon(
-                  style: TextButton.styleFrom(foregroundColor: colors.error),
-                  onPressed: () =>
-                      Navigator.of(context).pop(const RowDeleted()),
-                  icon: const Icon(Icons.delete_outline),
-                  label: Text(s.scanDeleteRow),
-                ),
-                const Spacer(),
-                if (_counts)
-                  FilledButton(onPressed: _save, child: Text(s.save)),
-              ],
             ),
+            if (!_actionsScroll) actions,
           ],
-        ),
-      ),
+        );
+      }),
     );
   }
 }

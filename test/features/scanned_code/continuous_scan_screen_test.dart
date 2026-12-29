@@ -1901,6 +1901,114 @@ void main() {
     expect(find.widgetWithText(TextButton, 'تراجع'), findsNothing);
   });
 
+  // The row sheet's actions stay in view under its details, which scroll
+  // with a scrollbar where the sheet is shorter than they are. The
+  // keyboard the count raises leaves the count in view first, whole: the
+  // actions stay under it, in view, where the two fit above the keyboard;
+  // else they follow it, a scroll away, and the keyboard's done key saves.
+  group('the row sheet on a small phone', () {
+    for (final window in [small, const Size(360, 640)]) {
+      for (final locale in const [Locale('ar'), Locale('en')]) {
+        for (final (name, scaler) in const [
+          ('text 1.0', TextScaler.noScaling),
+          ('text 1.3', TextScaler.linear(1.3)),
+          ('text 2.0', TextScaler.linear(2)),
+          ('Android 14\'s 200 %', Android14At200()),
+        ]) {
+          testWidgets(
+              'in ${locale.languageCode} at $name on a ${window.height.toInt()} '
+              'dp window, the actions in view, a scrollbar where the details '
+              'scroll; under a keyboard of 280 or 330 dp, the count whole in '
+              'view, then the actions', (tester) async {
+            await openIn(tester, locale,
+                textScale: 1,
+                scaler: scaler,
+                expected: 607,
+                screen: window,
+                stored: [
+                  for (var i = 1; i <= 3; i++)
+                    receiptRow('b$i', baleWith(sscc(i)), 50),
+                ]);
+            final level = locale.languageCode == 'ar' ? 'بندل' : 'Bale';
+            final head = '$level ${ltr('…\u2060${sscc(3).substring(14)}')}';
+            // Past the counter where it is first in the list.
+            await tester.ensureVisible(find.ancestor(
+                of: find.text(head, skipOffstage: false),
+                matching: find.byType(InkWell, skipOffstage: false)));
+            await tester.pumpAndSettle();
+            await tester.tap(rowTile(head));
+            await tester.pumpAndSettle();
+            final sheet = find.byType(ScannedRowSheet);
+            expect(sheet, findsOneWidget);
+            final details = tester.state<ScrollableState>(find
+                .descendant(of: sheet, matching: find.byType(Scrollable))
+                .first);
+            final actions = [
+              find.ancestor(
+                  of: find.byIcon(Icons.delete_outline),
+                  matching: find.byType(TextButton)),
+              find.descendant(of: sheet, matching: find.byType(FilledButton)),
+            ];
+
+            void expectWhole(Finder part, Rect view, String what) {
+              final rect = tester.getRect(part);
+              expect(
+                  rect.top >= view.top - 0.01 &&
+                      rect.bottom <= view.bottom + 0.01,
+                  isTrue,
+                  reason: '$what: $rect in $view');
+            }
+
+            final screen = Offset.zero & window;
+            for (final action in actions) {
+              expectWhole(action, screen, 'an action, no keyboard');
+            }
+            if (details.position.maxScrollExtent > 0) {
+              expect(
+                  find.descendant(
+                      of: sheet,
+                      matching: find.byWidgetPredicate((widget) =>
+                          widget is RawScrollbar &&
+                          widget.thumbVisibility == true)),
+                  findsOneWidget,
+                  reason: 'a scrollbar shown where the details scroll');
+            }
+
+            for (final keyboard in const [280.0, 330.0]) {
+              tester.view.viewInsets = FakeViewPadding(bottom: keyboard * 3);
+              await tester.pumpAndSettle();
+              final shown = Rect.fromLTRB(
+                  0,
+                  tester.getRect(find.byType(ScannedRowSheet)).top,
+                  window.width,
+                  window.height - keyboard);
+              final what = 'a keyboard of ${keyboard.toInt()} dp';
+              final view = tester.getRect(find
+                  .descendant(of: sheet, matching: find.byType(Scrollable))
+                  .first);
+              expectWhole(find.byType(TextField), view, '$what: the count');
+              expectWhole(find.byType(TextField), shown, '$what: the count');
+              // The actions in view, or a scroll away.
+              final position = tester
+                  .state<ScrollableState>(find
+                      .descendant(of: sheet, matching: find.byType(Scrollable))
+                      .first)
+                  .position;
+              position.jumpTo(position.maxScrollExtent);
+              await tester.pump();
+              for (final action in actions) {
+                expectWhole(action, shown, '$what: an action');
+              }
+            }
+            tester.view.viewInsets = FakeViewPadding.zero;
+            await tester.pumpAndSettle();
+            expect(tester.takeException(), isNull);
+          });
+        }
+      }
+    }
+  });
+
   group('a signal tells what happened: the phone\'s tones and vibrations', () {
     final messenger =
         TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;

@@ -244,6 +244,92 @@ void main() {
     });
   }
 
+  /// A store's quantity and count over two days, both declared not added
+  /// across [across] (the work day, or a field the form lacks), labelled
+  /// [quantity] and [count].
+  Future<FormTemplateModel> storeTwoNumbers(
+      String across, String quantity, String count) async {
+    await storeMovementOptions(db);
+    await storeTestAssignment(db,
+        assignment: 'a-1',
+        orgUnit: 'ou-1',
+        orgUnitName: 'Store 1',
+        orgUnitCode: '01');
+    final declared = {
+      'summaryNotAddedAcross': [across]
+    };
+    final form = await storeMovementForm(db, fields: {
+      'qty01': testField('qty01', 'quantity', 'Integer', 'main', quantity,
+          properties: declared),
+      'stk01': testField('stk01', 'stock', 'Integer', 'main.counts', count,
+          properties: declared),
+    }, without: {
+      'mat01',
+      'itm01',
+      'lqt01'
+    });
+    for (final (id, day) in [('c1', 'd1'), ('c2', 'd2')]) {
+      await storeMovement(db, id,
+          assignment: 'a-1',
+          day: day,
+          kind: 'opening',
+          quantity: 5,
+          count: 100);
+    }
+    return form;
+  }
+
+  for (final (locale, quantity, count) in [
+    (const Locale('ar'), 'Qty', 'الرصيد'),
+    (const Locale('en'), 'الكمية', 'Count'),
+  ]) {
+    final ltr = locale.languageCode == 'en';
+    for (final (notice, across) in [
+      ('summary-held-back', 'workday'),
+      ('summary-setting-incomplete', 'shift'),
+    ]) {
+      testWidgets(
+          '${locale.languageCode}: the numbers «$notice» lists read one by '
+          'one in the screen\'s order, «$quantity» then «$count»',
+          (tester) async {
+        final form = (await tester
+            .runAsync(() => storeTwoNumbers(across, quantity, count)))!;
+        await pumpRecordsScreen(
+          tester,
+          FormSummaryScreen(activityId: testActivity, formId: form.id),
+          locale: locale,
+          // In the fonts a phone draws, the notice on one line.
+          screen: const Size(1280, 800),
+          theme: withRealFonts(appTheme()),
+          overrides: [
+            formTemplateProvider(formId: form.id)
+                .overrideWith((ref) async => form),
+          ],
+          settle: false,
+        );
+        await settle(tester);
+        final paragraph = tester.renderObject<RenderParagraph>(find.descendant(
+            of: find.byKey(ValueKey(notice)),
+            matching: find.byWidgetPredicate((widget) =>
+                widget is RichText &&
+                widget.text.toPlainText().contains(count))));
+        final text = paragraph.text.toPlainText();
+        expect(text.indexOf(quantity), lessThan(text.indexOf(count)),
+            reason: 'the form\'s order: $text');
+        expect(paragraph.getMaxIntrinsicWidth(double.infinity),
+            lessThanOrEqualTo(paragraph.size.width + 0.5),
+            reason: 'on one line');
+        final (left, right) = laidOut(paragraph, quantity);
+        final (nextLeft, nextRight) = laidOut(paragraph, count);
+        expect(ltr ? right : nextRight,
+            lessThanOrEqualTo((ltr ? nextLeft : left) + 0.5),
+            reason: '«$quantity» before «$count», read '
+                '${ltr ? 'left to right' : 'right to left'}');
+        await unmountRecordsScreen(tester);
+      });
+    }
+  }
+
   for (final languageCode in ['en', 'ar']) {
     test(
         '$languageCode: every message that takes a field\'s label isolates '
@@ -251,9 +337,10 @@ void main() {
       final s = await S.load(Locale(languageCode));
       String isolated(String label) => '\u2068$label\u2069';
       const a = 'يوم العمل', b = 'Place';
+      // A list of numbers ({numbers}) the screen isolates label by label.
       expect(s.summaryNotAddedUpAcross(a, b),
-          allOf(contains(isolated(a)), contains(isolated(b))));
-      expect(s.summarySettingIncomplete(a), contains(isolated(a)));
+          allOf(contains(isolated(a)), isNot(contains(isolated(b)))));
+      expect(s.summarySettingIncomplete(a), isNot(contains(isolated(a))));
       expect(s.summaryThenByKey(a), contains(isolated(a)));
       expect(s.summaryViewChip(a, b),
           allOf(contains(isolated(a)), contains(isolated(b))));

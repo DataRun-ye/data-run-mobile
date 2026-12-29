@@ -200,13 +200,12 @@ class MessageLookup extends MessageLookupByLibrary {
 
   static String m71(first, second) => "⁨${first}⁩ ثم ⁨${second}⁩";
 
-  static String m72(field, numbers) =>
-      "لا يُجمع عبر «⁨${field}⁩»: ⁨${numbers}⁩";
+  static String m72(field, numbers) => "لا يُجمع عبر «⁨${field}⁩»: ${numbers}";
 
   static String m73(count) =>
       "${count} من السجلات على نسخة أقدم من الاستمارة: بعض أعمدتها فارغة";
 
-  static String m74(numbers) => "إعداد الاستمارة ناقص، فلا يُجمع: ⁨${numbers}⁩";
+  static String m74(numbers) => "إعداد الاستمارة ناقص، فلا يُجمع: ${numbers}";
 
   static String m75(group) => "${group} · الإجمالي";
 

@@ -2747,7 +2747,7 @@ abstract class AppLocalizations {
   /// No description provided for @summaryNotAddedUpAcross.
   ///
   /// In en, this message translates to:
-  /// **'Not added up across “⁨{field}⁩”: ⁨{numbers}⁩'**
+  /// **'Not added up across “⁨{field}⁩”: {numbers}'**
   String summaryNotAddedUpAcross(Object field, Object numbers);
 
   /// No description provided for @summaryClauseSeparator.
@@ -2759,7 +2759,7 @@ abstract class AppLocalizations {
   /// No description provided for @summarySettingIncomplete.
   ///
   /// In en, this message translates to:
-  /// **'The form\'s setting is incomplete, so these are not added up: ⁨{numbers}⁩'**
+  /// **'The form\'s setting is incomplete, so these are not added up: {numbers}'**
   String summarySettingIncomplete(Object numbers);
 
   /// No description provided for @summaryFold.

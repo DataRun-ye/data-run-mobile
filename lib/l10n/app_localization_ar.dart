@@ -1589,7 +1589,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String summaryNotAddedUpAcross(Object field, Object numbers) {
-    return 'لا يُجمع عبر «⁨$field⁩»: ⁨$numbers⁩';
+    return 'لا يُجمع عبر «⁨$field⁩»: $numbers';
   }
 
   @override
@@ -1597,7 +1597,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String summarySettingIncomplete(Object numbers) {
-    return 'إعداد الاستمارة ناقص، فلا يُجمع: ⁨$numbers⁩';
+    return 'إعداد الاستمارة ناقص، فلا يُجمع: $numbers';
   }
 
   @override

@@ -3739,10 +3739,10 @@ class S {
     );
   }
 
-  /// `Not added up across “⁨{field}⁩”: ⁨{numbers}⁩`
+  /// `Not added up across “⁨{field}⁩”: {numbers}`
   String summaryNotAddedUpAcross(Object field, Object numbers) {
     return Intl.message(
-      'Not added up across “⁨$field⁩”: ⁨$numbers⁩',
+      'Not added up across “⁨$field⁩”: $numbers',
       name: 'summaryNotAddedUpAcross',
       desc: '',
       args: [field, numbers],
@@ -3759,10 +3759,10 @@ class S {
     );
   }
 
-  /// `The form's setting is incomplete, so these are not added up: ⁨{numbers}⁩`
+  /// `The form's setting is incomplete, so these are not added up: {numbers}`
   String summarySettingIncomplete(Object numbers) {
     return Intl.message(
-      'The form\'s setting is incomplete, so these are not added up: ⁨$numbers⁩',
+      'The form\'s setting is incomplete, so these are not added up: $numbers',
       name: 'summarySettingIncomplete',
       desc: '',
       args: [numbers],

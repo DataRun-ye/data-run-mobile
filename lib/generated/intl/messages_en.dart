@@ -199,13 +199,13 @@ class MessageLookup extends MessageLookupByLibrary {
   static String m71(first, second) => "⁨${first}⁩, then ⁨${second}⁩";
 
   static String m72(field, numbers) =>
-      "Not added up across “⁨${field}⁩”: ⁨${numbers}⁩";
+      "Not added up across “⁨${field}⁩”: ${numbers}";
 
   static String m73(count) =>
       "${count} records are on an older version of the form: some of their columns are empty";
 
   static String m74(numbers) =>
-      "The form\'s setting is incomplete, so these are not added up: ⁨${numbers}⁩";
+      "The form\'s setting is incomplete, so these are not added up: ${numbers}";
 
   static String m75(group) => "${group} · Total";
 

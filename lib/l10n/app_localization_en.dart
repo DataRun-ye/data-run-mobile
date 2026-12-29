@@ -1583,7 +1583,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String summaryNotAddedUpAcross(Object field, Object numbers) {
-    return 'Not added up across “⁨$field⁩”: ⁨$numbers⁩';
+    return 'Not added up across “⁨$field⁩”: $numbers';
   }
 
   @override
@@ -1591,7 +1591,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String summarySettingIncomplete(Object numbers) {
-    return 'The form\'s setting is incomplete, so these are not added up: ⁨$numbers⁩';
+    return 'The form\'s setting is incomplete, so these are not added up: $numbers';
   }
 
   @override

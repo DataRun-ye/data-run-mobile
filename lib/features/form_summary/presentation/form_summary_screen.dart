@@ -1003,8 +1003,9 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
             key: const ValueKey('summary-setting-incomplete'),
             child: notice(
                 Icons.warning_amber_outlined,
-                s.summarySettingIncomplete(
-                    numbers.map((v) => v.label).join(s.listSeparator)),
+                s.summarySettingIncomplete(numbers
+                    .map((v) => _isolated(v.label))
+                    .join(s.listSeparator)),
                 color: muted),
           ),
         // Filters or a search that keep no record: what happened, last
@@ -1024,7 +1025,10 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
 
   /// The held-back notice: for each field a sum is held back across in
   /// some line, «لا يُجمع عبر «{field}»: {numbers}», joined by «؛»; null
-  /// when nothing is held back across a field.
+  /// when nothing is held back across a field. Each number's label is
+  /// isolated, as is each label of the incomplete-setting notice's list:
+  /// a list isolated whole reads in its first label's direction, so a
+  /// Latin label first in Arabic put it at the list's far end.
   String? _heldBackNotice(SummarySource source, FormSummary summary) {
     final held = summary.heldBack;
     if (held.isEmpty) return null;
@@ -1033,8 +1037,11 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
     final numbers = {for (final v in source.layout.values) v.path: v.label};
     return [
       for (final MapEntry(key: field, value: paths) in held.entries)
-        s.summaryNotAddedUpAcross(labels[field] ?? field,
-            paths.map((path) => numbers[path] ?? path).join(s.listSeparator)),
+        s.summaryNotAddedUpAcross(
+            labels[field] ?? field,
+            paths
+                .map((path) => _isolated(numbers[path] ?? path))
+                .join(s.listSeparator)),
     ].join(s.summaryClauseSeparator);
   }
 
@@ -1070,11 +1077,11 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
             .firstWhereOrNull((v) => v.path == column.id.path)
             ?.label ??
         column.label;
-    if (marker.failsSafe) return s.summarySettingIncomplete(number);
+    if (marker.failsSafe) return s.summarySettingIncomplete(_isolated(number));
     final labels = _acrossLabels(source.layout);
     return [
       for (final field in marker.fields)
-        s.summaryNotAddedUpAcross(labels[field] ?? field, number),
+        s.summaryNotAddedUpAcross(labels[field] ?? field, _isolated(number)),
     ].join(s.summaryClauseSeparator);
   }
 

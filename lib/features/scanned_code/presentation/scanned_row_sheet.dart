@@ -31,8 +31,11 @@ final class RowDeleted extends RowSheetResult {
 /// production date, the label's count (a bale's) and how it was entered,
 /// each a label above its value; its whole code; for a bale whose count the
 /// scan fills, «العدد الموجود» to record an opened bale, and «حفظ»; and
-/// «حذف الصف», in the error colour, apart from «حفظ». It changes nothing
-/// itself: it closes with what the person chose ([RowSheetResult]).
+/// «حذف الصف», in the error colour, apart from «حفظ». The count has the
+/// focus and is selected as the sheet opens, so the digits typed replace
+/// it: an opened bale's count is the row's tap, the digits and «حفظ»
+/// (design T2). It changes nothing itself: it closes with what the person
+/// chose ([RowSheetResult]).
 class ScannedRowSheet extends StatefulWidget {
   const ScannedRowSheet({
     super.key,
@@ -71,8 +74,14 @@ class ScannedRowSheet extends StatefulWidget {
 }
 
 class _ScannedRowSheetState extends State<ScannedRowSheet> {
-  late final _count =
-      TextEditingController(text: '${widget.rows.countOf(widget.row) ?? ''}');
+  /// The count, all of it selected: the digits typed replace it (T2).
+  late final _count = () {
+    final count = '${widget.rows.countOf(widget.row) ?? ''}';
+    return TextEditingController.fromValue(TextEditingValue(
+      text: count,
+      selection: TextSelection(baseOffset: 0, extentOffset: count.length),
+    ));
+  }();
   final _focus = FocusNode();
   String? _error;
 
@@ -209,6 +218,7 @@ class _ScannedRowSheetState extends State<ScannedRowSheet> {
               TextField(
                 controller: _count,
                 focusNode: _focus,
+                autofocus: true,
                 keyboardType: TextInputType.number,
                 inputFormatters: [FilteringTextInputFormatter.digitsOnly],
                 textDirection: TextDirection.ltr,

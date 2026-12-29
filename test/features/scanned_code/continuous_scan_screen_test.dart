@@ -409,27 +409,52 @@ void main() {
     });
   });
 
+  /// Types [text] key by key as the phone's keyboard does, into the field
+  /// that has the focus: a key replaces what is selected, or goes in at the
+  /// cursor. It taps nothing: a field without the focus gets nothing.
+  Future<void> typeKeys(WidgetTester tester, String text) async {
+    for (final key in text.split('')) {
+      final focused = find.byWidgetPredicate(
+          (widget) => widget is EditableText && widget.focusNode.hasFocus);
+      expect(focused, findsOneWidget, reason: 'a field has the focus');
+      expect(tester.testTextInput.hasAnyClients, isTrue,
+          reason: 'its keyboard is open');
+      final value = tester.state<EditableTextState>(focused).textEditingValue;
+      final at = value.selection;
+      tester.testTextInput.updateEditingValue(TextEditingValue(
+        text: at.textBefore(value.text) + key + at.textAfter(value.text),
+        selection: TextSelection.collapsed(offset: at.start + key.length),
+      ));
+      await tester.pump();
+    }
+  }
+
   testWidgets(
       'T2, S7: an opened bale\'s count in two taps and its digits: the row, '
-      'then «حفظ»; saved, and the row shows the label\'s count apart',
-      (tester) async {
+      'the digits typed over the count, then «حفظ»; saved, and the row '
+      'shows the label\'s count apart', (tester) async {
     await openScreen(tester);
     await show(tester, bale(9));
     await wait(tester, const Duration(seconds: 5));
     final headline = baleHead(9);
+    var taps = 0;
+    Future<void> tap(Finder target) async {
+      taps++;
+      await tester.tap(target);
+      await tester.pumpAndSettle();
+    }
 
-    await tester.tap(rowTile(headline)); // 1
-    await tester.pumpAndSettle();
+    await tap(rowTile(headline));
     expect(platform().stops, 1, reason: 'the camera pauses under the sheet');
     expect(find.text('العدد الموجود'), findsOneWidget);
     expect(find.text('حذف الصف'), findsOneWidget);
     expect(find.text('التشغيلة'), findsOneWidget);
     expect(find.text('تاريخ الإنتاج'), findsOneWidget);
-    await tester.enterText(find.byType(TextField), '46');
-    await tester.tap(find.widgetWithText(FilledButton, 'حفظ')); // 2
-    await tester.pumpAndSettle();
+    await typeKeys(tester, '46');
+    await tap(find.widgetWithText(FilledButton, 'حفظ'));
     await settle(tester);
 
+    expect(taps, 2);
     expect(rows.countOf(rows.rows.single), 46);
     expect((await tester.runAsync(() => storedRows(db)))!.single['count'], 46);
     expect(find.textContaining('على الملصق: ${ltr(50)}'), findsOneWidget);

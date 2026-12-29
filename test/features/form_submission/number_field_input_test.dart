@@ -375,7 +375,7 @@ void main() {
       FocusManager.instance.primaryFocus?.unfocus();
       await tester.pump();
 
-      expect(box(tester), '-');
+      expect(box(tester), '');
       expect(find.text('This field is required.'), findsOneWidget);
       await hide(tester, record);
     });
@@ -486,7 +486,7 @@ const _expected = <String, Map<String, String>>{
 /// separator or a comma becomes, and a minus only as its first character;
 /// any other character typed or pasted is dropped, a second point too; a
 /// digit or a paste that would pass the largest decimal is not taken. Once
-/// left, the box keeps the text as typed.
+/// left, it shows what the field holds, as a stored Number shows.
 const _number = {
   'keyboard': 'TextInputType.number, signed: true, decimal: true',
   'typed 1.2': "box '1.2', left '1.2', holds 1.2, saved 1.2",
@@ -498,33 +498,33 @@ const _number = {
   'typed 12-3': "box '123', left '123', holds 123.0, saved 123.0",
   'typed -7': "box '-7', left '-7', holds -7.0, saved -7.0",
   'typed --7': "box '-7', left '-7', holds -7.0, saved -7.0",
-  'typed -': "box '-', left '-', holds null, saved null",
-  'typed 007': "box '007', left '007', holds 7.0, saved 7.0",
+  'typed -': "box '-', left '', holds null, saved null",
+  'typed 007': "box '007', left '7', holds 7.0, saved 7.0",
   'typed -0': "box '-0', left '-0', holds -0.0, saved -0.0",
   'typed ١٢٣': "box '123', left '123', holds 123.0, saved 123.0",
   'typed ۴۵': "box '45', left '45', holds 45.0, saved 45.0",
   'typed 92233720368547758070': "box '92233720368547758070', "
-      "left '92233720368547758070', holds 92233720368547760000.0, "
+      "left '92233720368547760000', holds 92233720368547760000.0, "
       'saved 92233720368547760000.0',
   'pasted 1,234': "box '1.234', left '1.234', holds 1.234, saved 1.234",
   'pasted -12': "box '-12', left '-12', holds -12.0, saved -12.0",
   'pasted 12345678901234567890': "box '12345678901234567890', "
-      "left '12345678901234567890', holds 12345678901234567000.0, "
+      "left '12345678901234567000', holds 12345678901234567000.0, "
       'saved 12345678901234567000.0',
   'typed ٢٫٥': "box '2.5', left '2.5', holds 2.5, saved 2.5",
   'typed 1.2.3': "box '1.23', left '1.23', holds 1.23, saved 1.23",
   'typed 1.2,3': "box '1.23', left '1.23', holds 1.23, saved 1.23",
-  'typed .5': "box '.5', left '.5', holds 0.5, saved 0.5",
-  'typed -.5': "box '-.5', left '-.5', holds -0.5, saved -0.5",
-  'typed .': "box '.', left '.', holds null, saved null",
-  'typed 1.': "box '1.', left '1.', holds 1.0, saved 1.0",
+  'typed .5': "box '.5', left '0.5', holds 0.5, saved 0.5",
+  'typed -.5': "box '-.5', left '-0.5', holds -0.5, saved -0.5",
+  'typed .': "box '.', left '', holds null, saved null",
+  'typed 1.': "box '1.', left '1', holds 1.0, saved 1.0",
   'typed -1.5': "box '-1.5', left '-1.5', holds -1.5, saved -1.5",
   'typed 1.-5': "box '1.5', left '1.5', holds 1.5, saved 1.5",
-  'typed 2.50': "box '2.50', left '2.50', holds 2.5, saved 2.5",
+  'typed 2.50': "box '2.50', left '2.5', holds 2.5, saved 2.5",
   'pasted 1,234.5': "box '1.2345', left '1.2345', holds 1.2345, "
       'saved 1.2345',
   'pasted ٣٫١٤': "box '3.14', left '3.14', holds 3.14, saved 3.14",
-  'typed 9×309': "box '9×308', left '9×308', holds 1e+308, saved 1e+308",
+  'typed 9×309': "box '9×308', left '1×309', holds 1e+308, saved 1e+308",
   'pasted 1×310': "box '', left '', holds null, saved null",
 };
 
@@ -567,7 +567,9 @@ const _storedDecimals = [
 
 /// A stored Number, the same in each place: its box opens with the value
 /// as it is held, written out in full (no exponent, no padding, no trailing
-/// .0); what is typed after it adds to that text: after 5, 1 makes 51.
+/// .0); what is typed after it adds to that text: after 5, 1 makes 51. Once
+/// left, it shows what the field holds: a digit past what a decimal keeps
+/// is gone.
 const _reopened = {
   'stored 2.567': "opens '2.567' holds 2.567, visited '2.567' holds 2.567, "
       "1 typed '2.5671' holds 2.5671, left '2.5671', saved 2.5671",
@@ -583,12 +585,12 @@ const _reopened = {
   'stored 1e+25': "opens '10000000000000000000000000' holds 1e+25, "
       "visited '10000000000000000000000000' holds 1e+25, "
       "1 typed '100000000000000000000000001' holds 1e+26, "
-      "left '100000000000000000000000001', saved 1e+26",
+      "left '100000000000000000000000000', saved 1e+26",
   'stored 12345678901234567000.0': "opens '12345678901234567000' "
       'holds 12345678901234567000.0, '
       "visited '12345678901234567000' holds 12345678901234567000.0, "
       "1 typed '123456789012345670001' holds 123456789012345670000.0, "
-      "left '123456789012345670001', saved 123456789012345670000.0",
+      "left '123456789012345670000', saved 123456789012345670000.0",
 };
 
 enum _Place {

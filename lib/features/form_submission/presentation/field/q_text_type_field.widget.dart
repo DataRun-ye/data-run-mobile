@@ -54,13 +54,17 @@ class QTextTypeFieldState<T> extends ConsumerState<QTextTypeField<T>> {
     final elementPath = widget.element.elementPath!;
     final control = formInstance.form.control(elementPath) as FormControl<T>;
 
-    // Once the person leaves an integer box, it shows what the field holds:
-    // a lone minus holds nothing, 007 holds 7.
+    // Once the person leaves a number box, it shows what the field holds,
+    // as the box shows it when the record opens: a lone minus or point
+    // holds nothing, 007 holds 7, 1. holds 1, 2.50 holds 2.5.
     useEffect(() {
-      if (!widget.element.template.type.isInteger) return null;
+      final type = widget.element.template.type;
+      if (!type.isInteger && type != ValueType.Number) return null;
       final subscription =
           control.focusChanges.where((focused) => !focused).listen((_) {
-        final held = control.value?.toString() ?? '';
+        final held = _valueAccessor?.modelToViewValue(control.value) ??
+            control.value?.toString() ??
+            '';
         if (_controller.text != held) _controller.text = held;
       });
       return subscription.cancel;

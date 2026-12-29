@@ -120,6 +120,9 @@ class _ContinuousScanScreenState extends State<ContinuousScanScreen> {
   ScanMessage? _shown;
   bool _leaving = false;
 
+  /// The snackbar of a row deleted, while it shows or waits to.
+  ScaffoldFeatureController<SnackBar, SnackBarClosedReason>? _deletedBar;
+
   @override
   void initState() {
     super.initState();
@@ -311,27 +314,38 @@ class _ContinuousScanScreenState extends State<ContinuousScanScreen> {
     final headline = _headlineOf(row);
     final removed = _rows.remove(row);
     final s = S.of(context);
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(
-        content: Text(s.scanRowDeleted(headline)),
-        duration: ContinuousScanScreen.deletedShownFor,
-        action: SnackBarAction(
-          label: s.undo,
-          onPressed: () {
-            if (!mounted) return;
-            _show(_rows.putBack(removed), _Tint.added);
-          },
-        ),
-      ));
+    final messenger = ScaffoldMessenger.of(context)..hideCurrentSnackBar();
+    final bar = _deletedBar = messenger.showSnackBar(SnackBar(
+      content: Text(s.scanRowDeleted(headline)),
+      duration: ContinuousScanScreen.deletedShownFor,
+      action: SnackBarAction(
+        label: s.undo,
+        onPressed: () {
+          if (!mounted) return;
+          _show(_rows.putBack(removed), _Tint.added);
+        },
+      ),
+    ));
+    bar.closed.then((_) {
+      if (identical(_deletedBar, bar)) _deletedBar = null;
+    });
   }
 
   /// «إنهاء» and back alike: once the saves are done, back to the record.
+  /// A row deleted's snackbar goes first: its «تراجع» acts on this screen,
+  /// and would do nothing on the record. The screen shows no other
+  /// snackbar (a failure is a dialog), so none but its own goes.
   Future<void> _finish() async {
     if (_leaving) return;
     _leaving = true;
     await _rows.saved;
-    if (mounted) Navigator.of(context).pop();
+    if (!mounted) return;
+    if (_deletedBar != null) {
+      ScaffoldMessenger.of(context)
+        ..clearSnackBars()
+        ..removeCurrentSnackBar();
+    }
+    Navigator.of(context).pop();
   }
 
   void _report(Object error, StackTrace stackTrace) =>

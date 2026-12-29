@@ -526,6 +526,27 @@ void main() {
   });
 
   testWidgets(
+      'S7: a row deleted, then «إنهاء»: its snackbar goes with the screen, '
+      'and leaves no «تراجع» on the record that would do nothing',
+      (tester) async {
+    await openScreen(tester, stored: [
+      for (var i = 1; i <= 3; i++) receiptRow('b$i', baleWith(sscc(i)), 50),
+    ]);
+    await tester.tap(rowTile(baleHead(2)));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('حذف الصف'));
+    await tester.pumpAndSettle();
+    expect(find.widgetWithText(SnackBarAction, 'تراجع'), findsOneWidget);
+
+    await tester.tap(find.widgetWithText(FilledButton, 'إنهاء'));
+    await tester.pump();
+    await settle(tester);
+    await tester.pumpAndSettle();
+    expect(find.text('the record'), findsOneWidget);
+    expect(find.byType(SnackBar), findsNothing);
+  });
+
+  testWidgets(
       'S8: 30 s without a read, the camera rests: the band dims and offers '
       '«متابعة المسح»; a tap in the band reads again', (tester) async {
     await openScreen(tester);

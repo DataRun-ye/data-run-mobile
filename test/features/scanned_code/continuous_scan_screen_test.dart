@@ -2336,11 +2336,15 @@ void main() {
     expect(find.widgetWithText(TextButton, 'تراجع'), findsNothing);
   });
 
-  // The row sheet's actions stay in view under its details, which scroll
-  // with a scrollbar where the sheet is shorter than they are. The
-  // keyboard the count raises leaves the count in view first, whole: the
-  // actions stay under it, in view, where the two fit above the keyboard;
-  // else they follow it, a scroll away, and the keyboard's done key saves.
+  // The row sheet's headline and «إغلاق» stay in view over its details,
+  // its actions under them, and the details scroll between, with a
+  // scrollbar, where the sheet is shorter than they are; a screen reader
+  // reads each detail's label with its value, one node. The keyboard the
+  // count raises leaves the count in view first, whole; then the actions:
+  // they stay under it, in view, where the two fit above the keyboard,
+  // else they follow it, a scroll away, and the keyboard's done key saves;
+  // then the headline: it stays over the count where the three fit, else
+  // it scrolls with the details.
   group('the row sheet, on a small phone and a taller one', () {
     for (final window in [small, const Size(360, 640), tall]) {
       for (final locale in const [Locale('ar'), Locale('en')]) {
@@ -2353,10 +2357,13 @@ void main() {
           testWidgets(
               'in ${locale.languageCode} at $name on a ${window.height.toInt()} '
               'dp window, the count whole in view as the sheet opens, the '
-              'actions too, a scrollbar where the details scroll; under a '
-              'keyboard of 280 or 330 dp, the count whole in view, the '
-              'actions under it where the two fit above the keyboard, else '
-              'after it, a scroll away', (tester) async {
+              'headline and «إغلاق» over the details and the actions under '
+              'them, each detail one node, a scrollbar where the details '
+              'scroll; under a keyboard of 280 or 330 dp, the count whole in '
+              'view, the actions under it where the two fit above the '
+              'keyboard, else after it, a scroll away, the headline over it '
+              'where the three fit, else in the details', (tester) async {
+            final semantics = tester.ensureSemantics();
             await openIn(tester, locale,
                 textScale: 1,
                 scaler: scaler,
@@ -2386,6 +2393,11 @@ void main() {
                   matching: find.byType(TextButton)),
               find.descendant(of: sheet, matching: find.byType(FilledButton)),
             ];
+            final header = [
+              find.descendant(of: sheet, matching: find.text(head)),
+              find.descendant(of: sheet, matching: find.byType(IconButton)),
+            ];
+            final words = S.of(tester.element(sheet));
 
             void expectWhole(Finder part, Rect view, String what) {
               final rect = tester.getRect(part);
@@ -2399,6 +2411,55 @@ void main() {
             final screen = Offset.zero & window;
             for (final action in actions) {
               expectWhole(action, screen, 'an action, no keyboard');
+            }
+            // The headline and «إغلاق» over the details, whatever they
+            // scroll to, without the keyboard.
+            void expectHeaderOver(String what) {
+              final scroll = find
+                  .descendant(of: sheet, matching: find.byType(Scrollable))
+                  .first;
+              for (final part in header) {
+                expect(
+                    find.descendant(of: scroll, matching: part), findsNothing,
+                    reason: '$what: the headline and «إغلاق» in the details');
+                expectWhole(part, screen, '$what: the headline and «إغلاق»');
+              }
+            }
+
+            expectHeaderOver('no keyboard');
+            // The count keeps the focus, the keyboard up, whatever moves in
+            // or out of the details.
+            void expectFocused(String what) => expect(
+                tester
+                    .widget<EditableText>(find.descendant(
+                        of: find.byType(TextField),
+                        matching: find.byType(EditableText)))
+                    .focusNode
+                    .hasPrimaryFocus,
+                isTrue,
+                reason: '$what: the count focused');
+            expectFocused('no keyboard');
+            // Each detail's label read with its value, one node, though the
+            // details scroll and cut it.
+            for (final label in [
+              words.scanBatch,
+              words.scanProductionDate,
+              words.scanOnLabel,
+              words.scanEntryMethod,
+              words.scanCode,
+            ]) {
+              final texts = find.descendant(
+                  of: find
+                      .ancestor(
+                          of: find.descendant(
+                              of: sheet, matching: find.text(label)),
+                          matching: find.byType(Column))
+                      .first,
+                  matching: find.byType(Text));
+              expect(texts, findsNWidgets(2), reason: 'the detail «$label»');
+              expect(tester.getSemantics(texts.last).id,
+                  tester.getSemantics(texts.first).id,
+                  reason: 'the detail «$label» and its value, one node');
             }
             // The count, focused as the sheet opens: whole, its helper line
             // with it, before any keyboard.
@@ -2435,6 +2496,7 @@ void main() {
               final count = find.byType(TextField);
               expectWhole(count, view, '$what: the count');
               expectWhole(count, shown, '$what: the count');
+              expectFocused(what);
               // The actions' row, its padding with it.
               final footer = tester.getRect(find
                   .ancestor(of: actions.first, matching: find.byType(Padding))
@@ -2469,10 +2531,44 @@ void main() {
                   expectWhole(action, shown, '$what: an action, scrolled to');
                 }
               }
+              // The headline and «إغلاق», its padding with it: over the
+              // count where the three fit in the sheet's room above the
+              // keyboard, else in the details, which scroll to the count.
+              final top = tester.getRect(find
+                  .ancestor(of: header.last, matching: find.byType(Padding))
+                  .first);
+              final room = tester
+                  .renderObject<RenderBox>(find
+                      .descendant(
+                          of: sheet, matching: find.byType(LayoutBuilder))
+                      .first)
+                  .constraints
+                  .maxHeight;
+              final all =
+                  tester.getSize(count).height + footer.height + top.height <=
+                      room + 0.01;
+              for (final part in header) {
+                expect(find.descendant(of: scroll, matching: part),
+                    all ? findsNothing : findsOneWidget,
+                    reason: '$what: the headline and «إغلاق» '
+                        '${all ? 'in' : 'over'} the details, the count '
+                        '${tester.getRect(count)}, the actions $footer and '
+                        'they $top ${all ? '' : 'not '}fitting in $room');
+                if (all) expectWhole(part, shown, '$what: the headline');
+              }
             }
             tester.view.viewInsets = FakeViewPadding.zero;
             await tester.pumpAndSettle();
+            expectHeaderOver('the keyboard gone');
+            expectFocused('the keyboard gone');
+            expectWhole(
+                count,
+                tester.getRect(find
+                    .descendant(of: sheet, matching: find.byType(Scrollable))
+                    .first),
+                'the count, the keyboard gone');
             expect(tester.takeException(), isNull);
+            semantics.dispose();
           });
         }
       }

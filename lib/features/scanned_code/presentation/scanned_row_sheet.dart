@@ -42,13 +42,15 @@ final class RowDeleted extends RowSheetResult {
 /// (design T2). It changes nothing itself: it closes with what the person
 /// chose ([RowSheetResult]).
 ///
-/// The actions stay in view under the details, which scroll above them,
-/// with a scrollbar, where the sheet is shorter than they are (a small
-/// phone at a large text). As the sheet opens, and as the keyboard rises,
-/// the count comes into view whole, its helper line with it; under the
-/// keyboard, the actions under it where the two fit above the keyboard,
-/// else the count comes first and the actions follow it, a scroll away
-/// (the keyboard's done key saves).
+/// The headline and «إغلاق» stay in view over the details, the actions
+/// under them, and the details scroll between, with a scrollbar, where the
+/// sheet is shorter than they are (a small phone at a large text); each
+/// detail's label and value read as one. As the sheet opens, and as the
+/// keyboard rises, the count comes into view whole, its helper line with
+/// it. Under the keyboard, the count comes first, then the actions, then
+/// the headline: the headline scrolls with the details where the three do
+/// not fit above the keyboard, and the actions follow the count, a scroll
+/// away, where the two do not (the keyboard's done key saves).
 class ScannedRowSheet extends StatefulWidget {
   const ScannedRowSheet({
     super.key,
@@ -144,10 +146,16 @@ class _ScannedRowSheetState extends State<ScannedRowSheet> {
   final _details = ScrollController();
   final _countKey = GlobalKey();
   final _actionsKey = GlobalKey();
+  final _headerKey = GlobalKey();
 
   /// Whether the actions follow the count, a scroll away: the keyboard up,
   /// and the count and they too tall together for the sheet.
   bool _actionsScroll = false;
+
+  /// Whether the headline and «إغلاق» scroll with the details: the
+  /// keyboard up, and the count, the actions and they too tall together
+  /// for the sheet.
+  bool _headerScrolls = false;
 
   /// The keyboard's height as last seen; as the sheet opens, and as the
   /// keyboard rises, the count is brought into view whole
@@ -177,15 +185,22 @@ class _ScannedRowSheetState extends State<ScannedRowSheet> {
     super.dispose();
   }
 
-  /// Where the actions go, the count and they as last laid out, in the
-  /// sheet's [height]; then, the keyboard risen, the count into view.
+  /// Where the headline and the actions go, they and the count as last
+  /// laid out, in the sheet's [height]; then, the keyboard risen, the count
+  /// into view.
   void _place(double height) {
     if (!mounted) return;
     final count = _countKey.currentContext?.size?.height;
     final actions = _actionsKey.currentContext?.size?.height ?? 0;
-    final scroll = _keyboard > 0 && count != null && count + actions > height;
-    if (scroll != _actionsScroll) {
-      setState(() => _actionsScroll = scroll);
+    final header = _headerKey.currentContext?.size?.height ?? 0;
+    final short = _keyboard > 0 && count != null;
+    final actionsScroll = short && count + actions > height;
+    final headerScrolls = short && count + actions + header > height;
+    if (actionsScroll != _actionsScroll || headerScrolls != _headerScrolls) {
+      setState(() {
+        _actionsScroll = actionsScroll;
+        _headerScrolls = headerScrolls;
+      });
       return;
     }
     if (!_revealCount) return;
@@ -279,55 +294,72 @@ class _ScannedRowSheetState extends State<ScannedRowSheet> {
         ],
       ),
     );
+    final header = Padding(
+      key: _headerKey,
+      padding: const EdgeInsets.symmetric(horizontal: 24),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(
+            child: Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Text(widget.headline, style: theme.textTheme.titleLarge),
+            ),
+          ),
+          IconButton(
+            onPressed: () => Navigator.of(context).pop(),
+            tooltip: s.close,
+            icon: const Icon(Icons.close),
+          ),
+        ],
+      ),
+    );
+    // Each detail's label and value one node for a screen reader, so that
+    // the label is read with its value, a detail cut at the edge too.
     final details = Padding(
-      padding: const EdgeInsetsDirectional.fromSTEB(24, 0, 24, 16),
+      key: const ValueKey('details'),
+      padding: const EdgeInsetsDirectional.fromSTEB(24, 16, 24, 16),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(
-                child: Padding(
-                  padding: const EdgeInsets.only(top: 8),
-                  child:
-                      Text(widget.headline, style: theme.textTheme.titleLarge),
-                ),
-              ),
-              IconButton(
-                onPressed: () => Navigator.of(context).pop(),
-                tooltip: s.close,
-                icon: const Icon(Icons.close),
-              ),
-            ],
-          ),
-          const SizedBox(height: 16),
           Wrap(
             spacing: 24,
             runSpacing: 16,
             children: [
               for (final (name, text) in pairs)
-                Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(name, style: label),
-                    Text(text, style: value),
-                  ],
+                MergeSemantics(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(name, style: label),
+                      Text(text, style: value),
+                    ],
+                  ),
                 ),
             ],
           ),
           if (widget.rows.valueOf(widget.row) case final stored?) ...[
             const SizedBox(height: 16),
-            Text(s.scanCode, style: label),
-            Directionality(
-              textDirection: TextDirection.ltr,
-              // Breaks only between element strings, never inside one.
-              child: Text(
-                stored.replaceAll(' ', '\u00A0').replaceAll('(', '\u200B('),
-                style: theme.textTheme.bodyLarge
-                    ?.copyWith(fontFamily: 'monospace'),
+            MergeSemantics(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(s.scanCode, style: label),
+                  Directionality(
+                    textDirection: TextDirection.ltr,
+                    // Breaks only between element strings, never inside one.
+                    child: Text(
+                      stored
+                          .replaceAll(' ', '\u00A0')
+                          .replaceAll('(', '\u200B('),
+                      style: theme.textTheme.bodyLarge
+                          ?.copyWith(fontFamily: 'monospace'),
+                    ),
+                  ),
+                ],
               ),
             ),
           ],
@@ -368,7 +400,11 @@ class _ScannedRowSheetState extends State<ScannedRowSheet> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            if (!_headerScrolls) header,
+            // Keyed, as the details are: they and their scroll stay as they
+            // are, where they stood, as the headline moves in or out.
             Flexible(
+              key: const ValueKey('scroll'),
               child: Scrollbar(
                 controller: _details,
                 thumbVisibility: true,
@@ -376,7 +412,11 @@ class _ScannedRowSheetState extends State<ScannedRowSheet> {
                   controller: _details,
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [details, if (_actionsScroll) actions],
+                    children: [
+                      if (_headerScrolls) header,
+                      details,
+                      if (_actionsScroll) actions,
+                    ],
                   ),
                 ),
               ),

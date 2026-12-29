@@ -1,7 +1,8 @@
 # Summary grouping: design
 
 Status: DRAFT, revised 2026-12-29 after an [independent review](research/2026-12-29-design-review.md), and again the same
-day after a check of that revision. Not tried out.
+day after a check of that revision. The owner tried the prototype on 2026-12-29: "it looks great", though quick use
+cannot confirm a judgement; it is judged in use, across forms, by the owner and the users.
 Nothing here is built. The owner decided on 2026-12-29 to design once for a record's own fields and for the rows of a
 repeat. Part 1 (a record's own fields) is built in the app release after the continuous scan flow. Part 2 (rows) is
 built with row-model step 3, once the phone has row tables.

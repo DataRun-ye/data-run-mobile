@@ -566,16 +566,19 @@ cue than dots [S: NN/g, research §5]. Today it is not [M]: at text 1.0 on 360 d
    start, so 13700 can read 3700; a cut at the middle slices it visibly [M: the prototype, first tried at two thirds,
    showed numbers that looked whole].
 3. **The edges say what lies beyond them, and a scroll rests on a column's edge** (2026-12-29, from the build) [M]:
-   - the far edge fades over 32 dp while columns lie beyond it, as Android's `View` fading edges do; with no column
-     pinned, the start edge fades the same way while columns lie before it;
-   - scrolled from its start, the pinned columns' edge is a 1 dp line in `outlineVariant` with a shadow beside it, as
-     spreadsheets mark frozen columns; the line keeps it visible in the dark theme, where the shadow alone measured
-     1.03:1;
+   - the far edge fades over 32 dp while columns lie beyond it, as Android's `View` fading edges do;
+   - scrolled from its start, the pinned columns' edge is a 1 dp line in `outlineVariant` with a 6 dp shadow beside
+     it, as spreadsheets mark frozen columns; the line keeps it visible in the dark theme, where the shadow alone
+     measured 1.03:1. With nothing pinned, the start edge casts the same shadow, without the line, while columns lie
+     before it. The start edge never fades: a column rests with its edge there, and in Arabic its words and numbers
+     start at that edge (a fade there read «Quantity» as «Quanti») [M]; the shadow lies over the column's padding;
    - where a sideways scroll comes to rest, a column's edge meets the pinned edge, as spreadsheets scroll by whole
-     columns: a drag settles on the nearest edge, a fling on the edge nearest its stop in its direction, a mouse
-     wheel's notch on the next edge; the end of the scroll is an edge too, with blank room after the last column.
-     Without it a column rested half under the pinned one, and «لا يُجمع» read «يُجمع» [M: the build's renders].
-   The records and repeat tables share all three, through `LazyTable`.
+     columns: a drag, a jump or new widths settle on the nearest edge, a fling exactly on the edge nearest its stop
+     in its direction, at any pixel ratio, a mouse wheel's notch on the next edge; the scroll settles again whenever
+     the column edges move; the end of the scroll is an edge too, with blank room after the last column. Without it
+     a column rested half under the pinned one, and «لا يُجمع» read «يُجمع» [M: the build's renders].
+   The records and repeat tables share all three, through `LazyTable`. A limit [M]: past the scroll's start, about
+   32 dp of a column can rest wholly under the far fade; rule 2 holds only at the scroll's start.
 
 What it costs [M, 2.3]: in portrait, OUT at text 1.0 goes from whole to half, and nothing that was whole goes at 1.3
 or 2.0. In landscape it costs none of the ledger's four values at text 1.0 and 1.3; at 2.0 on 640 dp it costs the

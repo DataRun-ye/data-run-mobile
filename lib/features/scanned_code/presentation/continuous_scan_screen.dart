@@ -182,17 +182,22 @@ class _ContinuousScanScreenState extends State<ContinuousScanScreen> {
     _added(EnteredCode(code, EntryMethod.scanned));
   }
 
-  void _added(EnteredCode entered) {
+  /// Adds [entered]'s row, tinted; false when the record cannot take it
+  /// (its form's settings wrong, or anything else): the failure is
+  /// reported, and no strip says the row was added nor offers its undo.
+  bool _added(EnteredCode entered) {
     final RepeatItemInstance row;
     try {
       row = _rows.add(entered);
-    } on ArgumentError catch (error, stackTrace) {
-      // A row the form cannot hold: the form's settings are wrong.
+    } on Object catch (error, stackTrace) {
+      _accepted = null;
+      _controller.clearMessage();
       _report(error, stackTrace);
-      return;
+      return false;
     }
     _accepted = row;
     _show(row, _Tint.added);
+    return true;
   }
 
   /// Tints [row] for a second, and scrolls the list to it.
@@ -268,8 +273,7 @@ class _ContinuousScanScreenState extends State<ContinuousScanScreen> {
     );
     if (!mounted) return;
     await _controller.resume(ScanPause.typedEntry);
-    if (entered != null && mounted) {
-      _added(entered);
+    if (entered != null && mounted && _added(entered)) {
       _controller.showAccepted(entered.code, entered.method);
     }
   }

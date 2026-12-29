@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:datarunmobile/app/di/injection.dart';
+import 'package:datarunmobile/commons/errors_management/d_exception_reporter.dart';
 import 'package:datarunmobile/core/form/ui/factories/hint_provider.dart';
 import 'package:datarunmobile/core/form/ui/factories/hint_provider_impl.dart';
 import 'package:datarunmobile/data/form_template_repository.dart';
@@ -679,6 +680,37 @@ void main() {
   });
 
   testWidgets(
+      'a row the record cannot take, scanned or typed: the failure is '
+      'reported, and no strip says «أُضيف» nor offers «تراجع»',
+      (tester) async {
+    final reporter = _Reporter();
+    final before = DExceptionReporter.instance;
+    DExceptionReporter.instance = reporter;
+    addTearDown(() => DExceptionReporter.instance = before);
+    await openScreen(tester);
+    // The repeat's events closed under the screen: adding a row throws.
+    rows.repeat.collectionChanges;
+    rows.repeat.closeCollectionEvents();
+
+    await show(tester, bale(1));
+    expect(reporter.reported, [isA<StateError>()]);
+    expect(find.textContaining('أُضيف'), findsNothing);
+    expect(find.widgetWithText(TextButton, 'تراجع'), findsNothing);
+
+    await tester.tap(find.widgetWithText(OutlinedButton, 'كتابة الرمز'));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+        find.widgetWithText(TextField, 'رقم بندل'), '069733253918768274');
+    await tester.enterText(find.widgetWithText(TextField, 'العدد'), '50');
+    await tester.tap(find.widgetWithText(FilledButton, 'إضافة'));
+    await tester.pumpAndSettle();
+    await settleCamera(tester);
+    expect(reporter.reported, [isA<StateError>(), isA<StateError>()]);
+    expect(find.textContaining('أُضيف'), findsNothing);
+    expect(find.widgetWithText(TextButton, 'تراجع'), findsNothing);
+  });
+
+  testWidgets(
       'S10: a camera not allowed shows its panel in the band; the list, the '
       'counter and typed entry still work', (tester) async {
     platform().startError = const MobileScannerException(
@@ -791,6 +823,15 @@ void main() {
     expect(tester.getRect(find.widgetWithText(FilledButton, 'إنهاء')), finish);
     expect(finish.height, greaterThanOrEqualTo(48));
   });
+}
+
+class _Reporter implements DExceptionReporter {
+  final reported = <Object>[];
+
+  @override
+  void report(Object error,
+          {StackTrace? stackTrace, bool showToUser = false}) =>
+      reported.add(error);
 }
 
 class _Signals extends ScanSignals {

@@ -165,7 +165,9 @@ class SummaryRow {
   /// Each counted repeat's rows, by the section's path.
   final Map<String, int> rows;
 
-  /// Each column's total, by the field's path: a sum, a range or yes rows.
+  /// Each column's total, by the field's path: a sum, a range or yes rows;
+  /// for a sum that would mean nothing, its [HeldBack] marker, or a split's
+  /// [SplitSumsHeldBack].
   final Map<String, Object?> values;
 
   /// A place of the form's with no record the filters keep.
@@ -174,7 +176,7 @@ class SummaryRow {
 
 /// The rows of a summary and its totals row.
 class FormSummary {
-  const FormSummary({required this.rows, required this.totals});
+  FormSummary({required this.rows, required this.totals});
 
   final List<SummaryRow> rows;
 
@@ -183,6 +185,71 @@ class FormSummary {
 
   /// The groups that hold records.
   int get groupCount => rows.where((row) => !row.isEmpty).length;
+
+  /// What the held-back notice names: for each field, by its path, the
+  /// numbers held back across it in some line, the totals line included,
+  /// by their paths. A number held back by the fail safe is not here: its
+  /// notice names the form's setting (`SummaryLayout.failSafe`).
+  late final Map<String, Set<String>> heldBack = () {
+    final held = <String, Set<String>>{};
+    void add(String number, HeldBack marker) {
+      for (final field in marker.fields) {
+        held.putIfAbsent(field, () => {}).add(number);
+      }
+    }
+
+    for (final row in [totals, ...rows]) {
+      for (final MapEntry(key: number, :value) in row.values.entries) {
+        switch (value) {
+          case HeldBack():
+            add(number, value);
+          case SplitSumsHeldBack():
+            value.heldBack.values.forEach((marker) => add(number, marker));
+        }
+      }
+    }
+    return held;
+  }();
+}
+
+/// A sum held back: a line's records hold more than one value of each of
+/// [fields], fields the number is declared not added across, so its sum
+/// would mean nothing. The line shows that, not a sum.
+class HeldBack with EquatableMixin {
+  const HeldBack(this.fields) : failsSafe = false;
+
+  const HeldBack._failSafe()
+      : fields = const {},
+        failsSafe = true;
+
+  /// Held back in every line: the number declares what the summary cannot
+  /// apply (`SummaryValueField.failsSafe`).
+  static const failSafe = HeldBack._failSafe();
+
+  /// The fields whose values the line's records mix, by their paths.
+  final Set<String> fields;
+
+  final bool failsSafe;
+
+  @override
+  List<Object?> get props => [fields, failsSafe];
+}
+
+/// The sums of a split number in one line, where some options are held
+/// back: those options' records mix values of a field the number is not
+/// added across. [sums] holds the options added up, [heldBack] the others.
+class SplitSumsHeldBack extends SplitSums {
+  const SplitSumsHeldBack({
+    required super.sums,
+    super.optionSet,
+    required this.heldBack,
+  });
+
+  /// Each held-back option's marker, by the option's code.
+  final Map<String, HeldBack> heldBack;
+
+  @override
+  List<Object?> get props => [...super.props, heldBack];
 }
 
 /// A value of a group key, with its number of records.
@@ -277,9 +344,9 @@ class SummarySource {
     if (column?.splitBy == null) return const [];
     final choices = <String>{
       for (final record in facts)
-        if (record.values[path] case final SplitSums split)
+        if (_sumOf(record.values[path]) case final SplitSums split)
           ...split.sums.keys
-        else if (record.values[path] is num)
+        else if (_sumOf(record.values[path]) is num)
           '',
     };
     return [
@@ -295,6 +362,11 @@ class SummarySource {
               ),
     ]..sort(GroupValue.compare);
   }
+
+  /// A record's sum of a number, without the values of the fields it is
+  /// not added across.
+  static Object? _sumOf(Object? value) =>
+      value is NotAddedAcrossSum ? value.sum : value;
 
   SummaryKey? keyOf(String id) =>
       keys.firstWhereOrNull((key) => key.id == id) ??
@@ -483,6 +555,7 @@ class SummarySource {
           column.path: combineValues(
             column.kind,
             [for (final record in records) record.values[column.path]],
+            failsSafe: column.failsSafe,
           ),
       },
     );
@@ -501,9 +574,23 @@ Map<InstanceSyncStatus, int> _statesOf(List<RecordFacts> records) {
 /// Adds up the records' [values] of one column by its [kind]: a sum, the
 /// smallest and largest of their ranges, or their yes rows out of their
 /// rows. Null when no record holds a value.
-Object? combineValues(SummaryValueKind kind, Iterable<Object?> values) {
+///
+/// A sum is held back ([HeldBack]) where it would mean nothing: in every
+/// line when the number [failsSafe]; where the records' values of a field
+/// the number is not added across differ ([NotAddedAcrossSum]), the line,
+/// or for a split each option apart ([SplitSumsHeldBack]).
+Object? combineValues(
+  SummaryValueKind kind,
+  Iterable<Object?> values, {
+  bool failsSafe = false,
+}) {
   switch (kind) {
     case SummaryValueKind.sum:
+      if (failsSafe) {
+        return values.any((v) => v != null) ? HeldBack.failSafe : null;
+      }
+      final declared = values.whereType<NotAddedAcrossSum>().toList();
+      if (declared.isNotEmpty) return _combineNotAddedAcross(declared);
       final splits = values.whereType<SplitSums>().toList();
       if (splits.isNotEmpty) {
         // Each choice apart. A record on a version without the split adds
@@ -551,6 +638,54 @@ Object? combineValues(SummaryValueKind kind, Iterable<Object?> values) {
         rows: shares.fold(0, (total, s) => total + s.rows),
       );
   }
+}
+
+/// The sum of [records]' values of a number not added across fields, held
+/// back where their values of one of those fields differ; a split's each
+/// option apart, its records compared among themselves.
+Object _combineNotAddedAcross(List<NotAddedAcrossSum> records) {
+  Set<String> mixed(Iterable<NotAddedAcrossSum> records) {
+    final first = records.first.across;
+    return {
+      for (final MapEntry(key: field, :value) in first.entries)
+        if (records.any((r) => r.across[field] != value)) field,
+    };
+  }
+
+  final splits = records.map((r) => r.sum).whereType<SplitSums>();
+  if (splits.isEmpty) {
+    final fields = mixed(records);
+    return fields.isEmpty
+        ? FormDataAggregator.exactSum(records.map((r) => r.sum as num))
+        : HeldBack(fields);
+  }
+  // Each option apart. A record on a version without the split adds its
+  // plain sum to no option, as a split alone does.
+  final byOption = <String, List<(num, NotAddedAcrossSum)>>{};
+  for (final record in records) {
+    switch (record.sum) {
+      case SplitSums(:final sums):
+        for (final MapEntry(key: option, value: sum) in sums.entries) {
+          byOption.putIfAbsent(option, () => []).add((sum, record));
+        }
+      case final num sum:
+        byOption.putIfAbsent('', () => []).add((sum, record));
+    }
+  }
+  final sums = <String, num>{};
+  final heldBack = <String, HeldBack>{};
+  for (final MapEntry(key: option, value: parts) in byOption.entries) {
+    final fields = mixed(parts.map((p) => p.$2));
+    if (fields.isEmpty) {
+      sums[option] = FormDataAggregator.exactSum(parts.map((p) => p.$1));
+    } else {
+      heldBack[option] = HeldBack(fields);
+    }
+  }
+  final optionSet = splits.first.optionSet;
+  return heldBack.isEmpty
+      ? SplitSums(sums: sums, optionSet: optionSet)
+      : SplitSumsHeldBack(sums: sums, optionSet: optionSet, heldBack: heldBack);
 }
 
 /// [rows] sorted by [column]. The places with records come first, then the

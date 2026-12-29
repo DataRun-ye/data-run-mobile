@@ -375,10 +375,14 @@ class _LazyTableState extends State<LazyTable> {
     final end = metrics != null && metrics.hasPixels
         ? _rowsExtent - metrics.pixels
         : _rowsExtent;
+    // Rows that end below the table: no end to keep to, so a table that
+    // grows is drawn to its new height in the frame it grows.
     _rowsEnd.value = math.max(
         0,
-        metrics != null && metrics.hasViewportDimension
-            ? math.min(end, metrics.viewportDimension)
+        metrics != null &&
+                metrics.hasViewportDimension &&
+                end >= metrics.viewportDimension
+            ? double.infinity
             : end);
   }
 

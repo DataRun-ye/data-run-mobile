@@ -566,28 +566,29 @@ const _storedDecimals = [
 ];
 
 /// A stored Number, the same in each place: its box opens with the value
-/// rounded to 2 decimals, or padded to them, or in an exponent, while the
-/// field holds the value as stored; what is typed after it adds to that
-/// text: after 5.00, 1 makes 5.001; after 1e+25, whose e and + the box
-/// drops, 1251.
+/// as it is held, written out in full (no exponent, no padding, no trailing
+/// .0); what is typed after it adds to that text: after 5, 1 makes 51.
 const _reopened = {
-  'stored 2.567': "opens '2.57' holds 2.567, visited '2.57' holds 2.567, "
-      "1 typed '2.571' holds 2.571, left '2.571', saved 2.571",
-  'stored 5.0': "opens '5.00' holds 5.0, visited '5.00' holds 5.0, "
-      "1 typed '5.001' holds 5.001, left '5.001', saved 5.001",
-  'stored 0.5': "opens '0.50' holds 0.5, visited '0.50' holds 0.5, "
-      "1 typed '0.501' holds 0.501, left '0.501', saved 0.501",
+  'stored 2.567': "opens '2.567' holds 2.567, visited '2.567' holds 2.567, "
+      "1 typed '2.5671' holds 2.5671, left '2.5671', saved 2.5671",
+  'stored 5.0': "opens '5' holds 5.0, visited '5' holds 5.0, "
+      "1 typed '51' holds 51.0, left '51', saved 51.0",
+  'stored 0.5': "opens '0.5' holds 0.5, visited '0.5' holds 0.5, "
+      "1 typed '0.51' holds 0.51, left '0.51', saved 0.51",
   'stored -3.25': "opens '-3.25' holds -3.25, visited '-3.25' holds -3.25, "
       "1 typed '-3.251' holds -3.251, left '-3.251', saved -3.251",
-  'stored 1e-7': "opens '0.00' holds 1e-7, visited '0.00' holds 1e-7, "
-      "1 typed '0.001' holds 0.001, left '0.001', saved 0.001",
-  'stored 1e+25': "opens '1e+25' holds 1e+25, visited '1e+25' holds 1e+25, "
-      "1 typed '1251' holds 1251.0, left '1251', saved 1251.0",
-  'stored 12345678901234567000.0': "opens '12345678901234567168.00' "
+  'stored 1e-7': "opens '0.0000001' holds 1e-7, "
+      "visited '0.0000001' holds 1e-7, "
+      "1 typed '0.00000011' holds 1.1e-7, left '0.00000011', saved 1.1e-7",
+  'stored 1e+25': "opens '10000000000000000000000000' holds 1e+25, "
+      "visited '10000000000000000000000000' holds 1e+25, "
+      "1 typed '100000000000000000000000001' holds 1e+26, "
+      "left '100000000000000000000000001', saved 1e+26",
+  'stored 12345678901234567000.0': "opens '12345678901234567000' "
       'holds 12345678901234567000.0, '
-      "visited '12345678901234567168.00' holds 12345678901234567000.0, "
-      "1 typed '12345678901234567168.001' holds 12345678901234567000.0, "
-      "left '12345678901234567168.001', saved 12345678901234567000.0",
+      "visited '12345678901234567000' holds 12345678901234567000.0, "
+      "1 typed '123456789012345670001' holds 123456789012345670000.0, "
+      "left '123456789012345670001', saved 123456789012345670000.0",
 };
 
 enum _Place {

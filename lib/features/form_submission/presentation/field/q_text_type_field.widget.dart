@@ -1,5 +1,7 @@
 import 'package:datarunmobile/app/di/injection.dart';
 import 'package:datarunmobile/core/form/ui/factories/hint_provider.dart';
+import 'package:datarunmobile/core/util/number_display.dart';
+import 'package:datarunmobile/database/shared/value_type.dart';
 import 'package:datarunmobile/features/form_submission/application/element/form_element.dart';
 import 'package:datarunmobile/features/form_submission/application/element/form_element_validator/form_element_validator.dart';
 import 'package:datarunmobile/features/form_submission/application/element/form_instance.dart';
@@ -19,6 +21,12 @@ class QTextTypeField<T> extends StatefulHookConsumerWidget {
 
 class QTextTypeFieldState<T> extends ConsumerState<QTextTypeField<T>> {
   final _controller = TextEditingController();
+
+  /// A decimal field's box shows the value as it is held; any other, as the
+  /// package's accessor for its value's type does.
+  late final _valueAccessor = widget.element.template.type == ValueType.Number
+      ? DecimalValueAccessor() as ControlValueAccessor<T, String>
+      : null;
 
   @override
   void initState() {
@@ -60,6 +68,7 @@ class QTextTypeFieldState<T> extends ConsumerState<QTextTypeField<T>> {
 
     return ReactiveTextField<T>(
       controller: widget.element.template.type.isNumeric ? _controller : null,
+      valueAccessor: _valueAccessor,
       onTapOutside: control.hasFocus
           ? (event) {
               control.markAsTouched();
@@ -85,4 +94,20 @@ class QTextTypeFieldState<T> extends ConsumerState<QTextTypeField<T>> {
       onSubmitted: (control) => formInstance.moveToNextElement(elementPath),
     );
   }
+}
+
+/// A decimal as its box shows it: every digit it holds, written out in full
+/// ([exactDecimalText]), where the package's DoubleValueAccessor rounds it
+/// to 2 decimals (2.567 showed as 2.57, 5.0 as 5.00, so a digit typed after
+/// it added to the rounded text). The box's text is read back as before.
+class DecimalValueAccessor extends ControlValueAccessor<double, String> {
+  @override
+  String modelToViewValue(double? modelValue) =>
+      modelValue == null ? '' : exactDecimalText(modelValue);
+
+  @override
+  double? viewToModelValue(String? viewValue) =>
+      viewValue == null || viewValue.isEmpty
+          ? null
+          : double.tryParse(viewValue);
 }

@@ -121,6 +121,9 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
 
   static const _headingRowHeight = 48.0;
 
+  /// A level-2 line's indent, at any text size.
+  static const _indent = 16.0;
+
   // What the person chose. The grouping and the sort are kept per form
   // (SummaryPreferences) and the summary opens on them; the filters and the
   // search hold only while the screen is in the stack, so every opening
@@ -129,11 +132,13 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
 
   SummaryChoices _opening() {
     final sort = _preferences.sort(widget.formId);
-    return SummaryChoices.defaults.copyWith(
-      groupBy: _preferences.groupBy(widget.formId),
-      sortColumn: sort?.column,
-      ascending: sort?.ascending,
-    );
+    return SummaryChoices.defaults
+        .copyWith(
+          groupBy: _preferences.groupBy(widget.formId),
+          sortColumn: sort?.column,
+          ascending: sort?.ascending,
+        )
+        .withThenBy(_preferences.thenBy(widget.formId));
   }
 
   /// The search field's text: the search, never kept.
@@ -448,11 +453,12 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
     final source = _source;
     if (source == null) return null;
     final s = S.of(context);
-    final groupBy = source.keyOf(_choices.groupBy) ?? source.keys.first;
-    final shown = _shownFor(source, groupBy);
+    final keys = _choices.keysIn(source);
+    final groupBy = keys.groupBy;
+    final shown = _shownFor(source, keys);
     final summary = shown.summary;
     final columns = [
-      for (final column in _columnsFor(source, groupBy))
+      for (final column in _columnsFor(source, keys))
         if (column.id != SummaryColumn.notSent) column,
     ];
     const states = InstanceSyncStatus.displayOrder;
@@ -616,15 +622,16 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
             : const CircularProgressIndicator(),
       );
     }
-    final groupBy = source.keyOf(_choices.groupBy) ?? source.keys.first;
-    final shown = _shownFor(source, groupBy);
+    final keys = _choices.keysIn(source);
+    final shown = _shownFor(source, keys);
     final summary = shown.summary;
-    final rows = shown.rows;
-    final pages = rows.isEmpty ? 1 : (rows.length + _pageSize - 1) ~/ _pageSize;
-    final page = _page.clamp(0, pages - 1);
+    final groups = shown.groups;
+    // Whole level-1 groups a page: a header line is on the page with its
+    // lines.
+    final (groups: pageGroups, :page, :pages) =
+        summaryPage(groups, page: _page, perPage: _pageSize);
     final first = page * _pageSize;
-    final pageRows =
-        rows.sublist(first, (first + _pageSize).clamp(0, rows.length));
+    final pageLines = _linesOf(pageGroups, twoKeys: keys.thenBy != null);
     return Column(
       children: [
         // Typing a search, the keyboard takes half a small phone: the line
@@ -640,8 +647,7 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               if (!_searchFocus.hasFocus)
-                if (_activeLine(context, source, groupBy) case final line?)
-                  line,
+                if (_activeLine(context, source, keys) case final line?) line,
               _notices(context, source, summary),
             ],
           ),
@@ -650,16 +656,16 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
         // the bar's search included.
         verticalSpaceSmall,
         Expanded(
-          child: _table(context, source, groupBy, summary, pageRows, formLabel),
+          child: _table(context, source, keys, summary, pageLines, formLabel),
         ),
         // The app's one pager, as under the records and the repeats; once
-        // the rows outnumber the smallest page.
-        if (rows.length > _pageSizes.first)
+        // the level-1 groups outnumber the smallest page. It counts them.
+        if (groups.length > _pageSizes.first)
           TablePagerView(
             key: const ValueKey('summary-pager'),
             first: first,
             perPage: _pageSize,
-            total: rows.length,
+            total: groups.length,
             choices: _pageSizes,
             endInset: _canAdd ? _addRoom - 8 : 8,
             onFirst: () => _goToPage(0),
@@ -676,22 +682,41 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
     );
   }
 
-  /// The summary and its sorted rows for the current choices, built again
-  /// only when the records or a choice changed.
-  _Shown _shownFor(SummarySource source, SummaryKey groupBy) {
-    final choices = (source, groupBy.id, _choices);
+  /// The summary and its sorted level-1 groups for the current choices,
+  /// built again only when the records or a choice changed. A sort orders
+  /// the level-1 groups only; each group's lines keep their key's order.
+  _Shown _shownFor(SummarySource source, _Keys keys) {
+    final choices = (source, keys.groupBy.id, keys.thenBy?.id, _choices);
     final shown = _shown;
     if (shown != null && shown.choices == choices) return shown;
     summaryBuildsForTesting++;
     final summary = source.build(
-        groupBy: groupBy, filter: _filter, search: _choices.search);
+        groupBy: keys.groupBy,
+        thenBy: keys.thenBy,
+        filter: _filter,
+        search: _choices.search);
     return _shown = _Shown(
       choices,
       summary,
-      sortSummaryRows(summary.rows, _choices.sortColumn,
+      sortSummaryGroups(summary.groups, _choices.sortColumn,
           ascending: _choices.ascending),
     );
   }
+
+  /// The table's lines for [groups], in order: with one key, each group's
+  /// line; with two, each group's header line, then its lines.
+  static List<_Line> _linesOf(List<SummaryGroup> groups,
+          {required bool twoKeys}) =>
+      [
+        for (final group in groups)
+          if (!twoKeys)
+            _Line(group.line)
+          else ...[
+            _Line(group.line, kind: _LineKind.header),
+            for (final line in group.lines)
+              _Line(line, kind: _LineKind.child, parent: group.line),
+          ],
+      ];
 
   void _goToPage(int page) {
     setState(() => _page = page);
@@ -754,8 +779,8 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
   /// its default. The search shows in the bar instead, the sort on the
   /// table's header (a tap there sorts), and the column's width on the
   /// table.
-  Widget? _activeLine(
-      BuildContext context, SummarySource source, SummaryKey groupBy) {
+  Widget? _activeLine(BuildContext context, SummarySource source, _Keys keys) {
+    final groupBy = keys.groupBy;
     final s = S.of(context);
     final choices = _choices;
     final defaults = SummaryChoices.defaults;
@@ -825,18 +850,24 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
         _page = 0;
       });
 
-  /// Sets the grouping and the sort, kept per form when they change.
+  /// Sets the grouping (its two levels) and the sort, each kept per form
+  /// when it changes; a level 2 removed is forgotten.
   void _setLayout(SummaryChoices chosen) {
     final before = _choices;
     setState(() {
-      _choices = _choices.copyWith(
-          groupBy: chosen.groupBy,
-          sortColumn: chosen.sortColumn,
-          ascending: chosen.ascending);
+      _choices = _choices
+          .copyWith(
+              groupBy: chosen.groupBy,
+              sortColumn: chosen.sortColumn,
+              ascending: chosen.ascending)
+          .withThenBy(chosen.thenBy);
       _page = 0;
     });
     if (chosen.groupBy != before.groupBy) {
       _preferences.setGroupBy(widget.formId, chosen.groupBy);
+    }
+    if (chosen.thenBy != before.thenBy) {
+      _preferences.setThenBy(widget.formId, chosen.thenBy);
     }
     if (chosen.sortColumn != before.sortColumn ||
         chosen.ascending != before.ascending) {
@@ -960,20 +991,22 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
     ].join(s.summaryClauseSeparator);
   }
 
-  /// The table's columns grouped by [groupBy], in order: what it shows and
-  /// what it can be sorted by.
-  List<_Column> _columnsFor(SummarySource source, SummaryKey groupBy) {
+  /// The table's columns grouped by [keys], in order: what it shows and
+  /// what it can be sorted by. The label column is headed by the keys,
+  /// level 1 first, as «المكان / يوم العمل».
+  List<_Column> _columnsFor(SummarySource source, _Keys keys) {
     final s = S.of(context);
     final layout = source.layout;
+    final keyed = [keys.groupBy, if (keys.thenBy case final level2?) level2];
     return [
-      _Column(SummaryColumn.group, _keyLabel(groupBy)),
+      _Column(SummaryColumn.group, keyed.map(_keyLabel).join(' / ')),
       _Column(SummaryColumn.records, s.records),
       for (final repeat in layout.repeats)
         _Column(SummaryColumn.rows(repeat.path), repeat.label),
       for (final value in layout.values)
         // A number split by a choice: one column per choice, never added
         // across choices.
-        if (source.splitChoices(value.path, keys: [groupBy]) case final choices
+        if (source.splitChoices(value.path, keys: keyed) case final choices
             when choices.isNotEmpty)
           for (final choice in choices)
             _Column(SummaryColumn.value(value.path, choice: choice.id),
@@ -990,15 +1023,15 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
   Widget _table(
     BuildContext context,
     SummarySource source,
-    SummaryKey groupBy,
+    _Keys keys,
     FormSummary summary,
-    List<SummaryRow> rows,
+    List<_Line> lines,
     String formLabel,
   ) {
     final s = S.of(context);
     final cs = Theme.of(context).colorScheme;
     final compact = ref.watch(tableAppearanceControllerProvider).compact;
-    final columns = _columnsFor(source, groupBy);
+    final columns = _columnsFor(source, keys);
     final cellWidth = compact ? 72.0 : 84.0;
     final columnSpacing = compact ? 12.0 : 16.0;
     final horizontalMargin = compact ? 8.0 : 12.0;
@@ -1024,10 +1057,20 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
             width: Theme.of(context).dataTableTheme.dividerThickness ?? 1.0),
       ),
     );
-    // The table's rows: the totals, pinned under the header, then the
-    // page's rows.
-    SummaryRow rowAt(int index) =>
-        index == 0 ? summary.totals : rows[index - 1];
+    // A header line's tint and the line over it.
+    final headerDecoration = BoxDecoration(
+      color: cs.surfaceContainerHigh,
+      border: Border(
+        top: Divider.createBorderSide(context,
+            width: Theme.of(context).dataTableTheme.dividerThickness ?? 1.0),
+      ),
+    );
+    // The table's lines: the totals, pinned under the header, then the
+    // page's lines.
+    final totalsLine = _Line(summary.totals);
+    _Line lineAt(int index) => index == 0 ? totalsLine : lines[index - 1];
+    // A level-2 line's label, indented (16 dp at any text size).
+    double leadOf(_Line line) => line.kind == _LineKind.child ? _indent : 0;
 
     // A row opens its records; a form's empty place, which has none,
     // starts a record there (the totals row of no record does nothing: the
@@ -1036,15 +1079,17 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
     // place, and a tap says so.
     VoidCallback? onRowTap(int index) {
       final totals = index == 0;
-      final row = rowAt(index);
-      final title = titleOf(row, totals: totals);
+      final line = lineAt(index);
+      final row = line.row;
+      final (addRow, addKey) = _addScope(line, keys);
       return !row.isEmpty
-          ? () => _open(source, row, title, groupBy, totals: totals)
+          ? () => _open(source, line, keys,
+              title: titleOf(row, totals: totals), totals: totals)
           : totals
               ? null
               : _narrowed
                   ? _sayNoRecordMatches
-                  : () => _add(context, row, groupBy, totals: false);
+                  : () => _add(context, addRow, addKey, totals: false);
     }
 
     // A row as a screen reader says it, one node a row ([LazyTable]): its
@@ -1052,7 +1097,12 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
     // name and count, or the 0 the row shows.
     String rowLabel(int index) {
       final totals = index == 0;
-      final row = rowAt(index);
+      final line = lineAt(index);
+      final row = line.row;
+      String spoken(SummaryRow row) => switch (row.group.placeName) {
+            final name? => placeSpokenOf(name: name, code: row.group.code),
+            _ => titleOf(row, totals: false),
+          };
       String states() => row.records == 0
           ? '0'
           : [
@@ -1061,11 +1111,14 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
                   '${recordStateWord(state)} $count',
             ].join(', ');
       return [
-        switch (row.group.placeName) {
-          final name? when !totals =>
-            placeSpokenOf(name: name, code: row.group.code),
-          _ => titleOf(row, totals: totals),
-        },
+        // Its path: a level-2 line's group, then its own value.
+        if (totals)
+          titleOf(row, totals: true)
+        else
+          [
+            if (line.parent case final parent?) spoken(parent),
+            spoken(row),
+          ].join(' · '),
         for (final column in columns.skip(1))
           switch (_heldBackIn(column, row)) {
             final marker? => '${column.label}: ${s.summaryNotAddedUp}, '
@@ -1078,17 +1131,49 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
 
     Widget cellAt(int index, int columnIndex) {
       final totals = index == 0;
-      final row = rowAt(index);
+      final line = lineAt(index);
+      final row = line.row;
+      final header = line.kind == _LineKind.header;
       final column = columns[columnIndex];
       if (column.id != SummaryColumn.group) {
         return _cell(source, column, row,
-            totals: totals, background: totals ? totalsColor : null);
+            totals: totals,
+            header: header,
+            background: totals
+                ? totalsColor
+                : header
+                    ? cs.surfaceContainerHigh
+                    : null);
       }
       final title = titleOf(row, totals: totals);
+      final weight = totals
+          ? FontWeight.bold
+          : header
+              ? FontWeight.w600
+              : null;
+      final label = switch (row.group.placeName) {
+        final name? when !totals => PlaceLabel(
+            name: name,
+            code: row.group.code,
+            layout: PlaceLabelLayout.twoLines,
+            style: weight == null ? null : TextStyle(fontWeight: weight),
+            background: header ? cs.surfaceContainerHigh : null,
+          ),
+        _ => Text(
+            title,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: weight == null ? null : TextStyle(fontWeight: weight),
+          ),
+      };
       return Tooltip(
         key: totals
             ? const ValueKey('summary-totals')
-            : ValueKey('summary-row-${row.group.id}'),
+            : ValueKey(switch (line.parent) {
+                final parent? =>
+                  'summary-row-${parent.group.id}/${row.group.id}',
+                null => 'summary-row-${row.group.id}',
+              }),
         // A place's whole in the order the row shows it.
         message: switch (row.group.placeName) {
           final name? when !totals =>
@@ -1096,19 +1181,13 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
           _ => title,
         },
         // Two lines, then cut: the whole label on long-press. A place: its
-        // name, then its code, smaller; the name cut first.
-        child: switch (row.group.placeName) {
-          final name? when !totals => PlaceLabel(
-              name: name,
-              code: row.group.code,
-              layout: PlaceLabelLayout.twoLines,
-            ),
-          _ => Text(
-              title,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style:
-                  totals ? const TextStyle(fontWeight: FontWeight.bold) : null,
+        // name, then its code, smaller; the name cut first. A level-2
+        // line's label indented.
+        child: switch (leadOf(line)) {
+          0 => label,
+          final lead => Padding(
+              padding: EdgeInsetsDirectional.only(start: lead),
+              child: label,
             ),
         },
       );
@@ -1121,11 +1200,19 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
       // table adds to its width) and half the column spacing at its end.
       final groupMax = math.max(_groupMinWidth,
           constraints.maxWidth * _groupMaxShare - horizontalMargin);
+      // Each label with what leads it (a level-2 line's indent), in its
+      // line's weight.
       final labels = [
-        widths.sizeOf(titleOf(summary.totals, totals: true), bold: true),
-        for (final row in rows) widths.sizeOf(titleOf(row, totals: false)),
+        widths.sizeOf(titleOf(summary.totals, totals: true),
+            weight: FontWeight.bold),
+        for (final line in lines)
+          widths.sizeOf(titleOf(line.row, totals: false),
+              weight: line.kind == _LineKind.header ? FontWeight.w600 : null),
       ];
-      final widest = labels.map((size) => size.width).reduce(math.max);
+      final leads = [0.0, for (final line in lines) leadOf(line)];
+      final widest = [
+        for (final (i, size) in labels.indexed) size.width + leads[i],
+      ].reduce(math.max);
       final labelLine =
           labels.map((size) => size.height).reduce(math.max).ceilToDouble();
       final fittedWidth = (widest + columnSpacing / 2 + 1)
@@ -1185,13 +1272,18 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
       // number is cut.
       double widthOf(_Column column) {
         var widest = 0.0;
-        for (final (row, totals) in [
-          (summary.totals, true),
-          for (final row in rows) (row, false),
+        for (final (row, weight) in [
+          (summary.totals, FontWeight.bold),
+          for (final line in lines)
+            (
+              line.row,
+              line.kind == _LineKind.header ? FontWeight.w600 : null,
+            ),
         ]) {
-          final text = _cellText(column, row, totals: totals);
+          final text =
+              _cellText(column, row, totals: weight == FontWeight.bold);
           if (text != null) {
-            widest = math.max(widest, widths.of(text, bold: totals));
+            widest = math.max(widest, widths.of(text, weight: weight));
           }
         }
         return math.max(cellWidth, (widest + columnSpacing + 2).ceilToDouble());
@@ -1293,11 +1385,15 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
               },
             ),
         ],
-        rowCount: 1 + rows.length,
+        rowCount: 1 + lines.length,
         cellBuilder: (_, row, column) => cellAt(row, column),
         onRowTap: onRowTap,
         rowSemanticsLabel: rowLabel,
-        rowDecoration: (row) => row == 0 ? totalsDecoration : null,
+        rowDecoration: (row) => row == 0
+            ? totalsDecoration
+            : lineAt(row).kind == _LineKind.header
+                ? headerDecoration
+                : null,
       );
       // The table is no wider than its columns, from the start edge
       // ([LazyTable]): any width the columns do not take, past their
@@ -1377,7 +1473,7 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
   /// A cell of [row]; [background] is the totals row's shade. A sum held
   /// back says «لا يُجمع», muted, and why on a long-press.
   Widget _cell(SummarySource source, _Column column, SummaryRow row,
-      {required bool totals, Color? background}) {
+      {required bool totals, bool header = false, Color? background}) {
     if (_heldBackIn(column, row) case final marker?) {
       final theme = Theme.of(context);
       return Tooltip(
@@ -1391,21 +1487,24 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
       );
     }
     final text = _cellText(column, row, totals: totals);
+    // The totals in bold; a header line's subtotals semibold.
+    final weight = totals
+        ? FontWeight.bold
+        : header
+            ? FontWeight.w600
+            : null;
+    final style = weight == null ? null : TextStyle(fontWeight: weight);
     if (text == null) {
       // A row without records counts 0, as its records cell does.
       if (row.records == 0) {
-        return Center(
-          child: Text('0',
-              style:
-                  totals ? const TextStyle(fontWeight: FontWeight.bold) : null),
-        );
+        return Center(child: Text('0', style: style));
       }
       return _StateCounts(
-          states: row.states, bold: totals, background: background);
+          states: row.states, weight: weight, background: background);
     }
     return Center(
       child: Text(text,
-          style: totals ? const TextStyle(fontWeight: FontWeight.bold) : null,
+          style: style,
           textDirection: TextDirection.ltr,
           overflow: TextOverflow.ellipsis),
     );
@@ -1440,26 +1539,63 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
     return _headers = widths;
   }
 
-  void _open(
-      SummarySource source, SummaryRow row, String title, SummaryKey groupBy,
-      {required bool totals}) {
+  /// Opens the records table on [line]'s records, titled with its path:
+  /// its level-1 group's value, then its own. A place in the path is
+  /// named by the table, from its records' one place, so the title holds
+  /// the rest; a place's line alone names its place, as before.
+  void _open(SummarySource source, _Line line, _Keys keys,
+      {required String title, required bool totals}) {
+    final row = line.row;
     final places = {
       for (final assignment in row.assignments)
         source.labels.places[assignment]?.orgUnit ?? assignment,
     };
+    final path = totals
+        ? const <(SummaryKey, GroupValue)>[]
+        : [
+            if (line.parent case final parent?) (keys.groupBy, parent.group),
+            (line.parent == null ? keys.groupBy : keys.thenBy!, row.group),
+          ];
+    final place = path.firstWhereOrNull(
+        (step) => step.$1.kind == SummaryKeyKind.orgUnit && !step.$2.isNone);
+    final rest = [
+      for (final step in path)
+        if (step != place) _valueLabel(step.$2),
+    ];
+    final (addRow, addKey) = _addScope(line, keys);
     Navigator.of(context).push(MaterialPageRoute(
       builder: (_) => TableScreen(
         formId: widget.formId,
         recordIds: ISet(row.recordIds),
-        title: title,
-        // A place's row names its place, while its records stay in it.
-        titlePlace: !totals && groupBy.kind == SummaryKeyKind.orgUnit
-            ? row.group.id
-            : null,
+        title: totals || rest.isEmpty ? title : rest.join(' · '),
+        // A place's line names its place, while its records stay in it.
+        titlePlace: place != null && rest.isEmpty ? place.$2.id : null,
         showOrgUnit: places.length > 1,
-        onAdd: (context) => _add(context, row, groupBy, totals: totals),
+        onAdd: (context) => _add(context, addRow, addKey, totals: totals),
       ),
     ));
+  }
+
+  /// The line and the key whose place or team "add" reads for [line]: a
+  /// level-2 line's own, when its key names a place or a team or its
+  /// level-1 key names neither; else its level-1 group's place or team,
+  /// over its own records.
+  static (SummaryRow, SummaryKey) _addScope(_Line line, _Keys keys) {
+    final parent = line.parent;
+    final level2 = keys.thenBy;
+    if (parent == null || level2 == null) return (line.row, keys.groupBy);
+    bool names(SummaryKey key) =>
+        key.kind == SummaryKeyKind.orgUnit || key.kind == SummaryKeyKind.team;
+    if (names(level2) || !names(keys.groupBy)) return (line.row, level2);
+    return (
+      SummaryRow(
+        group: parent.group,
+        recordIds: line.row.recordIds,
+        assignments: line.row.assignments,
+        records: line.row.records,
+      ),
+      keys.groupBy,
+    );
   }
 
   /// Opens a new record of the form on the row's place's one assignment,
@@ -1821,11 +1957,12 @@ typedef _StateMetrics = ({double item, double line, int kinds});
 /// list shows them, with its count beside it, in the display order. States
 /// without records are left out; a long-press or hover on one names it.
 class _StateCounts extends StatelessWidget {
-  const _StateCounts(
-      {required this.states, this.bold = false, this.background});
+  const _StateCounts({required this.states, this.weight, this.background});
 
   final Map<InstanceSyncStatus, int> states;
-  final bool bold;
+
+  /// The counts' weight: the totals' bold, a header line's semibold.
+  final FontWeight? weight;
 
   /// The row's own shade, when it has one: the icons stay legible on it.
   final Color? background;
@@ -1927,7 +2064,7 @@ class _StateCounts extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final style = bold ? const TextStyle(fontWeight: FontWeight.bold) : null;
+    final style = weight == null ? null : TextStyle(fontWeight: weight);
     return Center(
       child: Wrap(
         spacing: _gap,
@@ -2021,7 +2158,7 @@ class _TextWidths {
   final TextScaler scaler;
   final Locale? locale;
   final TextDirection direction;
-  final _sizes = <(String, bool), Size>{};
+  final _sizes = <(String, FontWeight?), Size>{};
 
   bool sameAs(_TextWidths other) =>
       style == other.style &&
@@ -2029,26 +2166,28 @@ class _TextWidths {
       locale == other.locale &&
       direction == other.direction;
 
-  TextPainter _paint(String text, bool bold) => TextPainter(
+  TextPainter _paint(String text, FontWeight? weight) => TextPainter(
         text: TextSpan(
             text: text,
-            style: bold ? style.copyWith(fontWeight: FontWeight.bold) : style),
+            style: weight == null ? style : style.copyWith(fontWeight: weight)),
         textDirection: direction,
         textScaler: scaler,
         locale: locale,
         maxLines: 1,
       )..layout();
 
-  /// The size of [text] on one line, in the bold weight for the totals.
-  Size sizeOf(String text, {bool bold = false}) =>
-      _sizes.putIfAbsent((text, bold), () {
-        final painter = _paint(text, bold);
+  /// The size of [text] on one line, in [weight] when given: the totals'
+  /// bold, a header line's semibold.
+  Size sizeOf(String text, {FontWeight? weight}) =>
+      _sizes.putIfAbsent((text, weight), () {
+        final painter = _paint(text, weight);
         final size = painter.size;
         painter.dispose();
         return size;
       });
 
-  double of(String text, {bool bold = false}) => sizeOf(text, bold: bold).width;
+  double of(String text, {FontWeight? weight}) =>
+      sizeOf(text, weight: weight).width;
 
   final _wrapped = <(String, int), double>{};
 
@@ -2138,11 +2277,34 @@ List<double> _shareWidth(List<double> minimums, List<double> oneLine,
 }
 
 class _Shown {
-  const _Shown(this.choices, this.summary, this.rows);
+  const _Shown(this.choices, this.summary, this.groups);
 
   final Record choices;
   final FormSummary summary;
-  final List<SummaryRow> rows;
+
+  /// The level-1 groups, sorted.
+  final List<SummaryGroup> groups;
+
+  /// Their lines: with one key, every line but the totals.
+  List<SummaryRow> get rows => [for (final group in groups) group.line];
+}
+
+/// The keys the summary is grouped by: level 1, and level 2 when set.
+typedef _Keys = ({SummaryKey groupBy, SummaryKey? thenBy});
+
+/// What a line of the table is: the one line of a group with one key; with
+/// two, a group's header line, or one of its level-2 lines.
+enum _LineKind { only, header, child }
+
+/// A line of the table under the totals.
+class _Line {
+  const _Line(this.row, {this.kind = _LineKind.only, this.parent});
+
+  final SummaryRow row;
+  final _LineKind kind;
+
+  /// A level-2 line's level-1 group: its header line.
+  final SummaryRow? parent;
 }
 
 class _Column {

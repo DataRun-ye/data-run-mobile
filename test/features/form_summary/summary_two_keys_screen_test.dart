@@ -1,0 +1,232 @@
+import 'package:datarunmobile/commons/custom_widgets/table_pager.dart';
+import 'package:datarunmobile/database/app_database.dart';
+import 'package:datarunmobile/database/shared/form_template_model.dart';
+import 'package:datarunmobile/di/injection.dart';
+import 'package:datarunmobile/features/form/application/form_provider.dart';
+import 'package:datarunmobile/features/form_summary/presentation/form_summary_screen.dart';
+import 'package:drift/native.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../../support/movement_forms.dart';
+import '../../support/records_harness.dart';
+import '../../support/summary_table.dart';
+
+/// The summary grouped by two keys (summary grouping design 3.2, 4.2 G2,
+/// G10, 9; test plan items 8 and 13): each level-1 group a header line,
+/// tinted and in the semibold weight, its subtotals computed from its
+/// records, above its level-2 lines, indented 16 dp; a sort orders the
+/// level-1 groups only; a page holds whole groups.
+///
+/// Every form, place and value here is invented.
+void main() {
+  late AppDatabase db;
+
+  setUp(() async {
+    await appLocator.reset();
+    SharedPreferences.setMockInitialValues({});
+    db = AppDatabase(executor: NativeDatabase.memory(), userId: 'test-user');
+    await registerRecordsServices(db);
+  });
+
+  tearDown(() async {
+    await db.close();
+    await appLocator.reset();
+  });
+
+  Future<void> settle(WidgetTester tester, {int rounds = 8}) async {
+    for (var i = 0; i < rounds; i++) {
+      await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 50)));
+      await tester.pump(const Duration(milliseconds: 20));
+    }
+  }
+
+  Future<void> storeStores(int count) async {
+    await storeMovementOptions(db);
+    for (var store = 1; store <= count; store++) {
+      await storeTestAssignment(db,
+          assignment: 'a-$store',
+          orgUnit: 'ou-$store',
+          orgUnitName: 'Store $store',
+          orgUnitCode: store.toString().padLeft(2, '0'));
+    }
+  }
+
+  /// Three stores: the first moves 10 and 5 on day 1 and 7 on day 2, the
+  /// second 3 on day 1, the third 20 on day 2.
+  Future<FormTemplateModel> storeThree() async {
+    await storeStores(3);
+    final form = await storeMovementForm(db);
+    for (final (id, store, day, quantity) in [
+      ('q11', 1, 'd1', 10),
+      ('q12', 1, 'd1', 5),
+      ('q13', 1, 'd2', 7),
+      ('q21', 2, 'd1', 3),
+      ('q31', 3, 'd2', 20),
+    ]) {
+      await storeMovement(db, id,
+          assignment: 'a-$store', day: day, kind: 'IN', quantity: quantity);
+    }
+    return form;
+  }
+
+  Future<void> open(WidgetTester tester, FormTemplateModel form,
+      {Map<String, Object> kept = const {}}) async {
+    SharedPreferences.setMockInitialValues({
+      for (final MapEntry(:key, :value) in kept.entries)
+        'form_summary.${form.id}.$key': value,
+    });
+    await appLocator.unregister<SharedPreferences>();
+    appLocator.registerSingleton<SharedPreferences>(
+        await SharedPreferences.getInstance());
+    await pumpRecordsScreen(
+      tester,
+      FormSummaryScreen(activityId: testActivity, formId: form.id),
+      overrides: [
+        formTemplateProvider(formId: form.id).overrideWith((ref) async => form),
+      ],
+      settle: false,
+    );
+    await settle(tester);
+  }
+
+  int columnOf(WidgetTester tester, String label) =>
+      summaryTable(tester).columns.indexWhere((c) => c.tooltip == label);
+
+  Text textOf(Widget cell) => switch (cell) {
+        Tooltip(:final child?) => textOf(child),
+        Center(:final child?) => textOf(child),
+        Padding(:final child?) => textOf(child),
+        final Text text => text,
+        _ => throw StateError('no text in $cell'),
+      };
+
+  /// Each line under the totals by its label cell's key: a header line by
+  /// its group, a level-2 line by its group and its own value.
+  List<String> lines(WidgetTester tester) => [
+        for (var row = 1; row < summaryTable(tester).rowCount; row++)
+          ((summaryCell(tester, row, 0) as Tooltip).key! as ValueKey<String>)
+              .value
+              .replaceFirst('summary-row-', ''),
+      ];
+
+  List<String> column(WidgetTester tester, String label) => [
+        for (var row = 0; row < summaryTable(tester).rowCount; row++)
+          textOf(summaryCell(tester, row, columnOf(tester, label))).data!,
+      ];
+
+  testWidgets(
+      'by place, then by day: each store a header line with its subtotals, '
+      'tinted and semibold, above its days, indented 16 dp, in day order',
+      (tester) async {
+    final form = (await tester.runAsync(storeThree))!;
+    await open(tester, form, kept: {'thenBy': movementDay});
+    expect(tester.takeException(), isNull);
+
+    expect(lines(tester), [
+      'ou-1',
+      'ou-1/d1',
+      'ou-1/d2',
+      'ou-2',
+      'ou-2/d1',
+      'ou-3',
+      'ou-3/d2',
+    ]);
+    expect(column(tester, 'Quantity'),
+        ['45', '22', '15', '7', '3', '3', '20', '20']);
+    expect(column(tester, 'Records'), ['5', '3', '2', '1', '1', '1', '1', '1']);
+
+    final table = summaryTable(tester);
+    final theme = Theme.of(tester.element(summaryTableFinder));
+    final header = table.rowDecoration!(1)! as BoxDecoration;
+    expect(header.color, theme.colorScheme.surfaceContainerHigh);
+    expect(table.rowDecoration!(2), isNull, reason: 'a level-2 line');
+    expect(table.rowDecoration!(0), isNot(header), reason: 'the totals');
+    expect(
+        textOf(summaryCell(tester, 1, columnOf(tester, 'Quantity')))
+            .style
+            ?.fontWeight,
+        FontWeight.w600);
+    expect(
+        textOf(summaryCell(tester, 2, columnOf(tester, 'Quantity')))
+            .style
+            ?.fontWeight,
+        isNull);
+
+    final indent = find.descendant(
+        of: find.byKey(const ValueKey('summary-row-ou-1/d1')),
+        matching: find.byType(Padding));
+    expect(
+        tester
+            .widgetList<Padding>(indent)
+            .map((padding) => padding.padding)
+            .contains(const EdgeInsetsDirectional.only(start: 16)),
+        isTrue);
+    expect(table.columns.first.tooltip, 'Place / Work day');
+    await unmountRecordsScreen(tester);
+  });
+
+  testWidgets(
+      'a sort orders the level-1 groups by their subtotals; the days inside '
+      'a store keep their order', (tester) async {
+    final form = (await tester.runAsync(storeThree))!;
+    await open(tester, form, kept: {'thenBy': movementDay});
+
+    summaryTable(tester).columns[columnOf(tester, 'Quantity')].onSort!(true);
+    await tester.pump();
+    summaryTable(tester).columns[columnOf(tester, 'Quantity')].onSort!(false);
+    await tester.pump();
+    expect(lines(tester), [
+      'ou-1',
+      'ou-1/d1',
+      'ou-1/d2',
+      'ou-3',
+      'ou-3/d2',
+      'ou-2',
+      'ou-2/d1',
+    ]);
+    await unmountRecordsScreen(tester);
+  });
+
+  testWidgets(
+      'a page holds whole level-1 groups: 50 stores and their days, then '
+      'the last 10; the pager counts the groups', (tester) async {
+    final form = (await tester.runAsync(() async {
+      await storeStores(60);
+      final form = await storeMovementForm(db);
+      for (var store = 1; store <= 60; store++) {
+        for (final day in ['d1', 'd2']) {
+          await storeMovement(db, 'q$store$day',
+              assignment: 'a-$store', day: day, kind: 'IN', quantity: store);
+        }
+      }
+      return form;
+    }))!;
+    await open(tester, form, kept: {'thenBy': movementDay});
+
+    final pager = tester
+        .widget<TablePagerView>(find.byKey(const ValueKey('summary-pager')));
+    expect((pager.first, pager.perPage, pager.total), (0, 50, 60));
+    expect(summaryTable(tester).rowCount, 1 + 50 * 3);
+    expect(lines(tester).last, 'ou-50/d2');
+    pager.onNext();
+    await tester.pump();
+    expect(summaryTable(tester).rowCount, 1 + 10 * 3);
+    expect(lines(tester).first, 'ou-51');
+    await unmountRecordsScreen(tester);
+  });
+
+  testWidgets(
+      'a kept level 2 the form no longer offers is dropped: one key, as '
+      'today', (tester) async {
+    final form = (await tester.runAsync(storeThree))!;
+    await open(tester, form, kept: {'thenBy': 'main.gone'});
+
+    expect(lines(tester), ['ou-1', 'ou-2', 'ou-3']);
+    expect(summaryTable(tester).rowDecoration!(1), isNull);
+    expect(summaryTable(tester).columns.first.tooltip, 'Place');
+    await unmountRecordsScreen(tester);
+  });
+}

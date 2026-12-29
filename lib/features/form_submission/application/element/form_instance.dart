@@ -495,6 +495,39 @@ class FormInstance {
     return restoredItem;
   }
 
+  /// Puts a row removed from [parent] back at [index]: the undo of a
+  /// removal, as the scan screen's «تراجع» after «حذف الصف». [value] is the
+  /// row's [RepeatItemInstance.retainedValue] as it was removed, so the row
+  /// comes back with its id and its values, at a dormant control of its
+  /// own, its rules evaluated over it as over a row added ([appendRow]); the
+  /// form is dirty. An [index] outside `0..rows` is a [RangeError], thrown
+  /// before anything is put back.
+  RepeatItemInstance restoreRemovedRow(
+      RepeatSection parent, int index, Map<String, Object?> value) {
+    RangeError.checkValueInInterval(
+        index, 0, parent.elementControl.controls.length, 'index');
+    final item = FormElementBuilder.buildRepeatItem(
+      form,
+      formFlatTemplate,
+      parent.template,
+      initialFormValue: value,
+      sent: sentCodes,
+    );
+    parent.elementControl.insert(
+      index,
+      FormControl<Map<String, Object?>>(value: value),
+      emitEvent: false,
+    );
+    parent.insert(index, item);
+    _bindReferenceFields(item);
+    item.bindControlReferences();
+    _invalidateReferenceValidation();
+    item.resolveDependencies();
+    item.evaluate(emitEvent: false);
+    parent.elementControl.markAsDirty();
+    return item;
+  }
+
   Set<String> usedReferenceUids(ReferenceFieldInstance current) {
     return getFormElementIterator<ReferenceFieldInstance>(_formSection)
         .where((field) => !identical(field, current))

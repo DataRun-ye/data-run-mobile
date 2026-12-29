@@ -421,6 +421,109 @@ void main() {
       graph.instance.dispose();
     });
   });
+
+  group('a removed row put back', () {
+    Map<String, Object?> listRow(String id, String code) =>
+        {'_id': id, 'code': code, 'quantity': 1};
+    final threeRows = <String, Object?>{
+      'rows': [
+        listRow('01K0ROWA000000000000000000', '(00)106141410000000019'),
+        listRow('01K0ROWB000000000000000000', '(00)106141410000000026'),
+        listRow('01K0ROWC000000000000000000', '(00)106141410000000033'),
+      ],
+    };
+
+    test(
+        'comes back at its place, with its id and its values, at a dormant '
+        'control of its own, and the form is dirty', () {
+      final graph = _open(_listRepository(), threeRows);
+      final rows = graph.root.element('rows') as RepeatSection;
+      final [first, second, third] = rows.elements;
+      final value = second.retainedValue;
+      graph.instance.removeRepeatedItems([second], rows);
+      graph.instance.form.markAsPristine();
+
+      final back = graph.instance.restoreRemovedRow(rows, 1, value);
+
+      expect(rows.elements, [same(first), same(back), same(third)]);
+      expect(back.parentSection, same(rows));
+      expect(back.uid, '01K0ROWB000000000000000000');
+      expect(back.value['code'], '(00)106141410000000026');
+      expect(back.value['quantity'], 1);
+      final controls = rows.elementControl.controls;
+      expect(controls, hasLength(3));
+      expect(controls[1], isA<FormControl<Map<String, Object?>>>());
+      expect(controls[1].value, containsPair('code', '(00)106141410000000026'));
+      expect(graph.instance.form.dirty, isTrue);
+      graph.instance.dispose();
+    });
+
+    test('saved, the record holds it again at its place', () async {
+      await storeRecord(threeRows);
+      final graph = _open(_listRepository(), threeRows);
+      final rows = graph.root.element('rows') as RepeatSection;
+      final second = rows.elements[1];
+      final value = second.retainedValue;
+      graph.instance.removeRepeatedItems([second], rows);
+      await graph.instance.saveFormData(within: second);
+      expect((await stored())['rows'] as List, hasLength(2));
+
+      final back = graph.instance.restoreRemovedRow(rows, 1, value);
+      await graph.instance.saveFormData(within: back);
+
+      final stored_ = (await stored())['rows'] as List;
+      expect([for (final row in stored_) row[RepeatMetadataNormalizer.idKey]], [
+        '01K0ROWA000000000000000000',
+        '01K0ROWB000000000000000000',
+        '01K0ROWC000000000000000000',
+      ]);
+      expect(stored_[1], containsPair('code', '(00)106141410000000026'));
+      graph.instance.dispose();
+    });
+
+    test('its rules are evaluated over it, as over a row added', () {
+      final data = <String, Object?>{
+        'patients': [
+          {
+            ...patient('01K0PATIENT00000000000000', 'Patient A'),
+            'is_test_preformed': 'yes',
+          },
+        ],
+      };
+      final graph = _open(caseRepository(), data);
+      final patients = graph.root.element('patients') as RepeatSection;
+      final row = patients.elements.single;
+      final value = row.retainedValue;
+      graph.instance.removeRepeatedItems([row], patients);
+
+      final back = graph.instance.restoreRemovedRow(patients, 0, value);
+
+      expect(back.element('investigations').visible, isTrue);
+      final performed =
+          back.element('is_test_preformed') as FieldInstance<String>;
+      performed.updateValue('no', emitEvent: false);
+      expect(back.element('investigations').visible, isFalse,
+          reason: 'its rule follows the row\'s values after it is back');
+      graph.instance.dispose();
+    });
+
+    test('a place outside the rows puts back nothing', () {
+      final graph = _open(_listRepository(), threeRows);
+      final rows = graph.root.element('rows') as RepeatSection;
+      final second = rows.elements[1];
+      final value = second.retainedValue;
+      graph.instance.removeRepeatedItems([second], rows);
+
+      for (final index in [-1, 3]) {
+        expect(() => graph.instance.restoreRemovedRow(rows, index, value),
+            throwsRangeError,
+            reason: '$index');
+      }
+      expect(rows.elements, hasLength(2));
+      expect(rows.elementControl.controls, hasLength(2));
+      graph.instance.dispose();
+    });
+  });
 }
 
 /// A household list's structure: a repeat of rows, each picking an entry,

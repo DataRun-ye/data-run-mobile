@@ -87,8 +87,8 @@ void main() {
           formId: householdForm,
           assignment: 'a-north',
           state: InstanceSyncStatus.synced,
-          data: householdRecord(
-              households: [household(population: 0, nets: 0)]));
+          data:
+              householdRecord(households: [household(population: 0, nets: 0)]));
       // South: a record with no household yet. East: none.
       await storeTestRecord(db,
           id: 'r-south',
@@ -119,8 +119,7 @@ void main() {
     final cells = {
       for (final row in summaryRows(tester))
         rowName(row): {
-          for (final (i, cell) in row.indexed.skip(1))
-            headers[i]: textOf(cell),
+          for (final (i, cell) in row.indexed.skip(1)) headers[i]: textOf(cell),
         },
     };
     final totals = cells[s.summaryTotal(2)]!;
@@ -159,6 +158,30 @@ void main() {
         }
       }
     }
+    // «—» muted, in the label style a step smaller; a 0 is a value and
+    // keeps the cell's style.
+    final theme = Theme.of(tester.element(summaryTableFinder));
+    Text? textWidgetOf(Widget cell) => switch (cell) {
+          Tooltip(:final child?) ||
+          Center(:final child?) =>
+            textWidgetOf(child),
+          final Text text => text,
+          _ => null,
+        };
+    var dashes = 0;
+    for (final row in summaryRows(tester)) {
+      for (final cell in row.skip(1)) {
+        final text = textWidgetOf(cell);
+        if (text?.data == '—') {
+          dashes++;
+          expect(text!.style?.color, theme.colorScheme.onSurfaceVariant);
+          expect(text.style?.fontSize, theme.textTheme.labelMedium!.fontSize);
+        } else if (text?.data == '0') {
+          expect(text!.style?.color, isNull, reason: '0 is a value');
+        }
+      }
+    }
+    expect(dashes, greaterThan(0));
     expect(tester.takeException(), isNull);
     await unmountRecordsScreen(tester);
   });

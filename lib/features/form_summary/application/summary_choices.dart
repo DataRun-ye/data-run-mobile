@@ -9,6 +9,7 @@ import 'package:fast_immutable_collections/fast_immutable_collections.dart';
 class SummaryChoices with EquatableMixin {
   const SummaryChoices({
     required this.groupBy,
+    this.thenBy,
     this.sortColumn = SummaryColumn.group,
     this.ascending = true,
     this.states = const ISetConst({}),
@@ -19,8 +20,12 @@ class SummaryChoices with EquatableMixin {
   /// Grouped by place, sorted by the group, every record, no search.
   static final defaults = SummaryChoices(groupBy: SummaryKey.orgUnit.id);
 
-  /// The id of the key the rows are grouped by.
+  /// The id of the level-1 key: the key the rows are grouped by.
   final String groupBy;
+
+  /// The id of the level-2 key, each level-1 group's lines; null for none.
+  /// Set or removed with [withThenBy], apart from [groupBy].
+  final String? thenBy;
   final SummaryColumn sortColumn;
   final bool ascending;
 
@@ -43,6 +48,7 @@ class SummaryChoices with EquatableMixin {
   }) =>
       SummaryChoices(
         groupBy: groupBy ?? this.groupBy,
+        thenBy: thenBy,
         sortColumn: sortColumn ?? this.sortColumn,
         ascending: ascending ?? this.ascending,
         states: states ?? this.states,
@@ -50,7 +56,32 @@ class SummaryChoices with EquatableMixin {
         search: search ?? this.search,
       );
 
+  /// These choices with [keyId] as the level-2 key, or with none when
+  /// null.
+  SummaryChoices withThenBy(String? keyId) => SummaryChoices(
+        groupBy: groupBy,
+        thenBy: keyId,
+        sortColumn: sortColumn,
+        ascending: ascending,
+        states: states,
+        keyValues: keyValues,
+        search: search,
+      );
+
+  /// The keys these choices name, among [source]'s. Level 1 falls back to
+  /// the first key when the form no longer offers the kept one, as the
+  /// summary has done since 6.1.0. Level 2 is none when the form no longer
+  /// offers it or it is level 1's key: one key then groups the summary.
+  ({SummaryKey groupBy, SummaryKey? thenBy}) keysIn(SummarySource source) {
+    final level1 = source.keyOf(groupBy) ?? source.keys.first;
+    final level2 = switch (thenBy) {
+      final id? => source.keyOf(id),
+      null => null,
+    };
+    return (groupBy: level1, thenBy: level2 == level1 ? null : level2);
+  }
+
   @override
   List<Object?> get props =>
-      [groupBy, sortColumn, ascending, states, keyValues, search];
+      [groupBy, thenBy, sortColumn, ascending, states, keyValues, search];
 }

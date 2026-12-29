@@ -44,8 +44,9 @@ final class RowDeleted extends RowSheetResult {
 ///
 /// The actions stay in view under the details, which scroll above them,
 /// with a scrollbar, where the sheet is shorter than they are (a small
-/// phone at a large text). As the keyboard rises, the count comes into
-/// view whole, the actions under it where the two fit above the keyboard;
+/// phone at a large text). As the sheet opens, and as the keyboard rises,
+/// the count comes into view whole, its helper line with it; under the
+/// keyboard, the actions under it where the two fit above the keyboard,
 /// else the count comes first and the actions follow it, a scroll away
 /// (the keyboard's done key saves).
 class ScannedRowSheet extends StatefulWidget {
@@ -148,10 +149,11 @@ class _ScannedRowSheetState extends State<ScannedRowSheet> {
   /// and the count and they too tall together for the sheet.
   bool _actionsScroll = false;
 
-  /// The keyboard's height as last seen; as it rises, the count is
-  /// brought into view whole ([_revealCount]).
+  /// The keyboard's height as last seen; as the sheet opens, and as the
+  /// keyboard rises, the count is brought into view whole
+  /// ([_revealCount]).
   double _keyboard = 0;
-  bool _revealCount = false;
+  bool _revealCount = true;
 
   NormalizedCode? get _code => widget.rows.codeOf(widget.row);
 

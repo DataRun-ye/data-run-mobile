@@ -2057,10 +2057,11 @@ void main() {
         ]) {
           testWidgets(
               'in ${locale.languageCode} at $name on a ${window.height.toInt()} '
-              'dp window, the actions in view, a scrollbar where the details '
-              'scroll; under a keyboard of 280 or 330 dp, the count whole in '
-              'view, the actions under it where the two fit above the '
-              'keyboard, else after it, a scroll away', (tester) async {
+              'dp window, the count whole in view as the sheet opens, the '
+              'actions too, a scrollbar where the details scroll; under a '
+              'keyboard of 280 or 330 dp, the count whole in view, the '
+              'actions under it where the two fit above the keyboard, else '
+              'after it, a scroll away', (tester) async {
             await openIn(tester, locale,
                 textScale: 1,
                 scaler: scaler,
@@ -2104,6 +2105,14 @@ void main() {
             for (final action in actions) {
               expectWhole(action, screen, 'an action, no keyboard');
             }
+            // The count, focused as the sheet opens: whole, its helper line
+            // with it, before any keyboard.
+            final opened = tester.getRect(find
+                .descendant(of: sheet, matching: find.byType(Scrollable))
+                .first);
+            final count = find.byType(TextField);
+            expectWhole(count, opened, 'the count, no keyboard');
+            expectWhole(count, screen, 'the count, no keyboard');
             if (details.position.maxScrollExtent > 0) {
               expect(
                   find.descendant(

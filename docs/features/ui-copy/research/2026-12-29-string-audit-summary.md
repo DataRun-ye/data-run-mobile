@@ -8,7 +8,7 @@ code before it was taken.
 
 Scope: the audit has 697 rows ([`2026-12-29-string-audit.csv`](2026-12-29-string-audit.csv)):
 - 566 develop keys;
-- 92 keys pending on [`feat/scan-continuous`](https://github.com/DataRun-ye/data-run-mobile/tree/1872d6ff1797a371764419f86d5b96dc9fd13b6e), a local branch;
+- 92 keys pending on [`feat/scan-continuous`](https://github.com/DataRun-ye/data-run-mobile/tree/1872d6ff1797a371764419f86d5b96dc9fd13b6e), the scan branch (PR [#49](https://github.com/DataRun-ye/data-run-mobile/pull/49));
 - 14 keys pending on [`origin/feat/summary-grouping-part1`](https://github.com/DataRun-ye/data-run-mobile/tree/961fdc1b54b6405f5d80464948109f83ee26c25f);
 - 21 hard-coded strings;
 - 4 rows for a key's second use, split from its row: `generalErrorTitle (fallback)`, `permissionDenied (camera)`,

@@ -22,13 +22,16 @@ import 'itn_labels.dart';
 /// `{name: type}`, mandatory; [codeRules] and [countRules] give the code's
 /// and the count's fields rules; [expectedCount] names the header field
 /// the counter reads, `expected_nets` unless [linkExpected] is false;
-/// [countFill] names the field the count fills.
+/// [countFill] names the field the count fills. [partsShownWhen] adds a
+/// repeat inside each row, `parts`, of one text field, `part`, shown while
+/// the rule's expression holds.
 FormTemplateRepository receiptForm({
   Map<String, String> rowFields = const {},
   List<Map<String, Object?>> codeRules = const [],
   List<Map<String, Object?>> countRules = const [],
   bool linkExpected = true,
   String? countFill = 'count',
+  String? partsShownWhen,
 }) =>
     formRepositoryFromJson({
       'uid': 'receipt',
@@ -131,6 +134,16 @@ FormTemplateRepository receiptForm({
             'mandatory': true,
             'label': {'ar': 'الحقل $name', 'en': 'Field $name'},
           },
+        if (partsShownWhen != null)
+          {
+            'id': 'part-field',
+            'name': 'part',
+            'type': 'Text',
+            'path': 'transactions.parts.part',
+            'parent': 'parts-section',
+            'order': 1,
+            'label': {'ar': 'القطعة', 'en': 'Part'},
+          },
       ],
       'sections': [
         {
@@ -148,6 +161,23 @@ FormTemplateRepository receiptForm({
           'repeatable': true,
           'label': {'ar': 'قراءات الباركود', 'en': 'Barcode reads'},
         },
+        if (partsShownWhen != null)
+          {
+            'id': 'parts-section',
+            'name': 'parts',
+            'path': 'transactions.parts',
+            'parent': 'transactions-section',
+            'order': 10,
+            'repeatable': true,
+            'label': {'ar': 'القطع', 'en': 'Parts'},
+            'rules': [
+              {
+                'field': 'parts',
+                'expression': partsShownWhen,
+                'action': 'Show',
+              },
+            ],
+          },
       ],
       'optionMap': {
         'os-entry': [

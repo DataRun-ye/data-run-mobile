@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:datarunmobile/app/di/injection.dart';
 import 'package:datarunmobile/core/form/ui/factories/hint_provider.dart';
 import 'package:datarunmobile/core/form/ui/factories/hint_provider_impl.dart';
+import 'package:datarunmobile/data/form_template_repository.dart';
 import 'package:datarunmobile/database/app_database.dart';
 import 'package:datarunmobile/features/form_submission/application/element/form_instance.dart';
 import 'package:datarunmobile/features/form_submission/presentation/section/edit_row_screen.dart';
@@ -109,6 +110,7 @@ void main() {
     List<Map<String, Object?>> stored = const [],
     int? expected,
     Map<String, String> rowFields = const {},
+    FormTemplateRepository? form,
     Size screen = const Size(360, 640),
     double textScale = 1,
     bool settleTheCamera = true,
@@ -120,7 +122,7 @@ void main() {
     tester.view.physicalSize = screen * 3;
     addTearDown(tester.view.reset);
     final receipt = (await tester.runAsync(() => openReceipt(db,
-        form: receiptForm(rowFields: rowFields),
+        form: form ?? receiptForm(rowFields: rowFields),
         rows: stored,
         expected: expected)))!;
     rows = ScannedRows.of(receipt.instance, receipt.transactions)!;
@@ -436,6 +438,43 @@ void main() {
   });
 
   testWidgets(
+      'T2, S7: a count that would delete what a rule then hides in the row '
+      'asks first; «متابعة التعديل» keeps the count it had, nothing saved',
+      (tester) async {
+    await openScreen(tester,
+        form: receiptForm(partsShownWhen: '#{count} == 50'),
+        stored: [
+          {
+            ...receiptRow('b1', baleWith(sscc(1)), 50),
+            'parts': [
+              {'_id': 'p1', 'part': 'a strap'},
+            ],
+          },
+        ]);
+    await tester.tap(rowTile(baleHead(1)));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), '46');
+    await tester.tap(find.widgetWithText(FilledButton, 'حفظ'));
+    await tester.pumpAndSettle();
+    await settle(tester);
+
+    final question = find.byKey(const ValueKey('hidden-content-save'));
+    expect(question, findsOneWidget);
+    expect(
+        find.descendant(of: question, matching: find.textContaining('القطع')),
+        findsWidgets);
+    await tester.tap(find.byKey(const ValueKey('hidden-content-keep-editing')));
+    await tester.pumpAndSettle();
+    await settle(tester);
+
+    expect(question, findsNothing);
+    expect(rows.countOf(rows.rows.single), 50);
+    final stored = (await tester.runAsync(() => storedRows(db)))!.single;
+    expect(stored['count'], 50);
+    expect(stored['parts'], hasLength(1));
+  });
+
+  testWidgets(
       'S7, T7: «حذف الصف» removes the row, with a snackbar whose «تراجع» '
       'puts it back at its place', (tester) async {
     await openScreen(tester, stored: [
@@ -485,8 +524,8 @@ void main() {
     await openScreen(tester, textScale: 1.3, realFonts: true);
     await show(tester, net(serialOf(7)));
 
-    final title = tester.renderObject<RenderParagraph>(find.descendant(
-        of: strip(), matching: find.textContaining('أُضيف')));
+    final title = tester.renderObject<RenderParagraph>(
+        find.descendant(of: strip(), matching: find.textContaining('أُضيف')));
     final words = title.text.toPlainText();
     final tail = title.getBoxesForSelection(TextSelection(
         baseOffset: words.indexOf('…'), extentOffset: words.length));
@@ -508,7 +547,10 @@ void main() {
   testWidgets(
       'the counter at text 1.3: «من 607» stays whole when the total wraps',
       (tester) async {
-    await openScreen(tester, textScale: 1.3, realFonts: true, expected: 607,
+    await openScreen(tester,
+        textScale: 1.3,
+        realFonts: true,
+        expected: 607,
         stored: [
           for (var i = 1; i <= 13; i++)
             receiptRow('b$i', baleWith(sscc(i)), 50),

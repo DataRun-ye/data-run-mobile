@@ -236,6 +236,63 @@ void main() {
 
       expect(search('zzz').groups, isEmpty);
     });
+
+    test(
+        'a sort orders the level-1 groups by their header line; the lines '
+        'keep their key\'s order; the empty place stays last', () {
+      final summary = source.build(groupBy: SummaryKey.orgUnit, thenBy: day);
+
+      for (final ascending in [true, false]) {
+        final sorted = sortSummaryGroups(
+            summary.groups, SummaryColumn.value('households.rows.pop01'),
+            ascending: ascending);
+        expect(sorted.map((g) => g.line.group.label), [
+          ...ascending
+              ? ['0413 South', '0412 North']
+              : ['0412 North', '0413 South'],
+          '0415 East',
+        ]);
+        expect(
+            sorted
+                .singleWhere((g) => g.line.group.label == '0412 North')
+                .lines
+                .map((l) => l.group.label),
+            ['Day one', 'Day two']);
+      }
+      expect(
+          sortSummaryGroups(summary.groups, SummaryColumn.records,
+                  ascending: false)
+              .map((g) => g.line.group.label),
+          ['0412 North', '0413 South', '0415 East']);
+    });
+  });
+
+  test('a page holds whole level-1 groups; a page past the last is the last',
+      () {
+    final groups = [
+      for (var g = 0; g < 7; g++)
+        SummaryGroup(
+          SummaryRow(group: GroupValue(id: '$g', label: '$g'), records: 2),
+          [
+            for (var l = 0; l < g; l++)
+              SummaryRow(
+                  group: GroupValue(id: '$g.$l', label: '$l'), records: 1),
+          ],
+        ),
+    ];
+
+    final second = summaryPage(groups, page: 1, perPage: 3);
+    expect(second.pages, 3);
+    expect(second.page, 1);
+    expect(second.groups.map((g) => g.line.group.id), ['3', '4', '5']);
+    expect(second.groups.last.lines, hasLength(5),
+        reason: 'a group\'s lines are on its page');
+    final past = summaryPage(groups, page: 9, perPage: 3);
+    expect(past.page, 2);
+    expect(past.groups.map((g) => g.line.group.id), ['6']);
+    final none = summaryPage(const [], page: 0, perPage: 25);
+    expect((none.pages, none.page), (1, 0));
+    expect(none.groups, isEmpty);
   });
 
   group('a quantity split by its movement kind, the kind as a key', () {

@@ -786,19 +786,56 @@ Object _combineNotAddedAcross(List<NotAddedAcrossSum> records) {
 /// [rows] sorted by [column]. The places with records come first, then the
 /// form's empty places, each part sorted the same way: at 2,000 places the
 /// few with records would otherwise hide among pages of empty ones. A row
-/// with no value in the column comes last of its part either way; equal
-/// rows keep the group order.
+/// with no value in the column comes last of its part either way, a
+/// held-back value too; equal rows keep the group order.
 List<SummaryRow> sortSummaryRows(
   List<SummaryRow> rows,
+  SummaryColumn column, {
+  required bool ascending,
+}) =>
+    rows.sorted(_rowOrder(column, ascending: ascending));
+
+/// [groups] sorted by [column] as [sortSummaryRows] sorts their lines: the
+/// level-1 groups only, by their (header) lines; each group's level-2
+/// lines keep their key's order.
+List<SummaryGroup> sortSummaryGroups(
+  List<SummaryGroup> groups,
+  SummaryColumn column, {
+  required bool ascending,
+}) {
+  final order = _rowOrder(column, ascending: ascending);
+  return groups.sorted((a, b) => order(a.line, b.line));
+}
+
+/// Page [page] of [groups], [perPage] level-1 groups a page, and the number
+/// of pages: a page holds whole groups, so a header line is always on the
+/// page with its lines. A page past the last is the last.
+({List<SummaryGroup> groups, int page, int pages}) summaryPage(
+  List<SummaryGroup> groups, {
+  required int page,
+  required int perPage,
+}) {
+  final pages = groups.isEmpty ? 1 : (groups.length + perPage - 1) ~/ perPage;
+  final shown = page.clamp(0, pages - 1);
+  final first = shown * perPage;
+  return (
+    groups: groups.sublist(first, (first + perPage).clamp(0, groups.length)),
+    page: shown,
+    pages: pages,
+  );
+}
+
+/// The order [sortSummaryRows] sorts lines in.
+int Function(SummaryRow, SummaryRow) _rowOrder(
   SummaryColumn column, {
   required bool ascending,
 }) {
   final sign = ascending ? 1 : -1;
   int byGroup(SummaryRow a, SummaryRow b) =>
       GroupValue.compare(a.group, b.group);
-  List<SummaryRow> withRecordsFirst(int Function(SummaryRow, SummaryRow) by) =>
-      rows.sorted(
-          (a, b) => a.isEmpty != b.isEmpty ? (a.isEmpty ? 1 : -1) : by(a, b));
+  int Function(SummaryRow, SummaryRow) withRecordsFirst(
+          int Function(SummaryRow, SummaryRow) by) =>
+      (a, b) => a.isEmpty != b.isEmpty ? (a.isEmpty ? 1 : -1) : by(a, b);
 
   if (column == SummaryColumn.group) {
     return withRecordsFirst((a, b) {

@@ -329,25 +329,57 @@ class _LazyTableState extends State<LazyTable> {
   /// pinned, the start edge casts it.
   final _beyondStart = ValueNotifier(false);
 
+  /// The header's and the rows' height, as last built.
+  double _rowsExtent = 0;
+
+  /// Where the rows end on the table, from its top, while it paints over
+  /// them ([_beyondEnd], [_beyondStart]): the table's height while the
+  /// last row ends below it; null while it paints nothing. A scroll down
+  /// changes it, and so repaints what it paints, only while the last row
+  /// ends on the table.
+  final _rowsEnd = ValueNotifier<double?>(null);
+
   /// Where the sideways scroll comes to rest, as the table last laid out.
   final _rests = _SidewaysRests();
   late final _restingPhysics = _RestingPhysics(_rests);
 
   /// Follows the sideways scroll's extents beyond its two edges, as it
-  /// scrolls and as the table's room or columns change. The blank room
-  /// after the last column is not a column beyond the far edge.
+  /// scrolls and as the table's room or columns change, and where the rows
+  /// end as they scroll. The blank room after the last column is not a
+  /// column beyond the far edge.
   bool _onScroll(Notification notification) {
     final metrics = switch (notification) {
       ScrollNotification(depth: 0, :final metrics) => metrics,
       ScrollMetricsNotification(depth: 0, :final metrics) => metrics,
       _ => null,
     };
-    if (metrics != null && metrics.axis == Axis.horizontal) {
+    if (metrics == null) return false;
+    if (metrics.axis == Axis.horizontal) {
       _beyondEnd.value =
           metrics.extentAfter - _rests.blank > precisionErrorTolerance;
       _beyondStart.value = metrics.extentBefore > precisionErrorTolerance;
+      _updateRowsEnd();
+    } else {
+      _updateRowsEnd(metrics);
     }
     return false;
+  }
+
+  /// [_rowsEnd], the rows scrolled as [rows] says, else as last laid out.
+  void _updateRowsEnd([ScrollMetrics? rows]) {
+    if (!_beyondEnd.value && !_beyondStart.value) {
+      _rowsEnd.value = null;
+      return;
+    }
+    final metrics = rows ?? (_vertical.hasClients ? _vertical.position : null);
+    final end = metrics != null && metrics.hasPixels
+        ? _rowsExtent - metrics.pixels
+        : _rowsExtent;
+    _rowsEnd.value = math.max(
+        0,
+        metrics != null && metrics.hasViewportDimension
+            ? math.min(end, metrics.viewportDimension)
+            : end);
   }
 
   @override
@@ -400,6 +432,7 @@ class _LazyTableState extends State<LazyTable> {
     _followed?.removeListener(_updateLeadColumn);
     _beyondEnd.dispose();
     _beyondStart.dispose();
+    _rowsEnd.dispose();
     _ownVertical?.dispose();
     _ownHorizontal?.dispose();
     super.dispose();
@@ -707,6 +740,10 @@ class _LazyTableState extends State<LazyTable> {
     final surface = _surfaceUnder(context);
     final rowsExtent = onGrid(widget.headingRowHeight) +
         widget.rowCount * onGrid(widget.rowHeight);
+    if (rowsExtent != _rowsExtent) {
+      _rowsExtent = rowsExtent;
+      _updateRowsEnd();
+    }
     return Align(
       alignment: AlignmentDirectional.topStart,
       child: ConstrainedBox(
@@ -744,8 +781,7 @@ class _LazyTableState extends State<LazyTable> {
                       foregroundPainter: _EdgesPainter(
                         beyondEnd: _beyondEnd,
                         beyondStart: _beyondStart,
-                        vertical: _vertical,
-                        rowsExtent: rowsExtent,
+                        rowsEnd: _rowsEnd,
                         pinnedEdge: pinnedEdge,
                         surface: surface,
                         shadow: theme.colorScheme.shadow
@@ -937,28 +973,26 @@ class _RestingPhysics extends ScrollPhysics {
 /// while columns lie before the start edge ([beyondStart]), the pinned
 /// columns' [shadow] over the columns beside them, [shadowExtent] wide,
 /// and a line in [edge] along them, 1 dp wide; with none pinned, the same
-/// shadow from the start edge, without the line.
+/// shadow from the start edge, without the line. It paints again only
+/// when one of them changes, or where the rows end ([rowsEnd]).
 class _EdgesPainter extends CustomPainter {
   _EdgesPainter({
     required this.beyondEnd,
     required this.beyondStart,
-    required this.vertical,
-    required this.rowsExtent,
+    required this.rowsEnd,
     required this.pinnedEdge,
     required this.surface,
     required this.shadow,
     required this.edge,
     required this.textDirection,
-  }) : super(repaint: Listenable.merge([beyondEnd, beyondStart, vertical]));
+  }) : super(repaint: Listenable.merge([beyondEnd, beyondStart, rowsEnd]));
 
   final ValueListenable<bool> beyondEnd;
   final ValueListenable<bool> beyondStart;
 
-  /// The rows' scroll, which moves where the last row ends.
-  final ScrollController vertical;
-
-  /// The header's and the rows' height, from the table's top.
-  final double rowsExtent;
+  /// Where the rows end, from the table's top; null while nothing is
+  /// painted.
+  final ValueListenable<double?> rowsEnd;
 
   /// Where the pinned columns end, from the start edge; 0 for none.
   final double pinnedEdge;
@@ -975,9 +1009,9 @@ class _EdgesPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final fade = beyondEnd.value;
     final shade = beyondStart.value;
-    if (!fade && !shade) return;
-    final scrolled = vertical.hasClients ? vertical.position.pixels : 0.0;
-    final bottom = math.min(size.height, rowsExtent - scrolled);
+    final rowsEnd = this.rowsEnd.value;
+    if ((!fade && !shade) || rowsEnd == null) return;
+    final bottom = math.min(size.height, rowsEnd);
     if (bottom <= 0) return;
     final ltr = textDirection == TextDirection.ltr;
     // [extent] wide from [start] dp in from the start edge, toward the end.
@@ -1013,8 +1047,7 @@ class _EdgesPainter extends CustomPainter {
   bool shouldRepaint(_EdgesPainter oldDelegate) =>
       oldDelegate.beyondEnd != beyondEnd ||
       oldDelegate.beyondStart != beyondStart ||
-      oldDelegate.vertical != vertical ||
-      oldDelegate.rowsExtent != rowsExtent ||
+      oldDelegate.rowsEnd != rowsEnd ||
       oldDelegate.pinnedEdge != pinnedEdge ||
       oldDelegate.surface != surface ||
       oldDelegate.shadow != shadow ||

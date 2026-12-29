@@ -47,6 +47,7 @@ void main() {
     bool numeric = false,
     String? text,
     bool showBottomBorder = false,
+    double bottomPadding = 0,
     Decoration? decoration,
     ThemeData? theme,
     double devicePixelRatio = 1,
@@ -104,6 +105,7 @@ void main() {
             selection: selection,
             rowColor: rowColor,
             showBottomBorder: showBottomBorder,
+            bottomPadding: bottomPadding,
             decoration: decoration,
           )),
         ),
@@ -565,6 +567,73 @@ void main() {
           reason: 'the start edge\'s column beside the next one');
     });
   }
+
+  for (final direction in TextDirection.values) {
+    final ltr = direction == TextDirection.ltr;
+    testWidgets(
+        '${direction.name}: what the table paints over its rows ends where '
+        'its last row ends, as the rows scroll', (tester) async {
+      // [outward] dp from the pinned column's edge, over the scrolled ones.
+      double past(double outward) => ltr ? 100 + outward : 299 - outward;
+      bool shaded(Color color) => color.r < 0.95 && color.b < 0.95;
+      // Five rows: the last ends at 310, the table at 600.
+      await pumpTable(tester,
+          direction: direction, rowColor: redRow, rowCount: 5);
+      scroll(tester, Axis.horizontal).jumpTo(200);
+      await tester.pumpAndSettle();
+      var at = await drawn(tester);
+      expect(at(past(2), band), predicate(shaded, 'shaded'), reason: 'row 3');
+      expect(at(past(2), 400), isNot(predicate(shaded, 'shaded')),
+          reason: 'under the last row');
+
+      // 40 rows and 300 dp after them, scrolled down to the end: the last
+      // row ends at 300.
+      await pumpTable(tester,
+          direction: direction, rowColor: redRow, bottomPadding: 300);
+      final rows = scroll(tester, Axis.vertical);
+      rows.jumpTo(rows.maxScrollExtent);
+      await tester.pumpAndSettle();
+      at = await drawn(tester);
+      expect(at(past(2), 275), predicate(shaded, 'shaded'),
+          reason: 'the last row');
+      expect(at(past(2), 400), isNot(predicate(shaded, 'shaded')),
+          reason: 'under the last row');
+    });
+  }
+
+  testWidgets(
+      'a scroll down repaints what the table paints over its rows only when '
+      'that changes: where the last row ends on it, while it paints anything',
+      (tester) async {
+    // Whether what the table paints over its rows (its edges' painter) is
+    // to paint again.
+    bool repainting() => tester
+        .renderObject<RenderCustomPaint>(find.byWidgetPredicate((widget) =>
+            widget is CustomPaint &&
+            widget.foregroundPainter.runtimeType.toString() == '_EdgesPainter'))
+        .debugNeedsPaint;
+
+    // The far edge fades; the rows end below the table.
+    await pumpTable(tester);
+    await tester.pumpAndSettle();
+    final rows = scroll(tester, Axis.vertical);
+    rows.jumpTo(200);
+    expect(repainting(), isFalse, reason: 'the rows still end below it');
+    await tester.pumpAndSettle();
+
+    // Nothing painted: three columns fit.
+    await pumpTable(tester, columnCount: 3, bottomPadding: 300);
+    await tester.pumpAndSettle();
+    rows.jumpTo(rows.maxScrollExtent);
+    expect(repainting(), isFalse, reason: 'nothing painted');
+    await tester.pumpAndSettle();
+
+    // The far edge fades; the last row ends on the table, and moves.
+    await pumpTable(tester, bottomPadding: 300);
+    await tester.pumpAndSettle();
+    rows.jumpTo(rows.maxScrollExtent - 100);
+    expect(repainting(), isTrue, reason: 'the last row ends on it');
+  });
 
   /// The contrast of two colours, as WCAG reckons it.
   double contrast(Color a, Color b) {

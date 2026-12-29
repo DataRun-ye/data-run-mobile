@@ -36,7 +36,9 @@ void main() {
   /// [sent]: a record the server holds a copy of, opened read-only, as a
   /// synced record the person may not edit is.
   void build(List<Map<String, Object?>> rows,
-      {bool countField = true, bool sent = false}) {
+      {bool countField = true,
+      bool sent = false,
+      Map<String, Object?>? fills}) {
     repository = formRepositoryFromJson({
       'uid': 'receipt-v1',
       'name': 'Receipt',
@@ -54,10 +56,11 @@ void main() {
             'levelLabels': {
               'LOGISTIC_UNIT': {'ar': 'بندل'},
             },
-            'fills': {
-              if (countField) 'count': 'nets',
-              'entryMethod': 'how',
-            },
+            'fills': fills ??
+                {
+                  if (countField) 'count': 'nets',
+                  'entryMethod': 'how',
+                },
           },
         },
         {
@@ -204,6 +207,18 @@ void main() {
     expect(fieldOf(0, 'code').hasErrors, isFalse);
     expect(
         source.spokenLabelOf(0), contains('الملصق: ]C100069733253918768274, '));
+  });
+
+  test(
+      'a raw code in a row not open, its field\'s settings refused (a fill '
+      'naming no field): no error, since the person cannot mend it', () {
+    build([
+      {'code': ']C100069733253918768274', 'nets': 50, 'how': 'SCANNED'},
+    ], fills: const {
+      'count': 'bales'
+    });
+    expect(fieldOf(0, 'code').hasErrors, isFalse);
+    expect(bales.hasErrors, isFalse);
   });
 
   test('a raw code in a row not open keeps the record from being made final',

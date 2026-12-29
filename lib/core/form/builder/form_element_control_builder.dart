@@ -4,6 +4,7 @@ import 'package:datarunmobile/core/form/element_template/template.dart';
 import 'package:datarunmobile/database/shared/value_type.dart';
 import 'package:datarunmobile/data/form_template_repository.dart';
 import 'package:datarunmobile/features/form_submission/application/element/form_element_validator/form_element_validator.dart';
+import 'package:datarunmobile/features/scanned_code/application/scan_fill_targets.dart';
 import 'package:datarunmobile/features/scanned_code/application/sent_codes.dart';
 import 'package:reactive_forms/reactive_forms.dart';
 
@@ -79,8 +80,11 @@ class FormElementControlBuilder {
       return FormControl<Object?>(value: initialValue);
     }
     final initValue = initialFieldValue(elementTemplate, initialValue);
-    final validators =
-        FieldValidators.getValidators(elementTemplate, sent: sent);
+    final validators = FieldValidators.getValidators(elementTemplate,
+        sent: sent,
+        scanSettingsRefused: elementTemplate.type == ValueType.ScannedCode &&
+            ScanFillTargets.of(formFlatTemplate, elementTemplate)
+                is FillsRefused);
     switch (elementTemplate.type) {
       case ValueType.Text:
       case ValueType.OrganisationUnit:

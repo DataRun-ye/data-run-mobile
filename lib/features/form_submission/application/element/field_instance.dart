@@ -8,6 +8,7 @@ class FieldInstance<T> extends FormElementInstance<T> {
     T? initialValue,
     this.choiceFilter,
     this.sentCodes = SentCodes.none,
+    this.scanSettingsRefused = false,
     Map<String, ValidationMessageFunction> validationMessages = const {},
   })  : _retainedValue = initialValue,
         super(elementState: elementProperties) {
@@ -20,6 +21,11 @@ class FieldInstance<T> extends FormElementInstance<T> {
   /// already, which a scanned-code field does not judge: in a row not open
   /// (its value checked by [_validateDormantValue]) as in its control.
   final SentCodes sentCodes;
+
+  /// Whether this scanned-code field's scan settings are refused on this
+  /// phone (ScanFillTargets): it judges no stored code then
+  /// (FieldValidators.getValidators), in a row not open as in its control.
+  final bool scanSettingsRefused;
 
   FieldTemplate get template => _template as FieldTemplate;
 
@@ -157,6 +163,7 @@ class FieldInstance<T> extends FormElementInstance<T> {
       _retainedValue,
       mandatory: mandatory,
       sent: sentCodes,
+      scanSettingsRefused: scanSettingsRefused,
     );
   }
 

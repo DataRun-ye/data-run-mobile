@@ -10,6 +10,7 @@ import 'package:datarunmobile/database/shared/value_type.dart';
 import 'package:datarunmobile/data/form_template_repository.dart';
 import 'package:datarunmobile/features/form_submission/application/element/form_element.dart';
 import 'package:datarunmobile/features/form_submission/application/element/form_element_state.dart';
+import 'package:datarunmobile/features/scanned_code/application/scan_fill_targets.dart';
 import 'package:datarunmobile/features/scanned_code/application/sent_codes.dart';
 import 'package:reactive_forms/reactive_forms.dart';
 
@@ -257,6 +258,9 @@ class FormElementBuilder {
               mandatory: elementTemplate.mandatory),
           template: elementTemplate,
           sentCodes: sent,
+          scanSettingsRefused:
+              ScanFillTargets.of(formFlatTemplate, elementTemplate)
+                  is FillsRefused,
         );
       default:
         throw Exception('Unsupported element type: ${elementTemplate.type}');

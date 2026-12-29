@@ -14,9 +14,13 @@ class FieldValidators {
 
   /// [element]'s validators; [sent], the codes of the record as the form
   /// opened it that the server holds already, which a scanned-code field
-  /// does not judge.
+  /// does not judge. A scanned-code field whose scan settings the phone
+  /// refuses ([scanSettingsRefused], ScanFillTargets) judges no stored
+  /// code: the person can neither scan nor type into it, so a code there
+  /// could never be mended on the phone; it shows its settings are wrong
+  /// and to tell the supervisor, and the upload judges the code.
   static List<Validator<dynamic>> getValidators(FieldTemplate element,
-      {SentCodes sent = SentCodes.none}) {
+      {SentCodes sent = SentCodes.none, bool scanSettingsRefused = false}) {
     Set<Validator<dynamic>> validators = Set();
 
     // if (element.type == ValueType.FullName)
@@ -29,7 +33,7 @@ class FieldValidators {
     if (element.type == ValueType.Reference) {
       validators.add(const ReferenceUidValidator());
     }
-    if (element.type == ValueType.ScannedCode) {
+    if (element.type == ValueType.ScannedCode && !scanSettingsRefused) {
       validators.add(StoredCodeValidator(element.scan, sent: sent.at(element)));
     }
     if (FutureDatePolicy.appliesTo(element)) {

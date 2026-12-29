@@ -291,6 +291,28 @@ void main() {
   });
 
   testWidgets(
+      'fills naming no field of the form, and a raw scan an app up to 6.1.x '
+      'stored: the field says its settings are wrong and to tell the '
+      'supervisor, and the record can be made final: the person cannot mend '
+      'it, and the upload judges it', (tester) async {
+    buildForm(
+        fills: const {'count': 'bales'},
+        value: const {'code': baleNumberStrip, 'nets': 50});
+    await pumpField(tester, code(baleCode));
+
+    expect(
+      find.text('لا يعمل المسح في هذا الحقل: إعداداته في الاستمارة غير صحيحة. أبلغ مشرفك.'),
+      findsOneWidget,
+    );
+    expect(find.textContaining('غير مقبول'), findsNothing);
+    expect(root.element('code').hasErrors, isFalse);
+    expect(root.hasErrors, isFalse);
+    expect(instance.form.valid, isTrue);
+    expect(root.element('code').value, baleNumberStrip,
+        reason: 'the stored value is kept as stored');
+  });
+
+  testWidgets(
       'a raw scan an app up to 6.1.x stored: the field says so on opening, '
       'the record cannot be made final, and a scan mends it', (tester) async {
     buildForm(value: const {'code': baleNumberStrip});

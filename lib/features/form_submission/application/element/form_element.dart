@@ -546,8 +546,10 @@ final class _FormValidationPass {
     Object? value, {
     required bool mandatory,
     SentCodes sent = SentCodes.none,
+    bool scanSettingsRefused = false,
   }) {
-    final validators = FieldValidators.getValidators(template, sent: sent)
+    final validators = FieldValidators.getValidators(template,
+            sent: sent, scanSettingsRefused: scanSettingsRefused)
         .where((validator) => validator is! RequiredValidator)
         .toList();
     if (mandatory) {

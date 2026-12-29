@@ -112,40 +112,45 @@ class _Tile extends StatelessWidget {
       text: value,
       style: theme.textTheme.headlineSmall?.copyWith(color: colors.onSurface),
     );
-    return Padding(
-      padding: _padding,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(label,
-              style: theme.textTheme.labelMedium
-                  ?.copyWith(color: colors.onSurfaceVariant)),
-          switch (of) {
-            null => WholeWordsText.rich(number),
-            final of => LayoutBuilder(
-                builder: (context, constraints) {
-                  final style = theme.textTheme.bodyMedium?.copyWith(
-                      color:
-                          differs ? colors.tertiary : colors.onSurfaceVariant);
-                  final beside = TextSpan(text: '\u00A0$of', style: style);
-                  // The total held to «من 607», one word drawn smaller
-                  // where it is wider than its line.
-                  if (_fitsBeside(
-                      context, constraints.maxWidth, number.style, beside)) {
-                    return WholeWordsText.rich(
-                        TextSpan(children: [number, beside]));
-                  }
-                  return Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      WholeWordsText.rich(number),
-                      WholeWordsText(of, style: style),
-                    ],
-                  );
-                },
-              ),
-          },
-        ],
+    // One stop for a screen reader, its word, its number and «من 607», in
+    // one line or more: never «من 607» alone.
+    return MergeSemantics(
+      child: Padding(
+        padding: _padding,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(label,
+                style: theme.textTheme.labelMedium
+                    ?.copyWith(color: colors.onSurfaceVariant)),
+            switch (of) {
+              null => WholeWordsText.rich(number),
+              final of => LayoutBuilder(
+                  builder: (context, constraints) {
+                    final style = theme.textTheme.bodyMedium?.copyWith(
+                        color: differs
+                            ? colors.tertiary
+                            : colors.onSurfaceVariant);
+                    final beside = TextSpan(text: '\u00A0$of', style: style);
+                    // The total held to «من 607», one word drawn smaller
+                    // where it is wider than its line.
+                    if (_fitsBeside(
+                        context, constraints.maxWidth, number.style, beside)) {
+                      return WholeWordsText.rich(
+                          TextSpan(children: [number, beside]));
+                    }
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        WholeWordsText.rich(number),
+                        WholeWordsText(of, style: style),
+                      ],
+                    );
+                  },
+                ),
+            },
+          ],
+        ),
       ),
     );
   }

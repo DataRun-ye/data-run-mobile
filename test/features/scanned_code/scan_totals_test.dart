@@ -4,6 +4,7 @@ import 'package:datarunmobile/features/scanned_code/presentation/scan_totals.dar
 import 'package:datarunmobile/features/scanned_code/presentation/scan_words.dart';
 import 'package:datarunmobile/generated/l10n.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/intl.dart' show Intl;
@@ -121,6 +122,60 @@ void main() {
         expect(heights.values.toSet(), hasLength(1),
             reason: 'the counter\'s height by its total: $heights');
         expect(tester.takeException(), isNull);
+      });
+    }
+  }
+
+  /// The labels a screen reader stops on, in the tree's order.
+  List<String> spokenIn(WidgetTester tester) {
+    final labels = <String>[];
+    void visit(SemanticsNode node) {
+      final label = node.getSemanticsData().label;
+      if (label.isNotEmpty) labels.add(label);
+      node.visitChildren((child) {
+        visit(child);
+        return true;
+      });
+    }
+
+    visit(tester
+        .binding.renderViews.single.owner!.semanticsOwner!.rootSemanticsNode!);
+    return labels;
+  }
+
+  /// [label] as heard: its lines and no-break spaces as spaces, its
+  /// direction marks gone.
+  String heard(String label) => label
+      .replaceAll(RegExp('[\n\u00A0]'), ' ')
+      .replaceAll(RegExp('[\u2066-\u2069]'), '');
+
+  for (final locale in const [Locale('ar'), Locale('en')]) {
+    final ar = locale.languageCode == 'ar';
+    // «من 607» beside the total, then under it: too long beside it at
+    // text 1.0, or at 2.0 whatever it is.
+    for (final (scale, counted, expected, layout) in const [
+      (1.0, 9, 607, 'beside'),
+      (1.0, 9, 20000, 'under'),
+      (2.0, 1000, 607, 'under'),
+    ]) {
+      testWidgets(
+          'in ${locale.languageCode} at text $scale, «of $expected» $layout '
+          'the total: each of the counter\'s tiles reads as one, its word, '
+          'its number, and of how many', (tester) async {
+        final semantics = tester.ensureSemantics();
+        await pumpCounter(tester,
+            locale: locale,
+            scaler: TextScaler.linear(scale),
+            counted: counted,
+            expected: expected);
+
+        expect(spokenIn(tester).map(heard).toSet(), {
+          ar ? 'بندل 3' : 'Bale 3',
+          ar ? 'ناموسية 1' : 'Net 1',
+          ar ? 'المجموع $counted من $expected' : 'Total $counted of $expected',
+        });
+        expect(tester.takeException(), isNull);
+        semantics.dispose();
       });
     }
   }

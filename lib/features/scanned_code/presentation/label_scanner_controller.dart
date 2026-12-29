@@ -59,10 +59,6 @@ enum ScanPause {
   /// Typed entry is open over the camera.
   typedEntry,
 
-  /// The screen rests the camera, as the continuous screen does after a
-  /// while with nothing read.
-  rest,
-
   /// The app is in the background: hidden or paused.
   background,
 }

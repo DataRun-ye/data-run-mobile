@@ -3,6 +3,7 @@ import 'package:datarunmobile/core/form/builder/form_element_control_builder.dar
 import 'package:datarunmobile/data/form_template_repository.dart';
 import 'package:datarunmobile/features/form_submission/application/element/form_element.dart';
 import 'package:datarunmobile/features/form_submission/presentation/section/repeat_table_rows_source.dart';
+import 'package:datarunmobile/features/scanned_code/application/row_codes.dart';
 import 'package:datarunmobile/features/scanned_code/application/sent_codes.dart';
 import 'package:datarunmobile/generated/l10n.dart';
 import 'package:flutter/material.dart';
@@ -12,6 +13,7 @@ import 'package:intl/intl.dart';
 import 'package:reactive_forms/reactive_forms.dart';
 
 import '../../dev/support/form_template_fixture.dart';
+import '../scanned_code/support/receipt_form.dart' show sscc;
 
 /// A scanned code in the form's repeat table (scan-flow design 1.7): the
 /// level's word and the code's tail, lengthened where two rows share it;
@@ -234,6 +236,66 @@ void main() {
     expect(bales.hasErrors, isTrue);
   });
 
+  group('the code column\'s words, over many rows', () {
+    List<Map<String, Object?>> balesOf(int count) => [
+          for (var i = 1; i <= count; i++)
+            {'code': '(00)${sscc(i)}', 'nets': 50, 'how': 'SCANNED'},
+        ];
+
+    test(
+        'cost reads of the rows\' repeat in proportion to the rows, never to '
+        'their square: with 500 rows, a few a row to gather the column\'s '
+        'words, and a few for a cell\'s', () {
+      build(balesOf(500));
+      final rows = bales.elements;
+      final repeat = _CountedRepeat(bales);
+      source = RepeatTableDataSource(form: repository, elements: rows);
+      addTearDown(source.dispose);
+      // A row's field finds its row's place in the repeat as its value is
+      // read: a read or two of the repeat for each value.
+      repeat.reads = 0;
+      final words = source.codeCellTextsOf('code-field');
+      final gathering = repeat.reads;
+      repeat.reads = 0;
+      source.userFriendlyValue(rows[250].element('code') as FieldInstance);
+      final cell = repeat.reads;
+
+      expect(words, hasLength(500));
+      expect(gathering, lessThan(10 * 500),
+          reason: 'the column\'s words read the repeat $gathering times');
+      expect(cell, lessThan(10),
+          reason: 'a cell\'s words read the repeat $cell times');
+    });
+
+    test(
+        'are gathered again only when the rows or a code change: the same '
+        'words while neither does; a code changed, or the rows given again, '
+        'gather them anew', () {
+      build(balesOf(3));
+      final codes = RowCodes(bales, 'code-field');
+      source = RepeatTableDataSource(
+          form: repository,
+          elements: bales.elements,
+          codeChanges: (_) => codes.changes);
+      addTearDown(source.dispose);
+
+      final first = source.codeCellTextsOf('code-field');
+      expect(source.codeCellTextsOf('code-field'), same(first));
+
+      fieldOf(1, 'code').updateValue('(00)${sscc(9)}');
+      final changed = source.codeCellTextsOf('code-field');
+      expect(changed, isNot(same(first)));
+      expect(
+          changed, contains('بندل ${ltr('…\u2060${sscc(9).substring(14)}')}'));
+      expect(source.codeCellTextsOf('code-field'), same(changed));
+
+      source.replaceItems(bales.elements.sublist(0, 2));
+      final fewer = source.codeCellTextsOf('code-field');
+      expect(fewer, hasLength(2));
+      expect(source.codeCellTextsOf('code-field'), same(fewer));
+    });
+  });
+
   testWidgets('a row as a screen reader says it: «بندل ينتهي بـ 8274»',
       (tester) async {
     build([
@@ -245,4 +307,18 @@ void main() {
     expect(spoken, contains('الملصق: بندل ينتهي بـ 8274'));
     expect(spoken, contains('الإدخال: ممسوح'));
   });
+}
+
+/// A repeat over [of]'s rows that counts its reads of them.
+class _CountedRepeat extends RepeatSection {
+  _CountedRepeat(RepeatSection of)
+      : super(template: of.template, form: of.form, elements: of.elements);
+
+  int reads = 0;
+
+  @override
+  List<RepeatItemInstance> get elements {
+    reads++;
+    return super.elements;
+  }
 }

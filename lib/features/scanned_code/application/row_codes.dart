@@ -41,6 +41,11 @@ final class RowCodes {
   /// label twice, as data stored before the check can.
   final _holders = <String, Set<RepeatItemInstance>>{};
 
+  /// How many times a row's code was read or dropped: a view made of the
+  /// rows' codes holds while it stays the same.
+  int get changes => _changes;
+  var _changes = 0;
+
   static IdentityOf _engineIdentity() {
     final reader = ScannedCodeReader();
     return (value) => switch (reader.readStored(value)) {
@@ -59,11 +64,13 @@ final class RowCodes {
 
   /// Drops [row]: a row removed, or one about to be rebuilt.
   void untrack(RepeatItemInstance row) {
+    _changes++;
     _forget(row);
     ScanFillScope.field(row, fieldId)?.valueListener = null;
   }
 
   void _read(RepeatItemInstance row, FieldInstance<dynamic>? field) {
+    _changes++;
     _forget(row);
     final value = field?.value;
     if (value is! String || value.isEmpty) return;

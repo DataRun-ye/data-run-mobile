@@ -296,6 +296,31 @@ void main() {
     });
   }
 
+  testWidgets(
+      'with 500 rows, the table rebuilds without gathering its code column '
+      'again: ten ticks of a row\'s box in well under the time one '
+      'gathering a build took', (tester) async {
+    await pumpRecord(tester, rows: [
+      for (var i = 1; i <= 500; i++) receiptRow('b$i', baleWith(sscc(i)), 50),
+    ]);
+    final box = find
+        .descendant(of: find.byType(RepeatTable), matching: find.byType(Checkbox))
+        .at(1);
+
+    final watch = Stopwatch()..start();
+    for (var i = 0; i < 10; i++) {
+      await tester.tap(box);
+      await tester.pump();
+    }
+    watch.stop();
+
+    // ignore: avoid_print
+    print('ten ticks with 500 rows: ${watch.elapsedMilliseconds} ms');
+    expect(watch.elapsedMilliseconds, lessThan(3000),
+        reason: 'a build that gathers the column costs 1.5 s at 500 rows');
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('a repeat whose scan settings the form gets wrong offers no scan',
       (tester) async {
     await pumpRecord(tester, form: receiptForm(countFill: 'no_such_field'));

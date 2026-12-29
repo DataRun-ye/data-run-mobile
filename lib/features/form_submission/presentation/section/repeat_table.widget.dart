@@ -131,6 +131,11 @@ class RepeatTableState extends ConsumerState<RepeatTable> {
       referenceAssignmentUid:
           appLocator<FormInstance>().formMetadata.assignmentId,
       form: appLocator<FormInstance>().formFlatTemplate,
+      // The record's codes at each scanned-code column follow every change
+      // to them: the column is gathered again only then.
+      codeChanges: (fieldId) => appLocator<FormInstance>()
+          .rowCodes(widget.repeatInstance, fieldId)
+          .changes,
       onEdit: onEdit,
       onDelete: onDelete,
       onSelectionChanged: () {
@@ -195,13 +200,19 @@ class RepeatTableState extends ConsumerState<RepeatTable> {
         .toDouble();
     const horizontalMargin = 16.0;
     const columnSpacing = 12.0;
-    double widthOf(String text, TextStyle style) => (TextPainter(
-          text: TextSpan(text: text, style: style),
-          textDirection: Directionality.of(context),
-          textScaler: scaler,
-          maxLines: 1,
-        )..layout())
-            .width;
+    final direction = Directionality.of(context);
+    double widthOf(String text, TextStyle style) {
+      final painter = TextPainter(
+        text: TextSpan(text: text, style: style),
+        textDirection: direction,
+        textScaler: scaler,
+        maxLines: 1,
+      )..layout();
+      final width = painter.width;
+      painter.dispose();
+      return width;
+    }
+
     // The row's number and the two buttons take what their heading and
     // content need; a value's column 96 dp, wider with the text, and wider
     // still when the screen has room. A narrow phone scrolls the table
@@ -215,8 +226,9 @@ class RepeatTableState extends ConsumerState<RepeatTable> {
         columnSpacing;
     // A scanned code's column takes what its heading and its widest cell
     // need, the cell's icon included: the tail that tells its rows apart
-    // is never cut (scan-flow design 1.7). Its cells are measured again
-    // only when their words change.
+    // is never cut (scan-flow design 1.7). Its cells' words are gathered
+    // again only when the rows or their codes change, the same set
+    // meanwhile, and measured again only then.
     final codeTexts = {
       for (final field in tableColumns)
         if (field.type == ValueType.ScannedCode)
@@ -231,14 +243,13 @@ class RepeatTableState extends ConsumerState<RepeatTable> {
                         math.max(widest, widthOf(text, dataStyle))),
             },
         [
-          [
-            for (final MapEntry(:key, :value) in codeTexts.entries) ...[
-              key,
-              ...value
-            ]
-          ].join('\u0000'),
+          for (final MapEntry(:key, :value) in codeTexts.entries) ...[
+            key,
+            value,
+          ],
           scaler,
           dataStyle,
+          direction,
         ]);
     final iconWidth = IconTheme.of(context).size ?? 24;
     // Whole pixels: a fraction lost in the layout would cut the tail.

@@ -1,7 +1,6 @@
 import 'package:datarunmobile/app/di/injection.dart';
 import 'package:datarunmobile/core/form/element_template/scan_settings.dart';
 import 'package:datarunmobile/database/app_database.dart';
-import 'package:datarunmobile/features/form_submission/application/element/form_element.dart';
 import 'package:datarunmobile/features/form_submission/application/element/form_instance.dart';
 import 'package:datarunmobile/features/scanned_code/application/entered_code.dart';
 import 'package:datarunmobile/features/scanned_code/application/scanned_rows.dart';
@@ -9,7 +8,6 @@ import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:scanned_code/scanned_code.dart';
 
-import 'support/itn_labels.dart';
 import 'support/receipt_form.dart';
 
 /// The rows a continuous scan adds to a receipt (scan-flow design 2.2 and

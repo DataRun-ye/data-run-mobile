@@ -1622,6 +1622,11 @@ class AppLocalizationsAr extends AppLocalizations {
   String get summaryLevelOne => 'المستوى 1';
 
   @override
+  String summaryViewChip(Object first, Object second) {
+    return 'تجميع: $first ثم $second';
+  }
+
+  @override
   String get recordId => 'رقم السجل';
 
   @override

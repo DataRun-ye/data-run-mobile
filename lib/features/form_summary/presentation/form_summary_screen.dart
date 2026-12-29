@@ -833,8 +833,15 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
                   _valueOf(source, key, valueId)),
               () => _setFilters(choices.copyWith(
                   keyValues: choices.keyValues.remove(keyId)))),
-      // How the rows are laid out: no record left out.
-      if (groupBy.id != defaults.groupBy)
+      // How the rows are laid out, when it is not the form's default: no
+      // record left out. One chip for both levels; its ✕ opens the
+      // default, its parts change in the sheet.
+      if (keys.thenBy case final level2?)
+        chip(
+            'summary-chip-group',
+            Text(s.summaryViewChip(_keyLabel(groupBy), _keyLabel(level2))),
+            () => _setLayout(defaults))
+      else if (groupBy.id != defaults.groupBy)
         chip('summary-chip-group', Text('${s.groupBy}: ${_keyLabel(groupBy)}'),
             () => _setLayout(defaults)),
     ];

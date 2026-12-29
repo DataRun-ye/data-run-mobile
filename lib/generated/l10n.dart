@@ -3809,6 +3809,16 @@ class S {
     return Intl.message('Level 1', name: 'summaryLevelOne', desc: '', args: []);
   }
 
+  /// `Group by: {first}, then {second}`
+  String summaryViewChip(Object first, Object second) {
+    return Intl.message(
+      'Group by: $first, then $second',
+      name: 'summaryViewChip',
+      desc: '',
+      args: [first, second],
+    );
+  }
+
   /// `Record id`
   String get recordId {
     return Intl.message('Record id', name: 'recordId', desc: '', args: []);

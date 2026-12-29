@@ -1615,6 +1615,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get summaryLevelOne => 'Level 1';
 
   @override
+  String summaryViewChip(Object first, Object second) {
+    return 'Group by: $first, then $second';
+  }
+
+  @override
   String get recordId => 'Record id';
 
   @override

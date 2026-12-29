@@ -2792,6 +2792,12 @@ abstract class AppLocalizations {
   /// **'Level 1'**
   String get summaryLevelOne;
 
+  /// No description provided for @summaryViewChip.
+  ///
+  /// In en, this message translates to:
+  /// **'Group by: {first}, then {second}'**
+  String summaryViewChip(Object first, Object second);
+
   /// No description provided for @recordId.
   ///
   /// In en, this message translates to:

@@ -75,7 +75,8 @@ void main() {
   }
 
   Future<void> open(WidgetTester tester, FormTemplateModel form,
-      {Map<String, Object> kept = const {}}) async {
+      {Map<String, Object> kept = const {},
+      Locale locale = const Locale('en')}) async {
     SharedPreferences.setMockInitialValues({
       for (final MapEntry(:key, :value) in kept.entries)
         'form_summary.${form.id}.$key': value,
@@ -86,6 +87,7 @@ void main() {
     await pumpRecordsScreen(
       tester,
       FormSummaryScreen(activityId: testActivity, formId: form.id),
+      locale: locale,
       overrides: [
         formTemplateProvider(formId: form.id).overrideWith((ref) async => form),
       ],
@@ -361,6 +363,29 @@ void main() {
             matching: find.text('Then by: Place')),
         findsOneWidget);
     await closeSummaryControls(tester);
+    await unmountRecordsScreen(tester);
+  });
+
+  testWidgets(
+      'off the form\'s default, the view is one chip after the filters, '
+      '«تجميع: {key 1} ثم {key 2}»; its ✕ opens the form\'s default',
+      (tester) async {
+    final form = (await tester.runAsync(storeThree))!;
+    await open(tester, form,
+        kept: {'thenBy': movementDay}, locale: const Locale('ar'));
+
+    expect(summaryChipText(tester, 'summary-chip-group'),
+        'تجميع: المكان ثم Work day');
+    final line = find.byKey(const ValueKey('summary-active-line'));
+    expect(find.descendant(of: line, matching: find.byType(InputChip)),
+        findsOneWidget);
+    await tester.tap(find.descendant(
+        of: find.byKey(const ValueKey('summary-chip-group')),
+        matching: find.byIcon(Icons.close)));
+    await tester.pump();
+    expect(find.byKey(const ValueKey('summary-chip-group')), findsNothing);
+    expect(lines(tester), ['ou-1', 'ou-2', 'ou-3']);
+    expect(kept(form.id, 'thenBy'), isNull);
     await unmountRecordsScreen(tester);
   });
 }

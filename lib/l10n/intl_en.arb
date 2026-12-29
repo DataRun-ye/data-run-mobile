@@ -634,6 +634,7 @@
   "summaryThenBy": "Then by",
   "summaryThenByKey": "Then by: {key}",
   "summaryLevelOne": "Level 1",
+  "summaryViewChip": "Group by: {first}, then {second}",
   "recordId": "Record id",
   "lastSendAttempt": "Last send attempt",
   "share": "Share",

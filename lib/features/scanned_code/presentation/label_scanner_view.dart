@@ -217,8 +217,9 @@ class _FramePainter extends CustomPainter {
 /// typing the code is the primary way out, and trying again the other: for
 /// a camera not allowed (R7b), once the person has allowed it in the
 /// settings. When the reader fails, typing cannot run either, so it offers
-/// none.
-class ScanFailurePanel extends StatelessWidget {
+/// none. Given less height than it needs, as in the continuous screen's
+/// band at large text, it scrolls, its scrollbar showing that more is below.
+class ScanFailurePanel extends StatefulWidget {
   const ScanFailurePanel({
     super.key,
     required this.failure,
@@ -235,8 +236,22 @@ class ScanFailurePanel extends StatelessWidget {
   final VoidCallback? onType;
 
   @override
+  State<ScanFailurePanel> createState() => _ScanFailurePanelState();
+}
+
+class _ScanFailurePanelState extends State<ScanFailurePanel> {
+  final _scroll = ScrollController();
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     final s = S.of(context);
+    final failure = widget.failure;
     final (icon, title, body) = switch (failure) {
       ScannerFailure.readerUnavailable => (
           Icons.error_outline,
@@ -255,49 +270,54 @@ class ScanFailurePanel extends StatelessWidget {
         ),
     };
     final theme = Theme.of(context);
-    final onRetry = this.onRetry;
+    final onRetry = widget.onRetry;
     final onType =
-        failure == ScannerFailure.readerUnavailable ? null : this.onType;
+        failure == ScannerFailure.readerUnavailable ? null : widget.onType;
     final retry =
         failure != ScannerFailure.readerUnavailable && onRetry != null;
     return ColoredBox(
       color: theme.colorScheme.surface,
-      child: Center(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(icon, size: 48, color: theme.colorScheme.onSurfaceVariant),
-              const SizedBox(height: 16),
-              Text(title,
-                  textAlign: TextAlign.center,
-                  style: theme.textTheme.titleMedium),
-              const SizedBox(height: 8),
-              Text(body,
-                  textAlign: TextAlign.center,
-                  style: theme.textTheme.bodyMedium
-                      ?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
-              if (onType != null || retry) const SizedBox(height: 24),
-              Wrap(
-                alignment: WrapAlignment.center,
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  if (onType != null)
-                    FilledButton.icon(
-                      onPressed: onType,
-                      icon: const Icon(Icons.keyboard),
-                      label: Text(s.scanTypeCode),
-                    ),
-                  if (retry)
-                    onType == null
-                        ? FilledButton(onPressed: onRetry, child: Text(s.retry))
-                        : OutlinedButton(
-                            onPressed: onRetry, child: Text(s.retry)),
-                ],
-              ),
-            ],
+      child: Scrollbar(
+        controller: _scroll,
+        thumbVisibility: true,
+        child: Center(
+          child: SingleChildScrollView(
+            controller: _scroll,
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(icon, size: 48, color: theme.colorScheme.onSurfaceVariant),
+                const SizedBox(height: 16),
+                Text(title,
+                    textAlign: TextAlign.center,
+                    style: theme.textTheme.titleMedium),
+                const SizedBox(height: 8),
+                Text(body,
+                    textAlign: TextAlign.center,
+                    style: theme.textTheme.bodyMedium
+                        ?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+                if (onType != null || retry) const SizedBox(height: 24),
+                Wrap(
+                  alignment: WrapAlignment.center,
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    if (onType != null)
+                      FilledButton.icon(
+                        onPressed: onType,
+                        icon: const Icon(Icons.keyboard),
+                        label: Text(s.scanTypeCode),
+                      ),
+                    if (retry)
+                      onType == null
+                          ? FilledButton(onPressed: onRetry, child: Text(s.retry))
+                          : OutlinedButton(
+                              onPressed: onRetry, child: Text(s.retry)),
+                  ],
+                ),
+              ],
+            ),
           ),
         ),
       ),

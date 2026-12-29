@@ -529,6 +529,31 @@ void main() {
   });
 
   testWidgets(
+      'S10 at text 2.0: a panel taller than the band shows its scrollbar, '
+      'and scrolls to its actions', (tester) async {
+    platform().startError = const MobileScannerException(
+        errorCode: MobileScannerErrorCode.permissionDenied);
+    await openScreen(tester, textScale: 2, realFonts: true, stored: [
+      receiptRow('b1', baleWith(sscc(1)), 50),
+    ]);
+    final panel = find.byType(ScanFailurePanel);
+    final scrollbar =
+        find.descendant(of: panel, matching: find.byType(Scrollbar));
+    expect(scrollbar, findsOneWidget);
+    expect(tester.widget<Scrollbar>(scrollbar).thumbVisibility, isTrue);
+
+    await tester.drag(
+        find.descendant(of: panel, matching: find.byType(Scrollable)),
+        const Offset(0, -600));
+    await tester.pump();
+    final band = tester.getRect(panel);
+    final retry = tester.getRect(
+        find.descendant(of: panel, matching: find.text('إعادة المحاولة')));
+    expect(band.top <= retry.top && retry.bottom <= band.bottom, isTrue,
+        reason: '$retry in $band');
+  });
+
+  testWidgets(
       'S10: the reader not loading shows its panel in the band; nothing can '
       'read a typed code either, so «كتابة الرمز» goes; the rows stay',
       (tester) async {

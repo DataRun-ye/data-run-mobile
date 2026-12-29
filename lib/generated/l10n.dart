@@ -3709,6 +3709,16 @@ class S {
     );
   }
 
+  /// `No record matches the filter or the search.`
+  String get summaryNoRecordMatches {
+    return Intl.message(
+      'No record matches the filter or the search.',
+      name: 'summaryNoRecordMatches',
+      desc: '',
+      args: [],
+    );
+  }
+
   /// `Searched: the totals add up the rows found only`
   String get summarySearchTotals {
     return Intl.message(

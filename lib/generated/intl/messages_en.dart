@@ -1061,6 +1061,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "summaryNoMarkedFields": MessageLookupByLibrary.simpleMessage(
       "No field of this form is marked for the summary. If the app was just updated, sync the configuration to show the form\'s columns.",
     ),
+    "summaryNoRecordMatches": MessageLookupByLibrary.simpleMessage(
+      "No record matches the filter or the search.",
+    ),
     "summaryNoRecords": MessageLookupByLibrary.simpleMessage("No records"),
     "summaryNotAddedUp": MessageLookupByLibrary.simpleMessage("Not added up"),
     "summaryNotAddedUpAcross": m71,

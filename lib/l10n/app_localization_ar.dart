@@ -1579,6 +1579,9 @@ class AppLocalizationsAr extends AppLocalizations {
       'لا سجل هنا يطابق التصفية أو البحث. لسجل جديد اضغط +.';
 
   @override
+  String get summaryNoRecordMatches => 'لا سجل يطابق التصفية أو البحث.';
+
+  @override
   String get summarySearchTotals => 'بحث: الإجمالي يجمع الصفوف المطابقة فقط';
 
   @override

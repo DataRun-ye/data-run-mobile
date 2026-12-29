@@ -963,6 +963,17 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
                     numbers.map((v) => v.label).join(s.listSeparator)),
                 color: muted),
           ),
+        // Filters or a search that keep no record: what happened, last
+        // above the table, whose headers and totals line stay; the chips'
+        // «إعادة الضبط» undoes it.
+        if (_narrowed && summary.totals.records == 0)
+          Padding(
+            key: const ValueKey('summary-no-record-matches'),
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
+            child: Text(s.summaryNoRecordMatches,
+                textAlign: TextAlign.center,
+                style: theme.textTheme.bodyMedium?.copyWith(color: muted)),
+          ),
       ],
     );
   }

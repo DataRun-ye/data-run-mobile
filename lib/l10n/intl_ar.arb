@@ -534,6 +534,7 @@
   "nothingMatches": "لا شيء يطابق البحث",
   "summaryCannotAddHere": "لا يمكنك إضافة سجل جديد من هذه الاستمارة في هذا المكان",
   "summaryRowNoMatch": "لا سجل هنا يطابق التصفية أو البحث. لسجل جديد اضغط +.",
+  "summaryNoRecordMatches": "لا سجل يطابق التصفية أو البحث.",
   "summarySearchTotals": "بحث: الإجمالي يجمع الصفوف المطابقة فقط",
   "summaryNotAddedUp": "لا يُجمع",
   "summaryNotAddedUpAcross": "لا يُجمع عبر «{field}»: {numbers}",

@@ -623,6 +623,7 @@
   "nothingMatches": "Nothing matches",
   "summaryCannotAddHere": "You cannot add a new record of this form in this place",
   "summaryRowNoMatch": "No record here matches the filter or the search. To add a record, tap +.",
+  "summaryNoRecordMatches": "No record matches the filter or the search.",
   "summarySearchTotals": "Searched: the totals add up the rows found only",
   "summaryNotAddedUp": "Not added up",
   "summaryNotAddedUpAcross": "Not added up across “{field}”: {numbers}",

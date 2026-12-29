@@ -2726,6 +2726,12 @@ abstract class AppLocalizations {
   /// **'No record here matches the filter or the search. To add a record, tap +.'**
   String get summaryRowNoMatch;
 
+  /// No description provided for @summaryNoRecordMatches.
+  ///
+  /// In en, this message translates to:
+  /// **'No record matches the filter or the search.'**
+  String get summaryNoRecordMatches;
+
   /// No description provided for @summarySearchTotals.
   ///
   /// In en, this message translates to:

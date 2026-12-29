@@ -1571,6 +1571,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'No record here matches the filter or the search. To add a record, tap +.';
 
   @override
+  String get summaryNoRecordMatches =>
+      'No record matches the filter or the search.';
+
+  @override
   String get summarySearchTotals =>
       'Searched: the totals add up the rows found only';
 

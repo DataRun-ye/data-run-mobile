@@ -63,8 +63,9 @@ class RepeatTableState extends ConsumerState<RepeatTable> {
 
   /// The id of the repeat's scan field, a scanned-code field with scan
   /// settings, whose codes name the rows: its column is the table's first,
-  /// and stays in view as the table scrolls sideways. Null when the repeat
-  /// has none.
+  /// and stays in view as the table scrolls sideways while the other
+  /// columns keep a third of the table beside it. Null when the repeat has
+  /// none.
   String? _identityFieldId;
 
   Future<void> onEdit(RepeatItemInstance itemInstance) async {
@@ -274,8 +275,7 @@ class RepeatTableState extends ConsumerState<RepeatTable> {
         numberWidth: numberWidth,
         buttonWidth: buttonWidth,
         codeWidth: codeWidth);
-    final pinned =
-        tableColumns.any((field) => field.id == _identityFieldId) ? 1 : 0;
+    final codeFirst = tableColumns.any((field) => field.id == _identityFieldId);
     final fixedWidth = columns.fold<double>(
         0, (sum, column) => sum + (column.share.fixed ?? 0));
     // The checkbox column and the table's margins, as DataTable2 counted
@@ -302,6 +302,17 @@ class RepeatTableState extends ConsumerState<RepeatTable> {
         horizontalMargin: horizontalMargin,
         selectable: selectable,
       );
+      // The scan field's codes stay at the table's start edge as it
+      // scrolls sideways, as a summary's labels do: each row's name in
+      // view whatever column shows beside it. Only while the columns that
+      // scroll beside them keep a third of the table or more, as laid out
+      // at this text size: past that (a narrow phone at a large text) they
+      // would scroll in a sliver, none readable whole, and the whole table
+      // scrolls instead, the code column still first.
+      final codeAndCheckbox =
+          (selectable ? LazyTable.selectionWidth(horizontalMargin) : 0) +
+              widths.first;
+      final pinned = codeFirst && room - codeAndCheckbox >= room / 3 ? 1 : 0;
       return LazyTable(
         columns: [
           for (final (index, column) in columns.indexed)
@@ -329,9 +340,6 @@ class RepeatTableState extends ConsumerState<RepeatTable> {
                     _dataSource.setSelectedRange(first, _rowsPerPage, selected),
               )
             : null,
-        // The scan field's codes stay at the table's start edge as it
-        // scrolls sideways, as a summary's labels do: each row's name in
-        // view whatever column shows beside it.
         pinnedColumnCount: pinned,
         pinnedColumnsColor:
             pinned > 0 ? theme.colorScheme.surfaceContainer : null,

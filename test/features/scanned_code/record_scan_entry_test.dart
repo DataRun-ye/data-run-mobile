@@ -73,9 +73,10 @@ void main() {
     double textScale = 1,
     bool realFonts = false,
     Locale locale = const Locale('ar'),
+    double width = 360,
   }) async {
     tester.view.devicePixelRatio = 3;
-    tester.view.physicalSize = const Size(360, 640) * 3;
+    tester.view.physicalSize = Size(width, 640) * 3;
     addTearDown(tester.view.reset);
     if (locale.languageCode != 'ar') {
       Intl.defaultLocale = locale.languageCode;
@@ -283,17 +284,31 @@ void main() {
     await finish();
   });
 
+  // The code column, the checkbox with it, stays at the table's start
+  // only while the columns that scroll beside it keep a third of the
+  // table or more: on a 360 dp phone at text 2.0 they would scroll in a
+  // sliver, and the whole table scrolls instead. The shares are printed.
   for (final locale in const [Locale('ar'), Locale('en')]) {
-    for (final scale in [1.0, 1.3, 2.0]) {
+    for (final (width, scale, pinned) in const [
+      (360.0, 1.0, true),
+      (360.0, 1.3, true),
+      (360.0, 2.0, false),
+      (600.0, 2.0, true),
+    ]) {
+      final outcome = pinned
+          ? 'it stays at the table\'s start while the other columns scroll '
+              'beside it, in a third of the table or more'
+          : 'it scrolls with the others, which would have less than a third '
+              'of the table beside it';
       testWidgets(
-          'in ${locale.languageCode} at text $scale on a 360 dp phone the '
-          'code column is the table\'s first and stays at its start: each '
-          'headline whole and in view, the level word and the tail, while '
-          'the other columns scroll', (tester) async {
+          'in ${locale.languageCode} at text $scale on a ${width.round()} dp '
+          'screen the code column is the table\'s first, each headline whole '
+          'and in view, the level word and the tail; $outcome', (tester) async {
         await pumpRecord(tester,
             textScale: scale,
             realFonts: true,
             locale: locale,
+            width: width,
             rows: [
               receiptRow('n1', netWith('032561AD7'), 1),
               for (var i = 1; i <= 6; i++)
@@ -301,10 +316,11 @@ void main() {
             ]);
         final s = S.current;
         final table = find.byType(LazyTable);
-        final screen = Offset.zero & const Size(360, 640);
+        final screen = Offset.zero & Size(width, 640);
         final heading = locale.languageCode == 'ar' ? 'الباركود' : 'Barcode';
         final count = locale.languageCode == 'ar' ? 'العدد' : 'Count';
-        final columns = tester.widget<LazyTable>(table).columns;
+        final lazyTable = tester.widget<LazyTable>(table);
+        final columns = lazyTable.columns;
         expect([
           for (final column in columns) (column.label as Text).data
         ], [
@@ -315,7 +331,24 @@ void main() {
           count,
           isNotNull
         ], reason: 'the code column first');
-        expect(tester.widget<LazyTable>(table).pinnedColumnCount, 1);
+
+        // The code column and the checkbox, as laid out, and the window
+        // the other columns would scroll in beside them.
+        final codeAndCheckbox =
+            LazyTable.selectionWidth(16) + columns.first.width;
+        final tableWidth = tester.getSize(table).width;
+        final window = tableWidth - codeAndCheckbox;
+        // ignore: avoid_print
+        print('${locale.languageCode} x$scale ${width.round()} dp: the code '
+            'column and the checkbox ${codeAndCheckbox.toStringAsFixed(1)} '
+            'dp of the table\'s ${tableWidth.toStringAsFixed(1)} '
+            '(${(100 * codeAndCheckbox / tableWidth).round()} %), the window '
+            '${window.toStringAsFixed(1)} dp');
+        expect(window >= tableWidth / 3, pinned,
+            reason: 'the window the other columns scroll in, of the table');
+        expect(lazyTable.pinnedColumnCount, pinned ? 1 : 0);
+        expect(lazyTable.pinnedColumnsColor, pinned ? isNotNull : isNull);
+        expect(lazyTable.cornerColor, pinned ? isNotNull : isNull);
 
         final cells = find.descendant(
             of: table, matching: find.textContaining('\u2066…'));
@@ -361,8 +394,13 @@ void main() {
         sideways.position.jumpTo(sideways.position.maxScrollExtent);
         await tester.pumpAndSettle();
 
-        whole('scrolled to the table\'s end');
-        expect(headlines(), before, reason: 'the code column stays');
+        if (pinned) {
+          whole('scrolled to the table\'s end');
+          expect(headlines(), before, reason: 'the code column stays');
+        } else {
+          expect(headlines(), isNot(before),
+              reason: 'the code column scrolled with the others');
+        }
         expect(
             header(s.edit).evaluate().isEmpty ||
                 tester.getRect(header(s.edit)) != editAt,
@@ -372,12 +410,6 @@ void main() {
         expect(header(last), findsOneWidget,
             reason: 'the last column scrolled into view');
         expect(screen.overlaps(tester.getRect(header(last))), isTrue);
-        final pinned = LazyTable.selectionWidth(16) + columns.first.width;
-        final width = tester.getSize(table).width;
-        // ignore: avoid_print
-        print('${locale.languageCode} x$scale: the pinned columns '
-            '${pinned.toStringAsFixed(1)} dp of the table\'s '
-            '${width.toStringAsFixed(1)} (${(100 * pinned / width).round()} %)');
         expect(tester.takeException(), isNull);
       });
     }

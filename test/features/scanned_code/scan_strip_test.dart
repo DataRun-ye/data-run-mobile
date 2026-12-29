@@ -417,6 +417,72 @@ void main() {
   });
 
   testWidgets(
+      'at text 2.0, a strip with a body and its action under them, given '
+      'less height than its title and its action take, scrolls its title '
+      'with its body, its action whole in view: nothing overflows',
+      (tester) async {
+    tester.view.devicePixelRatio = 3;
+    tester.view.physicalSize = phone * 3;
+    addTearDown(tester.view.reset);
+    final s = S.current;
+    const refused = LabelRefused(Refusal.countMissing);
+    final title = words.refusal(refused).title;
+    Future<void> pumpIn(double height) async {
+      await tester.pumpWidget(app(
+        Scaffold(
+          body: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: Align(
+              alignment: Alignment.topCenter,
+              child: SizedBox(
+                height: height,
+                child: ScanStrip(
+                  message: const RefusalMessage(refused),
+                  words: words,
+                  action: (label: s.scanTypeCount, onPressed: () {}),
+                ),
+              ),
+            ),
+          ),
+        ),
+        2,
+      ));
+    }
+
+    // Its title and its action alone, its body given none: what it takes
+    // at the least where its title cannot scroll.
+    await pumpIn(400);
+    final natural = tester.getSize(find.byType(ScanStrip)).height;
+    final button = find.widgetWithText(TextButton, s.scanTypeCount);
+    final least = 24 +
+        tester.getSize(find.text(title)).height +
+        2 +
+        tester.getSize(button).height;
+    expect(natural, greaterThan(least));
+
+    final room = least - 20;
+    await pumpIn(room);
+    expect(tester.takeException(), isNull, reason: 'given $room of $least');
+    final strip = tester.getRect(find.byType(ScanStrip));
+    final action = tester.getRect(button);
+    expect(action.top >= strip.top && action.bottom <= strip.bottom, isTrue,
+        reason: 'the action $action whole in the strip $strip');
+    expect(action.height, greaterThanOrEqualTo(48));
+    final scroll =
+        find.ancestor(of: find.text(title), matching: find.byType(Scrollable));
+    expect(scroll, findsOneWidget, reason: 'the title scrolls');
+    final position = tester.state<ScrollableState>(scroll).position;
+    expect(position.maxScrollExtent, greaterThan(0));
+    final view = tester.getRect(scroll);
+    expect(view.bottom, lessThanOrEqualTo(action.top));
+    position.jumpTo(position.maxScrollExtent);
+    await tester.pump();
+    final body = tester.getRect(find.text(words.refusal(refused).body));
+    expect(body.bottom, moreOrLessEquals(view.bottom),
+        reason: 'the body\'s end, scrolled to, above the action');
+  });
+
+  testWidgets(
       'a hint given less height than its words take scrolls them, its '
       'scrollbar shown, as a strip\'s words do: the pill keeps to its room, '
       'its words neither cut nor drawn past it', (tester) async {

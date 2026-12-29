@@ -11,11 +11,10 @@ typedef StripAction = ({String label, VoidCallback onPressed});
 /// hint in the neutral pill, a refusal in its strip, or a label just added
 /// in the accepted strip, its icon and first words carrying the difference
 /// as much as its colour. Opaque, never translucent: it sits over the
-/// camera's picture. It takes its words' height; given less, a refusal's
-/// body scrolls, its title and action staying in view, and a title alone
-/// scrolls, its action staying in view. A word of its title wider than its
-/// line, such as a long code's tail, is drawn smaller, never broken
-/// (design 2.4).
+/// camera's picture. It takes its words' height; given less, its words
+/// scroll, a refusal's title with its body, shown from the title, and its
+/// action stays in view. A word of its title wider than its line, such as
+/// a long code's tail, is drawn smaller, never broken (design 2.4).
 class ScanStrip extends StatelessWidget {
   const ScanStrip({
     super.key,
@@ -217,9 +216,11 @@ class _StripState extends State<_Strip> {
     // does: one line of words with its action stays 48 dp tall.
     final beside = button != null && !actionBelow;
     const words12 = EdgeInsets.symmetric(vertical: 12);
-    // Words given less height than they take scroll: a body under its
-    // title, or a title alone (an accept's, at a large text, of a long
-    // count).
+    // Words given less height than they take scroll, a title with its
+    // body, so that nothing overflows where even the title and the action
+    // under it would not fit: a title alone (an accept's, at a large text,
+    // of a long count), or a refusal's, shown from its title. The action
+    // stays in view.
     Widget scrolling(Widget words) => Flexible(
           child: Scrollbar(
             controller: _scroll,
@@ -247,14 +248,18 @@ class _StripState extends State<_Strip> {
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    if (body.isEmpty)
-                      scrolling(title)
-                    else ...[
-                      title,
-                      const SizedBox(height: 2),
-                      scrolling(Text(body,
-                          style: text.bodyMedium?.copyWith(color: foreground))),
-                    ],
+                    scrolling(body.isEmpty
+                        ? title
+                        : Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              title,
+                              const SizedBox(height: 2),
+                              Text(body,
+                                  style: text.bodyMedium
+                                      ?.copyWith(color: foreground)),
+                            ],
+                          )),
                     if (button != null && actionBelow)
                       Align(alignment: AlignmentDirectional.centerEnd, child: button),
                   ],

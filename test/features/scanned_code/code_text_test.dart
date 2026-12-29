@@ -22,10 +22,32 @@ void main() {
 
   test('a bale reads its number\'s last 4 digits, a net its serial\'s last 5',
       () {
-    expect(texts.headline(baleCode), 'بندل ${ltr('…8274')}');
-    expect(texts.headline(netCode), 'ناموسية ${ltr('…61AD7')}');
-    expect(texts.headline('(00)069733253918768274'), 'بندل ${ltr('…8274')}',
+    expect(texts.headline(baleCode), 'بندل ${ltr('…\u20608274')}');
+    expect(texts.headline(netCode), 'ناموسية ${ltr('…\u206061AD7')}');
+    expect(texts.headline('(00)069733253918768274'), 'بندل ${ltr('…\u20608274')}',
         reason: 'typed, (00) alone');
+  });
+
+  testWidgets(
+      'a tail never breaks after its «…»: short of room, it moves to the '
+      'next line whole (design 2.4)', (tester) async {
+    const style = TextStyle(fontSize: 20);
+    TextPainter painter(String text, [double? width]) => TextPainter(
+          text: TextSpan(text: text, style: style),
+          textDirection: TextDirection.rtl,
+        )..layout(maxWidth: width ?? double.infinity);
+    final headline = texts.headline(netCode);
+    final ellipsis = headline.indexOf('…');
+    final whole = painter(headline).width;
+    final upToEllipsis = painter(headline.substring(0, ellipsis + 1)).width;
+    expect(upToEllipsis, lessThan(whole - 40));
+
+    final wrapped = painter(headline, (upToEllipsis + whole) / 2);
+    final tail = wrapped.getBoxesForSelection(TextSelection(
+        baseOffset: ellipsis, extentOffset: headline.indexOf('7') + 1));
+    expect(wrapped.computeLineMetrics(), hasLength(2));
+    expect({for (final box in tail) box.top}, hasLength(1),
+        reason: '«…61AD7» on one line');
   });
 
   test('a serial no longer than its tail shows whole, without «…»', () {
@@ -34,7 +56,7 @@ void main() {
 
   test('a form without level words reads the app\'s', () {
     final plain = CodeTexts(ScanWords(ScanSettings.none, 'ar'));
-    expect(plain.headline(baleCode), 'وحدة شحن ${ltr('…8274')}');
+    expect(plain.headline(baleCode), 'وحدة شحن ${ltr('…\u20608274')}');
   });
 
   test(
@@ -65,18 +87,18 @@ void main() {
     const c = '(00)069733253918768281';
     const d = '(00)069733253918388274';
     final headlines = texts.headlines([a, b, null, c, a, d]);
-    expect(headlines[a], 'بندل ${ltr('…48274')}');
-    expect(headlines[b], 'بندل ${ltr('…18274')}');
-    expect(headlines[d], 'بندل ${ltr('…88274')}');
-    expect(headlines[c], 'بندل ${ltr('…8281')}');
+    expect(headlines[a], 'بندل ${ltr('…\u206048274')}');
+    expect(headlines[b], 'بندل ${ltr('…\u206018274')}');
+    expect(headlines[d], 'بندل ${ltr('…\u206088274')}');
+    expect(headlines[c], 'بندل ${ltr('…\u20608281')}');
     expect(headlines, hasLength(4));
   });
 
   test('a bale and a net never lengthen each other', () {
     const net = '(01)06973325391877(21)AB18274';
     final headlines = texts.headlines(['(00)069733253918768274', net]);
-    expect(headlines['(00)069733253918768274'], 'بندل ${ltr('…8274')}');
-    expect(headlines[net], 'ناموسية ${ltr('…18274')}');
+    expect(headlines['(00)069733253918768274'], 'بندل ${ltr('…\u20608274')}');
+    expect(headlines[net], 'ناموسية ${ltr('…\u206018274')}');
   });
 
   test('the second line: the label\'s count, batch and month; «مكتوب» first',

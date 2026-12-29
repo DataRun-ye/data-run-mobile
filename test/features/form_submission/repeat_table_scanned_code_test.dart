@@ -135,7 +135,7 @@ void main() {
     ]);
     await pumpCell(tester, 0, 'code');
 
-    expect(find.text('بندل ${ltr('…8274')}'), findsOneWidget);
+    expect(find.text('بندل ${ltr('…\u20608274')}'), findsOneWidget);
     expect(find.byIcon(Icons.qr_code_scanner), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
@@ -147,11 +147,11 @@ void main() {
       {'code': other},
     ]);
     await pumpCell(tester, 0, 'code');
-    expect(find.text('بندل ${ltr('…68274')}'), findsOneWidget);
+    expect(find.text('بندل ${ltr('…\u206068274')}'), findsOneWidget);
     await pumpCell(tester, 1, 'code');
-    expect(find.text('بندل ${ltr('…48274')}'), findsOneWidget);
+    expect(find.text('بندل ${ltr('…\u206048274')}'), findsOneWidget);
     await pumpCell(tester, 2, 'code');
-    expect(find.text('بندل ${ltr('…8281')}'), findsOneWidget);
+    expect(find.text('بندل ${ltr('…\u20608281')}'), findsOneWidget);
   });
 
   testWidgets(
@@ -176,7 +176,7 @@ void main() {
     ], countField: false);
     await pumpCell(tester, 0, 'code');
 
-    expect(find.text('بندل ${ltr('…8274')} · العدد: ${ltr('50')}'),
+    expect(find.text('بندل ${ltr('…\u20608274')} · العدد: ${ltr('50')}'),
         findsOneWidget);
   });
 

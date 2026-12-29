@@ -164,9 +164,9 @@ void main() {
 
   /// A row's headline, as the list shows it: the level's word and the
   /// tail.
-  String baleHead(int i) => 'بندل ${ltr('…${sscc(i).substring(14)}')}';
+  String baleHead(int i) => 'بندل ${ltr('…\u2060${sscc(i).substring(14)}')}';
   String netHead(String serial) =>
-      'ناموسية ${ltr('…${serial.substring(serial.length - 5)}')}';
+      'ناموسية ${ltr('…\u2060${serial.substring(serial.length - 5)}')}';
   Finder rowTile(String text) =>
       find.ancestor(of: find.text(text), matching: find.byType(InkWell));
 
@@ -366,7 +366,7 @@ void main() {
 
     expect(rows.rows, hasLength(1));
     expect(rows.methodOf(rows.rows.single)?.stableName, 'TYPED');
-    expect(find.text('أُضيف: بندل ${ltr('…8274')} · ${ltr(50)} · مكتوب'),
+    expect(find.text('أُضيف: بندل ${ltr('…\u20608274')} · ${ltr(50)} · مكتوب'),
         findsOneWidget);
     expect(find.textContaining('مكتوب'), findsWidgets);
     expect(platform().starts, 2, reason: 'reading again');

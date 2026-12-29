@@ -7,7 +7,8 @@ import 'package:scanned_code/scanned_code.dart';
 /// How a stored code reads on the screens (scan-flow design 1.6 and 1.7):
 /// the level's word, then the tail of what names the thing, a bale's
 /// number or a net's serial, as a left-to-right run with «…» at its left:
-/// «بندل …8274», «ناموسية …61AD7». A value that does not read as a code (a
+/// «بندل …8274», «ناموسية …61AD7», a word joiner holding «…» to the tail
+/// so a line never ends on it. A value that does not read as a code (a
 /// raw scan an older app stored) shows as stored, whole.
 class CodeTexts {
   CodeTexts(this.words, [ScannedCodeReader? reader])
@@ -65,7 +66,7 @@ class CodeTexts {
     final length = tail ?? _tailOf(code.level!);
     final shown = length >= named.length
         ? named
-        : '…${named.substring(named.length - length)}';
+        : '…\u2060${named.substring(named.length - length)}';
     return '${words.level(code.level!)} ${_isolated(shown)}';
   }
 

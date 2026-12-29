@@ -217,7 +217,7 @@ void main() {
     expect(root.element('nets').value, 50);
     expect(root.element('how').value, 'SCANNED');
     expect(find.text('من الملصق: 50'), findsOneWidget);
-    expect(find.text('وحدة شحن \u2066…8274\u2069'), findsOneWidget,
+    expect(find.text('وحدة شحن \u2066…\u20608274\u2069'), findsOneWidget,
         reason: 'line 1: the level and the tail');
     expect(
         find.text('العدد: \u206650\u2069 · تشغيلة \u2066YE522545\u2069 · '

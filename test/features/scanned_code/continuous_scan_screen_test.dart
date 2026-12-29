@@ -1392,6 +1392,91 @@ void main() {
       }
     }
 
+    // Bale [i]'s stored code and its two strips, of a batch «0»: a row of
+    // one headline line and one supporting line at any text size, as the
+    // row the list keeps room for. An ITN label's batch, «YE522545», takes
+    // two supporting lines in English at text 2.0.
+    String oneLineBale(int i) =>
+        '(00)${sscc(i)}(02)$itnGtin(10)0(11)251200(37)50';
+    List<String> oneLineStrips(int i) =>
+        [']C100${sscc(i)}', ']C102${itnGtin}11251200' '100$gs' '3750'];
+
+    // The list's row holds under each strip as it does while the hint
+    // shows: a strip's words scroll where the room under the band is less
+    // than they take, as they do where it ends.
+    for (final window in [small, const Size(360, 640)]) {
+      for (final locale in const [Locale('ar'), Locale('en')]) {
+        for (final (name, scaler) in const [
+          ('text 1.0', TextScaler.noScaling),
+          ('text 1.3', TextScaler.linear(1.3)),
+          ('text 2.0', TextScaler.linear(2)),
+          ('Android 14\'s 200 %', Android14At200()),
+        ]) {
+          testWidgets(
+              'in ${locale.languageCode} at $name on a ${window.height.toInt()} '
+              'dp window, the list keeps room for a row under each strip: an '
+              'accept, a duplicate, a refusal, a count not read; the row an '
+              'accept or a duplicate brings into view whole in it',
+              (tester) async {
+            await openIn(tester, locale,
+                textScale: 1,
+                scaler: scaler,
+                expected: 607,
+                screen: window,
+                stored: [
+                  for (var i = 1; i <= 3; i++)
+                    receiptRow('b$i', oneLineBale(i), 50),
+                ]);
+            final level = locale.languageCode == 'ar' ? 'بندل' : 'Bale';
+            String head(int i) =>
+                '$level ${ltr('…\u2060${sscc(i).substring(14)}')}';
+            // A row, as the list shows one: the newest, past the counter
+            // where it comes first.
+            final row = tester
+                .getSize(find.ancestor(
+                    of: find.text(head(3), skipOffstage: false),
+                    matching: find.byType(InkWell, skipOffstage: false)))
+                .height;
+            final list = find.byType(ListView);
+
+            Future<void> check(String what, {int? shows}) async {
+              await tester.pump();
+              await tester.pump(ContinuousScanScreen.roomMoves);
+              await tester.pump();
+              expect(strip(), findsOneWidget, reason: what);
+              final under = tester.getRect(list);
+              expect(under.height, greaterThanOrEqualTo(row - 0.01),
+                  reason: '$what: the list $under, a row $row');
+              if (shows != null) {
+                final shown = tester.getRect(rowTile(head(shows)));
+                expect(
+                    shown.top >= under.top - 0.01 &&
+                        shown.bottom <= under.bottom + 0.01,
+                    isTrue,
+                    reason: '$what: the row $shown in the list $under');
+              }
+              expect(tester.takeException(), isNull, reason: what);
+            }
+
+            await show(tester, oneLineStrips(4));
+            await check('accepted', shows: 4);
+            await show(tester, oneLineStrips(3));
+            await check('a duplicate', shows: 3);
+            await show(tester, ['${gs}0100000000000000' '21X1']);
+            await check('another product');
+            for (var i = 0; i < 13; i++) {
+              now = now.add(const Duration(milliseconds: 250));
+              platform().frame([bale(5).first]);
+              await tester.pump(const Duration(milliseconds: 250));
+            }
+            expect(find.widgetWithText(TextButton, S.current.scanTypeCount),
+                findsOneWidget);
+            await check('a bale\'s count not read');
+          });
+        }
+      }
+    }
+
     testWidgets(
         'at text 2.0, the counter goes into the list where the window is '
         'shortened to 568 dp, and back over it where it grows again to 780',

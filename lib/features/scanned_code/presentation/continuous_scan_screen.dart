@@ -860,19 +860,19 @@ class _BandLayout extends MultiChildLayoutDelegate {
         .height;
     final row =
         layoutChild(_Part.row, BoxConstraints.tightFor(width: width)).height;
-    // A strip leaves under itself what stays in view: the counter, or,
-    // where the counter scrolls with the rows, a row. The shapes are
-    // measured as the counter leaves them, whichever it does.
+    // A strip leaves under itself what stays in view: a row of the list,
+    // and the counter where it stands over the list; given less than its
+    // words take, its words scroll.
+    final inView = (countInList ? 0.0 : counter) + row;
     BoxConstraints over(double kept) =>
         BoxConstraints.tightFor(width: width - 2 * _margin).copyWith(
             minHeight: 0,
             maxHeight: math.max(0, height - kept - stripTop + intoCounter));
     double? heightOf(_Part part, BoxConstraints strips) =>
         hasChild(part) ? layoutChild(part, strips).height : null;
-    final accept = heightOf(_Part.accept, over(counter));
+    final accept = heightOf(_Part.accept, over(inView));
     final hint = heightOf(_Part.hint, over(counter)) ?? 0;
-    final shown = heightOf(_Part.strip,
-        over(countInList ? math.min(counter, row) : counter));
+    final shown = heightOf(_Part.strip, over(inView));
     if (shown != null) positionChild(_Part.strip, Offset(_margin, stripTop));
     double needOf(double strip, double band) =>
         math.max(0, stripTop + strip - band - intoCounter);

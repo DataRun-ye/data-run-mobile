@@ -52,6 +52,21 @@ enum ScannerFailure {
   cameraUnavailable,
 }
 
+/// Why the camera is paused ([LabelScannerController.pause]). Each holds it
+/// on its own, and it reads again only once none does: back from the
+/// background, the camera stays paused under an open typed entry.
+enum ScanPause {
+  /// Typed entry is open over the camera.
+  typedEntry,
+
+  /// The screen rests the camera, as the continuous screen does after a
+  /// while with nothing read.
+  rest,
+
+  /// The app is in the background: hidden or paused.
+  background,
+}
+
 /// The camera and what it reads, for any screen that scans labels: the
 /// camera's settings, the [ScanSession] that turns its frames into labels,
 /// the strip's message and how long it stays, the accept flash, and the
@@ -63,7 +78,14 @@ enum ScannerFailure {
 /// shows it (`autoStart`). This controller starts it itself only on
 /// [resume] and [retry]: a second start while the first is still starting
 /// throws `controllerInitializing` (app 6.1.2's top error).
-class LabelScannerController extends ChangeNotifier {
+///
+/// It follows the app's lifecycle, as mobile_scanner asks of a controller
+/// its caller owns (`MobileScanner` follows it only for one it owns): in
+/// the background, hidden or paused, it pauses for [ScanPause.background],
+/// and back, resumed, it resumes from it; a camera not allowed is never
+/// started so.
+class LabelScannerController extends ChangeNotifier
+    with WidgetsBindingObserver {
   LabelScannerController({
     required this.settings,
     required this.onAccepted,
@@ -92,6 +114,7 @@ class LabelScannerController extends ChangeNotifier {
     this.camera.addListener(_onCamera);
     _captures = this.camera.barcodes.listen(_onCapture);
     _ticker = Timer.periodic(tick, (_) => _onTick());
+    WidgetsBinding.instance.addObserver(this);
   }
 
   /// A camera set for labels: GS1-128 and GS1 DataMatrix only, at 1920 x
@@ -126,7 +149,7 @@ class LabelScannerController extends ChangeNotifier {
   late final Timer _ticker;
 
   bool _readerUnavailable = false;
-  bool _paused = false;
+  final _pauses = <ScanPause>{};
   bool _disposed = false;
   DateTime _lastRead = DateTime.fromMillisecondsSinceEpoch(0);
   ScanMessage _message = const HintMessage(ScanHint.aim);
@@ -142,8 +165,12 @@ class LabelScannerController extends ChangeNotifier {
   /// Whether the frame shows the accept colour.
   bool get flashing => _flashUntil != null;
 
-  /// Whether frames are ignored, as while typed entry is open.
-  bool get paused => _paused;
+  /// Whether frames are ignored and the camera stopped: some [ScanPause]
+  /// holds it.
+  bool get paused => _pauses.isNotEmpty;
+
+  /// What holds the camera paused now.
+  Set<ScanPause> get pauses => Set.unmodifiable(_pauses);
 
   /// Why a panel replaces the camera, or null when it shows.
   ScannerFailure? get failure {
@@ -155,22 +182,27 @@ class LabelScannerController extends ChangeNotifier {
         : ScannerFailure.cameraUnavailable;
   }
 
-  /// Stops reading, and the camera, until [resume]. A camera still
-  /// starting cannot be stopped yet (its stop does nothing until it runs):
-  /// it is stopped once it runs ([_onCamera]).
-  Future<void> pause() async {
-    if (_paused) return;
-    _paused = true;
+  /// Stops reading, and the camera, for [reason], until it is resumed
+  /// ([resume]). A camera still starting cannot be stopped yet (its stop
+  /// does nothing until it runs): it is stopped once it runs ([_onCamera]).
+  Future<void> pause(ScanPause reason) async {
+    final wasPaused = paused;
+    _pauses.add(reason);
+    if (wasPaused || _disposed) return;
     _session.reset();
     _setMessage(const HintMessage(ScanHint.aim));
     await _guarded(camera.stop);
   }
 
-  /// Reads again after [pause].
-  Future<void> resume() async {
-    if (!_paused || _disposed) return;
-    _paused = false;
+  /// Ends [reason]'s pause; once nothing else holds it, the camera reads
+  /// again, H3's wait counted from now. A camera not allowed, or a reader
+  /// that did not load, is not started: its panel stays.
+  Future<void> resume(ScanPause reason) async {
+    if (!_pauses.remove(reason) || paused || _disposed) return;
     _lastRead = _now();
+    if (_readerUnavailable || failure == ScannerFailure.cameraNotAllowed) {
+      return;
+    }
     await _start();
   }
 
@@ -187,8 +219,23 @@ class LabelScannerController extends ChangeNotifier {
   /// Turns the light on or off.
   Future<void> toggleTorch() => _guarded(camera.toggleTorch);
 
+  /// Pauses in the background and resumes back from it ([ScanPause]).
+  /// `inactive` passes: a permission dialog or the notification shade
+  /// leaves the camera's picture in view.
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    switch (state) {
+      case AppLifecycleState.hidden || AppLifecycleState.paused:
+        unawaited(pause(ScanPause.background));
+      case AppLifecycleState.resumed:
+        unawaited(resume(ScanPause.background));
+      case AppLifecycleState.inactive || AppLifecycleState.detached:
+        break;
+    }
+  }
+
   void _onCapture(BarcodeCapture capture) {
-    if (_paused || _disposed || _readerUnavailable) return;
+    if (paused || _disposed || _readerUnavailable) return;
     final symbols = symbolsOf(capture);
     final now = _now();
     if (symbols.isNotEmpty) {
@@ -202,7 +249,7 @@ class LabelScannerController extends ChangeNotifier {
   }
 
   void _onTick() {
-    if (_paused || _disposed) return;
+    if (paused || _disposed) return;
     final now = _now();
     var changed = false;
     if (_flashUntil case final until? when !now.isBefore(until)) {
@@ -278,7 +325,7 @@ class LabelScannerController extends ChangeNotifier {
   void _onCamera() {
     if (_disposed) return;
     // A start that ended while paused: the camera is stopped now.
-    if (_paused && camera.value.isRunning) unawaited(_guarded(camera.stop));
+    if (paused && camera.value.isRunning) unawaited(_guarded(camera.stop));
     final shown =
         (failure, camera.value.isRunning, camera.value.torchState);
     if (shown == _cameraShown) return;
@@ -319,6 +366,7 @@ class LabelScannerController extends ChangeNotifier {
   @override
   void dispose() {
     _disposed = true;
+    WidgetsBinding.instance.removeObserver(this);
     _ticker.cancel();
     unawaited(_captures.cancel());
     camera.removeListener(_onCamera);

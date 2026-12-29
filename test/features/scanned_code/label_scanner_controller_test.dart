@@ -338,13 +338,13 @@ void main() {
       'start again', (tester) async {
     final controller = await pumpScanner(tester);
 
-    await controller.pause();
+    await controller.pause(ScanPause.typedEntry);
     await tester.pump();
     await frame(tester, [netSymbol]);
     expect(accepted, isEmpty);
     expect(platform().stops, 1);
 
-    unawaited(controller.resume());
+    unawaited(controller.resume(ScanPause.typedEntry));
     await settleCamera(tester);
     await frame(tester, [netSymbol]);
     expect(accepted, [netCode]);
@@ -371,7 +371,7 @@ void main() {
     final controller = await pumpScanner(tester, settle: false);
     // «كتابة الرمز» tapped before the camera has started.
     expect(controller.camera.value.isRunning, isFalse);
-    await controller.pause();
+    await controller.pause(ScanPause.typedEntry);
     await settleCamera(tester);
 
     expect(controller.paused, isTrue);
@@ -381,7 +381,7 @@ void main() {
     await frame(tester, [netSymbol]);
     expect(accepted, isEmpty);
 
-    unawaited(controller.resume());
+    unawaited(controller.resume(ScanPause.typedEntry));
     await settleCamera(tester);
     expect(controller.camera.value.isRunning, isTrue);
     expect(platform().starts, 2);
@@ -396,12 +396,12 @@ void main() {
       'throw controllerInitializing', (tester) async {
     final errors = loggedErrors();
     final controller = await pumpScanner(tester, settle: false);
-    await controller.pause();
+    await controller.pause(ScanPause.typedEntry);
     await tester.runAsync(
         () => Future<void>.delayed(const Duration(milliseconds: 5)));
     await tester.pump();
     expect(controller.camera.value.isStarting, isTrue);
-    await controller.resume();
+    await controller.resume(ScanPause.typedEntry);
     await settleCamera(tester);
 
     expect(controller.paused, isFalse);
@@ -410,6 +410,120 @@ void main() {
     expect(platform().stops, 0);
     expect(errors, isEmpty);
     await close(tester, controller);
+  });
+
+  /// The app goes to the background (inactive, hidden, paused) or comes
+  /// back (hidden, inactive, resumed), as Android reports it.
+  Future<void> lifecycle(WidgetTester tester, {required bool back}) async {
+    final states = back
+        ? const [
+            AppLifecycleState.hidden,
+            AppLifecycleState.inactive,
+            AppLifecycleState.resumed,
+          ]
+        : const [
+            AppLifecycleState.inactive,
+            AppLifecycleState.hidden,
+            AppLifecycleState.paused,
+          ];
+    for (final state in states) {
+      tester.binding.handleAppLifecycleStateChanged(state);
+    }
+    await tester.pump();
+  }
+
+  group('the app\'s lifecycle', () {
+    tearDown(() {
+      // The next test starts with the app in front.
+      final binding = TestWidgetsFlutterBinding.instance;
+      for (final state in const [
+        AppLifecycleState.hidden,
+        AppLifecycleState.inactive,
+        AppLifecycleState.resumed,
+      ]) {
+        binding.handleAppLifecycleStateChanged(state);
+      }
+    });
+
+    testWidgets(
+        'in the background the camera stops; back, it starts and reads again',
+        (tester) async {
+      final controller = await pumpScanner(tester);
+
+      await lifecycle(tester, back: false);
+      expect(controller.pauses, {ScanPause.background});
+      expect(platform().stops, 1);
+      expect(controller.camera.value.isRunning, isFalse);
+
+      await lifecycle(tester, back: true);
+      await settleCamera(tester);
+      expect(controller.paused, isFalse);
+      expect(platform().starts, 2);
+      await frame(tester, [netSymbol]);
+      expect(accepted, [netCode]);
+      await close(tester, controller);
+    });
+
+    testWidgets(
+        'back from the background under typed entry, the camera stays paused '
+        'until typed entry closes', (tester) async {
+      final controller = await pumpScanner(tester);
+      await controller.pause(ScanPause.typedEntry);
+      await lifecycle(tester, back: false);
+      expect(controller.pauses, {ScanPause.typedEntry, ScanPause.background});
+
+      await lifecycle(tester, back: true);
+      await settleCamera(tester);
+      expect(controller.pauses, {ScanPause.typedEntry});
+      expect(platform().starts, 1, reason: 'never started under the dialog');
+      expect(controller.camera.value.isRunning, isFalse);
+
+      unawaited(controller.resume(ScanPause.typedEntry));
+      await settleCamera(tester);
+      expect(platform().starts, 2);
+      expect(controller.camera.value.isRunning, isTrue);
+      await close(tester, controller);
+    });
+
+    testWidgets('back from the background, H3 waits its 8 s again',
+        (tester) async {
+      final controller = await pumpScanner(tester);
+      await wait(tester, const Duration(seconds: 5));
+      await lifecycle(tester, back: false);
+      await wait(tester, const Duration(minutes: 2));
+
+      await lifecycle(tester, back: true);
+      await settleCamera(tester);
+      await wait(tester, const Duration(seconds: 7));
+      expect(controller.message, const HintMessage(ScanHint.aim));
+      await wait(tester, const Duration(seconds: 1));
+      expect(controller.message, const HintMessage(ScanHint.notReading));
+      await close(tester, controller);
+    });
+
+    testWidgets('a camera not allowed: back from the background, it is not '
+        'started, and its panel stays', (tester) async {
+      platform().startError = const MobileScannerException(
+          errorCode: MobileScannerErrorCode.permissionDenied);
+      final controller = await pumpScanner(tester);
+
+      await lifecycle(tester, back: false);
+      await lifecycle(tester, back: true);
+      await settleCamera(tester);
+      expect(platform().starts, 1);
+      expect(controller.failure, ScannerFailure.cameraNotAllowed);
+      await close(tester, controller);
+    });
+
+    testWidgets('a disposed controller follows the lifecycle no more',
+        (tester) async {
+      final controller = await pumpScanner(tester);
+      await close(tester, controller);
+
+      await lifecycle(tester, back: false);
+      await lifecycle(tester, back: true);
+      expect(tester.takeException(), isNull);
+    });
   });
 
   testWidgets('the light is the app bar\'s action, crossed out while off',

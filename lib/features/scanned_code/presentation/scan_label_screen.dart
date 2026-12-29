@@ -83,7 +83,7 @@ class _ScanLabelScreenState extends State<ScanLabelScreen> {
   /// closes the screen with it, else the camera reads again.
   Future<void> _type({NormalizedCode? baleNumber}) async {
     if (_closing) return;
-    await _controller.pause();
+    await _controller.pause(ScanPause.typedEntry);
     if (!mounted) return;
     final entered = await Navigator.of(context).push<EnteredCode>(
       MaterialPageRoute(
@@ -103,7 +103,7 @@ class _ScanLabelScreenState extends State<ScanLabelScreen> {
       _closing = true;
       Navigator.of(context).pop(entered);
     } else {
-      await _controller.resume();
+      await _controller.resume(ScanPause.typedEntry);
     }
   }
 

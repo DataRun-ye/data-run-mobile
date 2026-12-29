@@ -167,8 +167,8 @@ class ScanSession {
   /// same message is not repeated within [repeatAfter].
   ({String subject, ScanEvent event, DateTime at})? _last;
 
-  /// The code accepted last, and when it, or a part of it, was last in the
-  /// frame.
+  /// The code accepted last, and when it, or its bale number, was last in
+  /// the frame.
   ({NormalizedCode code, DateTime seen})? _accepted;
 
   DateTime? _lastFrame;
@@ -296,8 +296,12 @@ class ScanSession {
   /// Whether one barcode of a bale's label alone is a part of the code just
   /// accepted, still in view as the camera moves off it: the bale [number]
   /// whose `(00)` is that code's, or [contents] whose element strings it
-  /// all holds. Its time in the frame is then the code's, so it stays
-  /// ignored as long as the code would ([acceptedIgnoredFor]).
+  /// all holds. A number is that bale's alone: its time in the frame is the
+  /// code's, so it stays ignored as long as the code would
+  /// ([acceptedIgnoredFor]). Contents are not: every bale of a batch
+  /// carries the same, so they are ignored only until [acceptedIgnoredFor]
+  /// has passed since the code was last seen, and never extend it; the next
+  /// bale's contents alone are then told.
   bool _justAccepted(DateTime now,
       {SymbolRead? number, List<SymbolRead> contents = const []}) {
     final accepted = _accepted;
@@ -306,14 +310,17 @@ class ScanSession {
       return false;
     }
     final code = accepted.code;
-    final matches = number != null
-        ? number.elements.any(
-            (element) => element.ai == '00' && element.printed == code.identity)
-        : contents.isNotEmpty &&
-            contents.every(
-                (content) => content.elements.every(code.elements.contains));
-    if (!matches) return false;
-    _accepted = (code: code, seen: now);
+    if (number != null) {
+      if (!number.elements.any((element) =>
+          element.ai == '00' && element.printed == code.identity)) {
+        return false;
+      }
+      _accepted = (code: code, seen: now);
+    } else if (contents.isEmpty ||
+        !contents.every(
+            (content) => content.elements.every(code.elements.contains))) {
+      return false;
+    }
     _alone = null;
     return true;
   }

@@ -56,8 +56,10 @@ void main() {
 
     test('the content barcode alone: H1, then after 3 s R4', () {
       final scan = session();
-      expect(scan.onFrame([_baleContent], at(0)),
-          isA<LabelHint>().having((h) => h.hint, 'hint', ScanHint.bothBarcodes));
+      expect(
+          scan.onFrame([_baleContent], at(0)),
+          isA<LabelHint>()
+              .having((h) => h.hint, 'hint', ScanHint.bothBarcodes));
       expect(scan.onFrame([_baleContent], at(2900)), isA<LabelHint>());
       final r4 = scan.onFrame([_baleContent], at(3000));
       expect(refused(r4), Refusal.baleNumberMissing);
@@ -231,19 +233,66 @@ void main() {
     });
 
     test(
-        'a bale: one of its barcodes alone, as the camera moves off it, is '
-        'the bale just accepted: no hint, no refusal, no second accept', () {
-      for (final strip in [_baleNumber, _baleContent]) {
-        final scan = session();
-        expect(accepted(scan.onFrame([_baleNumber, _baleContent], at(0))),
-            _baleCode);
-        for (var ms = 250; ms <= 4000; ms += 250) {
-          expect(scan.onFrame([strip], at(ms)), isNull,
-              reason: '${strip.rawValue} at $ms ms');
-        }
-        expect(scan.onFrame([_baleNumber, _baleContent], at(4250)), isNull,
-            reason: 'still in view: still the bale just accepted');
+        'a bale: its number alone, as the camera moves off it, is the bale '
+        'just accepted, as long as it stays: no hint, no refusal, no second '
+        'accept', () {
+      final scan = session();
+      expect(accepted(scan.onFrame([_baleNumber, _baleContent], at(0))),
+          _baleCode);
+      for (var ms = 250; ms <= 4000; ms += 250) {
+        expect(scan.onFrame([_baleNumber], at(ms)), isNull,
+            reason: 'at $ms ms');
       }
+      expect(scan.onFrame([_baleNumber, _baleContent], at(4250)), isNull,
+          reason: 'still in view: still the bale just accepted');
+    });
+
+    test(
+        'a bale: its content barcode alone is the bale just accepted for 3 s '
+        'after the bale was last seen, never longer: every bale of a batch '
+        'carries the same one', () {
+      final scan = session();
+      expect(accepted(scan.onFrame([_baleNumber, _baleContent], at(0))),
+          _baleCode);
+      for (var ms = 250; ms < 3000; ms += 250) {
+        expect(scan.onFrame([_baleContent], at(ms)), isNull,
+            reason: 'at $ms ms');
+      }
+      expect(
+          scan.onFrame([_baleContent], at(3000)),
+          isA<LabelHint>()
+              .having((h) => h.hint, 'hint', ScanHint.bothBarcodes));
+
+      // Its number back beside it then reads the bale again: in a screen
+      // that keeps scanning, the open record's check refuses it (R6).
+      scan.duplicateRow = (code) => code.value == _baleCode ? 1 : null;
+      expect(refused(scan.onFrame([_baleNumber, _baleContent], at(3250))),
+          Refusal.duplicate);
+    });
+
+    test(
+        'the next bale of the same batch, its number unread: H1 once the 3 s '
+        'since the last bale was seen are over, then R4 with its typed entry',
+        () {
+      final scan = session();
+      accepted(scan.onFrame([_baleNumber, _baleContent], at(0)));
+      final events = <(int, ScanEvent)>[];
+      // The camera on the next bale from 1 s; its number strip never reads,
+      // and its content strip is the same as the last bale's.
+      for (var ms = 1000; ms <= 15000; ms += 250) {
+        if (scan.onFrame([_baleContent], at(ms)) case final event?) {
+          events.add((ms, event));
+        }
+      }
+      expect(events.first.$1, 3000);
+      expect(
+          events.first.$2,
+          isA<LabelHint>()
+              .having((h) => h.hint, 'hint', ScanHint.bothBarcodes));
+      final refusal = events.firstWhere((e) => e.$2 is LabelRefused,
+          orElse: () => (0, const FrameCleared()));
+      expect(refusal.$1, 6000);
+      expect(refused(refusal.$2), Refusal.baleNumberMissing);
     });
 
     test('a bale: its number alone beside a misread of its content strip', () {
@@ -262,17 +311,21 @@ void main() {
         'then R4b', () {
       final scan = session();
       accepted(scan.onFrame([_baleNumber, _baleContent], at(0)));
-      expect(scan.onFrame([_baleNumber], at(3000)),
-          isA<LabelHint>().having((h) => h.hint, 'hint', ScanHint.bothBarcodes));
-      expect(refused(scan.onFrame([_baleNumber], at(6000))),
-          Refusal.countMissing);
+      expect(
+          scan.onFrame([_baleNumber], at(3000)),
+          isA<LabelHint>()
+              .having((h) => h.hint, 'hint', ScanHint.bothBarcodes));
+      expect(
+          refused(scan.onFrame([_baleNumber], at(6000))), Refusal.countMissing);
     });
 
     test('another bale\'s barcode alone is told at once', () {
       final scan = session();
       accepted(scan.onFrame([_baleNumber, _baleContent], at(0)));
-      expect(scan.onFrame([_otherBaleNumber], at(250)),
-          isA<LabelHint>().having((h) => h.hint, 'hint', ScanHint.bothBarcodes));
+      expect(
+          scan.onFrame([_otherBaleNumber], at(250)),
+          isA<LabelHint>()
+              .having((h) => h.hint, 'hint', ScanHint.bothBarcodes));
       final otherContent = ScannedSymbol(
         Symbology.code128,
         ']C1020697332539187711251200' '10YE522545$_gs' '3740',

@@ -150,7 +150,7 @@ class WholeWordsText extends StatelessWidget {
       return width;
     }
 
-    final room = math.max(0.0, width - _slack);
+    final room = width - _slack;
     var pieces = cut((_) => true);
     if (joins) {
       // Each soft join, in order: whether the words it joins, one word

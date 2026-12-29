@@ -35,11 +35,15 @@ versions and of the pending branches. The `scope` column marks each row:
 
 | Scope | Rows | With a rewrite |
 | --- | --- | --- |
-| in | 337 | 110 |
+| in | 337 | 109 |
 | in-button | 24 | 24 |
-| in-pick | 53 | 53 |
+| in-pick | 53 | 52 |
 | left | 136 | 72 |
 | dead | 147 | — |
+
+Two rows are retired by a code change rather than reworded (checked on the code, 2026-12-30): `validationError`
+(the record shows `submissionServerError`'s text, other requests `generalErrorMessage`'s) and `configurationReady` (the
+sync ring shows its n/m counter until the run completes). Each one's text was false where it shows.
 
 Whom to tell: every such step now names «مسؤول النظام» / "your system admin" (guide D5, widened by the owner): a
 supervisor is a role in one activity and can change none of what these messages report. 32 rewrites changed with it.
@@ -155,13 +159,13 @@ put back facts the first cut dropped and the «بيانات نهائية» step.
   pointers in `AGENTS.md` and the onboarding list and `generic_wording_test`'s reference. This is tracker work.
 - **Code follow-ups found:**
   - the zero-or-positive field's second `number()` validator shadows `min`'s text;
-  - a record with an empty server answer gets `validationError`, with no «بيانات نهائية» step;
-  - the failure dialog shows «فشل الإرسال» twice when a stored failure cannot be read;
-  - `reassigned` is 14 letters on a 12-letter chip.
-- **Unsure meanings (CHECK, 10), to look at on a screen:** `validationError` (which other requests reach it),
-  `configurationReady`, `error` (the error dialog's title), `loginUsername`, `synced` (a column heading),
-  `trueOnlyFieldHint`, `referenceAlreadySelected` (the record or the row), `fixedTableColumns` (a stray kasra in
-  "ِActions"), `moveAddedRowsOnly` (a button or a prompt), `HARD:dob` (a date format with no locale).
+  - `validationError` and `configurationReady` are retired by code (see the scope table);
+  - a 400, 406 or 409 that carries text shows the server's English text as it is (`serverFailure.detail`,
+    `d_error_localization.dart:65-67`), against §2;
+  - the failure dialog shows «فشل الإرسال» twice when a stored failure cannot be read.
+- **The pass's checks are settled** (2026-12-30, on the code; `reassigned` measured on its chip: it fits). Four unsure
+  meanings remain among the rows left as they are: `error` (the error dialog's title), `synced` (a column heading),
+  `trueOnlyFieldHint`, `fixedTableColumns` (a stray kasra in "ِActions").
 - **The English labels** "Final data" and "Expand / Collapse" follow the Arabic decisions. They were not decided on
   their own.
 

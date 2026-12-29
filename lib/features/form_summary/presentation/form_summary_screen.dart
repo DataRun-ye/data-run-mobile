@@ -1602,7 +1602,9 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
   /// On opening, a kept sort on a column off the screen scrolls that
   /// column into view: its header's arrow is the only thing that says in
   /// what order the rows are. [dataWidths] are the scrolling columns',
-  /// [visible] the room they get beside the pinned group column.
+  /// [visible] the room they get beside the pinned group column. The
+  /// column comes first beside the pinned one: on a column's edge, where
+  /// the table rests, and clear of its far edge's fade.
   void _revealSortOnOpening(int sortIndex, List<double> dataWidths,
       {required double visible, required double margin}) {
     if (_sortRevealed) return;
@@ -1610,10 +1612,11 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
     if (sortIndex < 1) return;
     final end = dataWidths.take(sortIndex).sum + margin;
     if (end <= visible) return;
+    final start = dataWidths.take(sortIndex - 1).sum;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted || !_horizontal.hasClients) return;
       final position = _horizontal.position;
-      _horizontal.jumpTo((end - visible).clamp(0.0, position.maxScrollExtent));
+      _horizontal.jumpTo(start.clamp(0.0, position.maxScrollExtent));
     });
   }
 

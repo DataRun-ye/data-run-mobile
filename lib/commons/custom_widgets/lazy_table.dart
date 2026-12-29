@@ -1,8 +1,11 @@
 import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart'
-    show ValueListenable, precisionErrorTolerance;
+    show ValueListenable, listEquals, precisionErrorTolerance;
+import 'package:flutter/gestures.dart' show PointerScrollEvent;
 import 'package:flutter/material.dart';
+import 'package:flutter/physics.dart' show FrictionSimulation, Simulation;
+import 'package:flutter/rendering.dart' show ScrollDirection;
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/semantics.dart';
 import 'package:two_dimensional_scrollables/two_dimensional_scrollables.dart';
@@ -115,8 +118,11 @@ const _minColumnWidth = 50.0;
 /// The header row and the first [pinnedRowCount] rows under it stay at the
 /// top; the first [pinnedColumnCount] columns stay at the start edge, the
 /// right in Arabic and the left in English, where the table starts and
-/// from where it scrolls sideways. While columns lie beyond its far edge,
-/// the table fades out toward that edge.
+/// from where it scrolls sideways. The sideways scroll comes to rest with
+/// a column's edge at the pinned columns' edge, or at the start edge with
+/// none pinned, as a spreadsheet scrolls ([_SidewaysRests]): no column
+/// rests half under them. While columns lie beyond its far edge, the table
+/// fades out toward that edge.
 ///
 /// It is drawn as the app's data tables are ([DataTableTheme]): the
 /// header in the heading colour and style, a divider over each row under
@@ -315,8 +321,13 @@ class _LazyTableState extends State<LazyTable> {
   /// they then cast a shadow over the columns that scroll.
   final _beyondStart = ValueNotifier(false);
 
+  /// Where the sideways scroll comes to rest, as the table last laid out.
+  final _rests = _SidewaysRests();
+  late final _restingPhysics = _RestingPhysics(_rests);
+
   /// Follows the sideways scroll's extents beyond its two edges, as it
-  /// scrolls and as the table's room or columns change.
+  /// scrolls and as the table's room or columns change. The blank room
+  /// after the last column is not a column beyond the far edge.
   bool _onScroll(Notification notification) {
     final metrics = switch (notification) {
       ScrollNotification(depth: 0, :final metrics) => metrics,
@@ -324,7 +335,8 @@ class _LazyTableState extends State<LazyTable> {
       _ => null,
     };
     if (metrics != null && metrics.axis == Axis.horizontal) {
-      _beyondEnd.value = metrics.extentAfter > precisionErrorTolerance;
+      _beyondEnd.value =
+          metrics.extentAfter - _rests.blank > precisionErrorTolerance;
       _beyondStart.value = metrics.extentBefore > precisionErrorTolerance;
     }
     return false;
@@ -592,40 +604,59 @@ class _LazyTableState extends State<LazyTable> {
     }
     _columnEnds = ends;
     final rtl = Directionality.of(context) == TextDirection.rtl;
-    final table = TableView.builder(
-      // Only the cells in view, none beyond: with an accessibility service
-      // on, every cell built is a node a scroll updates in each frame. The
-      // package's TableView (0.5.7) takes the extent only through this
-      // deprecated parameter.
-      // ignore: deprecated_member_use
-      cacheExtent: 0,
-      verticalDetails: ScrollableDetails.vertical(controller: _vertical),
-      // From the start edge: the right in Arabic, the left in English.
-      horizontalDetails: ScrollableDetails(
-        direction: rtl ? AxisDirection.left : AxisDirection.right,
-        controller: _horizontal,
-      ),
-      pinnedRowCount: pinnedRows,
-      pinnedColumnCount: pinnedColumns,
-      rowCount: 1 + widget.rowCount,
-      columnCount: widths.length,
-      columnBuilder: (column) =>
-          TableSpan(extent: FixedTableSpanExtent(widths[column])),
-      rowBuilder: (row) => TableSpan(
-        extent: FixedTableSpanExtent(
-            onGrid(row == 0 ? widget.headingRowHeight : widget.rowHeight)),
-        // The room after the last row scrolls with the rows; a pinned last
-        // row has nothing to scroll clear.
-        padding: row == lastRow && row >= pinnedRows && widget.bottomPadding > 0
-            ? TableSpanPadding(trailing: widget.bottomPadding)
-            : null,
-      ),
-      cellBuilder: (context, vicinity) => TableViewCell(
-        child: vicinity.row == 0
-            ? header(vicinity.column)
-            : cell(context, vicinity.row - 1, vicinity.column),
-      ),
-    );
+    final pinnedEdge = pinnedColumns == 0 ? 0.0 : ends[pinnedColumns - 1];
+    // The scrolling columns' edges, from the scroll's start.
+    final edges = [
+      0.0,
+      for (final end in ends.skip(pinnedColumns)) end - pinnedEdge,
+    ];
+    // The table in a room [width] wide: the sideways scroll's rests, and the
+    // blank room after the last column that takes its end to one.
+    Widget table(double width) {
+      _rests.layOut(edges, width - pinnedEdge);
+      final blank = _rests.blank;
+      return TableView.builder(
+        // Only the cells in view, none beyond: with an accessibility service
+        // on, every cell built is a node a scroll updates in each frame. The
+        // package's TableView (0.5.7) takes the extent only through this
+        // deprecated parameter.
+        // ignore: deprecated_member_use
+        cacheExtent: 0,
+        verticalDetails: ScrollableDetails.vertical(controller: _vertical),
+        // From the start edge: the right in Arabic, the left in English.
+        horizontalDetails: ScrollableDetails(
+          direction: rtl ? AxisDirection.left : AxisDirection.right,
+          controller: _horizontal,
+          physics: _restingPhysics,
+        ),
+        pinnedRowCount: pinnedRows,
+        pinnedColumnCount: pinnedColumns,
+        rowCount: 1 + widget.rowCount,
+        columnCount: widths.length,
+        columnBuilder: (column) => TableSpan(
+          extent: FixedTableSpanExtent(widths[column]),
+          padding: column == widths.length - 1 && blank > 0
+              ? TableSpanPadding(trailing: blank)
+              : null,
+        ),
+        rowBuilder: (row) => TableSpan(
+          extent: FixedTableSpanExtent(
+              onGrid(row == 0 ? widget.headingRowHeight : widget.rowHeight)),
+          // The room after the last row scrolls with the rows; a pinned last
+          // row has nothing to scroll clear.
+          padding:
+              row == lastRow && row >= pinnedRows && widget.bottomPadding > 0
+                  ? TableSpanPadding(trailing: widget.bottomPadding)
+                  : null,
+        ),
+        cellBuilder: (context, vicinity) => TableViewCell(
+          child: vicinity.row == 0
+              ? header(vicinity.column)
+              : cell(context, vicinity.row - 1, vicinity.column),
+        ),
+      );
+    }
+
     // No wider than its columns, from the start edge: any room they do not
     // take stays after the last. Each axis has its bar: both axes report
     // from the one viewport. The vertical one shows while the table
@@ -654,39 +685,53 @@ class _LazyTableState extends State<LazyTable> {
       child: ConstrainedBox(
         constraints: BoxConstraints(
             maxWidth: widths.fold(0.0, (sum, width) => sum + width)),
-        child: Container(
-          decoration: widget.decoration ?? tableTheme.decoration,
-          child: Scrollbar(
-            controller: _vertical,
-            notificationPredicate: (notification) =>
-                notification.depth == 0 &&
-                notification.metrics.axis == Axis.vertical,
-            child: ScrollbarTheme(
-              data: ScrollbarTheme.of(context)
-                  .copyWith(thumbColor: WidgetStatePropertyAll(outline)),
-              child: Scrollbar(
-                controller: _horizontal,
-                thumbVisibility: true,
-                notificationPredicate: (notification) =>
-                    notification.depth == 0 &&
-                    notification.metrics.axis == Axis.horizontal,
-                child: NotificationListener<Notification>(
-                  onNotification: _onScroll,
-                  child: CustomPaint(
-                    foregroundPainter: _EdgesPainter(
-                      beyondEnd: _beyondEnd,
-                      beyondStart: _beyondStart,
-                      vertical: _vertical,
-                      rowsExtent: rowsExtent,
-                      pinnedEdge:
-                          pinnedColumns == 0 ? 0 : ends[pinnedColumns - 1],
-                      surface: surface,
-                      shadow: theme.colorScheme.shadow
-                          .withValues(alpha: _EdgesPainter.shadowOpacity),
-                      textDirection: Directionality.of(context),
+        // A mouse wheel's step comes to rest on the next column edge its
+        // way: one shorter than half a column would else come back. A
+        // finger, a trackpad (whose pan is a drag) or the bar's thumb comes
+        // to rest on the nearer edge.
+        child: Listener(
+          onPointerSignal: (event) {
+            if (event is PointerScrollEvent) _rests.wheel = true;
+          },
+          onPointerDown: (_) => _rests.wheel = false,
+          onPointerPanZoomStart: (_) => _rests.wheel = false,
+          child: Container(
+            decoration: widget.decoration ?? tableTheme.decoration,
+            child: Scrollbar(
+              controller: _vertical,
+              notificationPredicate: (notification) =>
+                  notification.depth == 0 &&
+                  notification.metrics.axis == Axis.vertical,
+              child: ScrollbarTheme(
+                data: ScrollbarTheme.of(context)
+                    .copyWith(thumbColor: WidgetStatePropertyAll(outline)),
+                child: Scrollbar(
+                  controller: _horizontal,
+                  thumbVisibility: true,
+                  notificationPredicate: (notification) =>
+                      notification.depth == 0 &&
+                      notification.metrics.axis == Axis.horizontal,
+                  child: NotificationListener<Notification>(
+                    onNotification: _onScroll,
+                    child: CustomPaint(
+                      foregroundPainter: _EdgesPainter(
+                        beyondEnd: _beyondEnd,
+                        beyondStart: _beyondStart,
+                        vertical: _vertical,
+                        rowsExtent: rowsExtent,
+                        pinnedEdge: pinnedEdge,
+                        surface: surface,
+                        shadow: theme.colorScheme.shadow
+                            .withValues(alpha: _EdgesPainter.shadowOpacity),
+                        textDirection: Directionality.of(context),
+                      ),
+                      child: Material(
+                        type: MaterialType.transparency,
+                        child: LayoutBuilder(
+                            builder: (context, constraints) =>
+                                table(constraints.maxWidth)),
+                      ),
                     ),
-                    child:
-                        Material(type: MaterialType.transparency, child: table),
                   ),
                 ),
               ),
@@ -695,6 +740,159 @@ class _LazyTableState extends State<LazyTable> {
         ),
       ),
     );
+  }
+}
+
+/// Where a [LazyTable]'s sideways scroll comes to rest, as a spreadsheet
+/// scrolls sideways: a column's edge at the pinned columns' edge, or at
+/// the table's start edge with none pinned, so that no column rests half
+/// under them, its text cut to read as another. The scroll's end is such
+/// an edge too: [blank] room after the last column takes it there. A
+/// column wider than the room beside the pinned ones rests anywhere along
+/// it, so that every part of it can be read.
+///
+/// The table lays it out ([layOut]) whenever it lays out its columns, and
+/// [_RestingPhysics] reads it as the scroll settles: a Scrollable keeps
+/// the physics it was first given while they are of the same type.
+class _SidewaysRests {
+  List<double> _edges = const [0];
+  double _room = 0;
+
+  /// The rests, in order: each a stretch, from and to, one point for a
+  /// column's edge.
+  List<(double, double)> _stretches = const [(0, 0)];
+
+  /// The blank room after the last column.
+  double blank = 0;
+
+  /// Whether the last move of the scroll was a mouse wheel's.
+  bool wheel = false;
+
+  /// The rests for the scrolling columns' [edges] (where each starts, from
+  /// the scroll's start, and where the last ends) in [room] beside the
+  /// pinned ones.
+  void layOut(List<double> edges, double room) {
+    if (room == _room && listEquals(edges, _edges)) return;
+    _edges = edges;
+    _room = room;
+    // Where the scroll would end, the last column at the far edge; and
+    // the first rest at or after it, the end.
+    final flush = math.max(0.0, edges.last - room);
+    final stretches = <(double, double)>[];
+    for (var i = 0; i + 1 < edges.length; i++) {
+      final from = edges[i];
+      final to = math.max(from, edges[i + 1] - room);
+      if (to >= flush - _onEdge) {
+        final end = math.max(from, flush);
+        stretches.add((from, end));
+        blank = end - flush;
+        break;
+      }
+      stretches.add((from, to));
+    }
+    if (stretches.isEmpty) {
+      stretches.add((0, 0));
+      blank = 0;
+    }
+    _stretches = stretches;
+  }
+
+  /// Whether [offset] is a rest, give or take [tolerance].
+  bool isRest(double offset, double tolerance) => _stretches.any(
+      (rest) => offset >= rest.$1 - tolerance && offset <= rest.$2 + tolerance);
+
+  /// The rest nearest [offset].
+  double nearest(double offset) {
+    var best = _stretches.first.$1;
+    for (final (from, to) in _stretches) {
+      final at = offset.clamp(from, to);
+      if ((at - offset).abs() < (best - offset).abs()) best = at;
+    }
+    return best;
+  }
+
+  /// The first rest past [offset], by more than [tolerance], toward the
+  /// scroll's end ([direction] 1) or its start (-1); the end or the start
+  /// past the last.
+  double next(double offset, int direction, double tolerance) {
+    if (direction > 0) {
+      for (final (from, to) in _stretches) {
+        if (from > offset + tolerance) return from;
+        if (to > offset + tolerance) return to;
+      }
+      return _stretches.last.$2;
+    }
+    for (final (from, to) in _stretches.reversed) {
+      if (to < offset - tolerance) return to;
+      if (from < offset - tolerance) return from;
+    }
+    return _stretches.first.$1;
+  }
+
+  /// A width within which a scroll's end is a column's edge: the table's
+  /// grid of 1/64 dp, and a rounding error.
+  static const _onEdge = 1 / 64;
+}
+
+/// A [LazyTable]'s sideways physics: a scroll comes to rest on one of its
+/// [rests], as a picker's wheel settles on an item
+/// ([FixedExtentScrollPhysics]). Let go still, jumped to or given new
+/// widths, it settles on the nearest rest; flung, on the rest nearest
+/// where it would stop by itself, never behind where it was let go, and,
+/// too weak to pass the nearest, on the next one its way; stepped by a
+/// mouse wheel, on the next rest the step's way.
+class _RestingPhysics extends ScrollPhysics {
+  const _RestingPhysics(this.rests, {super.parent});
+
+  final _SidewaysRests rests;
+
+  @override
+  _RestingPhysics applyTo(ScrollPhysics? ancestor) =>
+      _RestingPhysics(rests, parent: buildParent(ancestor));
+
+  @override
+  Simulation? createBallisticSimulation(
+      ScrollMetrics position, double velocity) {
+    final pixels = position.pixels;
+    // Out of range, or headed out of it: the platform's own ballistics,
+    // which stop at the scroll's start or its end, both rests.
+    if ((velocity <= 0 && pixels <= position.minScrollExtent) ||
+        (velocity >= 0 && pixels >= position.maxScrollExtent)) {
+      return super.createBallisticSimulation(position, velocity);
+    }
+    final tolerance = toleranceFor(position);
+    Simulation? settleOn(double rest) =>
+        (rest - pixels).abs() < tolerance.distance &&
+                velocity.abs() < tolerance.velocity
+            ? null
+            : ScrollSpringSimulation(spring, pixels, rest, velocity,
+                tolerance: tolerance);
+    if (velocity.abs() < tolerance.velocity) {
+      // A wheel's step: the scroll moved toward its end ([reverse]) or
+      // its start.
+      final step = rests.wheel && position is ScrollPosition
+          ? switch (position.userScrollDirection) {
+              ScrollDirection.reverse => 1,
+              ScrollDirection.forward => -1,
+              ScrollDirection.idle => 0,
+            }
+          : 0;
+      return settleOn(step == 0 || rests.isRest(pixels, tolerance.distance)
+          ? rests.nearest(pixels)
+          : rests.next(pixels, step, tolerance.distance));
+    }
+    final natural = super.createBallisticSimulation(position, velocity);
+    final stop = natural?.x(double.infinity) ?? pixels;
+    if (stop <= position.minScrollExtent || stop >= position.maxScrollExtent) {
+      return natural;
+    }
+    final rest = rests.nearest(stop);
+    final direction = velocity.sign.toInt();
+    if ((rest - pixels) * direction < tolerance.distance) {
+      return settleOn(rests.next(pixels, direction, tolerance.distance));
+    }
+    return FrictionSimulation.through(
+        pixels, rest, velocity, tolerance.velocity * velocity.sign);
   }
 }
 

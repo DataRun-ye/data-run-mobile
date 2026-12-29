@@ -160,16 +160,19 @@ void main() {
       // moves toward the start edge.
       final edit = tester.getRect(editOf(first));
       final work = tester.getRect(find.byTooltip('Work day'));
-      recordsSideways(tester).jumpTo(60);
+      // A jump of 150 comes to rest on a column's edge.
+      recordsSideways(tester).jumpTo(150);
       await tester.pumpAndSettle();
+      final by = recordsSideways(tester).pixels;
+      expect(by, greaterThan(0));
       final moved = tester.getRect(find.byTooltip('Work day'));
-      expect(moved.left, closeTo(work.left + (rtl ? 60 : -60), 0.5));
+      expect(moved.left, closeTo(work.left + (rtl ? by : -by), 0.5));
       if (pinned) {
         expect(tester.getRect(editOf(first)), edit);
         expect(tester.getRect(find.byTooltip(s.editView)), status);
       } else {
         expect(tester.getRect(editOf(first)).left,
-            closeTo(edit.left + (rtl ? 60 : -60), 0.5));
+            closeTo(edit.left + (rtl ? by : -by), 0.5));
       }
       expect(tester.takeException(), isNull);
       await unmountRecordsScreen(tester);

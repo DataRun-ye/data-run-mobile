@@ -1,8 +1,10 @@
 import 'package:datarunmobile/commons/custom_widgets/lazy_table.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:two_dimensional_scrollables/two_dimensional_scrollables.dart';
 
 /// [LazyTable]: the cells it builds, what stays pinned, where it starts in
 /// each direction, its taps, its rows' checkboxes and what a screen reader
@@ -35,6 +37,7 @@ void main() {
     int pinnedColumnCount = 1,
     int rowCount = rows,
     int columnCount = columns,
+    List<double>? widths,
     double margin = 0,
     bool numeric = false,
     bool showBottomBorder = false,
@@ -54,9 +57,11 @@ void main() {
         child: Scaffold(
           body: around(LazyTable(
             columns: [
-              for (var column = 0; column < columnCount; column++)
+              for (var column = 0;
+                  column < (widths?.length ?? columnCount);
+                  column++)
                 LazyTableColumn(
-                  width: width,
+                  width: widths?[column] ?? width,
                   numeric: numeric,
                   label: numeric
                       ? SizedBox(
@@ -469,6 +474,197 @@ void main() {
       expect(at(past(0), band), drawnAs(red), reason: 'no column pinned');
     });
   }
+
+  // Where the sideways scroll comes to rest: a pinned column of 100, then
+  // eleven of 120, in 400: 300 dp of room beside the pinned column, and a
+  // column's edge every 120 dp of the scroll.
+  final restWidths = [100.0, for (var i = 0; i < 11; i++) 120.0];
+  bool onEdge(double pixels) =>
+      (pixels / 120 - (pixels / 120).roundToDouble()).abs() < 1e-6;
+
+  for (final direction in TextDirection.values) {
+    final ltr = direction == TextDirection.ltr;
+    // A finger's move of [toEnd] dp toward the scroll's end: to the left in
+    // English, to the right in Arabic.
+    Offset fingerBy(double toEnd) => Offset(ltr ? -toEnd : toEnd, 0);
+    // The pinned column's edge, and where column [column] starts and ends.
+    final pinnedEdge = ltr ? 100.0 : 300.0;
+    double startOf(WidgetTester tester, int column) => ltr
+        ? tester.getRect(cell(3, column)).left
+        : tester.getRect(cell(3, column)).right;
+    double endOf(WidgetTester tester, int column) => ltr
+        ? tester.getRect(cell(3, column)).right
+        : tester.getRect(cell(3, column)).left;
+
+    /// A drag of [toEnd] dp along the scroll (negative: toward its start),
+    /// slowly, held still before it lets go: no fling. [held] is called
+    /// before it lets go.
+    Future<void> dragSlowly(WidgetTester tester, double toEnd,
+        {Future<void> Function()? held}) async {
+      final position = scroll(tester, Axis.horizontal);
+      final from = position.pixels;
+      final gesture = await tester.startGesture(const Offset(200, band));
+      // Past the touch slop, where the scroll starts.
+      await gesture.moveBy(fingerBy(20 * toEnd.sign));
+      await tester.pump(const Duration(milliseconds: 100));
+      for (var i = 0; i < 10; i++) {
+        await gesture.moveBy(fingerBy(toEnd / 10));
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(position.pixels, closeTo(from + toEnd, 0.5), reason: 'held');
+      await held?.call();
+      await gesture.up();
+    }
+
+    testWidgets(
+        '${direction.name}: a drag let go between two columns\' edges comes '
+        'to rest on the nearer, that column\'s edge at the pinned column\'s, '
+        'either way; so does a jump', (tester) async {
+      await pumpTable(tester, direction: direction, widths: restWidths);
+      final position = scroll(tester, Axis.horizontal);
+      for (final (drag, from, rest) in [
+        (50.0, 0.0, 0.0),
+        (70.0, 0.0, 120.0),
+        (-50.0, 120.0, 120.0),
+        (-70.0, 120.0, 0.0),
+      ]) {
+        expect(position.pixels, from);
+        await dragSlowly(tester, drag);
+        await tester.pumpAndSettle();
+        expect(position.pixels, rest, reason: 'dragged $drag from $from');
+      }
+
+      position.jumpTo(170);
+      await tester.pumpAndSettle();
+      expect(position.pixels, 120, reason: 'jumped to 170');
+      expect(startOf(tester, 2), pinnedEdge,
+          reason: 'column 2 starts at the pinned column\'s edge');
+      position.jumpTo(190);
+      await tester.pumpAndSettle();
+      expect(position.pixels, 240, reason: 'jumped to 190');
+    });
+
+    testWidgets(
+        '${direction.name}: a fling comes to rest on a column\'s edge in its '
+        'direction, either way; one too weak to pass half a column goes on '
+        'to the next edge, not back', (tester) async {
+      await pumpTable(tester, direction: direction, widths: restWidths);
+      final position = scroll(tester, Axis.horizontal);
+      for (final toEnd in [150.0, -150.0]) {
+        await tester.flingFrom(const Offset(200, band), fingerBy(toEnd), 1500);
+        await tester.pump();
+        final letGo = position.pixels;
+        await tester.pumpAndSettle();
+        final rest = position.pixels;
+        expect(onEdge(rest), isTrue, reason: 'flung $toEnd: at $rest');
+        expect(toEnd > 0 ? rest > letGo : rest < letGo, isTrue,
+            reason: 'flung $toEnd, let go at $letGo: at $rest');
+      }
+
+      // Columns of 290: half of one is 145. A fling of 200 dp a second
+      // (the least is 50), let go 50 dp on.
+      await pumpTable(tester,
+          direction: direction,
+          widths: [100.0, for (var i = 0; i < 8; i++) 290.0]);
+      position.jumpTo(290);
+      await tester.pumpAndSettle();
+      await tester.flingFrom(const Offset(200, band), fingerBy(50), 200,
+          initialOffset: fingerBy(20));
+      await tester.pump();
+      expect(position.pixels, closeTo(290 + 50, 0.5), reason: 'let go');
+      await tester.pumpAndSettle();
+      expect(position.pixels, 580);
+    });
+
+    testWidgets(
+        '${direction.name}: the scroll\'s end is a column\'s edge too, with '
+        'blank room after the last column; the far edge fades only while '
+        'columns lie beyond it', (tester) async {
+      await pumpTable(tester,
+          direction: direction, widths: restWidths, rowColor: redRow);
+      await tester.pumpAndSettle();
+      final position = scroll(tester, Axis.horizontal);
+      // 1320 of columns in 300: flush at 1020, between two edges; the end
+      // is the next edge.
+      expect(position.maxScrollExtent, 1080);
+      position.jumpTo(1080);
+      await tester.pumpAndSettle();
+      expect(position.pixels, 1080);
+      expect(startOf(tester, 10), pinnedEdge);
+      expect(endOf(tester, 11), ltr ? 340 : 60, reason: 'the last, whole');
+
+      // Held where the last column ends 10 dp in from the far edge: no
+      // column lies beyond it, only the blank room.
+      await dragSlowly(tester, -50, held: () async {
+        final at = await drawn(tester);
+        expect(at(ltr ? 384 : 15, band), drawnAs(red),
+            reason: 'the last column, unfaded');
+      });
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets(
+        '${direction.name}: columns that all fit do not scroll and take no '
+        'blank room', (tester) async {
+      await pumpTable(tester,
+          direction: direction, widths: const [100, 90, 90, 90]);
+      final position = scroll(tester, Axis.horizontal);
+      expect(position.maxScrollExtent, 0);
+      expect(tester.getRect(find.byType(TableView)).width, 370);
+      await tester.flingFrom(const Offset(200, band), fingerBy(150), 1500);
+      await tester.pumpAndSettle();
+      expect(position.pixels, 0);
+      expect(startOf(tester, 1), pinnedEdge);
+    });
+
+    testWidgets(
+        '${direction.name}: a mouse wheel\'s sideways step comes to rest on '
+        'the next column edge its way, a step shorter than half a column '
+        'too', (tester) async {
+      await pumpTable(tester, direction: direction, widths: restWidths);
+      final position = scroll(tester, Axis.horizontal);
+      final mouse = TestPointer(1, PointerDeviceKind.mouse);
+      await tester.sendEventToBinding(mouse.hover(const Offset(200, band)));
+      // One step of a wheel as Linux sends it, 53 dp; the axis runs to the
+      // left in Arabic.
+      Future<void> wheel(double toEnd) async {
+        await tester
+            .sendEventToBinding(mouse.scroll(Offset(ltr ? toEnd : -toEnd, 0)));
+        await tester.pumpAndSettle();
+      }
+
+      await wheel(53);
+      expect(position.pixels, 120);
+      await wheel(53);
+      expect(position.pixels, 240);
+      await wheel(-53);
+      expect(position.pixels, 120);
+      // A finger after it: the nearer edge again.
+      await dragSlowly(tester, 50);
+      await tester.pumpAndSettle();
+      expect(position.pixels, 120);
+    });
+  }
+
+  testWidgets(
+      'a column wider than the room beside the pinned one comes to rest '
+      'anywhere along it, so that every part of it can be read',
+      (tester) async {
+    // 300 dp of room; column 2, of 500, from 120 to 620 of the scroll.
+    await pumpTable(tester, widths: const [100, 120, 500, 120, 120, 120]);
+    final position = scroll(tester, Axis.horizontal);
+    for (final (jump, rest) in [
+      (220.0, 220.0),
+      (330.0, 320.0),
+      (500.0, 620.0),
+      (70.0, 120.0),
+    ]) {
+      position.jumpTo(jump);
+      await tester.pumpAndSettle();
+      expect(position.pixels, rest, reason: 'jumped to $jump');
+    }
+  });
 
   testWidgets(
       'on a card, the far edge fades into the card\'s colour as it is '

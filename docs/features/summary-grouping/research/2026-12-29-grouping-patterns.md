@@ -1,8 +1,9 @@
 # Grouping and pivots on phones: established practice
 
 > **Origin:** research by an agent on 2026-12-29 for the [summary grouping design](../design.md). Sources were read on
-> that day. Each claim is marked **a source says**, with its link, or **inference**, which is the agent's reasoning.
-> ODK and DHIS2 are not used as references. Research is evidence for the design, not authority over it.
+> that day; sections 8 and 9 were added during the design's two revisions the same day. Each claim is marked **a source
+> says**, with its link, or **inference**, which is the agent's reasoning. ODK and DHIS2 are not used as references.
+> Research is evidence for the design, not authority over it.
 
 ## Scope
 
@@ -131,7 +132,7 @@ it and can always return to the author's definition. The summary's form configur
 - A source says "the 'sticky header' pattern is helpful when displaying lists of grouped data"
   ([Android Developers: lists in Compose](https://developer.android.com/develop/ui/compose/lists)).
 
-*Inference:* the two views disagree on sideways scroll, and both hold at the extremes. A cross-tab on a phone stays
+*Inference:* the two sources disagree on sideways scroll, and both hold at the extremes. A cross-tab on a phone stays
 usable when its columns are few (a key with few values), the labels and headers are pinned, and the nested shape takes
 every case with many values.
 
@@ -154,7 +155,7 @@ All inferences, drawn from the sources above:
    limit.
 4. **One measure in a cross-tab's cells:** a field in Values, as Numbers starts. Several measures stay in the nested
    shape.
-5. **The form sets the default, the person explores, and reset returns to the form's view:** Power BI's revert.
+5. **The form sets the default, the person explores, and reset returns to the form's default:** Power BI's revert.
 6. **Additivity is declared, per measure and per value of a type:** Kimball's semi-additive facts and Analysis
    Services' account types. Grouping alone cannot stop a meaningless total.
 7. **Drill-down from values, never from headers:** Power BI on phones. Headers keep sorting.
@@ -242,3 +243,39 @@ pages render by script; their text was read from the JSON content files the page
 **Revision notes on section 7.** Item 1's "at most three" is Airtable's product limit; Notion offers one sub-group
 layer, and the design caps part 1 at two keys. Item 7 (drill from values, never from headers) is not followed: the
 app's line labels open their records today, and the design keeps that.
+
+## 9. Added in the second revision (2026-12-29)
+
+Read on the same day, for the revision that followed a check of the first.
+
+**What "non-additive" means, and what a tool shows when a measure does not add up.**
+- A source says "additive measures can be summed across any of the dimensions", "semi-additive measures can be summed
+  across some dimensions, but not all", and "some measures are completely non-additive, such as ratios"
+  ([Kimball Group: additive, semi-additive, non-additive facts](https://www.kimballgroup.com/data-warehouse-business-intelligence-resources/kimball-techniques/dimensional-modeling-techniques/additive-semi-additive-non-additive-fact/)).
+- A source says "a nonadditive measure cannot be aggregated along any dimension in the measure group that contains the
+  measure. Instead, the measure must be individually calculated for each cell". For the function `None`: "No
+  aggregation is performed, and all values for leaf and nonleaf members in a dimension are supplied directly from the
+  fact table … If no value can be read from the fact table for a member, the value for that member is set to null"
+  ([Microsoft Learn: use aggregate functions](https://learn.microsoft.com/en-us/analysis-services/multidimensional-models/use-aggregate-functions)).
+  The same page's `FirstNonEmpty` and `LastNonEmpty` retrieve a child's value (section 8).
+- *Inference:* in both, *non-additive* means added on no dimension; a measure added on some is *semi-additive*. Neither
+  tool blanks a cell because values mix: the semiadditive functions return a first or last value, as dbt's
+  `window_choice` does (section 8), and only `None` leaves cells empty, on every dimension, wherever the fact table
+  supplies no value. A cell that names a held-back sum has no model in these tools.
+
+**Groups and sorting in Airtable.**
+- A source says "Change the sorting order of a group or subgroup by selecting from the dropdown options"; a single
+  select's groups follow the order of the options
+  ([Airtable: grouping records](https://support.airtable.com/docs/grouping-records-in-airtable)).
+- A source says that in a grid with automatic sorting on and records grouped, you "will be unable to manually reorder
+  records within a group" ([Airtable: sorting records](https://support.airtable.com/docs/sorting-records-in-airtable-views)).
+- *Inference:* the groups keep the order their own menu sets, and a view's sort orders the records inside each group.
+  Neither page states the second part.
+
+**Contrast of a component's state.**
+- A source says a contrast of at least 3:1 against adjacent colours is needed for "visual information required to
+  identify user interface components and states, except for inactive components or where the appearance of the
+  component is determined by the user agent and not modified by the author"
+  ([W3C: understanding SC 1.4.11 non-text contrast](https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast.html)).
+- *Inference:* a resting thumb that says a table scrolls identifies the table's state, so it needs 3:1. The app draws
+  its own scrollbar, so the user-agent exception does not apply.

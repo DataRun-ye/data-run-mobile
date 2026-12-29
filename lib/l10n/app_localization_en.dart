@@ -1601,6 +1601,20 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get summaryAddLevel => 'Add a level';
+
+  @override
+  String get summaryThenBy => 'Then by';
+
+  @override
+  String summaryThenByKey(Object key) {
+    return 'Then by: $key';
+  }
+
+  @override
+  String get summaryLevelOne => 'Level 1';
+
+  @override
   String get recordId => 'Record id';
 
   @override

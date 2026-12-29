@@ -2768,6 +2768,30 @@ abstract class AppLocalizations {
   /// **'Unfold {group}'**
   String summaryUnfold(Object group);
 
+  /// No description provided for @summaryAddLevel.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a level'**
+  String get summaryAddLevel;
+
+  /// No description provided for @summaryThenBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Then by'**
+  String get summaryThenBy;
+
+  /// No description provided for @summaryThenByKey.
+  ///
+  /// In en, this message translates to:
+  /// **'Then by: {key}'**
+  String summaryThenByKey(Object key);
+
+  /// No description provided for @summaryLevelOne.
+  ///
+  /// In en, this message translates to:
+  /// **'Level 1'**
+  String get summaryLevelOne;
+
   /// No description provided for @recordId.
   ///
   /// In en, this message translates to:

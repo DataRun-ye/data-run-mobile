@@ -3779,6 +3779,36 @@ class S {
     );
   }
 
+  /// `Add a level`
+  String get summaryAddLevel {
+    return Intl.message(
+      'Add a level',
+      name: 'summaryAddLevel',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Then by`
+  String get summaryThenBy {
+    return Intl.message('Then by', name: 'summaryThenBy', desc: '', args: []);
+  }
+
+  /// `Then by: {key}`
+  String summaryThenByKey(Object key) {
+    return Intl.message(
+      'Then by: $key',
+      name: 'summaryThenByKey',
+      desc: '',
+      args: [key],
+    );
+  }
+
+  /// `Level 1`
+  String get summaryLevelOne {
+    return Intl.message('Level 1', name: 'summaryLevelOne', desc: '', args: []);
+  }
+
   /// `Record id`
   String get recordId {
     return Intl.message('Record id', name: 'recordId', desc: '', args: []);

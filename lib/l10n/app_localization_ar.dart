@@ -1608,6 +1608,20 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
+  String get summaryAddLevel => 'إضافة مستوى';
+
+  @override
+  String get summaryThenBy => 'ثم حسب';
+
+  @override
+  String summaryThenByKey(Object key) {
+    return 'ثم حسب: $key';
+  }
+
+  @override
+  String get summaryLevelOne => 'المستوى 1';
+
+  @override
   String get recordId => 'رقم السجل';
 
   @override

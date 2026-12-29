@@ -1773,7 +1773,8 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
 }
 
 /// The «العرض والتصفية» sheet, in two titled sections: «العرض», the
-/// grouping (one choice, kept per form), and «التصفية», the states (an
+/// grouping (level 1, one choice, then «إضافة مستوى» or «ثم حسب: {key}»
+/// with its ✕; each kept per form), and «التصفية», the states (an
 /// even grid of check items) and the values (a drill-in row, and each
 /// value chosen with its ✕), never kept. A fixed footer holds «إعادة
 /// الضبط» and «تم». Each change goes to [onChanged] as it is made; «تم»
@@ -1804,6 +1805,28 @@ class _ControlsSheetState extends State<_ControlsSheet> {
     widget.onChanged(draft);
   }
 
+  /// The «ثم حسب» list: every key, level 1's not on offer, with «المستوى
+  /// 1»; [current] ticked.
+  Future<void> _pickThenBy(SummaryKey groupBy, SummaryKey? current) async {
+    final s = S.of(context);
+    final picked = await showChoiceSheet<String>(
+      context,
+      title: s.summaryThenBy,
+      [
+        for (final key in widget.source.keys)
+          SheetChoice(
+            label: widget.screen._keyLabel(key),
+            value: key.id,
+            selected: key == current,
+            enabled: key != groupBy,
+            tag: key == groupBy ? s.summaryLevelOne : null,
+          ),
+      ],
+    );
+    if (picked == null || !mounted) return;
+    _set(_draft.withThenBy(picked));
+  }
+
   @override
   Widget build(BuildContext context) {
     final s = S.of(context);
@@ -1811,7 +1834,9 @@ class _ControlsSheetState extends State<_ControlsSheet> {
     final screen = widget.screen;
     final source = widget.source;
     final draft = _draft;
-    final groupBy = source.keyOf(draft.groupBy) ?? source.keys.first;
+    final keys = draft.keysIn(source);
+    final groupBy = keys.groupBy;
+    final level2 = keys.thenBy;
     // Every state is ticked for "all"; the last ticked state stays ticked.
     final ticked = draft.states.isEmpty
         ? InstanceSyncStatus.values.toISet()
@@ -1880,15 +1905,19 @@ class _ControlsSheetState extends State<_ControlsSheet> {
                 title(s.summaryView),
                 caption(s.groupBy),
                 // One choice: a round marker each. A new grouping sorts by
-                // itself, as the table does.
+                // itself, as the table does. The key that holds level 2
+                // swaps with level 1.
                 RadioGroup<String>(
                   groupValue: groupBy.id,
                   onChanged: (id) {
                     if (id == null || id == groupBy.id) return;
-                    _set(draft.copyWith(
-                        groupBy: id,
-                        sortColumn: SummaryColumn.group,
-                        ascending: true));
+                    _set(draft
+                        .copyWith(
+                            groupBy: id,
+                            sortColumn: SummaryColumn.group,
+                            ascending: true)
+                        .withThenBy(
+                            level2?.id == id ? groupBy.id : level2?.id));
                   },
                   child: Column(
                     children: [
@@ -1904,6 +1933,31 @@ class _ControlsSheetState extends State<_ControlsSheet> {
                     ],
                   ),
                 ),
+                // Level 2: added from a row as a filter is, then shown with
+                // its ✕.
+                if (level2 != null)
+                  ListTile(
+                    key: const ValueKey('summary-then-by'),
+                    contentPadding:
+                        const EdgeInsetsDirectional.only(start: 16, end: 4),
+                    title: Text(s.summaryThenByKey(screen._keyLabel(level2))),
+                    onTap: () => _pickThenBy(groupBy, level2),
+                    trailing: IconButton(
+                      key: const ValueKey('summary-then-by-remove'),
+                      tooltip:
+                          MaterialLocalizations.of(context).deleteButtonTooltip,
+                      icon: const Icon(Icons.close),
+                      onPressed: () => _set(_draft.withThenBy(null)),
+                    ),
+                  )
+                else
+                  ListTile(
+                    key: const ValueKey('summary-add-level'),
+                    leading: const Icon(Icons.add),
+                    title: Text(s.summaryAddLevel),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () => _pickThenBy(groupBy, null),
+                  ),
                 const Divider(height: 24),
                 title(s.summaryFilter),
                 caption(s.status),

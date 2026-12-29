@@ -205,36 +205,38 @@ class MessageLookup extends MessageLookupByLibrary {
   static String m73(numbers) =>
       "The form\'s setting is incomplete, so these are not added up: ${numbers}";
 
-  static String m74(groups) => "Total (${groups})";
+  static String m74(key) => "Then by: ${key}";
 
-  static String m75(group) => "Unfold ${group}";
+  static String m75(groups) => "Total (${groups})";
 
-  static String m76(count) => "${count} records could not be read";
+  static String m76(group) => "Unfold ${group}";
 
-  static String m77(error) => "Error While Trying to Sync data ${error}.";
+  static String m77(count) => "${count} records could not be read";
 
-  static String m78(names) => "Could not update: ${names}.";
+  static String m78(error) => "Error While Trying to Sync data ${error}.";
 
-  static String m79(done, total) => "${done} of ${total} updated";
+  static String m79(names) => "Could not update: ${names}.";
 
-  static String m80(count) =>
+  static String m80(done, total) => "${done} of ${total} updated";
+
+  static String m81(count) =>
       "${Intl.plural(count, zero: 'No Syncable submissions', one: '1 submission', two: '2 submissions', other: '${count} submissions')}";
 
-  static String m81(error) => "System Files Access Error: ${error}";
+  static String m82(error) => "System Files Access Error: ${error}";
 
-  static String m82(error) => "Unauthorized Access to end point: ${error}.";
+  static String m83(error) => "Unauthorized Access to end point: ${error}.";
 
-  static String m83(error) => "Error: ${error}.";
-
-  static String m84(error) =>
-      "The value must be greater than or equal to ${error}.";
+  static String m84(error) => "Error: ${error}.";
 
   static String m85(error) =>
+      "The value must be greater than or equal to ${error}.";
+
+  static String m86(error) =>
       "The value must be less than or equal to ${error}.";
 
-  static String m86(weekNum) => "Week ${weekNum}";
+  static String m87(weekNum) => "Week ${weekNum}";
 
-  static String m87(count) =>
+  static String m88(count) =>
       "${Intl.plural(count, zero: ' ', one: '1 Year', two: '2 Years', few: '${count} Years', other: '${count} Years')}";
 
   final messages = _notInlinedMessages(_notInlinedMessages);
@@ -1042,6 +1044,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "summary": MessageLookupByLibrary.simpleMessage("Summary"),
     "summaryAction": MessageLookupByLibrary.simpleMessage("Summary"),
     "summaryAddFilter": MessageLookupByLibrary.simpleMessage("Add a filter"),
+    "summaryAddLevel": MessageLookupByLibrary.simpleMessage("Add a level"),
     "summaryAllBut": m69,
     "summaryCannotAddHere": MessageLookupByLibrary.simpleMessage(
       "You cannot add a new record of this form in this place",
@@ -1052,6 +1055,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "summaryFilter": MessageLookupByLibrary.simpleMessage("Filter"),
     "summaryFold": m70,
+    "summaryLevelOne": MessageLookupByLibrary.simpleMessage("Level 1"),
     "summaryNoMarkedFields": MessageLookupByLibrary.simpleMessage(
       "No field of this form is marked for the summary. If the app was just updated, sync the configuration to show the form\'s columns.",
     ),
@@ -1075,15 +1079,17 @@ class MessageLookup extends MessageLookupByLibrary {
       "Searched: the totals add up the rows found only",
     ),
     "summarySettingIncomplete": m73,
+    "summaryThenBy": MessageLookupByLibrary.simpleMessage("Then by"),
+    "summaryThenByKey": m74,
     "summaryThisPhoneOnly": MessageLookupByLibrary.simpleMessage(
       "This phone\'s records only",
     ),
     "summaryThisPhoneOnlyDetail": MessageLookupByLibrary.simpleMessage(
       "The summary adds up the records stored on this phone only. Records made on other phones do not show here, even after they are sent.",
     ),
-    "summaryTotal": m74,
-    "summaryUnfold": m75,
-    "summaryUnreadable": m76,
+    "summaryTotal": m75,
+    "summaryUnfold": m76,
+    "summaryUnreadable": m77,
     "summaryView": MessageLookupByLibrary.simpleMessage("View"),
     "summaryViewAndFilter": MessageLookupByLibrary.simpleMessage(
       "View and filter",
@@ -1094,7 +1100,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "syncAlreadyRunning": MessageLookupByLibrary.simpleMessage("A sync is on"),
     "syncCompleted": MessageLookupByLibrary.simpleMessage("Sync complete"),
     "syncDetails": MessageLookupByLibrary.simpleMessage("Details"),
-    "syncError": m77,
+    "syncError": m78,
     "syncErrors": MessageLookupByLibrary.simpleMessage("Sync Errors"),
     "syncFailed": MessageLookupByLibrary.simpleMessage("Sync Failed"),
     "syncFormData": MessageLookupByLibrary.simpleMessage("Sync Form Data"),
@@ -1107,9 +1113,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "syncNotCompletedNext": MessageLookupByLibrary.simpleMessage(
       "What is on the phone stays, and you can work with it. Tap Sync now to try again; if it keeps happening, tell your system administrator.",
     ),
-    "syncNotCompletedWhat": m78,
+    "syncNotCompletedWhat": m79,
     "syncNow": MessageLookupByLibrary.simpleMessage("Sync now"),
-    "syncProgressCount": m79,
+    "syncProgressCount": m80,
     "syncProgressDashboard": MessageLookupByLibrary.simpleMessage(
       "Sync Progress Dashboard",
     ),
@@ -1127,7 +1133,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "syncStoppedByYou": MessageLookupByLibrary.simpleMessage(
       "You stopped the sync",
     ),
-    "syncSubmissions": m80,
+    "syncSubmissions": m81,
     "syncSummaryLoadError": MessageLookupByLibrary.simpleMessage(
       "Sync Summary Load Error",
     ),
@@ -1142,7 +1148,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "syncingData": MessageLookupByLibrary.simpleMessage("Syncing Data"),
     "syncingEvents": MessageLookupByLibrary.simpleMessage("Syncing Events"),
-    "systemFilesAccessError": m81,
+    "systemFilesAccessError": m82,
     "tableAppearance": MessageLookupByLibrary.simpleMessage("Table Appearance"),
     "tableControl": MessageLookupByLibrary.simpleMessage("Table Control"),
     "team": MessageLookupByLibrary.simpleMessage("Team"),
@@ -1169,9 +1175,9 @@ class MessageLookup extends MessageLookupByLibrary {
       "Toggle List/Table View",
     ),
     "trueOnlyFieldHint": MessageLookupByLibrary.simpleMessage("fieldHintText"),
-    "unauthorizedAccessToEndPoint": m82,
+    "unauthorizedAccessToEndPoint": m83,
     "undo": MessageLookupByLibrary.simpleMessage("Undo"),
-    "unexpected": m83,
+    "unexpected": m84,
     "unitIntervalFieldHint": MessageLookupByLibrary.simpleMessage(
       "Enter unit Interval",
     ),
@@ -1214,8 +1220,8 @@ class MessageLookup extends MessageLookupByLibrary {
     "validationErrorMessage": MessageLookupByLibrary.simpleMessage(
       "Validation Error Message",
     ),
-    "valueMustBeGreaterThanOrEqualToError": m84,
-    "valueMustBeLessThanOrEqualToError": m85,
+    "valueMustBeGreaterThanOrEqualToError": m85,
+    "valueMustBeLessThanOrEqualToError": m86,
     "version": MessageLookupByLibrary.simpleMessage("Version"),
     "view": MessageLookupByLibrary.simpleMessage("View"),
     "viewAvailableForms": MessageLookupByLibrary.simpleMessage(
@@ -1225,8 +1231,8 @@ class MessageLookup extends MessageLookupByLibrary {
     "viewErrors": MessageLookupByLibrary.simpleMessage("View Errors"),
     "viewList": MessageLookupByLibrary.simpleMessage("View List"),
     "warning": MessageLookupByLibrary.simpleMessage("Warning"),
-    "week": m86,
-    "year": m87,
+    "week": m87,
+    "year": m88,
     "years": MessageLookupByLibrary.simpleMessage("Years"),
     "yearsMonths": MessageLookupByLibrary.simpleMessage("Y/M"),
     "yes": MessageLookupByLibrary.simpleMessage("Yes"),

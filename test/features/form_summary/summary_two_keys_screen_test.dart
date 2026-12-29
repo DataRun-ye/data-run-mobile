@@ -1,3 +1,4 @@
+import 'package:datarunmobile/commons/custom_widgets/choice_sheet.dart';
 import 'package:datarunmobile/commons/custom_widgets/table_pager.dart';
 import 'package:datarunmobile/database/app_database.dart';
 import 'package:datarunmobile/database/shared/form_template_model.dart';
@@ -11,6 +12,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../support/movement_forms.dart';
 import '../../support/records_harness.dart';
+import '../../support/summary_controls.dart';
 import '../../support/summary_table.dart';
 
 /// The summary grouped by two keys (summary grouping design 3.2, 4.2 G2,
@@ -283,6 +285,82 @@ void main() {
     expect(startOf('summary-totals'), closeTo(startOf('summary-row-ou-1'), 1));
     expect(startOf('summary-row-ou-1/d1'),
         closeTo(startOf('summary-row-ou-1') + 16, 1));
+    await unmountRecordsScreen(tester);
+  });
+
+  Finder inChoiceSheet(Finder finder) => find.descendant(
+      of: find.byWidgetPredicate((widget) => widget is ChoiceSheet),
+      matching: finder);
+
+  String? kept(String formId, String name) =>
+      appLocator<SharedPreferences>().getString('form_summary.$formId.$name');
+
+  testWidgets(
+      'the sheet adds a level from «Add a level» under the level-1 list: '
+      'the «Then by» list holds the keys, level 1\'s disabled with «Level '
+      '1»; once set it reads «Then by: {key}», kept, and its ✕ removes it',
+      (tester) async {
+    final form = (await tester.runAsync(storeThree))!;
+    await open(tester, form);
+    await openSummaryControls(tester);
+
+    final add = find.byKey(const ValueKey('summary-add-level'));
+    expect(find.descendant(of: add, matching: find.text('Add a level')),
+        findsOneWidget);
+    await tapInSummaryControls(tester, add);
+    expect(inChoiceSheet(find.text('Then by')), findsOneWidget);
+    final place = tester.widget<ListTile>(find.ancestor(
+        of: inChoiceSheet(find.text('Place')),
+        matching: find.byType(ListTile)));
+    expect(place.enabled, isFalse);
+    expect(inChoiceSheet(find.text('Level 1')), findsOneWidget);
+    await tester.tap(inChoiceSheet(find.text('Work day')));
+    await summaryFrames(tester);
+
+    final level2 = find.byKey(const ValueKey('summary-then-by'));
+    expect(
+        find.descendant(of: level2, matching: find.text('Then by: Work day')),
+        findsOneWidget);
+    expect(add, findsNothing);
+    expect(lines(tester), hasLength(7), reason: 'applied behind the sheet');
+    expect(kept(form.id, 'thenBy'), movementDay);
+
+    await tapInSummaryControls(
+        tester, find.byKey(const ValueKey('summary-then-by-remove')));
+    expect(level2, findsNothing);
+    expect(add, findsOneWidget);
+    expect(lines(tester), ['ou-1', 'ou-2', 'ou-3']);
+    expect(kept(form.id, 'thenBy'), isNull);
+    await closeSummaryControls(tester);
+    await unmountRecordsScreen(tester);
+  });
+
+  testWidgets(
+      'level 1 set to the key that holds level 2 swaps the two; set to '
+      'another, level 2 stays', (tester) async {
+    final form = (await tester.runAsync(storeThree))!;
+    await open(tester, form, kept: {'thenBy': movementDay});
+    await openSummaryControls(tester);
+
+    await tapInSummaryControls(
+        tester, find.widgetWithText(RadioListTile<String>, 'Work day'));
+    expect(
+        find.descendant(
+            of: find.byKey(const ValueKey('summary-then-by')),
+            matching: find.text('Then by: Place')),
+        findsOneWidget);
+    expect(lines(tester).take(3), ['d1', 'd1/ou-1', 'd1/ou-2']);
+    expect((kept(form.id, 'groupBy'), kept(form.id, 'thenBy')),
+        (movementDay, 'orgUnit'));
+
+    await tapInSummaryControls(
+        tester, find.widgetWithText(RadioListTile<String>, 'Entry day'));
+    expect(
+        find.descendant(
+            of: find.byKey(const ValueKey('summary-then-by')),
+            matching: find.text('Then by: Place')),
+        findsOneWidget);
+    await closeSummaryControls(tester);
     await unmountRecordsScreen(tester);
   });
 }

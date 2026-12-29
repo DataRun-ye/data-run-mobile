@@ -210,6 +210,24 @@ void main() {
     });
 
     test(
+        'a source reads a number\'s choices from its records once: asked '
+        'again, whatever the keys, it gives the same choices back', () async {
+      final source = await sourceOf(form);
+      final first = source.splitChoices(movementQuantity);
+      expect([for (final choice in first) choice.id], ['IN', 'OUT', '']);
+      expect(source.splitChoices(movementQuantity), same(first));
+      expect(
+          source.splitChoices(movementQuantity,
+              keys: [source.keyOf(movementDay)!]),
+          same(first));
+      expect(
+          source.splitChoices(movementQuantity,
+              keys: [source.keyOf(movementKind)!]),
+          isEmpty,
+          reason: 'grouped by its own choice: one column');
+    });
+
+    test(
         'grouped by its own kind: one column; each kind\'s line a sum, the '
         'totals held back across the kind', () async {
       final source = await sourceOf(form);

@@ -363,14 +363,22 @@ class SummarySource {
   /// order; rows without a choice last. The records of the form, all of
   /// them: a filter never changes the columns. None when the number's
   /// choice is one of the view's [keys]: the number then has one column,
-  /// held back above that key's level.
+  /// held back above that key's level. Read from the records once a
+  /// source: the screen asks on each build.
   List<GroupValue> splitChoices(
     String path, {
     Iterable<SummaryKey> keys = const [],
   }) {
+    if (_unsplit(keys).containsKey(path)) return const [];
+    return _splitChoices[path] ??= _readSplitChoices(path);
+  }
+
+  /// [splitChoices] by the number's path, as read from the records.
+  final _splitChoices = <String, List<GroupValue>>{};
+
+  List<GroupValue> _readSplitChoices(String path) {
     final column = layout.values.firstWhereOrNull((v) => v.path == path);
     if (column?.splitBy == null) return const [];
-    if (_unsplit(keys).containsKey(path)) return const [];
     final choices = <String>{
       for (final record in facts)
         if (_sumOf(record.values[path]) case final SplitSums split)
@@ -378,7 +386,7 @@ class SummarySource {
         else if (_sumOf(record.values[path]) is num)
           '',
     };
-    return [
+    return List<GroupValue>.unmodifiable(<GroupValue>[
       for (final choice in choices)
         choice.isEmpty
             ? GroupValue.none
@@ -389,7 +397,7 @@ class SummarySource {
                 order: labels.options[column.splitOptionSet]?[choice]?.order ??
                     _unknownOrder,
               ),
-    ]..sort(GroupValue.compare);
+    ]..sort(GroupValue.compare));
   }
 
   /// The records of [line] behind its split column of [path]'s [option]

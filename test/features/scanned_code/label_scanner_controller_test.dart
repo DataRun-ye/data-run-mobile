@@ -43,6 +43,14 @@ void main() {
     fills: ScanFills(count: 'nets'),
   );
 
+  /// The controllers disposed already: [close] disposes one, and the
+  /// tear-down any other, so a test that fails before its [close] leaves no
+  /// lifecycle observer registered for the next.
+  final disposed = Set<LabelScannerController>.identity();
+  void disposeOnce(LabelScannerController controller) {
+    if (disposed.add(controller)) controller.dispose();
+  }
+
   Future<LabelScannerController> pumpScanner(
     WidgetTester tester, {
     ScanSettings settings = baleWords,
@@ -59,6 +67,7 @@ void main() {
       signals: signals,
       now: () => now,
     );
+    addTearDown(() => disposeOnce(controller));
     await tester.pumpWidget(MaterialApp(
       localizationsDelegates: const [
         S.delegate,
@@ -110,7 +119,7 @@ void main() {
   Future<void> close(
       WidgetTester tester, LabelScannerController controller) async {
     await tester.pumpWidget(const SizedBox());
-    controller.dispose();
+    disposeOnce(controller);
   }
 
   testWidgets(

@@ -788,6 +788,42 @@ void main() {
   });
 
   testWidgets(
+      'S3, S4: a row\'s tint, added or duplicate, fades out over 600 ms '
+      'after its second, in place', (tester) async {
+    await openScreen(tester, stored: [
+      receiptRow('b1', baleWith(sscc(1)), 50),
+    ]);
+    final colors = Theme.of(tester.element(find.byType(ListView))).colorScheme;
+    Color background(int bale) {
+      final tile = find.ancestor(
+          of: find.text(baleHead(bale)),
+          matching: find.byType(AnimatedContainer));
+      final box =
+          find.descendant(of: tile, matching: find.byType(DecoratedBox));
+      return (tester.widget<DecoratedBox>(box.first).decoration
+              as BoxDecoration)
+          .color!;
+    }
+
+    // Bale 2 added; bale 1, stored, scanned again.
+    for (final (label, i, tint) in [
+      ('added', 2, colors.primaryContainer.withValues(alpha: 0.28)),
+      ('duplicate', 1, colors.tertiaryContainer.withValues(alpha: 0.35)),
+    ]) {
+      await show(tester, bale(i));
+      final tinted = Color.alphaBlend(tint, colors.surface);
+      expect(background(i), tinted, reason: label);
+      await wait(tester, ContinuousScanScreen.tintFor);
+      await wait(tester, const Duration(milliseconds: 300));
+      final halfway = background(i);
+      expect(halfway, isNot(colors.surface), reason: '$label: fading');
+      expect(halfway, isNot(tinted), reason: '$label: fading');
+      await wait(tester, const Duration(milliseconds: 400));
+      expect(background(i), colors.surface, reason: '$label: faded');
+    }
+  });
+
+  testWidgets(
       'S10: a camera not allowed shows its panel in the band; the list, the '
       'counter and typed entry still work', (tester) async {
     platform().startError = const MobileScannerException(

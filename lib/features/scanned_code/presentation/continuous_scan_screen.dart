@@ -115,7 +115,6 @@ class _ContinuousScanScreenState extends State<ContinuousScanScreen> {
   RepeatItemInstance? _tinted;
   _Tint _tint = _Tint.added;
   Timer? _tintTimer;
-  final _tintedKey = GlobalKey();
 
   ScanMessage? _shown;
   bool _leaving = false;
@@ -221,16 +220,17 @@ class _ContinuousScanScreenState extends State<ContinuousScanScreen> {
     if (number == null) return;
     // Newest first: the list's index of the row.
     final index = _rows.rows.length - number;
-    WidgetsBinding.instance.addPostFrameCallback((_) => _scrollTo(index, 3));
+    WidgetsBinding.instance
+        .addPostFrameCallback((_) => _scrollTo(row, index, 3));
   }
 
-  /// Brings the tinted row, at [index] in the list, into view. Not built
+  /// Brings [row], at [index] in the list, into view. Not built
   /// yet, the list jumps near it by the mean row height it has measured,
   /// which grows with the text size, and tries again the next frame, at
   /// most [tries] times.
-  void _scrollTo(int index, int tries) {
+  void _scrollTo(RepeatItemInstance row, int index, int tries) {
     if (!mounted || !_list.hasClients) return;
-    final shown = _tintedKey.currentContext;
+    final shown = _RowKey(row).currentContext;
     if (shown != null) {
       Scrollable.ensureVisible(shown,
           alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtEnd);
@@ -244,7 +244,7 @@ class _ContinuousScanScreenState extends State<ContinuousScanScreen> {
         _rows.rows.length;
     _list.jumpTo(math.min(position.maxScrollExtent, index * rowHeight));
     WidgetsBinding.instance
-        .addPostFrameCallback((_) => _scrollTo(index, tries - 1));
+        .addPostFrameCallback((_) => _scrollTo(row, index, tries - 1));
   }
 
   /// «تراجع» in the accepted strip: the row goes, and the strip with it.
@@ -533,7 +533,7 @@ class _ContinuousScanScreenState extends State<ContinuousScanScreen> {
         final row = rows[rows.length - 1 - index];
         final tinted = identical(row, _tinted);
         return _RowTile(
-          key: tinted ? _tintedKey : ObjectKey(row),
+          key: _RowKey(row),
           rows: _rows,
           row: row,
           number: rows.length - index,
@@ -582,6 +582,13 @@ class _ContinuousScanScreenState extends State<ContinuousScanScreen> {
       ),
     );
   }
+}
+
+/// A row's tile's key: the same while the row lives, so that its tint
+/// fades out in place; global, so that the list can be scrolled to it.
+/// Its own type keeps it apart from any other key of the row.
+class _RowKey extends GlobalObjectKey {
+  const _RowKey(super.value);
 }
 
 /// The parts of the scan screen's body, top to bottom; the strip over them.

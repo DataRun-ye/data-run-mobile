@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 /// Text whose words each stand whole on a line (scan-flow design 2.4: a
@@ -5,8 +7,11 @@ import 'package:flutter/material.dart';
 /// lies between two spaces; a no-break space or a word joiner holds what
 /// it joins in one: «من 607», «…8274», «· 50». A word wider than its line
 /// is drawn smaller, to fit it whole, where a [Text] would break inside
-/// it. A break the text itself allows inside a word, as after a hyphen,
-/// is not held here: a word joiner holds it.
+/// it: down to half the size the text scale gives it, never under 11 dp.
+/// A word wider than its line even there is drawn at its size, and breaks
+/// where its line ends, as a [Text] breaks it. A break the text itself
+/// allows inside a word, as after a hyphen, is not held here: a word
+/// joiner holds it.
 ///
 /// Words that fit are drawn as a [Text] draws them; a line holding a word
 /// drawn smaller keeps the height it had, where its style sets one.
@@ -36,6 +41,17 @@ class WholeWordsText extends StatelessWidget {
   /// The room a word drawn smaller leaves to its line's end: its width
   /// measured alone, and in its line, may differ by a rounding.
   static const _slack = 1.0;
+
+  /// The least part of the size the text scale gives a word that it is
+  /// drawn at: half, so that at text 2.0 a word drawn smaller is as large
+  /// as at text 1.0 at least, and the text size the person chose is not
+  /// undone.
+  static const _least = 0.5;
+
+  /// The least size a word is drawn at, in logical pixels, whatever the
+  /// text scale: the smallest of Material 3's type scale (labelSmall, 11
+  /// sp), under which a phone's text no longer reads.
+  static const _smallest = 11.0;
 
   @override
   Widget build(BuildContext context) => LayoutBuilder(
@@ -108,7 +124,7 @@ class WholeWordsText extends StatelessWidget {
       return width;
     }
 
-    final room = width - _slack;
+    final room = math.max(0.0, width - _slack);
     var pieces = cut((text) => text);
     if (joins) {
       // Each soft join, in order: whether the words it joins, one word
@@ -125,16 +141,29 @@ class WholeWordsText extends StatelessWidget {
           softJoin, (_) => holds[next++] ? _noBreak : ' '));
     }
 
+    // Whether [word] drawn at [scale] of its size still reads: each of its
+    // texts at [_least] of the size the scaler gives it, or more, and at
+    // [_smallest] or more.
+    bool legible(int word, double scale) => pieces.every((piece) {
+          if (piece.word != word) return true;
+          final size = piece.style.fontSize ?? 14;
+          return scaler.scale(size * scale) >=
+              math.max(_least * scaler.scale(size), _smallest);
+        });
+
     final scales = <int, double>{};
     final words = pieces.fold<int>(0, (most, piece) => piece.word ?? most);
     for (var word = 1; word <= words; word++) {
       final natural = widthOf(pieces, word, 1);
       if (natural <= width) continue;
-      var scale = room / natural;
-      while (scale > 0.1 && widthOf(pieces, word, scale) > room) {
-        scale *= 0.97;
+      // The largest size that fits it, down to the least that reads; a
+      // word wider than its line even there keeps its size.
+      for (var scale = room / natural; legible(word, scale); scale *= 0.97) {
+        if (widthOf(pieces, word, scale) <= room) {
+          scales[word] = scale;
+          break;
+        }
       }
-      scales[word] = scale;
     }
     if (scales.isEmpty && !joins) return span;
     return TextSpan(children: [

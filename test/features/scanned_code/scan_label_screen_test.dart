@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:datarunmobile/core/form/element_template/scan_settings.dart';
 import 'package:datarunmobile/features/scanned_code/application/entered_code.dart';
+import 'package:datarunmobile/features/scanned_code/presentation/label_scanner_view.dart';
 import 'package:datarunmobile/features/scanned_code/presentation/scan_label_screen.dart';
 import 'package:datarunmobile/features/scanned_code/presentation/scan_signals.dart';
 import 'package:datarunmobile/generated/l10n.dart';
@@ -76,13 +77,27 @@ void main() {
       (tester) async {
     final result = await openScreen(tester);
 
+    final view = find.byType(LabelScannerView);
+    final window = RRect.fromRectAndRadius(
+        LabelScannerView.frameIn(tester.getSize(view)),
+        const Radius.circular(6));
+    expect(view, paints..rrect(rrect: window, color: Colors.white),
+        reason: 'the frame white before');
+
     platform().frame([netSymbol]);
     await tester.pump();
     await tester.pump();
     expect(find.text('مسح الملصق'), findsOneWidget,
         reason: 'the flash shows first');
+    expect(view, paints..rrect(rrect: window, color: const Color(0xFFA0CAFD)),
+        reason: 'the frame in the accept colour');
+    expect(platform().stops, 0, reason: 'over the picture: the camera runs');
 
-    await tester.pump(const Duration(milliseconds: 300));
+    await tester.pump(const Duration(milliseconds: 150));
+    expect(find.text('مسح الملصق'), findsOneWidget,
+        reason: 'the flash lasts 300 ms');
+
+    await tester.pump(const Duration(milliseconds: 150));
     await tester.pumpAndSettle();
     expect(find.text('مسح الملصق'), findsNothing);
     final entered = (await result())!;
@@ -116,16 +131,31 @@ void main() {
     expect(entered.count, 50);
   });
 
-  testWidgets('typed entry closed: the camera reads again', (tester) async {
-    await openScreen(tester);
+  testWidgets(
+      'typed entry closed: the camera reads again, and a label then closes '
+      'the screen with it', (tester) async {
+    final result = await openScreen(tester);
     await tester.tap(find.widgetWithText(OutlinedButton, 'كتابة الرمز'));
     await tester.pumpAndSettle();
+    platform().frame([netSymbol]);
+    await tester.pump();
+    expect(find.widgetWithText(FilledButton, 'استخدام الرمز'), findsOneWidget,
+        reason: 'paused under typed entry: a frame then is not read');
+
     await tester.tap(find.byTooltip('إغلاق'));
     await tester.pumpAndSettle();
     await settleCamera(tester);
-
     expect(find.text('مسح الملصق'), findsOneWidget);
     expect(platform().starts, 2);
+
+    platform().frame([netSymbol]);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.pumpAndSettle();
+    expect(find.text('مسح الملصق'), findsNothing);
+    final entered = (await result())!;
+    expect(entered.code.value, netCode);
+    expect(entered.method, EntryMethod.scanned);
   });
 
   testWidgets('a camera refused shows its words, never the plugin details',

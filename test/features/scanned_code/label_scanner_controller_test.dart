@@ -127,7 +127,30 @@ void main() {
     final options = platform().startOptions.single;
     expect(options.formats, [BarcodeFormat.code128, BarcodeFormat.dataMatrix]);
     expect(options.cameraResolution, const Size(1920, 1080));
-    expect(platform().scanWindows.last, isNotNull);
+    // The camera reads the frame drawn: the view's frame, as the share of
+    // the camera's picture (1080 x 1920 here) that fills the view, cropped.
+    final view = tester.getSize(find.byType(LabelScannerView));
+    final frame = LabelScannerView.frameIn(view);
+    expect(tester.widget<MobileScanner>(find.byType(MobileScanner)).scanWindow,
+        frame);
+    expect(
+        find.byType(LabelScannerView),
+        paints
+          ..rrect(
+              rrect: RRect.fromRectAndRadius(frame, const Radius.circular(6))));
+    const picture = Size(1080, 1920);
+    final scale = [view.width / picture.width, view.height / picture.height]
+        .reduce((a, b) => a > b ? a : b);
+    final shown = Alignment.center.inscribe(picture * scale, Offset.zero & view);
+    final window = platform().scanWindows.last!;
+    for (final (actual, expected) in [
+      (window.left, (frame.left - shown.left) / shown.width),
+      (window.top, (frame.top - shown.top) / shown.height),
+      (window.right, (frame.right - shown.left) / shown.width),
+      (window.bottom, (frame.bottom - shown.top) / shown.height),
+    ]) {
+      expect(actual, closeTo(expected, 1e-9));
+    }
     expect(find.text('وجّه الكاميرا إلى الملصق'), findsOneWidget);
     await close(tester, controller);
   });

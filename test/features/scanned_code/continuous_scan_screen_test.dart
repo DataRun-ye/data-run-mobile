@@ -910,6 +910,68 @@ void main() {
   }
 
   for (final scale in [1.0, 1.3, 2.0]) {
+    testWidgets(
+        'at text $scale on a 360 dp phone, a row of a value that is no code '
+        '(a raw scan an app up to 6.1.x stored) shows it at the headline\'s '
+        'size, wrapping where its line ends: it has no words to keep whole, '
+        'so it is never drawn smaller', (tester) async {
+      // A Code 128 strip with its symbology's prefix, a net's DataMatrix
+      // with its separators, and 20 digits of no code.
+      const values = [baleNumberStrip, netSymbol, '00069733253900000418'];
+      await openScreen(tester, textScale: scale, realFonts: true, stored: [
+        for (final (index, value) in values.indexed)
+          receiptRow('r$index', value, 50),
+      ]);
+      final size = Theme.of(tester.element(find.byType(ListView)))
+          .textTheme
+          .titleMedium!
+          .fontSize;
+      final list = tester.state<ScrollableState>(find.descendant(
+          of: find.byType(ListView), matching: find.byType(Scrollable)));
+
+      for (final value in values) {
+        // As CodeTexts shows a value as stored: its separators as marks.
+        final shown = value.replaceAll(gs, '\u241D');
+        RenderParagraph? shownIn() =>
+            paragraphsOf(tester, find.byType(ListView))
+                .where((paragraph) =>
+                    paragraph.text.toPlainText().contains(shown))
+                .singleOrNull;
+        // Newest first: scrolled to it, at a large text.
+        for (var at = 0.0;
+            shownIn() == null && at < list.position.maxScrollExtent;
+            at += 40) {
+          list.position.jumpTo(at + 40);
+          await tester.pump();
+        }
+        final headline =
+            shownIn() ?? (throw TestFailure('no row reads $shown'));
+        final sizes = <(String, double?)>[];
+        void walk(InlineSpan span, double? inherited) {
+          final own = span.style?.fontSize ?? inherited;
+          if (span case TextSpan(:final text, :final children)) {
+            if (text != null) sizes.add((text, own));
+            for (final child in children ?? const <InlineSpan>[]) {
+              walk(child, own);
+            }
+          }
+        }
+
+        walk(headline.text, null);
+        expect(sizes.map((size) => size.$2).toSet(), {size},
+            reason: '«$shown» in $sizes');
+        expect(headline.size.width,
+            lessThanOrEqualTo(headline.constraints.maxWidth + 0.5),
+            reason: '«$shown» within its line');
+        expect(headline.didExceedMaxLines, isFalse, reason: '«$shown» whole');
+        list.position.jumpTo(0);
+        await tester.pump();
+      }
+      expect(tester.takeException(), isNull);
+    });
+  }
+
+  for (final scale in [1.0, 1.3, 2.0]) {
     final large = scale > 1.3;
     testWidgets(
         'at text $scale on a 360 dp phone, each strip leaves '

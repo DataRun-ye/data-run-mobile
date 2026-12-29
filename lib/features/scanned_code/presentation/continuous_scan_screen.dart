@@ -906,6 +906,9 @@ class _RowTile extends StatelessWidget {
     final differs = labelCount != null && count != null && count != labelCount;
     final missing = rows.missingIn(row);
     final erring = missing == null && row.hasErrors;
+    final value = rows.valueOf(row);
+    final title =
+        theme.textTheme.titleMedium?.copyWith(color: colors.onSurface);
     final muted =
         theme.textTheme.bodyMedium?.copyWith(color: colors.onSurfaceVariant);
     final supporting = <InlineSpan>[];
@@ -930,7 +933,7 @@ class _RowTile extends StatelessWidget {
     }
     final spoken = [
       s.splitRow(number),
-      if (rows.valueOf(row) case final value?) texts.spoken(value),
+      if (value != null) texts.spoken(value),
       if (count != null) s.scanDetailCount('$count'),
       if (method != null) texts.methodWord(method),
       if (missing != null) s.scanMissing(ScannedRows.labelOf(missing)),
@@ -991,10 +994,13 @@ class _RowTile extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         // A long tail (design 1.7) drawn smaller, never
-                        // broken; the level's word may wrap above it.
-                        WholeWordsText(headline,
-                            style: theme.textTheme.titleMedium
-                                ?.copyWith(color: colors.onSurface)),
+                        // broken; the level's word may wrap above it. A
+                        // value as stored has no words to keep whole: at
+                        // its size, it wraps where its line ends.
+                        if (value != null && texts.shownAsStored(value))
+                          Text(headline, style: title)
+                        else
+                          WholeWordsText(headline, style: title),
                         if (supporting.isNotEmpty)
                           Text.rich(
                               TextSpan(style: muted, children: supporting)),

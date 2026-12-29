@@ -56,6 +56,13 @@ class CodeTexts {
 
   static final _control = RegExp('[\u0000-\u001F\u007F]');
 
+  /// Whether [value]'s headline is [value] as stored, no code's words: one
+  /// run with no place a line may break, to wrap where its line ends.
+  bool shownAsStored(String value) {
+    final code = codeOf(value);
+    return code == null || _named(code) == null;
+  }
+
   /// [value]'s headline, its tail [tail] characters long, or the level's
   /// own length; a value that is no code as stored, its control characters
   /// shown as marks.

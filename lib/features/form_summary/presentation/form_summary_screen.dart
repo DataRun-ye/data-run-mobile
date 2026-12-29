@@ -1414,11 +1414,23 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
       // value stays near its row's label; when they do not, they keep
       // their minimums and scroll sideways under the pinned column.
       final room = constraints.maxWidth - 2 * horizontalMargin - groupWidth;
-      final dataWidths = _shareWidth(
+      final shared = _shareWidth(
           minimums,
           oneLine,
           [for (final minimum in minimums) summaryColumnMaxWidth(minimum)],
           constraints.maxWidth.isFinite ? room : 0);
+      // Wider than the screen, the screen's edge cuts a column at the
+      // scroll's start (the edge rule), the last column with the margin
+      // at the table's end; beside the pinned column as fitted or dragged.
+      final dataWidths = constraints.maxWidth.isFinite && shared.isNotEmpty
+          ? (summaryCutAtEdge(
+              [
+                ...shared.take(shared.length - 1),
+                shared.last + horizontalMargin
+              ],
+              constraints.maxWidth - groupWidth - horizontalMargin,
+            )..last -= horizontalMargin)
+          : shared;
       final columnWidths = [groupWidth, ...dataWidths];
       // A header that does not fit on one line takes two, and the header
       // row grows for them.
@@ -2398,6 +2410,43 @@ double summaryColumnMaxWidth(double minimum) =>
 /// column whose content is wider keeps its content's width
 /// ([summaryColumnMaxWidth]).
 const summaryColumnWidthCap = 200.0;
+
+/// The edge rule: when the scrolling columns' whole [widths] overflow the
+/// room [visible] beside the pinned column, the screen's edge, at the
+/// scroll's start, cuts a column so that at least 16 dp and at most half
+/// of it shows, never a boundary. When more than half of it shows, the
+/// columns before it widen together, sharing the difference, until it
+/// shows half; when less than 16 dp shows, or nothing, the edge moves into
+/// the column before, which then shows half. With no column before it to
+/// widen, the widths stay. Half, because a number is centred: one cut near
+/// its end reads almost whole, and right to left the hidden side is its
+/// start; one cut at its middle is visibly sliced.
+List<double> summaryCutAtEdge(List<double> widths, double visible) {
+  if (widths.sum <= visible + 0.5) return widths;
+  var start = 0.0;
+  var cut = 0;
+  while (cut < widths.length && start + widths[cut] <= visible + 0.01) {
+    start += widths[cut];
+    cut++;
+  }
+  final shown = visible - start;
+  // The columns before [upto] widened by [by], shared equally.
+  List<double> widen(int upto, double by) => upto < 1 || by <= 0
+      ? widths
+      : [
+          for (final (i, width) in widths.indexed)
+            i < upto ? width + by / upto : width,
+        ];
+  if (shown > widths[cut] / 2) return widen(cut, shown - widths[cut] / 2);
+  if (shown < _edgeShownMin && cut >= 1) {
+    return widen(cut - 1, shown + widths[cut - 1] / 2);
+  }
+  return widths;
+}
+
+/// The least of a cut column the screen's edge shows, in dp: enough for
+/// its lines and shading to read as one more column.
+const _edgeShownMin = 16.0;
 
 /// The data columns' widths in [room]: their [minimums] when they do not
 /// all fit, so the table scrolls sideways; else the rest shared, first

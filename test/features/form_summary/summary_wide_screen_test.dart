@@ -78,20 +78,17 @@ void main() {
       3 => const ['المساكن المرشوشة'],
       _ => sprayLabels,
     };
-    final form = await storeTestForm(db, 'form-spray',
-        label: 'الرش بالمبيد',
-        sections: [
-          testSection('main'),
-          if (!few) ...[
-            testSection('households', order: 2),
-            testSection('households.rows', repeatable: true, label: 'المساكن'),
-          ],
-        ],
-        fields: [
-          for (final (i, label) in labels.indexed)
-            testField('n0$i', 'count$i', 'IntegerZeroOrPositive', parent,
-                label),
-        ]);
+    final form =
+        await storeTestForm(db, 'form-spray', label: 'الرش بالمبيد', sections: [
+      testSection('main'),
+      if (!few) ...[
+        testSection('households', order: 2),
+        testSection('households.rows', repeatable: true, label: 'المساكن'),
+      ],
+    ], fields: [
+      for (final (i, label) in labels.indexed)
+        testField('n0$i', 'count$i', 'IntegerZeroOrPositive', parent, label),
+    ]);
     for (var v = 1; v <= 3; v++) {
       await storeTestAssignment(db,
           assignment: 'a-$v',
@@ -158,11 +155,12 @@ void main() {
     for (final column in table.columns) {
       final label = (column.label as dynamic).label as String;
       expect(column.tooltip, label);
+      // In steps of 100 dp, and the end itself.
       for (var pixels = 0.0;
           find.text(label).evaluate().isEmpty &&
-              pixels <= position.maxScrollExtent;
+              pixels < position.maxScrollExtent + 100;
           pixels += 100) {
-        position.jumpTo(pixels);
+        position.jumpTo(pixels.clamp(0.0, position.maxScrollExtent));
         await tester.pump();
       }
       final paragraph =
@@ -182,6 +180,50 @@ void main() {
   /// The data columns' widths, after the pinned group column.
   List<double> dataWidths(WidgetTester tester) => summaryDataWidths(tester);
 
+  /// The data columns' content minimums, read on a screen so narrow that
+  /// its edge cuts the first of them: the edge rule widens only columns
+  /// before the cut one, so every width there is its minimum.
+  List<double> minimumsHere(WidgetTester tester) {
+    final table = summaryTable(tester);
+    final width = tester.view.physicalSize.width / tester.view.devicePixelRatio;
+    expect(width - table.columns.first.width, lessThan(table.columns[1].width),
+        reason: 'the edge cuts the first data column');
+    return dataWidths(tester);
+  }
+
+  /// The scrolling column the screen's edge cuts at the scroll's start, on
+  /// a screen [width] dp wide: its index among the data columns and the
+  /// dp of it shown.
+  (int, double) cutAtEdge(WidgetTester tester, double width) {
+    final table = summaryTable(tester);
+    final visible = width - table.columns.first.width;
+    var start = 0.0;
+    for (final (index, column) in table.columns.skip(1).indexed) {
+      if (start + column.width > visible + 0.01) {
+        return (index, visible - start);
+      }
+      start += column.width;
+    }
+    return (-1, 0);
+  }
+
+  /// At the scroll's start the screen's edge cuts a data column: at least
+  /// 16 dp and at most half of it shows, unless no column before it can
+  /// widen to move the edge.
+  void expectCutAtEdge(WidgetTester tester, double width,
+      {required String reason}) {
+    expect(sideways(tester).pixels, 0, reason: '$reason: at the start');
+    final (index, shown) = cutAtEdge(tester, width);
+    expect(index, greaterThanOrEqualTo(0), reason: '$reason: a column cut');
+    final cut = summaryTable(tester).columns[index + 1].width;
+    // ignore: avoid_print
+    print('$reason: column ${index + 1} cut, ${shown.toStringAsFixed(0)} of '
+        '${cut.toStringAsFixed(0)} dp shown');
+    if (index == 0 || (index == 1 && shown < 16)) return;
+    expect(shown, greaterThanOrEqualTo(16 - 0.5), reason: reason);
+    expect(shown, lessThanOrEqualTo(cut / 2 + 0.5), reason: reason);
+  }
+
   double groupWidth(WidgetTester tester) => summaryGroupWidth(tester);
 
   Future<void> resize(WidgetTester tester, double width) async {
@@ -196,7 +238,7 @@ void main() {
   for (final (dataColumns, scrolls) in [(2, false), (3, true), (12, true)]) {
     testWidgets(
         '$dataColumns data columns on a 360 x 640 phone, right to left: '
-        '${scrolls ? 'at their minimums, scrolling sideways' : 'spanning the '
+        '${scrolls ? 'scrolling sideways' : 'spanning the '
             'phone'}, every header whole', (tester) async {
       final form = (await tester.runAsync(() => store(dataColumns)))!;
       const phone = Size(360, 640);
@@ -206,8 +248,8 @@ void main() {
       final s = S.current;
       final group = cellOf(tester, find.text(s.place));
       expect(group.right, closeTo(phone.width, 0.5));
-      expect(cellOf(tester, find.text(s.records)).right,
-          closeTo(group.left, 1));
+      expect(
+          cellOf(tester, find.text(s.records)).right, closeTo(group.left, 1));
       if (scrolls) {
         expect(sideways(tester).maxScrollExtent, greaterThan(0));
       } else {
@@ -221,15 +263,16 @@ void main() {
 
   testWidgets(
       'across the boundary, right to left: just fitting spans with no '
-      'scroll, just overflowing keeps the minimums and scrolls; a resize '
-      'across it never moves the pinned column; a wider dragged group '
-      'column counts', (tester) async {
+      'scroll, just overflowing scrolls, its edge cutting a column; a '
+      'resize across it never moves the pinned column; a wider dragged '
+      'group column counts', (tester) async {
     final form = (await tester.runAsync(() => store(12)))!;
     await open(tester, form,
         screen: const Size(360, 640), locale: const Locale('ar'));
-    // On the phone the columns are at their minimums.
-    final minimums = dataWidths(tester);
     final pinned = groupWidth(tester);
+    await resize(tester, 160);
+    final minimums = minimumsHere(tester);
+    await resize(tester, 360);
     final t = summaryTable(tester);
     final needed =
         minimums.fold(0.0, (a, b) => a + b) + pinned + 2 * t.horizontalMargin;
@@ -246,12 +289,17 @@ void main() {
       expect(groupWidth(tester), pinned, reason: '$reason: no jump');
       final group = cellOf(tester, find.text(s.place));
       expect(group.right, closeTo(width, 0.5), reason: reason);
-      expect(cellOf(tester, find.text(s.records)).right,
-          closeTo(group.left, 1), reason: reason);
+      expect(cellOf(tester, find.text(s.records)).right, closeTo(group.left, 1),
+          reason: reason);
       final position = sideways(tester);
       if (scrolls) {
         expect(position.maxScrollExtent, greaterThan(0), reason: reason);
-        expect(dataWidths(tester), minimums, reason: '$reason: minimums');
+        for (final (i, w) in dataWidths(tester).indexed) {
+          expect(w, greaterThanOrEqualTo(minimums[i] - 0.01),
+              reason: '$reason: column ${i + 1}');
+        }
+        if (position.pixels == 0)
+          expectCutAtEdge(tester, width, reason: reason);
       } else {
         expect(position.maxScrollExtent, 0, reason: reason);
         final widths = dataWidths(tester);
@@ -287,7 +335,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(groupWidth(tester), closeTo(pinned + 40, 1));
     expect(sideways(tester).maxScrollExtent, greaterThan(0));
-    expect(dataWidths(tester), minimums);
+    expectCutAtEdge(tester, fitting, reason: 'dragged 40 dp wider');
     expect(tester.takeException(), isNull);
     await unmountRecordsScreen(tester);
   });
@@ -305,6 +353,34 @@ void main() {
   }
 
   for (final dataColumns in [3, 12]) {
+    testWidgets(
+        '$dataColumns data columns wider than a 360 dp phone at text 1.0, '
+        '1.3 and 2.0, right to left: at the scroll\'s start the screen\'s '
+        'edge cuts a column, 16 dp to half of it showing, never a boundary',
+        (tester) async {
+      final form = (await tester.runAsync(() => store(dataColumns)))!;
+      for (final scale in [1.0, 1.3, 2.0]) {
+        final reason = '$dataColumns data columns, text $scale';
+        textSize(tester, scale);
+        await open(tester, form,
+            screen: const Size(360, 640), locale: const Locale('ar'));
+        expect(tester.takeException(), isNull, reason: reason);
+        expect(sideways(tester).maxScrollExtent, greaterThan(0),
+            reason: reason);
+        expectCutAtEdge(tester, 360, reason: reason);
+        // On the screen: the cut column's header lies across the left
+        // edge, the end of the view right to left.
+        final (index, shown) = cutAtEdge(tester, 360);
+        final column = summaryTable(tester).columns[index + 1];
+        final header = cellOf(tester, find.text(column.tooltip!));
+        expect(header.left, lessThan(0), reason: reason);
+        expect(header.right, closeTo(shown, 1), reason: reason);
+        await unmountRecordsScreen(tester);
+      }
+    });
+  }
+
+  for (final dataColumns in [3, 12]) {
     for (final screen in const [Size(1920, 1080), Size(1280, 800)]) {
       for (final locale in const [Locale('ar'), Locale('en')]) {
         final rtl = locale.languageCode == 'ar';
@@ -316,10 +392,10 @@ void main() {
             'maximum and the rest lies after the last; every header whole',
             (tester) async {
           final form = (await tester.runAsync(() => store(dataColumns)))!;
-          // On a phone the columns keep their content minimums.
+          // On a narrow phone the columns keep their content minimums.
           await open(tester, form,
-              screen: const Size(360, 640), locale: locale);
-          final minimums = dataWidths(tester);
+              screen: const Size(160, 640), locale: locale);
+          final minimums = minimumsHere(tester);
           await resizeTo(tester, screen);
           expect(tester.takeException(), isNull);
           final table = summaryTable(tester);

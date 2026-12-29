@@ -23,6 +23,7 @@ class ScanStrip extends StatelessWidget {
     this.action,
     this.accepted,
     this.refusal,
+    this.least = false,
   });
 
   final ScanMessage message;
@@ -40,6 +41,11 @@ class ScanStrip extends StatelessWidget {
   /// A screen's own words for a refusal, where they differ from the
   /// field's: the continuous screen's one-line duplicate.
   final StripWords Function(LabelRefused refused)? refusal;
+
+  /// Whether this is the strip's least height alone: its padding and its
+  /// action, its words given no room. Given less, its action would not
+  /// fit. What a screen lays out, unseen, to learn it.
+  final bool least;
 
   /// Whether the text is so large that an action goes under the words of
   /// a strip with a body, which keeps the strip's width. A strip of a title
@@ -59,16 +65,18 @@ class ScanStrip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final strip = switch (message) {
-      HintMessage(:final hint) => _Pill(text: words.hint(hint)),
+      HintMessage(:final hint) => _Pill(text: words.hint(hint), least: least),
       RefusalMessage(:final refused) => _Strip.words(
           refusal?.call(refused) ?? words.refusal(refused),
           kind: _kindOf(refused),
           action: action,
+          least: least,
         ),
       final AcceptedMessage message => _Strip(
           kind: _StripKind.accepted,
           title: accepted?.call(message) ?? const TextSpan(),
           action: action,
+          least: least,
         ),
     };
     return Semantics(liveRegion: true, container: true, child: strip);
@@ -85,9 +93,10 @@ enum _StripKind { accepted, refused, duplicate, neutral }
 /// A hint's pill: its words' height; given less, its words scroll, as a
 /// strip's do.
 class _Pill extends StatefulWidget {
-  const _Pill({required this.text});
+  const _Pill({required this.text, this.least = false});
 
   final String text;
+  final bool least;
 
   @override
   State<_Pill> createState() => _PillState();
@@ -114,21 +123,23 @@ class _PillState extends State<_Pill> {
         ),
         child: Padding(
           padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 16),
-          child: Scrollbar(
-            controller: _scroll,
-            thumbVisibility: true,
-            child: SingleChildScrollView(
-              controller: _scroll,
-              child: Text(
-                widget.text,
-                textAlign: TextAlign.center,
-                style: Theme.of(context)
-                    .textTheme
-                    .bodyMedium
-                    ?.copyWith(color: scheme.onInverseSurface),
-              ),
-            ),
-          ),
+          child: widget.least
+              ? const SizedBox.shrink()
+              : Scrollbar(
+                  controller: _scroll,
+                  thumbVisibility: true,
+                  child: SingleChildScrollView(
+                    controller: _scroll,
+                    child: Text(
+                      widget.text,
+                      textAlign: TextAlign.center,
+                      style: Theme.of(context)
+                          .textTheme
+                          .bodyMedium
+                          ?.copyWith(color: scheme.onInverseSurface),
+                    ),
+                  ),
+                ),
         ),
       ),
     );
@@ -136,10 +147,15 @@ class _PillState extends State<_Pill> {
 }
 
 class _Strip extends StatefulWidget {
-  const _Strip({required this.kind, required this.title, this.action})
-      : body = '';
+  const _Strip({
+    required this.kind,
+    required this.title,
+    this.action,
+    this.least = false,
+  }) : body = '';
 
-  _Strip.words(StripWords words, {required this.kind, this.action})
+  _Strip.words(StripWords words,
+      {required this.kind, this.action, this.least = false})
       : title = TextSpan(text: words.title),
         body = words.body;
 
@@ -147,6 +163,7 @@ class _Strip extends StatefulWidget {
   final TextSpan title;
   final String body;
   final StripAction? action;
+  final bool least;
 
   static const _textSize = 14.0;
 
@@ -221,13 +238,15 @@ class _StripState extends State<_Strip> {
     // under it would not fit: a title alone (an accept's, at a large text,
     // of a long count), or a refusal's, shown from its title. The action
     // stays in view.
-    Widget scrolling(Widget words) => Flexible(
-          child: Scrollbar(
-            controller: _scroll,
-            thumbVisibility: true,
-            child: SingleChildScrollView(controller: _scroll, child: words),
-          ),
-        );
+    Widget scrolling(Widget words) => widget.least
+        ? const SizedBox.shrink()
+        : Flexible(
+            child: Scrollbar(
+              controller: _scroll,
+              thumbVisibility: true,
+              child: SingleChildScrollView(controller: _scroll, child: words),
+            ),
+          );
     final title = WholeWordsText.rich(widget.title,
         style: text.titleSmall?.copyWith(color: foreground));
     return Material(

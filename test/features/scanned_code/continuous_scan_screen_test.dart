@@ -1317,6 +1317,15 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
+    // Bale [i]'s stored code and its two strips, of a batch «0»: a row of
+    // one headline line and one supporting line at any text size, as the
+    // row the list keeps room for. An ITN label's batch, «YE522545», takes
+    // two supporting lines in English at text 2.0.
+    String oneLineBale(int i) =>
+        '(00)${sscc(i)}(02)$itnGtin(10)0(11)251200(37)50';
+    List<String> oneLineStrips(int i) =>
+        [']C100${sscc(i)}', ']C102${itnGtin}11251200' '100$gs' '3750'];
+
     // The list keeps room for a row, so that the rows stay in reach on a
     // small phone at a large text (WCAG 1.4.4, 1.4.10): the accept's room
     // gives way first, then the band, down to the frame and the hint under
@@ -1342,7 +1351,7 @@ void main() {
               screen: small,
               stored: [
                 for (var i = 1; i <= 3; i++)
-                  receiptRow('b$i', baleWith(sscc(i)), 50),
+                  receiptRow('b$i', oneLineBale(i), 50),
               ]);
           expect(tester.takeException(), isNull);
           expect(tester.getSize(find.byType(LabelScannerView)).height,
@@ -1376,7 +1385,7 @@ void main() {
 
           // Where the accept's room gave way, the accept moves the list by
           // what it gave; its row, the newest, the first in view.
-          await show(tester, bale(4));
+          await show(tester, oneLineStrips(4));
           await tester.pump(ContinuousScanScreen.roomMoves);
           final (added, under) = shown(4);
           if (inList) {
@@ -1391,15 +1400,6 @@ void main() {
         });
       }
     }
-
-    // Bale [i]'s stored code and its two strips, of a batch «0»: a row of
-    // one headline line and one supporting line at any text size, as the
-    // row the list keeps room for. An ITN label's batch, «YE522545», takes
-    // two supporting lines in English at text 2.0.
-    String oneLineBale(int i) =>
-        '(00)${sscc(i)}(02)$itnGtin(10)0(11)251200(37)50';
-    List<String> oneLineStrips(int i) =>
-        [']C100${sscc(i)}', ']C102${itnGtin}11251200' '100$gs' '3750'];
 
     // The list's row holds under each strip as it does while the hint
     // shows: a strip's words scroll where the room under the band is less
@@ -1472,6 +1472,101 @@ void main() {
             expect(find.widgetWithText(TextButton, S.current.scanTypeCount),
                 findsOneWidget);
             await check('a bale\'s count not read');
+          });
+        }
+      }
+    }
+
+    /// What shows of the strip, or of the hint: its rect, cut where the
+    /// room under the band clips it while the room opens.
+    Rect shownOf(WidgetTester tester) {
+      final whole = tester.getRect(strip());
+      final clip = tester.renderObject<RenderClipRect>(
+          find.ancestor(of: strip(), matching: find.byType(ClipRect)).first);
+      final bottom = clip.localToGlobal(Offset.zero).dy +
+          clip.clipper!.getClip(clip.size).bottom;
+      return Rect.fromLTRB(
+          whole.left, whole.top, whole.right, math.min(whole.bottom, bottom));
+    }
+
+    /// The row headed [head], whole in the list, top and bottom, and no
+    /// strip nor hint over any of it: [what] at that moment.
+    void expectWholeInView(WidgetTester tester, String head, String what) {
+      final list = tester.getRect(find.byType(ListView));
+      final row = tester.getRect(rowTile(head));
+      final shown = shownOf(tester);
+      expect(row.top, greaterThanOrEqualTo(list.top - 0.01),
+          reason: '$what: the row $row, its top in the list $list');
+      expect(row.bottom, lessThanOrEqualTo(list.bottom + 0.01),
+          reason: '$what: the row $row, its bottom in the list $list');
+      expect(shown.bottom <= row.top + 0.01 || shown.top >= row.bottom - 0.01,
+          isTrue,
+          reason: '$what: the strip $shown over the row $row');
+    }
+
+    // The allowance of the strip over the counter's words holds where the
+    // counter's words lie under it, the counter over the list: where the
+    // counter is in the list, a strip or the hint covers nothing of it.
+    for (final window in [small, const Size(360, 640)]) {
+      for (final locale in const [Locale('ar'), Locale('en')]) {
+        for (final (name, scaler) in const [
+          ('text 1.0', TextScaler.noScaling),
+          ('text 1.3', TextScaler.linear(1.3)),
+          ('text 2.0', TextScaler.linear(2)),
+          ('Android 14\'s 200 %', Android14At200()),
+        ]) {
+          testWidgets(
+              'in ${locale.languageCode} at $name on a ${window.height.toInt()} '
+              'dp window, the row an accept or a duplicate brings into view '
+              'is whole in the list, under no strip, nor under the hint once '
+              'the strip has gone; where the counter is in the list, nothing '
+              'over the list', (tester) async {
+            await openIn(tester, locale,
+                textScale: 1,
+                scaler: scaler,
+                expected: 607,
+                screen: window,
+                stored: [
+                  for (var i = 1; i <= 20; i++)
+                    receiptRow('b$i', oneLineBale(i), 50),
+                ]);
+            final level = locale.languageCode == 'ar' ? 'بندل' : 'Bale';
+            String head(int i) =>
+                '$level ${ltr('…\u2060${sscc(i).substring(14)}')}';
+            Finder inList() => find.descendant(
+                of: find.byType(ListView), matching: find.byType(ScanCounter));
+            final listed = inList().evaluate().isNotEmpty;
+
+            // Where the counter is in the list, the strip or the hint ends
+            // over the list's top at the lowest.
+            void expectOverNothing(String what) {
+              if (!listed) return;
+              final list = tester.getRect(find.byType(ListView));
+              final shown = shownOf(tester);
+              expect(shown.bottom, lessThanOrEqualTo(list.top + 0.01),
+                  reason: '$what: the strip $shown over the list $list');
+            }
+
+            Future<void> check(int row, String what) async {
+              await tester.pump();
+              await tester.pump(ContinuousScanScreen.roomMoves);
+              await tester.pump();
+              expectWholeInView(tester, head(row), what);
+              expectOverNothing(what);
+              await wait(tester, const Duration(seconds: 6));
+              await tester.pump(ContinuousScanScreen.roomMoves);
+              await tester.pump();
+              expectWholeInView(tester, head(row), '$what, then the hint');
+              expectOverNothing('$what, then the hint');
+            }
+
+            await show(tester, oneLineStrips(21));
+            await check(21, 'the row an accept adds');
+            for (final row in const [10, 2]) {
+              await show(tester, oneLineStrips(row));
+              await check(row, 'row $row, a duplicate\'s');
+            }
+            expect(tester.takeException(), isNull);
           });
         }
       }

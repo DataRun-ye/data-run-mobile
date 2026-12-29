@@ -575,6 +575,11 @@ class _ContinuousScanScreenState extends State<ContinuousScanScreen>
                 LayoutId(id: _Part.list, child: _listOfRows(context)),
                 if (_stripShows)
                   LayoutId(
+                    id: _Part.least,
+                    child: _Unseen(child: _strip(context, least: true)),
+                  ),
+                if (_stripShows)
+                  LayoutId(
                     id: _Part.strip,
                     child: ClipRect(
                         clipper: _stripShown, child: _strip(context)),
@@ -644,12 +649,14 @@ class _ContinuousScanScreenState extends State<ContinuousScanScreen>
       (_controller.camera.value.isRunning ||
           _controller.message is! HintMessage);
 
-  Widget _strip(BuildContext context) {
+  /// The strip of the screen's news; [least], its least height alone.
+  Widget _strip(BuildContext context, {bool least = false}) {
     final message = _controller.message;
     final s = S.of(context);
     return ScanStrip(
       message: message,
       words: _words,
+      least: least,
       accepted: _acceptedWords,
       // S4 in one line, «مكرر: مُضاف من قبل في الصف 3», to fit the band
       // under the frame: the list shows the row, so the strip need not
@@ -788,9 +795,9 @@ class _RowKey extends GlobalObjectKey {
 }
 
 /// The parts of the scan screen's body, top to bottom; the strip over
-/// them; the shapes of an accept, of the hint and of a row, unseen,
-/// measured.
-enum _Part { band, accept, hint, row, counter, list, strip }
+/// them; the shapes of an accept, of the hint, of a row and of the strip
+/// at its least, unseen, measured.
+enum _Part { band, accept, hint, row, counter, list, strip, least }
 
 /// Lays out the scan screen's body (design 2.3): the camera band, the
 /// counter under it, and the list in what is left. The strip sits 8 dp
@@ -798,8 +805,12 @@ enum _Part { band, accept, hint, row, counter, list, strip }
 /// than the room under the frame, the band makes room: the counter and the
 /// list move down by what it lacks, so the strip never covers the counter,
 /// nor the frame the person aims with. At a large text size it may reach
-/// [intoCounter] into the counter, over its words. With the list down to
-/// nothing, a strip taller still scrolls its words.
+/// [intoCounter] into the counter, over its words, where the counter
+/// stands over the list; it covers nothing of the list. A strip leaves the
+/// list its row at least, and the counter its numbers: given less room
+/// than its words take, it scrolls them. Its least, its padding and its
+/// action ([_Part.least]), it keeps: where that and a row do not fit, the
+/// list gives way by the difference, so that the action stays whole.
 ///
 /// The list keeps room for a row at least ([_Part.row]: one headline line
 /// and one supporting line at the text size), so that the rows stay in
@@ -864,24 +875,33 @@ class _BandLayout extends MultiChildLayoutDelegate {
     // and the counter where it stands over the list; given less than its
     // words take, its words scroll.
     final inView = (countInList ? 0.0 : counter) + row;
-    BoxConstraints over(double kept) =>
+    // A strip may reach into the counter, over its words, where they lie
+    // under it: the counter over the list. Over the list, never.
+    final into = countInList ? 0.0 : intoCounter;
+    BoxConstraints over(double kept, double reach, {double least = 0}) =>
         BoxConstraints.tightFor(width: width - 2 * _margin).copyWith(
             minHeight: 0,
-            maxHeight: math.max(0, height - kept - stripTop + intoCounter));
+            maxHeight: math.max(least, height - kept - stripTop + reach));
     double? heightOf(_Part part, BoxConstraints strips) =>
         hasChild(part) ? layoutChild(part, strips).height : null;
-    final accept = heightOf(_Part.accept, over(inView));
-    final hint = heightOf(_Part.hint, over(counter)) ?? 0;
-    final shown = heightOf(_Part.strip, over(inView));
+    final accept = heightOf(_Part.accept, over(inView, into));
+    // The hint as the counter over the list leaves it, wherever the counter
+    // is: its height decides where the counter goes.
+    final hint = heightOf(_Part.hint, over(counter, intoCounter)) ?? 0;
+    // The strip's least: what it takes, its words given no room.
+    final least = heightOf(_Part.least,
+            BoxConstraints.tightFor(width: width - 2 * _margin)) ??
+        0;
+    final shown = heightOf(_Part.strip, over(inView, into, least: least));
     if (shown != null) positionChild(_Part.strip, Offset(_margin, stripTop));
-    double needOf(double strip, double band) =>
-        math.max(0, stripTop + strip - band - intoCounter);
+    double needOf(double strip, double band, double reach) =>
+        math.max(0, stripTop + strip - band - reach);
 
     // The band: at its height where the counter and a row fit under it
     // and the hint; else lower, to the frame and the hint at the least.
     const highest = ContinuousScanScreen.bandHeight;
     final lowest = math.min(highest, stripTop + hint);
-    double underHint(double band) => band + needOf(hint, band);
+    double underHint(double band) => band + needOf(hint, band, intoCounter);
     var band = highest;
     if (height - underHint(highest) - counter < row) {
       band = math.max(lowest, height - counter - row);
@@ -890,11 +910,11 @@ class _BandLayout extends MultiChildLayoutDelegate {
     // An accept's room, kept as far as the list keeps its row.
     final kept = countInList || accept == null
         ? 0.0
-        : math.min(needOf(accept, band),
+        : math.min(needOf(accept, band, into),
             math.max(0.0, height - band - counter - row));
-    final room =
-        roomFor(math.max(kept, shown == null ? 0.0 : needOf(shown, band)));
-    stripShown.bottom = band + room + intoCounter - stripTop;
+    final room = roomFor(
+        math.max(kept, shown == null ? 0.0 : needOf(shown, band, into)));
+    stripShown.bottom = band + room + into - stripTop;
     layoutChild(_Part.band, BoxConstraints.tight(Size(width, band)));
     positionChild(_Part.band, Offset.zero);
     final counterTop = band + room;

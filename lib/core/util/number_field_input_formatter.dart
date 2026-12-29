@@ -9,8 +9,8 @@ import 'package:flutter/services.dart';
 /// decimal point; then a paste the filters would have to change (a sign
 /// the box does not take, a second point, a point in a whole number's box,
 /// a letter or any other character) is refused. Either way, the box
-/// refuses a number it cannot hold. A refused edit leaves what the box
-/// had.
+/// refuses a number it cannot hold, and a decimal's box refuses digits
+/// past what a decimal holds. A refused edit leaves what the box had.
 ///
 /// A paste is an edit that adds more than one character at once while the
 /// keyboard is not composing: a key adds one. A keyboard that composes may
@@ -18,7 +18,7 @@ import 'package:flutter/services.dart';
 /// is typing still. Told apart by the edit alone: the clipboard is not
 /// read.
 class NumberFieldInputFormatter extends TextInputFormatter {
-  NumberFieldInputFormatter._(this._filters, this._holds);
+  NumberFieldInputFormatter._(this._filters, this._holds, [this._digits]);
 
   /// IntegerPositive and IntegerZeroOrPositive: digits only; a number too
   /// large to hold is refused.
@@ -38,13 +38,16 @@ class NumberFieldInputFormatter extends TextInputFormatter {
   /// (٫) or a typed comma becomes (some keyboards send a comma for their
   /// decimal key), and a minus as the first character; a second point is
   /// dropped; a number past the largest decimal, which would be
-  /// held as Infinity, which no record can save, is refused.
+  /// held as Infinity, which no record can save, is refused. So is a 16th
+  /// digit, counted from the first that is not zero: a decimal holds any
+  /// 15 digits as typed, and no more (2^53 + 1 is held as 2^53), so once
+  /// the person leaves the box, it shows each digit typed.
   static final decimal = NumberFieldInputFormatter._([
     FilteringTextInputFormatter.deny(RegExp('[٫,]'), replacementString: '.'),
     FilteringTextInputFormatter.allow(RegExp('[0-9.-]')),
     FilteringTextInputFormatter.deny(RegExp('(?<!^)-')),
     FilteringTextInputFormatter.deny(RegExp(r'(?<=\..*)\.')),
-  ], _holdsDecimal);
+  ], _holdsDecimal, 15);
 
   /// What the box keeps of an edit's characters, in order.
   final List<TextInputFormatter> _filters;
@@ -52,6 +55,12 @@ class NumberFieldInputFormatter extends TextInputFormatter {
   /// Whether the box can hold [text] the filters kept, or [text] is on the
   /// way to a number it can hold.
   final bool Function(String text) _holds;
+
+  /// The most digits the box takes, counted from the first that is not
+  /// zero; none: as many as its number holds. An edit that only takes
+  /// characters away is kept whatever its digits, so a stored number of
+  /// more can still be shortened.
+  final int? _digits;
 
   /// A paste's marks, as the box reads them: a comma and the Arabic
   /// thousands separator (٬) group digits and are dropped; the Arabic
@@ -72,7 +81,13 @@ class NumberFieldInputFormatter extends TextInputFormatter {
     final read = paste ? _apply(_pasteMarks, oldValue, edit) : edit;
     final kept = _apply(_filters, oldValue, read);
     if (paste && kept.text != read.text) return oldValue;
-    return _holds(kept.text) ? kept : oldValue;
+    if (!_holds(kept.text)) return oldValue;
+    final most = _digits;
+    return most != null &&
+            _digitsFromFirstNotZero(kept.text) > most &&
+            _added(oldValue.text, kept.text) > 0
+        ? oldValue
+        : kept;
   }
 }
 
@@ -108,6 +123,17 @@ int _added(String old, String text) {
     end++;
   }
   return text.length - start - end;
+}
+
+/// How many digits [text] has, from its first that is not zero.
+int _digitsFromFirstNotZero(String text) {
+  var digits = 0;
+  for (final unit in text.codeUnits) {
+    if ((unit > 0x30 && unit <= 0x39) || (unit == 0x30 && digits > 0)) {
+      digits++;
+    }
+  }
+  return digits;
 }
 
 /// A whole number the app can hold, or on the way to one (empty, or a lone

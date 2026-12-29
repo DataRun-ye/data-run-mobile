@@ -310,6 +310,38 @@ void main() {
     });
   }
 
+  for (final place in _Place.values) {
+    testWidgets(
+        'a stored Number of more digits than the box takes, ${place.label}: '
+        'a digit taken away is kept, one typed is not', (tester) async {
+      late _Record record;
+      await tester.runAsync(() async {
+        record = await open('Number',
+            inRow: place == _Place.row, stored: 1.2345678901234567e19);
+      });
+      await show(tester, record);
+      final control = record.instance.form.control(record.count.elementPath!);
+      final shown = ["opens '${box(tester)}'"];
+      await tester.enterText(find.byType(TextField),
+          box(tester).substring(0, box(tester).length - 1));
+      await tester.pump();
+      shown.add("last digit deleted '${box(tester)}'");
+      await typeKeys(tester, '9');
+      shown.add("9 typed '${box(tester)}'");
+      FocusManager.instance.primaryFocus?.unfocus();
+      await tester.pump();
+      shown.add("left '${box(tester)}' holds ${control.value}");
+
+      expect(shown, [
+        "opens '12345678901234567000'",
+        "last digit deleted '1234567890123456700'",
+        "9 typed '1234567890123456700'",
+        "left '1234567890123456800' holds 1234567890123456800.0",
+      ]);
+      await hide(tester, record);
+    });
+  }
+
   for (final MapEntry(key: type, value: expected) in _expected.entries) {
     for (final place in _Place.values) {
       testWidgets('$type, ${place.label}: what its box keeps, typed or pasted',
@@ -596,9 +628,12 @@ const _expected = <String, Map<String, String>>{
 /// first character; in a paste, a comma or the Arabic thousands separator
 /// groups digits and is dropped, so 1,234.5 holds 1234.5 and 2,5 holds 25;
 /// any other character typed or composed is dropped, a second point too,
-/// and a paste the box would have to change otherwise is refused whole; a digit or a paste that would pass the largest decimal is not
-/// taken. Once left, it shows what the field holds, as a stored Number
-/// shows: a digit past what a decimal keeps is gone.
+/// and a paste the box would have to change otherwise is refused whole; a
+/// digit or a paste that would pass the largest decimal is not taken, nor
+/// a 16th digit, counted from the first that is not zero, typed, composed
+/// or pasted. Once left, it shows what the field holds, as a stored Number
+/// shows: each digit typed, less leading zeros and a trailing point or
+/// zeros after the point.
 const _number = {
   'keyboard': 'TextInputType.number, signed: true, decimal: true',
   'typed 1.2': "box '1.2', left '1.2', holds 1.2, saved 1.2",
@@ -615,14 +650,12 @@ const _number = {
   'typed -0': "box '-0', left '-0', holds -0.0, saved -0.0",
   'typed ١٢٣': "box '123', left '123', holds 123.0, saved 123.0",
   'typed ۴۵': "box '45', left '45', holds 45.0, saved 45.0",
-  'typed 92233720368547758070': "box '92233720368547758070', "
-      "left '92233720368547760000', holds 92233720368547760000.0, "
-      'saved 92233720368547760000.0',
+  'typed 92233720368547758070': "box '922337203685477', "
+      "left '922337203685477', holds 922337203685477.0, "
+      'saved 922337203685477.0',
   'pasted 1,234': "box '1234', left '1234', holds 1234.0, saved 1234.0",
   'pasted -12': "box '-12', left '-12', holds -12.0, saved -12.0",
-  'pasted 12345678901234567890': "box '12345678901234567890', "
-      "left '12345678901234567000', holds 12345678901234567000.0, "
-      'saved 12345678901234567000.0',
+  'pasted 12345678901234567890': "box '', left '', holds null, saved null",
   'typed ٢٫٥': "box '2.5', left '2.5', holds 2.5, saved 2.5",
   'typed 1.2.3': "box '1.23', left '1.23', holds 1.23, saved 1.23",
   'typed 1.2,3': "box '1.23', left '1.23', holds 1.23, saved 1.23",
@@ -636,7 +669,8 @@ const _number = {
   'pasted 1,234.5': "box '1234.5', left '1234.5', holds 1234.5, "
       'saved 1234.5',
   'pasted ٣٫١٤': "box '3.14', left '3.14', holds 3.14, saved 3.14",
-  'typed 9×309': "box '9×308', left '1×309', holds 1e+308, saved 1e+308",
+  'typed 9×309': "box '999999999999999', left '999999999999999', "
+      'holds 999999999999999.0, saved 999999999999999.0',
   'pasted 1×310': "box '', left '', holds null, saved null",
   'pasted 1٬234': "box '1234', left '1234', holds 1234.0, saved 1234.0",
   'pasted 1.5': "box '1.5', left '1.5', holds 1.5, saved 1.5",
@@ -652,20 +686,18 @@ const _number = {
       'saved 1234.5',
   'pasted 2,5': "box '25', left '25', holds 25.0, saved 25.0",
   'pasted 1.2.3': "box '', left '', holds null, saved null",
-  'typed 9007199254740993': "box '9007199254740993', "
-      "left '9007199254740992', holds 9007199254740992.0, "
-      'saved 9007199254740992.0',
-  'typed 0.10000000000000001': "box '0.10000000000000001', left '0.1', "
+  'typed 9007199254740993': "box '900719925474099', "
+      "left '900719925474099', holds 900719925474099.0, "
+      'saved 900719925474099.0',
+  'typed 0.10000000000000001': "box '0.100000000000000', left '0.1', "
       'holds 0.1, saved 0.1',
   'typed 0.000000000000000001': "box '0.000000000000000001', "
       "left '0.000000000000000001', holds 1e-18, saved 1e-18",
-  'pasted 9007199254740993': "box '9007199254740993', "
-      "left '9007199254740992', holds 9007199254740992.0, "
-      'saved 9007199254740992.0',
+  'pasted 9007199254740993': "box '', left '', holds null, saved null",
   'composed ١٫٢٫٣': "box '1.23', left '1.23', holds 1.23, saved 1.23",
-  'composed ٩٠٠٧١٩٩٢٥٤٧٤٠٩٩٣': "box '9007199254740993', "
-      "left '9007199254740992', holds 9007199254740992.0, "
-      'saved 9007199254740992.0',
+  'composed ٩٠٠٧١٩٩٢٥٤٧٤٠٩٩٣': "box '900719925474099', "
+      "left '900719925474099', holds 900719925474099.0, "
+      'saved 900719925474099.0',
 };
 
 /// Number's entries: the integer types' ones, then each typed: Arabic
@@ -720,9 +752,9 @@ const _storedDecimals = [
 
 /// A stored Number, the same in each place: its box opens with the value
 /// as it is held, written out in full (no exponent, no padding, no trailing
-/// .0); what is typed after it adds to that text: after 5, 1 makes 51. Once
-/// left, it shows what the field holds: a digit past what a decimal keeps
-/// is gone.
+/// .0); what is typed after it adds to that text: after 5, 1 makes 51; a
+/// digit typed after 15 is not taken. Once left, it shows what the field
+/// holds.
 const _reopened = {
   'stored 2.567': "opens '2.567' holds 2.567, visited '2.567' holds 2.567, "
       "1 typed '2.5671' holds 2.5671, left '2.5671', saved 2.5671",
@@ -737,13 +769,13 @@ const _reopened = {
       "1 typed '0.00000011' holds 1.1e-7, left '0.00000011', saved 1.1e-7",
   'stored 1e+25': "opens '10000000000000000000000000' holds 1e+25, "
       "visited '10000000000000000000000000' holds 1e+25, "
-      "1 typed '100000000000000000000000001' holds 1e+26, "
-      "left '100000000000000000000000000', saved 1e+26",
+      "1 typed '10000000000000000000000000' holds 1e+25, "
+      "left '10000000000000000000000000', saved 1e+25",
   'stored 12345678901234567000.0': "opens '12345678901234567000' "
       'holds 12345678901234567000.0, '
       "visited '12345678901234567000' holds 12345678901234567000.0, "
-      "1 typed '123456789012345670001' holds 123456789012345670000.0, "
-      "left '123456789012345670000', saved 123456789012345670000.0",
+      "1 typed '12345678901234567000' holds 12345678901234567000.0, "
+      "left '12345678901234567000', saved 12345678901234567000.0",
 };
 
 enum _Place {

@@ -61,6 +61,12 @@ class RepeatTableState extends ConsumerState<RepeatTable> {
   /// when the repeat holds no scanned-code field set for scanning.
   ScannedRows? _scan;
 
+  /// The id of the repeat's scan field, a scanned-code field with scan
+  /// settings, whose codes name the rows: its column is the table's first,
+  /// and stays in view as the table scrolls sideways. Null when the repeat
+  /// has none.
+  String? _identityFieldId;
+
   Future<void> onEdit(RepeatItemInstance itemInstance) async {
     final formInstance = appLocator<FormInstance>();
 
@@ -149,6 +155,10 @@ class RepeatTableState extends ConsumerState<RepeatTable> {
     // they change.
     _dataSource.addListener(_rebuild);
     _scan = ScannedRows.of(appLocator<FormInstance>(), _repeatInstance);
+    _identityFieldId = ScannedRows.codeFieldOf(
+            appLocator<FormInstance>().formFlatTemplate,
+            _repeatInstance.template)
+        ?.id;
   }
 
   void _rebuild() {
@@ -264,6 +274,8 @@ class RepeatTableState extends ConsumerState<RepeatTable> {
         numberWidth: numberWidth,
         buttonWidth: buttonWidth,
         codeWidth: codeWidth);
+    final pinned =
+        tableColumns.any((field) => field.id == _identityFieldId) ? 1 : 0;
     final fixedWidth = columns.fold<double>(
         0, (sum, column) => sum + (column.share.fixed ?? 0));
     // The checkbox column and the table's margins, as DataTable2 counted
@@ -317,8 +329,17 @@ class RepeatTableState extends ConsumerState<RepeatTable> {
                     _dataSource.setSelectedRange(first, _rowsPerPage, selected),
               )
             : null,
+        // The scan field's codes stay at the table's start edge as it
+        // scrolls sideways, as a summary's labels do: each row's name in
+        // view whatever column shows beside it.
+        pinnedColumnCount: pinned,
+        pinnedColumnsColor:
+            pinned > 0 ? theme.colorScheme.surfaceContainer : null,
+        cornerColor: pinned > 0
+            ? theme.colorScheme.primaryContainer.withValues(alpha: 0.7)
+            : null,
         cellBuilder: (_, row, column) =>
-            _dataSource.cellOf(first + row, column),
+            _dataSource.cellOf(first + row, columns[column].cell),
         rowSemanticsLabel: (row) => _dataSource.spokenLabelOf(first + row),
         rowSemanticsActions: (row) => _dataSource.actionsOf(first + row),
       );
@@ -439,9 +460,28 @@ class RepeatTableState extends ConsumerState<RepeatTable> {
   }) {
     // A row's edit and delete at its start, after its checkbox: on a
     // narrow phone they show without scrolling sideways, whatever the
-    // number of values ([RepeatTableDataSource.cellOf] lays the cells out
-    // in this order).
+    // number of values; then its number and its values, in the order
+    // [RepeatTableDataSource.cellOf] lays the cells out. In a repeat with a
+    // scan field, that field's codes come first, before even the edit:
+    // they name the rows ([_identityFieldId]).
+    final actions = editMode ? 2 : 0;
+    final values = [
+      for (final (index, field) in tableColumns.indexed)
+        (
+          share: (
+            fixed:
+                field.type == ValueType.ScannedCode ? codeWidth(field) : null,
+            weight: 1.0
+          ),
+          label: Text(_headingOf(field)),
+          numeric: field.type.isNumeric,
+          cell: actions + 1 + index,
+        ),
+    ];
+    final identity =
+        tableColumns.indexWhere((field) => field.id == _identityFieldId);
     return [
+      if (identity >= 0) values[identity],
       if (editMode)
         (
           share: (fixed: buttonWidth(S.of(context).edit), weight: 1.0),
@@ -450,6 +490,7 @@ class RepeatTableState extends ConsumerState<RepeatTable> {
             softWrap: true,
           ),
           numeric: false,
+          cell: 0,
         ),
       if (editMode)
         (
@@ -459,22 +500,16 @@ class RepeatTableState extends ConsumerState<RepeatTable> {
             softWrap: true,
           ),
           numeric: false,
+          cell: 1,
         ),
       (
         share: (fixed: numberWidth, weight: 1.0),
         label: const Text('#'),
         numeric: false,
+        cell: actions,
       ),
-      for (final field in tableColumns)
-        (
-          share: (
-            fixed:
-                field.type == ValueType.ScannedCode ? codeWidth(field) : null,
-            weight: 1.0
-          ),
-          label: Text(_headingOf(field)),
-          numeric: field.type.isNumeric,
-        ),
+      for (final (index, column) in values.indexed)
+        if (index != identity) column,
     ];
   }
 
@@ -570,6 +605,11 @@ String _headingOf(FieldTemplate field) =>
     '${getItemLocalString(field.label.unlock, defaultString: field.name)}';
 
 /// A column of a repeat's table before its width: its share of the
-/// table's room ([lazyTableWidthsFilling]), its header, and whether it
-/// holds numbers.
-typedef _RepeatColumn = ({LazyTableShare share, Widget label, bool numeric});
+/// table's room ([lazyTableWidthsFilling]), its header, whether it holds
+/// numbers, and the column of [RepeatTableDataSource.cellOf] it shows.
+typedef _RepeatColumn = ({
+  LazyTableShare share,
+  Widget label,
+  bool numeric,
+  int cell,
+});

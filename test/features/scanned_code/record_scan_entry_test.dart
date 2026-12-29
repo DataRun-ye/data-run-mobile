@@ -1,4 +1,5 @@
 import 'package:datarunmobile/app/di/injection.dart';
+import 'package:datarunmobile/commons/custom_widgets/lazy_table.dart';
 import 'package:datarunmobile/core/form/ui/factories/hint_provider.dart';
 import 'package:datarunmobile/core/form/ui/factories/hint_provider_impl.dart';
 import 'package:datarunmobile/data/form_template_repository.dart';
@@ -71,15 +72,24 @@ void main() {
     FormTemplateRepository? form,
     double textScale = 1,
     bool realFonts = false,
+    Locale locale = const Locale('ar'),
   }) async {
     tester.view.devicePixelRatio = 3;
     tester.view.physicalSize = const Size(360, 640) * 3;
     addTearDown(tester.view.reset);
+    if (locale.languageCode != 'ar') {
+      Intl.defaultLocale = locale.languageCode;
+      await S.load(locale);
+      addTearDown(() async {
+        Intl.defaultLocale = 'ar';
+        await S.load(const Locale('ar'));
+      });
+    }
     receipt = (await tester.runAsync(
         () => openReceipt(db, form: form, rows: rows, expected: expected)))!;
     await tester.pumpWidget(ProviderScope(
       child: MaterialApp(
-        locale: const Locale('ar'),
+        locale: locale,
         theme: realFonts ? withRealFonts(appTheme()) : appTheme(),
         localizationsDelegates: const [
           S.delegate,
@@ -271,29 +281,104 @@ void main() {
     await finish();
   });
 
-  for (final scale in [1.0, 2.0]) {
-    testWidgets(
-        'at text $scale on a 360 dp phone the table\'s code cells are '
-        'whole: the level word and the tail that tells the rows apart, a '
-        'net\'s and a bale\'s (design 1.7)', (tester) async {
-      await pumpRecord(tester, textScale: scale, realFonts: true, rows: [
-        receiptRow('n1', netWith('032561AD7'), 1),
-        for (var i = 1; i <= 6; i++) receiptRow('b$i', baleWith(sscc(i)), 50),
-      ]);
+  for (final locale in const [Locale('ar'), Locale('en')]) {
+    for (final scale in [1.0, 1.3, 2.0]) {
+      testWidgets(
+          'in ${locale.languageCode} at text $scale on a 360 dp phone the '
+          'code column is the table\'s first and stays at its start: each '
+          'headline whole and in view, the level word and the tail, while '
+          'the other columns scroll', (tester) async {
+        await pumpRecord(tester,
+            textScale: scale,
+            realFonts: true,
+            locale: locale,
+            rows: [
+              receiptRow('n1', netWith('032561AD7'), 1),
+              for (var i = 1; i <= 6; i++)
+                receiptRow('b$i', baleWith(sscc(i)), 50),
+            ]);
+        final s = S.current;
+        final table = find.byType(LazyTable);
+        final screen = Offset.zero & const Size(360, 640);
+        final heading = locale.languageCode == 'ar' ? 'الباركود' : 'Barcode';
+        final count = locale.languageCode == 'ar' ? 'العدد' : 'Count';
+        final columns = tester.widget<LazyTable>(table).columns;
+        expect([
+          for (final column in columns) (column.label as Text).data
+        ], [
+          heading,
+          s.edit,
+          s.delete,
+          '#',
+          count,
+          isNotNull
+        ], reason: 'the code column first');
+        expect(tester.widget<LazyTable>(table).pinnedColumnCount, 1);
 
-      final cells = find.descendant(
-          of: find.byType(RepeatTable),
-          matching: find.textContaining('\u2066…'));
-      expect(cells, findsNWidgets(5), reason: 'the first page\'s rows');
-      for (final cell in cells.evaluate()) {
-        final paragraph = tester.renderObject<RenderParagraph>(find.descendant(
-            of: find.byWidget(cell.widget), matching: find.byType(RichText)));
-        expect(paragraph.didExceedMaxLines, isFalse,
-            reason: '${paragraph.text.toPlainText()} is cut: its cell '
-                '${paragraph.size.width} wide');
-      }
-      expect(tester.takeException(), isNull);
-    });
+        final cells = find.descendant(
+            of: table, matching: find.textContaining('\u2066…'));
+        expect(cells, findsNWidgets(5), reason: 'the first page\'s rows');
+        Map<String, Rect> headlines() => {
+              for (final cell in cells.evaluate())
+                (cell.widget as Text).data!:
+                    tester.getRect(find.byWidget(cell.widget)),
+            };
+        void whole(String when) {
+          for (final cell in cells.evaluate()) {
+            final paragraph = tester.renderObject<RenderParagraph>(
+                find.descendant(
+                    of: find.byWidget(cell.widget),
+                    matching: find.byType(RichText)));
+            final rect = tester.getRect(find.byWidget(cell.widget));
+            final words = paragraph.text.toPlainText();
+            expect(paragraph.didExceedMaxLines, isFalse,
+                reason: '$when: $words is cut in ${paragraph.size.width}');
+            expect(
+                screen.contains(rect.topLeft) &&
+                    screen.contains(rect.bottomRight - const Offset(1, 1)),
+                isTrue,
+                reason: '$when: $words at $rect, off the screen');
+          }
+        }
+
+        whole('as the table opens');
+        final before = headlines();
+        Finder header(String text) =>
+            find.descendant(of: table, matching: find.text(text));
+        final editAt = tester.getRect(header(s.edit));
+        final sideways = tester.state<ScrollableState>(find
+            .descendant(
+                of: table,
+                matching: find.byWidgetPredicate((widget) =>
+                    widget is Scrollable &&
+                    axisDirectionToAxis(widget.axisDirection) ==
+                        Axis.horizontal))
+            .first);
+        expect(sideways.position.maxScrollExtent, greaterThan(0),
+            reason: 'the other columns scroll');
+        sideways.position.jumpTo(sideways.position.maxScrollExtent);
+        await tester.pumpAndSettle();
+
+        whole('scrolled to the table\'s end');
+        expect(headlines(), before, reason: 'the code column stays');
+        expect(
+            header(s.edit).evaluate().isEmpty ||
+                tester.getRect(header(s.edit)) != editAt,
+            isTrue,
+            reason: 'the edit column scrolled');
+        final last = (columns.last.label as Text).data!;
+        expect(header(last), findsOneWidget,
+            reason: 'the last column scrolled into view');
+        expect(screen.overlaps(tester.getRect(header(last))), isTrue);
+        final pinned = LazyTable.selectionWidth(16) + columns.first.width;
+        final width = tester.getSize(table).width;
+        // ignore: avoid_print
+        print('${locale.languageCode} x$scale: the pinned columns '
+            '${pinned.toStringAsFixed(1)} dp of the table\'s '
+            '${width.toStringAsFixed(1)} (${(100 * pinned / width).round()} %)');
+        expect(tester.takeException(), isNull);
+      });
+    }
   }
 
   testWidgets(
@@ -304,7 +389,8 @@ void main() {
       for (var i = 1; i <= 500; i++) receiptRow('b$i', baleWith(sscc(i)), 50),
     ]);
     final box = find
-        .descendant(of: find.byType(RepeatTable), matching: find.byType(Checkbox))
+        .descendant(
+            of: find.byType(RepeatTable), matching: find.byType(Checkbox))
         .at(1);
 
     final watch = Stopwatch()..start();

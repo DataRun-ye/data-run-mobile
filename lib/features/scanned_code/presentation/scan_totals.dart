@@ -14,6 +14,9 @@ List<CodeLevel> _levelsOf(ScanWords words) => [
 /// moves.
 String _isolated(Object number) => '\u2066$number\u2069';
 
+/// [words] held on one line: «من 607», «ينقص 4» never part at a wrap.
+String _whole(String words) => words.replaceAll(' ', '\u00A0');
+
 /// The counter under the scan screen's camera band (scan-flow design S1 and
 /// 2.4): a tile for each level the field accepts, its word above its rows'
 /// number, and one for the total of the rows' counts, with «من 607» beside
@@ -50,7 +53,7 @@ class ScanCounter extends StatelessWidget {
                 value: '${totals.counted}',
                 of: expected == null
                     ? null
-                    : s.scanOfExpected(_isolated(expected)),
+                    : _whole(s.scanOfExpected(_isolated(expected))),
                 differs: (totals.shortBy ?? 0) != 0,
               ),
             ),
@@ -143,12 +146,13 @@ class ScanTotalsLine extends StatelessWidget {
     }
     pair(s.scanTotal, totals.counted);
     if (expected != null) {
-      spans.add(TextSpan(text: ' ${s.scanOfExpected(_isolated(expected))}'));
+      spans.add(
+          TextSpan(text: ' ${_whole(s.scanOfExpected(_isolated(expected)))}'));
     }
     if (shortBy != 0) {
       spans.add(TextSpan(
         text:
-            '$separator${shortBy > 0 ? s.scanShortBy(_isolated(shortBy)) : s.scanOverBy(_isolated(-shortBy))}',
+            '$separator${_whole(shortBy > 0 ? s.scanShortBy(_isolated(shortBy)) : s.scanOverBy(_isolated(-shortBy)))}',
         style: TextStyle(color: colors.tertiary, fontWeight: FontWeight.w600),
       ));
     }

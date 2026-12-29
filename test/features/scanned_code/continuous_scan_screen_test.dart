@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:datarunmobile/app/di/injection.dart';
 import 'package:datarunmobile/core/form/ui/factories/hint_provider.dart';
 import 'package:datarunmobile/core/form/ui/factories/hint_provider_impl.dart';
@@ -502,6 +504,26 @@ void main() {
     expect(find.text('Finish'), findsOneWidget);
   });
 
+  testWidgets(
+      'the counter at text 1.3: «من 607» stays whole when the total wraps',
+      (tester) async {
+    await openScreen(tester, textScale: 1.3, realFonts: true, expected: 607,
+        stored: [
+          for (var i = 1; i <= 13; i++)
+            receiptRow('b$i', baleWith(sscc(i)), 50),
+        ]);
+
+    final total = tester.renderObject<RenderParagraph>(
+        find.textContaining('من\u00A0${ltr(607)}', findRichText: true));
+    final words = total.text.toPlainText();
+    final of = total.getBoxesForSelection(TextSelection(
+        baseOffset: words.indexOf('من'), extentOffset: words.length));
+    // Its two fonts set their glyphs a little apart; a line is 26 dp.
+    final tops = [for (final box in of) box.top];
+    expect(tops.reduce(math.max) - tops.reduce(math.min), lessThan(10),
+        reason: '«من 607» on one line: $words, $tops');
+  });
+
   testWidgets('S8: back from the background, the camera rests', (tester) async {
     await openScreen(tester);
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
@@ -577,7 +599,7 @@ void main() {
       for (var i = 1; i <= 7; i++) receiptRow('n$i', netWith(serialOf(i)), 1),
     ]);
     expect(find.textContaining('603'), findsWidgets);
-    expect(find.textContaining('من ${ltr(607)}'), findsOneWidget);
+    expect(find.textContaining('من\u00A0${ltr(607)}'), findsOneWidget);
 
     await show(tester, net(serialOf(8)));
     await tester.tap(find.widgetWithText(FilledButton, 'إنهاء'));

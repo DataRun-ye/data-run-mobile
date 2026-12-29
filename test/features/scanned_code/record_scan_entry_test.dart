@@ -113,7 +113,7 @@ void main() {
         findsOneWidget);
     expect(
         find.text('بندل: ${ltr(12)} · ناموسية: ${ltr(7)} · المجموع: '
-            '${ltr(603)} من ${ltr(607)} · ينقص ${ltr(4)}'),
+            '${ltr(603)} من\u00A0${ltr(607)} · ينقص\u00A0${ltr(4)}'),
         findsOneWidget);
     expect(tester.getRect(totals).bottom,
         lessThanOrEqualTo(tester.getRect(find.text('#')).top));
@@ -125,7 +125,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(
         find.text('بندل: ${ltr(12)} · ناموسية: ${ltr(7)} · المجموع: '
-            '${ltr(603)} من ${ltr(600)} · يزيد ${ltr(3)}'),
+            '${ltr(603)} من\u00A0${ltr(600)} · يزيد\u00A0${ltr(3)}'),
         findsOneWidget);
     expectedField.updateValue(null);
     await tester.pumpAndSettle();
@@ -161,7 +161,7 @@ void main() {
     expect(receipt.transactions.elements, hasLength(1));
     expect(
         find.text('بندل: ${ltr(1)} · ناموسية: ${ltr(0)} · المجموع: '
-            '${ltr(50)} من ${ltr(100)} · ينقص ${ltr(50)}'),
+            '${ltr(50)} من\u00A0${ltr(100)} · ينقص\u00A0${ltr(50)}'),
         findsOneWidget);
   });
 

@@ -14,6 +14,7 @@ import '../../support/app_theme.dart';
 import '../../support/movement_forms.dart';
 import '../../support/real_fonts.dart';
 import '../../support/records_harness.dart';
+import '../../support/summary_controls.dart';
 
 /// A field's label inside the summary's sentences keeps its own direction,
 /// in either language (summary grouping design 4.6): an Arabic label in
@@ -244,6 +245,62 @@ void main() {
     });
   }
 
+  for (final (locale, kind, kinds) in [
+    (const Locale('ar'), 'Kind', {'IN': 'In', 'OUT': 'Out'}),
+    (const Locale('en'), 'النوع', {'IN': 'وارد', 'OUT': 'صادر'}),
+  ]) {
+    final ltr = locale.languageCode == 'en';
+    final into = kinds['IN']!;
+    testWidgets(
+        '${locale.languageCode}: a value a filter keeps reads under the '
+        'summary\'s title as «$kind», the colon, then «$into»', (tester) async {
+      final form = (await tester.runAsync(() => storeSplit(
+          ltr ? 'اليوم' : 'Day', kind, ltr ? 'الكمية' : 'Qty', kinds)))!;
+      await pumpRecordsScreen(
+        tester,
+        FormSummaryScreen(activityId: testActivity, formId: form.id),
+        locale: locale,
+        // In the fonts a phone draws, the line whole.
+        screen: const Size(1280, 800),
+        theme: withRealFonts(appTheme()),
+        overrides: [
+          formTemplateProvider(formId: form.id)
+              .overrideWith((ref) async => form),
+        ],
+        settle: false,
+      );
+      await settle(tester);
+      await openSummaryControls(tester);
+      await tapInSummaryControls(
+          tester, find.byKey(const ValueKey('summary-add-filter')));
+      await tester.tap(find.text(kind).last);
+      await tester.pumpAndSettle();
+      // The value's line, its records' count after it.
+      await tester.tap(find.textContaining('$into (').last);
+      await tester.pumpAndSettle();
+      await closeSummaryControls(tester);
+      await settle(tester, rounds: 3);
+
+      final paragraph = tester.renderObject<RenderParagraph>(find.descendant(
+          of: find.byKey(const ValueKey('screen-subtitle')),
+          matching: find.byType(RichText)));
+      expect(paragraph.text.toPlainText(), contains(into));
+      expect(paragraph.getMaxIntrinsicWidth(double.infinity),
+          lessThanOrEqualTo(paragraph.size.width + 0.5),
+          reason: 'on one line');
+      final parts = [kind, ':', into];
+      for (var i = 0; i + 1 < parts.length; i++) {
+        final (left, right) = laidOut(paragraph, parts[i]);
+        final (nextLeft, nextRight) = laidOut(paragraph, parts[i + 1]);
+        expect(ltr ? right : nextRight,
+            lessThanOrEqualTo((ltr ? nextLeft : left) + 0.5),
+            reason: '«${parts[i]}» before «${parts[i + 1]}», read '
+                '${ltr ? 'left to right' : 'right to left'}');
+      }
+      await unmountRecordsScreen(tester);
+    });
+  }
+
   /// A store's quantity and count over two days, both declared not added
   /// across [across] (the work day, or a field the form lacks), labelled
   /// [quantity] and [count].
@@ -346,6 +403,8 @@ void main() {
           allOf(contains(isolated(a)), contains(isolated(b))));
       expect(s.summaryKeysPath(a, b),
           allOf(contains(isolated(a)), contains(isolated(b))));
+      expect(s.summaryFold(a), contains(isolated(a)));
+      expect(s.summaryUnfold(a), contains(isolated(a)));
     });
   }
 }

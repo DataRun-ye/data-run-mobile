@@ -3769,20 +3769,20 @@ class S {
     );
   }
 
-  /// `Fold {group}`
+  /// `Fold ⁨{group}⁩`
   String summaryFold(Object group) {
     return Intl.message(
-      'Fold $group',
+      'Fold ⁨$group⁩',
       name: 'summaryFold',
       desc: '',
       args: [group],
     );
   }
 
-  /// `Unfold {group}`
+  /// `Unfold ⁨{group}⁩`
   String summaryUnfold(Object group) {
     return Intl.message(
-      'Unfold $group',
+      'Unfold ⁨$group⁩',
       name: 'summaryUnfold',
       desc: '',
       args: [group],

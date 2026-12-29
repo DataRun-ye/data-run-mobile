@@ -1602,12 +1602,12 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String summaryFold(Object group) {
-    return 'طيّ $group';
+    return 'طيّ ⁨$group⁩';
   }
 
   @override
   String summaryUnfold(Object group) {
-    return 'فتح $group';
+    return 'فتح ⁨$group⁩';
   }
 
   @override

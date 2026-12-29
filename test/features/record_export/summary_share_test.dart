@@ -388,6 +388,31 @@ void main() {
   });
 
   testWidgets(
+      'the header\'s filters line names a kept value as the title does, the '
+      'key\'s label and the value each isolated, so that each reads in its '
+      'own direction', (tester) async {
+    final form = (await tester.runAsync(store))!;
+    await open(tester, form);
+    final s = S.current;
+    await openSummaryControls(tester);
+    await tapInSummaryControls(
+        tester, find.byKey(const ValueKey('summary-add-filter')));
+    await tester.tap(find.text(s.place).last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.textContaining('الجنوب').last);
+    await tester.pumpAndSettle();
+    await closeSummaryControls(tester);
+    await settle(tester, rounds: 3);
+
+    await shareAs(tester, ExportFormat.csv);
+    final lines = _parse(
+        utf8.decode((await sharedFile(tester, sharer.shared.single)).bytes));
+    expect(lines[4],
+        [s.summaryFilter, '\u2068${s.place}\u2069: \u20680413 الجنوب\u2069']);
+    await unmountRecordsScreen(tester);
+  });
+
+  testWidgets(
       'the ⓘ\'s note names the phone «الهاتف» in its title and its text, one '
       'word for it', (tester) async {
     final form = (await tester.runAsync(store))!;

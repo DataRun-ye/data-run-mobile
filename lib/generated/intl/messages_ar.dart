@@ -196,7 +196,7 @@ class MessageLookup extends MessageLookupByLibrary {
 
   static String m69(states) => "الكل عدا ${states}";
 
-  static String m70(group) => "طيّ ${group}";
+  static String m70(group) => "طيّ ⁨${group}⁩";
 
   static String m71(first, second) => "⁨${first}⁩ ثم ⁨${second}⁩";
 
@@ -213,7 +213,7 @@ class MessageLookup extends MessageLookupByLibrary {
 
   static String m77(groups) => "الإجمالي (${groups})";
 
-  static String m78(group) => "فتح ${group}";
+  static String m78(group) => "فتح ⁨${group}⁩";
 
   static String m79(count) => "تعذرت قراءة ${count} من السجلات";
 

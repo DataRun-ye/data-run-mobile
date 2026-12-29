@@ -2765,13 +2765,13 @@ abstract class AppLocalizations {
   /// No description provided for @summaryFold.
   ///
   /// In en, this message translates to:
-  /// **'Fold {group}'**
+  /// **'Fold ⁨{group}⁩'**
   String summaryFold(Object group);
 
   /// No description provided for @summaryUnfold.
   ///
   /// In en, this message translates to:
-  /// **'Unfold {group}'**
+  /// **'Unfold ⁨{group}⁩'**
   String summaryUnfold(Object group);
 
   /// No description provided for @summaryAddLevel.

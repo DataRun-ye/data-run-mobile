@@ -194,7 +194,7 @@ class MessageLookup extends MessageLookupByLibrary {
 
   static String m69(states) => "All but ${states}";
 
-  static String m70(group) => "Fold ${group}";
+  static String m70(group) => "Fold ⁨${group}⁩";
 
   static String m71(first, second) => "⁨${first}⁩, then ⁨${second}⁩";
 
@@ -213,7 +213,7 @@ class MessageLookup extends MessageLookupByLibrary {
 
   static String m77(groups) => "Total (${groups})";
 
-  static String m78(group) => "Unfold ${group}";
+  static String m78(group) => "Unfold ⁨${group}⁩";
 
   static String m79(count) => "${count} records could not be read";
 

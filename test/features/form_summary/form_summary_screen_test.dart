@@ -461,7 +461,7 @@ void main() {
     expect(find.byType(TableScreen), findsOneWidget);
     final screen = tester.widget<TableScreen>(find.byType(TableScreen));
     expect(screen.recordIds!.toList(), ['r3']);
-    expect(screen.title, '2026-05-04');
+    expect(screen.title, '\u20682026-05-04\u2069');
     await scrollRecordsToColumn(tester, 'عدد الفئة رقم 1');
     expect(find.text('99'), findsOneWidget);
     // Village 1's first count, 12 + 13 + 14, is not among them.

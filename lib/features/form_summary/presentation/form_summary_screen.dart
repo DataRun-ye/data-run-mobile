@@ -418,7 +418,12 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
 
   /// What the summary covers, under its title: the place a filter keeps,
   /// else «كل الأماكن»; the day a filter keeps; the states kept; each other
-  /// value filter. Null before the records are read.
+  /// value filter. Null before the records are read. The day, and each
+  /// filter's key and value, are isolated: joined bare, two Latin labels in
+  /// Arabic read as one run, its first label at the far end (an Arabic
+  /// one in English alike). The place stays as written, at the line's
+  /// start, where the title finds it to draw it as a place
+  /// ([ScreenTitle.subtitlePlace]); its code is isolated there.
   String? _titleContext(SummarySource? source) {
     if (source == null) return null;
     final s = S.of(context);
@@ -430,12 +435,13 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
         };
     return [
       kept(SummaryKey.orgUnit) ?? s.allPlaces,
-      if (kept(SummaryKey.entryDay) case final day?) day,
+      if (kept(SummaryKey.entryDay) case final day?) _isolated(day),
       if (_choices.states.isNotEmpty) _statesLabel(_choices.states),
       for (final MapEntry(key: keyId, value: valueId) in keyValues.entries)
         if (keyId != SummaryKey.orgUnit.id && keyId != SummaryKey.entryDay.id)
           if (source.keyOf(keyId) case final key?)
-            '${_keyLabel(key)}: ${_shownValue(_valueOf(source, key, valueId))}',
+            '${_isolated(_keyLabel(key))}: '
+                '${_isolated(_shownValue(_valueOf(source, key, valueId)))}',
     ].join(' · ');
   }
 
@@ -500,13 +506,16 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
     }.toList()
       ..sort();
     final localizations = MaterialLocalizations.of(context);
+    // Each value filter's key and value isolated, as under the title: the
+    // header joins them into one line, as its grouping line does.
     final filters = [
       if (_choices.states.isNotEmpty)
         '${s.status}: ${_statesLabel(_choices.states)}',
       for (final MapEntry(key: keyId, value: valueId)
           in _choices.keyValues.entries)
         if (source.keyOf(keyId) case final key?)
-          '${_keyLabel(key)}: ${_valueLabel(_valueOf(source, key, valueId))}',
+          '${_isolated(_keyLabel(key))}: '
+              '${_isolated(_valueLabel(_valueOf(source, key, valueId)))}',
       if (_choices.search.isNotEmpty)
         '${localizations.searchFieldLabel}: ${_choices.search}',
     ];
@@ -1757,11 +1766,12 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
           ];
     final place = path.firstWhereOrNull(
         (step) => step.$1.kind == SummaryKeyKind.orgUnit && !step.$2.isNone);
+    // Each value isolated, as the summary's title isolates them.
     final rest = [
       if (totals && option != null) title,
       for (final step in path)
-        if (step != place) _valueLabel(step.$2),
-      if (option != null) option,
+        if (step != place) _isolated(_valueLabel(step.$2)),
+      if (option != null) _isolated(option),
     ];
     final (addRow, addKey) = _addScope(line, keys);
     Navigator.of(context).push(MaterialPageRoute(

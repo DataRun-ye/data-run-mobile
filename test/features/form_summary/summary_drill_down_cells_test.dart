@@ -129,7 +129,7 @@ void main() {
 
     final into = (await tapCell(tester, 1, 'Quantity: In'))!;
     expect(into.recordIds!.toList(), ['m1', 'm3']);
-    expect(into.title, 'In');
+    expect(into.title, '\u2068In\u2069');
     expect(into.titlePlace, isNull,
         reason: 'the table names the place from its records');
 
@@ -147,7 +147,7 @@ void main() {
 
     final out = (await tapCell(tester, 0, 'Quantity: Out'))!;
     expect(out.recordIds!.toList(), ['m2', 'n1']);
-    expect(out.title, 'Total (2) · Out');
+    expect(out.title, 'Total (2) · \u2068Out\u2069');
     final all = (await tapCell(tester, 0, null))!;
     expect(all.recordIds!.length, 6);
     await unmountRecordsScreen(tester);
@@ -176,7 +176,8 @@ void main() {
 
   testWidgets(
       'two keys: a level-2 line\'s split cell opens its option\'s records '
-      'there, titled with the path and the option', (tester) async {
+      'there, titled with the path and the option, each label isolated',
+      (tester) async {
     final form = (await tester.runAsync(store))!;
     await open(tester, form,
         kept: {'groupBy': movementDay, 'thenBy': 'orgUnit'});
@@ -184,10 +185,10 @@ void main() {
 
     final into = (await tapCell(tester, 2, 'Quantity: In'))!;
     expect(into.recordIds!.toList(), ['m1']);
-    expect(into.title, 'Day 1 · In');
+    expect(into.title, '\u2068Day 1\u2069 · \u2068In\u2069');
     final header = (await tapCell(tester, 1, 'Quantity: Out'))!;
     expect(header.recordIds!.toList(), ['m2']);
-    expect(header.title, 'Day 1 · Out');
+    expect(header.title, '\u2068Day 1\u2069 · \u2068Out\u2069');
     await unmountRecordsScreen(tester);
   });
 }

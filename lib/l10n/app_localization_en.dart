@@ -1596,12 +1596,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String summaryFold(Object group) {
-    return 'Fold $group';
+    return 'Fold ⁨$group⁩';
   }
 
   @override
   String summaryUnfold(Object group) {
-    return 'Unfold $group';
+    return 'Unfold ⁨$group⁩';
   }
 
   @override

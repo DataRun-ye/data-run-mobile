@@ -18,7 +18,9 @@ import 'package:flutter/services.dart';
 /// keyboard is not composing: a key adds one. A keyboard that composes may
 /// send all it has composed at each key, in place of the box's text; that
 /// is typing still. Told apart by the edit alone: the clipboard is not
-/// read.
+/// read. So the box's Paste, from its menu or a shortcut, ends the
+/// keyboard's composition before it pastes (QTextTypeField): Flutter's
+/// paste keeps the composing range, stretched over the pasted text.
 class NumberFieldInputFormatter extends TextInputFormatter {
   NumberFieldInputFormatter._(this._filters, this._holds, [this._digits]);
 

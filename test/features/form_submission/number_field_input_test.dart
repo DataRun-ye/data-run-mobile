@@ -473,11 +473,11 @@ void main() {
 
       expect(shown, [
         for (final how in ['menu', 'Ctrl+V']) ...[
-          "IntegerPositive composing ٥, $how pasted -12: '512', holds 512",
-          "IntegerPositive composing ٥, $how pasted 1.5: '515', holds 515",
-          "Number composing ١, $how pasted 1,234.5: '11.2345', holds 11.2345",
-          "Number composing ١, $how pasted 2,5: '12.5', holds 12.5",
-          "Number composing ١, $how pasted 1.2.3: '11.23', holds 11.23",
+          "IntegerPositive composing ٥, $how pasted -12: '5', holds 5",
+          "IntegerPositive composing ٥, $how pasted 1.5: '5', holds 5",
+          "Number composing ١, $how pasted 1,234.5: '11234.5', holds 11234.5",
+          "Number composing ١, $how pasted 2,5: '125', holds 125.0",
+          "Number composing ١, $how pasted 1.2.3: '1', holds 1.0",
         ],
       ]);
     });

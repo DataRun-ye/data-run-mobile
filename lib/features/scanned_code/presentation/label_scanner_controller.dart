@@ -155,7 +155,9 @@ class LabelScannerController extends ChangeNotifier {
         : ScannerFailure.cameraUnavailable;
   }
 
-  /// Stops reading, and the camera, until [resume].
+  /// Stops reading, and the camera, until [resume]. A camera still
+  /// starting cannot be stopped yet (its stop does nothing until it runs):
+  /// it is stopped once it runs ([_onCamera]).
   Future<void> pause() async {
     if (_paused) return;
     _paused = true;
@@ -169,11 +171,18 @@ class LabelScannerController extends ChangeNotifier {
     if (!_paused || _disposed) return;
     _paused = false;
     _lastRead = _now();
-    await _guarded(camera.start);
+    await _start();
   }
 
   /// Starts the camera again after it failed (R7c).
-  Future<void> retry() => _guarded(camera.start);
+  Future<void> retry() => _start();
+
+  /// Starts the camera, unless its start is still on: a second start then
+  /// throws `controllerInitializing`, and the first one's camera reads.
+  Future<void> _start() async {
+    if (camera.value.isStarting) return;
+    await _guarded(camera.start);
+  }
 
   /// Turns the light on or off.
   Future<void> toggleTorch() => _guarded(camera.toggleTorch);
@@ -261,12 +270,15 @@ class LabelScannerController extends ChangeNotifier {
   /// What this controller shows of the camera's state.
   (ScannerFailure?, bool, TorchState)? _cameraShown;
 
-  /// Passes on a change of the camera's state that shows: a failure, its
-  /// running, its light. The camera changes its state as `MobileScanner`
+  /// Stops a camera that came to run while paused, and passes on a change
+  /// of the camera's state that shows: a failure, its running, its light.
+  /// The camera changes its state as `MobileScanner`
   /// builds (its start marks it starting), when no widget may be marked to
   /// build; that change shows nothing.
   void _onCamera() {
     if (_disposed) return;
+    // A start that ended while paused: the camera is stopped now.
+    if (_paused && camera.value.isRunning) unawaited(_guarded(camera.stop));
     final shown =
         (failure, camera.value.isRunning, camera.value.torchState);
     if (shown == _cameraShown) return;

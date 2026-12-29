@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:datarunmobile/core/form/element_template/scan_settings.dart';
+import 'package:datarunmobile/core/logging/new_app_logging.dart';
 import 'package:datarunmobile/features/scanned_code/application/scan_session.dart';
 import 'package:datarunmobile/features/scanned_code/presentation/label_scanner_controller.dart';
 import 'package:datarunmobile/features/scanned_code/presentation/label_scanner_view.dart';
@@ -48,6 +49,7 @@ void main() {
     ScannedCodeReader? reader,
     DuplicateRow? duplicateRow,
     OpenTypedEntry? onType,
+    bool settle = true,
   }) async {
     final controller = LabelScannerController(
       settings: settings,
@@ -75,7 +77,7 @@ void main() {
         ),
       ),
     ));
-    await settleCamera(tester);
+    if (settle) await settleCamera(tester);
     return controller;
   }
 
@@ -347,6 +349,66 @@ void main() {
     await frame(tester, [netSymbol]);
     expect(accepted, [netCode]);
     expect(platform().starts, 2);
+    await close(tester, controller);
+  });
+
+  /// The errors logged meanwhile, such as a camera call that threw.
+  List<String> loggedErrors() {
+    final errors = <String>[];
+    final original = logger.logWriter;
+    logger.logWriter = (message,
+        {isError = false, required level, data, stackTrace, source}) {
+      if (level == LogLevel.error) errors.add(message);
+    };
+    addTearDown(() => logger.logWriter = original);
+    return errors;
+  }
+
+  testWidgets(
+      'paused while the camera is still starting: once it runs it is stopped; '
+      'resumed, it starts again and reads', (tester) async {
+    final errors = loggedErrors();
+    final controller = await pumpScanner(tester, settle: false);
+    // «كتابة الرمز» tapped before the camera has started.
+    expect(controller.camera.value.isRunning, isFalse);
+    await controller.pause();
+    await settleCamera(tester);
+
+    expect(controller.paused, isTrue);
+    expect(controller.camera.value.isRunning, isFalse,
+        reason: 'stopped once its start ended');
+    expect(platform().stops, 1);
+    await frame(tester, [netSymbol]);
+    expect(accepted, isEmpty);
+
+    unawaited(controller.resume());
+    await settleCamera(tester);
+    expect(controller.camera.value.isRunning, isTrue);
+    expect(platform().starts, 2);
+    await frame(tester, [netSymbol]);
+    expect(accepted, [netCode], reason: 'reading after the resume');
+    expect(errors, isEmpty);
+    await close(tester, controller);
+  });
+
+  testWidgets(
+      'resumed while its start is still on: no second start, which would '
+      'throw controllerInitializing', (tester) async {
+    final errors = loggedErrors();
+    final controller = await pumpScanner(tester, settle: false);
+    await controller.pause();
+    await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 5)));
+    await tester.pump();
+    expect(controller.camera.value.isStarting, isTrue);
+    await controller.resume();
+    await settleCamera(tester);
+
+    expect(controller.paused, isFalse);
+    expect(controller.camera.value.isRunning, isTrue);
+    expect(platform().starts, 1);
+    expect(platform().stops, 0);
+    expect(errors, isEmpty);
     await close(tester, controller);
   });
 

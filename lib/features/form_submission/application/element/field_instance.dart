@@ -481,14 +481,17 @@ extension FormFieldModelExtensions<T> on FieldInstance<T> {
   /// What the box keeps as the person types or pastes; Arabic digits become
   /// 0-9. The keyboard alone lets other characters through, so an integer's
   /// box keeps digits only, and a leading minus when signed, as the
-  /// platform's number field does. Any other box keeps all.
+  /// platform's number field does; and refuses a number too large to hold.
+  /// Any other box keeps all.
   List<TextInputFormatter> get inputFormatters => switch (type) {
-        ValueType.IntegerPositive ||
-        ValueType.IntegerZeroOrPositive =>
-          digitsOnlyInputFormatters,
-        ValueType.Integer ||
-        ValueType.IntegerNegative =>
-          signedDigitsInputFormatters,
+        ValueType.IntegerPositive || ValueType.IntegerZeroOrPositive => [
+            ...digitsOnlyInputFormatters,
+            const WholeNumberInputFormatter(),
+          ],
+        ValueType.Integer || ValueType.IntegerNegative => [
+            ...signedDigitsInputFormatters,
+            const WholeNumberInputFormatter(),
+          ],
         _ => const [LatinDigitsInputFormatter()],
       };
 

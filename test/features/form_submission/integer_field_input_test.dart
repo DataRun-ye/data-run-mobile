@@ -280,8 +280,9 @@ enum _How { typed, pasted }
 /// Each typed: a decimal point, a comma, the Arabic decimal separator, a
 /// space, a plus, a letter, a minus in the middle, a leading minus, two
 /// minuses, a minus alone, leading zeros, Arabic-Indic and Extended
-/// Arabic-Indic digits. Each pasted: a number with a thousands comma, a
-/// negative number, and a number too large to hold as a whole number.
+/// Arabic-Indic digits, the largest whole number then one more digit. Each
+/// pasted: a number with a thousands comma, a negative number, and a number
+/// too large to hold as a whole number.
 const _entries = [
   (_How.typed, '1.2'),
   (_How.typed, '1,2'),
@@ -297,6 +298,7 @@ const _entries = [
   (_How.typed, '-0'),
   (_How.typed, '١٢٣'),
   (_How.typed, '۴۵'),
+  (_How.typed, '92233720368547758070'),
   (_How.pasted, '1,234'),
   (_How.pasted, '-12'),
   (_How.pasted, '12345678901234567890'),
@@ -320,10 +322,12 @@ const _signed = {
   'typed -0': "box '-0', left '-0', holds 0, saved 0",
   'typed ١٢٣': "box '123', left '123', holds 123, saved 123",
   'typed ۴۵': "box '45', left '45', holds 45, saved 45",
+  'typed 92233720368547758070': "box '9223372036854775807', "
+      "left '9223372036854775807', holds 9223372036854775807, "
+      'saved 9223372036854775807',
   'pasted 1,234': "box '1234', left '1234', holds 1234, saved 1234",
   'pasted -12': "box '-12', left '-12', holds -12, saved -12",
-  'pasted 12345678901234567890': "box '12345678901234567890', "
-      "left '12345678901234567890', holds null, saved null",
+  'pasted 12345678901234567890': "box '', left '', holds null, saved null",
 };
 
 /// IntegerPositive and IntegerZeroOrPositive: the box keeps digits only,
@@ -343,10 +347,12 @@ const _unsigned = {
   'typed -0': "box '0', left '0', holds 0, saved 0",
   'typed ١٢٣': "box '123', left '123', holds 123, saved 123",
   'typed ۴۵': "box '45', left '45', holds 45, saved 45",
+  'typed 92233720368547758070': "box '9223372036854775807', "
+      "left '9223372036854775807', holds 9223372036854775807, "
+      'saved 9223372036854775807',
   'pasted 1,234': "box '1234', left '1234', holds 1234, saved 1234",
   'pasted -12': "box '12', left '12', holds 12, saved 12",
-  'pasted 12345678901234567890': "box '12345678901234567890', "
-      "left '12345678901234567890', holds null, saved null",
+  'pasted 12345678901234567890': "box '', left '', holds null, saved null",
 };
 
 const _unsignedKeyboard = 'TextInputType.number, signed: false, decimal: false';
@@ -375,6 +381,9 @@ const _expected = <String, Map<String, String>>{
     'typed -0': "box '-0', left '-0', holds -0.0, saved -0.0",
     'typed ١٢٣': "box '123', left '123', holds 123.0, saved 123.0",
     'typed ۴۵': "box '45', left '45', holds 45.0, saved 45.0",
+    'typed 92233720368547758070': "box '92233720368547758070', "
+        "left '92233720368547758070', holds 92233720368547760000.0, "
+        'saved 92233720368547760000.0',
     'pasted 1,234': "box '1,234', left '1,234', holds null, saved null",
     'pasted -12': "box '-12', left '-12', holds -12.0, saved -12.0",
     'pasted 12345678901234567890': "box '12345678901234567890', "

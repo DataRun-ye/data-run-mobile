@@ -16,6 +16,25 @@ final List<TextInputFormatter> signedDigitsInputFormatters = List.unmodifiable([
   FilteringTextInputFormatter.deny(RegExp('(?<!^)-')),
 ]);
 
+/// Keeps an edit only when it leaves the box a whole number the app can
+/// hold, or on the way to one (empty, or a lone minus); otherwise the box
+/// keeps what it had. After an integer field's digits formatters, what it
+/// refuses is a number too large to hold.
+class WholeNumberInputFormatter extends TextInputFormatter {
+  const WholeNumberInputFormatter();
+
+  @override
+  TextEditingValue formatEditUpdate(
+    TextEditingValue oldValue,
+    TextEditingValue newValue,
+  ) {
+    final text = newValue.text;
+    return text.isEmpty || text == '-' || int.tryParse(text) != null
+        ? newValue
+        : oldValue;
+  }
+}
+
 /// Converts Arabic-Indic (٠-٩) and Extended Arabic-Indic (۰-۹) digits to 0-9
 /// as the user types or pastes.
 ///

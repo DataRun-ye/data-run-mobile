@@ -15,6 +15,7 @@ import 'package:datarunmobile/features/form_submission/presentation/section/edit
 import 'package:datarunmobile/features/form_submission/presentation/widgets/form_metadata_inherit_widget.dart';
 import 'package:datarunmobile/generated/l10n.dart';
 import 'package:drift/native.dart';
+import 'package:flutter/gestures.dart' show kDoubleTapTimeout;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -161,6 +162,20 @@ void main() {
     record.instance.dispose();
   }
 
+  /// The platform's clipboard holds [clipboard].
+  void mockClipboard(WidgetTester tester) {
+    tester.binding.defaultBinaryMessenger
+        .setMockMethodCallHandler(SystemChannels.platform, (call) async {
+      return switch (call.method) {
+        'Clipboard.getData' => {'text': clipboard},
+        'Clipboard.hasStrings' => {'value': clipboard != null},
+        _ => null,
+      };
+    });
+    addTearDown(() => tester.binding.defaultBinaryMessenger
+        .setMockMethodCallHandler(SystemChannels.platform, null));
+  }
+
   String box(WidgetTester tester) =>
       tester.widget<EditableText>(find.byType(EditableText)).controller.text;
 
@@ -172,22 +187,32 @@ void main() {
     }
   }
 
-  /// Pastes [text] into the box from its menu.
+  /// Pastes [text] into the box with the Paste of its menu, as a person
+  /// does: a long press on the box shows its menu, then its Paste is tapped.
   Future<void> paste(WidgetTester tester, String text) async {
     clipboard = text;
-    await tester.showKeyboard(find.byType(TextField));
-    await tester
-        .state<EditableTextState>(find.byType(EditableText))
-        .pasteText(SelectionChangedCause.toolbar);
+    // Past a double tap's window, so the long press is one of its own.
+    await tester.pump(kDoubleTapTimeout);
+    await tester.longPress(find.byType(EditableText));
+    await tester.pump();
+    await tester.tap(find.text('Paste'));
+    await tester.pump();
+  }
+
+  /// Pastes [text] into the box with the keyboard's shortcut, Ctrl+V.
+  Future<void> pasteWithShortcut(WidgetTester tester, String text) async {
+    clipboard = text;
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+    await tester.sendKeyEvent(LogicalKeyboardKey.keyV);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
     await tester.pump();
   }
 
   /// Composes [text] in the emptied box on an Arabic keyboard, as one
-  /// composition: at each key the keyboard sends all it has composed so
-  /// far, in its own characters, in place of the box's text, whatever the
-  /// box kept of the last; then it ends the composition, and the box keeps
-  /// its own text.
-  Future<void> compose(WidgetTester tester, String text) async {
+  /// composition, and leaves it open: at each key the keyboard sends all it
+  /// has composed so far, in its own characters, in place of the box's
+  /// text, whatever the box kept of the last.
+  Future<void> composing(WidgetTester tester, String text) async {
     await tester.showKeyboard(find.byType(TextField));
     for (var end = 1; end <= text.length; end++) {
       final composed = text.substring(0, end);
@@ -198,12 +223,29 @@ void main() {
       ));
       await tester.pump();
     }
-    final shown = box(tester);
+  }
+
+  /// Ends the keyboard's composition with [text], with no composing range.
+  Future<void> endComposition(WidgetTester tester, String text) async {
     tester.testTextInput.updateEditingValue(TextEditingValue(
-      text: shown,
-      selection: TextSelection.collapsed(offset: shown.length),
+      text: text,
+      selection: TextSelection.collapsed(offset: text.length),
     ));
     await tester.pump();
+  }
+
+  /// Composes [text], then the keyboard ends the composition with the box's
+  /// own text, as the box sent it back.
+  Future<void> compose(WidgetTester tester, String text) async {
+    await composing(tester, text);
+    await endComposition(tester, box(tester));
+  }
+
+  /// Composes [text], then the keyboard ends the composition by committing
+  /// its own composed text, [text] once more.
+  Future<void> composeAndCommit(WidgetTester tester, String text) async {
+    await composing(tester, text);
+    await endComposition(tester, text);
   }
 
   /// What the record holds for the field once saved, as the form's save and
@@ -233,9 +275,10 @@ void main() {
   }
 
   /// [type]'s keyboard, then what each entry, typed one key at a time into
-  /// the emptied box, pasted into it or composed in it, leaves: the box's
-  /// text, then once the person leaves the box, what the field holds, and
-  /// what its record saves.
+  /// the emptied box, pasted into it with its menu's Paste, or composed in
+  /// it, the keyboard ending the composition with the box's text or with its
+  /// own, leaves: the box's text, then once the person leaves the box, what
+  /// the field holds, and what its record saves.
   Future<Map<String, String>> entries(
       WidgetTester tester, String type, _Place place) async {
     final entries = type == 'Number' ? _numberEntries : _entries;
@@ -253,12 +296,16 @@ void main() {
     table['keyboard'] = '${keyboard['name']}, signed: ${keyboard['signed']}, '
         'decimal: ${keyboard['decimal']}';
     for (final (how, text) in entries) {
+      // The person taps the box to come back to it, then empties it.
+      await tester.tap(find.byType(EditableText));
+      await tester.pump();
       await tester.enterText(find.byType(TextField), '');
       await tester.pump();
       await switch (how) {
         _How.typed => typeKeys(tester, text),
         _How.pasted => paste(tester, text),
         _How.composed => compose(tester, text),
+        _How.committed => composeAndCommit(tester, text),
       };
       final shown = box(tester);
       FocusManager.instance.primaryFocus?.unfocus();
@@ -346,17 +393,7 @@ void main() {
     for (final place in _Place.values) {
       testWidgets('$type, ${place.label}: what its box keeps, typed or pasted',
           (tester) async {
-        tester.binding.defaultBinaryMessenger
-            .setMockMethodCallHandler(SystemChannels.platform, (call) async {
-          return switch (call.method) {
-            'Clipboard.getData' => {'text': clipboard},
-            'Clipboard.hasStrings' => {'value': clipboard != null},
-            _ => null,
-          };
-        });
-        addTearDown(() => tester.binding.defaultBinaryMessenger
-            .setMockMethodCallHandler(SystemChannels.platform, null));
-
+        mockClipboard(tester);
         expect(await entries(tester, type, place), expected);
       });
     }
@@ -366,16 +403,7 @@ void main() {
     testWidgets(
         'a paste a number box would have to change, ${place.label}: the box '
         'keeps what it had; one it keeps adds to it', (tester) async {
-      tester.binding.defaultBinaryMessenger
-          .setMockMethodCallHandler(SystemChannels.platform, (call) async {
-        return switch (call.method) {
-          'Clipboard.getData' => {'text': clipboard},
-          'Clipboard.hasStrings' => {'value': clipboard != null},
-          _ => null,
-        };
-      });
-      addTearDown(() => tester.binding.defaultBinaryMessenger
-          .setMockMethodCallHandler(SystemChannels.platform, null));
+      mockClipboard(tester);
       final shown = <String>[];
       for (final (type, typed, pastes) in [
         ('IntegerPositive', '5', ['-12', '1.5', '1,234']),
@@ -405,6 +433,52 @@ void main() {
         "Number '1.5' pasted .2: '1.5'",
         "Number '1.5' pasted -2: '1.5'",
         "Number '1.5' pasted 2,5: '1.525'",
+      ]);
+    });
+
+    testWidgets(
+        'a paste into a number box while the keyboard composes, '
+        '${place.label}: what the box keeps, pasted with its menu or with '
+        'Ctrl+V', (tester) async {
+      mockClipboard(tester);
+      final shown = <String>[];
+      for (final (how, pasteIt) in [
+        ('menu', paste),
+        ('Ctrl+V', pasteWithShortcut),
+      ]) {
+        for (final (type, composed, pasted) in [
+          ('IntegerPositive', '٥', '-12'),
+          ('IntegerPositive', '٥', '1.5'),
+          ('Number', '١', '1,234.5'),
+          ('Number', '١', '2,5'),
+          ('Number', '١', '1.2.3'),
+        ]) {
+          late _Record record;
+          await tester.runAsync(() async {
+            record = await open(type, inRow: place == _Place.row);
+          });
+          await show(tester, record);
+          await composing(tester, composed);
+          await pasteIt(tester, pasted);
+          final pastedBox = box(tester);
+          FocusManager.instance.primaryFocus?.unfocus();
+          await tester.pump();
+          final control =
+              record.instance.form.control(record.count.elementPath!);
+          shown.add('$type composing $composed, $how pasted $pasted: '
+              "'$pastedBox', holds ${control.value}");
+          await hide(tester, record);
+        }
+      }
+
+      expect(shown, [
+        for (final how in ['menu', 'Ctrl+V']) ...[
+          "IntegerPositive composing ٥, $how pasted -12: '512', holds 512",
+          "IntegerPositive composing ٥, $how pasted 1.5: '515', holds 515",
+          "Number composing ١, $how pasted 1,234.5: '11.2345', holds 11.2345",
+          "Number composing ١, $how pasted 2,5: '12.5', holds 12.5",
+          "Number composing ١, $how pasted 1.2.3: '11.23', holds 11.23",
+        ],
       ]);
     });
 
@@ -485,12 +559,20 @@ void main() {
   }
 }
 
-/// [text] as the tables write it: a text too long to read as its first
-/// character and its length.
-String _short(String text) =>
-    text.length > 24 ? '${text[0]}×${text.length}' : text;
+/// [text] as the tables write it: an invisible formatting character as its
+/// code point (<U+200F>); a text too long to read as its first character
+/// and its length.
+String _short(String text) => text.length > 24
+    ? '${text[0]}×${text.length}'
+    : text.replaceAllMapped(RegExp(r'\p{Cf}', unicode: true), (mark) {
+        final code = mark[0]!.runes.single.toRadixString(16).toUpperCase();
+        return '<U+${code.padLeft(4, '0')}>';
+      });
 
-enum _How { typed, pasted, composed }
+/// How an entry is made: typed one key at a time; pasted with the box's
+/// menu; composed, the keyboard ending the composition with the box's text;
+/// composed, the keyboard ending it by committing its own composed text.
+enum _How { typed, pasted, composed, committed }
 
 /// Each typed: a decimal point, a comma, the Arabic decimal separator, a
 /// space, a plus, a letter, a minus in the middle, a leading minus, two
@@ -500,11 +582,19 @@ enum _How { typed, pasted, composed }
 /// too large to hold as a whole number, a number with the Arabic thousands
 /// separator (٬), a decimal, a minus in the middle, a letter, a number
 /// with a space for its thousands, a number with a space before it and a
-/// line break after it, as a copied cell may have, and Arabic-Indic
-/// digits. Each composed
-/// on an Arabic keyboard: Arabic-Indic digits, a leading minus, and a
-/// decimal with the keyboard's decimal key, which sends the Arabic decimal
-/// separator on some keyboards and a comma on others.
+/// line break after it, as a copied cell may have, Arabic-Indic digits,
+/// and numbers with the invisible marks text copied from an Arabic app
+/// often carries: a right-to-left mark before or a left-to-right mark after
+/// it, an Arabic letter mark, a zero-width space between its digits, a
+/// right-to-left embedding around it, and a right-to-left mark before a
+/// negative number. Each composed on an Arabic keyboard, the keyboard
+/// ending the composition with the box's text: Arabic-Indic digits, a
+/// leading minus, and a decimal with the keyboard's decimal key, which
+/// sends the Arabic decimal separator on some keyboards and a comma on
+/// others. Each composed, the keyboard ending the composition by committing
+/// its own composed text: a number with the keyboard's comma after its 1
+/// and its 4, a leading minus, and a decimal with the Arabic decimal
+/// separator.
 const _entries = [
   (_How.typed, '1.2'),
   (_How.typed, '1,2'),
@@ -531,16 +621,27 @@ const _entries = [
   (_How.pasted, '1 234'),
   (_How.pasted, ' 12\n'),
   (_How.pasted, '١٢٣'),
+  (_How.pasted, '\u200F123'),
+  (_How.pasted, '123\u200E'),
+  (_How.pasted, '\u061C45'),
+  (_How.pasted, '1\u200B234'),
+  (_How.pasted, '\u202B12\u202C'),
+  (_How.pasted, '\u200F-12'),
   (_How.composed, '١٢٣'),
   (_How.composed, '-٧'),
   (_How.composed, '١٫٢'),
   (_How.composed, '١,٢'),
+  (_How.committed, '١,٢٣٤,٥٦٧'),
+  (_How.committed, '-٧'),
+  (_How.committed, '١٫٢'),
 ];
 
 /// Integer and IntegerNegative, the same in each place: the box keeps
 /// digits, Arabic ones as 0-9, and a minus only as its first character; any
-/// other character typed or composed is dropped. A paste's spaces, line
-/// breaks and grouping marks (, and ٬) are dropped; a paste the box would have to change otherwise is
+/// other character typed or composed is dropped, whether the keyboard ends
+/// its composition with the box's text or with its own. A paste's spaces,
+/// line breaks and grouping marks (, and ٬) are dropped; a paste the box
+/// would have to change otherwise, one with an invisible mark too, is
 /// refused whole. Once left, it shows what the field holds.
 const _signed = {
   'typed 1.2': "box '12', left '12', holds 12, saved 12",
@@ -570,18 +671,29 @@ const _signed = {
   'pasted 1 234': "box '1234', left '1234', holds 1234, saved 1234",
   'pasted  12\n': "box '12', left '12', holds 12, saved 12",
   'pasted ١٢٣': "box '123', left '123', holds 123, saved 123",
+  'pasted <U+200F>123': "box '', left '', holds null, saved null",
+  'pasted 123<U+200E>': "box '', left '', holds null, saved null",
+  'pasted <U+061C>45': "box '', left '', holds null, saved null",
+  'pasted 1<U+200B>234': "box '', left '', holds null, saved null",
+  'pasted <U+202B>12<U+202C>': "box '', left '', holds null, saved null",
+  'pasted <U+200F>-12': "box '', left '', holds null, saved null",
   'composed ١٢٣': "box '123', left '123', holds 123, saved 123",
   'composed -٧': "box '-7', left '-7', holds -7, saved -7",
   'composed ١٫٢': "box '12', left '12', holds 12, saved 12",
   'composed ١,٢': "box '12', left '12', holds 12, saved 12",
+  'committed ١,٢٣٤,٥٦٧': "box '1234567', left '1234567', holds 1234567, "
+      'saved 1234567',
+  'committed -٧': "box '-7', left '-7', holds -7, saved -7",
+  'committed ١٫٢': "box '12', left '12', holds 12, saved 12",
 };
 
 /// IntegerPositive and IntegerZeroOrPositive: the box keeps digits only,
-/// Arabic ones as 0-9; any other character typed or composed is dropped. A
-/// paste's spaces, line breaks and grouping marks (, and ٬) are dropped; a
-/// paste the box would have
-/// to change otherwise, a negative one too, is refused whole. Once left, it
-/// shows what the field holds.
+/// Arabic ones as 0-9; any other character typed or composed is dropped,
+/// whether the keyboard ends its composition with the box's text or with
+/// its own. A paste's spaces, line breaks and grouping marks (, and ٬) are
+/// dropped; a paste the box would have to change otherwise, a negative one
+/// or one with an invisible mark too, is refused whole. Once left, it shows
+/// what the field holds.
 const _unsigned = {
   'typed 1.2': "box '12', left '12', holds 12, saved 12",
   'typed 1,2': "box '12', left '12', holds 12, saved 12",
@@ -610,10 +722,20 @@ const _unsigned = {
   'pasted 1 234': "box '1234', left '1234', holds 1234, saved 1234",
   'pasted  12\n': "box '12', left '12', holds 12, saved 12",
   'pasted ١٢٣': "box '123', left '123', holds 123, saved 123",
+  'pasted <U+200F>123': "box '', left '', holds null, saved null",
+  'pasted 123<U+200E>': "box '', left '', holds null, saved null",
+  'pasted <U+061C>45': "box '', left '', holds null, saved null",
+  'pasted 1<U+200B>234': "box '', left '', holds null, saved null",
+  'pasted <U+202B>12<U+202C>': "box '', left '', holds null, saved null",
+  'pasted <U+200F>-12': "box '', left '', holds null, saved null",
   'composed ١٢٣': "box '123', left '123', holds 123, saved 123",
   'composed -٧': "box '7', left '7', holds 7, saved 7",
   'composed ١٫٢': "box '12', left '12', holds 12, saved 12",
   'composed ١,٢': "box '12', left '12', holds 12, saved 12",
+  'committed ١,٢٣٤,٥٦٧': "box '1234567', left '1234567', holds 1234567, "
+      'saved 1234567',
+  'committed -٧': "box '7', left '7', holds 7, saved 7",
+  'committed ١٫٢': "box '12', left '12', holds 12, saved 12",
 };
 
 const _unsignedKeyboard = 'TextInputType.number, signed: false, decimal: false';
@@ -633,9 +755,11 @@ const _expected = <String, Map<String, String>>{
 /// separator or a typed or composed comma becomes, and a minus only as its
 /// first character; in a paste, a space, a line break, a comma or the
 /// Arabic thousands separator is dropped, so 1,234.5 holds 1234.5 and 2,5
-/// holds 25;
-/// any other character typed or composed is dropped, a second point too,
-/// and a paste the box would have to change otherwise is refused whole; a
+/// holds 25; any other character typed or composed is dropped, a second
+/// point too, and a paste the box would have to change otherwise, one with
+/// an invisible mark too, is refused whole. A composition the keyboard ends
+/// by committing its own text is read as a paste when that text adds more
+/// than one character to the box's: committed ١,٢٣٤,٥٦٧ holds 1234567. A
 /// digit or a paste that would pass the largest decimal is not taken, nor
 /// a 16th digit, counted from the first that is not zero, typed, composed
 /// or pasted. Once left, it shows what the field holds, as a stored Number
@@ -686,6 +810,12 @@ const _number = {
   'pasted 1 234': "box '1234', left '1234', holds 1234.0, saved 1234.0",
   'pasted  12\n': "box '12', left '12', holds 12.0, saved 12.0",
   'pasted ١٢٣': "box '123', left '123', holds 123.0, saved 123.0",
+  'pasted <U+200F>123': "box '', left '', holds null, saved null",
+  'pasted 123<U+200E>': "box '', left '', holds null, saved null",
+  'pasted <U+061C>45': "box '', left '', holds null, saved null",
+  'pasted 1<U+200B>234': "box '', left '', holds null, saved null",
+  'pasted <U+202B>12<U+202C>': "box '', left '', holds null, saved null",
+  'pasted <U+200F>-12': "box '', left '', holds null, saved null",
   'composed ١٢٣': "box '123', left '123', holds 123.0, saved 123.0",
   'composed -٧': "box '-7', left '-7', holds -7.0, saved -7.0",
   'composed ١٫٢': "box '1.2', left '1.2', holds 1.2, saved 1.2",
@@ -706,6 +836,12 @@ const _number = {
   'composed ٩٠٠٧١٩٩٢٥٤٧٤٠٩٩٣': "box '900719925474099', "
       "left '900719925474099', holds 900719925474099.0, "
       'saved 900719925474099.0',
+  'committed ١,٢٣٤,٥٦٧': "box '1234567', left '1234567', holds 1234567.0, "
+      'saved 1234567.0',
+  'committed -٧': "box '-7', left '-7', holds -7.0, saved -7.0",
+  'committed ١٫٢': "box '1.2', left '1.2', holds 1.2, saved 1.2",
+  'committed ١,٢,٣': "box '123', left '123', holds 123.0, saved 123.0",
+  'committed ١٫٢٫٣': "box '1.23', left '1.23', holds 1.23, saved 1.23",
 };
 
 /// Number's entries: the integer types' ones, then each typed: Arabic
@@ -719,7 +855,10 @@ const _number = {
 /// and decimal separators, a decimal with a comma for its point, and a
 /// second decimal point. Then numbers with more digits than a decimal
 /// holds (2^53 + 1, and 0.1 with a 17th digit), typed, pasted and
-/// composed; and a decimal of 1 digit after 17 zeros, typed.
+/// composed; a decimal of 1 digit after 17 zeros, typed; and, composed, the
+/// keyboard committing its own composed text, a number with the keyboard's
+/// comma after each digit but the last, and a decimal with a second Arabic
+/// decimal separator.
 final _numberEntries = [
   ..._entries,
   (_How.typed, '٢٫٥'),
@@ -745,6 +884,8 @@ final _numberEntries = [
   (_How.pasted, '9007199254740993'),
   (_How.composed, '١٫٢٫٣'),
   (_How.composed, '٩٠٠٧١٩٩٢٥٤٧٤٠٩٩٣'),
+  (_How.committed, '١,٢,٣'),
+  (_How.committed, '١٫٢٫٣'),
 ];
 
 /// Decimals as a record stores them (as the app writes them, read back).

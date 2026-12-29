@@ -1868,12 +1868,17 @@ void main() {
     // comes, in the frame after it, or once the row is in view: held, the
     // list stays where the finger holds it; dragged, it follows the
     // finger, the drag going on; let go, it goes to the row no further.
-    // The finger is put on the list, which is built whatever row is not.
+    // The finger is put on a row the list shows, whatever row it has not
+    // built: the one nearest the list's middle, as a finger lands on a row
+    // and not on the hairline between two, where the list's drag would take
+    // it at once. Where the list goes on to a goal as the room moves (ar at
+    // text 2.0 and Android 14's 200 %), a held finger holds it there too.
     for (final window in [small, const Size(360, 640)]) {
       for (final locale in const [Locale('ar'), Locale('en')]) {
         for (final (name, scaler) in const [
           ('text 1.0', TextScaler.noScaling),
           ('text 2.0', TextScaler.linear(2)),
+          ('Android 14\'s 200 %', Android14At200()),
         ]) {
           testWidgets(
               'in ${locale.languageCode} at $name on a '
@@ -1901,6 +1906,28 @@ void main() {
                 rowTile('$level ${ltr('…\u2060${sscc(i).substring(14)}')}');
             var newest = 20;
 
+            // The middle of the row shown nearest the list's middle; the
+            // list's middle where no row shows (the counter in the list,
+            // alone in view).
+            Offset onARow() {
+              final view = tester.getRect(list);
+              Rect? nearest;
+              for (final tile in find
+                  .descendant(of: list, matching: find.byType(InkWell))
+                  .evaluate()) {
+                final box = tile.renderObject! as RenderBox;
+                final shown =
+                    (box.localToGlobal(Offset.zero) & box.size).intersect(view);
+                if (shown.height <= 0) continue;
+                double off(Rect rect) =>
+                    (rect.center.dy - view.center.dy).abs();
+                if (nearest == null || off(shown) < off(nearest)) {
+                  nearest = shown;
+                }
+              }
+              return nearest?.center ?? view.center;
+            }
+
             // An accept of a new bale, from the list's end, or a duplicate
             // of the oldest, from its top: a row not built. The finger
             // down on the list at [when]: as the event comes, in the frame
@@ -1924,7 +1951,7 @@ void main() {
                 by = position().pixels > position().maxScrollExtent / 2
                     ? 20
                     : -20;
-                finger = await tester.startGesture(tester.getRect(list).center);
+                finger = await tester.startGesture(onARow());
                 // Past the touch slop: the drag starts.
                 if (dragged) await finger.moveBy(Offset(0, 2 * by));
                 at = position().pixels;

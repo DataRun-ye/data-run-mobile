@@ -514,16 +514,22 @@ class _ContinuousScanScreenState extends State<ContinuousScanScreen> {
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
             child: Row(
               children: [
-                // Under R7a nothing can read a typed code either.
-                if (typed)
-                  Flexible(
-                    child: OutlinedButton.icon(
-                      onPressed: _type,
-                      icon: const Icon(Icons.keyboard),
-                      label: Text(s.scanTypeCode),
-                    ),
-                  ),
-                const Spacer(),
+                // «كتابة الرمز» takes the room «إنهاء» leaves, wrapping only
+                // past it. Under R7a nothing can read a typed code either.
+                Expanded(
+                  child: typed
+                      ? Align(
+                          alignment: AlignmentDirectional.centerStart,
+                          heightFactor: 1,
+                          child: OutlinedButton.icon(
+                            onPressed: _type,
+                            icon: const Icon(Icons.keyboard),
+                            label: Text(s.scanTypeCode),
+                          ),
+                        )
+                      : const SizedBox.shrink(),
+                ),
+                const SizedBox(width: 8),
                 FilledButton(onPressed: _finish, child: Text(s.scanFinish)),
               ],
             ),

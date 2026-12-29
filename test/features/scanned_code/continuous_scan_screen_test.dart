@@ -112,6 +112,7 @@ void main() {
     bool settleTheCamera = true,
     ScannedCodeReader? reader,
     bool realFonts = false,
+    Locale locale = const Locale('ar'),
   }) async {
     tester.view.devicePixelRatio = 3;
     tester.view.physicalSize = screen * 3;
@@ -123,7 +124,7 @@ void main() {
     rows = ScannedRows.of(receipt.instance, receipt.transactions)!;
     addTearDown(rows.dispose);
     await tester.pumpWidget(MaterialApp(
-      locale: const Locale('ar'),
+      locale: locale,
       theme: realFonts ? withRealFonts(appTheme()) : appTheme(),
       localizationsDelegates: const [
         S.delegate,
@@ -469,6 +470,17 @@ void main() {
         baseOffset: words.indexOf('…'), extentOffset: words.length));
     expect({for (final box in tail) box.top}, hasLength(1),
         reason: '«…1AD07 · 1» on one line: $words');
+  });
+
+  testWidgets(
+      'the bottom bar gives «كتابة الرمز» the room it needs: in English at '
+      'text 1.0, «Type the code» reads on one line', (tester) async {
+    await openScreen(tester, realFonts: true, locale: const Locale('en'));
+    addTearDown(() => S.load(const Locale('ar')));
+
+    final label = tester.getSize(find.text('Type the code'));
+    expect(label.height, lessThan(30), reason: 'one line of 20 dp: $label');
+    expect(find.text('Finish'), findsOneWidget);
   });
 
   testWidgets('S8: back from the background, the camera rests', (tester) async {

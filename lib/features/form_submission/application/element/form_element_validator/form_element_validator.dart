@@ -26,18 +26,37 @@ class FieldValidators {
     if (FutureDatePolicy.appliesTo(element)) {
       validators.add(const NoFutureDateValidator());
     }
-    if (element.type.isInteger) validators.add(Validators.number());
+    // A number's validators judge a value only: an empty field is
+    // RequiredFieldValidator's to refuse, when the field is mandatory.
+    if (element.type.isInteger)
+      validators.add(Validators.number(allowNull: true));
     if (element.type == ValueType.IntegerZeroOrPositive)
-      validators.addAll(
-          [Validators.number(allowNegatives: false), Validators.min(0)]);
+      validators.addAll([
+        Validators.number(allowNull: true, allowNegatives: false),
+        _UnlessEmpty(Validators.min(0)),
+      ]);
     if (element.type == ValueType.IntegerNegative)
-      validators.addAll([Validators.number(), Validators.max(-1)]);
+      validators.add(_UnlessEmpty(Validators.max(-1)));
     if (element.type == ValueType.IntegerPositive)
-      validators.add(Validators.min(1));
+      validators.add(_UnlessEmpty(Validators.min(1)));
     if (element.type == ValueType.Percentage)
-      validators.addAll([Validators.min(0), Validators.maxLength(100)]);
+      validators
+          .addAll([_UnlessEmpty(Validators.min(0)), Validators.maxLength(100)]);
     return validators.toList();
   }
+}
+
+/// [_validator] on a control that holds a value; one that holds none passes.
+/// For the package's validators with no `allowNull` (min, max), which
+/// refuse an empty control.
+class _UnlessEmpty extends Validator<dynamic> {
+  const _UnlessEmpty(this._validator);
+
+  final Validator<dynamic> _validator;
+
+  @override
+  Map<String, dynamic>? validate(AbstractControl<dynamic> control) =>
+      control.value == null ? null : _validator.validate(control);
 }
 
 class ReferenceUidValidator extends Validator<dynamic> {

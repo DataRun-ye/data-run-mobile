@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:datarunmobile/features/scanned_code/presentation/whole_words_text.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
@@ -5,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/app_theme.dart';
 import '../../support/real_fonts.dart';
+import 'support/android_text_scale.dart';
 
 /// WholeWordsText (scan-flow design 2.4) alone, in the app's theme and real
 /// fonts: a word wider than its line is drawn smaller, whole, down to its
@@ -14,20 +17,22 @@ void main() {
   setUpAll(loadRealFonts);
 
   /// [text], or the spans [rich], in a WholeWordsText [width] wide, at
-  /// [textScale], in the theme's titleMedium (16 sp), or [style].
+  /// [textScale], or as [scaler] scales it, in the theme's titleMedium (16
+  /// sp), or [style].
   Future<RenderParagraph> pumpText(
     WidgetTester tester,
     String text, {
     TextSpan? rich,
     required double width,
     double textScale = 1,
+    TextScaler? scaler,
     TextStyle? Function(TextTheme theme)? style,
   }) async {
     await tester.pumpWidget(MaterialApp(
       theme: withRealFonts(appTheme()),
       builder: (context, child) => MediaQuery(
         data: MediaQuery.of(context)
-            .copyWith(textScaler: TextScaler.linear(textScale)),
+            .copyWith(textScaler: scaler ?? TextScaler.linear(textScale)),
         child: child!,
       ),
       home: Scaffold(
@@ -139,6 +144,84 @@ void main() {
         hasLength(1));
     expect(tester.takeException(), isNull);
   });
+
+  // A word drawn smaller is drawn at the largest size it fits its line at,
+  // down to its least: half the size the text scale gives it, and 11 dp.
+  // Its width is not its size times a constant: titleMedium spaces its
+  // letters 0.15 dp apart at any size, and a scaler may scale a small size
+  // by more than a large one, as Android 14's does.
+  const serial = 'AMWMW0325610AD071234';
+  final scalers = <String, TextScaler>{
+    'text 1.0': TextScaler.noScaling,
+    'text 1.3': const TextScaler.linear(1.3),
+    'text 2.0': const TextScaler.linear(2),
+    'Android 14 at 200 %': const Android14At200(),
+  };
+  for (final MapEntry(key: name, value: scaler) in scalers.entries) {
+    for (final spaced in const [true, false]) {
+      testWidgets(
+          'at $name, a net\'s serial in titleMedium, '
+          '${spaced ? 'its letters spaced' : 'its letters not spaced'}: in a '
+          'line it fits only just above its least size, it is drawn there, '
+          'whole on one line; in a line it fits at a size between, it is '
+          'drawn at the largest size that fits, to within 1 %', (tester) async {
+        TextStyle? given(TextTheme theme) => spaced
+            ? theme.titleMedium
+            : theme.titleMedium?.copyWith(letterSpacing: 0);
+        await pumpText(tester, serial,
+            width: 1000, scaler: scaler, style: given);
+        final context = tester.element(find.byType(WholeWordsText));
+        final style = DefaultTextStyle.of(context)
+            .style
+            .merge(given(Theme.of(context).textTheme));
+        expect(style.letterSpacing, spaced ? 0.15 : 0);
+        double widthAt(double size) {
+          final painter = TextPainter(
+            text: TextSpan(text: serial, style: style.copyWith(fontSize: size)),
+            textDirection: TextDirection.ltr,
+            textScaler: scaler,
+          )..layout();
+          final width = painter.maxIntrinsicWidth;
+          painter.dispose();
+          return width;
+        }
+
+        // The least size in sp, as the scaler gives sizes.
+        final least = math.max(0.5 * scaler.scale(16), 11.0);
+        var low = 0.0, high = 16.0;
+        for (var i = 0; i < 60; i++) {
+          final mid = (low + high) / 2;
+          if (scaler.scale(mid) >= least) {
+            high = mid;
+          } else {
+            low = mid;
+          }
+        }
+        final leastSize = high;
+
+        // The line: the word's width at a size, the 1 dp the widget leaves
+        // to its end, and a quarter of a dp.
+        for (final (at, what) in [
+          (leastSize, 'just above its least size'),
+          // Off the halves a search by halving tries first.
+          (leastSize + 0.37 * (16 - leastSize), 'between'),
+        ]) {
+          final line = widthAt(at) + 1 + 0.25;
+          final paragraph = await pumpText(tester, serial,
+              width: line, scaler: scaler, style: given);
+
+          final size = sizesIn(paragraph).single.$2;
+          expect(linesOf(paragraph), 1, reason: '$what: drawn at $size');
+          expect(size, inInclusiveRange(leastSize - 1e-6, 16 - 1e-6),
+              reason: '$what: the least is $leastSize sp');
+          expect(widthAt(size), lessThanOrEqualTo(line - 1), reason: what);
+          expect(widthAt(size * 1.01), greaterThan(line - 1),
+              reason: '$what: drawn at $size sp, and 1 % larger fits');
+        }
+        expect(tester.takeException(), isNull);
+      });
+    }
+  }
 
   for (final (width, held) in const [(300.0, true), (60.0, false)]) {
     testWidgets(

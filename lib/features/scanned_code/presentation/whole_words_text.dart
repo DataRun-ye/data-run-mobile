@@ -6,8 +6,9 @@ import 'package:flutter/material.dart';
 /// number, or a code's tail, never breaks inside itself). A word is what
 /// lies between two spaces; a no-break space or a word joiner holds what
 /// it joins in one: «من 607», «…8274», «· 50». A word wider than its line
-/// is drawn smaller, to fit it whole, where a [Text] would break inside
-/// it: down to half the size the text scale gives it, never under 11 dp.
+/// is drawn smaller, at the largest size that fits it whole, where a
+/// [Text] would break inside it: down to half the size the text scale
+/// gives it, never under 11 dp, and at that least size where only it fits.
 /// A word wider than its line even there is drawn at its size, and breaks
 /// where its line ends, as a [Text] breaks it. A break the text itself
 /// allows inside a word, as after a hyphen, is not held here: a word
@@ -54,6 +55,13 @@ class WholeWordsText extends StatelessWidget {
   /// text scale: the smallest of Material 3's type scale (labelSmall, 11
   /// sp), under which a phone's text no longer reads.
   static const _smallest = 11.0;
+
+  /// How many times the scales between a word's least, where it fits, and
+  /// its size, where it does not, are halved: its size is drawn within
+  /// 1/256 of that range of the largest that fits. A word wider than its
+  /// line is laid out 10 times at most, its size, its least and each
+  /// halving; a word that fits, once.
+  static const _halvings = 8;
 
   @override
   Widget build(BuildContext context) => LayoutBuilder(
@@ -166,19 +174,45 @@ class WholeWordsText extends StatelessWidget {
               math.max(_least * scaler.scale(size), _smallest);
         });
 
+    // The least scale [word] reads at, to a billionth, the scaler's curve
+    // whatever it is; null where it reads at its size alone.
+    double? leastOf(int word) {
+      if (!legible(word, 1)) return null;
+      var unread = 0.0, read = 1.0;
+      for (var halving = 0; halving < 30; halving++) {
+        final scale = (unread + read) / 2;
+        if (legible(word, scale)) {
+          read = scale;
+        } else {
+          unread = scale;
+        }
+      }
+      return read;
+    }
+
     final scales = <int, double>{};
     final words = pieces.fold<int>(0, (most, piece) => piece.word ?? most);
     for (var word = 1; word <= words; word++) {
       final natural = widthOf(pieces, word, 1);
       if (natural <= width) continue;
       // The largest size that fits it, down to the least that reads; a
-      // word wider than its line even there keeps its size.
-      for (var scale = room / natural; legible(word, scale); scale *= 0.97) {
+      // word wider than its line even there keeps its size. Its width is
+      // measured, never taken for its size times a constant: its letters'
+      // spacing keeps its dp at any size, and a scaler may scale a small
+      // size by more. The least first, then the halvings between the
+      // largest scale found to fit and the least found not to.
+      final least = leastOf(word);
+      if (least == null || widthOf(pieces, word, least) > room) continue;
+      var fits = least, wide = 1.0;
+      for (var halving = 0; halving < _halvings; halving++) {
+        final scale = (fits + wide) / 2;
         if (widthOf(pieces, word, scale) <= room) {
-          scales[word] = scale;
-          break;
+          fits = scale;
+        } else {
+          wide = scale;
         }
       }
+      scales[word] = fits;
     }
     if (scales.isEmpty && !joins) return span;
     return TextSpan(children: [

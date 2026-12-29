@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:datarunmobile/app/di/injection.dart';
 import 'package:datarunmobile/commons/custom_widgets/lazy_table.dart';
 import 'package:datarunmobile/core/form/ui/factories/hint_provider.dart';
@@ -285,21 +287,23 @@ void main() {
   });
 
   // The code column, the checkbox with it, stays at the table's start
-  // only while the columns that scroll beside it keep a third of the
-  // table or more: on a 360 dp phone at text 2.0 they would scroll in a
-  // sliver, and the whole table scrolls instead. The shares are printed.
+  // only while each column that scrolls beside it fits there whole: on a
+  // 360 dp phone at text 2.0, and at 1.3 in Arabic (its entry column, 141
+  // dp, beside a 121 dp window), a column could never be read whole, and
+  // the whole table scrolls instead. The widths are printed.
   for (final locale in const [Locale('ar'), Locale('en')]) {
-    for (final (width, scale, pinned) in const [
-      (360.0, 1.0, true),
-      (360.0, 1.3, true),
-      (360.0, 2.0, false),
-      (600.0, 2.0, true),
+    for (final (width, scale, pinnedIn) in const [
+      (360.0, 1.0, {'ar': true, 'en': true}),
+      (360.0, 1.3, {'ar': false, 'en': true}),
+      (360.0, 2.0, {'ar': false, 'en': false}),
+      (600.0, 2.0, {'ar': true, 'en': true}),
     ]) {
+      final pinned = pinnedIn[locale.languageCode]!;
       final outcome = pinned
           ? 'it stays at the table\'s start while the other columns scroll '
-              'beside it, in a third of the table or more'
-          : 'it scrolls with the others, which would have less than a third '
-              'of the table beside it';
+              'beside it, each fitting there whole'
+          : 'it scrolls with the others, one of which would not fit whole '
+              'beside it';
       testWidgets(
           'in ${locale.languageCode} at text $scale on a ${width.round()} dp '
           'screen the code column is the table\'s first, each headline whole '
@@ -338,14 +342,18 @@ void main() {
             LazyTable.selectionWidth(16) + columns.first.width;
         final tableWidth = tester.getSize(table).width;
         final window = tableWidth - codeAndCheckbox;
+        final widest = columns
+            .skip(1)
+            .fold<double>(0, (most, column) => math.max(most, column.width));
         // ignore: avoid_print
         print('${locale.languageCode} x$scale ${width.round()} dp: the code '
             'column and the checkbox ${codeAndCheckbox.toStringAsFixed(1)} '
             'dp of the table\'s ${tableWidth.toStringAsFixed(1)} '
             '(${(100 * codeAndCheckbox / tableWidth).round()} %), the window '
-            '${window.toStringAsFixed(1)} dp');
-        expect(window >= tableWidth / 3, pinned,
-            reason: 'the window the other columns scroll in, of the table');
+            '${window.toStringAsFixed(1)} dp, the widest other column '
+            '${widest.toStringAsFixed(1)} dp');
+        expect(window >= widest, pinned,
+            reason: 'the widest other column, whole in the window');
         expect(lazyTable.pinnedColumnCount, pinned ? 1 : 0);
         expect(lazyTable.pinnedColumnsColor, pinned ? isNotNull : isNull);
         expect(lazyTable.cornerColor, pinned ? isNotNull : isNull);

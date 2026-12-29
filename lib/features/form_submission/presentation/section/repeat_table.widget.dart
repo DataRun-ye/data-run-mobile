@@ -63,9 +63,8 @@ class RepeatTableState extends ConsumerState<RepeatTable> {
 
   /// The id of the repeat's scan field, a scanned-code field with scan
   /// settings, whose codes name the rows: its column is the table's first,
-  /// and stays in view as the table scrolls sideways while the other
-  /// columns keep a third of the table beside it. Null when the repeat has
-  /// none.
+  /// and stays in view as the table scrolls sideways while each other
+  /// column fits whole beside it. Null when the repeat has none.
   String? _identityFieldId;
 
   Future<void> onEdit(RepeatItemInstance itemInstance) async {
@@ -304,15 +303,17 @@ class RepeatTableState extends ConsumerState<RepeatTable> {
       );
       // The scan field's codes stay at the table's start edge as it
       // scrolls sideways, as a summary's labels do: each row's name in
-      // view whatever column shows beside it. Only while the columns that
-      // scroll beside them keep a third of the table or more, as laid out
-      // at this text size: past that (a narrow phone at a large text) they
-      // would scroll in a sliver, none readable whole, and the whole table
-      // scrolls instead, the code column still first.
+      // view whatever column shows beside it. Only while each column that
+      // scrolls beside them fits there whole, as laid out at this text
+      // size: past that (a narrow phone at a large text) a column could
+      // never be read whole, and the whole table scrolls instead, the code
+      // column still first.
       final codeAndCheckbox =
           (selectable ? LazyTable.selectionWidth(horizontalMargin) : 0) +
               widths.first;
-      final pinned = codeFirst && room - codeAndCheckbox >= room / 3 ? 1 : 0;
+      final widestBeside = widths.skip(1).fold<double>(0, math.max);
+      final pinned =
+          codeFirst && room - codeAndCheckbox >= widestBeside ? 1 : 0;
       return LazyTable(
         columns: [
           for (final (index, column) in columns.indexed)

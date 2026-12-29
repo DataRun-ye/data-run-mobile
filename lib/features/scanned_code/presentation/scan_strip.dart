@@ -32,8 +32,9 @@ class ScanStrip extends StatelessWidget {
   /// («أُضيف: بندل …8274 · 50»).
   final String Function(AcceptedMessage message)? accepted;
 
-  /// Whether the text is so large that an action goes under the words,
-  /// which keep the strip's width.
+  /// Whether the text is so large that an action goes under the words of
+  /// a strip with a body, which keeps the strip's width. A strip of a title
+  /// alone keeps its action beside it: under it, it would add a line.
   static bool actionBelow(BuildContext context) =>
       MediaQuery.textScalerOf(context).scale(_Strip._textSize) >
       _Strip._textSize * 1.3;
@@ -162,7 +163,8 @@ class _StripState extends State<_Strip> {
             ),
             child: Text(action.label),
           );
-    final actionBelow = ScanStrip.actionBelow(context);
+    final actionBelow =
+        ScanStrip.actionBelow(context) && words.body.isNotEmpty;
     // An action beside the words spans the strip's padding, as a snackbar's
     // does: one line of words with its action stays 48 dp tall.
     final beside = button != null && !actionBelow;

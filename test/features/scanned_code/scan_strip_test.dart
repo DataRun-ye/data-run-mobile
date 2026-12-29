@@ -155,6 +155,26 @@ void main() {
         reason: 'the action reads on the line of the words');
   });
 
+  testWidgets(
+      'a strip without a body keeps its action beside its words at text '
+      '2.0: under them it would add a line, beside them it costs none',
+      (tester) async {
+    final code = (ScannedCodeReader().readStored(baleCode) as CodeRead).code;
+    await pumpStrip(
+      tester,
+      AcceptedMessage(code, EntryMethod.scanned),
+      textScale: 2,
+      action: (label: 'تراجع', onPressed: () {}),
+      accepted: (message) => 'أُضيف: بندل …8274 · 50',
+    );
+
+    final title = tester.getRect(find.text('أُضيف: بندل …8274 · 50'));
+    final button = tester.getRect(find.byType(TextButton));
+    expect(button.top, lessThan(title.bottom), reason: 'beside: $button');
+    expect(button.right, lessThanOrEqualTo(title.left));
+    expect(button.height, greaterThanOrEqualTo(48));
+  });
+
   testWidgets('right to left, the icon leads at the right', (tester) async {
     await pumpStrip(tester,
         const RefusalMessage(LabelRefused(Refusal.otherProduct)));

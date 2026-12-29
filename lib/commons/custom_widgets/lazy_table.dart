@@ -574,8 +574,16 @@ class _LazyTableState extends State<LazyTable> {
       ),
     );
     // No wider than its columns, from the start edge: any room they do not
-    // take stays after the last. The bars show while the table scrolls,
-    // each for its own axis: both axes report from the one viewport.
+    // take stays after the last. Each axis has its bar: both axes report
+    // from the one viewport. The vertical one shows while the table
+    // scrolls. The sideways one shows at rest too, whenever the columns
+    // are wider than the room (Flutter draws none when nothing scrolls):
+    // the line goes on past the screen's edge, which nothing else says. It
+    // is drawn in the scheme's outline, 3:1 or more on the table's
+    // surfaces, as a mark of a component's state needs (WCAG 1.4.11);
+    // Android's resting grey reads 1.8:1 on the light surface. Material's
+    // Scrollbar takes its colour from its theme only.
+    final outline = theme.colorScheme.outline;
     return Align(
       alignment: AlignmentDirectional.topStart,
       child: ConstrainedBox(
@@ -588,12 +596,17 @@ class _LazyTableState extends State<LazyTable> {
             notificationPredicate: (notification) =>
                 notification.depth == 0 &&
                 notification.metrics.axis == Axis.vertical,
-            child: Scrollbar(
-              controller: _horizontal,
-              notificationPredicate: (notification) =>
-                  notification.depth == 0 &&
-                  notification.metrics.axis == Axis.horizontal,
-              child: Material(type: MaterialType.transparency, child: table),
+            child: ScrollbarTheme(
+              data: ScrollbarTheme.of(context)
+                  .copyWith(thumbColor: WidgetStatePropertyAll(outline)),
+              child: Scrollbar(
+                controller: _horizontal,
+                thumbVisibility: true,
+                notificationPredicate: (notification) =>
+                    notification.depth == 0 &&
+                    notification.metrics.axis == Axis.horizontal,
+                child: Material(type: MaterialType.transparency, child: table),
+              ),
             ),
           ),
         ),

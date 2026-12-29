@@ -31,6 +31,7 @@ void main() {
     WidgetStateProperty<Color?>? Function(int row)? rowColor,
     int pinnedColumnCount = 1,
     int rowCount = rows,
+    int columnCount = columns,
     double margin = 0,
     bool numeric = false,
     bool showBottomBorder = false,
@@ -45,7 +46,7 @@ void main() {
         child: Scaffold(
           body: LazyTable(
             columns: [
-              for (var column = 0; column < columns; column++)
+              for (var column = 0; column < columnCount; column++)
                 LazyTableColumn(
                   width: width,
                   numeric: numeric,
@@ -313,6 +314,37 @@ void main() {
     await tester.pump();
     expect(cellTaps.last, (4, 0));
     semantics.dispose();
+  });
+
+  testWidgets(
+      'the sideways thumb shows at rest whenever the columns are wider than '
+      'the table\'s room, in the scheme\'s outline; none when they fit',
+      (tester) async {
+    await pumpTable(tester);
+    final outline =
+        Theme.of(tester.element(find.byType(LazyTable))).colorScheme.outline;
+    // The thumb: a rectangle, rounded or not, in the outline (to the 8
+    // bits a screen shows: the bar draws it at its fade's opacity).
+    bool thumb(Symbol method, List<dynamic> arguments) =>
+        (method == #drawRect || method == #drawRRect) &&
+        arguments
+            .whereType<Paint>()
+            .any((paint) => paint.color.toARGB32() == outline.toARGB32());
+    final bar = find.byWidgetPredicate(
+        (widget) => widget is Scrollbar && widget.controller != null);
+    final sideways = tester
+        .widgetList<Scrollbar>(bar)
+        .singleWhere((scrollbar) => scrollbar.thumbVisibility ?? false);
+    expect(sideways.thumbVisibility, isTrue);
+    // It fades in once the table reports its extent.
+    await tester.pumpAndSettle();
+    expect(find.byType(LazyTable), paints..something(thumb),
+        reason: '12 columns of 100 in 400: it overflows, at rest');
+
+    await pumpTable(tester, columnCount: 3);
+    await tester.pumpAndSettle();
+    expect(find.byType(LazyTable), isNot(paints..something(thumb)),
+        reason: '3 columns of 100 fit in 400');
   });
 
   testWidgets(

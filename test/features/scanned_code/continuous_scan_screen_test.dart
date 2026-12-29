@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'dart:ui' as ui;
 
 import 'package:datarunmobile/app/di/injection.dart';
 import 'package:datarunmobile/commons/errors_management/d_exception_reporter.dart';
@@ -34,6 +35,7 @@ import '../../support/real_fonts.dart';
 import 'support/fake_scanner_platform.dart';
 import 'support/itn_labels.dart';
 import 'support/receipt_form.dart';
+import 'support/whole_numbers.dart';
 
 /// The continuous scan screen (scan-flow design 2.2, C1), state by state
 /// (S0-S11) and task by task (T1-T7), on the accepted receipt proposal's
@@ -607,6 +609,92 @@ void main() {
     expect({for (final box in tail) box.top}, hasLength(1),
         reason: '«…1AD07 · 1» on one line: $words');
   });
+
+  /// Opens the screen in [locale], its words in that language.
+  Future<void> openIn(WidgetTester tester, Locale locale,
+      {required double textScale,
+      int? expected,
+      List<Map<String, Object?>> stored = const []}) async {
+    if (locale.languageCode != 'ar') {
+      Intl.defaultLocale = locale.languageCode;
+      addTearDown(() async {
+        Intl.defaultLocale = 'ar';
+        await S.load(const Locale('ar'));
+      });
+    }
+    await openScreen(tester,
+        textScale: textScale,
+        realFonts: true,
+        locale: locale,
+        expected: expected,
+        stored: stored);
+  }
+
+  /// The paragraphs [of] holds.
+  List<RenderParagraph> paragraphsOf(WidgetTester tester, Finder of) => [
+        for (final text in find
+            .descendant(of: of, matching: find.byType(RichText))
+            .evaluate())
+          text.renderObject! as RenderParagraph,
+      ];
+
+  for (final locale in const [Locale('ar'), Locale('en')]) {
+    for (final scale in [1.0, 1.3, 2.0]) {
+      for (final (total, expected) in const [(1301, 607), (12345, 20000)]) {
+        testWidgets(
+            'in ${locale.languageCode} at text $scale on a 360 dp phone, the '
+            'counter of $total of $expected parts no number: each on one '
+            'line, in its tile; one drawn smaller keeps its line\'s height',
+            (tester) async {
+          await openIn(tester, locale,
+              textScale: scale,
+              expected: expected,
+              stored: [
+                for (var i = 1; i <= 3; i++)
+                  receiptRow('b$i', baleWith(sscc(i)), 50),
+                receiptRow('n1', netWith(serialOf(1)), 1),
+              ]);
+          final counter = find.byType(ScanCounter);
+
+          // A bale that brings the total from 151 to $total.
+          await show(tester, bale(4, count: total - 151));
+          await tester.pump(ContinuousScanScreen.roomMoves);
+          final tiles = tester.getRect(counter);
+          // The tiles' numbers each head a line of one height, the counter
+          // as high as with numbers that fit.
+          final lines = {
+            for (final paragraph in paragraphsOf(tester, counter))
+              if (RegExp(r'^\d+').firstMatch(paragraph.text.toPlainText())
+                  case final number?)
+                paragraph
+                    .getBoxesForSelection(
+                        TextSelection(baseOffset: 0, extentOffset: number.end),
+                        boxHeightStyle: ui.BoxHeightStyle.max)
+                    .first
+                    .toRect()
+                    .height
+                    .toStringAsFixed(1),
+          };
+          expect(lines, hasLength(1), reason: 'the numbers\' lines: $lines');
+          final words = [
+            for (final paragraph in paragraphsOf(tester, counter))
+              paragraph.text.toPlainText(),
+          ];
+          expect(words, contains(contains('$total')), reason: '$words');
+          for (final paragraph in paragraphsOf(tester, counter)) {
+            final words = paragraph.text.toPlainText();
+            expect(partedIn(paragraph), isEmpty, reason: '«$words»');
+            final box = paragraph.localToGlobal(Offset.zero) & paragraph.size;
+            expect(tiles.contains(box.topLeft), isTrue,
+                reason: '«$words» at $box, in the counter $tiles');
+            expect(tiles.contains(box.bottomRight - const Offset(1, 1)), isTrue,
+                reason: '«$words» at $box, in the counter $tiles');
+          }
+          expect(tester.takeException(), isNull);
+        });
+      }
+    }
+  }
 
   for (final scale in [1.0, 1.3, 2.0]) {
     final large = scale > 1.3;

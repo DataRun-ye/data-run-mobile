@@ -1,5 +1,6 @@
 import 'package:datarunmobile/features/scanned_code/application/scanned_rows.dart';
 import 'package:datarunmobile/features/scanned_code/presentation/scan_words.dart';
+import 'package:datarunmobile/features/scanned_code/presentation/whole_words_text.dart';
 import 'package:datarunmobile/generated/l10n.dart';
 import 'package:flutter/material.dart';
 import 'package:scanned_code/scanned_code.dart';
@@ -21,7 +22,8 @@ String _whole(String words) => words.replaceAll(' ', '\u00A0');
 /// 2.4): a tile for each level the field accepts, its word above its rows'
 /// number, and one for the total of the rows' counts, with «من 607» beside
 /// it when the record expects a count, in the tertiary colour while the two
-/// differ. A count follows its word, never precedes it (design 0).
+/// differ. A count follows its word, never precedes it (design 0). A
+/// number wider than its tile is drawn smaller, never broken (design 2.4).
 class ScanCounter extends StatelessWidget {
   const ScanCounter({super.key, required this.totals, required this.words});
 
@@ -104,7 +106,7 @@ class _Tile extends StatelessWidget {
           Text(label,
               style: theme.textTheme.labelMedium
                   ?.copyWith(color: colors.onSurfaceVariant)),
-          Text.rich(
+          WholeWordsText.rich(
             TextSpan(children: [
               TextSpan(
                 text: value,

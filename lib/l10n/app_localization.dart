@@ -3955,6 +3955,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Code'**
   String get scanCode;
+
+  /// No description provided for @scanAlreadyInRow.
+  ///
+  /// In en, this message translates to:
+  /// **'Duplicate: already added in row {row}'**
+  String scanAlreadyInRow(String row);
 }
 
 class _AppLocalizationsDelegate

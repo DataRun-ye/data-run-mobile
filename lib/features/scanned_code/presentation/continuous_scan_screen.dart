@@ -426,6 +426,12 @@ class _ContinuousScanScreenState extends State<ContinuousScanScreen> {
       message: message,
       words: _words,
       accepted: _acceptedWords,
+      // S4 in one line, «مكرر: مُضاف من قبل في الصف 3», to fit the band
+      // under the frame: the list shows the row, so the strip need not
+      // explain more.
+      refusal: (refused) => refused.refusal == Refusal.duplicate
+          ? (title: s.scanAlreadyInRow('${refused.row ?? ''}'), body: '')
+          : _words.refusal(refused),
       action: switch (message) {
         AcceptedMessage() => (label: s.undo, onPressed: _undo),
         final RefusalMessage refusal =>

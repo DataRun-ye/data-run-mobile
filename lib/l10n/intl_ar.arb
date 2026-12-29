@@ -1175,5 +1175,13 @@
   "scanOnLabel": "على الملصق",
   "scanNotRead": "لم يُقرأ",
   "scanEntryMethod": "الإدخال",
-  "scanCode": "الرمز"
+  "scanCode": "الرمز",
+  "scanAlreadyInRow": "مكرر: مُضاف من قبل في الصف {row}",
+  "@scanAlreadyInRow": {
+    "placeholders": {
+      "row": {
+        "type": "String"
+      }
+    }
+  }
 }

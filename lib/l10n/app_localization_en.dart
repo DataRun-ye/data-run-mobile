@@ -2394,4 +2394,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get scanCode => 'Code';
+
+  @override
+  String scanAlreadyInRow(String row) {
+    return 'Duplicate: already added in row $row';
+  }
 }

@@ -294,14 +294,15 @@ void main() {
       'T3, S4: bale 4 scanned a second time adds nothing: the strip names '
       'its row, the list goes to it and tints it, and scanning goes on',
       (tester) async {
-    await openScreen(tester, stored: [
+    await openScreen(tester, realFonts: true, stored: [
       for (var i = 1; i <= 12; i++) receiptRow('b$i', baleWith(sscc(i)), 50),
     ]);
 
     await show(tester, bale(4));
     expect(rows.rows, hasLength(12));
-    expect(find.text('مكرر'), findsOneWidget);
-    expect(find.text('هذا الملصق مُضاف من قبل في الصف 4.'), findsOneWidget);
+    expect(find.text('مكرر: مُضاف من قبل في الصف 4'), findsOneWidget);
+    expect(tester.getSize(strip()).height, 48,
+        reason: 'one line, in the band under the frame');
     expect(signals.played, ['duplicate']);
     await tester.pump();
     await tester.pump();

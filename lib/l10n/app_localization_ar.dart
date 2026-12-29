@@ -2425,4 +2425,9 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get scanCode => 'الرمز';
+
+  @override
+  String scanAlreadyInRow(String row) {
+    return 'مكرر: مُضاف من قبل في الصف $row';
+  }
 }

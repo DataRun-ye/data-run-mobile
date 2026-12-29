@@ -5636,6 +5636,16 @@ class S {
   String get scanCode {
     return Intl.message('Code', name: 'scanCode', desc: '', args: []);
   }
+
+  /// `Duplicate: already added in row {row}`
+  String scanAlreadyInRow(String row) {
+    return Intl.message(
+      'Duplicate: already added in row $row',
+      name: 'scanAlreadyInRow',
+      desc: '',
+      args: [row],
+    );
+  }
 }
 
 class AppLocalizationDelegate extends LocalizationsDelegate<S> {

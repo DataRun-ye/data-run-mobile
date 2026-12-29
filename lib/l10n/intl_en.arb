@@ -1281,5 +1281,13 @@
   "scanOnLabel": "On the label",
   "scanNotRead": "Not read",
   "scanEntryMethod": "Entry",
-  "scanCode": "Code"
+  "scanCode": "Code",
+  "scanAlreadyInRow": "Duplicate: already added in row {row}",
+  "@scanAlreadyInRow": {
+    "placeholders": {
+      "row": {
+        "type": "String"
+      }
+    }
+  }
 }

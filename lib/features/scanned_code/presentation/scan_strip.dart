@@ -19,6 +19,7 @@ class ScanStrip extends StatelessWidget {
     required this.words,
     this.action,
     this.accepted,
+    this.refusal,
   });
 
   final ScanMessage message;
@@ -31,6 +32,10 @@ class ScanStrip extends StatelessWidget {
   /// The accepted strip's words: the row added, as its screen names it
   /// («أُضيف: بندل …8274 · 50»).
   final String Function(AcceptedMessage message)? accepted;
+
+  /// A screen's own words for a refusal, where they differ from the
+  /// field's: the continuous screen's one-line duplicate.
+  final StripWords Function(LabelRefused refused)? refusal;
 
   /// Whether the text is so large that an action goes under the words of
   /// a strip with a body, which keeps the strip's width. A strip of a title
@@ -45,7 +50,7 @@ class ScanStrip extends StatelessWidget {
       HintMessage(:final hint) => _Pill(text: words.hint(hint)),
       RefusalMessage(:final refused) => _Strip(
           kind: _kindOf(refused),
-          words: words.refusal(refused),
+          words: refusal?.call(refused) ?? words.refusal(refused),
           action: action,
         ),
       final AcceptedMessage message => _Strip(

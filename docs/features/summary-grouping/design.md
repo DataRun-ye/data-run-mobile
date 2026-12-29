@@ -21,8 +21,8 @@ built with row-model step 3, once the phone has row tables.
 
 Labels: **[S]** a source says it, and the [pattern research](research/2026-12-29-grouping-patterns.md) holds the source;
 **[M]** measured, read in the code, or rendered in the [prototype](prototype/index.html) at 360 dp (640 and 740 dp in
-landscape) in the fonts a phone draws (section 2.3); **[R]** the designer's reasoning. Names marked † wait for the
-owner's yes or no ([section 11](#11-names-to-confirm)). Copy marked ‡ waits for operations to confirm it.
+landscape) in the fonts a phone draws (section 2.3); **[R]** the designer's reasoning. Names marked † were confirmed
+by the owner on 2026-12-29 ([section 11](#11-names-to-confirm)). Copy marked ‡ waits for operations to confirm it.
 
 ## 0. Words
 
@@ -997,7 +997,7 @@ The configuration keys are named before anything is built or configured. The des
 - DataRun today: `showInSummary` (a field shows in the summary), `summaryBy` (a number is split by a choice field) and
   `aggregation` (how a number's rows add up).
 
-**Proposed, each for the owner's yes or no:**
+**Confirmed by the owner on 2026-12-29:**
 
 | Proposed | Where, and what it holds | Why this name | Considered |
 | --- | --- | --- | --- |
@@ -1049,6 +1049,7 @@ states. The cells show one measure, picked from the chip «القيمة: {measur
 | The form's default as an ordered key list on the form version, the built-in keys included; the per-field level rejected | the coordinator, on the check's finding 3; the server and phone measured by the designer (10) |
 | `summaryGrain`† moved to the form version, as one value | the designer [R], to match the default's place and drop the two-repeats rule |
 | `summaryNotAddedAcross`† proposed first | the coordinator, on the check's finding 4 |
+| `summaryNotAddedAcross`, `summaryGroupBy` and `summaryGrain` confirmed | the owner, 2026-12-29 |
 | `summaryBy` kept, no rename | the coordinator, 2026-12-29, after measuring it on the latest versions of 9 live forms |
 | What those 9 forms show does not change in part 1; their shapes are fixtures | the coordinator, 2026-12-29 |
 | A repeat number split by a choice of its record held back in part 1 | the designer [R]: today's read finds no such choice, and part 2 reaches it through inherited keys |

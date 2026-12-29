@@ -76,7 +76,7 @@
 
 ## Properties, and the part that reads them
 
-The names marked † wait for the owner's yes or no ([naming study](design.md#11-names-to-confirm)).
+The names marked † were confirmed by the owner on 2026-12-29 ([naming study](design.md#11-names-to-confirm)).
 
 | Property | On | Meaning | Read in |
 | --- | --- | --- | --- |

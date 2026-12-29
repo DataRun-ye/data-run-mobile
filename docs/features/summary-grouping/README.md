@@ -6,8 +6,8 @@ out. It designs a form's summary grouped by up to
 two keys, in a way that stays usable on a phone. It also adds a generic setting that keeps a number from being added
 across a field where its sum means nothing, such as a stock count added across days. It has been through context and
 tasks, pattern research, two concepts compared on the same tasks, the model, flows and states, a comparison with the
-common patterns, a heuristics pass at 360 dp, a rule sheet and a prototype. Next come the try-out with the owner, the
-owner's yes or no on the names, and the spec with acceptance criteria. The form's default grouping also needs the
+common patterns, a heuristics pass at 360 dp, a rule sheet and a prototype. The owner confirmed the names on 2026-12-29.
+Next come the try-out with the owner and the spec with acceptance criteria. The form's default grouping also needs the
 form version to carry properties on the server and the phone ([design.md, section 10](design.md#10-the-two-parts)).
 
 The owner decided on 2026-12-29 to design once, for a record's own fields and for the rows of a repeat, and to build
@@ -59,5 +59,5 @@ to the panel, and a slim bar at the bottom holds the tour's step (a tap shows al
   section 2.3) used Roboto for the numbers and Noto Naskh Arabic for the Arabic, as a phone draws them; a computer
   without Roboto draws the digits in Noto Naskh Arabic, and its widths differ a little.
 
-Research is evidence, not authority. The names marked † in [design.md](design.md#11-names-to-confirm) wait for the
-owner's yes or no; the copy marked ‡ waits for operations to confirm it.
+Research is evidence, not authority. The names marked † in [design.md](design.md#11-names-to-confirm) were confirmed
+by the owner on 2026-12-29; the copy marked ‡ waits for operations to confirm it.

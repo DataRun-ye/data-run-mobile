@@ -15,6 +15,8 @@ import 'package:fast_immutable_collections/fast_immutable_collections.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../support/live_split_forms.dart';
+import '../../support/movement_forms.dart';
 import '../../support/records_harness.dart';
 import '../../support/summary_forms.dart';
 
@@ -43,14 +45,19 @@ void main() {
   });
 
   /// Checks every row and the totals of [summary] against the records table
-  /// opened on the same records.
+  /// opened on the same records, less each number's [notCounted] records
+  /// (by the number's path): those on a version without a field its
+  /// declaration names. A split cell's records are its option's; a cell
+  /// the summary holds back sums nothing and is not compared.
   Future<void> expectTableSums(
-      FormSummary summary, SummaryLayout layout, String formId) async {
+      FormSummary summary, SummaryLayout layout, String formId,
+      {Map<String, Set<String>> notCounted = const {}}) async {
     final sums = [
       for (final column in layout.values)
-        if (column.kind == SummaryValueKind.sum) column.path,
+        if (column.kind == SummaryValueKind.sum) column,
     ];
     expect(sums, isNotEmpty);
+    final anyNotCounted = {for (final ids in notCounted.values) ...ids};
     for (final row in [...summary.rows, summary.totals]) {
       if (row.isEmpty) continue;
       final table = await appLocator<SubmissionTableService>().fetchByFilter(
@@ -58,30 +65,69 @@ void main() {
           page: 0,
           pageSize: 1000);
       expect(table.totalCount, row.records, reason: row.group.label);
-      for (final path in sums) {
+      expect(
+          row.lacksColumns, row.recordIds.where(anyNotCounted.contains).length,
+          reason: '${row.group.label}: the records not counted');
+      for (final column in sums) {
+        final path = column.path;
+        final summed = row.values[path];
+        if (summed is HeldBack) continue;
+        final records = [
+          for (final record in table.items)
+            if (!(notCounted[path]?.contains(record.id) ?? false)) record,
+        ];
         final values = [
-          for (final record in table.items) record.formData[path]?.value,
+          for (final record in records) record.formData[path]?.value,
         ];
         final split = values.whereType<SplitSums>().toList();
         if (split.isNotEmpty) {
-          // Each choice apart: the table's cells hold each choice's sum.
-          final choices = {for (final cell in split) ...cell.sums.keys};
-          final summed = row.values[path] as SplitSums;
+          // Each choice apart: the table's cells hold each choice's sum. A
+          // record on a version without the split shows its plain sum,
+          // which the summary puts in the no-choice column, as 6.1.x does.
+          final cells = [
+            ...split,
+            for (final value in values.whereType<num>())
+              SplitSums(sums: {'': value}),
+          ];
+          final choices = {for (final cell in cells) ...cell.sums.keys};
+          summed as SplitSums;
           expect(summed.sums.keys.toSet(), choices);
           for (final choice in choices) {
             expect(
                 summed.sums[choice],
                 FormDataAggregator.exactSum([
-                  for (final cell in split)
+                  for (final cell in cells)
                     if (cell.sums[choice] case final num value) value,
                 ]),
                 reason: '${row.group.label} $path $choice');
           }
           continue;
         }
-        final column = values.whereType<num>().toList();
-        expect(row.values[path],
-            column.isEmpty ? null : FormDataAggregator.exactSum(column),
+        if (column.splitField case final choice? when summed is SplitSums) {
+          // Split by the record's choice: each option's cell sums its
+          // records' column; an option held back is not compared.
+          final byChoice = <String, List<num>>{};
+          for (final record in records) {
+            if (record.formData[path]?.value case final num value) {
+              final option = record.formData[choice.path]?.value;
+              (byChoice[option is String ? option : ''] ??= []).add(value);
+            }
+          }
+          final held = summed is SplitSumsHeldBack
+              ? summed.heldBack.keys.toSet()
+              : const <String>{};
+          expect({...summed.sums.keys, ...held}, byChoice.keys.toSet(),
+              reason: '${row.group.label} $path');
+          for (final MapEntry(key: option, value: cells) in byChoice.entries) {
+            if (held.contains(option)) continue;
+            expect(summed.sums[option], FormDataAggregator.exactSum(cells),
+                reason: '${row.group.label} $path $option');
+          }
+          continue;
+        }
+        final plain = values.whereType<num>().toList();
+        expect(
+            summed, plain.isEmpty ? null : FormDataAggregator.exactSum(plain),
             reason: '${row.group.label} $path');
       }
     }
@@ -104,10 +150,7 @@ void main() {
           facts: facts),
     );
     final key = groupBy == null ? source.keys.first : source.keyOf(groupBy)!;
-    return (
-      source.build(groupBy: key, filter: filter, search: search),
-      layout
-    );
+    return (source.build(groupBy: key, filter: filter, search: search), layout);
   }
 
   test(
@@ -165,8 +208,7 @@ void main() {
           ]));
     }
 
-    final (summary, layout) =
-        await summaryOf(form, groupBy: 'invoice.vdt01');
+    final (summary, layout) = await summaryOf(form, groupBy: 'invoice.vdt01');
     await expectTableSums(summary, layout, warehouseForm);
   });
 
@@ -206,5 +248,85 @@ void main() {
 
     final (summary, layout) = await summaryOf(form, groupBy: 'main.out01');
     await expectTableSums(summary, layout, visitForm);
+  });
+
+  group('a movement-like form whose numbers are split by the record\'s kind',
+      () {
+    Future<void> storeMovements({int version = 2, int from = 0}) async {
+      for (var r = from; r < from + 24; r++) {
+        final kind = ['opening', 'IN', 'OUT', 'closing', null][r % 5];
+        await storeMovement(db, 'm$r',
+            assignment: 'a-${r % 2 + 1}',
+            version: version,
+            state: InstanceSyncStatus.values[r % 6],
+            day: 'd${r % 3 + 1}',
+            kind: kind,
+            quantity: kind == 'IN' || kind == 'OUT' || kind == null ? r : null,
+            count: kind == 'opening' || kind == 'closing' ? 100 + r : null);
+      }
+    }
+
+    Future<FormTemplateModel> storeLatest() =>
+        storeMovementForm(db, version: 2, quantityProperties: {
+          'summaryBy': 'transaction'
+        }, countProperties: {
+          'summaryBy': 'transaction',
+          'summaryNotAddedAcross': ['workday'],
+        });
+
+    test('by place, by day and by kind, the count not added across work days',
+        () async {
+      await storeMovementOptions(db);
+      final form = await storeLatest();
+      await storeMovements();
+
+      for (final filter in [
+        const SummaryFilter(),
+        const SummaryFilter(keyValues: {movementDay: 'd2'}),
+        SummaryFilter(
+            states: {InstanceSyncStatus.synced, InstanceSyncStatus.draft}.lock),
+      ]) {
+        for (final groupBy in [null, movementDay, movementKind]) {
+          final (summary, layout) =
+              await summaryOf(form, filter: filter, groupBy: groupBy);
+          expect(layout.failSafe, isEmpty);
+          await expectTableSums(summary, layout, movementForm);
+        }
+      }
+    });
+
+    test(
+        'with records on an older version without the kind: not counted for '
+        'either number, and counted in the older-versions notice', () async {
+      await storeMovementOptions(db);
+      await storeMovementForm(db, version: 1, without: {'trx01'});
+      final form = await storeLatest();
+      await storeMovements();
+      await storeMovements(version: 1, from: 24);
+      final older = {for (var r = 24; r < 48; r++) 'm$r'};
+
+      for (final groupBy in [null, movementDay]) {
+        final (summary, layout) = await summaryOf(form, groupBy: groupBy);
+        expect(summary.totals.lacksColumns, older.length);
+        await expectTableSums(summary, layout, movementForm,
+            notCounted: {movementQuantity: older, movementCount: older});
+      }
+    });
+  });
+
+  test(
+      'the live forms\' shapes, a repeat\'s number split by its row\'s '
+      'choice, with a record on an older version without the split', () async {
+    await storeLivePlaces(db);
+    for (final (form, formId) in [
+      (await storeLiveItemsForm(db), liveItemsForm),
+      (await storeLiveHealthForm(db), liveHealthForm),
+    ]) {
+      for (final groupBy in [null, 'team', 'entryDay']) {
+        final (summary, layout) = await summaryOf(form, groupBy: groupBy);
+        expect(summary.totals.lacksColumns, 0);
+        await expectTableSums(summary, layout, formId);
+      }
+    }
   });
 }

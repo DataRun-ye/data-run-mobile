@@ -48,7 +48,7 @@ class SyncMetadataRepository {
   /// Keys of the per-session values are these names plus ':' and the session's
   /// [UserSession.localId]. Up to 6.1.0 the values were kept once per phone
   /// under the bare names; a real session still reads those until it records
-  /// its own, so updating the app does not force a sync.
+  /// its own, so the move does not make the phone look never synced.
   static const String LAST_SYNC_TIME = 'last_sync_time';
   static const String SYNC_DONE = 'sync_done';
 
@@ -73,7 +73,8 @@ class SyncMetadataRepository {
   static const String RESOURCES_SYNCED = 'resources_synced';
 
   /// The resources whose last run did not succeed: the next automatic run
-  /// asks only these, unless a full one is due. Since 6.1.3.
+  /// asks only these ([resourcesToRetry]), unless a full one is due. Since
+  /// 6.1.3.
   static const String RESOURCES_TO_RETRY = 'resources_to_retry';
 
   /// The format the session's form versions are stored in
@@ -147,10 +148,13 @@ class SyncMetadataRepository {
 
   /// Whether the active session's form versions are stored in an older
   /// format than this app's ([FORM_VERSIONS_FORMAT]): they lack what it
-  /// reads, so every one is fetched again (SyncScheduler.due).
+  /// reads, so the forms' step is to run again ([resourcesToRetry]). Never
+  /// before the session's first sync completes ([isInitialSyncDone]): that
+  /// sync runs every resource, and its forms' step, failed, is retried as
+  /// any.
   bool get formVersionsBehind {
     final session = _activeSession();
-    if (session == null) return false;
+    if (session == null || !isInitialSyncDone) return false;
     final format =
         _prefs.getInt(_key(FORM_VERSIONS_FORMAT, session.localId)) ?? 1;
     return format < StoredFormVersions.format;
@@ -191,12 +195,18 @@ class SyncMetadataRepository {
     }
   }
 
-  /// The resources whose last run did not succeed, for the active session.
+  /// The resources the active session's next automatic run asks, unless a
+  /// full one is due (SyncScheduler.due): those whose last run did not
+  /// succeed, and the forms' step while the form versions are stored in an
+  /// older format ([formVersionsBehind]). That step fetches them all again,
+  /// as a retry of it alone: one request, whose failure waits as any
+  /// resource's does, never a full run.
   Set<String> get resourcesToRetry {
     final session = _activeSession();
     if (session == null) return const {};
     return {
       ...?_prefs.getStringList(_key(RESOURCES_TO_RETRY, session.localId)),
+      if (formVersionsBehind) StoredFormVersions.storedBy,
     };
   }
 

@@ -161,6 +161,23 @@ void main() {
     expect(synced, isEmpty, reason: 'the sync screen runs it');
   });
 
+  test(
+      'the server\'s backgroundSync off, the form versions an app up to 6.1.3 '
+      'stored: the sync screen, as for any sync due', () async {
+    await lastSyncedAgo(const Duration(hours: 2));
+    await prefs
+        .remove('${SyncMetadataRepository.FORM_VERSIONS_FORMAT}:field-user');
+    await AppSettingsStore.forSession(prefs, () => session)
+        .keep({'backgroundSync': false});
+
+    await start();
+
+    // The sync screen runs every resource (SyncResourcesController's
+    // triggerSync), as it does for a retry with backgroundSync off.
+    expect(navigation.shown, [Routes.syncResourcesView]);
+    expect(synced, isEmpty, reason: 'nothing runs behind the screens');
+  });
+
   test('the server\'s backgroundSync off, no sync due: the home', () async {
     await lastSyncedAgo(const Duration(hours: 2));
     await AppSettingsStore.forSession(prefs, () => session)

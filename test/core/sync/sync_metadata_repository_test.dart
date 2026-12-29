@@ -51,7 +51,8 @@ void main() {
     prefs = await SharedPreferences.getInstance();
 
     expect(repositoryFor(real).isInitialSyncDone, isTrue,
-        reason: 'updating the app must not force a sync');
+        reason: 'moving the bookkeeping keys must not make the phone look '
+            'never synced');
     expect(repositoryFor(real).getLastSyncTimeMillis(), recorded);
     expect(repositoryFor(practice).isInitialSyncDone, isFalse,
         reason: 'the phone-wide values were written by real sessions');
@@ -158,19 +159,41 @@ void main() {
     });
 
     test('a run in which the forms\' step failed records nothing', () async {
+      await repositoryFor(real).recordRunEnd(SyncRunOutcome.complete);
       await repositoryFor(real)
           .recordResources(all: all, ran: all, succeeded: {'teams'});
       expect(repositoryFor(real).formVersionsBehind, isTrue);
     });
 
+    test('none are behind before the session\'s first sync, which stores them',
+        () async {
+      expect(repositoryFor(real).formVersionsBehind, isFalse);
+      expect(repositoryFor(real).resourcesToRetry, isEmpty);
+    });
+
+    test('behind, the forms\' step is to retry, though it never failed',
+        () async {
+      await repositoryFor(real).recordRunEnd(SyncRunOutcome.complete);
+      expect(repositoryFor(real).resourcesToRetry, {forms});
+
+      await repositoryFor(real)
+          .recordResources(all: all, ran: const [forms], succeeded: {forms});
+      expect(repositoryFor(real).resourcesToRetry, isEmpty);
+    });
+
     test('kept per session, and forgotten with it', () async {
+      await repositoryFor(practice).recordRunEnd(SyncRunOutcome.complete);
+      await repositoryFor(real).recordRunEnd(SyncRunOutcome.complete);
       await repositoryFor(practice)
           .recordResources(all: all, ran: all, succeeded: {forms});
       expect(repositoryFor(practice).formVersionsBehind, isFalse);
       expect(repositoryFor(real).formVersionsBehind, isTrue);
 
       await repositoryFor(practice).clearSession(practice.localId);
-      expect(repositoryFor(practice).formVersionsBehind, isTrue);
+      expect(
+          prefs.containsKey('${SyncMetadataRepository.FORM_VERSIONS_FORMAT}:'
+              '${practice.localId}'),
+          isFalse);
     });
   });
 }

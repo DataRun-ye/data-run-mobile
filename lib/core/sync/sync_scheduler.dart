@@ -58,11 +58,12 @@ class SyncScheduler {
   /// - every resource ([DueSync.all]) when the server's interval
   ///   ([AppSettings.syncIntervalHours], 24 hours by default) has passed
   ///   since every resource last synced ([SyncMetadataRepository.lastSyncTime]),
-  ///   or that time is in the future, or the form versions are stored in an
+  ///   or that time is in the future;
+  /// - else the resources to retry ([DueSync.failed]): those whose last run
+  ///   failed, and the forms' step while the form versions are stored in an
   ///   older format than this app's
-  ///   ([SyncMetadataRepository.formVersionsBehind]): an app up to 6.1.3
-  ///   stored them without a scanned-code field's `scan`;
-  /// - else the resources whose last run failed ([DueSync.failed]);
+  ///   ([SyncMetadataRepository.resourcesToRetry]; an app up to 6.1.3 stored
+  ///   them without a scanned-code field's `scan`);
   /// - else, before the session's first sync completes, every resource.
   DueSync? get due {
     final lastAttempt = _metadataRepo.lastAttemptTime;
@@ -82,8 +83,7 @@ class SyncScheduler {
       // clock.
       if (lastSync == null ||
           lastSync.isAfter(now) ||
-          now.difference(lastSync) > _settings.current.syncInterval ||
-          _metadataRepo.formVersionsBehind) {
+          now.difference(lastSync) > _settings.current.syncInterval) {
         return DueSync.all;
       }
     }
@@ -125,6 +125,6 @@ enum DueSync {
   /// Every resource.
   all,
 
-  /// The resources whose last run failed.
+  /// The resources to retry ([SyncMetadataRepository.resourcesToRetry]).
   failed,
 }

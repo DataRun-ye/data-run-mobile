@@ -216,7 +216,9 @@ class SyncManager extends Disposable {
   }
 
   /// Runs the resources whose last run did not succeed: those of this
-  /// session's runs, and those the phone recorded before the app's restart.
+  /// session's runs, and those the phone recorded before the app's restart
+  /// ([SyncMetadataRepository.resourcesToRetry], the forms' step included
+  /// while the form versions are stored in an older format).
   Future<void> retryFailed() {
     final resources =
         _remoteDataSourcesMap.keys.where(_retryableResources.contains).toList();

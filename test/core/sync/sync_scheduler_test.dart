@@ -332,11 +332,73 @@ void main() {
           .remove('${SyncMetadataRepository.FORM_VERSIONS_FORMAT}:field-user');
     }
 
-    test('make a sync of every resource due, though the last was recent',
-        () async {
-      await syncedByOlderApp(const Duration(hours: 2));
+    const forms = StoredFormVersions.storedBy;
+    var formsFail = false;
+    SyncMetadataRepository metadata() =>
+        SyncMetadataRepository.forSession(prefs, () => session);
+
+    /// A sync started behind the screens, if one is due, over the forms
+    /// (failing while [formsFail] says so) and the place lists; a new
+    /// sync each time, as after the app's restart.
+    Future<bool> trigger() async {
+      final sync = SyncManager(
+        operationTracker: SessionOperationTracker(),
+        settings: _NoSettings(),
+        metadata: metadata(),
+        resources: [
+          _Scripted(forms, () => asked.add(forms), fails: () => formsFail),
+          _Scripted('referenceEntries', () => asked.add('referenceEntries'),
+              fails: () => false),
+        ],
+      );
+      addTearDown(sync.onDispose);
+      final started = await scheduler().startIfDue(sync);
+      if (started) await _settle(sync);
+      return started;
+    }
+
+    setUp(() {
+      asked = [];
+      formsFail = false;
+    });
+
+    for (final (phone, timesKept) in [
+      ('synced by 6.1.3, which kept each resource\'s time', true),
+      ('synced before 6.1.3, which kept none', false),
+    ]) {
+      test(
+          'make a run of the forms alone due, though the last sync was '
+          'recent: one request ($phone)', () async {
+        await syncedByOlderApp(const Duration(hours: 2));
+        if (timesKept) {
+          final twoHoursAgo = DateTime.now()
+              .subtract(const Duration(hours: 2))
+              .millisecondsSinceEpoch;
+          await prefs.setString(
+              '${SyncMetadataRepository.RESOURCES_SYNCED}:field-user',
+              '{"$forms": $twoHoursAgo, "referenceEntries": $twoHoursAgo}');
+        }
+        expect(scheduler().due, DueSync.failed);
+        expect(await scheduler().shouldSync(), isTrue);
+
+        expect(await trigger(), isTrue);
+
+        expect(asked, [forms], reason: 'the place lists are not asked again');
+        expect(metadata().formVersionsBehind, isFalse);
+        expect(metadata().lastRunCompleted, isTrue,
+            reason: 'every other resource synced at the last sync');
+        expect(DateTime.now().difference(metadata().lastSyncTime!).inHours, 2,
+            reason: 'the next full sync is counted from the last one');
+        expect(scheduler().due, isNull);
+      });
+    }
+
+    test(
+        'before the session\'s first sync, which stores them, none are behind: '
+        'every resource is due', () async {
       expect(scheduler().due, DueSync.all);
-      expect(await scheduler().shouldSync(), isTrue);
+      expect(await trigger(), isTrue);
+      expect(asked, [forms, 'referenceEntries']);
     });
 
     test('wait the hour after a run that started, as any due sync does',
@@ -345,17 +407,58 @@ void main() {
       await lastAttemptAgo(const Duration(minutes: 10));
       expect(scheduler().due, isNull);
       await lastAttemptAgo(const Duration(minutes: 61));
+      expect(scheduler().due, DueSync.failed);
+    });
+
+    test(
+        'while the forms\' step keeps failing, each retry asks the forms '
+        'alone, the wait doubling as for any resource', () async {
+      formsFail = true;
+      await syncedByOlderApp(const Duration(hours: 2));
+      expect(await trigger(), isTrue);
+      expect(asked, [forms]);
+      expect(metadata().formVersionsBehind, isTrue,
+          reason: 'recorded only by a forms\' step that succeeded');
+
+      for (final (wait, after) in const [
+        (Duration(hours: 1), 'one failure'),
+        (Duration(hours: 2), 'two failures'),
+        (Duration(hours: 4), 'three failures'),
+      ]) {
+        asked.clear();
+        await lastAttemptAgo(wait - const Duration(minutes: 1));
+        expect(await trigger(), isFalse, reason: 'not before $wait: $after');
+        await lastAttemptAgo(wait + const Duration(minutes: 1));
+        expect(await trigger(), isTrue, reason: '$wait: $after');
+        expect(asked, [forms], reason: 'after $after');
+      }
+
+      formsFail = false;
+      asked.clear();
+      await lastAttemptAgo(const Duration(hours: 9));
+      expect(await trigger(), isTrue);
+      expect(asked, [forms]);
+      expect(metadata().formVersionsBehind, isFalse);
+      expect(scheduler().due, isNull);
+    });
+
+    test(
+        'once the server\'s interval has passed, a full run is due, the forms '
+        'in it', () async {
+      await syncedByOlderApp(const Duration(hours: 25));
       expect(scheduler().due, DueSync.all);
+      expect(await trigger(), isTrue);
+      expect(asked, [forms, 'referenceEntries']);
+      expect(metadata().formVersionsBehind, isFalse);
     });
 
     test('once the forms\' step stored them again, nothing more is due',
         () async {
       await syncedByOlderApp(const Duration(hours: 2));
-      await SyncMetadataRepository.forSession(prefs, () => session)
-          .recordResources(
-        all: const [StoredFormVersions.storedBy],
-        ran: const [StoredFormVersions.storedBy],
-        succeeded: const {StoredFormVersions.storedBy},
+      await metadata().recordResources(
+        all: const [forms],
+        ran: const [forms],
+        succeeded: const {forms},
       );
       expect(scheduler().due, isNull);
     });

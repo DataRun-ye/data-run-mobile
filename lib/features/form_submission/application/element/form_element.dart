@@ -20,6 +20,7 @@ import 'package:datarunmobile/features/form_submission/application/element/form_
 import 'package:datarunmobile/features/form_submission/application/element/form_element_validator/form_element_validator.dart';
 import 'package:datarunmobile/features/form_submission/application/element/rule.extension.dart';
 import 'package:datarunmobile/features/form_submission/presentation/field/custom_reactive_widget/age/age_value.dart';
+import 'package:datarunmobile/features/scanned_code/application/sent_codes.dart';
 import 'package:equatable/equatable.dart';
 import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/material.dart';
@@ -544,8 +545,9 @@ final class _FormValidationPass {
     FieldTemplate template,
     Object? value, {
     required bool mandatory,
+    SentCodes sent = SentCodes.none,
   }) {
-    final validators = FieldValidators.getValidators(template)
+    final validators = FieldValidators.getValidators(template, sent: sent)
         .where((validator) => validator is! RequiredValidator)
         .toList();
     if (mandatory) {

@@ -3,6 +3,7 @@ import 'package:datarunmobile/database/shared/value_type.dart';
 import 'package:datarunmobile/data/reference_uid.dart';
 import 'package:datarunmobile/features/form_submission/application/element/form_element_validator/full_name_validator.dart';
 import 'package:datarunmobile/features/form_submission/application/element/form_element_validator/future_date_policy.dart';
+import 'package:datarunmobile/features/scanned_code/application/sent_codes.dart';
 import 'package:datarunmobile/features/scanned_code/application/stored_code_validator.dart';
 import 'package:datarunmobile/generated/l10n.dart';
 import 'package:reactive_forms/reactive_forms.dart';
@@ -11,7 +12,11 @@ class FieldValidators {
   static String ArReg1 =
       r'^[\u0621-\u064A]{2,}[ ]{1}[\u0621-\u064A]{2,}[ ]{1}[\u0621-\u064A]{2,}[ ]{1}[\u0621-\u064A]{2,}[ ]{0,1}[\u0621-\u064A]{0,}[ ]{0,1}$';
 
-  static List<Validator<dynamic>> getValidators(FieldTemplate element) {
+  /// [element]'s validators; [sent], the codes of the record as the form
+  /// opened it that the server holds already, which a scanned-code field
+  /// does not judge.
+  static List<Validator<dynamic>> getValidators(FieldTemplate element,
+      {SentCodes sent = SentCodes.none}) {
     Set<Validator<dynamic>> validators = Set();
 
     // if (element.type == ValueType.FullName)
@@ -25,7 +30,7 @@ class FieldValidators {
       validators.add(const ReferenceUidValidator());
     }
     if (element.type == ValueType.ScannedCode) {
-      validators.add(StoredCodeValidator(element.scan));
+      validators.add(StoredCodeValidator(element.scan, sent: sent.at(element)));
     }
     if (FutureDatePolicy.appliesTo(element)) {
       validators.add(const NoFutureDateValidator());

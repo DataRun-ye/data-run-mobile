@@ -3,6 +3,7 @@ import 'package:datarunmobile/core/form/builder/form_element_control_builder.dar
 import 'package:datarunmobile/data/form_template_repository.dart';
 import 'package:datarunmobile/features/form_submission/application/element/form_element.dart';
 import 'package:datarunmobile/features/form_submission/presentation/section/repeat_table_rows_source.dart';
+import 'package:datarunmobile/features/scanned_code/application/sent_codes.dart';
 import 'package:datarunmobile/generated/l10n.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -32,7 +33,10 @@ void main() {
   late FormTemplateRepository repository;
   late RepeatSection bales;
 
-  void build(List<Map<String, Object?>> rows, {bool countField = true}) {
+  /// [sent]: a record the server holds a copy of, opened read-only, as a
+  /// synced record the person may not edit is.
+  void build(List<Map<String, Object?>> rows,
+      {bool countField = true, bool sent = false}) {
     repository = formRepositoryFromJson({
       'uid': 'receipt-v1',
       'name': 'Receipt',
@@ -86,14 +90,17 @@ void main() {
         for (final (index, row) in rows.indexed) {'_id': 'row-$index', ...row},
       ],
     };
-    final form = FormGroup(
-        FormElementControlBuilder.formDataControls(repository, value));
+    final sentCodes = sent ? SentCodes.of(repository, value) : SentCodes.none;
+    final form = FormGroup(FormElementControlBuilder.formDataControls(
+        repository, value,
+        sent: sentCodes));
     final root = Section(
       template: repository.rootSection,
       form: form,
       elements: FormElementBuilder.buildFormElements(form, repository,
-          initialFormValue: value),
+          initialFormValue: value, sent: sentCodes),
     )..bindControlReferences();
+    if (sent) form.markAsDisabled();
     bales = root.element('bales') as RepeatSection;
   }
 
@@ -182,6 +189,21 @@ void main() {
         findsOneWidget);
     expect(source.spokenLabelOf(0),
         contains('الملصق: ]C100069733253918768274! يحوي أخطاء'));
+  });
+
+  testWidgets(
+      'a raw code a record sent holds, opened read-only, shows as stored with '
+      'no error: the server holds it', (tester) async {
+    build([
+      {'code': ']C100069733253918768274', 'nets': 50, 'how': 'SCANNED'},
+    ], sent: true);
+    await pumpCell(tester, 0, 'code');
+
+    expect(find.text(ltr(']C100069733253918768274')), findsOneWidget);
+    expect(find.textContaining('يحوي أخطاء'), findsNothing);
+    expect(fieldOf(0, 'code').hasErrors, isFalse);
+    expect(
+        source.spokenLabelOf(0), contains('الملصق: ]C100069733253918768274, '));
   });
 
   test('a raw code in a row not open keeps the record from being made final',

@@ -14,6 +14,7 @@ import 'package:datarunmobile/features/form_submission/application/element/form_
 import 'package:datarunmobile/features/form_submission/application/field_context_registry.dart';
 import 'package:datarunmobile/features/form_submission/application/form_scope.dart';
 import 'package:datarunmobile/features/form_submission/application/submission_edit_access.dart';
+import 'package:datarunmobile/features/scanned_code/application/sent_codes.dart';
 import 'package:flutter/foundation.dart';
 import 'package:reactive_forms/reactive_forms.dart';
 import 'package:stacked_services/stacked_services.dart';
@@ -118,11 +119,15 @@ class FormFlowBootstrapperController {
       submission: instance.id,
       assignmentId: instance.assignment,
     );
+    // The codes the server holds already, as the record opens: the form
+    // does not judge them, as the upload does not.
+    final sentCodes = SentCodes.ofRecord(templateRepository, instance);
     final controlWatch = Stopwatch()..start();
     final form = FormGroup(
       FormElementControlBuilder.formDataControls(
         templateRepository,
         initialFormValue,
+        sent: sentCodes,
       ),
     );
     controlWatch.stop();
@@ -131,6 +136,7 @@ class FormFlowBootstrapperController {
       form,
       templateRepository,
       initialFormValue: initialFormValue,
+      sent: sentCodes,
     );
     elementsWatch.stop();
 
@@ -179,6 +185,7 @@ class FormFlowBootstrapperController {
       submissionId: instance.id,
       entryStarted: instance.startEntryTime.toLocal(),
       enabled: editStatus,
+      sentCodes: sentCodes,
       neverSaved: instance.formData == null,
       formMetadata: formMetadata,
       fieldKeysRegistery: fieldContextRegistry,

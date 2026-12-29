@@ -7,6 +7,7 @@ class FieldInstance<T> extends FormElementInstance<T> {
     required super.template,
     T? initialValue,
     this.choiceFilter,
+    this.sentCodes = SentCodes.none,
     Map<String, ValidationMessageFunction> validationMessages = const {},
   })  : _retainedValue = initialValue,
         super(elementState: elementProperties) {
@@ -14,6 +15,11 @@ class FieldInstance<T> extends FormElementInstance<T> {
   }
 
   final ChoiceFilter? choiceFilter;
+
+  /// The record's codes as the form opened it that the server holds
+  /// already, which a scanned-code field does not judge: in a row not open
+  /// (its value checked by [_validateDormantValue]) as in its control.
+  final SentCodes sentCodes;
 
   FieldTemplate get template => _template as FieldTemplate;
 
@@ -150,6 +156,7 @@ class FieldInstance<T> extends FormElementInstance<T> {
       template,
       _retainedValue,
       mandatory: mandatory,
+      sent: sentCodes,
     );
   }
 

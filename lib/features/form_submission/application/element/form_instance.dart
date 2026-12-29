@@ -16,6 +16,7 @@ import 'package:datarunmobile/features/form_submission/application/element/form_
 import 'package:datarunmobile/features/form_submission/application/field_context_registry.dart';
 import 'package:datarunmobile/features/form_submission/application/form_reference_check.dart';
 import 'package:datarunmobile/features/form_submission/application/hidden_stored_content.dart';
+import 'package:datarunmobile/features/scanned_code/application/sent_codes.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:reactive_forms/reactive_forms.dart';
@@ -41,6 +42,7 @@ class FormInstance {
       // AssignmentStatus? assignmentStatus,
       required Section rootSection,
       required this.enabled,
+      this.sentCodes = SentCodes.none,
       bool neverSaved = false})
       : _formSection = rootSection {
     _bindReferenceFields(_formSection);
@@ -63,6 +65,12 @@ class FormInstance {
   final FormGroup form;
   final FormTemplateRepository formFlatTemplate;
   final bool enabled;
+
+  /// The record's codes as the form opened it that the server holds
+  /// already ([SentCodes]), which its scanned-code fields do not judge: the
+  /// same for the rows built, opened or restored here as for those built
+  /// with the form.
+  final SentCodes sentCodes;
 
   // final Ref _ref;
   final Section _formSection;
@@ -198,7 +206,8 @@ class FormInstance {
     );
 
     final itemInstance = FormElementBuilder.buildRepeatItem(
-        form, formFlatTemplate, parent.template);
+        form, formFlatTemplate, parent.template,
+        sent: sentCodes);
     parent.add(itemInstance);
     _bindReferenceFields(itemInstance);
     itemInstance.bindControlReferences();
@@ -233,6 +242,7 @@ class FormInstance {
       formFlatTemplate,
       parent.template,
       initialValue: item.retainedValue,
+      sent: sentCodes,
     );
     if (dormantControl.dirty) {
       itemFormGroup.markAsDirty(updateParent: false, emitEvent: false);
@@ -375,6 +385,7 @@ class FormInstance {
       formFlatTemplate,
       parent.template,
       initialFormValue: value,
+      sent: sentCodes,
     );
     parent.insert(
       index,

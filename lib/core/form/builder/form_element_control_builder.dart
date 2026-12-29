@@ -4,16 +4,21 @@ import 'package:datarunmobile/core/form/element_template/template.dart';
 import 'package:datarunmobile/database/shared/value_type.dart';
 import 'package:datarunmobile/data/form_template_repository.dart';
 import 'package:datarunmobile/features/form_submission/application/element/form_element_validator/form_element_validator.dart';
+import 'package:datarunmobile/features/scanned_code/application/sent_codes.dart';
 import 'package:reactive_forms/reactive_forms.dart';
 
+/// The form's controls, each with its field's validators. [SentCodes]
+/// given here are the record's as the form opened it, which its scanned-code
+/// fields do not judge (FieldValidators.getValidators).
 class FormElementControlBuilder {
   static Map<String, AbstractControl<dynamic>> formDataControls(
-      FormTemplateRepository formFlatTemplate, initialValue) {
+      FormTemplateRepository formFlatTemplate, initialValue,
+      {SentCodes sent = SentCodes.none}) {
     final Map<String, AbstractControl<dynamic>> controls = {};
 
     for (var element in formFlatTemplate.rootSection.children) {
       controls[element.name!] = createElementControl(formFlatTemplate, element,
-          initialValue: initialValue?[element.name]);
+          initialValue: initialValue?[element.name], sent: sent);
     }
 
     return controls;
@@ -21,30 +26,30 @@ class FormElementControlBuilder {
 
   static AbstractControl<dynamic> createElementControl(
       FormTemplateRepository formFlatTemplate, Template fieldTemplate,
-      {initialValue}) {
+      {initialValue, SentCodes sent = SentCodes.none}) {
     if (fieldTemplate is SectionTemplate) {
       if (fieldTemplate.repeatable) {
         return createRepeatFormArray(formFlatTemplate, fieldTemplate,
             initialValue: initialValue);
       }
       return createSectionFormGroup(formFlatTemplate, fieldTemplate,
-          initialValue: initialValue);
+          initialValue: initialValue, sent: sent);
     } else {
       return createFieldFormControl(
           formFlatTemplate, fieldTemplate as FieldTemplate,
-          initialValue: initialValue);
+          initialValue: initialValue, sent: sent);
     }
   }
 
   static FormGroup createSectionFormGroup<T>(
       FormTemplateRepository formFlatTemplate, SectionTemplate fieldTemplate,
-      {dynamic initialValue}) {
+      {dynamic initialValue, SentCodes sent = SentCodes.none}) {
     final Map<String, AbstractControl<dynamic>> controls = {};
 
     for (var childTemplate in fieldTemplate.children) {
       controls[childTemplate.name!] = createElementControl(
           formFlatTemplate, childTemplate,
-          initialValue: initialValue?[childTemplate.name]);
+          initialValue: initialValue?[childTemplate.name], sent: sent);
     }
     return FormGroup(controls);
   }
@@ -67,14 +72,15 @@ class FormElementControlBuilder {
 
   static AbstractControl<dynamic> createFieldFormControl(
       FormTemplateRepository formFlatTemplate, FieldTemplate elementTemplate,
-      {initialValue}) {
+      {initialValue, SentCodes sent = SentCodes.none}) {
     // A field the form cannot build keeps its stored value as it is, with
     // no validator: the person cannot change it, so it never blocks a save.
     if (!elementTemplate.type.isSupportedField) {
       return FormControl<Object?>(value: initialValue);
     }
     final initValue = initialFieldValue(elementTemplate, initialValue);
-    final validators = FieldValidators.getValidators(elementTemplate);
+    final validators =
+        FieldValidators.getValidators(elementTemplate, sent: sent);
     switch (elementTemplate.type) {
       case ValueType.Text:
       case ValueType.OrganisationUnit:

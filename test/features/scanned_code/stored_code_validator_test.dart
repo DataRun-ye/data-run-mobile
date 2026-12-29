@@ -57,6 +57,19 @@ void main() {
         isTrue);
   });
 
+  test(
+      'a code the field held when the form opened a record the server holds '
+      'is not judged, as the upload does not judge it; another is', () {
+    FormControl<String> held(String value) => FormControl<String>(
+          value: value,
+          validators: [
+            StoredCodeValidator(field().scan, sent: {baleNumberStrip}),
+          ],
+        );
+    expect(held(baleNumberStrip).errors, isEmpty);
+    expect(held(netSymbol).hasError(StoredCodeValidator.errorKey), isTrue);
+  });
+
   test('an empty field is no error of this kind', () {
     expect(control(field(), null).errors, isEmpty);
     expect(control(field(), '').errors, isEmpty);

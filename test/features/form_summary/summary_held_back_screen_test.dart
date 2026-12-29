@@ -167,4 +167,37 @@ void main() {
     expect(find.byKey(const ValueKey('summary-held-back')), findsNothing);
     await unmountRecordsScreen(tester);
   });
+
+  testWidgets(
+      'a declaration the summary cannot apply: the number is «لا يُجمع» in '
+      'every cell, and the incomplete-setting notice names it, no property '
+      'name shown', (tester) async {
+    final form = (await tester.runAsync(() async {
+      await storeLedger();
+      return storeMovementForm(db, version: 2, quantityProperties: {
+        'summaryNotAddedAcross': ['shift']
+      }, countProperties: {
+        'summaryNotAddedAcross': ['workday']
+      });
+    }))!;
+    await open(tester, form);
+
+    const incomplete = 'إعداد الاستمارة ناقص، فلا يُجمع: Quantity';
+    final quantity = columnOf(tester, 'Quantity');
+    expect(quantity, greaterThan(0), reason: 'one column: no split');
+    for (var row = 0; row < 3; row++) {
+      final cell = summaryCell(tester, row, quantity);
+      expect(textOf(cell).data, notAddedUp, reason: 'line $row');
+      expect((cell as Tooltip).message, incomplete);
+    }
+    final notice = find.byKey(const ValueKey('summary-setting-incomplete'));
+    expect(notice, findsOneWidget);
+    expect(find.descendant(of: notice, matching: find.text(incomplete)),
+        findsOneWidget);
+    expect(find.textContaining('summaryNotAddedAcross'), findsNothing);
+    expect(find.textContaining('shift'), findsNothing);
+    expect(find.byKey(const ValueKey('summary-held-back')), findsOneWidget,
+        reason: 'the count is still held back across the day');
+    await unmountRecordsScreen(tester);
+  });
 }

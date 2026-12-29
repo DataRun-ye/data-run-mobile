@@ -2750,6 +2750,12 @@ abstract class AppLocalizations {
   /// **'; '**
   String get summaryClauseSeparator;
 
+  /// No description provided for @summarySettingIncomplete.
+  ///
+  /// In en, this message translates to:
+  /// **'The form\'s setting is incomplete, so these are not added up: {numbers}'**
+  String summarySettingIncomplete(Object numbers);
+
   /// No description provided for @recordId.
   ///
   /// In en, this message translates to:

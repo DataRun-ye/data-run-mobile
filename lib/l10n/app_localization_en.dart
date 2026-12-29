@@ -1586,6 +1586,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get summaryClauseSeparator => '; ';
 
   @override
+  String summarySettingIncomplete(Object numbers) {
+    return 'The form\'s setting is incomplete, so these are not added up: $numbers';
+  }
+
+  @override
   String get recordId => 'Record id';
 
   @override

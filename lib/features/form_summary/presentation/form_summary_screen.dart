@@ -889,6 +889,17 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
             key: const ValueKey('summary-held-back'),
             child: notice(Icons.info_outline, held, color: muted),
           ),
+        // A declaration the summary cannot apply holds its number back in
+        // every cell: the form's setting is to be fixed, never ignored.
+        if (source.layout.failSafe case final numbers when numbers.isNotEmpty)
+          KeyedSubtree(
+            key: const ValueKey('summary-setting-incomplete'),
+            child: notice(
+                Icons.warning_amber_outlined,
+                s.summarySettingIncomplete(
+                    numbers.map((v) => v.label).join(s.listSeparator)),
+                color: muted),
+          ),
       ],
     );
   }
@@ -932,7 +943,8 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
   }
 
   /// Why [marker] holds back the sum of [column]'s number: a clause per
-  /// field it mixes, as the notice says them.
+  /// field it mixes, as the notice says them; for the fail safe, the
+  /// incomplete-setting notice's words.
   String _heldBackReason(
       SummarySource source, _Column column, HeldBack marker) {
     final s = S.of(context);
@@ -940,6 +952,7 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
             .firstWhereOrNull((v) => v.path == column.id.path)
             ?.label ??
         column.label;
+    if (marker.failsSafe) return s.summarySettingIncomplete(number);
     final labels = _acrossLabels(source.layout);
     return [
       for (final field in marker.fields)

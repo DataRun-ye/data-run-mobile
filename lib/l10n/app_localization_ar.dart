@@ -1593,6 +1593,11 @@ class AppLocalizationsAr extends AppLocalizations {
   String get summaryClauseSeparator => '؛ ';
 
   @override
+  String summarySettingIncomplete(Object numbers) {
+    return 'إعداد الاستمارة ناقص، فلا يُجمع: $numbers';
+  }
+
+  @override
   String get recordId => 'رقم السجل';
 
   @override

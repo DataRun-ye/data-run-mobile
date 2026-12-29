@@ -538,6 +538,7 @@
   "summaryNotAddedUp": "لا يُجمع",
   "summaryNotAddedUpAcross": "لا يُجمع عبر «{field}»: {numbers}",
   "summaryClauseSeparator": "؛ ",
+  "summarySettingIncomplete": "إعداد الاستمارة ناقص، فلا يُجمع: {numbers}",
   "recordId": "رقم السجل",
   "lastSendAttempt": "آخر محاولة إرسال",
   "share": "مشاركة",

@@ -3749,6 +3749,16 @@ class S {
     );
   }
 
+  /// `The form's setting is incomplete, so these are not added up: {numbers}`
+  String summarySettingIncomplete(Object numbers) {
+    return Intl.message(
+      'The form\'s setting is incomplete, so these are not added up: $numbers',
+      name: 'summarySettingIncomplete',
+      desc: '',
+      args: [numbers],
+    );
+  }
+
   /// `Record id`
   String get recordId {
     return Intl.message('Record id', name: 'recordId', desc: '', args: []);

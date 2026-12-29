@@ -201,34 +201,36 @@ class MessageLookup extends MessageLookupByLibrary {
   static String m71(count) =>
       "${count} من السجلات على نسخة أقدم من الاستمارة: بعض أعمدتها فارغة";
 
-  static String m72(groups) => "الإجمالي (${groups})";
+  static String m72(numbers) => "إعداد الاستمارة ناقص، فلا يُجمع: ${numbers}";
 
-  static String m73(count) => "تعذرت قراءة ${count} من السجلات";
+  static String m73(groups) => "الإجمالي (${groups})";
 
-  static String m74(error) =>
+  static String m74(count) => "تعذرت قراءة ${count} من السجلات";
+
+  static String m75(error) =>
       "حدث خطأ أثناء مزامنة البيانات: ${error}. يرجى المحاولة مرة أخرى.";
 
-  static String m75(names) => "تعذّر تحديث: ${names}.";
+  static String m76(names) => "تعذّر تحديث: ${names}.";
 
-  static String m76(done, total) => "حُدّث ${done} من ${total}";
+  static String m77(done, total) => "حُدّث ${done} من ${total}";
 
-  static String m77(count) =>
+  static String m78(count) =>
       "${Intl.plural(count, zero: 'لا تتوفر استمارات نهائية للمزامنة', one: 'استمارة 1 للمزامنة', two: 'استمارتان للمزامنة', other: '${count} استمارات للمزامنة')}";
 
-  static String m78(error) => "خطأ عند محاولة الوصول لملفات التخزين: ${error}";
+  static String m79(error) => "خطأ عند محاولة الوصول لملفات التخزين: ${error}";
 
-  static String m79(error) => "خطأ في إسم المستخدم أو كلمة المرور: ${error}.";
+  static String m80(error) => "خطأ في إسم المستخدم أو كلمة المرور: ${error}.";
 
-  static String m80(error) =>
+  static String m81(error) =>
       "حدث خطأ غير متوقع: ${error}. يرجى المحاولة مرة أخرى.";
 
-  static String m81(error) => "يجب أن تكون القيمة أكبر من أو تساوي ${error}.";
+  static String m82(error) => "يجب أن تكون القيمة أكبر من أو تساوي ${error}.";
 
-  static String m82(error) => "يجب أن تكون القيمة أقل من أو تساوي ${error}.";
+  static String m83(error) => "يجب أن تكون القيمة أقل من أو تساوي ${error}.";
 
-  static String m83(weekNum) => "الإسبوع ${weekNum}";
+  static String m84(weekNum) => "الإسبوع ${weekNum}";
 
-  static String m84(count) =>
+  static String m85(count) =>
       "${Intl.plural(count, zero: '', one: 'سنة', two: 'سنتان', few: '${count} سنوات', many: '${count} سنة', other: '${count} سنة')}";
 
   final messages = _notInlinedMessages(_notInlinedMessages);
@@ -1043,14 +1045,15 @@ class MessageLookup extends MessageLookupByLibrary {
     "summarySearchTotals": MessageLookupByLibrary.simpleMessage(
       "بحث: الإجمالي يجمع الصفوف المطابقة فقط",
     ),
+    "summarySettingIncomplete": m72,
     "summaryThisPhoneOnly": MessageLookupByLibrary.simpleMessage(
       "سجلات هذا الهاتف فقط",
     ),
     "summaryThisPhoneOnlyDetail": MessageLookupByLibrary.simpleMessage(
       "يجمع الملخص السجلات المحفوظة على هذا الهاتف فقط. سجلات الهواتف الأخرى لا تظهر هنا، حتى بعد إرسالها.",
     ),
-    "summaryTotal": m72,
-    "summaryUnreadable": m73,
+    "summaryTotal": m73,
+    "summaryUnreadable": m74,
     "summaryView": MessageLookupByLibrary.simpleMessage("العرض"),
     "summaryViewAndFilter": MessageLookupByLibrary.simpleMessage(
       "العرض والتصفية",
@@ -1061,7 +1064,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "syncCompleted": MessageLookupByLibrary.simpleMessage("اكتملت المزامنة"),
     "syncDetails": MessageLookupByLibrary.simpleMessage("التفاصيل"),
-    "syncError": m74,
+    "syncError": m75,
     "syncErrors": MessageLookupByLibrary.simpleMessage("أخطاء المزامنة"),
     "syncFailed": MessageLookupByLibrary.simpleMessage("فشل مزامنة"),
     "syncFormData": MessageLookupByLibrary.simpleMessage(
@@ -1076,9 +1079,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "syncNotCompletedNext": MessageLookupByLibrary.simpleMessage(
       "ما على الهاتف باقٍ، ويمكنك العمل به. اضغط «زامن الآن» للمحاولة مرة أخرى؛ وإن تكرر فأبلغ مسؤول النظام.",
     ),
-    "syncNotCompletedWhat": m75,
+    "syncNotCompletedWhat": m76,
     "syncNow": MessageLookupByLibrary.simpleMessage("زامن الآن"),
-    "syncProgressCount": m76,
+    "syncProgressCount": m77,
     "syncProgressDashboard": MessageLookupByLibrary.simpleMessage(
       "مزامنة إعدادات المستخدم",
     ),
@@ -1096,7 +1099,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "syncStarted": MessageLookupByLibrary.simpleMessage("بدأت المزامنة"),
     "syncStop": MessageLookupByLibrary.simpleMessage("إيقاف"),
     "syncStoppedByYou": MessageLookupByLibrary.simpleMessage("أوقفتَ المزامنة"),
-    "syncSubmissions": m77,
+    "syncSubmissions": m78,
     "syncSummaryLoadError": MessageLookupByLibrary.simpleMessage(
       "خطأ في تحميل ملخص المزامنة",
     ),
@@ -1109,7 +1112,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "syncingData": MessageLookupByLibrary.simpleMessage("مزامنة بيانات"),
     "syncingEvents": MessageLookupByLibrary.simpleMessage("مزامنة الإستمارات"),
-    "systemFilesAccessError": m78,
+    "systemFilesAccessError": m79,
     "tableAppearance": MessageLookupByLibrary.simpleMessage("المظهر"),
     "tableControl": MessageLookupByLibrary.simpleMessage("إعدادات جدول"),
     "team": MessageLookupByLibrary.simpleMessage("الفريق"),
@@ -1134,9 +1137,9 @@ class MessageLookup extends MessageLookupByLibrary {
       "تحويل بين قائمة/جدول",
     ),
     "trueOnlyFieldHint": MessageLookupByLibrary.simpleMessage("قيمة صحيحة فقط"),
-    "unauthorizedAccessToEndPoint": m79,
+    "unauthorizedAccessToEndPoint": m80,
     "undo": MessageLookupByLibrary.simpleMessage("تراجع"),
-    "unexpected": m80,
+    "unexpected": m81,
     "unitIntervalFieldHint": MessageLookupByLibrary.simpleMessage(
       "أدخل قيمة بين 0 و1",
     ),
@@ -1175,8 +1178,8 @@ class MessageLookup extends MessageLookupByLibrary {
       "يرجى تصحيح الأخطاء في الاستمارة قبل المتابعة.",
     ),
     "validationErrorMessage": MessageLookupByLibrary.simpleMessage("خطأ تحقق"),
-    "valueMustBeGreaterThanOrEqualToError": m81,
-    "valueMustBeLessThanOrEqualToError": m82,
+    "valueMustBeGreaterThanOrEqualToError": m82,
+    "valueMustBeLessThanOrEqualToError": m83,
     "version": MessageLookupByLibrary.simpleMessage("الإصدار"),
     "view": MessageLookupByLibrary.simpleMessage("استعراض"),
     "viewAvailableForms": MessageLookupByLibrary.simpleMessage(
@@ -1186,8 +1189,8 @@ class MessageLookup extends MessageLookupByLibrary {
     "viewErrors": MessageLookupByLibrary.simpleMessage("عرض الأخطاء"),
     "viewList": MessageLookupByLibrary.simpleMessage("عرض القائمة"),
     "warning": MessageLookupByLibrary.simpleMessage("تنبيه"),
-    "week": m83,
-    "year": m84,
+    "week": m84,
+    "year": m85,
     "years": MessageLookupByLibrary.simpleMessage("سنوات"),
     "yearsMonths": MessageLookupByLibrary.simpleMessage("أشهر/سنوات"),
     "yes": MessageLookupByLibrary.simpleMessage("نعم"),

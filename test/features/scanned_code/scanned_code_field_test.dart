@@ -280,7 +280,7 @@ void main() {
     await pumpField(tester, code(baleCode));
 
     expect(
-      find.text('لا يعمل المسح في هذا الحقل: إعداداته في الاستمارة غير صحيحة.'),
+      find.text('لا يعمل المسح في هذا الحقل: إعداداته في الاستمارة غير صحيحة. أبلغ مشرفك.'),
       findsOneWidget,
     );
     await tester.tap(field, warnIfMissed: false);

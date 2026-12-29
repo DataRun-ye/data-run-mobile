@@ -987,7 +987,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "بعد (11)، 6 أرقام، اختياري",
     ),
     "scanReaderFailedBody": MessageLookupByLibrary.simpleMessage(
-      "المسح وكتابة الرمز غير متاحين على هذا الهاتف.",
+      "المسح وكتابة الرمز غير متاحين على هذا الهاتف. أبلغ مشرفك.",
     ),
     "scanReaderFailedTitle": MessageLookupByLibrary.simpleMessage(
       "تعذّر تشغيل القارئ",
@@ -997,7 +997,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "scanSerial": MessageLookupByLibrary.simpleMessage("الرقم التسلسلي"),
     "scanSerialHelp": MessageLookupByLibrary.simpleMessage("بعد (21)"),
     "scanSettingsRefused": MessageLookupByLibrary.simpleMessage(
-      "لا يعمل المسح في هذا الحقل: إعداداته في الاستمارة غير صحيحة.",
+      "لا يعمل المسح في هذا الحقل: إعداداته في الاستمارة غير صحيحة. أبلغ مشرفك.",
     ),
     "scanSpokenTail": m75,
     "scanTapToScan": MessageLookupByLibrary.simpleMessage("اضغط لمسح الملصق"),

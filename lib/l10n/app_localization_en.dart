@@ -2141,7 +2141,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get scanReaderFailedBody =>
-      'Scanning and typing a code are unavailable on this phone.';
+      'Scanning and typing a code are unavailable on this phone. Tell your supervisor.';
 
   @override
   String get scanCameraNotAllowedTitle => 'Camera not allowed';
@@ -2175,7 +2175,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get scanSettingsRefused =>
-      'Scanning does not work in this field: its settings in the form are wrong.';
+      'Scanning does not work in this field: its settings in the form are wrong. Tell your supervisor.';
 
   @override
   String get refusedScannedCode =>

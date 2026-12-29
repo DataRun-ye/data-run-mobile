@@ -5012,10 +5012,10 @@ class S {
     );
   }
 
-  /// `Scanning and typing a code are unavailable on this phone.`
+  /// `Scanning and typing a code are unavailable on this phone. Tell your supervisor.`
   String get scanReaderFailedBody {
     return Intl.message(
-      'Scanning and typing a code are unavailable on this phone.',
+      'Scanning and typing a code are unavailable on this phone. Tell your supervisor.',
       name: 'scanReaderFailedBody',
       desc: '',
       args: [],
@@ -5097,10 +5097,10 @@ class S {
     );
   }
 
-  /// `Scanning does not work in this field: its settings in the form are wrong.`
+  /// `Scanning does not work in this field: its settings in the form are wrong. Tell your supervisor.`
   String get scanSettingsRefused {
     return Intl.message(
-      'Scanning does not work in this field: its settings in the form are wrong.',
+      'Scanning does not work in this field: its settings in the form are wrong. Tell your supervisor.',
       name: 'scanSettingsRefused',
       desc: '',
       args: [],

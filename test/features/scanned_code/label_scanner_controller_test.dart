@@ -630,7 +630,7 @@ void main() {
 
     expect(controller.failure, ScannerFailure.readerUnavailable);
     expect(find.text('تعذّر تشغيل القارئ'), findsOneWidget);
-    expect(find.text('المسح وكتابة الرمز غير متاحين على هذا الهاتف.'),
+    expect(find.text('المسح وكتابة الرمز غير متاحين على هذا الهاتف. أبلغ مشرفك.'),
         findsOneWidget);
     expect(platform().starts, 0);
     await close(tester, controller);

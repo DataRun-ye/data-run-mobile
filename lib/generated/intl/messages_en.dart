@@ -1016,7 +1016,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "After (11), 6 digits, optional",
     ),
     "scanReaderFailedBody": MessageLookupByLibrary.simpleMessage(
-      "Scanning and typing a code are unavailable on this phone.",
+      "Scanning and typing a code are unavailable on this phone. Tell your supervisor.",
     ),
     "scanReaderFailedTitle": MessageLookupByLibrary.simpleMessage(
       "The reader could not start",
@@ -1026,7 +1026,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "scanSerial": MessageLookupByLibrary.simpleMessage("Serial number"),
     "scanSerialHelp": MessageLookupByLibrary.simpleMessage("After (21)"),
     "scanSettingsRefused": MessageLookupByLibrary.simpleMessage(
-      "Scanning does not work in this field: its settings in the form are wrong.",
+      "Scanning does not work in this field: its settings in the form are wrong. Tell your supervisor.",
     ),
     "scanSpokenTail": m75,
     "scanTapToScan": MessageLookupByLibrary.simpleMessage(

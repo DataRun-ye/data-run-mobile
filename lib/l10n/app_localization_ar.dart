@@ -2174,7 +2174,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get scanReaderFailedBody =>
-      'المسح وكتابة الرمز غير متاحين على هذا الهاتف.';
+      'المسح وكتابة الرمز غير متاحين على هذا الهاتف. أبلغ مشرفك.';
 
   @override
   String get scanCameraNotAllowedTitle => 'لم يُسمح بالكاميرا';
@@ -2208,7 +2208,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get scanSettingsRefused =>
-      'لا يعمل المسح في هذا الحقل: إعداداته في الاستمارة غير صحيحة.';
+      'لا يعمل المسح في هذا الحقل: إعداداته في الاستمارة غير صحيحة. أبلغ مشرفك.';
 
   @override
   String get refusedScannedCode =>

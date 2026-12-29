@@ -3545,7 +3545,7 @@ abstract class AppLocalizations {
   /// No description provided for @scanReaderFailedBody.
   ///
   /// In en, this message translates to:
-  /// **'Scanning and typing a code are unavailable on this phone.'**
+  /// **'Scanning and typing a code are unavailable on this phone. Tell your supervisor.'**
   String get scanReaderFailedBody;
 
   /// No description provided for @scanCameraNotAllowedTitle.
@@ -3599,7 +3599,7 @@ abstract class AppLocalizations {
   /// No description provided for @scanSettingsRefused.
   ///
   /// In en, this message translates to:
-  /// **'Scanning does not work in this field: its settings in the form are wrong.'**
+  /// **'Scanning does not work in this field: its settings in the form are wrong. Tell your supervisor.'**
   String get scanSettingsRefused;
 
   /// No description provided for @refusedScannedCode.

@@ -49,10 +49,11 @@ void main() {
     await appLocator.reset();
   });
 
-  /// A record of a form whose one field, «count» of [type], is empty, in
-  /// the main section or, [inRow], in the one row of the repeat «rows».
+  /// A record of a form whose one field, «count» of [type], is empty or
+  /// holds [stored], in the main section or, [inRow], in the one row of the
+  /// repeat «rows»; opened from the record as stored.
   Future<_Record> open(String type,
-      {required bool inRow, bool mandatory = false}) async {
+      {required bool inRow, bool mandatory = false, Object? stored}) async {
     final formId = 'form${++records}';
     final recordId = 'rec$records';
     final form = await storeTestForm(db, formId, sections: [
@@ -64,15 +65,19 @@ void main() {
         'mandatory': mandatory,
       },
     ]);
-    final data = inRow
-        ? {
-            'rows': [
-              {'_id': 'row00000001'},
-            ],
-          }
-        : {'main': <String, Object?>{}};
+    final count = {if (stored != null) 'count': stored};
     await storeTestRecord(db,
-        id: recordId, formId: formId, assignment: 'a-1', data: data);
+        id: recordId,
+        formId: formId,
+        assignment: 'a-1',
+        data: inRow
+            ? {
+                'rows': [
+                  {'_id': 'row00000001', ...count},
+                ],
+              }
+            : {'main': count});
+    final data = (await db.dataInstancesDao.getById(recordId))!.formData!;
     final repository = FormTemplateRepository.inMemory(formTemplateModel: form);
     final group =
         FormGroup(FormElementControlBuilder.formDataControls(repository, data));
@@ -178,14 +183,19 @@ void main() {
   }
 
   /// What the record holds for the field once saved, as the form's save and
-  /// the row editor's save keep it.
+  /// the row editor's save keep it; or how the save fails.
   Future<Object?> saved(WidgetTester tester, _Record record) async {
     Object? value;
     await tester.runAsync(() async {
-      if (record.inRow) {
-        await record.session!.save();
-      } else {
-        await record.instance.saveFormData();
+      try {
+        if (record.inRow) {
+          await record.session!.save();
+        } else {
+          await record.instance.saveFormData();
+        }
+      } catch (error) {
+        value = 'fails: ${error.runtimeType}';
+        return;
       }
       final stored =
           (await db.dataInstancesDao.getById(record.instance.submissionId))!
@@ -204,6 +214,7 @@ void main() {
   /// saves.
   Future<Map<String, String>> entries(
       WidgetTester tester, String type, _Place place) async {
+    final entries = type == 'Number' ? _numberEntries : _entries;
     final table = <String, String>{};
     late _Record record;
     await tester.runAsync(() async {
@@ -217,7 +228,7 @@ void main() {
         .toJson();
     table['keyboard'] = '${keyboard['name']}, signed: ${keyboard['signed']}, '
         'decimal: ${keyboard['decimal']}';
-    for (final (how, text) in _entries) {
+    for (final (how, text) in entries) {
       await tester.enterText(find.byType(TextField), '');
       await tester.pump();
       how == _How.typed
@@ -226,11 +237,51 @@ void main() {
       final shown = box(tester);
       FocusManager.instance.primaryFocus?.unfocus();
       await tester.pump();
-      table['${how.name} $text'] = "box '$shown', left '${box(tester)}', "
-          'holds ${control.value}, saved ${await saved(tester, record)}';
+      table['${how.name} ${_short(text)}'] = "box '${_short(shown)}', "
+          "left '${_short(box(tester))}', holds ${control.value}, "
+          'saved ${await saved(tester, record)}';
     }
     await hide(tester, record);
     return table;
+  }
+
+  /// What each stored decimal shows when its record opens; once the person
+  /// visits the box and leaves it; once 1 is typed at its end; once the
+  /// person leaves it again; and what the record then saves.
+  Future<Map<String, String>> reopened(
+      WidgetTester tester, _Place place) async {
+    final table = <String, String>{};
+    for (final stored in _storedDecimals) {
+      late _Record record;
+      await tester.runAsync(() async {
+        record =
+            await open('Number', inRow: place == _Place.row, stored: stored);
+      });
+      await show(tester, record);
+      final control = record.instance.form.control(record.count.elementPath!);
+      final opened = "'${box(tester)}' holds ${control.value}";
+      await tester.showKeyboard(find.byType(TextField));
+      FocusManager.instance.primaryFocus?.unfocus();
+      await tester.pump();
+      final visited = "'${box(tester)}' holds ${control.value}";
+      await typeKeys(tester, '1');
+      final typed = "'${box(tester)}' holds ${control.value}";
+      FocusManager.instance.primaryFocus?.unfocus();
+      await tester.pump();
+      table['stored $stored'] = 'opens $opened, visited $visited, '
+          "1 typed $typed, left '${box(tester)}', "
+          'saved ${await saved(tester, record)}';
+      await hide(tester, record);
+    }
+    return table;
+  }
+
+  for (final place in _Place.values) {
+    testWidgets(
+        'a stored Number, ${place.label}: what its box shows when the record '
+        'opens, and once 1 is typed at its end', (tester) async {
+      expect(await reopened(tester, place), _reopened);
+    });
   }
 
   for (final MapEntry(key: type, value: expected) in _expected.entries) {
@@ -290,8 +341,51 @@ void main() {
       expect(find.text('This field is required.'), findsOneWidget);
       await hide(tester, record);
     });
+
+    testWidgets(
+        'a mandatory Number field, ${place.label}: what it shows when 2٫5 is '
+        'typed and the person leaves the box', (tester) async {
+      late _Record record;
+      await tester.runAsync(() async {
+        record =
+            await open('Number', mandatory: true, inRow: place == _Place.row);
+      });
+      await show(tester, record);
+      await typeKeys(tester, '2٫5');
+      FocusManager.instance.primaryFocus?.unfocus();
+      await tester.pump();
+
+      expect(box(tester), '2٫5');
+      expect(find.text('This field is required.'), findsOneWidget);
+      expect(
+          record.instance.form.control(record.count.elementPath!).value, null);
+      await hide(tester, record);
+    });
+
+    testWidgets(
+        'a mandatory Number field, ${place.label}: what it shows when a lone '
+        'minus is typed and the person leaves the box', (tester) async {
+      late _Record record;
+      await tester.runAsync(() async {
+        record =
+            await open('Number', mandatory: true, inRow: place == _Place.row);
+      });
+      await show(tester, record);
+      await typeKeys(tester, '-');
+      FocusManager.instance.primaryFocus?.unfocus();
+      await tester.pump();
+
+      expect(box(tester), '-');
+      expect(find.text('This field is required.'), findsOneWidget);
+      await hide(tester, record);
+    });
   }
 }
+
+/// [text] as the tables write it: a text too long to read as its first
+/// character and its length.
+String _short(String text) =>
+    text.length > 24 ? '${text[0]}×${text.length}' : text;
 
 enum _How { typed, pasted }
 
@@ -378,38 +472,119 @@ const _unsigned = {
 const _unsignedKeyboard = 'TextInputType.number, signed: false, decimal: false';
 const _signedKeyboard = 'TextInputType.number, signed: true, decimal: false';
 
-/// Each type's outcome, the same in each place. Number (a decimal) is here
-/// to show its box is left as it is.
+/// Each type's outcome, the same in each place.
 const _expected = <String, Map<String, String>>{
   'IntegerPositive': {'keyboard': _unsignedKeyboard, ..._unsigned},
   'IntegerZeroOrPositive': {'keyboard': _unsignedKeyboard, ..._unsigned},
   'Integer': {'keyboard': _signedKeyboard, ..._signed},
   'IntegerNegative': {'keyboard': _signedKeyboard, ..._signed},
-  'Number': {
-    'keyboard': 'TextInputType.number, signed: true, decimal: true',
-    'typed 1.2': "box '1.2', left '1.2', holds 1.2, saved 1.2",
-    'typed 1,2': "box '1,2', left '1,2', holds null, saved null",
-    'typed 1٫2': "box '1٫2', left '1٫2', holds null, saved null",
-    'typed 1 2': "box '1 2', left '1 2', holds null, saved null",
-    'typed 1+2': "box '1+2', left '1+2', holds null, saved null",
-    'typed 1a2': "box '1a2', left '1a2', holds null, saved null",
-    'typed 12-3': "box '12-3', left '12-3', holds null, saved null",
-    'typed -7': "box '-7', left '-7', holds -7.0, saved -7.0",
-    'typed --7': "box '--7', left '--7', holds null, saved null",
-    'typed -': "box '-', left '-', holds null, saved null",
-    'typed 007': "box '007', left '007', holds 7.0, saved 7.0",
-    'typed -0': "box '-0', left '-0', holds -0.0, saved -0.0",
-    'typed ١٢٣': "box '123', left '123', holds 123.0, saved 123.0",
-    'typed ۴۵': "box '45', left '45', holds 45.0, saved 45.0",
-    'typed 92233720368547758070': "box '92233720368547758070', "
-        "left '92233720368547758070', holds 92233720368547760000.0, "
-        'saved 92233720368547760000.0',
-    'pasted 1,234': "box '1,234', left '1,234', holds null, saved null",
-    'pasted -12': "box '-12', left '-12', holds -12.0, saved -12.0",
-    'pasted 12345678901234567890': "box '12345678901234567890', "
-        "left '12345678901234567890', holds 12345678901234567000.0, "
-        'saved 12345678901234567000.0',
-  },
+  'Number': _number,
+};
+
+/// Number (a decimal), the same in each place: the box keeps any character;
+/// only Arabic-Indic and Extended Arabic-Indic digits change, to 0-9. A text
+/// that is no decimal as Dart reads one (a comma or the Arabic decimal
+/// separator for the point, a second point, a minus inside, a lone minus or
+/// point) shows, and the field holds and saves nothing, with no error when
+/// optional. Once left, the box keeps what was typed. A number past the
+/// largest decimal is held as Infinity, and the record's save fails.
+const _number = {
+  'keyboard': 'TextInputType.number, signed: true, decimal: true',
+  'typed 1.2': "box '1.2', left '1.2', holds 1.2, saved 1.2",
+  'typed 1,2': "box '1,2', left '1,2', holds null, saved null",
+  'typed 1٫2': "box '1٫2', left '1٫2', holds null, saved null",
+  'typed 1 2': "box '1 2', left '1 2', holds null, saved null",
+  'typed 1+2': "box '1+2', left '1+2', holds null, saved null",
+  'typed 1a2': "box '1a2', left '1a2', holds null, saved null",
+  'typed 12-3': "box '12-3', left '12-3', holds null, saved null",
+  'typed -7': "box '-7', left '-7', holds -7.0, saved -7.0",
+  'typed --7': "box '--7', left '--7', holds null, saved null",
+  'typed -': "box '-', left '-', holds null, saved null",
+  'typed 007': "box '007', left '007', holds 7.0, saved 7.0",
+  'typed -0': "box '-0', left '-0', holds -0.0, saved -0.0",
+  'typed ١٢٣': "box '123', left '123', holds 123.0, saved 123.0",
+  'typed ۴۵': "box '45', left '45', holds 45.0, saved 45.0",
+  'typed 92233720368547758070': "box '92233720368547758070', "
+      "left '92233720368547758070', holds 92233720368547760000.0, "
+      'saved 92233720368547760000.0',
+  'pasted 1,234': "box '1,234', left '1,234', holds null, saved null",
+  'pasted -12': "box '-12', left '-12', holds -12.0, saved -12.0",
+  'pasted 12345678901234567890': "box '12345678901234567890', "
+      "left '12345678901234567890', holds 12345678901234567000.0, "
+      'saved 12345678901234567000.0',
+  'typed ٢٫٥': "box '2٫5', left '2٫5', holds null, saved null",
+  'typed 1.2.3': "box '1.2.3', left '1.2.3', holds null, saved null",
+  'typed 1.2,3': "box '1.2,3', left '1.2,3', holds null, saved null",
+  'typed .5': "box '.5', left '.5', holds 0.5, saved 0.5",
+  'typed -.5': "box '-.5', left '-.5', holds -0.5, saved -0.5",
+  'typed .': "box '.', left '.', holds null, saved null",
+  'typed 1.': "box '1.', left '1.', holds 1.0, saved 1.0",
+  'typed -1.5': "box '-1.5', left '-1.5', holds -1.5, saved -1.5",
+  'typed 1.-5': "box '1.-5', left '1.-5', holds null, saved null",
+  'typed 2.50': "box '2.50', left '2.50', holds 2.5, saved 2.5",
+  'pasted 1,234.5': "box '1,234.5', left '1,234.5', holds null, saved null",
+  'pasted ٣٫١٤': "box '3٫14', left '3٫14', holds null, saved null",
+  'pasted 1×310': "box '1×310', left '1×310', holds Infinity, "
+      'saved fails: JsonUnsupportedObjectError',
+};
+
+/// Number's entries: the integer types' ones, then each typed: Arabic
+/// digits with the Arabic decimal separator, a second decimal point, a
+/// comma after a decimal point, a leading point, a minus and a leading
+/// point, a point alone, a trailing point, a negative decimal, a minus
+/// after a point, a trailing zero; each pasted: a number with a thousands
+/// comma and a decimal point, Arabic digits with the Arabic decimal
+/// separator, and a number past the largest decimal (310 digits).
+final _numberEntries = [
+  ..._entries,
+  (_How.typed, '٢٫٥'),
+  (_How.typed, '1.2.3'),
+  (_How.typed, '1.2,3'),
+  (_How.typed, '.5'),
+  (_How.typed, '-.5'),
+  (_How.typed, '.'),
+  (_How.typed, '1.'),
+  (_How.typed, '-1.5'),
+  (_How.typed, '1.-5'),
+  (_How.typed, '2.50'),
+  (_How.pasted, '1,234.5'),
+  (_How.pasted, '٣٫١٤'),
+  (_How.pasted, '1' * 310),
+];
+
+/// Decimals as a record stores them (as the app writes them, read back).
+const _storedDecimals = [
+  2.567,
+  5.0,
+  0.5,
+  -3.25,
+  1e-7,
+  1e25,
+  1.2345678901234567e19,
+];
+
+/// A stored Number, the same in each place: its box opens with the value
+/// rounded to 2 decimals, or padded to them, or in an exponent, while the
+/// field holds the value as stored; what is typed after it adds to that
+/// text: after 5.00, 1 makes 5.001; after 1e+25, 1e+251.
+const _reopened = {
+  'stored 2.567': "opens '2.57' holds 2.567, visited '2.57' holds 2.567, "
+      "1 typed '2.571' holds 2.571, left '2.571', saved 2.571",
+  'stored 5.0': "opens '5.00' holds 5.0, visited '5.00' holds 5.0, "
+      "1 typed '5.001' holds 5.001, left '5.001', saved 5.001",
+  'stored 0.5': "opens '0.50' holds 0.5, visited '0.50' holds 0.5, "
+      "1 typed '0.501' holds 0.501, left '0.501', saved 0.501",
+  'stored -3.25': "opens '-3.25' holds -3.25, visited '-3.25' holds -3.25, "
+      "1 typed '-3.251' holds -3.251, left '-3.251', saved -3.251",
+  'stored 1e-7': "opens '0.00' holds 1e-7, visited '0.00' holds 1e-7, "
+      "1 typed '0.001' holds 0.001, left '0.001', saved 0.001",
+  'stored 1e+25': "opens '1e+25' holds 1e+25, visited '1e+25' holds 1e+25, "
+      "1 typed '1e+251' holds 1e+251, left '1e+251', saved 1e+251",
+  'stored 12345678901234567000.0': "opens '12345678901234567168.00' "
+      'holds 12345678901234567000.0, '
+      "visited '12345678901234567168.00' holds 12345678901234567000.0, "
+      "1 typed '12345678901234567168.001' holds 12345678901234567000.0, "
+      "left '12345678901234567168.001', saved 12345678901234567000.0",
 };
 
 enum _Place {

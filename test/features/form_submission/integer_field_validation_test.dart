@@ -205,7 +205,7 @@ void main() {
   }
 
   /// What the field holds as the person types each text: the whole number
-  /// its box keeps of it (integer_field_input_test.dart), or nothing. An
+  /// its box keeps of it (number_field_input_test.dart), or nothing. An
   /// unsigned type's box keeps digits only; a signed one's, a leading minus
   /// too.
   const typedValues = <String, Map<String, int?>>{

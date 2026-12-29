@@ -112,6 +112,9 @@ class LabelScannerView extends StatelessWidget {
                         ? ScannerFailure.cameraNotAllowed
                         : ScannerFailure.cameraUnavailable,
                     onRetry: controller.retry,
+                    onOpenSettings: controller.cameraBlocked
+                        ? controller.openSettings
+                        : null,
                     onType: onType == null ? null : () => onType!(),
                   ),
                 ),
@@ -224,6 +227,7 @@ class ScanFailurePanel extends StatefulWidget {
     super.key,
     required this.failure,
     this.onRetry,
+    this.onOpenSettings,
     this.onType,
   });
 
@@ -231,6 +235,10 @@ class ScanFailurePanel extends StatefulWidget {
 
   /// Starts the camera again (R7b, R7c).
   final VoidCallback? onRetry;
+
+  /// Opens the app's settings page, a camera no longer asked for (R7b): in
+  /// place of [onRetry], which would ask nothing.
+  final VoidCallback? onOpenSettings;
 
   /// Opens typed entry (R7b, R7c).
   final VoidCallback? onType;
@@ -273,8 +281,15 @@ class _ScanFailurePanelState extends State<ScanFailurePanel> {
     final onRetry = widget.onRetry;
     final onType =
         failure == ScannerFailure.readerUnavailable ? null : widget.onType;
-    final retry =
-        failure != ScannerFailure.readerUnavailable && onRetry != null;
+    final onOpenSettings = failure == ScannerFailure.cameraNotAllowed
+        ? widget.onOpenSettings
+        : null;
+    final (againLabel, onAgain) = onOpenSettings != null
+        ? (s.openSettings, onOpenSettings)
+        : (
+            s.retry,
+            failure == ScannerFailure.readerUnavailable ? null : onRetry
+          );
     return ColoredBox(
       color: theme.colorScheme.surface,
       child: Scrollbar(
@@ -297,7 +312,8 @@ class _ScanFailurePanelState extends State<ScanFailurePanel> {
                     textAlign: TextAlign.center,
                     style: theme.textTheme.bodyMedium
                         ?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
-                if (onType != null || retry) const SizedBox(height: 24),
+                if (onType != null || onAgain != null)
+                  const SizedBox(height: 24),
                 Wrap(
                   alignment: WrapAlignment.center,
                   spacing: 8,
@@ -309,11 +325,12 @@ class _ScanFailurePanelState extends State<ScanFailurePanel> {
                         icon: const Icon(Icons.keyboard),
                         label: Text(s.scanTypeCode),
                       ),
-                    if (retry)
+                    if (onAgain != null)
                       onType == null
-                          ? FilledButton(onPressed: onRetry, child: Text(s.retry))
+                          ? FilledButton(
+                              onPressed: onAgain, child: Text(againLabel))
                           : OutlinedButton(
-                              onPressed: onRetry, child: Text(s.retry)),
+                              onPressed: onAgain, child: Text(againLabel)),
                   ],
                 ),
               ],

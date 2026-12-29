@@ -5,10 +5,12 @@ import 'package:datarunmobile/core/logging/new_app_logging.dart';
 import 'package:datarunmobile/features/scanned_code/application/scan_session.dart';
 import 'package:datarunmobile/features/scanned_code/presentation/label_scanner_controller.dart';
 import 'package:datarunmobile/features/scanned_code/presentation/label_scanner_view.dart';
+import 'package:datarunmobile/features/scanned_code/presentation/scan_platform.dart';
 import 'package:datarunmobile/features/scanned_code/presentation/scan_signals.dart';
 import 'package:datarunmobile/features/scanned_code/presentation/scan_words.dart';
 import 'package:datarunmobile/generated/l10n.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
@@ -810,6 +812,99 @@ void main() {
     expect(controller.failure, isNull);
     expect(find.text('وجّه الكاميرا إلى الملصق'), findsOneWidget);
     await close(tester, controller);
+  });
+
+  group('the camera not allowed, and no longer asked for (R7b)', () {
+    /// The app's channel, as Android's MainActivity answers it: the
+    /// camera's permission is [permission].
+    List<MethodCall> phone(WidgetTester tester, String Function() permission) {
+      final calls = <MethodCall>[];
+      tester.binding.defaultBinaryMessenger
+          .setMockMethodCallHandler(ScanPlatform.channel, (call) async {
+        calls.add(call);
+        return call.method == 'cameraPermission' ? permission() : null;
+      });
+      addTearDown(() => tester.binding.defaultBinaryMessenger
+          .setMockMethodCallHandler(ScanPlatform.channel, null));
+      return calls;
+    }
+
+    testWidgets(
+        'its panel offers «فتح الإعدادات» in place of «إعادة المحاولة», '
+        'which opens the app\'s settings page; back with the camera '
+        'allowed there, it starts, without a rest', (tester) async {
+      var permission = 'blocked';
+      final calls = phone(tester, () => permission);
+      platform().startError = const MobileScannerException(
+          errorCode: MobileScannerErrorCode.permissionDenied);
+      final controller = await pumpScanner(tester,
+          onType: ({baleNumber}) {}, restAfter: const Duration(seconds: 30));
+
+      expect(find.widgetWithText(FilledButton, 'كتابة الرمز'), findsOneWidget);
+      expect(find.text('إعادة المحاولة'), findsNothing,
+          reason: 'trying again asks nothing of a phone that no longer asks');
+      await tester.tap(find.widgetWithText(OutlinedButton, 'فتح الإعدادات'));
+      await tester.pump();
+      expect(calls.map((call) => call.method).last, 'openAppSettings');
+
+      await lifecycle(tester, back: false);
+      permission = 'allowed';
+      platform().startError = null;
+      await lifecycle(tester, back: true);
+      await settleCamera(tester);
+
+      expect(platform().starts, 2);
+      expect(controller.failure, isNull);
+      expect(controller.paused, isFalse,
+          reason: 'the person allowed it just now: no rest to resume');
+      expect(find.text('وجّه الكاميرا إلى الملصق'), findsOneWidget);
+      await close(tester, controller);
+    });
+
+    testWidgets(
+        'back from the settings with the camera still not allowed: it is '
+        'not started, its panel stays', (tester) async {
+      phone(tester, () => 'blocked');
+      platform().startError = const MobileScannerException(
+          errorCode: MobileScannerErrorCode.permissionDenied);
+      final controller = await pumpScanner(tester);
+
+      await lifecycle(tester, back: false);
+      await lifecycle(tester, back: true);
+      await settleCamera(tester);
+
+      expect(platform().starts, 1);
+      expect(find.text('فتح الإعدادات'), findsOneWidget);
+      await close(tester, controller);
+    });
+
+    testWidgets(
+        'a camera the phone may still ask for keeps «إعادة المحاولة», which '
+        'asks again', (tester) async {
+      final calls = phone(tester, () => 'askable');
+      platform().startError = const MobileScannerException(
+          errorCode: MobileScannerErrorCode.permissionDenied);
+      final controller = await pumpScanner(tester);
+
+      expect(calls.map((call) => call.method), ['cameraPermission']);
+      expect(find.text('فتح الإعدادات'), findsNothing);
+      expect(find.text('إعادة المحاولة'), findsOneWidget);
+      await close(tester, controller);
+    });
+
+    testWidgets(
+        'off Android the app asks nothing of the phone: «إعادة المحاولة»',
+        (tester) async {
+      final calls = phone(tester, () => 'blocked');
+      platform().startError = const MobileScannerException(
+          errorCode: MobileScannerErrorCode.permissionDenied);
+      final controller = await pumpScanner(tester);
+
+      expect(calls, isEmpty);
+      expect(find.text('فتح الإعدادات'), findsNothing);
+      expect(find.text('إعادة المحاولة'), findsOneWidget);
+      await close(tester, controller);
+    }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
   });
 
   testWidgets(

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:datarunmobile/core/form/element_template/scan_settings.dart';
 import 'package:datarunmobile/core/logging/new_app_logging.dart';
 import 'package:datarunmobile/features/scanned_code/application/scan_session.dart';
+import 'package:datarunmobile/features/scanned_code/presentation/scan_platform.dart';
 import 'package:datarunmobile/features/scanned_code/presentation/scan_signals.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
@@ -110,6 +111,7 @@ class LabelScannerController extends ChangeNotifier
     ScannedCodeReader? reader,
     DuplicateRow? duplicateRow,
     this.signals = const ScanSignals(),
+    this.platform = const ScanPlatform(),
     MobileScannerController? camera,
     DateTime Function()? now,
     this.refusalShownFor = const Duration(seconds: 3),
@@ -150,6 +152,9 @@ class LabelScannerController extends ChangeNotifier
   final ValueChanged<NormalizedCode> onAccepted;
 
   final ScanSignals signals;
+
+  /// The camera's permission, and the app's settings page (R7b).
+  final ScanPlatform platform;
   final MobileScannerController camera;
 
   /// How long a refusal's strip stays, unless a new event replaces it. An
@@ -181,6 +186,7 @@ class LabelScannerController extends ChangeNotifier
   late final Timer _ticker;
 
   bool _readerUnavailable = false;
+  bool _cameraBlocked = false;
   final _pauses = <ScanPause>{};
 
   /// Whether the light was on when the camera paused: a stopped camera's
@@ -218,6 +224,16 @@ class LabelScannerController extends ChangeNotifier
         : ScannerFailure.cameraUnavailable;
   }
 
+  /// Whether the camera, not allowed, is no longer asked for (R7b): only
+  /// the app's settings page allows it now ([openSettings]); trying again
+  /// would ask nothing.
+  bool get cameraBlocked =>
+      _cameraBlocked && failure == ScannerFailure.cameraNotAllowed;
+
+  /// Opens the app's settings page, where the camera is allowed (R7b).
+  /// Back from it, the camera allowed there starts ([resume]).
+  Future<void> openSettings() => platform.openAppSettings();
+
   /// Stops reading, and the camera, for [reason], until it is resumed
   /// ([resume]). A camera still starting cannot be stopped yet (its stop
   /// does nothing until it runs): it is stopped once it runs ([_onCamera]).
@@ -232,15 +248,32 @@ class LabelScannerController extends ChangeNotifier
   }
 
   /// Ends [reason]'s pause; once nothing else holds it, the camera reads
-  /// again, H3's wait counted from now. A camera not allowed, or a reader
-  /// that did not load, is not started: its panel stays.
+  /// again, H3's wait counted from now. A reader that did not load is not
+  /// started, nor a camera not allowed, unless the phone says it is
+  /// allowed now (in its settings, R7b): a panel stays.
   Future<void> resume(ScanPause reason) async {
     if (!_pauses.remove(reason) || paused || _disposed) return;
     _lastRead = _now();
-    if (_readerUnavailable || failure == ScannerFailure.cameraNotAllowed) {
-      return;
+    if (_readerUnavailable) return;
+    if (failure == ScannerFailure.cameraNotAllowed) {
+      return _askPermission(startIfAllowed: true);
     }
     await _start();
+  }
+
+  /// Asks the phone, the camera not allowed, whether it is blocked
+  /// ([cameraBlocked]); with [startIfAllowed], starts it once allowed.
+  Future<void> _askPermission({bool startIfAllowed = false}) async {
+    final permission = await platform.cameraPermission();
+    if (_disposed || failure != ScannerFailure.cameraNotAllowed) return;
+    final blocked = permission == CameraPermission.blocked;
+    if (blocked != _cameraBlocked) {
+      _cameraBlocked = blocked;
+      notifyListeners();
+    }
+    if (startIfAllowed && permission == CameraPermission.allowed && !paused) {
+      await _start();
+    }
   }
 
   /// Starts the camera again after it failed or was not allowed (R7b,
@@ -279,9 +312,11 @@ class LabelScannerController extends ChangeNotifier
         unawaited(pause(ScanPause.background));
       case AppLifecycleState.resumed:
         // Back from the background, a screen that rests rests (S8): the
-        // person may have put the phone away.
+        // person may have put the phone away. Not a camera not allowed:
+        // back from its settings page, it starts as soon as allowed.
         if (restAfter != null &&
             !_disposed &&
+            failure != ScannerFailure.cameraNotAllowed &&
             _pauses.contains(ScanPause.background) &&
             _pauses.add(ScanPause.rest)) {
           notifyListeners();
@@ -408,6 +443,10 @@ class LabelScannerController extends ChangeNotifier
     final shown =
         (failure, camera.value.isRunning, camera.value.torchState);
     if (shown == _cameraShown) return;
+    if (shown.$1 == ScannerFailure.cameraNotAllowed &&
+        _cameraShown?.$1 != ScannerFailure.cameraNotAllowed) {
+      unawaited(_askPermission());
+    }
     _cameraShown = shown;
     if (SchedulerBinding.instance.schedulerPhase ==
         SchedulerPhase.persistentCallbacks) {

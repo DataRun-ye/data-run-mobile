@@ -16,7 +16,11 @@ typedef OpenTypedEntry = void Function({NormalizedCode? baleNumber});
 /// A screen puts it under its app bar and above its bottom bar.
 ///
 /// The frame is the width less 16 dp each side and 150 dp tall, centred at
-/// 40 % of the height, and the camera reads only inside it.
+/// 40 % of the height, and the camera reads only inside it. At a large text
+/// size, where the strip's action goes under its words, the frame is
+/// centred at 30 %, so the taller strip shows whole on a 360 x 640 phone.
+/// The strip ends 8 dp above the view's bottom, which a screen's bottom bar
+/// meets: on a smaller screen its words scroll, its title and action stay.
 ///
 /// With [onType], the refusals the design gives a way out (R3, R4 and R5:
 /// «كتابة الرمز»; R4b: «كتابة العدد», or «كتابة الرمز» for a field that
@@ -54,9 +58,10 @@ class LabelScannerView extends StatelessWidget {
   static const frameHeight = 150.0;
   static const _margin = 16.0;
 
-  /// The frame in a view of [size].
-  static Rect frameIn(Size size) => Rect.fromCenter(
-        center: Offset(size.width / 2, size.height * 0.4),
+  /// The frame in a view of [size], higher with [largeText]
+  /// ([ScanStrip.actionBelow]).
+  static Rect frameIn(Size size, {bool largeText = false}) => Rect.fromCenter(
+        center: Offset(size.width / 2, size.height * (largeText ? 0.3 : 0.4)),
         width: size.width - 2 * _margin,
         height: frameHeight,
       );
@@ -71,7 +76,10 @@ class LabelScannerView extends StatelessWidget {
               failure: ScannerFailure.readerUnavailable);
         }
         return LayoutBuilder(builder: (context, constraints) {
-          final frame = frameIn(constraints.biggest);
+          final size = constraints.biggest;
+          final frame =
+              frameIn(size, largeText: ScanStrip.actionBelow(context));
+          final stripTop = frame.bottom + 8;
           final message = controller.message;
           return Stack(
             children: [
@@ -101,15 +109,19 @@ class LabelScannerView extends StatelessWidget {
                   ),
                 ),
                 Positioned(
-                  top: frame.bottom + 8,
+                  top: stripTop,
                   left: _margin,
                   right: _margin,
-                  child: ScanStrip(
-                    message: message,
-                    words: words,
-                    action: message is RefusalMessage
-                        ? _actionOf(message, S.of(context))
-                        : null,
+                  bottom: stripTop < size.height - 8 ? 8 : null,
+                  child: Align(
+                    alignment: Alignment.topCenter,
+                    child: ScanStrip(
+                      message: message,
+                      words: words,
+                      action: message is RefusalMessage
+                          ? _actionOf(message, S.of(context))
+                          : null,
+                    ),
                   ),
                 ),
               ],

@@ -2,6 +2,7 @@ import 'package:datarunmobile/core/form/element_template/scan_settings.dart';
 import 'package:datarunmobile/features/scanned_code/application/scan_session.dart';
 import 'package:datarunmobile/features/scanned_code/presentation/label_scanner_controller.dart';
 import 'package:datarunmobile/features/scanned_code/presentation/label_scanner_view.dart';
+import 'package:datarunmobile/features/scanned_code/presentation/scan_label_screen.dart';
 import 'package:datarunmobile/features/scanned_code/presentation/scan_strip.dart';
 import 'package:datarunmobile/features/scanned_code/presentation/scan_words.dart';
 import 'package:datarunmobile/generated/l10n.dart';
@@ -13,6 +14,7 @@ import 'package:flutter_test/flutter_test.dart';
 import '../../support/app_theme.dart';
 import '../../support/real_fonts.dart';
 import 'support/fake_scanner_platform.dart';
+import 'support/itn_labels.dart';
 
 /// The strip under the frame (scan-flow design 1.2, 1.3 and 1.8), on a
 /// 360 dp phone in Arabic, right to left, in real fonts and the app's
@@ -150,49 +152,161 @@ void main() {
     expect(pressed, 1);
   });
 
-  testWidgets(
-      'on the camera screen at text 2.0: the frame keeps 328 x 150 dp, the '
-      'strip sits 8 dp under it and stays on the screen', (tester) async {
+  /// The single-field camera screen as the phone shows it, its app bar and
+  /// bottom bar included, at [textScale].
+  late DateTime now;
+
+  Future<void> pumpScreen(WidgetTester tester, double textScale,
+      {Brightness brightness = Brightness.light}) async {
+    now = DateTime(2026, 12, 29, 9);
     tester.view.devicePixelRatio = 3;
     tester.view.physicalSize = phone * 3;
     addTearDown(tester.view.reset);
-    var now = DateTime(2026, 12, 29, 9);
-    final controller = LabelScannerController(
-      settings: settings,
-      onAccepted: (_) {},
-      now: () => now,
-    );
-    await tester.pumpWidget(app(
-      Scaffold(
-        appBar: AppBar(title: const Text('مسح الملصق')),
-        body: LabelScannerView(controller: controller, words: words),
+    await tester.pumpWidget(MaterialApp(
+      locale: const Locale('ar'),
+      theme: withRealFonts(appTheme(brightness: brightness)),
+      localizationsDelegates: const [
+        S.delegate,
+        GlobalMaterialLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
+      ],
+      supportedLocales: S.delegate.supportedLocales,
+      builder: (context, child) => MediaQuery(
+        data: MediaQuery.of(context)
+            .copyWith(textScaler: TextScaler.linear(textScale)),
+        child: child!,
       ),
-      2,
+      home: ScanLabelScreen(settings: settings, now: () => now),
     ));
     await settleCamera(tester);
-    // The longest refusal: R2, naming both levels.
-    platform().frame(['ABC-123']);
-    await tester.pump();
-    for (var i = 0; i < 9; i++) {
-      now = now.add(const Duration(milliseconds: 250));
-      platform().frame(['ABC-123']);
-      await tester.pump(const Duration(milliseconds: 250));
+  }
+
+  /// Holds [symbols] in view for [held], a frame every 250 ms.
+  Future<void> hold(
+      WidgetTester tester, List<String> symbols, Duration held) async {
+    const every = Duration(milliseconds: 250);
+    for (var t = Duration.zero; t <= held; t += every) {
+      now = now.add(every);
+      platform().frame(symbols);
+      await tester.pump(every);
     }
     await tester.pump();
+  }
 
-    expect(find.text('ليس ملصق بندل أو ناموسية'), findsOneWidget);
-    expect(tester.takeException(), isNull);
+  /// The strips with an action, each at its longest: R4 (the bale number
+  /// not read) and R3 (a check digit failed).
+  final withAction = <String, (List<String>, Duration)>{
+    'R4, «كتابة الرمز»': ([baleContentStrip], const Duration(seconds: 3)),
+    'R3, «كتابة الرمز»': ([']C100069733253918768275'], Duration.zero),
+  };
+
+  for (final textScale in [1.0, 1.3, 2.0]) {
+    for (final MapEntry(key: name, value: (symbols, held))
+        in withAction.entries) {
+      testWidgets(
+          'on the camera screen, its bottom bar below, at text $textScale: '
+          '$name shows whole above the bar, its action reachable',
+          (tester) async {
+        await pumpScreen(tester, textScale);
+        await hold(tester, symbols, held);
+
+        expect(tester.takeException(), isNull);
+        final view = tester.getRect(find.byType(LabelScannerView));
+        final bar = tester.getRect(find.byType(ScanBottomBar));
+        expect(view.bottom, lessThanOrEqualTo(bar.top));
+        final strip = tester.getRect(find.byType(ScanStrip));
+        expect(strip.left, 16);
+        expect(strip.right, 344);
+        expect(strip.bottom, lessThanOrEqualTo(view.bottom),
+            reason: 'the strip ends above the bottom bar');
+        for (final paragraph in tester
+            .renderObjectList<RenderParagraph>(find.descendant(
+                of: find.byType(ScanStrip), matching: find.byType(RichText)))) {
+          final box = paragraph.localToGlobal(Offset.zero) & paragraph.size;
+          expect(box.bottom, lessThanOrEqualTo(view.bottom),
+              reason: '"${paragraph.text.toPlainText()}" above the bar');
+          expect(paragraph.didExceedMaxLines, isFalse);
+        }
+        final action = find.descendant(
+            of: find.byType(ScanStrip), matching: find.byType(TextButton));
+        final button = tester.getRect(action);
+        expect(button.height, greaterThanOrEqualTo(48));
+        expect(button.bottom, lessThanOrEqualTo(view.bottom));
+        await tester.tap(action);
+        await tester.pumpAndSettle();
+        expect(find.text('استخدام الرمز'), findsOneWidget,
+            reason: 'the action opens typed entry');
+      });
+    }
+  }
+
+  testWidgets(
+      'at text 1.0 the frame is 328 x 150 dp at 40 % of the view, and the '
+      'strip 8 dp under it; at 2.0 the same frame at 30 %', (tester) async {
+    await pumpScreen(tester, 1);
+    await hold(tester, [baleContentStrip], const Duration(seconds: 3));
+
     final view = tester.getRect(find.byType(LabelScannerView));
     final frame = LabelScannerView.frameIn(view.size).shift(view.topLeft);
     expect(frame.size, const Size(328, 150));
+    expect(frame.center.dy, closeTo(view.top + view.height * 0.4, 0.5));
     final strip = tester.getRect(find.byType(ScanStrip));
     expect(strip.top, closeTo(frame.bottom + 8, 0.5));
-    expect(strip.left, 16);
-    expect(strip.right, 344);
-    expect(strip.bottom, lessThanOrEqualTo(view.bottom));
 
-    await tester.pumpWidget(const SizedBox());
-    controller.dispose();
+    await pumpScreen(tester, 2);
+    await hold(tester, [baleContentStrip], const Duration(seconds: 3));
+    final viewAt2 = tester.getRect(find.byType(LabelScannerView));
+    final frameAt2 = LabelScannerView.frameIn(viewAt2.size, largeText: true)
+        .shift(viewAt2.topLeft);
+    expect(frameAt2.width, closeTo(328, 0.01));
+    expect(frameAt2.height, closeTo(150, 0.01));
+    expect(frameAt2.center.dy,
+        closeTo(viewAt2.top + viewAt2.height * 0.3, 0.5));
+    expect(tester.getRect(find.byType(ScanStrip)).top,
+        closeTo(frameAt2.bottom + 8, 0.5));
+  });
+
+  testWidgets(
+      'on a screen too short for the strip, its body scrolls; its title and '
+      'action stay in view, above the bottom bar', (tester) async {
+    tester.view.devicePixelRatio = 3;
+    tester.view.physicalSize = const Size(360, 520) * 3;
+    addTearDown(tester.view.reset);
+    now = DateTime(2026, 12, 29, 9);
+    await tester.pumpWidget(MaterialApp(
+      locale: const Locale('ar'),
+      theme: withRealFonts(appTheme()),
+      localizationsDelegates: const [
+        S.delegate,
+        GlobalMaterialLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
+      ],
+      supportedLocales: S.delegate.supportedLocales,
+      builder: (context, child) => MediaQuery(
+        data: MediaQuery.of(context)
+            .copyWith(textScaler: const TextScaler.linear(2)),
+        child: child!,
+      ),
+      home: ScanLabelScreen(settings: settings, now: () => now),
+    ));
+    await settleCamera(tester);
+    await hold(tester, [baleContentStrip], const Duration(seconds: 3));
+
+    expect(tester.takeException(), isNull);
+    final view = tester.getRect(find.byType(LabelScannerView));
+    final strip = tester.getRect(find.byType(ScanStrip));
+    expect(strip.bottom, lessThanOrEqualTo(view.bottom));
+    expect(tester.getRect(find.text('لم يُقرأ رقم بندل')).bottom,
+        lessThanOrEqualTo(strip.bottom));
+    final action = find.widgetWithText(TextButton, 'كتابة الرمز');
+    expect(tester.getRect(action).bottom, lessThanOrEqualTo(strip.bottom));
+    final body = tester.state<ScrollableState>(find.descendant(
+        of: find.byType(ScanStrip), matching: find.byType(Scrollable)));
+    expect(body.position.maxScrollExtent, greaterThan(0),
+        reason: 'the body is cut, and scrolls');
+    expect(find.byType(Scrollbar), findsOneWidget);
   });
 
   test('the strip names the one level a field accepts (R2a)', () {

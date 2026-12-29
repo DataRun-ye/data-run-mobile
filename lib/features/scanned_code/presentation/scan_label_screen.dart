@@ -24,15 +24,17 @@ class ScanLabelScreen extends StatefulWidget {
     this.reader,
     this.camera,
     this.signals = const ScanSignals(),
+    this.now,
   });
 
   final ScanSettings settings;
   final DuplicateRow? duplicateRow;
 
-  /// For tests: a reader and a camera other than the phone's.
+  /// For tests: a reader, a camera and a clock other than the phone's.
   final ScannedCodeReader? reader;
   final MobileScannerController? camera;
   final ScanSignals signals;
+  final DateTime Function()? now;
 
   /// Opens the camera for a field with [settings]: the accepted code, or
   /// null when the screen is closed without one.
@@ -62,6 +64,7 @@ class _ScanLabelScreenState extends State<ScanLabelScreen> {
     duplicateRow: widget.duplicateRow,
     camera: widget.camera,
     signals: widget.signals,
+    now: widget.now,
   );
 
   bool _closing = false;

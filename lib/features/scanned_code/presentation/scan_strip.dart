@@ -9,7 +9,8 @@ typedef StripAction = ({String label, VoidCallback onPressed});
 /// What shows under the frame (scan-flow design 1.2, 1.3 and 2.4): a hint
 /// in the neutral pill, or a refusal in its strip, its icon and first words
 /// carrying the difference as much as its colour. Opaque, never translucent:
-/// it sits over the camera's picture.
+/// it sits over the camera's picture. It takes its words' height; given
+/// less, a refusal's body scrolls, its title and action staying in view.
 class ScanStrip extends StatelessWidget {
   const ScanStrip({
     super.key,
@@ -23,6 +24,12 @@ class ScanStrip extends StatelessWidget {
 
   /// The refusal's action, if it has one here.
   final StripAction? action;
+
+  /// Whether the text is so large that an action goes under the words,
+  /// which keep the strip's width.
+  static bool actionBelow(BuildContext context) =>
+      MediaQuery.textScalerOf(context).scale(_Strip._textSize) >
+      _Strip._textSize * 1.3;
 
   @override
   Widget build(BuildContext context) {
@@ -54,6 +61,7 @@ class _Pill extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     return Center(
+      heightFactor: 1,
       child: DecoratedBox(
         decoration: BoxDecoration(
           color: scheme.inverseSurface,
@@ -75,18 +83,41 @@ class _Pill extends StatelessWidget {
   }
 }
 
-class _Strip extends StatelessWidget {
+class _Strip extends StatefulWidget {
   const _Strip({required this.kind, required this.words, this.action});
 
   final _StripKind kind;
   final StripWords words;
   final StripAction? action;
 
+  static const _textSize = 14.0;
+
+  @override
+  State<_Strip> createState() => _StripState();
+}
+
+class _StripState extends State<_Strip> {
+  final _body = ScrollController();
+
+  @override
+  void didUpdateWidget(_Strip old) {
+    super.didUpdateWidget(old);
+    // A new refusal's words read from their start.
+    if (old.words != widget.words && _body.hasClients) _body.jumpTo(0);
+  }
+
+  @override
+  void dispose() {
+    _body.dispose();
+    super.dispose();
+  }
+
   @override
   Widget build(BuildContext context) {
+    final words = widget.words;
     final scheme = Theme.of(context).colorScheme;
     final text = Theme.of(context).textTheme;
-    final (background, foreground, icon) = switch (kind) {
+    final (background, foreground, icon) = switch (widget.kind) {
       _StripKind.refused => (
           scheme.errorContainer,
           scheme.onErrorContainer,
@@ -103,7 +134,7 @@ class _Strip extends StatelessWidget {
           Icons.info,
         ),
     };
-    final action = this.action;
+    final action = widget.action;
     final button = action == null
         ? null
         : TextButton(
@@ -114,10 +145,7 @@ class _Strip extends StatelessWidget {
             ),
             child: Text(action.label),
           );
-    // At a large text size the action goes under the words, which keep
-    // the strip's width.
-    final actionBelow =
-        MediaQuery.textScalerOf(context).scale(_textSize) > _textSize * 1.3;
+    final actionBelow = ScanStrip.actionBelow(context);
     return Material(
       color: background,
       elevation: 2,
@@ -131,13 +159,24 @@ class _Strip extends StatelessWidget {
             const SizedBox(width: 12),
             Expanded(
               child: Column(
+                mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(words.title,
                       style: text.titleSmall?.copyWith(color: foreground)),
                   const SizedBox(height: 2),
-                  Text(words.body,
-                      style: text.bodyMedium?.copyWith(color: foreground)),
+                  Flexible(
+                    child: Scrollbar(
+                      controller: _body,
+                      thumbVisibility: true,
+                      child: SingleChildScrollView(
+                        controller: _body,
+                        child: Text(words.body,
+                            style:
+                                text.bodyMedium?.copyWith(color: foreground)),
+                      ),
+                    ),
+                  ),
                   if (button != null && actionBelow)
                     Align(alignment: AlignmentDirectional.centerEnd, child: button),
                 ],
@@ -149,6 +188,4 @@ class _Strip extends StatelessWidget {
       ),
     );
   }
-
-  static const _textSize = 14.0;
 }

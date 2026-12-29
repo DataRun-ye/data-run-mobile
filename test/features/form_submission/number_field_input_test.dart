@@ -499,7 +499,9 @@ enum _How { typed, pasted, composed }
 /// pasted: a number with a thousands comma, a negative number, a number
 /// too large to hold as a whole number, a number with the Arabic thousands
 /// separator (٬), a decimal, a minus in the middle, a letter, a number
-/// with a space for its thousands, and Arabic-Indic digits. Each composed
+/// with a space for its thousands, a number with a space before it and a
+/// line break after it, as a copied cell may have, and Arabic-Indic
+/// digits. Each composed
 /// on an Arabic keyboard: Arabic-Indic digits, a leading minus, and a
 /// decimal with the keyboard's decimal key, which sends the Arabic decimal
 /// separator on some keyboards and a comma on others.
@@ -527,6 +529,7 @@ const _entries = [
   (_How.pasted, '1-2'),
   (_How.pasted, '1a2'),
   (_How.pasted, '1 234'),
+  (_How.pasted, ' 12\n'),
   (_How.pasted, '١٢٣'),
   (_How.composed, '١٢٣'),
   (_How.composed, '-٧'),
@@ -536,8 +539,8 @@ const _entries = [
 
 /// Integer and IntegerNegative, the same in each place: the box keeps
 /// digits, Arabic ones as 0-9, and a minus only as its first character; any
-/// other character typed or composed is dropped. A paste's grouping marks
-/// (, and ٬) are dropped; a paste the box would have to change otherwise is
+/// other character typed or composed is dropped. A paste's spaces, line
+/// breaks and grouping marks (, and ٬) are dropped; a paste the box would have to change otherwise is
 /// refused whole. Once left, it shows what the field holds.
 const _signed = {
   'typed 1.2': "box '12', left '12', holds 12, saved 12",
@@ -564,7 +567,8 @@ const _signed = {
   'pasted 1.5': "box '', left '', holds null, saved null",
   'pasted 1-2': "box '', left '', holds null, saved null",
   'pasted 1a2': "box '', left '', holds null, saved null",
-  'pasted 1 234': "box '', left '', holds null, saved null",
+  'pasted 1 234': "box '1234', left '1234', holds 1234, saved 1234",
+  'pasted  12\n': "box '12', left '12', holds 12, saved 12",
   'pasted ١٢٣': "box '123', left '123', holds 123, saved 123",
   'composed ١٢٣': "box '123', left '123', holds 123, saved 123",
   'composed -٧': "box '-7', left '-7', holds -7, saved -7",
@@ -574,7 +578,8 @@ const _signed = {
 
 /// IntegerPositive and IntegerZeroOrPositive: the box keeps digits only,
 /// Arabic ones as 0-9; any other character typed or composed is dropped. A
-/// paste's grouping marks (, and ٬) are dropped; a paste the box would have
+/// paste's spaces, line breaks and grouping marks (, and ٬) are dropped; a
+/// paste the box would have
 /// to change otherwise, a negative one too, is refused whole. Once left, it
 /// shows what the field holds.
 const _unsigned = {
@@ -602,7 +607,8 @@ const _unsigned = {
   'pasted 1.5': "box '', left '', holds null, saved null",
   'pasted 1-2': "box '', left '', holds null, saved null",
   'pasted 1a2': "box '', left '', holds null, saved null",
-  'pasted 1 234': "box '', left '', holds null, saved null",
+  'pasted 1 234': "box '1234', left '1234', holds 1234, saved 1234",
+  'pasted  12\n': "box '12', left '12', holds 12, saved 12",
   'pasted ١٢٣': "box '123', left '123', holds 123, saved 123",
   'composed ١٢٣': "box '123', left '123', holds 123, saved 123",
   'composed -٧': "box '7', left '7', holds 7, saved 7",
@@ -625,8 +631,9 @@ const _expected = <String, Map<String, String>>{
 /// Number (a decimal), the same in each place: the box keeps digits,
 /// Arabic ones as 0-9, one decimal point, which the Arabic decimal
 /// separator or a typed or composed comma becomes, and a minus only as its
-/// first character; in a paste, a comma or the Arabic thousands separator
-/// groups digits and is dropped, so 1,234.5 holds 1234.5 and 2,5 holds 25;
+/// first character; in a paste, a space, a line break, a comma or the
+/// Arabic thousands separator is dropped, so 1,234.5 holds 1234.5 and 2,5
+/// holds 25;
 /// any other character typed or composed is dropped, a second point too,
 /// and a paste the box would have to change otherwise is refused whole; a
 /// digit or a paste that would pass the largest decimal is not taken, nor
@@ -676,7 +683,8 @@ const _number = {
   'pasted 1.5': "box '1.5', left '1.5', holds 1.5, saved 1.5",
   'pasted 1-2': "box '', left '', holds null, saved null",
   'pasted 1a2': "box '', left '', holds null, saved null",
-  'pasted 1 234': "box '', left '', holds null, saved null",
+  'pasted 1 234': "box '1234', left '1234', holds 1234.0, saved 1234.0",
+  'pasted  12\n': "box '12', left '12', holds 12.0, saved 12.0",
   'pasted ١٢٣': "box '123', left '123', holds 123.0, saved 123.0",
   'composed ١٢٣': "box '123', left '123', holds 123.0, saved 123.0",
   'composed -٧': "box '-7', left '-7', holds -7.0, saved -7.0",

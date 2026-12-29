@@ -4,9 +4,10 @@ import 'package:flutter/services.dart';
 /// What a number field's box keeps of each edit, by the field's type.
 /// Arabic-Indic and Persian digits become 0-9. Typing is filtered key by
 /// key: the type's filters drop what the box does not take. A paste is
-/// kept whole or refused whole: its comma and Arabic thousands separator
-/// (٬) group digits and are dropped, its Arabic decimal separator (٫) is a
-/// decimal point; then a paste the filters would have to change (a sign
+/// kept whole or refused whole: its spaces and line breaks, its comma and
+/// the Arabic thousands separator (٬) are dropped (around a number or
+/// grouping its digits, none is part of it), its Arabic decimal separator
+/// (٫) is a decimal point; then a paste the filters would have to change (a sign
 /// the box does not take, a second point, a point in a whole number's box,
 /// a letter or any other character) is refused. Either way, the box
 /// refuses a number it cannot hold, and a decimal's box refuses digits
@@ -62,11 +63,12 @@ class NumberFieldInputFormatter extends TextInputFormatter {
   /// more can still be shortened.
   final int? _digits;
 
-  /// A paste's marks, as the box reads them: a comma and the Arabic
-  /// thousands separator (٬) group digits and are dropped; the Arabic
-  /// decimal separator (٫) is a decimal point.
+  /// A paste's marks, as the box reads them: spaces and line breaks (a
+  /// copied cell may end in one), a comma and the Arabic thousands
+  /// separator (٬) are dropped; the Arabic decimal separator (٫) is a
+  /// decimal point.
   static final _pasteMarks = [
-    FilteringTextInputFormatter.deny(RegExp('[,٬]')),
+    FilteringTextInputFormatter.deny(RegExp(r'[\s,٬]')),
     FilteringTextInputFormatter.deny('٫', replacementString: '.'),
   ];
 

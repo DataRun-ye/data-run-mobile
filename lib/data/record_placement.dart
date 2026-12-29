@@ -355,16 +355,15 @@ class RecordPlacement {
         final record = (await _database.dataInstancesDao.getById(recordId))!;
         final data = _withoutLegacyPlace(
             _replacingEntries(record.formData, replaced));
-        await (_database.update(_database.dataInstances)
-              ..where((row) => row.id.equals(recordId)))
-            .write(DataInstancesCompanion(
-          assignment: Value(toAssignment),
-          formData: identical(data, record.formData)
-              ? const Value.absent()
-              : Value(data),
-          lastModifiedDate: now,
-          updatedAtClient: now,
-        ));
+        await _database.dataInstancesDao.writeRecord(
+          recordId,
+          data: identical(data, record.formData) ? null : data,
+          alongside: DataInstancesCompanion(
+            assignment: Value(toAssignment),
+            lastModifiedDate: now,
+            updatedAtClient: now,
+          ),
+        );
         await _moveEntries(plan, replaced);
         return plan;
       });
@@ -631,7 +630,7 @@ class RecordPlacement {
         }
         final record = parts.source!.record;
         final now = DateTime.now().toUtc();
-        await _database.into(_database.dataInstances).insert(
+        await _database.dataInstancesDao.insertRecord(
               DataInstancesCompanion.insert(
                 id: newId,
                 formTemplate: record.formTemplate,
@@ -652,14 +651,15 @@ class RecordPlacement {
                 )),
               ),
             );
-        await (_database.update(_database.dataInstances)
-              ..where((row) => row.id.equals(recordId)))
-            .write(DataInstancesCompanion(
-          formData: Value(parts.remaining),
-          syncState: const Value(InstanceSyncStatus.draft),
-          lastModifiedDate: Value(now),
-          updatedAtClient: Value(now),
-        ));
+        await _database.dataInstancesDao.writeRecord(
+          recordId,
+          data: parts.remaining,
+          alongside: DataInstancesCompanion(
+            syncState: const Value(InstanceSyncStatus.draft),
+            lastModifiedDate: Value(now),
+            updatedAtClient: Value(now),
+          ),
+        );
         await _moveEntries(parts.plan, replaced);
         return newId;
       });

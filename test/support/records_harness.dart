@@ -244,15 +244,20 @@ Future<void> registerRecordsServices(AppDatabase db) async {
         SyncMetadataRepository.forSession(prefs, () => testSession))
     ..registerSingleton<MapValueToDisplay>(
         MapValueToDisplay(lookup: DisplayValueLookup()))
-    ..registerSingleton<SubmissionTableService>(SubmissionTableService(
+    ..registerSingleton<SubmissionTableService>(recordsTableOf(db));
+}
+
+/// The records table's service over [db], as the records screen holds it;
+/// it sends nothing.
+SubmissionTableService recordsTableOf(AppDatabase db) =>
+    SubmissionTableService(
       database: db,
       uploadService: SubmissionUploadService(
         database: db,
         apiClient: UnusedHttpClient(),
         operationTracker: SessionOperationTracker(),
       ),
-    ));
-}
+    );
 
 /// A session's sync with no resource, for the screens that follow the
 /// session's sync and are not tested for it.

@@ -92,7 +92,7 @@ Active:
 - `lib/features/form_submission/application/element/form_instance.dart` reduces `formSection.value` into a full nested map.
 - `lib/features/form_submission/application/element/form_instance.dart` merges the full form value into `formSubmission.formData`.
 - `lib/features/form_submission/application/element/form_instance.dart` writes through `_db.dataInstancesDao.updateData(...)`.
-- `lib/database/dao/data_submissions_dao.dart` overwrites `formData`, sets sync state to draft, and updates timestamps.
+- `lib/database/dao/data_submissions_dao.dart` overwrites `formData`, sets sync state to draft, and updates timestamps, through the record writer (`writeRecord`).
 - `lib/database/tables/data_submissions.table.dart` stores `formData` as a nullable JSON text column through `NullAwareMapConverter`.
 - `lib/database/converters/null_aware_map.converter.dart` converts the whole map to/from JSON.
 - `lib/features/form_submission/application/element/form_instance.dart` marks a submission final through `dataInstancesDao.markFinal`.
@@ -183,7 +183,7 @@ Closed observations:
 - Form instance construction now has one active owner in `FormFlowBootstrapperController`.
 - Generated-only/obsolete form-list and template services were removed; `FormTemplateListService` remains the active cached template/version lookup.
 - Submission table behavior now has one active owner: user-scoped `SubmissionTableService` fetches/counts paginated rows, resolves selected/syncable rows, deletes selected rows through `DataInstancesDao`, and delegates upload to `SubmissionUploadService`. The misleading `FormInstanceService` and duplicate `TableRepository`/`DriftTableRepository` abstractions were removed without changing DAO or upload behavior.
-- The form summary reads a form's records through its own lean path, not the paged table query: `readSummaryInput` (raw JSON and the versions it uses) -> `runSummaryPass` (another isolate; `FormDataUtil.valueOf` gives each number the table's own value) -> `readSummaryLabels` -> `SummarySource` (grouping, filters, totals, sorting in memory). The records table and the summary both reload after drift's table-update notice for `data_instances` (`SubmissionTableService.watchRecordChanges`); the count stream that deduplicated a save keeping the count was removed.
+- The form summary reads a form's records through its own lean path, not the paged table query: `readSummaryInput` (raw JSON and the versions it uses) -> `runSummaryPass` (another isolate; each number gets the table's own value: `FormDataUtil.valueOf`, or, for a number split by a choice, `FormDataUtil.splitSums` over the record's `RecordRows`, whose section paths also count each repeat's rows) -> `readSummaryLabels` -> `SummarySource` (grouping, filters, totals, sorting in memory). The records table and the summary both reload after drift's table-update notice for `data_instances` (`SubmissionTableService.watchRecordChanges`); the count stream that deduplicated a save keeping the count was removed.
 - `submissionEditStatusProvider` has the narrow form-edit-access responsibility; table filters, selection, delete, and sync commands are owned by the scoped `TableController`. These are no longer competing submission-list stores.
 - Repeat row editing uses `EditRowScreen`; the unreachable dialog/panel path was removed.
 - Value/display mapping has multiple layers:

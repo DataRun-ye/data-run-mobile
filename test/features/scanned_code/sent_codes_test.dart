@@ -235,7 +235,7 @@ void main() {
         open(record(InstanceSyncStatus.synced, toUpdate: true), enabled: true);
 
     RepeatItemInstance addRow(String code) {
-      final row = instance.onAddRepeatedItem(bales(instance));
+      final row = instance.appendRow(bales(instance));
       instance.materializeRepeatItem(row);
       (row.element('code') as FieldInstance<dynamic>).updateValue(code);
       instance.dematerializeRepeatItem(row);

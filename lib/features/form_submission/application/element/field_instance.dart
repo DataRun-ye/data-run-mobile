@@ -94,6 +94,10 @@ class FieldInstance<T> extends FormElementInstance<T> {
   FormControl<T> get elementControl =>
       mountedControl ?? (throw FormControlNotFoundException());
 
+  /// Whether [value] is one [updateValue] takes: none, or one of the
+  /// field's own type.
+  bool canHold(Object? value) => value == null || value is T;
+
   @override
   void updateValue(T? value,
       {bool updateParent = true, bool emitEvent = true}) {

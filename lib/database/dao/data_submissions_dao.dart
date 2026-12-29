@@ -200,13 +200,14 @@ class DataInstancesDao extends DatabaseAccessor<AppDatabase>
     if (changedSubmissions.isNotEmpty) {
       await transaction(() async {
         for (final submission in changedSubmissions) {
-          await (update(dataInstances)
-                ..where((t) => t.id.equals(submission.id)))
-              .write(DataInstancesCompanion(
-            formData: Value(submission.formData),
-            lastModifiedDate: Value(now),
-            updatedAtClient: Value(now),
-          ));
+          await writeRecord(
+            submission.id,
+            data: submission.formData,
+            alongside: DataInstancesCompanion(
+              lastModifiedDate: Value(now),
+              updatedAtClient: Value(now),
+            ),
+          );
         }
       });
     }
@@ -218,6 +219,41 @@ class DataInstancesDao extends DatabaseAccessor<AppDatabase>
     return (select(dataInstances)..where((tbl) => tbl.id.equals(id)))
         .getSingleOrNull();
   }
+
+  // The record writer: [insertRecord], [writeRecord] and [deleteRecords]
+  // are the only statements on the phone that make a record, write its data
+  // or delete a record that holds data ([deleteNeverSavedDraft] deletes only
+  // a draft that holds none). The other statements here write a record's
+  // state, never its data. What a change writes alongside a record's data is
+  // written with it, in the same statement.
+
+  /// Makes [record], with its data or without: a new draft, a split's new
+  /// record.
+  Future<DataInstance> insertRecord(DataInstancesCompanion record) =>
+      into(dataInstances).insertReturning(record);
+
+  /// Writes the record [id]: [data], its data whole, unless null, which
+  /// leaves the data as stored; and [alongside], the record's other
+  /// columns this change writes, in the same statement.
+  Future<void> writeRecord(
+    String id, {
+    Map<String, dynamic>? data,
+    DataInstancesCompanion alongside = const DataInstancesCompanion(),
+  }) async {
+    if (alongside.id.present ||
+        alongside.rowid.present ||
+        alongside.formData.present) {
+      throw ArgumentError.value(
+          alongside, 'alongside', 'names the record, or holds its data');
+    }
+    await (update(dataInstances)..where((t) => t.id.equals(id)))
+        .write(alongside.copyWith(formData: Value.absentIfNull(data)));
+  }
+
+  /// Deletes the records [ids], their data with them; returns how many it
+  /// deleted.
+  Future<int> deleteRecords(Iterable<String> ids) =>
+      (delete(dataInstances)..where((t) => t.id.isIn(ids))).go();
 
   /// A new draft of the latest version of [templateId] on the phone (or
   /// [templateVersionId]). The read of the version and the insert are one
@@ -246,7 +282,7 @@ class DataInstancesDao extends DatabaseAccessor<AppDatabase>
           lastModifiedDate: Value(DateTime.now().toUtc()),
         );
 
-        return into(dataInstances).insertReturning(entry);
+        return insertRecord(entry);
       });
 
   /// Deletes the record [id] only while it is a draft that holds no form
@@ -264,12 +300,15 @@ class DataInstancesDao extends DatabaseAccessor<AppDatabase>
     return deleted > 0;
   }
 
-  Future<void> updateData(String id, {Map<String, dynamic>? data}) async {
+  /// The form's save: the record [id]'s [data] whole (none leaves it as
+  /// stored), and the record a draft again, dated.
+  Future<void> updateData(String id, {Map<String, dynamic>? data}) {
     final now = Value(DateTime.now().toUtc());
-    await (update(dataInstances)..where((t) => t.id.equals(id))).write(
-      DataInstancesCompanion(
+    return writeRecord(
+      id,
+      data: data,
+      alongside: DataInstancesCompanion(
           syncState: Value(InstanceSyncStatus.draft),
-          formData: Value.absentIfNull(data),
           lastModifiedDate: now,
           updatedAtClient: now),
     );
@@ -323,43 +362,6 @@ class DataInstancesDao extends DatabaseAccessor<AppDatabase>
     }
 
     return marked;
-  }
-
-  Future<void> markDeleted(String id) async {
-    final now = Value(DateTime.now().toUtc());
-    await (update(dataInstances)..where((t) => t.id.equals(id))).write(
-      DataInstancesCompanion(
-          deleted: Value(true),
-          finishedEntryTime: now,
-          lastModifiedDate: now,
-          updatedAtClient: now),
-    );
-  }
-
-  Future<int> deleteById(String id) async {
-    return _softDelete(id);
-  }
-
-  /// hard delete
-  Future<int> _hardDeleteById(String id) {
-    return (delete(dataInstances)..where((tbl) => tbl.id.equals(id))).go();
-  }
-
-  /// hard delete
-  Future<int> _hardDeleteObject(DataInstance submission) {
-    return _hardDeleteById(submission.id);
-  }
-
-  Future<int> _softDelete(String? id) async {
-    if (id == null) return 0;
-    final submissionToDelete = await getById(id);
-    if (submissionToDelete == null) return 0;
-    if (submissionToDelete.isToUpdate) {
-      await markDeleted(id);
-      return 1;
-    } else {
-      return await _hardDeleteObject(submissionToDelete);
-    }
   }
 
   /// watch the status of submission belonging to an
@@ -549,6 +551,7 @@ class DataInstancesDao extends DatabaseAccessor<AppDatabase>
           orgUnitCode: orgUnit?.code,
           formData: FormDataUtil.extractTemplateValue(
                   submission.formData ?? {}, formVersion.fields,
+                  sections: formVersion.sections,
                   createdAt: submission.createdDate)
               .lock);
     });

@@ -199,23 +199,100 @@ class FormInstance {
     // return updatedSubmission;
   }
 
-  RepeatItemInstance onAddRepeatedItem(RepeatSection parent) {
-    parent.elementControl.add(
+  /// Adds a row at the end of [repeat]: the one way a row is added, by the
+  /// row table's add and its save and add another alike. The row holds its
+  /// fields' defaults and has no id until its value is first read
+  /// ([RepeatItemInstance.ensureUid]); its rules are evaluated, and the form
+  /// is dirty.
+  ///
+  /// Then each of [values], by field id, is given to its field as an entry
+  /// gives it ([FieldInstance.updateValue]), in the row's order: a field of
+  /// the row's section, or of a plain section inside it, read-only or not;
+  /// a whole number for a decimal field is that decimal. All or nothing: an
+  /// id of any other field (a nested repeat's included), or a value its
+  /// field cannot hold ([FieldInstance.canHold]), is an [ArgumentError],
+  /// thrown before anything is added.
+  RepeatItemInstance appendRow(RepeatSection repeat,
+      {Map<String, Object?> values = const {}}) {
+    final itemInstance = FormElementBuilder.buildRepeatItem(
+        form, formFlatTemplate, repeat.template,
+        sent: sentCodes);
+    final given = _givenValues(itemInstance, values);
+
+    repeat.elementControl.add(
       FormControl<Map<String, Object?>>(value: const {}),
       emitEvent: false,
     );
-
-    final itemInstance = FormElementBuilder.buildRepeatItem(
-        form, formFlatTemplate, parent.template,
-        sent: sentCodes);
-    parent.add(itemInstance);
+    repeat.add(itemInstance);
     _bindReferenceFields(itemInstance);
     itemInstance.bindControlReferences();
     _invalidateReferenceValidation();
     itemInstance.resolveDependencies();
     itemInstance.evaluate(emitEvent: false);
-    parent.elementControl.markAsDirty();
+    repeat.elementControl.markAsDirty();
+
+    for (final (field, value) in given) {
+      field.updateValue(value);
+    }
     return itemInstance;
+  }
+
+  /// [values], by field id, paired with the fields of [row] they go to, in
+  /// the row's order. An [ArgumentError] when an id names no field of the
+  /// row, or a field cannot hold its value.
+  static List<(FieldInstance<dynamic>, Object?)> _givenValues(
+      RepeatItemInstance row, Map<String, Object?> values) {
+    if (values.isEmpty) return const [];
+    final unknown = {...values.keys};
+    final given = <(FieldInstance<dynamic>, Object?)>[];
+    final misfits = <String, Object?>{};
+    for (final field in _rowFields(row)) {
+      final id = field.template.id;
+      if (!unknown.remove(id)) continue;
+      final value = switch (values[id]) {
+        // A whole number for a decimal field (a scan's count for one): the
+        // decimal it is, as a value the form's definition gives one is
+        // (FormElementControlBuilder.valueFor). A decimal for a whole
+        // number is not made one.
+        final int whole
+            when !field.canHold(whole) && field.canHold(whole.toDouble()) =>
+          whole.toDouble(),
+        final other => other,
+      };
+      if (field.canHold(value)) {
+        given.add((field, value));
+      } else {
+        misfits[id] = value;
+      }
+    }
+    if (unknown.isNotEmpty) {
+      throw ArgumentError.value(unknown.join(', '), 'values',
+          'no field of a row of ${row.template.name}');
+    }
+    // The ids and the types given, not the values: an error may be
+    // reported off the phone.
+    if (misfits.isNotEmpty) {
+      throw ArgumentError.value(
+          [
+            for (final MapEntry(:key, :value) in misfits.entries)
+              '$key: ${value.runtimeType}',
+          ].join(', '),
+          'values',
+          'fields that cannot hold the type given');
+    }
+    return given;
+  }
+
+  /// The fields [row] holds: its own and those of the plain sections inside
+  /// it, in order.
+  static Iterable<FieldInstance<dynamic>> _rowFields(Section row) sync* {
+    for (final element in row.elements.values) {
+      if (element is FieldInstance) {
+        yield element;
+      } else if (element is Section) {
+        yield* _rowFields(element);
+      }
+    }
   }
 
   void materializeRepeatItem(RepeatItemInstance item) {

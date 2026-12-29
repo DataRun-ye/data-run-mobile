@@ -5,6 +5,7 @@ import 'package:datarunmobile/data/form_template_repository.dart';
 import 'package:datarunmobile/database/app_database.dart';
 import 'package:datarunmobile/features/form_submission/application/element/form_element.dart';
 import 'package:datarunmobile/features/form_submission/application/element/form_instance.dart';
+import 'package:datarunmobile/features/form_submission/application/repeat_row_edit_session.dart';
 import 'package:datarunmobile/features/form_submission/presentation/section/repeat_table.widget.dart';
 import 'package:datarunmobile/features/scanned_code/presentation/continuous_scan_screen.dart';
 import 'package:datarunmobile/generated/l10n.dart';
@@ -163,6 +164,101 @@ void main() {
         find.text('بندل: ${ltr(1)} · ناموسية: ${ltr(0)} · المجموع: '
             '${ltr(50)} من\u00A0${ltr(100)} · ينقص\u00A0${ltr(50)}'),
         findsOneWidget);
+  });
+
+  testWidgets(
+      'between two scans the table changes the rows: the scan screen lists '
+      'them as the table left them, a row deleted, added, or rebuilt by a '
+      'discarded edit, and acts on them', (tester) async {
+    await pumpRecord(tester, rows: [
+      for (var i = 1; i <= 3; i++) receiptRow('b$i', baleWith(sscc(i)), 50),
+    ]);
+    final transactions = receipt.transactions;
+    String head(int i) => 'بندل ${ltr('…\u2060${sscc(i).substring(14)}')}';
+
+    Future<void> openScan() async {
+      await tester.tap(scan);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      await settleCamera(tester);
+      expect(find.byType(ContinuousScanScreen), findsOneWidget);
+    }
+
+    Future<void> finish() async {
+      await tester.tap(find.widgetWithText(FilledButton, 'إنهاء'));
+      await tester.pump();
+      await settle(tester);
+      await tester.pumpAndSettle();
+      expect(find.byType(ContinuousScanScreen), findsNothing);
+    }
+
+    /// The list's rows, top first: each one's number and headline.
+    List<(String, String)> listed() => [
+          for (final tile in find
+              .descendant(
+                  of: find.byType(ListView), matching: find.byType(InkWell))
+              .evaluate())
+            switch ([
+              for (final text in find
+                  .descendant(
+                      of: find.byWidget(tile.widget),
+                      matching: find.byType(Text))
+                  .evaluate())
+                (text.widget as Text).data ?? '',
+            ]) {
+              [final number, final headline, ...] => (number, headline),
+              final texts => ('?', '$texts'),
+            },
+        ];
+
+    // A first scan session: the screen's rows as the record held them.
+    await openScan();
+    expect(listed(), [('3', head(3)), ('2', head(2)), ('1', head(1))]);
+    await finish();
+
+    // The table's delete of row 2, confirmed, calls this.
+    receipt.instance
+        .removeRepeatedItems([transactions.elements[1]], transactions);
+    await tester.pumpAndSettle();
+    await openScan();
+    expect(listed(), [('2', head(3)), ('1', head(1))]);
+    await finish();
+
+    // The table's «جديد» adds a row so.
+    receipt.instance.appendRow(transactions,
+        values: {'barcode-field': baleWith(sscc(4)), 'count-field': 50});
+    await tester.pumpAndSettle();
+    await openScan();
+    expect(listed(), [('3', head(4)), ('2', head(3)), ('1', head(1))]);
+    await finish();
+
+    // The row editor, its edit discarded, rebuilds row 1.
+    final first = transactions.elements.first;
+    receipt.instance.materializeRepeatItem(first);
+    final edit = RepeatRowEditSession(
+        formInstance: receipt.instance,
+        parent: transactions,
+        item: first,
+        isNew: false);
+    (first.element('count') as FieldInstance<int>).updateValue(12);
+    edit.discard();
+    expect(identical(transactions.elements.first, first), isFalse);
+    await tester.pumpAndSettle();
+    await openScan();
+    expect(listed(), [('3', head(4)), ('2', head(3)), ('1', head(1))]);
+    final rowOne =
+        find.ancestor(of: find.text(head(1)), matching: find.byType(InkWell));
+    await tester.ensureVisible(rowOne);
+    await tester.pumpAndSettle();
+    await tester.tap(rowOne);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('حذف الصف'));
+    await tester.pumpAndSettle();
+    await settle(tester);
+    expect(tester.takeException(), isNull);
+    expect(listed(), [('2', head(4)), ('1', head(3))]);
+    expect(transactions.elements, hasLength(2));
+    await finish();
   });
 
   testWidgets('a repeat whose scan settings the form gets wrong offers no scan',

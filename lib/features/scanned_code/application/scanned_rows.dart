@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:collection';
 
 import 'package:datarunmobile/core/form/element_template/field_template.entity.dart';
 import 'package:datarunmobile/core/form/element_template/get_item_local_string.dart';
@@ -62,6 +61,10 @@ final class ScanTotals {
 /// editor is built for a label. The record's duplicate check reads the
 /// code set the record keeps ([FormInstance.rowCodes]).
 ///
+/// The rows are the repeat's own, read each time: whatever changes them,
+/// here, in the record's table or in the row editor, they are never a copy
+/// the change left behind.
+///
 /// The saves run one after the other, in the order the changes were made:
 /// a later save never lands before an earlier one.
 class ScannedRows extends ChangeNotifier {
@@ -73,9 +76,7 @@ class ScannedRows extends ChangeNotifier {
     this.expectedField,
     ScannedCodeReader? reader,
   )   : _reader = reader ?? ScannedCodeReader(),
-        _codes = form.rowCodes(repeat, codeField.id) {
-    _refresh();
-  }
+        _codes = form.rowCodes(repeat, codeField.id);
 
   /// The rows a continuous scan adds to [repeat], or null when the repeat
   /// cannot be scanned so: it holds no scanned-code field with scan
@@ -171,35 +172,25 @@ class ScannedRows extends ChangeNotifier {
   /// saved with it.
   void Function(Object error, StackTrace stackTrace)? onSaveError;
 
-  var _rows = const <RepeatItemInstance>[];
-  final _numbers = HashMap<RepeatItemInstance, int>.identity();
   final _read = <String, NormalizedCode?>{};
   Future<void> _saving = Future.value();
 
-  /// The rows, in the repeat's order.
-  List<RepeatItemInstance> get rows => _rows;
+  /// The rows, in the repeat's order, as the repeat holds them now.
+  List<RepeatItemInstance> get rows => repeat.elements;
 
   /// The rows' saves so far, done.
   Future<void> get saved => _saving;
 
-  /// Reads the rows again: after the row editor, or anything else that
-  /// changed them out of here.
-  void refresh() {
-    _refresh();
-    notifyListeners();
-  }
-
-  void _refresh() {
-    _rows = repeat.elements;
-    _numbers
-      ..clear()
-      ..addEntries(
-          [for (final (index, row) in _rows.indexed) MapEntry(row, index + 1)]);
-  }
+  /// Tells the listeners that the rows changed out of here, as the row
+  /// editor changes them: what shows them is built again.
+  void refresh() => notifyListeners();
 
   /// [row]'s number, counted from 1 as the repeat's table numbers it; null
   /// for a row no longer in it.
-  int? numberOf(RepeatItemInstance row) => _numbers[row];
+  int? numberOf(RepeatItemInstance row) {
+    final index = repeat.elements.indexWhere((each) => identical(each, row));
+    return index < 0 ? null : index + 1;
+  }
 
   /// The row, by its number, that holds [code]'s label already (R6), for
   /// the scan's check.
@@ -332,7 +323,6 @@ class ScannedRows extends ChangeNotifier {
     }
     final row = form.appendRow(repeat, values: values);
     repeat.elementControl.markAsTouched();
-    _refresh();
     notifyListeners();
     _save(row);
     return row;
@@ -341,13 +331,12 @@ class ScannedRows extends ChangeNotifier {
   /// Removes [row], and saves the record without it; what it held, to put
   /// it back.
   RemovedRow remove(RepeatItemInstance row) {
-    final index = _rows.indexWhere((each) => identical(each, row));
+    final index = repeat.elements.indexWhere((each) => identical(each, row));
     if (index < 0) {
       throw ArgumentError.value(row, 'row', 'is no row of the repeat');
     }
     final removed = RemovedRow._(index, Map.of(row.retainedValue));
     form.removeRepeatedItems([row], repeat);
-    _refresh();
     notifyListeners();
     // Within the row gone: what a rule hides anywhere stays as stored.
     _save(row);
@@ -357,8 +346,7 @@ class ScannedRows extends ChangeNotifier {
   /// Puts [removed] back where it stood, and saves it.
   RepeatItemInstance putBack(RemovedRow removed) {
     final row = form.restoreRemovedRow(
-        repeat, removed.index.clamp(0, _rows.length), removed.value);
-    _refresh();
+        repeat, removed.index.clamp(0, repeat.elements.length), removed.value);
     notifyListeners();
     _save(row);
     return row;

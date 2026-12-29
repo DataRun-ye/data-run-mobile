@@ -450,22 +450,36 @@ class _ContinuousScanScreenState extends State<ContinuousScanScreen>
   /// count share a line wherever together they fit one; a line may break
   /// before the count's «·» only where they do not, never after it: a
   /// no-break space holds the count to it (design 2.4).
-  String _acceptedWords(AcceptedMessage message) {
+  TextSpan _acceptedWords(AcceptedMessage message) {
     final row = _accepted;
     final value = message.code.value;
     final count = row == null ? labelCountOf(message.code) : _rows.countOf(row);
-    final headline = _headlines[value] ?? _texts.headline(value);
-    final parts = [
-      count == null ? headline : '$headline${_countOf(count)}',
-      if (message.method == EntryMethod.typed) S.of(context).scanTyped,
-    ];
-    return S.of(context).scanAdded(parts.join(' · '));
+    return _addedWords(S.of(context),
+        _headlines[value] ?? _texts.headline(value),
+        count: count, typed: message.method == EntryMethod.typed);
   }
 
-  /// [count] after its «·», held to it, and joined to the words before it
-  /// where they fit a line together.
-  static String _countOf(Object count) =>
-      '${WholeWordsText.softJoin}·\u00A0\u2066$count\u2069';
+  /// «أُضيف: [headline] · [count] · مكتوب»: the count after its «·», held
+  /// to it, and joined to [headline] where they fit a line together, by a
+  /// [WholeWordsText.softJoin] in place of the space between them.
+  static TextSpan _addedWords(S s, String headline,
+      {Object? count, bool typed = false}) {
+    final counted = count == null ? null : '·\u00A0\u2066$count\u2069';
+    final row = [
+      counted == null ? headline : '$headline $counted',
+      if (typed) s.scanTyped,
+    ].join(' · ');
+    final words = s.scanAdded(row);
+    // The space before the count's «·», where the row stands in the words.
+    final at = words.indexOf(row);
+    if (counted == null || at < 0) return TextSpan(text: words);
+    final join = at + headline.length;
+    return TextSpan(children: [
+      TextSpan(text: words.substring(0, join)),
+      WholeWordsText.softJoin,
+      TextSpan(text: words.substring(join + 1)),
+    ]);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -538,7 +552,7 @@ class _ContinuousScanScreenState extends State<ContinuousScanScreen>
       children: [
         for (final level in levels)
           ScanStrip.acceptedOf(
-            s.scanAdded('${_texts.headlineShapeOf(level)}${_countOf('00')}'),
+            _addedWords(s, _texts.headlineShapeOf(level), count: '00'),
             action: (label: s.undo, onPressed: () {}),
           ),
       ],

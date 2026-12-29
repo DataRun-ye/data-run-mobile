@@ -34,8 +34,9 @@ class ScanStrip extends StatelessWidget {
   final StripAction? action;
 
   /// The accepted strip's words: the row added, as its screen names it
-  /// («أُضيف: بندل …8274 · 50»).
-  final String Function(AcceptedMessage message)? accepted;
+  /// («أُضيف: بندل …8274 · 50»), a [WholeWordsText.softJoin] among them
+  /// where they may part only if they do not fit a line together.
+  final TextSpan Function(AcceptedMessage message)? accepted;
 
   /// A screen's own words for a refusal, where they differ from the
   /// field's: the continuous screen's one-line duplicate.
@@ -50,9 +51,9 @@ class ScanStrip extends StatelessWidget {
 
   /// The accepted strip of [title], with [action] beside it: what a
   /// screen lays out, unseen, to learn the height an accept takes.
-  static Widget acceptedOf(String title, {StripAction? action}) => _Strip(
+  static Widget acceptedOf(TextSpan title, {StripAction? action}) => _Strip(
         kind: _StripKind.accepted,
-        words: (title: title, body: ''),
+        title: title,
         action: action,
       );
 
@@ -60,14 +61,14 @@ class ScanStrip extends StatelessWidget {
   Widget build(BuildContext context) {
     final strip = switch (message) {
       HintMessage(:final hint) => _Pill(text: words.hint(hint)),
-      RefusalMessage(:final refused) => _Strip(
+      RefusalMessage(:final refused) => _Strip.words(
+          refusal?.call(refused) ?? words.refusal(refused),
           kind: _kindOf(refused),
-          words: refusal?.call(refused) ?? words.refusal(refused),
           action: action,
         ),
       final AcceptedMessage message => _Strip(
           kind: _StripKind.accepted,
-          words: (title: accepted?.call(message) ?? '', body: ''),
+          title: accepted?.call(message) ?? const TextSpan(),
           action: action,
         ),
     };
@@ -114,10 +115,16 @@ class _Pill extends StatelessWidget {
 }
 
 class _Strip extends StatefulWidget {
-  const _Strip({required this.kind, required this.words, this.action});
+  const _Strip({required this.kind, required this.title, this.action})
+      : body = '';
+
+  _Strip.words(StripWords words, {required this.kind, this.action})
+      : title = TextSpan(text: words.title),
+        body = words.body;
 
   final _StripKind kind;
-  final StripWords words;
+  final TextSpan title;
+  final String body;
   final StripAction? action;
 
   static const _textSize = 14.0;
@@ -133,7 +140,10 @@ class _StripState extends State<_Strip> {
   void didUpdateWidget(_Strip old) {
     super.didUpdateWidget(old);
     // A strip's new words read from their start.
-    if (old.words != widget.words && _scroll.hasClients) _scroll.jumpTo(0);
+    if ((old.title != widget.title || old.body != widget.body) &&
+        _scroll.hasClients) {
+      _scroll.jumpTo(0);
+    }
   }
 
   @override
@@ -144,7 +154,7 @@ class _StripState extends State<_Strip> {
 
   @override
   Widget build(BuildContext context) {
-    final words = widget.words;
+    final body = widget.body;
     final scheme = Theme.of(context).colorScheme;
     final text = Theme.of(context).textTheme;
     final (background, foreground, icon) = switch (widget.kind) {
@@ -180,8 +190,7 @@ class _StripState extends State<_Strip> {
             ),
             child: Text(action.label),
           );
-    final actionBelow =
-        ScanStrip.actionBelow(context) && words.body.isNotEmpty;
+    final actionBelow = ScanStrip.actionBelow(context) && body.isNotEmpty;
     // An action beside the words spans the strip's padding, as a snackbar's
     // does: one line of words with its action stays 48 dp tall.
     final beside = button != null && !actionBelow;
@@ -196,7 +205,7 @@ class _StripState extends State<_Strip> {
             child: SingleChildScrollView(controller: _scroll, child: words),
           ),
         );
-    final title = WholeWordsText(words.title,
+    final title = WholeWordsText.rich(widget.title,
         style: text.titleSmall?.copyWith(color: foreground));
     return Material(
       color: background,
@@ -216,12 +225,12 @@ class _StripState extends State<_Strip> {
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    if (words.body.isEmpty)
+                    if (body.isEmpty)
                       scrolling(title)
                     else ...[
                       title,
                       const SizedBox(height: 2),
-                      scrolling(Text(words.body,
+                      scrolling(Text(body,
                           style: text.bodyMedium?.copyWith(color: foreground))),
                     ],
                     if (button != null && actionBelow)

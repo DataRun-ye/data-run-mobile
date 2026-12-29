@@ -13,11 +13,12 @@ import '../../support/real_fonts.dart';
 void main() {
   setUpAll(loadRealFonts);
 
-  /// [text] in a WholeWordsText [width] wide, at [textScale], in the
-  /// theme's titleMedium (16 sp), or [style].
+  /// [text], or the spans [rich], in a WholeWordsText [width] wide, at
+  /// [textScale], in the theme's titleMedium (16 sp), or [style].
   Future<RenderParagraph> pumpText(
     WidgetTester tester,
     String text, {
+    TextSpan? rich,
     required double width,
     double textScale = 1,
     TextStyle? Function(TextTheme theme)? style,
@@ -35,9 +36,13 @@ void main() {
           child: SizedBox(
             width: width,
             child: Builder(
-              builder: (context) => WholeWordsText(text,
-                  style: (style ?? (theme) => theme.titleMedium)(
-                      Theme.of(context).textTheme)),
+              builder: (context) {
+                final given = (style ??
+                    (theme) => theme.titleMedium)(Theme.of(context).textTheme);
+                return rich == null
+                    ? WholeWordsText(text, style: given)
+                    : WholeWordsText.rich(rich, style: given);
+              },
             ),
           ),
         ),
@@ -135,14 +140,49 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  for (final (width, held) in const [(300.0, true), (60.0, false)]) {
+    testWidgets(
+        'in $width dp, a soft join between «…8274» and «· 50» holds them on '
+        'one line ${held ? 'where together they fit it' : 'unless together '
+            'they are wider than it, parted there'}', (tester) async {
+      final paragraph = await pumpText(tester, '',
+          rich: const TextSpan(children: [
+            TextSpan(text: 'بندل \u2066…\u20608274\u2069'),
+            WholeWordsText.softJoin,
+            TextSpan(text: '·\u00A0\u206650\u2069'),
+          ]),
+          width: width,
+          style: (theme) => theme.titleSmall);
+
+      expect(paragraph.text.toPlainText(),
+          'بندل \u2066…\u20608274\u2069${held ? '\u00A0' : ' '}·\u00A0\u206650\u2069');
+      expect(tester.takeException(), isNull);
+    });
+  }
+
+  testWidgets(
+      'a private-use character in the words is theirs, drawn as it is, '
+      'never taken for a soft join: one is a span the words are given',
+      (tester) async {
+    // U+E000, the character PlaceInText marks a place with in its message.
+    final paragraph = await pumpText(
+        tester, 'بندل \u2066…\u20608274\u2069\uE000·\u00A0\u206650\u2069',
+        width: 300);
+
+    expect(paragraph.text.toPlainText(), contains('\uE000'));
+    expect(tester.takeException(), isNull);
+  });
+
   for (final width in [0.0, 0.5, 1.0]) {
     testWidgets(
         'in $width dp, no word is drawn smaller: nothing fits, and no size '
         'is under its least, nor below zero', (tester) async {
-      final paragraph = await pumpText(
-          tester,
-          '12345 \u2066…\u20608274\u2069'
-          '${WholeWordsText.softJoin}·\u00A0\u206650\u2069',
+      final paragraph = await pumpText(tester, '',
+          rich: const TextSpan(children: [
+            TextSpan(text: '12345 \u2066…\u20608274\u2069'),
+            WholeWordsText.softJoin,
+            TextSpan(text: '·\u00A0\u206650\u2069'),
+          ]),
           width: width,
           style: (theme) => theme.titleSmall);
 

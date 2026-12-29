@@ -16,9 +16,10 @@ import 'package:flutter/material.dart';
 /// Words that fit are drawn as a [Text] draws them; a line holding a word
 /// drawn smaller keeps the height it had, where its style sets one.
 ///
-/// A [softJoin] in place of a space holds the words beside it on one line
-/// where together they fit a line, and lets a line break there where they
-/// do not: «…8274 · 50» stays whole, unless it is wider than its line.
+/// A [softJoin] between two spans of words holds the words beside it on
+/// one line where together they fit a line, and lets a line break there
+/// where they do not: «…8274 · 50» stays whole, unless it is wider than
+/// its line.
 class WholeWordsText extends StatelessWidget {
   WholeWordsText(String text, {super.key, this.style})
       : span = TextSpan(text: text);
@@ -34,9 +35,10 @@ class WholeWordsText extends StatelessWidget {
   /// A space that joins the words beside it where together they fit a
   /// line, as a no-break space, and parts them where they do not, as a
   /// space. Flutter has no such space: the words joined are measured
-  /// against the line, and drawn with the one or the other. A character
-  /// of Unicode's private use, it is never drawn.
-  static const softJoin = '\uE000';
+  /// against the line, and drawn with the one or the other. A span of its
+  /// own, set among [span]'s children, never a character of the words: no
+  /// text can carry one. Outside a WholeWordsText it reads as a space.
+  static const TextSpan softJoin = _SoftJoin();
 
   /// The room a word drawn smaller leaves to its line's end: its width
   /// measured alone, and in its line, may differ by a rounding.
@@ -62,7 +64,7 @@ class WholeWordsText extends StatelessWidget {
   /// [span], each [softJoin] a no-break space or a space, and each word
   /// wider than [width] drawn smaller to fit it.
   TextSpan _fitted(BuildContext context, double width) {
-    final joins = span.toPlainText().contains(softJoin);
+    final joins = !span.visitChildren((inline) => inline is! _SoftJoin);
     if (!width.isFinite && !joins) return span;
     var root = DefaultTextStyle.of(context).style.merge(style);
     if (MediaQuery.boldTextOf(context)) {
@@ -72,23 +74,33 @@ class WholeWordsText extends StatelessWidget {
     final direction = Directionality.of(context);
     final locale = Localizations.maybeLocaleOf(context);
 
-    // The span's texts in order, each soft join as [join] gives it, cut
-    // at their spaces, each with its whole style and its word; a space
-    // belongs to none. A soft join left as it is is a word's.
-    List<_Piece> cut(String Function(String text) join) {
+    // The span's texts in order, cut at their spaces, each with its whole
+    // style and its word; a space belongs to none. The soft joins, by
+    // their place among them: a no-break space of the word it is in, as
+    // its [_Piece.join], where [holds] holds it, else a space.
+    List<_Piece> cut(bool Function(int join) holds) {
       final pieces = <_Piece>[];
       var words = 0;
+      var next = 0;
       var inWord = false;
       void visit(InlineSpan inline, TextStyle parent) {
         final text = inline as TextSpan;
         final merged = parent.merge(text.style);
-        for (final match
-            in RegExp(' +|[^ ]+').allMatches(join(text.text ?? ''))) {
+        final join = text is _SoftJoin ? next++ : null;
+        final own = switch (join) {
+          null => text.text ?? '',
+          final place => holds(place) ? _noBreak : ' ',
+        };
+        for (final match in RegExp(' +|[^ ]+').allMatches(own)) {
           final space = match[0]!.startsWith(' ');
           if (!space && !inWord) words++;
           inWord = !space;
-          pieces.add(
-              (text: match[0]!, style: merged, word: space ? null : words));
+          pieces.add((
+            text: match[0]!,
+            style: merged,
+            word: space ? null : words,
+            join: space ? null : join,
+          ));
         }
         for (final child in text.children ?? const <InlineSpan>[]) {
           visit(child, merged);
@@ -119,10 +131,7 @@ class WholeWordsText extends StatelessWidget {
         text: TextSpan(children: [
           for (final piece in pieces)
             if (piece.word == word)
-              TextSpan(
-                text: piece.text.replaceAll(softJoin, _noBreak),
-                style: smaller(piece.style, scale),
-              ),
+              TextSpan(text: piece.text, style: smaller(piece.style, scale)),
         ]),
         textDirection: direction,
         textScaler: scaler,
@@ -134,20 +143,17 @@ class WholeWordsText extends StatelessWidget {
     }
 
     final room = math.max(0.0, width - _slack);
-    var pieces = cut((text) => text);
+    var pieces = cut((_) => true);
     if (joins) {
       // Each soft join, in order: whether the words it joins, one word
       // here, fit a line.
       final fit = <int, bool>{};
       final holds = <bool>[
         for (final piece in pieces)
-          if (piece.word case final word?)
-            for (final _ in softJoin.allMatches(piece.text))
-              fit[word] ??= widthOf(pieces, word, 1) <= room,
+          if ((piece.word, piece.join) case (final word?, final _?))
+            fit[word] ??= widthOf(pieces, word, 1) <= room,
       ];
-      var next = 0;
-      pieces = cut((text) => text.replaceAllMapped(
-          softJoin, (_) => holds[next++] ? _noBreak : ' '));
+      pieces = cut((join) => holds[join]);
     }
 
     // Whether [word] drawn at [scale] of its size still reads: each of its
@@ -190,5 +196,11 @@ class WholeWordsText extends StatelessWidget {
   static const _noBreak = '\u00A0';
 }
 
-/// A text of a [WholeWordsText]'s span, its whole style, and its word.
-typedef _Piece = ({String text, TextStyle style, int? word});
+/// A text of a [WholeWordsText]'s span, its whole style, its word, and
+/// the soft join it is, held.
+typedef _Piece = ({String text, TextStyle style, int? word, int? join});
+
+/// [WholeWordsText.softJoin]: a space, to a span that does not know it.
+class _SoftJoin extends TextSpan {
+  const _SoftJoin() : super(text: ' ');
+}

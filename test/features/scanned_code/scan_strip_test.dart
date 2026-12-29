@@ -62,7 +62,7 @@ void main() {
   Future<void> pumpStrip(WidgetTester tester, ScanMessage message,
       {double textScale = 1,
       StripAction? action,
-      String Function(AcceptedMessage)? accepted}) async {
+      TextSpan Function(AcceptedMessage)? accepted}) async {
     tester.view.devicePixelRatio = 3;
     tester.view.physicalSize = phone * 3;
     addTearDown(tester.view.reset);
@@ -119,7 +119,7 @@ void main() {
         AcceptedMessage(code, EntryMethod.scanned),
         textScale: textScale,
         action: (label: 'تراجع', onPressed: () => undone++),
-        accepted: (message) => 'أُضيف: بندل …8274 · 50',
+        accepted: (message) => const TextSpan(text: 'أُضيف: بندل …8274 · 50'),
       );
 
       expect(tester.takeException(), isNull);
@@ -149,7 +149,7 @@ void main() {
       AcceptedMessage(code, EntryMethod.scanned),
       textScale: 2,
       action: (label: 'تراجع', onPressed: () {}),
-      accepted: (message) => title,
+      accepted: (message) => const TextSpan(text: title),
     );
 
     expect(tester.takeException(), isNull);
@@ -176,7 +176,7 @@ void main() {
       tester,
       AcceptedMessage(code, EntryMethod.scanned),
       action: (label: 'تراجع', onPressed: () {}),
-      accepted: (message) => 'أُضيف: بندل …8274 · 50',
+      accepted: (message) => const TextSpan(text: 'أُضيف: بندل …8274 · 50'),
     );
 
     final strip = tester.getRect(find.byType(ScanStrip));
@@ -198,7 +198,7 @@ void main() {
       AcceptedMessage(code, EntryMethod.scanned),
       textScale: 2,
       action: (label: 'تراجع', onPressed: () {}),
-      accepted: (message) => 'أُضيف: بندل …8274 · 50',
+      accepted: (message) => const TextSpan(text: 'أُضيف: بندل …8274 · 50'),
     );
 
     final title = tester.getRect(find.text('أُضيف: بندل …8274 · 50'));

@@ -182,9 +182,18 @@ class SummaryLayout {
       final splitBy = sum && repeat != null
           ? FormDataUtil.splitByOf(field, form.fields)
           : recordSplit.choice;
+      // A repeat's number whose summaryBy names no choice of its own row
+      // (a choice of its record, which part 2 reaches through inherited
+      // keys; a field that is missing or not a choice; a count) cannot be
+      // split here: it fails safe, never added across what it names.
+      final repeatSplitFails = sum &&
+          repeat != null &&
+          splitBy == null &&
+          field.properties[FormDataUtil.summaryByProperty] != null;
       final notAddedAcross =
           sum ? named.notAddedAcrossOf(field) : const <NotAddedAcrossField>[];
-      final failsSafe = notAddedAcross == null || recordSplit.failsSafe;
+      final failsSafe =
+          notAddedAcross == null || recordSplit.failsSafe || repeatSplitFails;
       final recordChoice = failsSafe ? null : recordSplit.choice;
       values.add(SummaryValueField(
         path: field.path!,

@@ -584,6 +584,25 @@ void main() {
   });
 
   testWidgets(
+      'the camera not allowed: trying again, once it is allowed in the '
+      'settings, starts it', (tester) async {
+    platform().startError = const MobileScannerException(
+        errorCode: MobileScannerErrorCode.permissionDenied);
+    final controller = await pumpScanner(tester, onType: ({baleNumber}) {});
+    expect(find.widgetWithText(FilledButton, 'كتابة الرمز'), findsOneWidget,
+        reason: 'typing the code stays the first way out');
+
+    platform().startError = null;
+    await tester.tap(find.widgetWithText(OutlinedButton, 'إعادة المحاولة'));
+    await settleCamera(tester);
+
+    expect(platform().starts, 2);
+    expect(controller.failure, isNull);
+    expect(find.text('وجّه الكاميرا إلى الملصق'), findsOneWidget);
+    await close(tester, controller);
+  });
+
+  testWidgets(
       'the camera failing otherwise: its panel, and trying again starts it',
       (tester) async {
     platform().startError = const MobileScannerException(

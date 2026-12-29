@@ -194,8 +194,10 @@ class _FramePainter extends CustomPainter {
 
 /// The panel that replaces the camera when the reader or the camera fails
 /// (R7): what happened, what to do, and the way out. When the camera fails,
-/// typing the code is the primary way out; when the reader does, typing
-/// cannot run either, so it offers none.
+/// typing the code is the primary way out, and trying again the other: for
+/// a camera not allowed (R7b), once the person has allowed it in the
+/// settings. When the reader fails, typing cannot run either, so it offers
+/// none.
 class ScanFailurePanel extends StatelessWidget {
   const ScanFailurePanel({
     super.key,
@@ -206,7 +208,7 @@ class ScanFailurePanel extends StatelessWidget {
 
   final ScannerFailure failure;
 
-  /// Starts the camera again (R7c).
+  /// Starts the camera again (R7b, R7c).
   final VoidCallback? onRetry;
 
   /// Opens typed entry (R7b, R7c).
@@ -237,7 +239,7 @@ class ScanFailurePanel extends StatelessWidget {
     final onType =
         failure == ScannerFailure.readerUnavailable ? null : this.onType;
     final retry =
-        failure == ScannerFailure.cameraUnavailable && onRetry != null;
+        failure != ScannerFailure.readerUnavailable && onRetry != null;
     return ColoredBox(
       color: theme.colorScheme.surface,
       child: Center(

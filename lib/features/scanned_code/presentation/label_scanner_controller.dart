@@ -211,7 +211,8 @@ class LabelScannerController extends ChangeNotifier
     await _start();
   }
 
-  /// Starts the camera again after it failed (R7c).
+  /// Starts the camera again after it failed or was not allowed (R7b,
+  /// R7c).
   Future<void> retry() => _start();
 
   /// Starts the camera, unless its start is still on: a second start then

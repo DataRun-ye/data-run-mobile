@@ -96,7 +96,7 @@ void main() {
   }
 
   int columnOf(WidgetTester tester, String label) =>
-      summaryTable(tester).columns.indexWhere((c) => c.tooltip == label);
+      summaryColumnOf(tester, label);
 
   /// The text a cell's content shows, through its tooltip and centring.
   Text textOf(Widget cell) => switch (cell) {

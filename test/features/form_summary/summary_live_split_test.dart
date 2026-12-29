@@ -267,7 +267,8 @@ void main() {
 
     /// The summary of [store]'s form opened on the grouping kept as
     /// [groupBy]: its headers, then each line as a screen reader says it
-    /// (every column's header and the text it shows), the totals first.
+    /// (every column's header and the text it shows), the totals first,
+    /// each without the isolates around a header's labels ([summaryPlain]).
     Future<List<String>> shown(
         WidgetTester tester,
         Future<FormTemplateModel> Function(AppDatabase) store,
@@ -297,7 +298,7 @@ void main() {
         [for (final column in table.columns) column.tooltip].join(', '),
         for (var row = 0; row < table.rowCount; row++)
           table.rowSemanticsLabel!(row),
-      ];
+      ].map(summaryPlain).toList();
       expect(tester.takeException(), isNull);
       await unmountRecordsScreen(tester);
       return shown;

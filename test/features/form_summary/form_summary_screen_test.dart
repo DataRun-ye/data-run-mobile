@@ -618,8 +618,8 @@ void main() {
     }))!;
     await openSummary(tester, form, screen: const Size(1280, 640));
 
-    expect(find.text('Quantity: Nets'), findsOneWidget);
-    expect(find.text('Quantity: Tags'), findsOneWidget);
+    expect(find.text('\u2068Quantity\u2069: \u2068Nets\u2069'), findsOneWidget);
+    expect(find.text('\u2068Quantity\u2069: \u2068Tags\u2069'), findsOneWidget);
     expect(find.text('Quantity'), findsNothing);
     expect(find.text('150'), findsWidgets);
     expect(find.text('30'), findsWidgets);

@@ -1078,13 +1078,20 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
 
   /// The table's columns grouped by [keys], in order: what it shows and
   /// what it can be sorted by. The label column is headed by the keys,
-  /// level 1 first, as «المكان / يوم العمل».
+  /// level 1 first, as «المكان / يوم العمل». In a header built of labels
+  /// (the two keys', a number's split by a choice) each label is isolated
+  /// (FSI … PDI), so that it reads in its own direction and the header in
+  /// the screen's: a Latin label in Arabic, an Arabic one in English.
   List<_Column> _columnsFor(SummarySource source, _Keys keys) {
     final s = S.of(context);
     final layout = source.layout;
     final keyed = [keys.groupBy, if (keys.thenBy case final level2?) level2];
     return [
-      _Column(SummaryColumn.group, keyed.map(_keyLabel).join(' / ')),
+      _Column(
+          SummaryColumn.group,
+          keyed.length == 1
+              ? _keyLabel(keyed.single)
+              : keyed.map((key) => _isolated(_keyLabel(key))).join(' / ')),
       _Column(SummaryColumn.records, s.records),
       for (final repeat in layout.repeats)
         _Column(SummaryColumn.rows(repeat.path), repeat.label),
@@ -1095,7 +1102,7 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
             when choices.isNotEmpty)
           for (final choice in choices)
             _Column(SummaryColumn.value(value.path, choice: choice.id),
-                '${value.label}: ${_valueLabel(choice)}',
+                '${_isolated(value.label)}: ${_isolated(_valueLabel(choice))}',
                 kind: value.kind, option: choice)
         else
           _Column(SummaryColumn.value(value.path), value.label,
@@ -2473,6 +2480,10 @@ double summaryColumnMaxWidth(double minimum) =>
 /// column whose content is wider keeps its content's width
 /// ([summaryColumnMaxWidth]).
 const summaryColumnWidthCap = 200.0;
+
+/// [label] isolated (FSI … PDI): inside a text built of labels, it reads
+/// in its own direction, whatever the text's.
+String _isolated(String label) => '\u2068$label\u2069';
 
 /// The edge rule: when the scrolling columns' whole [widths] overflow the
 /// room [visible] beside the pinned column, the screen's edge, at the

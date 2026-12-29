@@ -10,7 +10,9 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../support/app_theme.dart';
 import '../../support/movement_forms.dart';
+import '../../support/real_fonts.dart';
 import '../../support/records_harness.dart';
 
 /// A field's label inside the summary's sentences keeps its own direction,
@@ -22,6 +24,8 @@ import '../../support/records_harness.dart';
 /// Every form, place and value here is invented.
 void main() {
   late AppDatabase db;
+
+  setUpAll(loadRealFonts);
 
   setUp(() async {
     await appLocator.reset();
@@ -123,6 +127,119 @@ void main() {
             reason: '«${parts[i]}» before «${parts[i + 1]}», read '
                 '${ltr ? 'left to right' : 'right to left'}');
       }
+      await unmountRecordsScreen(tester);
+    });
+  }
+
+  /// A store's movements, an IN on day one and an OUT on day two, the
+  /// quantity split by the kind; the day's, the kind's and the quantity's
+  /// labels and the kinds' names in this language.
+  Future<FormTemplateModel> storeSplit(String day, String kind, String quantity,
+      Map<String, String> kinds) async {
+    await storeTestOptionSet(db, 'days', {'d1': '1', 'd2': '2'});
+    await storeTestOptionSet(db, 'movements', kinds);
+    await storeTestAssignment(db,
+        assignment: 'a-1',
+        orgUnit: 'ou-1',
+        orgUnitName: 'Store 1',
+        orgUnitCode: '01');
+    final form = await storeMovementForm(db, fields: {
+      'wday1': testField('wday1', 'workday', 'SelectOne', 'main', day,
+          optionSet: 'days'),
+      'trx01': testField('trx01', 'transaction', 'SelectOne', 'main', kind,
+          optionSet: 'movements'),
+      'qty01': testField('qty01', 'quantity', 'Integer', 'main', quantity,
+          properties: {'summaryBy': 'transaction'}),
+    }, without: {
+      'mat01',
+      'stk01',
+      'itm01',
+      'lqt01'
+    });
+    for (final (id, day, kind) in [('m1', 'd1', 'IN'), ('m2', 'd2', 'OUT')]) {
+      await storeMovement(db, id,
+          assignment: 'a-1', day: day, kind: kind, quantity: 5);
+    }
+    return form;
+  }
+
+  for (final (locale, day, kind, quantity, kinds) in [
+    (
+      const Locale('ar'),
+      'Day',
+      'Kind',
+      'Qty',
+      {'IN': 'In', 'OUT': 'Out'},
+    ),
+    (
+      const Locale('en'),
+      'اليوم',
+      'النوع',
+      'الكمية',
+      {'IN': 'وارد', 'OUT': 'صادر'},
+    ),
+  ]) {
+    final ltr = locale.languageCode == 'en';
+    final into = kinds['IN']!;
+    testWidgets(
+        '${locale.languageCode}: a split number\'s header reads «$quantity», '
+        'the colon, then «$into»; two keys\' header «$day», the slash, then '
+        '«$kind»', (tester) async {
+      final form = (await tester
+          .runAsync(() => storeSplit(day, kind, quantity, kinds)))!;
+      Future<void> open(Map<String, Object> kept) async {
+        SharedPreferences.setMockInitialValues({
+          for (final MapEntry(:key, :value) in kept.entries)
+            'form_summary.${form.id}.$key': value,
+        });
+        await appLocator.unregister<SharedPreferences>();
+        appLocator.registerSingleton<SharedPreferences>(
+            await SharedPreferences.getInstance());
+        await pumpRecordsScreen(
+          tester,
+          FormSummaryScreen(activityId: testActivity, formId: form.id),
+          locale: locale,
+          // In the fonts a phone draws.
+          screen: const Size(1280, 800),
+          theme: withRealFonts(appTheme()),
+          overrides: [
+            formTemplateProvider(formId: form.id)
+                .overrideWith((ref) async => form),
+          ],
+          settle: false,
+        );
+        await settle(tester);
+      }
+
+      /// The header that holds every one of [parts], in [parts]' order
+      /// as one reads it.
+      void expectReadInOrder(List<String> parts) {
+        final paragraph =
+            tester.renderObject<RenderParagraph>(find.byWidgetPredicate(
+          (widget) =>
+              widget is RichText &&
+              parts.every(widget.text.toPlainText().contains),
+        ));
+        // Short labels: on one line, where the order is the glyphs'.
+        expect(paragraph.getMaxIntrinsicWidth(double.infinity),
+            lessThanOrEqualTo(paragraph.size.width + 0.5),
+            reason: 'on one line');
+        for (var i = 0; i + 1 < parts.length; i++) {
+          final (left, right) = laidOut(paragraph, parts[i]);
+          final (nextLeft, nextRight) = laidOut(paragraph, parts[i + 1]);
+          expect(ltr ? right : nextRight,
+              lessThanOrEqualTo((ltr ? nextLeft : left) + 0.5),
+              reason: '«${parts[i]}» before «${parts[i + 1]}», read '
+                  '${ltr ? 'left to right' : 'right to left'}');
+        }
+      }
+
+      await open({'groupBy': movementDay});
+      expectReadInOrder([quantity, ':', into]);
+      await unmountRecordsScreen(tester);
+
+      await open({'groupBy': movementDay, 'thenBy': movementKind});
+      expectReadInOrder([day, '/', kind]);
       await unmountRecordsScreen(tester);
     });
   }

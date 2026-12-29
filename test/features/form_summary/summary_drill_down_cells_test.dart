@@ -98,7 +98,7 @@ void main() {
   }
 
   int columnOf(WidgetTester tester, String label) =>
-      summaryTable(tester).columns.indexWhere((c) => c.tooltip == label);
+      summaryColumnOf(tester, label);
 
   /// Taps the cell of [row] in the column headed [label] (0: the label
   /// column); the records table it opens, or null when it opens nothing.

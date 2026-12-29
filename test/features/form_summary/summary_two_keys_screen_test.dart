@@ -99,7 +99,7 @@ void main() {
   }
 
   int columnOf(WidgetTester tester, String label) =>
-      summaryTable(tester).columns.indexWhere((c) => c.tooltip == label);
+      summaryColumnOf(tester, label);
 
   Text textOf(Widget cell) => switch (cell) {
         Tooltip(:final child?) => textOf(child),
@@ -170,7 +170,8 @@ void main() {
             .map((padding) => padding.padding)
             .contains(const EdgeInsetsDirectional.only(start: 16)),
         isTrue);
-    expect(table.columns.first.tooltip, 'Place / Work day');
+    expect(table.columns.first.tooltip,
+        '\u2068Place\u2069 / \u2068Work day\u2069');
     await unmountRecordsScreen(tester);
   });
 

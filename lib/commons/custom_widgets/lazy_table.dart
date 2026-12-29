@@ -122,8 +122,9 @@ const _minColumnWidth = 50.0;
 /// a column's edge at the pinned columns' edge, or at the start edge with
 /// none pinned, as a spreadsheet scrolls ([_SidewaysRests]): no column
 /// rests half under them. While columns lie beyond its far edge, the table
-/// fades out toward that edge; with no column pinned, toward its start
-/// edge too while columns lie before it.
+/// fades out toward that edge; while columns lie before its start, the
+/// pinned columns cast a shadow over the columns beside them, as the start
+/// edge itself does with none pinned.
 ///
 /// It is drawn as the app's data tables are ([DataTableTheme]): the
 /// header in the heading colour and style, a divider over each row under
@@ -325,7 +326,7 @@ class _LazyTableState extends State<LazyTable> {
 
   /// Whether columns lie before the start edge, under the pinned ones:
   /// they then cast a shadow over the columns that scroll; with none
-  /// pinned, the start edge fades.
+  /// pinned, the start edge casts it.
   final _beyondStart = ValueNotifier(false);
 
   /// Where the sideways scroll comes to rest, as the table last laid out.
@@ -679,15 +680,20 @@ class _LazyTableState extends State<LazyTable> {
     // then reads as cut, not as a shorter number. It fades into the colour
     // of the surface the table is on, painted over the cells: a mask
     // (ShaderMask) would draw the whole table through a layer of its own
-    // in every frame of a scroll. With no column pinned, the start edge
-    // fades the same way while columns lie before it. Scrolled from its
-    // start, the pinned columns cast a shadow over the columns that pass under them, as a
+    // in every frame of a scroll. Scrolled from its start, the pinned
+    // columns cast a shadow over the columns that pass under them, as a
     // spreadsheet's frozen columns do, so a number half under them is not
     // read as whole either; a line in the outline variant marks their
     // edge, which a shadow on the dark theme's surface does not: in the
     // app's theme, black on near black reads 1.03:1 beside the cells, the
     // line 5.8:1 (light: 1.7:1, and 4.9:1 with the line). Material 3
-    // marks the dark theme's layers by tone, not by shadow.
+    // marks the dark theme's layers by tone, not by shadow. With no column
+    // pinned, the start edge casts the same shadow while columns lie
+    // before it, without the line, as no pinned column has an edge to
+    // mark. The start edge does not fade: a column rests with its edge
+    // there, its text from that edge in Arabic (a number's too), so a
+    // fade would lie over the start of its text at rest; the shadow, 6 dp,
+    // lies over its padding.
     final outline = theme.colorScheme.outline;
     final surface = _surfaceUnder(context);
     final rowsExtent = onGrid(widget.headingRowHeight) +
@@ -915,8 +921,8 @@ class _RestingPhysics extends ScrollPhysics {
 /// [surface] the table is on, whole [LazyTable.fadeExtent] in from it;
 /// while columns lie before the start edge ([beyondStart]), the pinned
 /// columns' [shadow] over the columns beside them, [shadowExtent] wide,
-/// and a line in [edge] along them, 1 dp wide; with none pinned, the start
-/// edge fading as the far edge does.
+/// and a line in [edge] along them, 1 dp wide; with none pinned, the same
+/// shadow from the start edge, without the line.
 class _EdgesPainter extends CustomPainter {
   _EdgesPainter({
     required this.beyondEnd,
@@ -953,9 +959,8 @@ class _EdgesPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final fade = beyondEnd.value;
-    final shade = beyondStart.value && pinnedEdge > 0;
-    final fadeStart = beyondStart.value && pinnedEdge == 0;
-    if (!fade && !shade && !fadeStart) return;
+    final shade = beyondStart.value;
+    if (!fade && !shade) return;
     final scrolled = vertical.hasClients ? vertical.position.pixels : 0.0;
     final bottom = math.min(size.height, rowsExtent - scrolled);
     if (bottom <= 0) return;
@@ -978,15 +983,14 @@ class _EdgesPainter extends CustomPainter {
     if (shade) {
       paintBand(
           band(pinnedEdge, shadowExtent), shadow, shadow.withValues(alpha: 0));
-      canvas.drawRect(band(pinnedEdge, 1), Paint()..color = edge);
+      if (pinnedEdge > 0) {
+        canvas.drawRect(band(pinnedEdge, 1), Paint()..color = edge);
+      }
     }
-    final extent = math.min(LazyTable.fadeExtent, size.width);
     if (fade) {
+      final extent = math.min(LazyTable.fadeExtent, size.width);
       paintBand(band(size.width - extent, extent), surface.withValues(alpha: 0),
           surface);
-    }
-    if (fadeStart) {
-      paintBand(band(0, extent), surface, surface.withValues(alpha: 0));
     }
   }
 

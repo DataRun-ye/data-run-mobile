@@ -43,7 +43,9 @@ void main() {
     int columnCount = columns,
     List<double>? widths,
     double margin = 0,
+    double spacing = 0,
     bool numeric = false,
+    String? text,
     bool showBottomBorder = false,
     Decoration? decoration,
     ThemeData? theme,
@@ -82,14 +84,18 @@ void main() {
             pinnedRowCount: rowCount == 0 ? 0 : 1,
             pinnedColumnCount: pinnedColumnCount,
             horizontalMargin: margin,
-            columnSpacing: 0,
+            columnSpacing: spacing,
             sortColumnIndex: sortColumnIndex,
             sortAscending: sortAscending,
-            cellBuilder: (_, row, column) => numeric
-                ? SizedBox(
-                    key: ValueKey('cell-$row-$column'), width: 20, height: 20)
-                : _Box(ValueKey('cell-$row-$column'),
-                    text: 'cell $row $column'),
+            cellBuilder: (_, row, column) => text != null
+                ? Text(text, key: ValueKey('cell-$row-$column'))
+                : numeric
+                    ? SizedBox(
+                        key: ValueKey('cell-$row-$column'),
+                        width: 20,
+                        height: 20)
+                    : _Box(ValueKey('cell-$row-$column'),
+                        text: 'cell $row $column'),
             onRowTap: onTap == null ? null : (row) => () => onTap(row),
             onCellTap: onCellTap,
             rowSemanticsLabel: rowLabel,
@@ -442,8 +448,7 @@ void main() {
     testWidgets(
         '${direction.name}: once scrolled from its start, the pinned column '
         'casts a shadow over the columns under it, at its '
-        '${ltr ? 'right' : 'left'} edge; none at rest, none with no column '
-        'pinned', (tester) async {
+        '${ltr ? 'right' : 'left'} edge; none at rest', (tester) async {
       await pumpTable(tester, direction: direction, rowColor: redRow);
       await tester.pumpAndSettle();
       // [outward] dp from the pinned column's edge, over the scrolled ones.
@@ -468,14 +473,6 @@ void main() {
       await tester.pump();
       at = await drawn(tester);
       expect(at(past(0), band), drawnAs(red), reason: 'back at the start');
-
-      await pumpTable(tester,
-          direction: direction, rowColor: redRow, pinnedColumnCount: 0);
-      await tester.pumpAndSettle();
-      scroll(tester, Axis.horizontal).jumpTo(150);
-      await tester.pump();
-      at = await drawn(tester);
-      expect(at(past(0), band), drawnAs(red), reason: 'no column pinned');
     });
   }
 
@@ -483,26 +480,88 @@ void main() {
     final ltr = direction == TextDirection.ltr;
     testWidgets(
         '${direction.name}: with no column pinned, the start edge, the '
-        '${ltr ? 'left' : 'right'}, fades out over 32 dp while columns lie '
-        'before it; none at rest', (tester) async {
+        '${ltr ? 'left' : 'right'}, casts the pinned columns\' shadow while '
+        'columns lie before it, without their line; none at the scroll\'s '
+        'start', (tester) async {
       await pumpTable(tester,
           direction: direction, rowColor: redRow, pinnedColumnCount: 0);
       await tester.pumpAndSettle();
-      final background = Theme.of(tester.element(find.byType(LazyTable)))
-          .scaffoldBackgroundColor;
+      final scheme =
+          Theme.of(tester.element(find.byType(LazyTable))).colorScheme;
       // [inward] dp from the start edge.
       double start(double inward) => ltr ? inward : 399 - inward;
+      bool shaded(Color color) =>
+          color.r < 0.95 && color.g < 0.02 && color.b < 0.02;
 
       var at = await drawn(tester);
-      expect(at(start(0), band), drawnAs(red), reason: 'at rest');
+      expect(at(start(0), band), drawnAs(red), reason: 'at the start');
 
       scroll(tester, Axis.horizontal).jumpTo(200);
       await tester.pumpAndSettle();
       at = await drawn(tester);
-      expect(at(start(0), band), drawnAs(background, tolerance: 12),
+      expect(at(start(0), band), predicate(shaded, 'shaded'),
           reason: '2 columns lie before the edge');
-      expect(at(start(16), band), isNot(drawnAs(red)), reason: 'half faded');
-      expect(at(start(33), band), drawnAs(red), reason: 'past the fade');
+      expect(at(start(0), band), isNot(drawnAs(scheme.outlineVariant)),
+          reason: 'no pinned column, no line');
+      expect(at(start(2), headingHeight + rowHeight / 2),
+          predicate(shaded, 'shaded'),
+          reason: 'over the pinned row too');
+      expect(at(start(8), band), drawnAs(red), reason: 'past the shadow');
+
+      scroll(tester, Axis.horizontal).jumpTo(0);
+      await tester.pumpAndSettle();
+      at = await drawn(tester);
+      expect(at(start(0), band), drawnAs(red), reason: 'back at the start');
+    });
+  }
+
+  // At rest, a column's edge is at the start edge, and its text 6 dp in
+  // from it, as the records' and the repeats' tables pad it (a spacing of
+  // 12): in Arabic a number's as well as a word's.
+  for (final (direction, numeric) in [
+    (TextDirection.ltr, false),
+    (TextDirection.rtl, false),
+    (TextDirection.rtl, true),
+  ]) {
+    testWidgets(
+        '${direction.name}: with no column pinned, scrolled to rest, the '
+        '${numeric ? 'number' : 'text'} of the column at the start edge is '
+        'drawn as dark as a column\'s in the middle', (tester) async {
+      await pumpTable(tester,
+          direction: direction,
+          pinnedColumnCount: 0,
+          margin: 16,
+          spacing: 12,
+          numeric: numeric,
+          text: '8888');
+      scroll(tester, Axis.horizontal).jumpTo(200);
+      await tester.pumpAndSettle();
+      expect(scroll(tester, Axis.horizontal).pixels, 200);
+      final at = await drawn(tester);
+      final ltr = direction == TextDirection.ltr;
+      // The darkest of the 10 dp of [column]'s text in row 3 nearest the
+      // start edge, in grey levels (0 black).
+      int darkest(int column) {
+        final text = tester.getRect(cell(3, column));
+        final from = ltr ? text.left : text.right - 10;
+        var least = 255.0;
+        for (var y = text.top; y < text.bottom; y++) {
+          for (var x = from; x < from + 10; x++) {
+            least = math.min(least, at(x, y).r * 255);
+          }
+        }
+        return least.round();
+      }
+
+      final edge = ltr ? 0.0 : 400.0;
+      expect(
+          ltr
+              ? tester.getRect(cell(3, 2)).left
+              : tester.getRect(cell(3, 2)).right,
+          closeTo(edge + (ltr ? 6 : -6), 0.5),
+          reason: 'column 2 at the start edge, its text 6 dp in');
+      expect(darkest(2), closeTo(darkest(3), 4),
+          reason: 'the start edge\'s column beside the next one');
     });
   }
 

@@ -134,6 +134,27 @@ void main() {
   }
 
 
+  testWidgets(
+      'an action beside one line of words adds no height: the strip is 48 '
+      'dp, inside the 54 dp the continuous screen leaves under the frame',
+      (tester) async {
+    final code = (ScannedCodeReader().readStored(baleCode) as CodeRead).code;
+    await pumpStrip(
+      tester,
+      AcceptedMessage(code, EntryMethod.scanned),
+      action: (label: 'تراجع', onPressed: () {}),
+      accepted: (message) => 'أُضيف: بندل …8274 · 50',
+    );
+
+    final strip = tester.getRect(find.byType(ScanStrip));
+    final title = tester.getRect(find.text('أُضيف: بندل …8274 · 50'));
+    final button = tester.getRect(find.byType(TextButton));
+    expect(strip.height, 48);
+    expect(button.height, 48);
+    expect(title.center.dy, closeTo(button.center.dy, 3),
+        reason: 'the action reads on the line of the words');
+  });
+
   testWidgets('right to left, the icon leads at the right', (tester) async {
     await pumpStrip(tester,
         const RefusalMessage(LabelRefused(Refusal.otherProduct)));

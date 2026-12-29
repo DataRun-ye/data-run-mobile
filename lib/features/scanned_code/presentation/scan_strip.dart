@@ -163,45 +163,52 @@ class _StripState extends State<_Strip> {
             child: Text(action.label),
           );
     final actionBelow = ScanStrip.actionBelow(context);
+    // An action beside the words spans the strip's padding, as a snackbar's
+    // does: one line of words with its action stays 48 dp tall.
+    final beside = button != null && !actionBelow;
+    const words12 = EdgeInsets.symmetric(vertical: 12);
     return Material(
       color: background,
       elevation: 2,
       borderRadius: BorderRadius.circular(12),
       child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 16),
+        padding: EdgeInsetsDirectional.only(start: 16, end: beside ? 8 : 16),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Icon(icon, color: foreground),
+            Padding(padding: words12, child: Icon(icon, color: foreground)),
             const SizedBox(width: 12),
             Expanded(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(words.title,
-                      style: text.titleSmall?.copyWith(color: foreground)),
-                  if (words.body.isNotEmpty) ...[
-                    const SizedBox(height: 2),
-                    Flexible(
-                      child: Scrollbar(
-                        controller: _body,
-                        thumbVisibility: true,
-                        child: SingleChildScrollView(
+              child: Padding(
+                padding: words12,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(words.title,
+                        style: text.titleSmall?.copyWith(color: foreground)),
+                    if (words.body.isNotEmpty) ...[
+                      const SizedBox(height: 2),
+                      Flexible(
+                        child: Scrollbar(
                           controller: _body,
-                          child: Text(words.body,
-                              style:
-                                  text.bodyMedium?.copyWith(color: foreground)),
+                          thumbVisibility: true,
+                          child: SingleChildScrollView(
+                            controller: _body,
+                            child: Text(words.body,
+                                style:
+                                    text.bodyMedium?.copyWith(color: foreground)),
+                          ),
                         ),
                       ),
-                    ),
+                    ],
+                    if (button != null && actionBelow)
+                      Align(alignment: AlignmentDirectional.centerEnd, child: button),
                   ],
-                  if (button != null && actionBelow)
-                    Align(alignment: AlignmentDirectional.centerEnd, child: button),
-                ],
+                ),
               ),
             ),
-            if (button != null && !actionBelow) button,
+            if (beside) button,
           ],
         ),
       ),

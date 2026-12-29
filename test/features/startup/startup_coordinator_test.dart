@@ -7,6 +7,7 @@ import 'package:datarunmobile/core/network/reactive_connectivity_service.dart';
 import 'package:datarunmobile/core/settings/app_settings.dart';
 import 'package:datarunmobile/core/sync/model/sync_config.dart';
 import 'package:datarunmobile/core/sync/model/sync_progress_event.dart';
+import 'package:datarunmobile/core/sync/stored_form_versions.dart';
 import 'package:datarunmobile/core/sync/sync_logger.dart';
 import 'package:datarunmobile/core/sync/sync_metadata_repository.dart';
 import 'package:datarunmobile/core/sync/sync_scheduler.dart';
@@ -14,7 +15,6 @@ import 'package:datarunmobile/core/sync_manager/sync_manager.dart';
 import 'package:datarunmobile/core/update/app_update_check.dart';
 import 'package:datarunmobile/core/user_session/user_session.dart';
 import 'package:datarunmobile/datasource/abstract_datasource.dart';
-import 'package:datarunmobile/datasource/readers/form_template_versions_reader.dart';
 import 'package:datarunmobile/features/startup/application/startup_coordinator.dart';
 import 'package:drift/drift.dart' show Insertable;
 import 'package:flutter/material.dart'
@@ -63,7 +63,7 @@ void main() {
             DateTime.now().subtract(ago).millisecondsSinceEpoch),
         prefs.setInt(
             '${SyncMetadataRepository.FORM_VERSIONS_FORMAT}:field-user',
-            FormTemplateVersionsReader.storedFormat),
+            StoredFormVersions.format),
       ]);
 
   Future<void> start(

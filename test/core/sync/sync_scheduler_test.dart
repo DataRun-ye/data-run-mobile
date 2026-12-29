@@ -1,6 +1,7 @@
 import 'package:datarunmobile/core/auth/session_operation_tracker.dart';
 import 'package:datarunmobile/core/network/reactive_connectivity_service.dart';
 import 'package:datarunmobile/core/settings/app_settings.dart';
+import 'package:datarunmobile/core/sync/stored_form_versions.dart';
 import 'package:datarunmobile/core/sync/sync_metadata_repository.dart';
 import 'package:datarunmobile/core/sync/model/sync_config.dart';
 import 'package:datarunmobile/core/sync/model/sync_progress_event.dart';
@@ -8,7 +9,6 @@ import 'package:datarunmobile/core/sync/sync_logger.dart';
 import 'package:datarunmobile/core/sync/sync_scheduler.dart';
 import 'package:datarunmobile/core/sync_manager/sync_manager.dart';
 import 'package:datarunmobile/datasource/abstract_datasource.dart';
-import 'package:datarunmobile/datasource/readers/form_template_versions_reader.dart';
 import 'package:drift/drift.dart' show Insertable;
 import 'package:datarunmobile/core/user_session/user_session.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -39,7 +39,7 @@ void main() {
             DateTime.now().subtract(ago).millisecondsSinceEpoch),
         prefs.setInt(
             '${SyncMetadataRepository.FORM_VERSIONS_FORMAT}:field-user',
-            FormTemplateVersionsReader.storedFormat),
+            StoredFormVersions.format),
       ]);
 
   SyncScheduler scheduler({bool online = true}) => SyncScheduler(
@@ -353,9 +353,9 @@ void main() {
       await syncedByOlderApp(const Duration(hours: 2));
       await SyncMetadataRepository.forSession(prefs, () => session)
           .recordResources(
-        all: const [FormTemplateVersionsReader.storedBy],
-        ran: const [FormTemplateVersionsReader.storedBy],
-        succeeded: const {FormTemplateVersionsReader.storedBy},
+        all: const [StoredFormVersions.storedBy],
+        ran: const [StoredFormVersions.storedBy],
+        succeeded: const {StoredFormVersions.storedBy},
       );
       expect(scheduler().due, isNull);
     });

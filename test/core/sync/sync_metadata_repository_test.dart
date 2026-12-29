@@ -1,6 +1,6 @@
+import 'package:datarunmobile/core/sync/stored_form_versions.dart';
 import 'package:datarunmobile/core/sync/sync_metadata_repository.dart';
 import 'package:datarunmobile/core/user_session/user_session.dart';
-import 'package:datarunmobile/datasource/readers/form_template_versions_reader.dart';
 import 'package:datarunmobile/datasource/remote_data_sources/form_template_datasource.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -79,7 +79,7 @@ void main() {
   });
 
   group('the format the form versions are stored in', () {
-    const forms = FormTemplateVersionsReader.storedBy;
+    const forms = StoredFormVersions.storedBy;
     const all = [forms, 'teams'];
 
     test('the forms\' step stores the versions', () {
@@ -101,7 +101,7 @@ void main() {
       expect(
           prefs.getInt('${SyncMetadataRepository.FORM_VERSIONS_FORMAT}:'
               '${real.localId}'),
-          FormTemplateVersionsReader.storedFormat);
+          StoredFormVersions.format);
     });
 
     test('a run in which the forms\' step failed records nothing', () async {

@@ -2,8 +2,8 @@ import 'dart:convert';
 
 import 'package:datarunmobile/app/di/injection.dart';
 import 'package:datarunmobile/core/auth/auth_manager.dart';
+import 'package:datarunmobile/core/sync/stored_form_versions.dart';
 import 'package:datarunmobile/core/user_session/user_session.dart';
-import 'package:datarunmobile/datasource/readers/form_template_versions_reader.dart';
 import 'package:injectable/injectable.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -77,9 +77,9 @@ class SyncMetadataRepository {
   static const String RESOURCES_TO_RETRY = 'resources_to_retry';
 
   /// The format the session's form versions are stored in
-  /// ([FormTemplateVersionsReader.storedFormat]), recorded by a run in which
-  /// the step that stores them succeeded; absent for versions an app up to
-  /// 6.1.3 stored, which kept none: format 1.
+  /// ([StoredFormVersions.format]), recorded by a run in which the step that
+  /// stores them succeeded; absent for versions an app up to 6.1.3 stored,
+  /// which kept none: format 1.
   static const String FORM_VERSIONS_FORMAT = 'form_versions_format';
 
   /// The interval the Settings screen's dropdown kept up to 6.1.2; nothing
@@ -128,9 +128,9 @@ class SyncMetadataRepository {
           _key(RESOURCES_SYNCED, session.localId), jsonEncode(synced)),
       _prefs.setStringList(
           _key(RESOURCES_TO_RETRY, session.localId), toRetry.toList()),
-      if (succeeded.contains(FormTemplateVersionsReader.storedBy))
+      if (succeeded.contains(StoredFormVersions.storedBy))
         _prefs.setInt(_key(FORM_VERSIONS_FORMAT, session.localId),
-            FormTemplateVersionsReader.storedFormat),
+            StoredFormVersions.format),
     ]);
     return toRetry.isEmpty && names.every(synced.containsKey);
   }
@@ -143,7 +143,7 @@ class SyncMetadataRepository {
     if (session == null) return false;
     final format =
         _prefs.getInt(_key(FORM_VERSIONS_FORMAT, session.localId)) ?? 1;
-    return format < FormTemplateVersionsReader.storedFormat;
+    return format < StoredFormVersions.format;
   }
 
   /// Records how the active session's run that started last ended. A

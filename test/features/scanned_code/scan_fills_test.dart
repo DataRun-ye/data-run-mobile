@@ -42,6 +42,7 @@ void main() {
     List<String> entryCodes = const ['SCANNED', 'TYPED'],
     bool deletedTyped = false,
     String netsType = 'IntegerPositive',
+    List<Map<String, Object?>> moreFields = const [],
   }) {
     final repository = formRepositoryFromJson({
       'uid': 'receipt-v1',
@@ -96,6 +97,7 @@ void main() {
           'path': 'bales.notes.note_count',
           'parent': 'notes-section',
         },
+        ...moreFields,
       ],
       'sections': [
         {
@@ -294,6 +296,22 @@ void main() {
       final field = codeField(row(root), 'bale_code');
       expect(ScanFillTargets.resolve(form, field.template), isA<FillTargets>());
     });
+  });
+
+  test(
+      'two fields of one name: a fill names the first, as the server\'s '
+      'publish check reads it', () {
+    final (:root, :form) = build(moreFields: [
+      {
+        'id': 'other-nets-field',
+        'name': 'bale_nets',
+        'type': 'Integer',
+        'path': 'bales.notes.bale_nets',
+        'parent': 'notes-section',
+      },
+    ]);
+    final field = row(root).element('bale_code') as FieldInstance<String>;
+    expect(targetsOf(form, field).countId, 'bale-nets-field');
   });
 
   test('a count field finds the code field that fills it, in its own scope',

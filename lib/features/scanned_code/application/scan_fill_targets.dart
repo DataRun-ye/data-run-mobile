@@ -40,11 +40,14 @@ sealed class ScanFillTargets {
     final fills = field.scan?.fills;
     if (fills == null || fills.isEmpty) return const FillTargets();
     final templates = form.rootsFlatLookupMap().values;
-    final fieldsByName = {
-      for (final template in templates)
-        if (template is FieldTemplate && template.name != null)
-          template.name!: template,
-    };
+    // Two fields of one name: the first in the version's order, as the
+    // publish check takes it (its toMap keeps the first).
+    final fieldsByName = <String, FieldTemplate>{};
+    for (final template in templates) {
+      if (template is FieldTemplate && template.name != null) {
+        fieldsByName.putIfAbsent(template.name!, () => template);
+      }
+    }
     final sectionsByPath = {
       for (final template in templates)
         if (template is! FieldTemplate && template.path != null)

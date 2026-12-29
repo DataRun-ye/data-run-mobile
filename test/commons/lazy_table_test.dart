@@ -479,6 +479,33 @@ void main() {
     });
   }
 
+  for (final direction in TextDirection.values) {
+    final ltr = direction == TextDirection.ltr;
+    testWidgets(
+        '${direction.name}: with no column pinned, the start edge, the '
+        '${ltr ? 'left' : 'right'}, fades out over 32 dp while columns lie '
+        'before it; none at rest', (tester) async {
+      await pumpTable(tester,
+          direction: direction, rowColor: redRow, pinnedColumnCount: 0);
+      await tester.pumpAndSettle();
+      final background = Theme.of(tester.element(find.byType(LazyTable)))
+          .scaffoldBackgroundColor;
+      // [inward] dp from the start edge.
+      double start(double inward) => ltr ? inward : 399 - inward;
+
+      var at = await drawn(tester);
+      expect(at(start(0), band), drawnAs(red), reason: 'at rest');
+
+      scroll(tester, Axis.horizontal).jumpTo(200);
+      await tester.pumpAndSettle();
+      at = await drawn(tester);
+      expect(at(start(0), band), drawnAs(background, tolerance: 12),
+          reason: '2 columns lie before the edge');
+      expect(at(start(16), band), isNot(drawnAs(red)), reason: 'half faded');
+      expect(at(start(33), band), drawnAs(red), reason: 'past the fade');
+    });
+  }
+
   /// The contrast of two colours, as WCAG reckons it.
   double contrast(Color a, Color b) {
     final (x, y) = (a.computeLuminance(), b.computeLuminance());

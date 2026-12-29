@@ -1575,6 +1575,17 @@ class AppLocalizationsEn extends AppLocalizations {
       'Searched: the totals add up the rows found only';
 
   @override
+  String get summaryNotAddedUp => 'Not added up';
+
+  @override
+  String summaryNotAddedUpAcross(Object field, Object numbers) {
+    return 'Not added up across “$field”: $numbers';
+  }
+
+  @override
+  String get summaryClauseSeparator => '; ';
+
+  @override
   String get recordId => 'Record id';
 
   @override

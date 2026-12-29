@@ -862,6 +862,7 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
           ),
         );
     final warning = theme.colorScheme.error;
+    final muted = theme.colorScheme.onSurfaceVariant;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -881,8 +882,69 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
           notice(Icons.history,
               s.summaryOlderVersions(summary.totals.lacksColumns),
               color: warning),
+        // Whenever a cell is held back, whatever the keys, and though the
+        // cells are off the screen: why, one clause per field.
+        if (_heldBackNotice(source, summary) case final held?)
+          KeyedSubtree(
+            key: const ValueKey('summary-held-back'),
+            child: notice(Icons.info_outline, held, color: muted),
+          ),
       ],
     );
+  }
+
+  /// The held-back notice: for each field a sum is held back across in
+  /// some line, «لا يُجمع عبر «{field}»: {numbers}», joined by «؛»; null
+  /// when nothing is held back across a field.
+  String? _heldBackNotice(SummarySource source, FormSummary summary) {
+    final held = summary.heldBack;
+    if (held.isEmpty) return null;
+    final s = S.of(context);
+    final labels = _acrossLabels(source.layout);
+    final numbers = {for (final v in source.layout.values) v.path: v.label};
+    return [
+      for (final MapEntry(key: field, value: paths) in held.entries)
+        s.summaryNotAddedUpAcross(labels[field] ?? field,
+            paths.map((path) => numbers[path] ?? path).join(s.listSeparator)),
+    ].join(s.summaryClauseSeparator);
+  }
+
+  /// The labels of the fields the numbers are not added across, by their
+  /// paths: those a number's `summaryNotAddedAcross` names, and the choice
+  /// a record-level split names, which a sum is held back across where it
+  /// is a key.
+  static Map<String, String> _acrossLabels(SummaryLayout layout) => {
+        for (final value in layout.values) ...{
+          for (final field in value.notAddedAcross) field.path: field.label,
+          if (value.splitField case final split?) split.path: split.label,
+        },
+      };
+
+  /// The marker of a sum [row] holds back in [column]; null when its cell
+  /// shows a value, or «—».
+  static HeldBack? _heldBackIn(_Column column, SummaryRow row) {
+    if (column.id.kind != 'value' || row.isEmpty) return null;
+    return switch (row.values[column.id.path]) {
+      final HeldBack marker => marker,
+      final SplitSumsHeldBack split => split.heldBack[column.id.choice ?? ''],
+      _ => null,
+    };
+  }
+
+  /// Why [marker] holds back the sum of [column]'s number: a clause per
+  /// field it mixes, as the notice says them.
+  String _heldBackReason(
+      SummarySource source, _Column column, HeldBack marker) {
+    final s = S.of(context);
+    final number = source.layout.values
+            .firstWhereOrNull((v) => v.path == column.id.path)
+            ?.label ??
+        column.label;
+    final labels = _acrossLabels(source.layout);
+    return [
+      for (final field in marker.fields)
+        s.summaryNotAddedUpAcross(labels[field] ?? field, number),
+    ].join(s.summaryClauseSeparator);
   }
 
   /// The table's columns grouped by [groupBy], in order: what it shows and
@@ -992,7 +1054,12 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
           _ => titleOf(row, totals: totals),
         },
         for (final column in columns.skip(1))
-          '${column.label}: ${_cellText(column, row, totals: totals) ?? states()}',
+          switch (_heldBackIn(column, row)) {
+            final marker? => '${column.label}: ${s.summaryNotAddedUp}, '
+                '${_heldBackReason(source, column, marker)}',
+            null =>
+              '${column.label}: ${_cellText(column, row, totals: totals) ?? states()}',
+          },
       ].join(', ');
     }
 
@@ -1001,7 +1068,7 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
       final row = rowAt(index);
       final column = columns[columnIndex];
       if (column.id != SummaryColumn.group) {
-        return _cell(column, row,
+        return _cell(source, column, row,
             totals: totals, background: totals ? totalsColor : null);
       }
       final title = titleOf(row, totals: totals);
@@ -1281,6 +1348,8 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
   /// none, in the group rows and the totals alike; a value shows
   /// [summaryNoValue] where no record of the row holds one to add up.
   String? _cellText(_Column column, SummaryRow row, {required bool totals}) {
+    if (_heldBackIn(column, row) != null)
+      return S.of(context).summaryNotAddedUp;
     return switch (column.id.kind) {
       'notSent' => null,
       'records' => '${row.records}',
@@ -1292,9 +1361,22 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
     };
   }
 
-  /// A cell of [row]; [background] is the totals row's shade.
-  Widget _cell(_Column column, SummaryRow row,
+  /// A cell of [row]; [background] is the totals row's shade. A sum held
+  /// back says «لا يُجمع», muted, and why on a long-press.
+  Widget _cell(SummarySource source, _Column column, SummaryRow row,
       {required bool totals, Color? background}) {
+    if (_heldBackIn(column, row) case final marker?) {
+      final theme = Theme.of(context);
+      return Tooltip(
+        message: _heldBackReason(source, column, marker),
+        child: Center(
+          child: Text(S.of(context).summaryNotAddedUp,
+              style: theme.textTheme.labelMedium
+                  ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+              overflow: TextOverflow.ellipsis),
+        ),
+      );
+    }
     final text = _cellText(column, row, totals: totals);
     if (text == null) {
       // A row without records counts 0, as its records cell does.

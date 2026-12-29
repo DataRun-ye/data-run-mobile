@@ -3719,6 +3719,36 @@ class S {
     );
   }
 
+  /// `Not added up`
+  String get summaryNotAddedUp {
+    return Intl.message(
+      'Not added up',
+      name: 'summaryNotAddedUp',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Not added up across “{field}”: {numbers}`
+  String summaryNotAddedUpAcross(Object field, Object numbers) {
+    return Intl.message(
+      'Not added up across “$field”: $numbers',
+      name: 'summaryNotAddedUpAcross',
+      desc: '',
+      args: [field, numbers],
+    );
+  }
+
+  /// `; `
+  String get summaryClauseSeparator {
+    return Intl.message(
+      '; ',
+      name: 'summaryClauseSeparator',
+      desc: '',
+      args: [],
+    );
+  }
+
   /// `Record id`
   String get recordId {
     return Intl.message('Record id', name: 'recordId', desc: '', args: []);

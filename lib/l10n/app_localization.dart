@@ -2732,6 +2732,24 @@ abstract class AppLocalizations {
   /// **'Searched: the totals add up the rows found only'**
   String get summarySearchTotals;
 
+  /// No description provided for @summaryNotAddedUp.
+  ///
+  /// In en, this message translates to:
+  /// **'Not added up'**
+  String get summaryNotAddedUp;
+
+  /// No description provided for @summaryNotAddedUpAcross.
+  ///
+  /// In en, this message translates to:
+  /// **'Not added up across “{field}”: {numbers}'**
+  String summaryNotAddedUpAcross(Object field, Object numbers);
+
+  /// No description provided for @summaryClauseSeparator.
+  ///
+  /// In en, this message translates to:
+  /// **'; '**
+  String get summaryClauseSeparator;
+
   /// No description provided for @recordId.
   ///
   /// In en, this message translates to:

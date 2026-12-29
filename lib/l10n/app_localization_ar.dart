@@ -1582,6 +1582,17 @@ class AppLocalizationsAr extends AppLocalizations {
   String get summarySearchTotals => 'بحث: الإجمالي يجمع الصفوف المطابقة فقط';
 
   @override
+  String get summaryNotAddedUp => 'لا يُجمع';
+
+  @override
+  String summaryNotAddedUpAcross(Object field, Object numbers) {
+    return 'لا يُجمع عبر «$field»: $numbers';
+  }
+
+  @override
+  String get summaryClauseSeparator => '؛ ';
+
+  @override
   String get recordId => 'رقم السجل';
 
   @override

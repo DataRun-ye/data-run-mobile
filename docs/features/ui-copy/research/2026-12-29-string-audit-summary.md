@@ -37,15 +37,15 @@ versions and of the pending branches. The `scope` column marks each row:
 | --- | --- | --- |
 | in | 337 | 110 |
 | in-button | 24 | 24 |
-| in-pick | 4 | 4 |
-| left | 185 | 121 |
+| in-pick | 53 | 53 |
+| left | 136 | 72 |
 | dead | 147 | — |
 
 Whom to tell: every such step now names «مسؤول النظام» / "your system admin" (guide D5, widened by the owner): a
 supervisor is a role in one activity and can change none of what these messages report. 32 rewrites changed with it.
 
-One `left` row is broken rather than worded badly: `generalErrorMessage` holds English in the Arabic file, so every
-unknown error shows Arabic readers an English sentence. It is put to the owner.
+`generalErrorMessage` held English in the Arabic file, so every unknown error showed Arabic readers an English
+sentence; the owner kept its rewrite (in-pick).
 
 ## Issue codes
 

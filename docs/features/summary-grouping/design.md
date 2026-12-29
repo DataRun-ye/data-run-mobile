@@ -407,8 +407,8 @@ version (3.4), so every record follows at once. The data never changes.
   number is added to no cell. It still counts as a record and opens in the drill-down, and the existing older-versions
   notice, «… على نسخة أقدم من الاستمارة: بعض أعمدتها فارغة», counts it
   ([summary_pass.dart:138-149](https://github.com/DataRun-ye/data-run-mobile/blob/b9a1b292922d4d1b733c3ef1bcf94929f5da738f/lib/features/form_summary/application/summary_pass.dart#L138-L149),
-  [intl_ar.arb:526](https://github.com/DataRun-ye/data-run-mobile/blob/b9a1b292922d4d1b733c3ef1bcf94929f5da738f/lib/l10n/intl_ar.arb#L526)). Another type fails safe: a value read as the wrong type is never
-  compared.
+  [intl_ar.arb:526](https://github.com/DataRun-ye/data-run-mobile/blob/b9a1b292922d4d1b733c3ef1bcf94929f5da738f/lib/l10n/intl_ar.arb#L526)). A value read as another type is never
+  compared; the number itself does not fail safe (3.3), only that record is not counted.
 - **A repeat number split by a choice of its own row keeps today's read:** each record's split comes from its own
   version ([summary_pass.dart:264-271](https://github.com/DataRun-ye/data-run-mobile/blob/b9a1b292922d4d1b733c3ef1bcf94929f5da738f/lib/features/form_summary/application/summary_pass.dart#L264-L271)), and a
   record on a version without it adds its plain sum to the no-option column

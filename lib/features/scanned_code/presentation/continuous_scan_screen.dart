@@ -493,6 +493,10 @@ class _ContinuousScanScreenState extends State<ContinuousScanScreen>
       child: ScaffoldMessenger(
         key: _messenger,
         child: Scaffold(
+          // The screen has no field of its own: a keyboard is raised by
+          // a sheet or a dialog over it, which makes its own room for it.
+          // Under that, the screen keeps its layout.
+          resizeToAvoidBottomInset: false,
           appBar: AppBar(
             title: Text(_rows.repeat.template.displayName),
             actions: [ScanTorchButton(controller: _controller)],

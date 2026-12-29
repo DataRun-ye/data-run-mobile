@@ -496,6 +496,30 @@ void main() {
   });
 
   testWidgets(
+      'the keyboard the row sheet\'s count raises leaves the screen under the '
+      'sheet as it was: the band, the counter and the list keep their places',
+      (tester) async {
+    await openScreen(tester, screen: const Size(360, 568), stored: [
+      for (var i = 1; i <= 3; i++) receiptRow('b$i', baleWith(sscc(i)), 50),
+    ]);
+    List<Rect> places() => [
+          for (final part in [LabelScannerView, ScanCounter, ListView])
+            tester.getRect(find.descendant(
+                of: find.byType(ContinuousScanScreen),
+                matching: find.byType(part))),
+        ];
+
+    await tester.tap(rowTile(baleHead(3)));
+    await tester.pumpAndSettle();
+    final before = places();
+    await tester.showKeyboard(find.byType(TextField));
+    tester.view.viewInsets = const FakeViewPadding(bottom: 280.0 * 3);
+    await tester.pumpAndSettle();
+    expect(places(), before, reason: 'band, counter, list');
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets(
       'T2, S7: a count that would delete what a rule then hides in the row '
       'asks first; «متابعة التعديل» keeps the count it had, nothing saved',
       (tester) async {

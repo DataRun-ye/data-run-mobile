@@ -31,7 +31,7 @@ asks.
 | Loose net | ناموسية منفردة† | |
 | Batch `(10)` | تشغيلة | The app's «رقم التشغيلة». |
 | Production date `(11)` | تاريخ الإنتاج | The app writes «الانتاج»; the hamza is fixed here. |
-| Nets in a row | العدد | Nets are counted. The details table's «الكمية» goes along with that table (1.4). |
+| Nets in a row | العدد | Nets are counted. The details table's «الكمية» goes along with that table ([1.4](#14-accepted-no-accept-screen-proposed-addition)). |
 | Entry method values | ممسوح / مكتوب | One adjective for the row mark and the field's two options. |
 | Duplicate | مكرر | |
 
@@ -39,11 +39,11 @@ Buttons use the verbal noun (مصدر), as most of the app's buttons do («حف�
 pronoun suffix. «مسح» on its own also means "wipe" or "erase", so the scan button always says what it scans:
 «مسح الباركود».
 
-**Counts beside a level word.** The level words come from the form (Q1), one singular form per language. So no text puts a
+**Counts beside a level word.** The level words come from the form ([Q1](#3-questions-settled)), one singular form per language. So no text puts a
 number before a level word, which would need Arabic agreement («بندلان», «3 بنادل», «12 بندلًا»). A count follows a label
 and a colon: «بندل: 12 · ناموسية: 7 · المجموع: 607», and a row's count reads «العدد: 50». Tiles and column headings use
 the singular word as a heading. App-owned words with numbers («الصف 3», «يوم 2») stay as they are. The prototype follows this rule,
-and a switch in its panel shows the counter with and without an expected count (Q2).
+and a switch in its panel shows the counter with and without an expected count ([Q2](#3-questions-settled)).
 
 ## 1. The pieces, and the single-field flow
 
@@ -84,8 +84,8 @@ plays on a muted phone [S], so the colour, icon and words carry the meaning on t
 | R4 | Bale label incomplete: no `(00)` | The content barcode `(02)…(37)` has been in the frame for 3 s with no bale number. Before 3 s this is hint H1, not a refusal. | **لم يُقرأ رقم البندل** · اجعل الباركودين معًا داخل الإطار، أو اكتب الرمز. · [كتابة الرمز] | The bale number was not read · Get both barcodes inside the frame, or type the code. | neutral, no sound |
 | R4b | Bale label incomplete: no count | Only the bale number has been in the frame for 3 s. | **لم يُقرأ عدد البندل** · اجعل الباركودين معًا داخل الإطار، أو اكتب العدد. · [كتابة العدد] | The bale's count was not read · Get both barcodes inside the frame, or type the count. | neutral, no sound |
 | R5 | Not readable | The engine cannot parse a code that carries the GS1 marker (a damaged or partial read). | Same words as R3: the user's next step is the same. | | error, ✕ |
-| R6 | Duplicate in this record | The label's identity is already in another row of the open record (2.5). Re-scanning the row's own code is not a duplicate. | **مكرر** · هذا الملصق مُضاف من قبل في الصف 3. | Duplicate · This label is already in row 3. | duplicate, ↻ |
-| R7a | The reader failed to load | The GS1 engine did not load ([#39](https://github.com/DataRun-ye/data-run-mobile/issues/39), Verify). Typed entry reads a code with the same engine, so it fails too [M: `typed_entry_dialog.dart`]. | **تعذّر تشغيل القارئ** · المسح وكتابة الرمز غير متاحين على هذا الهاتف. أبلغ مسؤول النظام. · no action | The reader could not start · Scanning and typing a code are unavailable on this phone. Tell your system administrator. | full panel |
+| R6 | Duplicate in this record | The label's identity is already in another row of the open record ([2.5](#25-how-the-flow-meets-the-record-rules-from-the-repeat-study)). Re-scanning the row's own code is not a duplicate. | **مكرر** · هذا الملصق مُضاف من قبل في الصف 3. | Duplicate · This label is already in row 3. | duplicate, ↻ |
+| R7a | The reader failed to load | The GS1 engine did not load ([#39](https://github.com/DataRun-ye/data-run-mobile/issues/39), Verify). Typed entry reads a code with the same engine, so it fails too [M: [`typed_entry_dialog.dart`](https://github.com/DataRun-ye/data-run-mobile/blob/e22ccd220c1c7a86fe16b88d0530f9726471c81a/lib/features/scanned_code/presentation/typed_entry_dialog.dart)]. | **تعذّر تشغيل القارئ** · المسح وكتابة الرمز غير متاحين على هذا الهاتف. أبلغ مسؤول النظام. · no action | The reader could not start · Scanning and typing a code are unavailable on this phone. Tell your system administrator. | full panel |
 | R7b | No camera permission | `permissionDenied`. | **لم يُسمح بالكاميرا** · اسمح للتطبيق باستخدام الكاميرا من الإعدادات، أو اكتب الرمز. · [فتح الإعدادات] [كتابة الرمز] | Camera not allowed · Allow the app to use the camera in Settings, or type the code. | full panel |
 | R7c | Camera unavailable | `unsupported`, `controllerUninitialized`, or any other camera error. | **الكاميرا غير متاحة** · أغلق أي تطبيق يستخدمها ثم أعد المحاولة، أو اكتب الرمز. · [إعادة المحاولة] [كتابة الرمز] | Camera unavailable · Close any app using it and try again, or type the code. | full panel |
 
@@ -97,14 +97,14 @@ Notes:
 - The words never name GTIN, AI, SSCC or check digits. The only GS1 marks shown are the bracketed AIs in typed entry,
   because they are printed on the label.
 - R1 and R2 do not say "invalid": the label is fine, it just does not belong here.
-- Bale and net words come from the field's level labels (Q1, settled). The examples use «بندل» and «ناموسية».
+- Bale and net words come from the field's level labels ([Q1](#3-questions-settled), settled). The examples use «بندل» and «ناموسية».
   Messages stay correct for any noun: «هذا الملصق مُضاف» agrees with «الملصق», never with the level's word.
 - **R8, duplicate in another record on this phone:** **مكرر** · مُضاف من قبل في سجل آخر على هذا الهاتف (يوم 2).
-  ("Already in another record on this phone (day 2).") It has the duplicate's signal and strip. #39's scope held this
+  ("Already in another record on this phone (day 2).") It has the duplicate's signal and strip. [#39](https://github.com/DataRun-ye/data-run-mobile/issues/39)'s scope held this
   check back for the repeat-model research. That research has now finished: the phone's other records are read once per
   scan session and kept in memory, at 0.1-20 ms on the laptop
   ([repeat study, rule 2](https://github.com/DataRun-ye/data-run-mobile/blob/4ff6b6f5790961ec8838e0983d323df16346a84b/docs/features/repeats/research/2026-12-28-repeat-model-options.md#rules-for-the-scanned-code-work-now-so-the-options-stay-open)).
-  So R8 can ship with Release A if #39 takes it in; the copy does not change. It covers the activity, per movement kind
+  So R8 can ship with Release A if [#39](https://github.com/DataRun-ye/data-run-mobile/issues/39) takes it in; the copy does not change. It covers the activity, per movement kind
   ([spec D5](https://github.com/DataRun-ye/data-run-api/blob/b19cc7174ad8e838ee87d3af4131e213d76e9a8a/docs/features/scanned-code/spec.md#decisions)).
 
 ### 1.3 Hints while reading
@@ -129,11 +129,11 @@ Today a good read stops the camera and shows a details table with «قبول» a
 ([barcode_scanner_widget.dart:52-60](https://github.com/DataRun-ye/data-run-mobile/blob/b9a1b292922d4d1b733c3ef1bcf94929f5da738f/lib/features/form_submission/presentation/field/code_scanner/barcode_scanner_widget.dart#L52-L60)).
 Proposed: once a whole label passes every check, the frame flashes its border in the accept colour (300 ms), one
 short high tone plays (about 1.5 kHz, 80 ms) with a short vibration (`CONFIRM`), and the screen closes by itself. The
-row editor then shows what was read (1.6), and the user still saves the row. That is the check the accept screen gave,
+row editor then shows what was read ([1.6](#16-the-field-in-the-row-editor)), and the user still saves the row. That is the check the accept screen gave,
 without a tap [S: D365 receiving adds items "without having to make a confirmation at each step"]. It saves one tap per
 label, plus one per mistaken read.
 
-#39's scope does not list it. It is here because it is the largest gain Release A can make inside today's flow. If the
+[#39](https://github.com/DataRun-ye/data-run-mobile/issues/39)'s scope does not list it. It is here because it is the largest gain Release A can make inside today's flow. If the
 owner keeps the accept screen, the rest of part 1 is unchanged.
 
 ### 1.5 Typed entry
@@ -194,7 +194,7 @@ for an opened bale.
 - **A typed row's mark:** the cell's leading icon is the keyboard (`Icons.keyboard`) in place of the scanner icon it
   shows today ([:261](https://github.com/DataRun-ye/data-run-mobile/blob/b9a1b292922d4d1b733c3ef1bcf94929f5da738f/lib/features/form_submission/presentation/section/repeat_table_rows_source.dart#L261)).
   The screen reader says «مكتوب». The entry-method column, if the form shows it, spells it out.
-- **Dates:** the table shows none. Wherever a date shows (1.6, part 2's row sheet), day `00` reads as its month:
+- **Dates:** the table shows none. Wherever a date shows ([1.6](#16-the-field-in-the-row-editor), part 2's row sheet), day `00` reads as its month:
   `251200` → «12/2025». A full date reads «15/12/2025». Digits are always Latin.
 - **Direction:** the tail and every code are a left-to-right run inside the Arabic line, with the «…» to their left:
   «بندل …8274».
@@ -205,9 +205,9 @@ for an opened bale.
 - The frame is the screen width less 16 dp on each side and 150 dp tall (328 × 150 dp at 360 dp), the same frame as
   part 2's, centred at 40 % of the preview's height. Its border is 3 dp white with 24 dp corner marks, over a 60 % black scrim
   [S: D365 makes its marker thicker for sunlight]. It holds the bale label's two stacked barcodes and a net's square
-  DataMatrix alike. The scan window that #39 sets matches it, so what the user sees inside the frame is what the
+  DataMatrix alike. The scan window that [#39](https://github.com/DataRun-ye/data-run-mobile/issues/39) sets matches it, so what the user sees inside the frame is what the
   scanner considers.
-- The strip sits 8 dp under the frame, full width less 16 dp on each side, opaque and never translucent (2.4,
+- The strip sits 8 dp under the frame, full width less 16 dp on each side, opaque and never translucent ([2.4](#24-visual-rule-sheet),
   contrast).
 - The torch is the app bar's action: the flash icon, crossed out while off, with the tooltip and spoken label
   «الإضاءة». It stays on for the session and hides when the camera fails. It is the one control without a visible word:
@@ -243,7 +243,7 @@ for an opened bale.
 | T6 | Check the count against the delivery note before leaving |
 | T7 | Remove a row added by mistake |
 
-**Targets** (checked in the try-out, step 7 of #38, on the owner's phone and one low-end phone):
+**Targets** (checked in the try-out, step 7 of [#38](https://github.com/DataRun-ye/data-run-mobile/issues/38), on the owner's phone and one low-end phone):
 
 | Measure | Today [M] | Release A | Full flow |
 | --- | --- | --- | --- |
@@ -276,7 +276,7 @@ Record ──[مسح الباركود]──▶ Scan screen ──[إنهاء] o
 | S3 | Accepted | The frame flashes. The strip: ✓ «أُضيف: بندل …8274 · 50» with «تراجع». The row slides in at the top, tinted for 1 s. The counter moves. | Undo, while the strip shows (5 s, or until the next event) | high tone, short pulse |
 | S4 | Duplicate | The strip: ↻ «مكرر: مُضاف من قبل في الصف 3». The list scrolls to row 3 and tints it for 1 s. | Nothing needed; scanning goes on | two low tones, two pulses |
 | S5 | Refused | The strip in the error colour: R1, R2, R3 or R5 with its action | Nothing needed, or the action | low tone, long pulse |
-| S6 | Typed entry | The dialog of 1.5. The camera pauses. | «إضافة» → S3 (typed mark); ✕ → S1 | as S3 |
+| S6 | Typed entry | The dialog of [1.5](#15-typed-entry). The camera pauses. | «إضافة» → S3 (typed mark); ✕ → S1 | as S3 |
 | S7 | Row sheet | A bottom sheet: the row's headline; batch, date and the label's count as label/value pairs; «العدد الموجود» (bales only); «حفظ»; «حذف الصف». The camera pauses. | Change the count (an opened bale), or remove the row. A removal shows the snackbar «حُذف بندل …8274» with «تراجع». | — |
 | S8 | Paused | After 30 s without a read, or on return from the background: the preview dims; «المسح متوقف لتوفير البطارية.» with «متابعة المسح» | Tap anywhere in the band | — |
 | S9 | Offline | Nothing changes. Every check above runs on the phone. Duplicates across phones are listed by the server after upload and never shown here ([spec D5](https://github.com/DataRun-ye/data-run-api/blob/b19cc7174ad8e838ee87d3af4131e213d76e9a8a/docs/features/scanned-code/spec.md#decisions)). | — | — |
@@ -287,7 +287,7 @@ Rules across states:
 
 - A code just accepted is ignored while it stays in view and for 3 s after it leaves. Moving from one bale to the next
   never reads the last one again.
-- Each accepted label becomes a row at once and is saved at once (2.5). Leaving the scan screen keeps the rows, with
+- Each accepted label becomes a row at once and is saved at once ([2.5](#25-how-the-flow-meets-the-record-rules-from-the-repeat-study)). Leaving the scan screen keeps the rows, with
   no "discard?" dialog. Any row can be removed in the list or the table.
 - If the repeat has other required fields the scan cannot fill, a scanned row shows «ناقص: {field}» in the error colour
   and opens in the row editor. The record's existing checks stop it from being made final.
@@ -332,7 +332,7 @@ C1's risks and their answers:
 - **Stray reads:** a neighbouring bale's label would have to fill most of the frame to read at all. The visible list,
   «تراجع» and the count against the delivery note catch the rest.
 - **Battery and heat:** the camera rests after 30 s without a read.
-- **Generic forms:** the counter and level words come from the field's settings (Q1). Rows needing more than the scan
+- **Generic forms:** the counter and level words come from the field's settings ([Q1](#3-questions-settled)). Rows needing more than the scan
   are marked «ناقص».
 
 ### 2.4 Visual rule sheet
@@ -409,11 +409,11 @@ shows (the row sheet), wraps only between its element strings: `(00)…` `(02)�
 **Copy:**
 - What happened, then what to do, in at most two short sentences.
 - No "!", no "please", no internal names.
-- One word per thing (section 0), and one verbal-noun form for every button.
+- One word per thing ([section 0](#0-words)), and one verbal-noun form for every button.
 - The same name for the same action on every screen: «كتابة الرمز» is never «إدخال يدوي» anywhere.
 
 **Out of scope here:** the app's other buttons that use the imperative («زامن الآن», «ابدأ», «افتحه»). They are a finding
-for subject 2 of #38, not changed here.
+for subject 2 of [#38](https://github.com/DataRun-ye/data-run-mobile/issues/38), not changed here.
 
 ### 2.5 How the flow meets the record (rules from the repeat study)
 
@@ -446,7 +446,7 @@ The [repeat-model study](https://github.com/DataRun-ye/data-run-mobile/blob/4ff6
 All settled by 2026-12-29. The owner may still overrule any of them.
 
 - **Q1, where the level words come from:** the field's settings carry one word per accepted level (`levelLabels`), in
-  the element labels' shape (locale to text), singular only (the counts rule in section 0). When a level has none, the
+  the element labels' shape (locale to text), singular only (the counts rule in [section 0](#0-words)). When a level has none, the
   app falls back to «وحدة شحن» and «قطعة». Built in [data-run-api#48](https://github.com/DataRun-ye/data-run-api/issues/48).
 - **Q2, the expected count (owner, 2026-12-29):** it is shown when the form links one. The field's settings name a
   number field in the header, so the counter reads «603 من 607» and the finish line flags a shortfall. When the form has
@@ -454,7 +454,7 @@ All settled by 2026-12-29. The owner may still overrule any of them.
   receipt form links `expected_nets`
   ([accepted proposal](https://github.com/DataRun-ye/datarun-activity-ops/issues/4#issuecomment-8164714720)).
 - **Q3, the accept screen:** it goes. In the full flow, each label adds its row with undo. In the single-field flow
-  (1.4), accepting closes the camera, and the field shows what was read.
+  ([1.4](#14-accepted-no-accept-screen-proposed-addition)), accepting closes the camera, and the field shows what was read.
 - **Q4, the words (owner, 2026-12-29):** «بندل» and «ناموسية». They are the ITN receipt form's `levelLabels` in the
   accepted proposal. Another form sets its own.
 - **Q5, a typed bale's count from `(02)` + `(37)`:** no. A typed bale carries `(00)` only, and its count is typed as a

@@ -14,7 +14,7 @@ and [what the field does today](https://github.com/DataRun-ye/data-run-api/blob/
 | Part | Built by |
 | --- | --- |
 | Release A pieces: refusal reasons, hints, typed entry, the field's text, row text | [data-run-mobile#39](https://github.com/DataRun-ye/data-run-mobile/issues/39), inside today's per-row flow |
-| The continuous scan flow | the release after #39; its build issue is opened once the spec is written |
+| The continuous scan flow | the release after [#39](https://github.com/DataRun-ye/data-run-mobile/issues/39); its build issue is opened once the spec is written |
 
 ## Files
 

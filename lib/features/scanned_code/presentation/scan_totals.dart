@@ -28,6 +28,19 @@ class ScanCounter extends StatelessWidget {
   final ScanTotals totals;
   final ScanWords words;
 
+  static const _padding = EdgeInsets.symmetric(horizontal: 12, vertical: 8);
+
+  /// How far under the counter's top its numbers start at [context]'s text
+  /// size, its words above them one line or more: what a strip may cover of
+  /// it at a large text size, never its numbers (scan-flow design 2.4).
+  static double numbersTop(BuildContext context) {
+    final words = Theme.of(context).textTheme.labelMedium!;
+    final size = words.fontSize ?? 12;
+    return _padding.top +
+        _Tile._padding.top +
+        MediaQuery.textScalerOf(context).scale(size) * (words.height ?? 1.0);
+  }
+
   @override
   Widget build(BuildContext context) {
     final s = S.of(context);
@@ -36,7 +49,7 @@ class ScanCounter extends StatelessWidget {
     return Material(
       color: theme.colorScheme.surfaceContainerLow,
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        padding: _padding,
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -77,12 +90,14 @@ class _Tile extends StatelessWidget {
   final String? of;
   final bool differs;
 
+  static const _padding = EdgeInsets.symmetric(horizontal: 8, vertical: 4);
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      padding: _padding,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

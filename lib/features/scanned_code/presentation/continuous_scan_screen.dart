@@ -389,32 +389,26 @@ class _ContinuousScanScreenState extends State<ContinuousScanScreen> {
         ),
         body: ListenableBuilder(
           listenable: _controller,
-          builder: (context, _) => Stack(
+          builder: (context, _) => CustomMultiChildLayout(
+            delegate: _BandLayout(
+              stripTop: ContinuousScanScreen.frameTop +
+                  LabelScannerView.frameHeight +
+                  8,
+              // At a large text size the strip may cover the counter's
+              // words, never its numbers (design 2.4).
+              intoCounter: ScanStrip.actionBelow(context)
+                  ? ScanCounter.numbersTop(context)
+                  : 0,
+            ),
             children: [
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  SizedBox(
-                    height: ContinuousScanScreen.bandHeight,
-                    child: _band(context),
-                  ),
-                  ScanCounter(totals: _rows.totals, words: _words),
-                  Expanded(child: _listOfRows(context)),
-                ],
+              LayoutId(id: _Part.band, child: _band(context)),
+              LayoutId(
+                id: _Part.counter,
+                child: ScanCounter(totals: _rows.totals, words: _words),
               ),
+              LayoutId(id: _Part.list, child: _listOfRows(context)),
               if (_stripShows)
-                Positioned(
-                  top: ContinuousScanScreen.frameTop +
-                      LabelScannerView.frameHeight +
-                      8,
-                  left: 16,
-                  right: 16,
-                  bottom: 8,
-                  child: Align(
-                    alignment: Alignment.topCenter,
-                    child: _strip(context),
-                  ),
-                ),
+                LayoutId(id: _Part.strip, child: _strip(context)),
             ],
           ),
         ),
@@ -562,6 +556,61 @@ class _ContinuousScanScreenState extends State<ContinuousScanScreen> {
       ),
     );
   }
+}
+
+/// The parts of the scan screen's body, top to bottom; the strip over them.
+enum _Part { band, counter, list, strip }
+
+/// Lays out the scan screen's body (design 2.3): the camera band at its
+/// fixed height, the counter under it, and the list in what is left. The
+/// strip sits 8 dp under the frame ([stripTop]), over the band's foot.
+/// When it is taller than the room under the frame, the band makes room:
+/// the counter and the list move down by what it lacks, so the strip never
+/// covers the counter, nor the frame the person aims with. At a large text
+/// size it may reach [intoCounter] into the counter, over its words. With
+/// the list down to nothing, a strip taller still scrolls its words.
+///
+/// The camera's picture keeps its size, and the scan window its place:
+/// only what lies under the band moves.
+class _BandLayout extends MultiChildLayoutDelegate {
+  _BandLayout({required this.stripTop, required this.intoCounter});
+
+  final double stripTop;
+  final double intoCounter;
+
+  static const _margin = 16.0;
+
+  @override
+  void performLayout(Size size) {
+    const band = ContinuousScanScreen.bandHeight;
+    final width = size.width;
+    // Its own height, as a column gives it.
+    final counter = layoutChild(
+        _Part.counter, BoxConstraints(minWidth: width, maxWidth: width));
+    var room = 0.0;
+    if (hasChild(_Part.strip)) {
+      final strip = layoutChild(
+          _Part.strip,
+          BoxConstraints.tightFor(width: width - 2 * _margin).copyWith(
+              minHeight: 0,
+              maxHeight: math.max(
+                  0, size.height - counter.height - stripTop + intoCounter)));
+      positionChild(_Part.strip, Offset(_margin, stripTop));
+      room = math.max(0, stripTop + strip.height - band - intoCounter);
+    }
+    layoutChild(_Part.band, BoxConstraints.tight(Size(width, band)));
+    positionChild(_Part.band, Offset.zero);
+    final counterTop = band + room;
+    positionChild(_Part.counter, Offset(0, counterTop));
+    final listTop = counterTop + counter.height;
+    layoutChild(_Part.list,
+        BoxConstraints.tight(Size(width, math.max(0, size.height - listTop))));
+    positionChild(_Part.list, Offset(0, listTop));
+  }
+
+  @override
+  bool shouldRelayout(_BandLayout old) =>
+      old.stripTop != stripTop || old.intoCounter != intoCounter;
 }
 
 /// A dim layer over the band's picture, with its words and action; a tap

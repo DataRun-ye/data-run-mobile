@@ -12,6 +12,7 @@ import 'package:datarunmobile/features/scanned_code/presentation/continuous_scan
 import 'package:datarunmobile/features/scanned_code/presentation/label_scanner_view.dart';
 import 'package:datarunmobile/features/scanned_code/presentation/scan_signals.dart';
 import 'package:datarunmobile/features/scanned_code/presentation/scan_strip.dart';
+import 'package:datarunmobile/features/scanned_code/presentation/scan_totals.dart';
 import 'package:datarunmobile/generated/l10n.dart';
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
@@ -578,6 +579,58 @@ void main() {
     expect({for (final box in tail) box.top}, hasLength(1),
         reason: '«…1AD07 · 1» on one line: $words');
   });
+
+  for (final scale in [1.0, 1.3, 2.0]) {
+    final large = scale > 1.3;
+    testWidgets(
+        'at text $scale on a 360 dp phone, each strip leaves '
+        '${large ? 'the counter\'s numbers' : 'the whole counter'} in view: '
+        'an accept, a duplicate, a refusal, a label half read', (tester) async {
+      await openScreen(tester, textScale: scale, realFonts: true, stored: [
+        for (var i = 1; i <= 3; i++) receiptRow('b$i', baleWith(sscc(i)), 50),
+      ]);
+      final band = tester.getRect(find.byType(LabelScannerView));
+      final counter = find.byType(ScanCounter);
+      final bar = tester.getRect(find.widgetWithText(FilledButton, 'إنهاء'));
+
+      void check(String what) {
+        expect(strip(), findsOneWidget, reason: what);
+        final shown = tester.getRect(strip());
+        final whole = tester.getRect(counter);
+        // The counter's numbers: its texts holding a digit.
+        final numbers = [
+          for (final text in find
+              .descendant(of: counter, matching: find.byType(RichText))
+              .evaluate())
+            if (RegExp(r'\d')
+                .hasMatch((text.widget as RichText).text.toPlainText()))
+              tester.getRect(find.byWidget(text.widget)).top,
+        ];
+        final limit = large ? numbers.reduce(math.min) : whole.top;
+        expect(shown.bottom, lessThanOrEqualTo(limit),
+            reason: '$what: the strip $shown, the counter $whole');
+        expect(shown.top, greaterThanOrEqualTo(band.top),
+            reason: '$what: in the band');
+        expect(whole.bottom, lessThanOrEqualTo(bar.top),
+            reason: '$what: the counter $whole in view');
+        expect(tester.takeException(), isNull, reason: what);
+      }
+
+      await show(tester, net(serialOf(7)));
+      check('accepted');
+      await show(tester, bale(2));
+      check('duplicate');
+      await show(tester, ['${gs}0100000000000000' '21X1']);
+      check('another product');
+      for (var i = 0; i < 13; i++) {
+        now = now.add(const Duration(milliseconds: 250));
+        platform().frame([bale(5).first]);
+        await tester.pump(const Duration(milliseconds: 250));
+      }
+      expect(find.widgetWithText(TextButton, 'كتابة العدد'), findsOneWidget);
+      check('a bale\'s count not read');
+    });
+  }
 
   testWidgets(
       'the bottom bar gives «كتابة الرمز» the room it needs: in English at '

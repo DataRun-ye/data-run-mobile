@@ -4,14 +4,15 @@ import 'package:flutter/services.dart';
 /// What a number field's box keeps of each edit, by the field's type.
 /// Arabic-Indic and Persian digits become 0-9. Typing is filtered key by
 /// key: the type's filters drop what the box does not take. A paste is
-/// kept whole or refused whole: its spaces and line breaks, its comma and
-/// the Arabic thousands separator (٬) are dropped (around a number or
-/// grouping its digits, none is part of it), its Arabic decimal separator
-/// (٫) is a decimal point; then a paste the filters would have to change (a sign
-/// the box does not take, a second point, a point in a whole number's box,
-/// a letter or any other character) is refused. Either way, the box
-/// refuses a number it cannot hold, and a decimal's box refuses digits
-/// past what a decimal holds. A refused edit leaves what the box had.
+/// kept whole or refused whole: its spaces, line breaks and invisible
+/// formatting characters, its comma and the Arabic thousands separator (٬)
+/// are dropped (around a number or among its digits, none is part of it),
+/// and its Arabic decimal separator (٫) is a decimal point; then a paste
+/// the filters would have to change (a sign the box does not take, a
+/// second point, a point in a whole number's box, a letter or any other
+/// character) is refused. Either way, the box refuses a number it cannot
+/// hold, and a decimal's box refuses digits past what a decimal holds. A
+/// refused edit leaves what the box had.
 ///
 /// A paste is an edit that adds more than one character at once while the
 /// keyboard is not composing: a key adds one. A keyboard that composes may
@@ -64,11 +65,13 @@ class NumberFieldInputFormatter extends TextInputFormatter {
   final int? _digits;
 
   /// A paste's marks, as the box reads them: spaces and line breaks (a
-  /// copied cell may end in one), a comma and the Arabic thousands
-  /// separator (٬) are dropped; the Arabic decimal separator (٫) is a
-  /// decimal point.
+  /// copied cell may end in one), invisible formatting characters (Unicode's
+  /// category Cf: the direction marks, embeddings and isolates text copied
+  /// from an Arabic app often carries, zero-width spaces and joiners, the
+  /// byte order mark), a comma and the Arabic thousands separator (٬) are
+  /// dropped; the Arabic decimal separator (٫) is a decimal point.
   static final _pasteMarks = [
-    FilteringTextInputFormatter.deny(RegExp(r'[\s,٬]')),
+    FilteringTextInputFormatter.deny(RegExp(r'[\s\p{Cf},٬]', unicode: true)),
     FilteringTextInputFormatter.deny('٫', replacementString: '.'),
   ];
 

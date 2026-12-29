@@ -640,9 +640,9 @@ const _entries = [
 /// digits, Arabic ones as 0-9, and a minus only as its first character; any
 /// other character typed or composed is dropped, whether the keyboard ends
 /// its composition with the box's text or with its own. A paste's spaces,
-/// line breaks and grouping marks (, and ٬) are dropped; a paste the box
-/// would have to change otherwise, one with an invisible mark too, is
-/// refused whole. Once left, it shows what the field holds.
+/// line breaks, invisible marks and grouping marks (, and ٬) are dropped; a
+/// paste the box would have to change otherwise is refused whole. Once
+/// left, it shows what the field holds.
 const _signed = {
   'typed 1.2': "box '12', left '12', holds 12, saved 12",
   'typed 1,2': "box '12', left '12', holds 12, saved 12",
@@ -671,12 +671,13 @@ const _signed = {
   'pasted 1 234': "box '1234', left '1234', holds 1234, saved 1234",
   'pasted  12\n': "box '12', left '12', holds 12, saved 12",
   'pasted ١٢٣': "box '123', left '123', holds 123, saved 123",
-  'pasted <U+200F>123': "box '', left '', holds null, saved null",
-  'pasted 123<U+200E>': "box '', left '', holds null, saved null",
-  'pasted <U+061C>45': "box '', left '', holds null, saved null",
-  'pasted 1<U+200B>234': "box '', left '', holds null, saved null",
-  'pasted <U+202B>12<U+202C>': "box '', left '', holds null, saved null",
-  'pasted <U+200F>-12': "box '', left '', holds null, saved null",
+  'pasted <U+200F>123': "box '123', left '123', holds 123, saved 123",
+  'pasted 123<U+200E>': "box '123', left '123', holds 123, saved 123",
+  'pasted <U+061C>45': "box '45', left '45', holds 45, saved 45",
+  'pasted 1<U+200B>234': "box '1234', left '1234', holds 1234, "
+      'saved 1234',
+  'pasted <U+202B>12<U+202C>': "box '12', left '12', holds 12, saved 12",
+  'pasted <U+200F>-12': "box '-12', left '-12', holds -12, saved -12",
   'composed ١٢٣': "box '123', left '123', holds 123, saved 123",
   'composed -٧': "box '-7', left '-7', holds -7, saved -7",
   'composed ١٫٢': "box '12', left '12', holds 12, saved 12",
@@ -690,9 +691,9 @@ const _signed = {
 /// IntegerPositive and IntegerZeroOrPositive: the box keeps digits only,
 /// Arabic ones as 0-9; any other character typed or composed is dropped,
 /// whether the keyboard ends its composition with the box's text or with
-/// its own. A paste's spaces, line breaks and grouping marks (, and ٬) are
-/// dropped; a paste the box would have to change otherwise, a negative one
-/// or one with an invisible mark too, is refused whole. Once left, it shows
+/// its own. A paste's spaces, line breaks, invisible marks and grouping
+/// marks (, and ٬) are dropped; a paste the box would have to change
+/// otherwise, a negative one too, is refused whole. Once left, it shows
 /// what the field holds.
 const _unsigned = {
   'typed 1.2': "box '12', left '12', holds 12, saved 12",
@@ -722,11 +723,12 @@ const _unsigned = {
   'pasted 1 234': "box '1234', left '1234', holds 1234, saved 1234",
   'pasted  12\n': "box '12', left '12', holds 12, saved 12",
   'pasted ١٢٣': "box '123', left '123', holds 123, saved 123",
-  'pasted <U+200F>123': "box '', left '', holds null, saved null",
-  'pasted 123<U+200E>': "box '', left '', holds null, saved null",
-  'pasted <U+061C>45': "box '', left '', holds null, saved null",
-  'pasted 1<U+200B>234': "box '', left '', holds null, saved null",
-  'pasted <U+202B>12<U+202C>': "box '', left '', holds null, saved null",
+  'pasted <U+200F>123': "box '123', left '123', holds 123, saved 123",
+  'pasted 123<U+200E>': "box '123', left '123', holds 123, saved 123",
+  'pasted <U+061C>45': "box '45', left '45', holds 45, saved 45",
+  'pasted 1<U+200B>234': "box '1234', left '1234', holds 1234, "
+      'saved 1234',
+  'pasted <U+202B>12<U+202C>': "box '12', left '12', holds 12, saved 12",
   'pasted <U+200F>-12': "box '', left '', holds null, saved null",
   'composed ١٢٣': "box '123', left '123', holds 123, saved 123",
   'composed -٧': "box '7', left '7', holds 7, saved 7",
@@ -753,11 +755,11 @@ const _expected = <String, Map<String, String>>{
 /// Number (a decimal), the same in each place: the box keeps digits,
 /// Arabic ones as 0-9, one decimal point, which the Arabic decimal
 /// separator or a typed or composed comma becomes, and a minus only as its
-/// first character; in a paste, a space, a line break, a comma or the
-/// Arabic thousands separator is dropped, so 1,234.5 holds 1234.5 and 2,5
-/// holds 25; any other character typed or composed is dropped, a second
-/// point too, and a paste the box would have to change otherwise, one with
-/// an invisible mark too, is refused whole. A composition the keyboard ends
+/// first character; in a paste, a space, a line break, an invisible mark, a
+/// comma or the Arabic thousands separator is dropped, so 1,234.5 holds
+/// 1234.5 and 2,5 holds 25; any other character typed or composed is
+/// dropped, a second point too, and a paste the box would have to change
+/// otherwise is refused whole. A composition the keyboard ends
 /// by committing its own text is read as a paste when that text adds more
 /// than one character to the box's: committed ١,٢٣٤,٥٦٧ holds 1234567. A
 /// digit or a paste that would pass the largest decimal is not taken, nor
@@ -810,12 +812,13 @@ const _number = {
   'pasted 1 234': "box '1234', left '1234', holds 1234.0, saved 1234.0",
   'pasted  12\n': "box '12', left '12', holds 12.0, saved 12.0",
   'pasted ١٢٣': "box '123', left '123', holds 123.0, saved 123.0",
-  'pasted <U+200F>123': "box '', left '', holds null, saved null",
-  'pasted 123<U+200E>': "box '', left '', holds null, saved null",
-  'pasted <U+061C>45': "box '', left '', holds null, saved null",
-  'pasted 1<U+200B>234': "box '', left '', holds null, saved null",
-  'pasted <U+202B>12<U+202C>': "box '', left '', holds null, saved null",
-  'pasted <U+200F>-12': "box '', left '', holds null, saved null",
+  'pasted <U+200F>123': "box '123', left '123', holds 123.0, saved 123.0",
+  'pasted 123<U+200E>': "box '123', left '123', holds 123.0, saved 123.0",
+  'pasted <U+061C>45': "box '45', left '45', holds 45.0, saved 45.0",
+  'pasted 1<U+200B>234': "box '1234', left '1234', holds 1234.0, "
+      'saved 1234.0',
+  'pasted <U+202B>12<U+202C>': "box '12', left '12', holds 12.0, saved 12.0",
+  'pasted <U+200F>-12': "box '-12', left '-12', holds -12.0, saved -12.0",
   'composed ١٢٣': "box '123', left '123', holds 123.0, saved 123.0",
   'composed -٧': "box '-7', left '-7', holds -7.0, saved -7.0",
   'composed ١٫٢': "box '1.2', left '1.2', holds 1.2, saved 1.2",

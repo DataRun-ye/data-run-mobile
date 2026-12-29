@@ -3,6 +3,7 @@ import 'package:datarunmobile/core/data_instance/repeat_metadata_normalizer.dart
 import 'package:datarunmobile/core/form/builder/form_element_builder.dart';
 import 'package:datarunmobile/core/form/builder/form_element_control_builder.dart';
 import 'package:datarunmobile/data/form_template_repository.dart';
+import 'package:datarunmobile/data/reference_uid.dart';
 import 'package:datarunmobile/database/app_database.dart';
 import 'package:datarunmobile/database/shared/submission_status.dart';
 import 'package:datarunmobile/features/form_submission/application/element/form_element.dart';
@@ -528,6 +529,35 @@ void main() {
           graph.instance.dispose();
         });
       }
+
+      test(
+          'an entry given to the row is no longer counted: the row already '
+          'there holding it shows no duplicate', () {
+        final graph = _open(_listRepository(), oneRow);
+        final rows = graph.root.element('rows') as RepeatSection;
+        final first =
+            rows.elements.single.element('entry') as ReferenceFieldInstance;
+        expect(first.hasDuplicateValue, isFalse);
+        bool? during;
+        FormInstance.debugAppendRowStep = (at) {
+          if (at == AppendRowStep.valueGiven) {
+            during = first.hasDuplicateValue;
+            throw _Injected(at);
+          }
+        };
+
+        expect(
+            () => graph.instance
+                .appendRow(rows, values: {'fldEnt00001': 'pEast000001'}),
+            throwsA(isA<_Injected>()));
+        FormInstance.debugAppendRowStep = null;
+
+        expect(during, isTrue, reason: 'counted while the row was in');
+        expect(first.hasDuplicateValue, isFalse);
+        expect(first.errors,
+            isNot(contains(ReferenceValidationMessage.duplicate)));
+        graph.instance.dispose();
+      });
 
       test(
           'the repeat\'s events closed under it, as when its record closes: '

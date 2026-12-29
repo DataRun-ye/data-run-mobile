@@ -132,8 +132,10 @@ class _ContinuousScanScreenState extends State<ContinuousScanScreen>
   /// opens nothing more.
   bool _overCamera = false;
 
-  /// The snackbar of a row deleted, while it shows or waits to.
-  ScaffoldFeatureController<SnackBar, SnackBarClosedReason>? _deletedBar;
+  /// The screen's own messenger: a row deleted's snackbar, whose «تراجع»
+  /// acts on this screen, shows on it alone and goes with it; the record's
+  /// snackbars stay the record's, neither shown here nor taken away.
+  final _messenger = GlobalKey<ScaffoldMessengerState>();
 
   /// The room the band makes under itself for the strip (design 2.4),
   /// moving from [_roomFrom] to [_roomTo]: the counter and the list stand
@@ -229,7 +231,7 @@ class _ContinuousScanScreenState extends State<ContinuousScanScreen>
     _shown = message;
     if (message is! AcceptedMessage) _accepted = null;
     if (message is! HintMessage && mounted) {
-      ScaffoldMessenger.of(context).hideCurrentSnackBar();
+      _messenger.currentState?.hideCurrentSnackBar();
     }
     if (message case RefusalMessage(:final refused)
         when refused.refusal == Refusal.duplicate) {
@@ -405,37 +407,28 @@ class _ContinuousScanScreenState extends State<ContinuousScanScreen>
     final headline = _headlineOf(row);
     final removed = _rows.remove(row);
     final s = S.of(context);
-    final messenger = ScaffoldMessenger.of(context)..hideCurrentSnackBar();
-    final bar = _deletedBar = messenger.showSnackBar(SnackBar(
-      content: Text(s.scanRowDeleted(headline)),
-      duration: ContinuousScanScreen.deletedShownFor,
-      action: SnackBarAction(
-        label: s.undo,
-        onPressed: () {
-          if (!mounted) return;
-          _show(_rows.putBack(removed), _Tint.added);
-        },
-      ),
-    ));
-    bar.closed.then((_) {
-      if (identical(_deletedBar, bar)) _deletedBar = null;
-    });
+    _messenger.currentState!
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(
+        content: Text(s.scanRowDeleted(headline)),
+        duration: ContinuousScanScreen.deletedShownFor,
+        action: SnackBarAction(
+          label: s.undo,
+          onPressed: () {
+            if (!mounted) return;
+            _show(_rows.putBack(removed), _Tint.added);
+          },
+        ),
+      ));
   }
 
-  /// «إنهاء» and back alike: once the saves are done, back to the record.
-  /// A row deleted's snackbar goes first: its «تراجع» acts on this screen,
-  /// and would do nothing on the record. The screen shows no other
-  /// snackbar (a failure is a dialog), so none but its own goes.
+  /// «إنهاء» and back alike: once the saves are done, back to the record;
+  /// a row deleted's snackbar goes with the screen ([_messenger]).
   Future<void> _finish() async {
     if (_leaving) return;
     _leaving = true;
     await _rows.saved;
     if (!mounted) return;
-    if (_deletedBar != null) {
-      ScaffoldMessenger.of(context)
-        ..clearSnackBars()
-        ..removeCurrentSnackBar();
-    }
     Navigator.of(context).pop();
   }
 
@@ -473,45 +466,49 @@ class _ContinuousScanScreenState extends State<ContinuousScanScreen>
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop) unawaited(_finish());
       },
-      child: Scaffold(
-        appBar: AppBar(
-          title: Text(_rows.repeat.template.displayName),
-          actions: [ScanTorchButton(controller: _controller)],
-        ),
-        body: ListenableBuilder(
-          listenable: _controller,
-          builder: (context, _) => CustomMultiChildLayout(
-            delegate: _BandLayout(
-              stripTop: ContinuousScanScreen.frameTop +
-                  LabelScannerView.frameHeight +
-                  8,
-              // At a large text size the strip may cover the counter's
-              // words, never its numbers (design 2.4).
-              intoCounter: ScanStrip.actionBelow(context)
-                  ? ScanCounter.numbersTop(context)
-                  : 0,
-              roomFor: _roomFor,
-              stripShown: _stripShown,
-              moving: _room,
-            ),
-            children: [
-              LayoutId(id: _Part.band, child: _band(context)),
-              if (_acceptShape(context) case final accept?)
-                LayoutId(id: _Part.accept, child: _Unseen(child: accept)),
-              LayoutId(
-                id: _Part.counter,
-                child: ScanCounter(totals: _rows.totals, words: _words),
-              ),
-              LayoutId(id: _Part.list, child: _listOfRows(context)),
-              if (_stripShows)
-                LayoutId(
-                  id: _Part.strip,
-                  child: ClipRect(clipper: _stripShown, child: _strip(context)),
-                ),
-            ],
+      child: ScaffoldMessenger(
+        key: _messenger,
+        child: Scaffold(
+          appBar: AppBar(
+            title: Text(_rows.repeat.template.displayName),
+            actions: [ScanTorchButton(controller: _controller)],
           ),
+          body: ListenableBuilder(
+            listenable: _controller,
+            builder: (context, _) => CustomMultiChildLayout(
+              delegate: _BandLayout(
+                stripTop: ContinuousScanScreen.frameTop +
+                    LabelScannerView.frameHeight +
+                    8,
+                // At a large text size the strip may cover the counter's
+                // words, never its numbers (design 2.4).
+                intoCounter: ScanStrip.actionBelow(context)
+                    ? ScanCounter.numbersTop(context)
+                    : 0,
+                roomFor: _roomFor,
+                stripShown: _stripShown,
+                moving: _room,
+              ),
+              children: [
+                LayoutId(id: _Part.band, child: _band(context)),
+                if (_acceptShape(context) case final accept?)
+                  LayoutId(id: _Part.accept, child: _Unseen(child: accept)),
+                LayoutId(
+                  id: _Part.counter,
+                  child: ScanCounter(totals: _rows.totals, words: _words),
+                ),
+                LayoutId(id: _Part.list, child: _listOfRows(context)),
+                if (_stripShows)
+                  LayoutId(
+                    id: _Part.strip,
+                    child: ClipRect(
+                        clipper: _stripShown, child: _strip(context)),
+                  ),
+              ],
+            ),
+          ),
+          bottomNavigationBar: _bottomBar(context, s, theme),
         ),
-        bottomNavigationBar: _bottomBar(context, s, theme),
       ),
     );
   }

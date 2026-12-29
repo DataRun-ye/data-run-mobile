@@ -125,6 +125,7 @@ void main() {
     bool realFonts = false,
     Locale locale = const Locale('ar'),
     ScanSignals? playing,
+    String? recordSnackBar,
   }) async {
     tester.view.devicePixelRatio = 3;
     tester.view.physicalSize = screen * 3;
@@ -154,14 +155,23 @@ void main() {
         builder: (context) => Scaffold(
           body: Center(
             child: TextButton(
-              onPressed: () => Navigator.of(context).push(MaterialPageRoute(
-                builder: (_) => ContinuousScanScreen(
-                  rows: rows,
-                  signals: playing ?? signals,
-                  now: () => now,
-                  reader: reader,
-                ),
-              )),
+              onPressed: () {
+                // The record's own news, showing as the screen opens.
+                if (recordSnackBar != null) {
+                  ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+                    content: Text(recordSnackBar),
+                    duration: const Duration(minutes: 1),
+                  ));
+                }
+                Navigator.of(context).push(MaterialPageRoute(
+                  builder: (_) => ContinuousScanScreen(
+                    rows: rows,
+                    signals: playing ?? signals,
+                    now: () => now,
+                    reader: reader,
+                  ),
+                ));
+              },
               child: const Text('the record'),
             ),
           ),
@@ -533,26 +543,37 @@ void main() {
     expect((await tester.runAsync(() => storedRows(db))), hasLength(3));
   });
 
-  testWidgets(
-      'S7: a row deleted, then «إنهاء»: its snackbar goes with the screen, '
-      'and leaves no «تراجع» on the record that would do nothing',
-      (tester) async {
-    await openScreen(tester, stored: [
-      for (var i = 1; i <= 3; i++) receiptRow('b$i', baleWith(sscc(i)), 50),
-    ]);
-    await tester.tap(rowTile(baleHead(2)));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('حذف الصف'));
-    await tester.pumpAndSettle();
-    expect(find.widgetWithText(SnackBarAction, 'تراجع'), findsOneWidget);
+  for (final leave in ['«إنهاء»', 'back']) {
+    testWidgets(
+        'S7: a row deleted, then $leave: its snackbar goes with the screen, '
+        'and leaves no «تراجع» on the record that would do nothing; the '
+        'record\'s own snackbar stays the record\'s', (tester) async {
+      const news = 'the record\'s news';
+      await openScreen(tester, recordSnackBar: news, stored: [
+        for (var i = 1; i <= 3; i++) receiptRow('b$i', baleWith(sscc(i)), 50),
+      ]);
+      await tester.tap(rowTile(baleHead(3)));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('حذف الصف'));
+      await tester.pumpAndSettle();
+      expect(find.widgetWithText(SnackBarAction, 'تراجع'), findsOneWidget);
+      expect(find.text('حُذف ${baleHead(3)}'), findsOneWidget);
 
-    await tester.tap(find.widgetWithText(FilledButton, 'إنهاء'));
-    await tester.pump();
-    await settle(tester);
-    await tester.pumpAndSettle();
-    expect(find.text('the record'), findsOneWidget);
-    expect(find.byType(SnackBar), findsNothing);
-  });
+      if (leave == 'back') {
+        await tester.binding.handlePopRoute();
+      } else {
+        await tester.tap(find.widgetWithText(FilledButton, 'إنهاء'));
+      }
+      await tester.pump();
+      await settle(tester);
+      await tester.pumpAndSettle();
+      expect(find.byType(ContinuousScanScreen), findsNothing);
+      expect(find.text('the record'), findsOneWidget);
+      expect(find.text('حُذف ${baleHead(3)}'), findsNothing);
+      expect(find.widgetWithText(SnackBarAction, 'تراجع'), findsNothing);
+      expect(find.text(news), findsOneWidget);
+    });
+  }
 
   testWidgets(
       'S8: 30 s without a read, the camera rests: the band dims and offers '

@@ -306,13 +306,12 @@ void main() {
     /// Its outcome, the same in each place. Its maxLength(100) refuses no
     /// number: 150 passes.
     const expected = {
-      'optional empty': '{min: {min: 0, actual: null}} blocked',
+      'optional empty': '{} ok',
       'optional 50.0': '{} ok',
       'optional 0.0': '{} ok',
       'optional -5.0': '{min: {min: 0, actual: -5.0}} blocked',
       'optional 150.0': '{} ok',
-      'mandatory empty': '{min: {min: 0, actual: null}, required: true} '
-          'blocked',
+      'mandatory empty': '{required: true} blocked',
       'mandatory 50.0': '{} ok',
       'mandatory 0.0': '{} ok',
       'mandatory -5.0': '{min: {min: 0, actual: -5.0}} blocked',
@@ -360,9 +359,7 @@ void main() {
       }
     }
 
-    expect(refusing, {
-      'Percentage null': '{min: {min: 0, actual: null}}',
-    });
+    expect(refusing, isEmpty);
   });
 }
 

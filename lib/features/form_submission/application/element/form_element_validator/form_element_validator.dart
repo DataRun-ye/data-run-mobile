@@ -40,7 +40,8 @@ class FieldValidators {
     if (element.type == ValueType.IntegerPositive)
       validators.add(_UnlessEmpty(Validators.min(1)));
     if (element.type == ValueType.Percentage)
-      validators.addAll([Validators.min(0), Validators.maxLength(100)]);
+      validators
+          .addAll([_UnlessEmpty(Validators.min(0)), Validators.maxLength(100)]);
     return validators.toList();
   }
 }

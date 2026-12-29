@@ -320,14 +320,15 @@ class _ContinuousScanScreenState extends State<ContinuousScanScreen>
   /// Typed entry over the camera, which pauses meanwhile (S6): a code given
   /// adds its row, with the accept signal and the accepted strip, marked
   /// typed, and ends a rest (S8). A row the record cannot take gets the
-  /// refusal's signal.
+  /// refusal's signal. Nothing opens once the screen is leaving, though
+  /// «إنهاء» came while the camera stopped.
   Future<void> _type({NormalizedCode? baleNumber}) async {
-    if (_overCamera) return;
+    if (_overCamera || _leaving) return;
     _overCamera = true;
     final EnteredCode? entered;
     try {
       await _controller.pause(ScanPause.typedEntry);
-      if (!mounted) return;
+      if (!mounted || _leaving) return;
       final last = _rows.rows.isEmpty ? null : _rows.codeOf(_rows.rows.last);
       entered = await Navigator.of(context).push<EnteredCode>(
         MaterialPageRoute(
@@ -365,12 +366,13 @@ class _ContinuousScanScreenState extends State<ContinuousScanScreen>
   }
 
   /// A row tapped: the row editor for a row that needs more than the scan
-  /// gave, else its sheet (S7). The camera pauses meanwhile.
+  /// gave, else its sheet (S7). The camera pauses meanwhile. Nothing
+  /// opens once the screen is leaving, as for [_type].
   Future<void> _open(RepeatItemInstance row) async {
-    if (_overCamera) return;
+    if (_overCamera || _leaving) return;
     _overCamera = true;
     await _controller.pause(ScanPause.rowOpen);
-    if (!mounted) return;
+    if (!mounted || _leaving) return;
     try {
       if (_rows.missingIn(row) != null || row.hasErrors) {
         await editRepeatRow(context, _rows.form, _rows.repeat, row,

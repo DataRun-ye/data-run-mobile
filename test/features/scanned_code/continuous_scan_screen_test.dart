@@ -993,6 +993,33 @@ void main() {
     expect(find.byType(ContinuousScanScreen), findsOneWidget);
   });
 
+  for (final opening in ['«كتابة الرمز»', 'a row']) {
+    testWidgets(
+        '$opening, then «إنهاء» before the camera has stopped: back on the '
+        'record, with nothing opened over it', (tester) async {
+      await openScreen(tester, stored: [
+        receiptRow('b1', baleWith(sscc(1)), 50),
+      ]);
+      // The camera takes 300 ms to stop, as a phone's may: «إنهاء» comes
+      // before what the first tap opens.
+      platform().stopTakes = const Duration(milliseconds: 300);
+
+      await tester.tap(opening == 'a row'
+          ? rowTile(baleHead(1))
+          : find.widgetWithText(OutlinedButton, 'كتابة الرمز'));
+      await tester.pump(const Duration(milliseconds: 100));
+      await tester.tap(find.widgetWithText(FilledButton, 'إنهاء'));
+      await tester.pumpAndSettle();
+      await settle(tester);
+      await tester.pumpAndSettle();
+
+      expect(find.byType(ContinuousScanScreen), findsNothing);
+      expect(find.text('the record'), findsOneWidget);
+      expect(find.byType(TypedEntryDialog), findsNothing);
+      expect(find.byType(ScannedRowSheet), findsNothing);
+    });
+  }
+
   testWidgets(
       'a double tap on a row, the camera quick to stop: the second tap, on '
       'the barrier of the sheet the first opened, leaves it open; a tap '

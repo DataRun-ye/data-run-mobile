@@ -492,6 +492,43 @@ void main() {
         });
       }
 
+      for (final step in AppendRowStep.values) {
+        test(
+            'at ${step.name}: a field outside the row that the row\'s rules '
+            'read keeps none of the row\'s fields as its dependents', () {
+          final graph = _open(_ruledRepository(), {
+            'main': {'expected': 1},
+            'rows': [
+              {'_id': '01K0ROW0000000000000000000', 'quantity': 2},
+            ],
+          });
+          final rows = graph.root.element('rows') as RepeatSection;
+          final expected = graph.root.element('main.expected');
+          final before = Set.of(expected.dependents);
+          Set<FormElementInstance<dynamic>>? during;
+          FormInstance.debugAppendRowStep = (at) {
+            if (at == step) {
+              during = Set.of(expected.dependents);
+              throw _Injected(at);
+            }
+          };
+
+          expect(
+              () => graph.instance
+                  .appendRow(rows, values: {'fldQty00001': 0}),
+              throwsA(isA<_Injected>()));
+          FormInstance.debugAppendRowStep = null;
+
+          if (step.index >= AppendRowStep.resolved.index) {
+            expect(during!.length, greaterThan(before.length),
+                reason: 'the row\'s fields were its dependents');
+          }
+          expect(expected.dependents, hasLength(before.length));
+          expect(expected.dependents, everyElement(isIn(before)));
+          graph.instance.dispose();
+        });
+      }
+
       test(
           'the repeat\'s events closed under it, as when its record closes: '
           'the add throws, and the row it had put in the repeat goes',
@@ -550,6 +587,32 @@ FormTemplateRepository _listRepository() => formRepositoryFromJson({
         {'id': 'rows', 'name': 'rows', 'repeatable': true},
         {'id': 'details', 'name': 'details', 'parent': 'rows'},
         {'id': 'visits', 'name': 'visits', 'parent': 'rows', 'repeatable': true},
+      ],
+      'options': <Object?>[],
+    });
+
+/// A list whose rows' quantity shows while a field outside them, the
+/// households expected, is above zero.
+FormTemplateRepository _ruledRepository() => formRepositoryFromJson({
+      'uid': 'ruled-form-v1',
+      'name': 'Ruled form',
+      'versionUid': 'ruled-form-v1',
+      'versionNumber': 1,
+      'fields': [
+        {'id': 'fldExp00001', 'name': 'expected', 'parent': 'main', 'type': 'Integer'},
+        {
+          'id': 'fldQty00001',
+          'name': 'quantity',
+          'parent': 'rows',
+          'type': 'IntegerZeroOrPositive',
+          'rules': [
+            {'field': 'quantity', 'expression': '#{expected} > 0', 'action': 'Show'},
+          ],
+        },
+      ],
+      'sections': [
+        {'id': 'main', 'name': 'main'},
+        {'id': 'rows', 'name': 'rows', 'repeatable': true},
       ],
       'options': <Object?>[],
     });

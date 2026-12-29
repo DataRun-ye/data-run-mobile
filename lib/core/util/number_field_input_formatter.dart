@@ -2,9 +2,16 @@ import 'package:datarunmobile/core/util/latin_digits_input_formatter.dart';
 import 'package:flutter/services.dart';
 
 /// What a number field's box keeps of each edit, by the field's type:
-/// Arabic-Indic and Persian digits become 0-9, the type's filters drop what
-/// the box does not take, and the box refuses a number it cannot hold,
-/// keeping what it had.
+/// Arabic-Indic and Persian digits become 0-9; in a paste, a comma and the
+/// Arabic thousands separator (٬) group digits and are dropped; the type's
+/// filters drop what the box does not take; and the box refuses a number
+/// it cannot hold, keeping what it had.
+///
+/// A paste is an edit that adds more than one character at once while the
+/// keyboard is not composing: a key adds one. A keyboard that composes may
+/// send all it has composed at each key, in place of the box's text; that
+/// is typing still. Told apart by the edit alone: the clipboard is not
+/// read.
 class NumberFieldInputFormatter extends TextInputFormatter {
   NumberFieldInputFormatter._(this._filters, this._holds);
 
@@ -23,8 +30,9 @@ class NumberFieldInputFormatter extends TextInputFormatter {
   ], _holdsWholeNumber);
 
   /// Number: digits, one decimal point, which the Arabic decimal separator
-  /// (٫) or a comma becomes, and a minus as the first character; a second
-  /// point is dropped; a number past the largest decimal, which would be
+  /// (٫) or a typed comma becomes (some keyboards send a comma for their
+  /// decimal key), and a minus as the first character; a second point is
+  /// dropped; a number past the largest decimal, which would be
   /// held as Infinity, which no record can save, is refused.
   static final decimal = NumberFieldInputFormatter._([
     FilteringTextInputFormatter.deny(RegExp('[٫,]'), replacementString: '.'),
@@ -40,17 +48,49 @@ class NumberFieldInputFormatter extends TextInputFormatter {
   /// way to a number it can hold.
   final bool Function(String text) _holds;
 
+  /// A paste's marks that group digits: a comma and the Arabic thousands
+  /// separator (٬).
+  static final _grouping = FilteringTextInputFormatter.deny(RegExp('[,٬]'));
+
   @override
   TextEditingValue formatEditUpdate(
     TextEditingValue oldValue,
     TextEditingValue newValue,
   ) {
+    var edit =
+        const LatinDigitsInputFormatter().formatEditUpdate(oldValue, newValue);
+    if (_isPaste(oldValue, edit)) {
+      edit = _grouping.formatEditUpdate(oldValue, edit);
+    }
     final kept = _filters.fold(
-      const LatinDigitsInputFormatter().formatEditUpdate(oldValue, newValue),
+      edit,
       (value, filter) => filter.formatEditUpdate(oldValue, value),
     );
     return _holds(kept.text) ? kept : oldValue;
   }
+}
+
+/// Whether [newValue] pastes into [oldValue]: adds more than one character
+/// while the keyboard is not composing.
+bool _isPaste(TextEditingValue oldValue, TextEditingValue newValue) =>
+    !(newValue.composing.isValid && !newValue.composing.isCollapsed) &&
+    _added(oldValue.text, newValue.text) > 1;
+
+/// How many characters [text] adds to [old]: its length less the start
+/// and the end it shares with [old].
+int _added(String old, String text) {
+  final shorter = old.length < text.length ? old.length : text.length;
+  var start = 0;
+  while (start < shorter && old.codeUnitAt(start) == text.codeUnitAt(start)) {
+    start++;
+  }
+  var end = 0;
+  while (end < shorter - start &&
+      old.codeUnitAt(old.length - 1 - end) ==
+          text.codeUnitAt(text.length - 1 - end)) {
+    end++;
+  }
+  return text.length - start - end;
 }
 
 /// A whole number the app can hold, or on the way to one (empty, or a lone

@@ -544,7 +544,9 @@ const _expected = <String, Map<String, String>>{
 
 /// Number (a decimal), the same in each place: the box keeps digits,
 /// Arabic ones as 0-9, one decimal point, which the Arabic decimal
-/// separator or a comma becomes, and a minus only as its first character;
+/// separator or a typed or composed comma becomes, and a minus only as its
+/// first character; in a paste, a comma or the Arabic thousands separator
+/// groups digits and is dropped, so 1,234.5 holds 1234.5 and 2,5 holds 25;
 /// any other character typed, pasted or composed is dropped, a second point
 /// too; a digit or a paste that would pass the largest decimal is not
 /// taken. Once left, it shows what the field holds, as a stored Number
@@ -568,7 +570,7 @@ const _number = {
   'typed 92233720368547758070': "box '92233720368547758070', "
       "left '92233720368547760000', holds 92233720368547760000.0, "
       'saved 92233720368547760000.0',
-  'pasted 1,234': "box '1.234', left '1.234', holds 1.234, saved 1.234",
+  'pasted 1,234': "box '1234', left '1234', holds 1234.0, saved 1234.0",
   'pasted -12': "box '-12', left '-12', holds -12.0, saved -12.0",
   'pasted 12345678901234567890': "box '12345678901234567890', "
       "left '12345678901234567000', holds 12345678901234567000.0, "
@@ -583,8 +585,8 @@ const _number = {
   'typed -1.5': "box '-1.5', left '-1.5', holds -1.5, saved -1.5",
   'typed 1.-5': "box '1.5', left '1.5', holds 1.5, saved 1.5",
   'typed 2.50': "box '2.50', left '2.5', holds 2.5, saved 2.5",
-  'pasted 1,234.5': "box '1.2345', left '1.2345', holds 1.2345, "
-      'saved 1.2345',
+  'pasted 1,234.5': "box '1234.5', left '1234.5', holds 1234.5, "
+      'saved 1234.5',
   'pasted ٣٫١٤': "box '3.14', left '3.14', holds 3.14, saved 3.14",
   'typed 9×309': "box '9×308', left '1×309', holds 1e+308, saved 1e+308",
   'pasted 1×310': "box '', left '', holds null, saved null",
@@ -600,7 +602,7 @@ const _number = {
   'composed ١,٢': "box '1.2', left '1.2', holds 1.2, saved 1.2",
   'pasted 1٬234٫5': "box '1234.5', left '1234.5', holds 1234.5, "
       'saved 1234.5',
-  'pasted 2,5': "box '2.5', left '2.5', holds 2.5, saved 2.5",
+  'pasted 2,5': "box '25', left '25', holds 25.0, saved 25.0",
   'pasted 1.2.3': "box '1.23', left '1.23', holds 1.23, saved 1.23",
   'typed 9007199254740993': "box '9007199254740993', "
       "left '9007199254740992', holds 9007199254740992.0, "

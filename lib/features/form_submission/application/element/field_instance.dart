@@ -483,8 +483,10 @@ extension FormFieldModelExtensions<T> on FieldInstance<T> {
   /// box keeps digits only, and a leading minus when signed, as the
   /// platform's number field does; and refuses a number too large to hold.
   /// A decimal's box keeps one decimal point too, which the Arabic decimal
-  /// separator or a comma becomes; and refuses a number past the largest
-  /// decimal. Any other box keeps all.
+  /// separator or a typed comma becomes; and refuses a number past the
+  /// largest decimal. In a paste, a comma or the Arabic thousands separator
+  /// groups digits and is dropped (NumberFieldInputFormatter). Any other box
+  /// keeps all.
   List<TextInputFormatter> get inputFormatters => switch (type) {
         ValueType.IntegerPositive || ValueType.IntegerZeroOrPositive => [
             NumberFieldInputFormatter.unsigned

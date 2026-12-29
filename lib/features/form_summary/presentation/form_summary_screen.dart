@@ -1042,7 +1042,8 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
             when choices.isNotEmpty)
           for (final choice in choices)
             _Column(SummaryColumn.value(value.path, choice: choice.id),
-                '${value.label}: ${_valueLabel(choice)}', kind: value.kind)
+                '${value.label}: ${_valueLabel(choice)}',
+                kind: value.kind, option: choice)
         else
           _Column(SummaryColumn.value(value.path), value.label,
               kind: value.kind),
@@ -1116,24 +1117,44 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
         ? s.summaryUnfold(groupNamed(row))
         : s.summaryFold(groupNamed(row));
 
-    // A row opens its records; a form's empty place, which has none,
-    // starts a record there (the totals row of no record does nothing: the
-    // bar's "+" adds anywhere). Under a filter or a search a row without a
-    // record kept may hold records left out: its 0 says nothing of the
-    // place, and a tap says so.
-    VoidCallback? onRowTap(int index) {
+    // A tap opens the records behind what was tapped: a split cell its
+    // option's, any other cell and the label its line's (the totals line's:
+    // every record kept). A cell showing «—» opens nothing; a held-back
+    // cell opens its records. A form's empty place, which has no record,
+    // starts a record there from any of its cells (the totals line of no
+    // record does nothing: the bar's "+" adds anywhere). Under a filter or
+    // a search a line without a record kept may hold records left out: its
+    // 0 says nothing of the place, and a tap says so.
+    VoidCallback? onCellTap(int index, int columnIndex) {
       final totals = index == 0;
       final line = lineAt(index);
       final row = line.row;
-      final (addRow, addKey) = _addScope(line, keys);
-      return !row.isEmpty
-          ? () => _open(source, line, keys,
-              title: titleOf(row, totals: totals), totals: totals)
-          : totals
-              ? null
-              : _narrowed
-                  ? _sayNoRecordMatches
-                  : () => _add(context, addRow, addKey, totals: false);
+      if (row.isEmpty) {
+        final (addRow, addKey) = _addScope(line, keys);
+        return totals
+            ? null
+            : _narrowed
+                ? _sayNoRecordMatches
+                : () => _add(context, addRow, addKey, totals: false);
+      }
+      final title = titleOf(row, totals: totals);
+      final column = columns[columnIndex];
+      if (column.id.kind == 'value' &&
+          _cellText(column, row, totals: totals) == summaryNoValue) {
+        return null;
+      }
+      if (column.id
+          case SummaryColumn(kind: 'value', :final path?, :final choice?)) {
+        final ids = source.splitRecordIds(row, path, choice);
+        if (ids.isEmpty) return null;
+        final option = column.option;
+        return () => _open(source, line, keys,
+            title: title,
+            totals: totals,
+            recordIds: ids,
+            option: option == null ? null : _valueLabel(option));
+      }
+      return () => _open(source, line, keys, title: title, totals: totals);
     }
 
     // A row as a screen reader says it, one node a row ([LazyTable]): its
@@ -1450,7 +1471,7 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
         ],
         rowCount: 1 + lines.length,
         cellBuilder: (_, row, column) => cellAt(row, column),
-        onRowTap: onRowTap,
+        onCellTap: onCellTap,
         rowSemanticsLabel: rowLabel,
         // A header line's fold, which its chevron offers a finger.
         rowSemanticsActions: (index) => switch (lineAt(index)) {
@@ -1610,12 +1631,17 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
     return _headers = widths;
   }
 
-  /// Opens the records table on [line]'s records, titled with its path:
-  /// its level-1 group's value, then its own. A place in the path is
-  /// named by the table, from its records' one place, so the title holds
-  /// the rest; a place's line alone names its place, as before.
+  /// Opens the records table on [line]'s records, or [recordIds] of them
+  /// (a split cell's), titled with its path: its level-1 group's value,
+  /// then its own, then the split cell's [option]; the totals' [title],
+  /// then the option. A place in the path is named by the table, from its
+  /// records' one place, so the title holds the rest; a place's line
+  /// alone names its place, as before.
   void _open(SummarySource source, _Line line, _Keys keys,
-      {required String title, required bool totals}) {
+      {required String title,
+      required bool totals,
+      List<String>? recordIds,
+      String? option}) {
     final row = line.row;
     final places = {
       for (final assignment in row.assignments)
@@ -1630,15 +1656,17 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
     final place = path.firstWhereOrNull(
         (step) => step.$1.kind == SummaryKeyKind.orgUnit && !step.$2.isNone);
     final rest = [
+      if (totals && option != null) title,
       for (final step in path)
         if (step != place) _valueLabel(step.$2),
+      if (option != null) option,
     ];
     final (addRow, addKey) = _addScope(line, keys);
     Navigator.of(context).push(MaterialPageRoute(
       builder: (_) => TableScreen(
         formId: widget.formId,
-        recordIds: ISet(row.recordIds),
-        title: totals || rest.isEmpty ? title : rest.join(' · '),
+        recordIds: ISet(recordIds ?? row.recordIds),
+        title: rest.isEmpty ? title : rest.join(' · '),
         // A place's line names its place, while its records stay in it.
         titlePlace: place != null && rest.isEmpty ? place.$2.id : null,
         showOrgUnit: places.length > 1,
@@ -2464,11 +2492,14 @@ class _FoldChevron extends StatelessWidget {
 }
 
 class _Column {
-  const _Column(this.id, this.label, {this.kind});
+  const _Column(this.id, this.label, {this.kind, this.option});
 
   final SummaryColumn id;
   final String label;
   final SummaryValueKind? kind;
+
+  /// A split column's option.
+  final GroupValue? option;
 }
 
 /// What a summary cell shows where no record of its row holds a value for

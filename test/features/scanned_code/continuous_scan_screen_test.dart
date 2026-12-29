@@ -2440,7 +2440,9 @@ void main() {
                 reason: '$what: the count focused');
             expectFocused('no keyboard');
             // Each detail's label read with its value, one node, though the
-            // details scroll and cut it.
+            // details scroll and cut it; each detail a node of its own,
+            // apart from the others.
+            final read = <int, String>{};
             for (final label in [
               words.scanBatch,
               words.scanProductionDate,
@@ -2457,9 +2459,17 @@ void main() {
                       .first,
                   matching: find.byType(Text));
               expect(texts, findsNWidgets(2), reason: 'the detail «$label»');
-              expect(tester.getSemantics(texts.last).id,
-                  tester.getSemantics(texts.first).id,
+              final node = tester.getSemantics(texts.first);
+              expect(tester.getSemantics(texts.last).id, node.id,
                   reason: 'the detail «$label» and its value, one node');
+              final value = tester.widget<Text>(texts.last).data!;
+              expect(node.getSemanticsData().label,
+                  allOf(contains(label), contains(value)),
+                  reason: 'the detail «$label» read with its value');
+              expect(read, isNot(contains(node.id)),
+                  reason: 'the detail «$label» read apart from '
+                      '«${read[node.id]}»');
+              read[node.id] = label;
             }
             // The count, focused as the sheet opens: whole, its helper line
             // with it, before any keyboard.

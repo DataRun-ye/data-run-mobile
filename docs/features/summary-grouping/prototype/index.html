@@ -2,8 +2,9 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>نموذج تجميع الملخص بمفتاحين</title>
+<meta name="claude:search" content="A clickable phone prototype, in Arabic, of a form summary screen grouped by one or two keys. It shows a warehouse movement ledger with numbers split into columns, totals that are not added across days, folding header lines, a view and filter sheet, and drill-down to records. A side panel runs a guided tour and switches text size, light or dark, and landscape. Every value is invented.">
 <!--
   Clickable prototype of concept A′ from ../design.md: one key, a number split into one column per option of
   its choice field, and one optional «ثم حسب» level with subtotals. The cross-tab (concept C) is deferred:
@@ -21,7 +22,7 @@
   For screenshots, ?demo=<state>&theme=dark&ts=2&land=740 opens a state directly (see DEMOS at the end of the script).
 -->
 <style>
-:root {
+:root, [data-theme="light"] {
   --primary:#003862; --onPrimary:#FFFFFF; --primaryContainer:#46709E; --onPrimaryContainer:#FFFFFF;
   --secondaryContainer:#616E7F; --onSecondaryContainer:#FFFFFF;
   --tertiary:#412F4E; --tertiaryContainer:#7A6587; --onTertiaryContainer:#FFFFFF;

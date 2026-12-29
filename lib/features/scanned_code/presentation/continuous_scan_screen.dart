@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:math' as math;
+import 'dart:ui' show lerpDouble;
 
 import 'package:datarunmobile/commons/errors_management/d_exception_reporter.dart';
 import 'package:datarunmobile/core/form/element_template/scan_settings.dart';
@@ -21,6 +22,8 @@ import 'package:datarunmobile/features/scanned_code/presentation/scanned_row_she
 import 'package:datarunmobile/features/scanned_code/presentation/typed_entry_dialog.dart';
 import 'package:datarunmobile/generated/l10n.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:scanned_code/scanned_code.dart';
 
@@ -64,6 +67,10 @@ class ContinuousScanScreen extends StatefulWidget {
   /// The band's height, fixed whatever the text size (design 2.4).
   static const bandHeight = 224.0;
 
+  /// How long the counter and the list take to make room for a strip, or
+  /// to take it back: Material's short motion, in its standard easing.
+  static const roomMoves = Durations.short4;
+
   /// The frame's distance from the band's top; the strip goes 8 dp under
   /// the frame.
   static const frameTop = 12.0;
@@ -87,7 +94,8 @@ class ContinuousScanScreen extends StatefulWidget {
 /// What a tinted row was tinted for.
 enum _Tint { added, duplicate }
 
-class _ContinuousScanScreenState extends State<ContinuousScanScreen> {
+class _ContinuousScanScreenState extends State<ContinuousScanScreen>
+    with SingleTickerProviderStateMixin {
   ScannedRows get _rows => widget.rows;
 
   late final LabelScannerController _controller = LabelScannerController(
@@ -127,6 +135,20 @@ class _ContinuousScanScreenState extends State<ContinuousScanScreen> {
   /// The snackbar of a row deleted, while it shows or waits to.
   ScaffoldFeatureController<SnackBar, SnackBarClosedReason>? _deletedBar;
 
+  /// The room the band makes under itself for the strip (design 2.4),
+  /// moving from [_roomFrom] to [_roomTo]: the counter and the list stand
+  /// that far under the band, and slide, never jump, as it changes.
+  late final AnimationController _room = AnimationController(
+      vsync: this, duration: ContinuousScanScreen.roomMoves, value: 1);
+  double? _roomFrom;
+  double? _roomTo;
+
+  /// A room the strip needs, that the room moves to from the next frame.
+  double? _roomNext;
+
+  /// How far down the strip shows as the counter makes room for it.
+  final _stripShown = _StripClip();
+
   @override
   void initState() {
     super.initState();
@@ -153,7 +175,42 @@ class _ContinuousScanScreenState extends State<ContinuousScanScreen> {
     _controller.dispose();
     _tintTimer?.cancel();
     _list.dispose();
+    _room.dispose();
+    _stripShown.dispose();
     super.dispose();
+  }
+
+  double get _roomNow => lerpDouble(
+      _roomFrom, _roomTo, Easing.standard.transform(_room.value))!;
+
+  /// Where the counter stands under the band, for a strip that needs
+  /// [need]: there at once on the screen's first layout; else where the
+  /// room stands now, moving to [need] from the next frame (a layout
+  /// starts no motion), in [ContinuousScanScreen.roomMoves].
+  double _roomFor(double need) {
+    if (_roomTo == null) {
+      _roomFrom = _roomTo = need;
+      return need;
+    }
+    if (need != (_roomNext ?? _roomTo)) {
+      final waiting = _roomNext != null;
+      _roomNext = need;
+      if (!waiting) {
+        SchedulerBinding.instance.addPostFrameCallback((_) {
+          final next = _roomNext;
+          _roomNext = null;
+          if (!mounted || next == null) return;
+          _roomFrom = _roomNow;
+          _roomTo = next;
+          if (MediaQuery.disableAnimationsOf(context)) {
+            _room.value = 1;
+          } else {
+            _room.forward(from: 0);
+          }
+        });
+      }
+    }
+    return _roomNow;
   }
 
   void _rowsChanged() {
@@ -433,16 +490,24 @@ class _ContinuousScanScreenState extends State<ContinuousScanScreen> {
               intoCounter: ScanStrip.actionBelow(context)
                   ? ScanCounter.numbersTop(context)
                   : 0,
+              roomFor: _roomFor,
+              stripShown: _stripShown,
+              moving: _room,
             ),
             children: [
               LayoutId(id: _Part.band, child: _band(context)),
+              if (_acceptShape(context) case final accept?)
+                LayoutId(id: _Part.accept, child: _Unseen(child: accept)),
               LayoutId(
                 id: _Part.counter,
                 child: ScanCounter(totals: _rows.totals, words: _words),
               ),
               LayoutId(id: _Part.list, child: _listOfRows(context)),
               if (_stripShows)
-                LayoutId(id: _Part.strip, child: _strip(context)),
+                LayoutId(
+                  id: _Part.strip,
+                  child: ClipRect(clipper: _stripShown, child: _strip(context)),
+                ),
             ],
           ),
         ),
@@ -452,6 +517,27 @@ class _ContinuousScanScreenState extends State<ContinuousScanScreen> {
   }
 
   bool get _resting => _controller.pauses.contains(ScanPause.rest);
+
+  /// The accepted strip as an accept of each level the field takes shows
+  /// it, the design's «أُضيف: بندل …8274 · 50» in the field's words: the
+  /// room under the band is kept for the tallest, so an accept moves
+  /// nothing. Null when the field takes no level known here.
+  Widget? _acceptShape(BuildContext context) {
+    final levels = _rows.settings.acceptedLevels;
+    if (levels.isEmpty) return null;
+    final s = S.of(context);
+    return Stack(
+      fit: StackFit.passthrough,
+      children: [
+        for (final level in levels)
+          ScanStrip.acceptedOf(
+            s.scanAdded('${_texts.headlineShapeOf(level)}'
+                '\u00A0·\u00A0\u206600\u2069'),
+            action: (label: s.undo, onPressed: () {}),
+          ),
+      ],
+    );
+  }
 
   /// The strip shows over the band's foot while the camera reads, or with
   /// news of an event; never over a failure's panel or the rest.
@@ -599,8 +685,9 @@ class _RowKey extends GlobalObjectKey {
   const _RowKey(super.value);
 }
 
-/// The parts of the scan screen's body, top to bottom; the strip over them.
-enum _Part { band, counter, list, strip }
+/// The parts of the scan screen's body, top to bottom; the strip over
+/// them; the accept's shape, unseen, measured.
+enum _Part { band, accept, counter, list, strip }
 
 /// Lays out the scan screen's body (design 2.3): the camera band at its
 /// fixed height, the counter under it, and the list in what is left. The
@@ -611,13 +698,30 @@ enum _Part { band, counter, list, strip }
 /// size it may reach [intoCounter] into the counter, over its words. With
 /// the list down to nothing, a strip taller still scrolls its words.
 ///
+/// The room an accept takes is kept whatever shows ([_Part.accept]): an
+/// accept moves nothing. A taller strip's room is made, and taken back,
+/// by [roomFor] in a short motion, the strip showing as the room opens
+/// ([stripShown]): it covers no more of the counter meanwhile. The rows
+/// move by layout alone, so a tap goes to the row drawn under the finger.
+///
 /// The camera's picture keeps its size, and the scan window its place:
 /// only what lies under the band moves.
 class _BandLayout extends MultiChildLayoutDelegate {
-  _BandLayout({required this.stripTop, required this.intoCounter});
+  _BandLayout({
+    required this.stripTop,
+    required this.intoCounter,
+    required this.roomFor,
+    required this.stripShown,
+    required Listenable moving,
+  }) : super(relayout: moving);
 
   final double stripTop;
   final double intoCounter;
+
+  /// Where the counter stands under the band, given the room the strip
+  /// needs there.
+  final double Function(double need) roomFor;
+  final _StripClip stripShown;
 
   static const _margin = 16.0;
 
@@ -628,17 +732,23 @@ class _BandLayout extends MultiChildLayoutDelegate {
     // Its own height, as a column gives it.
     final counter = layoutChild(
         _Part.counter, BoxConstraints(minWidth: width, maxWidth: width));
-    var room = 0.0;
-    if (hasChild(_Part.strip)) {
-      final strip = layoutChild(
-          _Part.strip,
-          BoxConstraints.tightFor(width: width - 2 * _margin).copyWith(
-              minHeight: 0,
-              maxHeight: math.max(
-                  0, size.height - counter.height - stripTop + intoCounter)));
-      positionChild(_Part.strip, Offset(_margin, stripTop));
-      room = math.max(0, stripTop + strip.height - band - intoCounter);
+    final strips = BoxConstraints.tightFor(width: width - 2 * _margin)
+        .copyWith(
+            minHeight: 0,
+            maxHeight: math.max(
+                0, size.height - counter.height - stripTop + intoCounter));
+    double needOf(Size strip) =>
+        math.max(0, stripTop + strip.height - band - intoCounter);
+    var need = 0.0;
+    if (hasChild(_Part.accept)) {
+      need = needOf(layoutChild(_Part.accept, strips));
     }
+    if (hasChild(_Part.strip)) {
+      need = math.max(need, needOf(layoutChild(_Part.strip, strips)));
+      positionChild(_Part.strip, Offset(_margin, stripTop));
+    }
+    final room = roomFor(need);
+    stripShown.bottom = band + room + intoCounter - stripTop;
     layoutChild(_Part.band, BoxConstraints.tight(Size(width, band)));
     positionChild(_Part.band, Offset.zero);
     final counterTop = band + room;
@@ -651,7 +761,64 @@ class _BandLayout extends MultiChildLayoutDelegate {
 
   @override
   bool shouldRelayout(_BandLayout old) =>
-      old.stripTop != stripTop || old.intoCounter != intoCounter;
+      old.stripTop != stripTop ||
+      old.intoCounter != intoCounter ||
+      old.roomFor != roomFor ||
+      old.stripShown != stripShown;
+}
+
+/// What shows of the strip: down to [bottom], from its top, as the layout
+/// sets it while the counter makes room; its shadow at its sides.
+class _StripClip extends CustomClipper<Rect> {
+  _StripClip() : this._(ValueNotifier(double.infinity));
+  _StripClip._(this._bottom) : super(reclip: _bottom);
+
+  final ValueNotifier<double> _bottom;
+
+  set bottom(double value) => _bottom.value = value;
+
+  @override
+  Rect getClip(Size size) => Rect.fromLTRB(-size.width, -size.height,
+      2 * size.width, math.min(_bottom.value, 2 * size.height));
+
+  @override
+  bool shouldReclip(_StripClip oldClipper) => !identical(oldClipper, this);
+
+  void dispose() => _bottom.dispose();
+}
+
+/// Lays out its child for its size alone: it paints nothing, takes no tap
+/// nor focus, says nothing to a screen reader, and runs no animation;
+/// tests' finders pass over it as over an [Offstage] child.
+class _Unseen extends SingleChildRenderObjectWidget {
+  _Unseen({required Widget child})
+      : super(
+            child: ExcludeFocus(
+                child: TickerMode(enabled: false, child: child)));
+
+  @override
+  RenderObject createRenderObject(BuildContext context) => _RenderUnseen();
+
+  @override
+  SingleChildRenderObjectElement createElement() => _UnseenElement(this);
+}
+
+class _UnseenElement extends SingleChildRenderObjectElement {
+  _UnseenElement(_Unseen super.widget);
+
+  @override
+  void debugVisitOnstageChildren(ElementVisitor visitor) {}
+}
+
+class _RenderUnseen extends RenderProxyBox {
+  @override
+  void paint(PaintingContext context, Offset offset) {}
+
+  @override
+  bool hitTest(BoxHitTestResult result, {required Offset position}) => false;
+
+  @override
+  void visitChildrenForSemantics(RenderObjectVisitor visitor) {}
 }
 
 /// A dim layer over the band's picture, with its words and action; a tap

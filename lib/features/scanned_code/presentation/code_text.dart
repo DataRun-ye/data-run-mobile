@@ -70,6 +70,11 @@ class CodeTexts {
     return '${words.level(code.level!)} ${_isolated(shown)}';
   }
 
+  /// A headline of [level]'s shape, its tail of the level's length in
+  /// zeros: for a screen to measure the words of a row of that level.
+  String headlineShapeOf(CodeLevel level) =>
+      '${words.level(level)} ${_isolated('…\u2060${'0' * _tailOf(level)}')}';
+
   /// The headlines of a repeat's codes, by value: where two rows' tails are
   /// the same, both show more characters until they differ (design 1.7).
   Map<String, String> headlines(Iterable<String?> values) {

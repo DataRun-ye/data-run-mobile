@@ -44,6 +44,14 @@ class ScanStrip extends StatelessWidget {
       MediaQuery.textScalerOf(context).scale(_Strip._textSize) >
       _Strip._textSize * 1.3;
 
+  /// The accepted strip of [title], with [action] beside it: what a
+  /// screen lays out, unseen, to learn the height an accept takes.
+  static Widget acceptedOf(String title, {StripAction? action}) => _Strip(
+        kind: _StripKind.accepted,
+        words: (title: title, body: ''),
+        action: action,
+      );
+
   @override
   Widget build(BuildContext context) {
     final strip = switch (message) {

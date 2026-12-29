@@ -600,7 +600,11 @@ void main() {
       final counter = find.byType(ScanCounter);
       final bar = tester.getRect(find.widgetWithText(FilledButton, 'إنهاء'));
 
-      void check(String what) {
+      // Once the counter has made the strip's room: while it moves, the
+      // strip shows as the room opens (the test after this one).
+      Future<void> check(String what) async {
+        await tester.pump();
+        await tester.pump(ContinuousScanScreen.roomMoves);
         expect(strip(), findsOneWidget, reason: what);
         final shown = tester.getRect(strip());
         final whole = tester.getRect(counter);
@@ -624,20 +628,152 @@ void main() {
       }
 
       await show(tester, net(serialOf(7)));
-      check('accepted');
+      await check('accepted');
       await show(tester, bale(2));
-      check('duplicate');
+      await check('duplicate');
       await show(tester, ['${gs}0100000000000000' '21X1']);
-      check('another product');
+      await check('another product');
       for (var i = 0; i < 13; i++) {
         now = now.add(const Duration(milliseconds: 250));
         platform().frame([bale(5).first]);
         await tester.pump(const Duration(milliseconds: 250));
       }
       expect(find.widgetWithText(TextButton, 'كتابة العدد'), findsOneWidget);
-      check('a bale\'s count not read');
+      await check('a bale\'s count not read');
     });
   }
+
+  group('the counter and the list under the strip (design 2.4)', () {
+    /// Where the counter and the list stand.
+    (double, double) places(WidgetTester tester) => (
+          tester.getRect(find.byType(ScanCounter)).top,
+          tester.getRect(find.byType(ListView)).top,
+        );
+
+    /// A frame of [symbols], read, then the frame clear.
+    Future<void> read(WidgetTester tester, List<String> symbols) async {
+      now = now.add(const Duration(milliseconds: 250));
+      platform().frame(symbols);
+      await tester.pump();
+      await tester.pump();
+      now = now.add(const Duration(milliseconds: 250));
+      platform().frame(const []);
+    }
+
+    /// Whether the strip, as it shows, takes a tap at [point].
+    bool stripAt(WidgetTester tester, Offset point) {
+      final strip = tester.renderObject(find.byType(ScanStrip));
+      return tester
+          .hitTestOnBinding(point)
+          .path
+          .any((entry) => identical(entry.target, strip));
+    }
+
+    for (final scale in [1.0, 1.3, 2.0]) {
+      testWidgets(
+          'at text $scale, an accept moves neither the counter nor the list, '
+          'from its first frame to its last', (tester) async {
+        await openScreen(tester, textScale: scale, realFonts: true, stored: [
+          for (var i = 1; i <= 3; i++)
+            receiptRow('b$i', baleWith(sscc(i)), 50),
+        ]);
+        final before = places(tester);
+
+        Future<void> frames(String what) async {
+          for (var frame = 0; frame < 20; frame++) {
+            expect(places(tester), before, reason: '$what, frame $frame');
+            await tester.pump(const Duration(milliseconds: 16));
+          }
+        }
+
+        await read(tester, bale(4));
+        expect(find.textContaining('أُضيف'), findsOneWidget);
+        await frames('a bale accepted');
+        await read(tester, net(serialOf(7)));
+        expect(find.textContaining('أُضيف'), findsOneWidget);
+        await frames('a net accepted');
+        await wait(tester, const Duration(seconds: 5));
+        expect(find.textContaining('أُضيف'), findsNothing);
+        await frames('the accept gone');
+        expect(tester.takeException(), isNull);
+      });
+    }
+
+    testWidgets(
+        'a strip taller than the band\'s foot moves the counter and the list '
+        'down in about 200 ms, and back the same way; the strip shows as '
+        'they make room, over none of the counter', (tester) async {
+      await openScreen(tester, realFonts: true, stored: [
+        for (var i = 1; i <= 3; i++) receiptRow('b$i', baleWith(sscc(i)), 50),
+      ]);
+      final (counterAt, listAt) = places(tester);
+
+      Future<List<double>> move(String what) async {
+        final tops = <double>[];
+        for (var frame = 0; frame < 20; frame++) {
+          final (counter, list) = places(tester);
+          tops.add(counter);
+          expect(list - counter, listAt - counterAt,
+              reason: '$what, frame $frame: the list goes with the counter');
+          final edge = Offset(180, counter + 1);
+          expect(stripAt(tester, edge), isFalse,
+              reason: '$what, frame $frame: the strip over the counter');
+          await tester.pump(const Duration(milliseconds: 16));
+        }
+        return tops;
+      }
+
+      // Another product: a title, two lines of body and its action.
+      await read(tester, ['${gs}0100000000000000' '21X1']);
+      final down = await move('another product');
+      final pushed = places(tester).$1;
+      expect(pushed, greaterThan(counterAt + 10));
+      expect(down.first, counterAt, reason: 'no jump: $down');
+      expect(down, orderedEquals([...down]..sort()), reason: 'down: $down');
+      final midway = down.indexWhere((top) => top > (counterAt + pushed) / 2);
+      expect(midway, inInclusiveRange(2, 8),
+          reason: 'half the way at 32-128 ms: $down');
+      expect(down.indexOf(pushed), inInclusiveRange(10, 16),
+          reason: 'there at 160-256 ms: $down');
+
+      // An accept of one line: back.
+      await read(tester, bale(4));
+      final up = await move('accepted');
+      expect(up.first, pushed, reason: 'no jump: $up');
+      expect(up, orderedEquals([...up]..sort((a, b) => b.compareTo(a))),
+          reason: 'up: $up');
+      expect(up.last, counterAt);
+      expect(up.indexOf(counterAt), inInclusiveRange(10, 16),
+          reason: 'there at 160-256 ms: $up');
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets(
+        'a tap while the list moves opens the row the finger touched, never '
+        'the one that moves under it before the finger lifts',
+        (tester) async {
+      await openScreen(tester, realFonts: true, stored: [
+        for (var i = 1; i <= 5; i++) receiptRow('b$i', baleWith(sscc(i)), 50),
+      ]);
+      await read(tester, ['${gs}0100000000000000' '21X1']);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 32));
+
+      // Row 3, at its top edge: the list moving down brings row 4 under
+      // the finger before it lifts.
+      final touched = tester.getRect(rowTile(baleHead(3)));
+      final finger = Offset(touched.center.dx, touched.top + 3);
+      final gesture = await tester.startGesture(finger);
+      await tester.pump(const Duration(milliseconds: 64));
+      expect(tester.getRect(rowTile(baleHead(4))).contains(finger), isTrue,
+          reason: 'row 4 now under the finger');
+      await gesture.up();
+      await tester.pumpAndSettle();
+
+      expect(tester.widget<ScannedRowSheet>(find.byType(ScannedRowSheet)).row,
+          same(rows.rows[2]));
+    });
+  });
 
   testWidgets(
       'the bottom bar gives «كتابة الرمز» the room it needs: in English at '

@@ -190,7 +190,9 @@ void main() {
       'between two scans the table changes the rows: the scan screen lists '
       'them as the table left them, a row deleted, added, or rebuilt by a '
       'discarded edit, and acts on them', (tester) async {
-    await pumpRecord(tester, rows: [
+    // In the app's fonts: the room kept under the band for an accept, and
+    // so the rows in view, is measured in them.
+    await pumpRecord(tester, realFonts: true, rows: [
       for (var i = 1; i <= 3; i++) receiptRow('b$i', baleWith(sscc(i)), 50),
     ]);
     final transactions = receipt.transactions;

@@ -85,14 +85,14 @@ plays on a muted phone [S], so the colour, icon and words carry the meaning on t
 | R4b | Bale label incomplete: no count | Only the bale number has been in the frame for 3 s. | **لم يُقرأ عدد البندل** · اجعل الباركودين معًا داخل الإطار، أو اكتب العدد. · [كتابة العدد] | The bale's count was not read · Get both barcodes inside the frame, or type the count. | neutral, no sound |
 | R5 | Not readable | The engine cannot parse a code that carries the GS1 marker (a damaged or partial read). | Same words as R3: the user's next step is the same. | | error, ✕ |
 | R6 | Duplicate in this record | The label's identity is already in another row of the open record (2.5). Re-scanning the row's own code is not a duplicate. | **مكرر** · هذا الملصق مُضاف من قبل في الصف 3. | Duplicate · This label is already in row 3. | duplicate, ↻ |
-| R7a | The reader failed to load | The GS1 engine did not load ([#39](https://github.com/DataRun-ye/data-run-mobile/issues/39), Verify). | **تعذّر تشغيل القارئ** · اكتب الرمز المطبوع تحت الباركود. · [كتابة الرمز] | The reader could not start · Type the code printed under the barcode. | full panel |
+| R7a | The reader failed to load | The GS1 engine did not load ([#39](https://github.com/DataRun-ye/data-run-mobile/issues/39), Verify). Typed entry reads a code with the same engine, so it fails too [M: `typed_entry_dialog.dart`]. | **تعذّر تشغيل القارئ** · المسح وكتابة الرمز غير متاحين على هذا الهاتف. أبلغ مسؤول النظام. · no action | The reader could not start · Scanning and typing a code are unavailable on this phone. Tell your system administrator. | full panel |
 | R7b | No camera permission | `permissionDenied`. | **لم يُسمح بالكاميرا** · اسمح للتطبيق باستخدام الكاميرا من الإعدادات، أو اكتب الرمز. · [فتح الإعدادات] [كتابة الرمز] | Camera not allowed · Allow the app to use the camera in Settings, or type the code. | full panel |
 | R7c | Camera unavailable | `unsupported`, `controllerUninitialized`, or any other camera error. | **الكاميرا غير متاحة** · أغلق أي تطبيق يستخدمها ثم أعد المحاولة، أو اكتب الرمز. · [إعادة المحاولة] [كتابة الرمز] | Camera unavailable · Close any app using it and try again, or type the code. | full panel |
 
 Notes:
 
-- R1-R6 keep the user on the scanner. R7 replaces the camera with a panel whose primary action is typed entry, so
-  failing hardware never blocks the work. R7 replaces today's «المتحكم غير جاهز.» and «خطأ غير محدد»
+- R1-R6 keep the user on the scanner. R7b and R7c replace the camera with a panel whose primary action is typed entry, so
+  failing hardware never blocks the work. R7a cannot offer it: typed entry reads the code with the engine that failed. R7 replaces today's «المتحكم غير جاهز.» and «خطأ غير محدد»
   ([scanner_error_widget.dart:14-24](https://github.com/DataRun-ye/data-run-mobile/blob/b9a1b292922d4d1b733c3ef1bcf94929f5da738f/lib/features/form_submission/presentation/field/code_scanner/scanner_error_widget.dart#L14-L24)).
 - The words never name GTIN, AI, SSCC or check digits. The only GS1 marks shown are the bracketed AIs in typed entry,
   because they are printed on the label.
@@ -280,7 +280,7 @@ Record ──[مسح الباركود]──▶ Scan screen ──[إنهاء] o
 | S7 | Row sheet | A bottom sheet: the row's headline; batch, date and the label's count as label/value pairs; «العدد الموجود» (bales only); «حفظ»; «حذف الصف». The camera pauses. | Change the count (an opened bale), or remove the row. A removal shows the snackbar «حُذف بندل …8274» with «تراجع». | — |
 | S8 | Paused | After 30 s without a read, or on return from the background: the preview dims; «المسح متوقف لتوفير البطارية.» with «متابعة المسح» | Tap anywhere in the band | — |
 | S9 | Offline | Nothing changes. Every check above runs on the phone. Duplicates across phones are listed by the server after upload and never shown here ([spec D5](https://github.com/DataRun-ye/data-run-api/blob/b19cc7174ad8e838ee87d3af4131e213d76e9a8a/docs/features/scanned-code/spec.md#decisions)). | — | — |
-| S10 | Reader or camera failed | R7a, R7b or R7c in the band. The list, counter, row sheet and typed entry still work. | The panel's actions | — |
+| S10 | Reader or camera failed | R7a, R7b or R7c in the band. The list, counter and row sheet still work; typed entry works under R7b and R7c, not R7a. | The panel's actions | — |
 | S11 | Done | «إنهاء» and back do the same: return to the record. Its repeat table shows the rows. A line above the table gives the totals: «بندل: 12 · ناموسية: 7 · المجموع: 607». | Make the record final, as today | — |
 
 Rules across states:

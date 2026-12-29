@@ -259,7 +259,8 @@ class _ContinuousScanScreenState extends State<ContinuousScanScreen> {
   }
 
   /// Typed entry over the camera, which pauses meanwhile (S6): a code given
-  /// adds its row, with the accepted strip, marked typed.
+  /// adds its row, with the accepted strip, marked typed, and ends a rest
+  /// (S8).
   Future<void> _type({NormalizedCode? baleNumber}) async {
     if (_overCamera) return;
     _overCamera = true;
@@ -287,7 +288,11 @@ class _ContinuousScanScreenState extends State<ContinuousScanScreen> {
     }
     if (!mounted) return;
     await _controller.resume(ScanPause.typedEntry);
-    if (entered != null && mounted && _added(entered)) {
+    if (entered == null || !mounted) return;
+    // The person is at work again: a resting camera reads again, and the
+    // strip shows the row added.
+    await _controller.resume(ScanPause.rest);
+    if (mounted && _added(entered)) {
       _controller.showAccepted(entered.code, entered.method);
     }
   }

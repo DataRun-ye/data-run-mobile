@@ -760,6 +760,34 @@ void main() {
   });
 
   testWidgets(
+      'S8, S6: a code typed while the camera rests ends the rest: the camera '
+      'reads again, and the strip shows the row added, with its undo',
+      (tester) async {
+    await openScreen(tester);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+    await tester.pump();
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pump();
+    expect(find.text('المسح متوقف لتوفير البطارية.'), findsOneWidget);
+    final starts = platform().starts;
+
+    await tester.tap(find.widgetWithText(OutlinedButton, 'كتابة الرمز'));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+        find.widgetWithText(TextField, 'رقم بندل'), '069733253918768274');
+    await tester.enterText(find.widgetWithText(TextField, 'العدد'), '50');
+    await tester.tap(find.widgetWithText(FilledButton, 'إضافة'));
+    await tester.pumpAndSettle();
+    await settleCamera(tester);
+
+    expect(rows.rows, hasLength(1));
+    expect(find.text('المسح متوقف لتوفير البطارية.'), findsNothing);
+    expect(platform().starts, starts + 1, reason: 'reading again');
+    expect(find.textContaining('أُضيف'), findsOneWidget);
+    expect(find.widgetWithText(TextButton, 'تراجع'), findsOneWidget);
+  });
+
+  testWidgets(
       'S10: a camera not allowed shows its panel in the band; the list, the '
       'counter and typed entry still work', (tester) async {
     platform().startError = const MobileScannerException(

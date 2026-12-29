@@ -28,6 +28,7 @@ versions and of the pending branches. The `scope` column marks each row:
   the form, its save sheet and field errors included.
 - `in-button`: an older string shown on a button, a dialog or sheet action, a menu item or an icon button's tooltip.
   Only its label is corrected (`finalData`: the button's English only; the sheet's title stays).
+- `in-pick`: an older string whose rewrite the owner kept, one by one, from the page.
 - `left`: an older string. It stays as it is, the form's strings, its save sheet and its field errors included; its
   rewrite stays here as evidence for later.
 - `dead`: removed in its own commit, with the evidence (`syncSummaryTitle` joined: its only use is commented out).
@@ -36,7 +37,8 @@ versions and of the pending branches. The `scope` column marks each row:
 | --- | --- | --- |
 | in | 337 | 110 |
 | in-button | 24 | 24 |
-| left | 189 | 125 |
+| in-pick | 1 | 1 |
+| left | 188 | 124 |
 | dead | 147 | — |
 
 Whom to tell: every such step now names «مسؤول النظام» / "your system admin" (guide D5, widened by the owner): a

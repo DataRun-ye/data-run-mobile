@@ -58,6 +58,7 @@ void main() {
     DuplicateRow? duplicateRow,
     OpenTypedEntry? onType,
     bool settle = true,
+    Duration? restAfter,
   }) async {
     final controller = LabelScannerController(
       settings: settings,
@@ -66,6 +67,7 @@ void main() {
       duplicateRow: duplicateRow,
       signals: signals,
       now: () => now,
+      restAfter: restAfter,
     );
     addTearDown(() => disposeOnce(controller));
     await tester.pumpWidget(MaterialApp(
@@ -384,6 +386,76 @@ void main() {
     await close(tester, controller);
   });
 
+  group('the rest (scan-flow design S8)', () {
+    const rest = Duration(seconds: 30);
+
+    testWidgets(
+        '30 s without a read: the camera rests, stopped, and reads nothing '
+        'until resumed from the rest; then H3 waits its 8 s again',
+        (tester) async {
+      final controller = await pumpScanner(tester, restAfter: rest);
+
+      await wait(tester, const Duration(seconds: 29));
+      expect(controller.paused, isFalse);
+      await wait(tester, const Duration(seconds: 1));
+      expect(controller.pauses, {ScanPause.rest});
+      expect(platform().stops, 1);
+      expect(controller.message, const HintMessage(ScanHint.aim));
+      await frame(tester, [netSymbol]);
+      expect(accepted, isEmpty);
+
+      unawaited(controller.resume(ScanPause.rest));
+      await settleCamera(tester);
+      expect(controller.paused, isFalse);
+      expect(platform().starts, 2);
+      await wait(tester, const Duration(seconds: 7));
+      expect(controller.message, const HintMessage(ScanHint.aim));
+      await frame(tester, [netSymbol]);
+      expect(accepted, [netCode]);
+      await close(tester, controller);
+    });
+
+    testWidgets('each read starts the wait again', (tester) async {
+      final controller = await pumpScanner(tester, restAfter: rest);
+
+      await wait(tester, const Duration(seconds: 20));
+      await frame(tester, [baleNumberStrip]);
+      await wait(tester, const Duration(seconds: 20));
+      expect(controller.paused, isFalse);
+      await wait(tester, const Duration(seconds: 10));
+      expect(controller.pauses, {ScanPause.rest});
+      await close(tester, controller);
+    });
+
+    testWidgets(
+        'without a rest set, as on the single-field screen, the camera '
+        'never rests', (tester) async {
+      final controller = await pumpScanner(tester);
+
+      await wait(tester, const Duration(minutes: 2));
+      expect(controller.paused, isFalse);
+      expect(platform().stops, 0);
+      await close(tester, controller);
+    });
+
+    testWidgets(
+        'paused for typed entry, it does not rest; back from it, the wait '
+        'starts again', (tester) async {
+      final controller = await pumpScanner(tester, restAfter: rest);
+      await controller.pause(ScanPause.typedEntry);
+      await wait(tester, const Duration(minutes: 1));
+      expect(controller.pauses, {ScanPause.typedEntry});
+
+      unawaited(controller.resume(ScanPause.typedEntry));
+      await settleCamera(tester);
+      await wait(tester, const Duration(seconds: 29));
+      expect(controller.paused, isFalse);
+      await wait(tester, const Duration(seconds: 1));
+      expect(controller.pauses, {ScanPause.rest});
+      await close(tester, controller);
+    });
+  });
+
   /// The errors logged meanwhile, such as a camera call that threw.
   List<String> loggedErrors() {
     final errors = <String>[];
@@ -514,6 +586,44 @@ void main() {
       await settleCamera(tester);
       expect(platform().starts, 2);
       expect(controller.camera.value.isRunning, isTrue);
+      await close(tester, controller);
+    });
+
+    testWidgets(
+        'with a rest set: back from the background, the camera rests until '
+        'resumed from the rest', (tester) async {
+      final controller =
+          await pumpScanner(tester, restAfter: const Duration(seconds: 30));
+      await lifecycle(tester, back: false);
+      expect(controller.pauses, {ScanPause.background});
+
+      await lifecycle(tester, back: true);
+      await settleCamera(tester);
+      expect(controller.pauses, {ScanPause.rest});
+      expect(platform().starts, 1, reason: 'not started on the way back');
+      expect(controller.camera.value.isRunning, isFalse);
+
+      unawaited(controller.resume(ScanPause.rest));
+      await settleCamera(tester);
+      expect(platform().starts, 2);
+      await frame(tester, [netSymbol]);
+      expect(accepted, [netCode]);
+      await close(tester, controller);
+    });
+
+    testWidgets(
+        'with a rest set: a dialog over the app (inactive, then resumed) '
+        'is no return from the background, and it reads on',
+        (tester) async {
+      final controller =
+          await pumpScanner(tester, restAfter: const Duration(seconds: 30));
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pump();
+
+      expect(controller.paused, isFalse);
+      await frame(tester, [netSymbol]);
+      expect(accepted, [netCode]);
       await close(tester, controller);
     });
 

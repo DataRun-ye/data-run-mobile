@@ -59,6 +59,11 @@ enum ScanPause {
   /// Typed entry is open over the camera.
   typedEntry,
 
+  /// The camera rests (scan-flow design S8): nothing was read for a while
+  /// ([LabelScannerController.restAfter]), or the app came back from the
+  /// background. The screen offers «متابعة المسح», which resumes it.
+  rest,
+
   /// The app is in the background: hidden or paused.
   background,
 }
@@ -79,7 +84,8 @@ enum ScanPause {
 /// its caller owns (`MobileScanner` follows it only for one it owns): in
 /// the background, hidden or paused, it pauses for [ScanPause.background],
 /// and back, resumed, it resumes from it; a camera not allowed is never
-/// started so.
+/// started so. With [restAfter] set, the camera rests instead on the way
+/// back ([ScanPause.rest]), and after that long without a read.
 class LabelScannerController extends ChangeNotifier
     with WidgetsBindingObserver {
   LabelScannerController({
@@ -93,6 +99,7 @@ class LabelScannerController extends ChangeNotifier
     this.refusalShownFor = const Duration(seconds: 3),
     this.notReadingAfter = const Duration(seconds: 8),
     this.flashFor = const Duration(milliseconds: 300),
+    this.restAfter,
     Duration tick = const Duration(milliseconds: 250),
   })  : camera = camera ?? newCamera(),
         _now = now ?? DateTime.now {
@@ -138,6 +145,12 @@ class LabelScannerController extends ChangeNotifier
 
   /// How long the frame shows the accept colour.
   final Duration flashFor;
+
+  /// How long without a read, the camera running, before it rests
+  /// ([ScanPause.rest]): the continuous screen's 30 s (scan-flow design S8,
+  /// a starting value to tune on the phones in use, Q6). Null for a screen
+  /// that never rests, as the single-field one, which closes on an accept.
+  final Duration? restAfter;
 
   final DateTime Function() _now;
   late final ScanSession _session;
@@ -230,6 +243,14 @@ class LabelScannerController extends ChangeNotifier
       case AppLifecycleState.hidden || AppLifecycleState.paused:
         unawaited(pause(ScanPause.background));
       case AppLifecycleState.resumed:
+        // Back from the background, a screen that rests rests (S8): the
+        // person may have put the phone away.
+        if (restAfter != null &&
+            !_disposed &&
+            _pauses.contains(ScanPause.background) &&
+            _pauses.add(ScanPause.rest)) {
+          notifyListeners();
+        }
         unawaited(resume(ScanPause.background));
       case AppLifecycleState.inactive || AppLifecycleState.detached:
         break;
@@ -268,6 +289,13 @@ class LabelScannerController extends ChangeNotifier
         _message = const HintMessage(ScanHint.aim);
         changed = true;
       }
+    }
+    if (restAfter case final rest?
+        when failure == null &&
+            camera.value.isRunning &&
+            now.difference(_lastRead) >= rest) {
+      unawaited(pause(ScanPause.rest));
+      return;
     }
     if (_message == const HintMessage(ScanHint.aim) &&
         failure == null &&

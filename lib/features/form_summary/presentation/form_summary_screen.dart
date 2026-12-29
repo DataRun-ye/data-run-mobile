@@ -512,12 +512,14 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
     ];
     final at = DateTime.now();
     final totals = summary.totals;
+    // Each heading is a cell of its own: no isolates. The short text joins
+    // its labels into one line and keeps them.
     final headings = [
       if (thenBy != null) ...[_keyLabel(groupBy), _keyLabel(thenBy)],
       for (final (index, column) in columns.indexed)
         if (index > 0 || thenBy == null) column.label,
       for (final state in states) recordStateWord(state),
-    ];
+    ].map(_unisolated).toList();
     if (!mounted) return null;
     return RecordExport(
       name: exportName(formLabel, at),
@@ -2484,6 +2486,13 @@ const summaryColumnWidthCap = 200.0;
 /// [label] isolated (FSI … PDI): inside a text built of labels, it reads
 /// in its own direction, whatever the text's.
 String _isolated(String label) => '\u2068$label\u2069';
+
+/// [text] without bidi isolates (U+2066 … U+2069): a text that stands
+/// alone, as a spreadsheet's heading in a cell of its own, has no label
+/// beside it to read in order, and a sheet finds it by its words.
+String _unisolated(String text) => text.replaceAll(_bidiIsolates, '');
+
+final _bidiIsolates = RegExp('[\u2066-\u2069]');
 
 /// The edge rule: when the scrolling columns' whole [widths] overflow the
 /// room [visible] beside the pinned column, the screen's edge, at the

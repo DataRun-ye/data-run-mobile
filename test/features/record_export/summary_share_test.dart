@@ -314,6 +314,58 @@ void main() {
   });
 
   testWidgets(
+      'a number split by a choice heads each choice\'s column «{number}: '
+      '{choice}» in its words alone, in the CSV and the sheet: a heading is '
+      'a cell of its own, and a sheet finds it by its words; the short '
+      'text, its labels on one line, keeps each isolated (FSI … PDI)',
+      (tester) async {
+    final form = (await tester.runAsync(() async {
+      await storeTestAssignment(db,
+          assignment: 'a-north',
+          orgUnit: 'ou-north',
+          orgUnitName: 'الشمال',
+          orgUnitCode: '0412');
+      await storeTestOptionSet(db, 'items', {'nets': 'Nets', 'tags': 'Tags'});
+      final form = await storeWarehouseForm(db,
+          quantityProperties: {'summaryBy': 'category'});
+      await storeTestRecord(db,
+          id: 'w1',
+          formId: warehouseForm,
+          assignment: 'a-north',
+          data: warehouseRecord(lines: [
+            {'category': 'nets', 'quantity': 140},
+            {'category': 'tags', 'quantity': 30},
+          ]));
+      return form;
+    }))!;
+    await open(tester, form);
+
+    await shareAs(tester, ExportFormat.csv);
+    final csv = sharer.shared.last;
+    final lines = _parse(utf8.decode((await sharedFile(tester, csv)).bytes));
+    final header = lines[8];
+    expect(header.map(_marksShown),
+        containsAllInOrder(['Quantity: Nets', 'Quantity: Tags']));
+    expect(header.map(_marksShown), everyElement(isNot(contains('<U+'))));
+
+    await shareAs(tester, ExportFormat.xlsx);
+    final excel = sharer.shared.last;
+    final sheet = xlsxLines((await sharedFile(tester, excel)).bytes);
+    expect(sheet[8].map(_marksShown), header);
+
+    for (final share in [csv, excel]) {
+      expect(
+          share.text!.split('\n').map(_marksShown),
+          contains(allOf(
+            contains('<U+2068>Quantity<U+2069>: <U+2068>Nets<U+2069>: 140'),
+            contains('<U+2068>Quantity<U+2069>: <U+2068>Tags<U+2069>: 30'),
+          )));
+    }
+    expect(tester.takeException(), isNull);
+    await unmountRecordsScreen(tester);
+  });
+
+  testWidgets(
       'no cell is a bare number with a leading zero, which a spreadsheet '
       'reads as a number and drops its zeros: a place without a name shows '
       'its id beside its code', (tester) async {
@@ -427,6 +479,12 @@ void main() {
     await unmountRecordsScreen(tester);
   });
 }
+
+/// [text] with each bidi isolate (U+2066 … U+2069) written as its code,
+/// «<U+2068>», so that an expectation and its failure read.
+String _marksShown(String text) => text.replaceAllMapped(
+    RegExp('[\u2066-\u2069]'),
+    (mark) => '<U+${mark[0]!.codeUnitAt(0).toRadixString(16).toUpperCase()}>');
 
 /// The lines of a CSV without its BOM, each split into its cells.
 List<List<String>> _parse(String csv) {

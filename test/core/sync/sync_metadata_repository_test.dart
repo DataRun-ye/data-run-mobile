@@ -58,6 +58,59 @@ void main() {
     expect(repositoryFor(practice).lastSyncTime, isNull);
   });
 
+  group(
+      'a run of some resources, after a last sync an app before 6.1.3 '
+      'recorded with no time per resource', () {
+    const all = [StoredFormVersions.storedBy, 'teams', 'referenceEntries'];
+    final recorded = DateTime.now()
+        .subtract(const Duration(hours: 5))
+        .millisecondsSinceEpoch;
+
+    for (final (kept, keys) in [
+      (
+        'up to 6.1.0, once per phone',
+        {
+          SyncMetadataRepository.SYNC_DONE: true,
+          SyncMetadataRepository.LAST_SYNC_TIME: recorded,
+        }
+      ),
+      (
+        'by 6.1.1 or 6.1.2, per session',
+        {
+          '${SyncMetadataRepository.SYNC_DONE}:${real.localId}': true,
+          '${SyncMetadataRepository.LAST_SYNC_TIME}:${real.localId}': recorded,
+        }
+      ),
+    ]) {
+      test('completes: every resource synced at that sync ($kept)', () async {
+        SharedPreferences.setMockInitialValues(keys);
+        prefs = await SharedPreferences.getInstance();
+
+        final complete = await repositoryFor(real).recordResources(
+          all: all,
+          ran: const [StoredFormVersions.storedBy],
+          succeeded: const {StoredFormVersions.storedBy},
+        );
+        expect(complete, isTrue,
+            reason: 'the others synced at the last sync, which completed');
+
+        await repositoryFor(real).recordRunEnd(SyncRunOutcome.complete);
+        expect(repositoryFor(real).getLastSyncTimeMillis(), recorded,
+            reason: 'every resource has synced since that sync, not since '
+                'this run');
+      });
+    }
+
+    test('of a session never synced, does not complete', () async {
+      final complete = await repositoryFor(real).recordResources(
+        all: all,
+        ran: const [StoredFormVersions.storedBy],
+        succeeded: const {StoredFormVersions.storedBy},
+      );
+      expect(complete, isFalse);
+    });
+  });
+
   test('clearing a session makes it sync again', () async {
     await repositoryFor(practice).recordRunEnd(SyncRunOutcome.complete);
     await repositoryFor(real).recordRunEnd(SyncRunOutcome.complete);

@@ -102,6 +102,10 @@ class SyncMetadataRepository {
   /// their versions are now stored in ([formVersionsBehind]). Returns
   /// whether every one of [all] has synced since its last failure: the
   /// sync is then complete.
+  ///
+  /// An app before 6.1.3 kept no time per resource ([RESOURCES_SYNCED]),
+  /// only its last sync, recorded once every resource had synced: each
+  /// resource counts as synced then.
   Future<bool> recordResources({
     required Iterable<String> all,
     required Iterable<String> ran,
@@ -111,7 +115,13 @@ class SyncMetadataRepository {
     if (session == null) return false;
     final names = all.toSet();
     final now = DateTime.now().millisecondsSinceEpoch;
+    final syncedBefore613 =
+        _prefs.containsKey(_key(RESOURCES_SYNCED, session.localId))
+            ? null
+            : getLastSyncTimeMillis();
     final synced = {
+      if (syncedBefore613 != null)
+        for (final name in names) name: syncedBefore613,
       for (final MapEntry(:key, :value) in _resourcesSynced(session).entries)
         if (names.contains(key)) key: value,
       for (final name in succeeded) name: now,

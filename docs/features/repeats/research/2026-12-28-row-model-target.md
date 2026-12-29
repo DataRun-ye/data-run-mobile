@@ -21,7 +21,7 @@ D's insight is right: some content has a life of its own. It decides which thing
 to store rows, and V1 applies it when a form is designed. A stays the interim, and the first study's one reader and one
 writer are the seams where each step switches.
 
-The path (section 2) has nine steps, each shippable. The phone moves first, by expand and contract. The server's steps
+The path ([section 2](#2-the-path)) has nine steps, each shippable. The phone moves first, by expand and contract. The server's steps
 meet the phone's at a canonical upload, behind a minimum app version.
 
 ## What the data holds [M]
@@ -52,7 +52,7 @@ Staging, live records only:
 | Editing, moving and splitting with stable ids | After a fix; identity stays four keys in each row's JSON | The id is a key; a move changes one column | As B, and the server sees the same row | Mixed |
 | Summaries over rows | A Dart pass per document | SQL over rows and their record | As B, on the server too | Mixed |
 | Duplicates across records | A scan per session, 0.1-20 ms on a laptop (first study) | An index | An index on phone and server | Mixed |
-| Analytics without stale rows | The ETL fix (#51) | As A | Rows replaced by id with each revision | Mixed |
+| Analytics without stale rows | The ETL fix ([#51](https://github.com/DataRun-ye/datarun-work/issues/51)) | As A | Rows replaced by id with each revision | Mixed |
 | Sync and conflicts | Whole document, rows compared by position | As A | Rows compared by id within the record | Mixed |
 | Engine at hundreds of rows | Each row's save rewrites the whole record: 160-190 ms at row 500 on a laptop ([06:82-89](https://github.com/DataRun-ye/data-run-mobile/blob/92363fe544d050ab0fcf6fbedb9c3405419b25c7/docs/agent-context/06-large-repeat-hang-data-loss.md?plain=1#L82-L89)) [M] | A row's save writes that row [R] | As B | Mixed |
 
@@ -88,7 +88,7 @@ The table above shows what each model opens. This section adds what each costs, 
 - **Risks:**
   - unsent work at upgrade;
   - two copies on the phone until the document stops being stored;
-  - an assembly that must reproduce today's document exactly (section 5).
+  - an assembly that must reproduce today's document exactly ([section 5](#5-a-spike-before-the-decision)).
 - **Rollback:** expand and then contract [S: Sato, "Parallel Change"]. `form_data` is still written until the rollback
   window ends, and every schema step can run again
   ([app_database.dart:42-48](https://github.com/DataRun-ye/data-run-mobile/blob/92363fe544d050ab0fcf6fbedb9c3405419b25c7/lib/database/app_database.dart#L42-L48))
@@ -146,7 +146,7 @@ The table above shows what each model opens. This section adds what each costs, 
 ### Set aside
 
 - **CRDT documents:** they merge concurrent edits, and V1 has one writer per record.
-- **The form engine on row values:** the first study's option 5. It is step 6 of the path, not a storage model.
+- **The form engine on row values:** the first study's [option 5](2026-12-28-repeat-model-options.md#5-added-rows-held-as-plain-values-in-the-form-engine). It is step 6 of the path, not a storage model.
 
 ## 1. The recommended target, and why
 
@@ -156,7 +156,7 @@ The table above shows what each model opens. This section adds what each costs, 
    because the household reference and the scanned code are always row values [M]. Only rows as entities answer those
    questions with an index on both ends, typed by field rather than by the shape of a string.
 2. **The identity exists already.** Row ids are unique [M]. C turns them into keys, so a split keeps them, which is
-   also the core's working choice (model/README.md:53), and the analytics replace rows by id.
+   also the core's working choice ([model/README.md:53](https://github.com/DataRun-ye/datarun-core/blob/3294e1f619070a07ebf7e1307e5852146962f46f/model/README.md?plain=1#L53)), and the analytics replace rows by id.
 3. **One reader on each side.** It replaces the phone's nine walkers (first study) and the server's six.
 4. **The server already thinks in rows.** Its normalizer keys rows by id, and the parked feed draws the same table
    ([20261125-feed-schema.xml:88-102](https://github.com/DataRun-ye/data-run-api/blob/292f379dfb55a0f7deff582be3af9eeb52443920/src/main/resources/config/liquibase/changelog/feed/20261125-feed-schema.xml#L88-L102)).
@@ -181,7 +181,7 @@ its own.
    write `form_data`.
    - Cost S. Needs nothing; it lands with the scanned-code work. Rollback by release.
 2. **Fixes that do not wait,** one pull request each: a split keeps row ids (defect 1); the ETL drops rows that a
-   record's current copy dropped, and removes the 475 already stale (#51); one constant for the row structure keys
+   record's current copy dropped, and removes the 475 already stale ([#51](https://github.com/DataRun-ye/datarun-work/issues/51)); one constant for the row structure keys
    (defect 5).
    - Cost S each. Needs a staging rehearsal for the clean-up. Rollback by release or image; the clean-up lists what it
      deletes before it runs.
@@ -190,13 +190,13 @@ its own.
    - `row_values`: an index of the kinds something queries (references, a code's identity key, choices).
 
    The record writer fills both in the same transaction as each write of `form_data`, and the backfill can run again.
-   The keep rule, "records using", what a move or split carries, the duplicate lookup and the summary's row grain (#50,
+   The keep rule, "records using", what a move or split carries, the duplicate lookup and the summary's row grain ([#50](https://github.com/DataRun-ye/datarun-work/issues/50),
    step 8) move onto them.
    - Cost M. Needs step 1.
    - Rollback: an older build ignores the tables, and the next upgrade rebuilds them. Unsent work is untouched.
 4. **Server rows as child records.** A row table, written from the normalizer in the upload's transaction and
-   backfilled. It is read by the cross-phone duplicate list (data-run-api#48), the entry use behind list replacement
-   (#30) and the ETL.
+   backfilled. It is read by the cross-phone duplicate list ([data-run-api#48](https://github.com/DataRun-ye/data-run-api/issues/48)), the entry use behind list replacement
+   ([#30](https://github.com/DataRun-ye/datarun-work/issues/30)) and the ETL.
    - Cost M. Needs a staging rehearsal, and the journal's design note recording N2 as child records.
    - Rollback: the previous image ignores the table, and a later changeset drops it.
 5. **The phone's flip: rows become the source.** A save writes the changed row and the record's own fields. The
@@ -205,7 +205,7 @@ its own.
    reported.
    - Cost M-L.
    - Needs step 3, whose backfill and check the same build also runs for a phone that skipped it, and the spike in
-     section 5.
+     [section 5](#5-a-spike-before-the-decision).
    - Rollback: a step-3 build reads `form_data`, which is still current.
 6. **The form engine on row values.** Rows open as values, and element instances exist only for the row being edited.
    The table pages by SQL, and calculations across rows fold over the values. This is the lever for doc 06's measured
@@ -220,7 +220,7 @@ its own.
 9. **The document route retires.** The minimum app version and the forced update
    ([datarun-work#19](https://github.com/DataRun-ye/datarun-work/issues/19)) rise above the last build that sends the
    document. The route is removed once its callers are measured near zero.
-   - Cost S-M. Needs #19's decision. Rollback by image, while the code remains.
+   - Cost S-M. Needs [#19](https://github.com/DataRun-ye/datarun-work/issues/19)'s decision. Rollback by image, while the code remains.
 
 The phone steps (1, 3, 5, 6 and 8) and the server steps (2, 4, 7 and 9) run in parallel, and meet at step 7.
 
@@ -232,10 +232,10 @@ The phone steps (1, 3, 5, 6 and 8) and the server steps (2, 4, 7 and 9) run in p
      [:1103-1117](https://github.com/DataRun-ye/data-run-mobile/blob/92363fe544d050ab0fcf6fbedb9c3405419b25c7/lib/data/record_placement.dart#L1103-L1117)).
    - The server and the analytics see rows removed and others added.
    - Fix: keep `_id`, and rewrite only `_parentId`, `_submissionUid` and `_index`. Ids are unique across records [M].
-2. **Update to #51: stale rows, measured.**
+2. **Update to [#51](https://github.com/DataRun-ye/datarun-work/issues/51): stale rows, measured.**
    - 475 of 257,975 live repeat-row events, in 75 records of 5 forms, name rows that are gone from the current
      documents [M].
-   - The pivots' repeat totals for those forms count them, so #51's fix and clean-up go ahead.
+   - The pivots' repeat totals for those forms count them, so [#51](https://github.com/DataRun-ye/datarun-work/issues/51)'s fix and clean-up go ahead.
 3. **App: the keep rule and "records using" read entries by the shape of a string.**
    - Any 11-character text value, at any depth of any record, counts as an entry
      ([reference_entry_repository.dart:235-278](https://github.com/DataRun-ye/data-run-mobile/blob/92363fe544d050ab0fcf6fbedb9c3405419b25c7/lib/data/reference_entry_repository.dart#L235-L278),

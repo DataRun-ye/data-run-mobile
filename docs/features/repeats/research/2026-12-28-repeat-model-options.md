@@ -135,8 +135,8 @@ its parent row, its `_index`, its own values, and the values of its record and p
 phone's counterpart of the server's `NormalizedRow`. Code that writes rows goes through one method,
 `FormInstance.appendRow(repeat, values)` (working name), built on what `restoreRepeatedItem` already does.
 
-- **Touched** [M: count]: two new files (the reader and the phone-wide lookup), `form_instance.dart`, and the
-  summary's `summary_layout.dart`, `summary_pass.dart`, `form_summary.dart` and `form_summary_screen.dart`. The
+- **Touched** [M: count]: two new files (the reader and the phone-wide lookup), [`form_instance.dart`](https://github.com/DataRun-ye/data-run-mobile/blob/92363fe544d050ab0fcf6fbedb9c3405419b25c7/lib/features/form_submission/application/element/form_instance.dart), and the
+  summary's [`summary_layout.dart`](https://github.com/DataRun-ye/data-run-mobile/blob/92363fe544d050ab0fcf6fbedb9c3405419b25c7/lib/features/form_summary/application/summary_layout.dart), [`summary_pass.dart`](https://github.com/DataRun-ye/data-run-mobile/blob/92363fe544d050ab0fcf6fbedb9c3405419b25c7/lib/features/form_summary/application/summary_pass.dart), [`form_summary.dart`](https://github.com/DataRun-ye/data-run-mobile/blob/92363fe544d050ab0fcf6fbedb9c3405419b25c7/lib/features/form_summary/application/form_summary.dart) and [`form_summary_screen.dart`](https://github.com/DataRun-ye/data-run-mobile/blob/92363fe544d050ab0fcf6fbedb9c3405419b25c7/lib/features/form_summary/presentation/form_summary_screen.dart). The
   scanned-code feature's own files are the same under every option. No migration and no server change.
 - **Risks:** none to stored data. The nine existing walkers move onto the reader only when each is next touched [R].
 - **Phone performance:** as today. At 20 rows, a whole-document save is about 7 ms on the laptop, scaled linearly from
@@ -155,7 +155,7 @@ duplicates. It is a read model, so it can be dropped and rebuilt from `form_data
   the generated code; and upkeep at every write of `form_data`. Those are five statements in three files
   ([data_submissions_dao.dart:167-213, 267-275](https://github.com/DataRun-ye/data-run-mobile/blob/92363fe544d050ab0fcf6fbedb9c3405419b25c7/lib/database/dao/data_submissions_dao.dart#L167-L275),
   [record_placement.dart:358, 634-664](https://github.com/DataRun-ye/data-run-mobile/blob/92363fe544d050ab0fcf6fbedb9c3405419b25c7/lib/data/record_placement.dart#L358-L664),
-  and `form_instance.dart` through the data access object), plus two soft deletes. One SQLite trigger on
+  and [`form_instance.dart`](https://github.com/DataRun-ye/data-run-mobile/blob/92363fe544d050ab0fcf6fbedb9c3405419b25c7/lib/features/form_submission/application/element/form_instance.dart) through the data access object), plus two soft deletes. One SQLite trigger on
   `data_instances` could instead rebuild a record's index from `json_each`, which would also cover writers added
   later [R].
 - **Risks:** the index drifting from the document when a later writer skips it (the trigger prevents this), and a

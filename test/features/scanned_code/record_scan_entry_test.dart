@@ -24,6 +24,7 @@ import '../../support/app_theme.dart';
 import '../../support/real_fonts.dart';
 import 'support/fake_scanner_platform.dart';
 import 'support/receipt_form.dart';
+import 'support/whole_numbers.dart';
 
 /// The record's way into the continuous scan (scan-flow design 2.2): the
 /// repeat's «مسح الباركود», and the totals line above its table once rows
@@ -159,6 +160,44 @@ void main() {
         findsOneWidget,
         reason: 'no expected count: the totals alone');
   });
+
+  for (final locale in const [Locale('ar'), Locale('en')]) {
+    for (final scale in [1.0, 1.3, 2.0]) {
+      for (final (total, expected) in const [(1301, 607), (12345, 20000)]) {
+        testWidgets(
+            'in ${locale.languageCode} at text $scale on a 360 dp phone, the '
+            'totals line of $total of $expected parts no number',
+            (tester) async {
+          // 26 bales of 50 and a net; or 12 bales of 1000, one of 300 and
+          // 45 nets.
+          final bales = total == 1301
+              ? [for (var i = 1; i <= 26; i++) 50]
+              : [for (var i = 1; i <= 12; i++) 1000, 300];
+          final nets = total == 1301 ? 1 : 45;
+          await pumpRecord(tester,
+              textScale: scale,
+              realFonts: true,
+              locale: locale,
+              expected: expected,
+              rows: [
+                for (final (index, count) in bales.indexed)
+                  receiptRow('b$index', baleWith(sscc(index + 1), count: count),
+                      count),
+                for (var i = 1; i <= nets; i++)
+                  receiptRow('n$i',
+                      netWith('032561AD${i.toString().padLeft(2, '0')}'), 1),
+              ]);
+
+          final line = tester.renderObject<RenderParagraph>(
+              find.descendant(of: totals, matching: find.byType(RichText)));
+          final words = line.text.toPlainText();
+          expect(words, contains('$total'));
+          expect(partedIn(line), isEmpty, reason: '«$words»');
+          expect(tester.takeException(), isNull);
+        });
+      }
+    }
+  }
 
   testWidgets(
       '«مسح الباركود» opens the scan screen; back on the record, its table '

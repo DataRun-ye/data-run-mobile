@@ -1478,6 +1478,16 @@ void main() {
       }
     }
 
+    /// [duration] on, the strip gone, then the room under the band at rest:
+    /// the hint's room moves from the frame after the one that lays it out,
+    /// for [ContinuousScanScreen.roomMoves], and stops a frame after.
+    Future<void> hintAtRest(WidgetTester tester, Duration duration) async {
+      await wait(tester, duration);
+      await tester.pump();
+      await tester.pump(ContinuousScanScreen.roomMoves);
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+
     /// What shows of the strip, or of the hint: its rect, cut where the
     /// room under the band clips it while the room opens.
     Rect shownOf(WidgetTester tester) {
@@ -1554,9 +1564,7 @@ void main() {
               await tester.pump();
               expectWholeInView(tester, head(row), what);
               expectOverNothing(what);
-              await wait(tester, const Duration(seconds: 6));
-              await tester.pump(ContinuousScanScreen.roomMoves);
-              await tester.pump();
+              await hintAtRest(tester, const Duration(seconds: 6));
               expectWholeInView(tester, head(row), '$what, then the hint');
               expectOverNothing('$what, then the hint');
             }
@@ -1636,9 +1644,7 @@ void main() {
             await show(tester, oneLineStrips(4));
             await tester.pump(ContinuousScanScreen.roomMoves);
             await tester.pump();
-            await wait(tester, const Duration(seconds: 6));
-            await tester.pump(ContinuousScanScreen.roomMoves);
-            await tester.pump();
+            await hintAtRest(tester, const Duration(seconds: 6));
             expectUncovered('after an accept');
             expect(tester.takeException(), isNull);
           });

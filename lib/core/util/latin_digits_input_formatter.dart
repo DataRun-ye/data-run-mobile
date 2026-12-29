@@ -16,6 +16,18 @@ final List<TextInputFormatter> signedDigitsInputFormatters = List.unmodifiable([
   FilteringTextInputFormatter.deny(RegExp('(?<!^)-')),
 ]);
 
+/// Digits, one decimal separator and a minus as the first character: as
+/// [signedDigitsInputFormatters], and the Arabic decimal separator (٫) or a
+/// comma, typed or pasted, becomes the decimal point; a second point is
+/// dropped. For a decimal field's box.
+final List<TextInputFormatter> decimalInputFormatters = List.unmodifiable([
+  const LatinDigitsInputFormatter(),
+  FilteringTextInputFormatter.deny(RegExp('[٫,]'), replacementString: '.'),
+  FilteringTextInputFormatter.allow(RegExp('[0-9.-]')),
+  FilteringTextInputFormatter.deny(RegExp('(?<!^)-')),
+  FilteringTextInputFormatter.deny(RegExp(r'(?<=\..*)\.')),
+]);
+
 /// Keeps an edit only when it leaves the box a whole number the app can
 /// hold, or on the way to one (empty, or a lone minus); otherwise the box
 /// keeps what it had. After an integer field's digits formatters, what it

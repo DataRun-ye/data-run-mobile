@@ -355,10 +355,10 @@ void main() {
       FocusManager.instance.primaryFocus?.unfocus();
       await tester.pump();
 
-      expect(box(tester), '2٫5');
-      expect(find.text('This field is required.'), findsOneWidget);
+      expect(box(tester), '2.5');
+      expect(find.text('This field is required.'), findsNothing);
       expect(
-          record.instance.form.control(record.count.elementPath!).value, null);
+          record.instance.form.control(record.count.elementPath!).value, 2.5);
       await hide(tester, record);
     });
 
@@ -481,24 +481,23 @@ const _expected = <String, Map<String, String>>{
   'Number': _number,
 };
 
-/// Number (a decimal), the same in each place: the box keeps any character;
-/// only Arabic-Indic and Extended Arabic-Indic digits change, to 0-9. A text
-/// that is no decimal as Dart reads one (a comma or the Arabic decimal
-/// separator for the point, a second point, a minus inside, a lone minus or
-/// point) shows, and the field holds and saves nothing, with no error when
-/// optional. Once left, the box keeps what was typed. A number past the
-/// largest decimal is held as Infinity, and the record's save fails.
+/// Number (a decimal), the same in each place: the box keeps digits,
+/// Arabic ones as 0-9, one decimal point, which the Arabic decimal
+/// separator or a comma becomes, and a minus only as its first character;
+/// any other character typed or pasted is dropped, a second point too. Once
+/// left, the box keeps the text as typed. A number past the largest decimal
+/// is held as Infinity, and the record's save fails.
 const _number = {
   'keyboard': 'TextInputType.number, signed: true, decimal: true',
   'typed 1.2': "box '1.2', left '1.2', holds 1.2, saved 1.2",
-  'typed 1,2': "box '1,2', left '1,2', holds null, saved null",
-  'typed 1٫2': "box '1٫2', left '1٫2', holds null, saved null",
-  'typed 1 2': "box '1 2', left '1 2', holds null, saved null",
-  'typed 1+2': "box '1+2', left '1+2', holds null, saved null",
-  'typed 1a2': "box '1a2', left '1a2', holds null, saved null",
-  'typed 12-3': "box '12-3', left '12-3', holds null, saved null",
+  'typed 1,2': "box '1.2', left '1.2', holds 1.2, saved 1.2",
+  'typed 1٫2': "box '1.2', left '1.2', holds 1.2, saved 1.2",
+  'typed 1 2': "box '12', left '12', holds 12.0, saved 12.0",
+  'typed 1+2': "box '12', left '12', holds 12.0, saved 12.0",
+  'typed 1a2': "box '12', left '12', holds 12.0, saved 12.0",
+  'typed 12-3': "box '123', left '123', holds 123.0, saved 123.0",
   'typed -7': "box '-7', left '-7', holds -7.0, saved -7.0",
-  'typed --7': "box '--7', left '--7', holds null, saved null",
+  'typed --7': "box '-7', left '-7', holds -7.0, saved -7.0",
   'typed -': "box '-', left '-', holds null, saved null",
   'typed 007': "box '007', left '007', holds 7.0, saved 7.0",
   'typed -0': "box '-0', left '-0', holds -0.0, saved -0.0",
@@ -507,23 +506,24 @@ const _number = {
   'typed 92233720368547758070': "box '92233720368547758070', "
       "left '92233720368547758070', holds 92233720368547760000.0, "
       'saved 92233720368547760000.0',
-  'pasted 1,234': "box '1,234', left '1,234', holds null, saved null",
+  'pasted 1,234': "box '1.234', left '1.234', holds 1.234, saved 1.234",
   'pasted -12': "box '-12', left '-12', holds -12.0, saved -12.0",
   'pasted 12345678901234567890': "box '12345678901234567890', "
       "left '12345678901234567890', holds 12345678901234567000.0, "
       'saved 12345678901234567000.0',
-  'typed ٢٫٥': "box '2٫5', left '2٫5', holds null, saved null",
-  'typed 1.2.3': "box '1.2.3', left '1.2.3', holds null, saved null",
-  'typed 1.2,3': "box '1.2,3', left '1.2,3', holds null, saved null",
+  'typed ٢٫٥': "box '2.5', left '2.5', holds 2.5, saved 2.5",
+  'typed 1.2.3': "box '1.23', left '1.23', holds 1.23, saved 1.23",
+  'typed 1.2,3': "box '1.23', left '1.23', holds 1.23, saved 1.23",
   'typed .5': "box '.5', left '.5', holds 0.5, saved 0.5",
   'typed -.5': "box '-.5', left '-.5', holds -0.5, saved -0.5",
   'typed .': "box '.', left '.', holds null, saved null",
   'typed 1.': "box '1.', left '1.', holds 1.0, saved 1.0",
   'typed -1.5': "box '-1.5', left '-1.5', holds -1.5, saved -1.5",
-  'typed 1.-5': "box '1.-5', left '1.-5', holds null, saved null",
+  'typed 1.-5': "box '1.5', left '1.5', holds 1.5, saved 1.5",
   'typed 2.50': "box '2.50', left '2.50', holds 2.5, saved 2.5",
-  'pasted 1,234.5': "box '1,234.5', left '1,234.5', holds null, saved null",
-  'pasted ٣٫١٤': "box '3٫14', left '3٫14', holds null, saved null",
+  'pasted 1,234.5': "box '1.2345', left '1.2345', holds 1.2345, "
+      'saved 1.2345',
+  'pasted ٣٫١٤': "box '3.14', left '3.14', holds 3.14, saved 3.14",
   'pasted 1×310': "box '1×310', left '1×310', holds Infinity, "
       'saved fails: JsonUnsupportedObjectError',
 };
@@ -566,7 +566,8 @@ const _storedDecimals = [
 /// A stored Number, the same in each place: its box opens with the value
 /// rounded to 2 decimals, or padded to them, or in an exponent, while the
 /// field holds the value as stored; what is typed after it adds to that
-/// text: after 5.00, 1 makes 5.001; after 1e+25, 1e+251.
+/// text: after 5.00, 1 makes 5.001; after 1e+25, whose e and + the box
+/// drops, 1251.
 const _reopened = {
   'stored 2.567': "opens '2.57' holds 2.567, visited '2.57' holds 2.567, "
       "1 typed '2.571' holds 2.571, left '2.571', saved 2.571",
@@ -579,7 +580,7 @@ const _reopened = {
   'stored 1e-7': "opens '0.00' holds 1e-7, visited '0.00' holds 1e-7, "
       "1 typed '0.001' holds 0.001, left '0.001', saved 0.001",
   'stored 1e+25': "opens '1e+25' holds 1e+25, visited '1e+25' holds 1e+25, "
-      "1 typed '1e+251' holds 1e+251, left '1e+251', saved 1e+251",
+      "1 typed '1251' holds 1251.0, left '1251', saved 1251.0",
   'stored 12345678901234567000.0': "opens '12345678901234567168.00' "
       'holds 12345678901234567000.0, '
       "visited '12345678901234567168.00' holds 12345678901234567000.0, "

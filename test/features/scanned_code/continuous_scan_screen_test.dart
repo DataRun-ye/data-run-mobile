@@ -687,7 +687,8 @@ void main() {
 
   testWidgets(
       'a row the record cannot take, scanned or typed: the failure is '
-      'reported, and no strip says «أُضيف» nor offers «تراجع»', (tester) async {
+      'reported, the repeat is as it was, and no strip says «أُضيف» nor '
+      'offers «تراجع»', (tester) async {
     final reporter = _Reporter();
     final before = DExceptionReporter.instance;
     DExceptionReporter.instance = reporter;
@@ -697,8 +698,15 @@ void main() {
     rows.repeat.collectionChanges;
     rows.repeat.closeCollectionEvents();
 
+    // The repeat as it was: no row, and no control of one in its array.
+    void unchanged(String reason) {
+      expect(rows.repeat.elements, isEmpty, reason: reason);
+      expect(rows.repeat.elementControl.controls, isEmpty, reason: reason);
+    }
+
     await show(tester, bale(1));
     expect(reporter.reported, [isA<StateError>()]);
+    unchanged('scanned');
     expect(find.textContaining('أُضيف'), findsNothing);
     expect(find.widgetWithText(TextButton, 'تراجع'), findsNothing);
 
@@ -711,6 +719,7 @@ void main() {
     await tester.pumpAndSettle();
     await settleCamera(tester);
     expect(reporter.reported, [isA<StateError>(), isA<StateError>()]);
+    unchanged('typed');
     expect(find.textContaining('أُضيف'), findsNothing);
     expect(find.widgetWithText(TextButton, 'تراجع'), findsNothing);
   });
@@ -784,17 +793,12 @@ void main() {
       rows.repeat.collectionChanges;
       rows.repeat.closeCollectionEvents();
 
-      // What was played, without the rows: a failed add here leaves its
-      // row in the repeat, which is not this test's matter.
-      List<String> signalsPlayed() =>
-          [for (final call in played) call.substring(0, call.indexOf(','))];
-
       await show(tester, bale(1));
-      expect(signalsPlayed(), ['tone refused', 'vibrate null']);
+      expect(played, ['tone refused, 0 rows', 'vibrate null, 0 rows']);
 
       played.clear();
       await typeBale(tester, 2);
-      expect(signalsPlayed(), ['tone refused', 'vibrate null']);
+      expect(played, ['tone refused, 0 rows', 'vibrate null, 0 rows']);
     });
   });
 

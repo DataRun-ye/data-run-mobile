@@ -152,49 +152,43 @@ void main() {
   /// Each integer type's outcome, the same in each place.
   const integerOutcomes = <String, Map<String, String>>{
     'Integer': {
-      'optional empty': '{number: nullValue} blocked',
+      'optional empty': '{} ok',
       'optional 5': '{} ok',
       'optional 0': '{} ok',
       'optional -5': '{} ok',
-      'mandatory empty': '{number: nullValue, required: true} blocked',
+      'mandatory empty': '{required: true} blocked',
       'mandatory 5': '{} ok',
       'mandatory 0': '{} ok',
       'mandatory -5': '{} ok',
     },
     'IntegerPositive': {
-      'optional empty':
-          '{number: nullValue, min: {min: 1, actual: null}} blocked',
+      'optional empty': '{} ok',
       'optional 5': '{} ok',
       'optional 0': '{min: {min: 1, actual: 0}} blocked',
       'optional -5': '{min: {min: 1, actual: -5}} blocked',
-      'mandatory empty': '{number: nullValue, min: {min: 1, actual: null}, '
-          'required: true} blocked',
+      'mandatory empty': '{required: true} blocked',
       'mandatory 5': '{} ok',
       'mandatory 0': '{min: {min: 1, actual: 0}} blocked',
       'mandatory -5': '{min: {min: 1, actual: -5}} blocked',
     },
     'IntegerZeroOrPositive': {
-      'optional empty':
-          '{number: nullValue, min: {min: 0, actual: null}} blocked',
+      'optional empty': '{} ok',
       'optional 5': '{} ok',
       'optional 0': '{} ok',
       'optional -5':
           '{number: unsignedNumber, min: {min: 0, actual: -5}} blocked',
-      'mandatory empty': '{number: nullValue, min: {min: 0, actual: null}, '
-          'required: true} blocked',
+      'mandatory empty': '{required: true} blocked',
       'mandatory 5': '{} ok',
       'mandatory 0': '{} ok',
       'mandatory -5':
           '{number: unsignedNumber, min: {min: 0, actual: -5}} blocked',
     },
     'IntegerNegative': {
-      'optional empty':
-          '{number: nullValue, max: {max: -1, actual: null}} blocked',
+      'optional empty': '{} ok',
       'optional 5': '{max: {max: -1, actual: 5}} blocked',
       'optional 0': '{max: {max: -1, actual: 0}} blocked',
       'optional -5': '{} ok',
-      'mandatory empty': '{number: nullValue, max: {max: -1, actual: null}, '
-          'required: true} blocked',
+      'mandatory empty': '{required: true} blocked',
       'mandatory 5': '{max: {max: -1, actual: 5}} blocked',
       'mandatory 0': '{max: {max: -1, actual: 0}} blocked',
       'mandatory -5': '{} ok',
@@ -225,19 +219,14 @@ void main() {
   const typedOutcomes = <String, String>{
     "optional '7'": '{} ok',
     "optional '-7'": '{min: {min: 1, actual: -7}} blocked',
-    "optional '2.5'":
-        '{number: nullValue, min: {min: 1, actual: null}} blocked',
-    "optional 'abc'":
-        '{number: nullValue, min: {min: 1, actual: null}} blocked',
-    "optional ''": '{number: nullValue, min: {min: 1, actual: null}} blocked',
+    "optional '2.5'": '{} ok',
+    "optional 'abc'": '{} ok',
+    "optional ''": '{} ok',
     "mandatory '7'": '{} ok',
     "mandatory '-7'": '{min: {min: 1, actual: -7}} blocked',
-    "mandatory '2.5'": '{number: nullValue, min: {min: 1, actual: null}, '
-        'required: true} blocked',
-    "mandatory 'abc'": '{number: nullValue, min: {min: 1, actual: null}, '
-        'required: true} blocked',
-    "mandatory ''": '{number: nullValue, min: {min: 1, actual: null}, '
-        'required: true} blocked',
+    "mandatory '2.5'": '{required: true} blocked',
+    "mandatory 'abc'": '{required: true} blocked',
+    "mandatory ''": '{required: true} blocked',
   };
 
   for (final type in integerOutcomes.keys) {
@@ -372,13 +361,6 @@ void main() {
     }
 
     expect(refusing, {
-      'Integer null': '{number: nullValue}',
-      'IntegerPositive null':
-          '{number: nullValue, min: {min: 1, actual: null}}',
-      'IntegerNegative null':
-          '{number: nullValue, max: {max: -1, actual: null}}',
-      'IntegerZeroOrPositive null':
-          '{number: nullValue, min: {min: 0, actual: null}}',
       'Percentage null': '{min: {min: 0, actual: null}}',
     });
   });

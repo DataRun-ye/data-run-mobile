@@ -73,7 +73,7 @@ class ScannedRows extends ChangeNotifier {
     this.expectedField,
     ScannedCodeReader? reader,
   )   : _reader = reader ?? ScannedCodeReader(),
-        _codes = form.rowCodes(repeat, codeField.id!) {
+        _codes = form.rowCodes(repeat, codeField.id) {
     _refresh();
   }
 
@@ -207,7 +207,7 @@ class ScannedRows extends ChangeNotifier {
 
   /// [row]'s code as stored, or null.
   String? valueOf(RepeatItemInstance row) =>
-      switch (ScanFillScope.field(row, codeField.id!)?.value) {
+      switch (ScanFillScope.field(row, codeField.id)?.value) {
         final String value when value.isNotEmpty => value,
         _ => null,
       };
@@ -289,11 +289,12 @@ class ScannedRows extends ChangeNotifier {
       getItemLocalString(field.template.label.unlockView,
           defaultString: field.name);
 
-  /// The totals, as the counter and the record's line show them.
+  /// The totals, as the counter and the record's line show them: over the
+  /// rows as they are now, whatever changed them.
   ScanTotals get totals {
     final byLevel = <CodeLevel, int>{};
     var counted = 0;
-    for (final row in _rows) {
+    for (final row in repeat.elements) {
       if (codeOf(row)?.level case final level?) {
         byLevel[level] = (byLevel[level] ?? 0) + 1;
       }
@@ -320,7 +321,7 @@ class ScannedRows extends ChangeNotifier {
   /// was entered, each where the scan's fills write; then saves it.
   RepeatItemInstance add(EnteredCode entered) {
     final code = entered.code;
-    final values = <String, Object?>{codeField.id!: code.value};
+    final values = <String, Object?>{codeField.id: code.value};
     if (targets.countId case final id?) {
       if (entered.count ?? labelCountOf(code) case final count?) {
         values[id] = count;

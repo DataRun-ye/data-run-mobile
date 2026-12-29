@@ -5466,6 +5466,141 @@ class S {
       args: [date],
     );
   }
+
+  /// `Added: {row}`
+  String scanAdded(String row) {
+    return Intl.message(
+      'Added: $row',
+      name: 'scanAdded',
+      desc: '',
+      args: [row],
+    );
+  }
+
+  /// `Nothing added yet.`
+  String get scanNothingAdded {
+    return Intl.message(
+      'Nothing added yet.',
+      name: 'scanNothingAdded',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Starting the camera…`
+  String get scanCameraStarting {
+    return Intl.message(
+      'Starting the camera…',
+      name: 'scanCameraStarting',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Scanning paused to save battery.`
+  String get scanResting {
+    return Intl.message(
+      'Scanning paused to save battery.',
+      name: 'scanResting',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Resume scanning`
+  String get scanResume {
+    return Intl.message(
+      'Resume scanning',
+      name: 'scanResume',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Finish`
+  String get scanFinish {
+    return Intl.message('Finish', name: 'scanFinish', desc: '', args: []);
+  }
+
+  /// `Count found`
+  String get scanCountFound {
+    return Intl.message(
+      'Count found',
+      name: 'scanCountFound',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Delete row`
+  String get scanDeleteRow {
+    return Intl.message(
+      'Delete row',
+      name: 'scanDeleteRow',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Deleted {row}`
+  String scanRowDeleted(String row) {
+    return Intl.message(
+      'Deleted $row',
+      name: 'scanRowDeleted',
+      desc: '',
+      args: [row],
+    );
+  }
+
+  /// `Missing: {field}`
+  String scanMissing(String field) {
+    return Intl.message(
+      'Missing: $field',
+      name: 'scanMissing',
+      desc: '',
+      args: [field],
+    );
+  }
+
+  /// `Total`
+  String get scanTotal {
+    return Intl.message('Total', name: 'scanTotal', desc: '', args: []);
+  }
+
+  /// `of {expected}`
+  String scanOfExpected(String expected) {
+    return Intl.message(
+      'of $expected',
+      name: 'scanOfExpected',
+      desc: '',
+      args: [expected],
+    );
+  }
+
+  /// `On the label`
+  String get scanOnLabel {
+    return Intl.message(
+      'On the label',
+      name: 'scanOnLabel',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Not read`
+  String get scanNotRead {
+    return Intl.message('Not read', name: 'scanNotRead', desc: '', args: []);
+  }
+
+  /// `Entry`
+  String get scanEntryMethod {
+    return Intl.message('Entry', name: 'scanEntryMethod', desc: '', args: []);
+  }
+
+  /// `Code`
+  String get scanCode {
+    return Intl.message('Code', name: 'scanCode', desc: '', args: []);
+  }
 }
 
 class AppLocalizationDelegate extends LocalizationsDelegate<S> {

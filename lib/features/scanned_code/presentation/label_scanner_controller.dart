@@ -71,6 +71,10 @@ enum ScanPause {
   /// Typed entry is open over the camera.
   typedEntry,
 
+  /// A row of the record is open over the camera, in its sheet or its
+  /// editor (scan-flow design S7).
+  rowOpen,
+
   /// The camera rests (scan-flow design S8): nothing was read for a while
   /// ([LabelScannerController.restAfter]), or the app came back from the
   /// background. The screen offers «متابعة المسح», which resumes it.

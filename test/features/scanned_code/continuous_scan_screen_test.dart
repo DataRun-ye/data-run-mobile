@@ -1,0 +1,566 @@
+import 'package:datarunmobile/app/di/injection.dart';
+import 'package:datarunmobile/core/form/ui/factories/hint_provider.dart';
+import 'package:datarunmobile/core/form/ui/factories/hint_provider_impl.dart';
+import 'package:datarunmobile/database/app_database.dart';
+import 'package:datarunmobile/features/form_submission/application/element/form_instance.dart';
+import 'package:datarunmobile/features/form_submission/presentation/section/edit_row_screen.dart';
+import 'package:datarunmobile/features/scanned_code/application/scanned_rows.dart';
+import 'package:datarunmobile/features/scanned_code/presentation/continuous_scan_screen.dart';
+import 'package:datarunmobile/features/scanned_code/presentation/label_scanner_view.dart';
+import 'package:datarunmobile/features/scanned_code/presentation/scan_signals.dart';
+import 'package:datarunmobile/features/scanned_code/presentation/scan_strip.dart';
+import 'package:datarunmobile/generated/l10n.dart';
+import 'package:drift/native.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:intl/intl.dart';
+import 'package:mobile_scanner/mobile_scanner.dart';
+import 'package:scanned_code/scanned_code.dart';
+
+import '../../support/app_theme.dart';
+import 'support/fake_scanner_platform.dart';
+import 'support/itn_labels.dart';
+import 'support/receipt_form.dart';
+
+/// The continuous scan screen (scan-flow design 2.2, C1), state by state
+/// (S0-S11) and task by task (T1-T7), on the accepted receipt proposal's
+/// form, the camera a fake one. Every code here is invented.
+void main() {
+  setUpAll(() async {
+    Intl.defaultLocale = 'ar';
+    await S.load(const Locale('ar'));
+  });
+  tearDownAll(() => Intl.defaultLocale = null);
+  final platform = useFakeScanner();
+
+  late AppDatabase db;
+  late DateTime now;
+  late _Signals signals;
+
+  setUp(() async {
+    await appLocator.reset();
+    db = AppDatabase(executor: NativeDatabase.memory(), userId: 'scan-screen');
+    appLocator
+      ..registerSingleton<AppDatabase>(db)
+      ..registerSingleton<HintProvider>(const HintProviderImpl());
+    now = DateTime(2026, 12, 29, 9);
+    signals = _Signals();
+  });
+
+  tearDown(() async {
+    if (appLocator.isRegistered<FormInstance>()) {
+      appLocator<FormInstance>().dispose();
+    }
+    await db.close();
+    await appLocator.reset();
+  });
+
+  String ltr(Object text) => '\u2066$text\u2069';
+
+  /// Bale [i]'s two strips, its count [count].
+  List<String> bale(int i, {int count = 50}) => [
+        ']C100${sscc(i)}',
+        ']C102${itnGtin}11251200' '10YE522545$gs' '37$count',
+      ];
+
+  /// An invented net serial, one per [i].
+  String serialOf(int i) => '032561AD${i.toString().padLeft(2, '0')}';
+
+  /// A net's DataMatrix, of serial [serial].
+  List<String> net(String serial) =>
+      ['${gs}01${itnGtin}11251200' '10YE522545$gs' '21$serial'];
+
+  Future<void> settle(WidgetTester tester) async {
+    for (var i = 0; i < 4; i++) {
+      await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 20)));
+      await tester.pump();
+    }
+  }
+
+  /// A frame of [symbols], then the frame clear: the label taken away.
+  Future<void> show(WidgetTester tester, List<String> symbols) async {
+    now = now.add(const Duration(milliseconds: 250));
+    platform().frame(symbols);
+    await tester.pump();
+    await tester.pump();
+    now = now.add(const Duration(milliseconds: 250));
+    platform().frame(const []);
+    await tester.pump(const Duration(milliseconds: 250));
+  }
+
+  Future<void> wait(WidgetTester tester, Duration duration) async {
+    now = now.add(duration);
+    await tester.pump(duration);
+  }
+
+  late ScannedRows rows;
+
+  /// The record, then the scan screen opened over it from a button, as the
+  /// record's «مسح الباركود» opens it; the camera started.
+  Future<void> openScreen(
+    WidgetTester tester, {
+    List<Map<String, Object?>> stored = const [],
+    int? expected,
+    Map<String, String> rowFields = const {},
+    Size screen = const Size(360, 640),
+    double textScale = 1,
+    bool settleTheCamera = true,
+    ScannedCodeReader? reader,
+  }) async {
+    tester.view.devicePixelRatio = 3;
+    tester.view.physicalSize = screen * 3;
+    addTearDown(tester.view.reset);
+    final receipt = (await tester.runAsync(() => openReceipt(db,
+        form: receiptForm(rowFields: rowFields),
+        rows: stored,
+        expected: expected)))!;
+    rows = ScannedRows.of(receipt.instance, receipt.transactions)!;
+    addTearDown(rows.dispose);
+    await tester.pumpWidget(MaterialApp(
+      locale: const Locale('ar'),
+      theme: appTheme(),
+      localizationsDelegates: const [
+        S.delegate,
+        GlobalMaterialLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+      ],
+      supportedLocales: S.delegate.supportedLocales,
+      builder: (context, child) => MediaQuery(
+        data: MediaQuery.of(context)
+            .copyWith(textScaler: TextScaler.linear(textScale)),
+        child: child!,
+      ),
+      home: Builder(
+        builder: (context) => Scaffold(
+          body: Center(
+            child: TextButton(
+              onPressed: () => Navigator.of(context).push(MaterialPageRoute(
+                builder: (_) => ContinuousScanScreen(
+                  rows: rows,
+                  signals: signals,
+                  now: () => now,
+                  reader: reader,
+                ),
+              )),
+              child: const Text('the record'),
+            ),
+          ),
+        ),
+      ),
+    ));
+    await tester.tap(find.text('the record'));
+    await tester.pump();
+    // The route's first frame is built offstage, for its heroes.
+    await tester.pump(const Duration(milliseconds: 1));
+    if (!settleTheCamera) return;
+    await tester.pump(const Duration(milliseconds: 400));
+    await settleCamera(tester);
+  }
+
+  Finder strip() => find.byType(ScanStrip);
+
+  /// A row's headline, as the list shows it: the level's word and the
+  /// tail.
+  String baleHead(int i) => 'بندل ${ltr('…${sscc(i).substring(14)}')}';
+  String netHead(String serial) =>
+      'ناموسية ${ltr('…${serial.substring(serial.length - 5)}')}';
+  Finder rowTile(String text) =>
+      find.ancestor(of: find.text(text), matching: find.byType(InkWell));
+
+  testWidgets(
+      'S0, S1: the band says the camera is starting while the counter and '
+      'the empty list are live; then the frame, the hint, one camera start',
+      (tester) async {
+    await openScreen(tester, settleTheCamera: false);
+
+    expect(find.text('جارٍ تشغيل الكاميرا…'), findsOneWidget);
+    expect(find.text('لم يُضف شيء بعد.'), findsOneWidget);
+    expect(find.text('المجموع'), findsOneWidget);
+    expect(find.text('بندل'), findsOneWidget);
+    expect(find.text('ناموسية'), findsOneWidget);
+    expect(find.text('قراءات الباركود'), findsOneWidget,
+        reason: 'the title is the repeat\'s');
+
+    await settleCamera(tester);
+    expect(find.text('جارٍ تشغيل الكاميرا…'), findsNothing);
+    expect(find.text('وجّه الكاميرا إلى الملصق'), findsOneWidget);
+    expect(platform().starts, 1);
+    expect(find.byTooltip('الإضاءة'), findsOneWidget);
+    final band = tester.getRect(find.byType(LabelScannerView));
+    expect(band.height, ContinuousScanScreen.bandHeight);
+    final window = platform().scanWindows.last!;
+    expect(window.top, greaterThan(0), reason: 'the frame near the top');
+  });
+
+  testWidgets(
+      'T1, S3: 12 bales and 7 loose nets with no tap at all: each label adds '
+      'its row at once, newest first, saved; the counter moves with them; '
+      'the camera started once', (tester) async {
+    await openScreen(tester, expected: 607);
+    for (var i = 1; i <= 12; i++) {
+      await show(tester, bale(i));
+    }
+    for (var i = 1; i <= 7; i++) {
+      await show(tester, net(serialOf(i)));
+    }
+    await settle(tester);
+
+    expect(rows.rows, hasLength(19));
+    expect(platform().starts, 1);
+    expect(signals.played.where((s) => s == 'accepted'), hasLength(19));
+    final stored = (await tester.runAsync(() => storedRows(db)))!;
+    expect(stored, hasLength(19));
+    expect(stored.first,
+        {'barcode': baleWith(sscc(1)), 'count': 50, 'entry_method': 'SCANNED'});
+    expect(stored.last, {
+      'barcode': netWith(serialOf(7)),
+      'count': 1,
+      'entry_method': 'SCANNED'
+    });
+
+    // The counter: 12 bales, 7 nets, 607 of 607.
+    final counter =
+        find.ancestor(of: find.text('المجموع'), matching: find.byType(Column));
+    expect(
+        find.descendant(
+            of: counter.first, matching: find.textContaining('607')),
+        findsOneWidget);
+    expect(find.text('12'), findsWidgets);
+    // Newest first: the last net at the top of the list.
+    final top = tester.getRect(rowTile(netHead(serialOf(7))));
+    final next = tester.getRect(rowTile(netHead(serialOf(6))));
+    expect(top.top, lessThan(next.top));
+    expect(find.text('أُضيف: ${netHead(serialOf(7))} · ${ltr(1)}'),
+        findsOneWidget);
+    expect(find.widgetWithText(TextButton, 'تراجع'), findsOneWidget);
+  });
+
+  testWidgets(
+      'T7, S3: «تراجع» right after an accept removes the row in one tap, '
+      'saved; the label still in view is not added again', (tester) async {
+    await openScreen(tester);
+    await show(tester, bale(1));
+    platform().frame(bale(2));
+    await tester.pump();
+    await tester.pump();
+    expect(rows.rows, hasLength(2));
+
+    await tester.tap(find.widgetWithText(TextButton, 'تراجع'));
+    await tester.pump();
+    expect(rows.rows, hasLength(1));
+    expect(find.text('وجّه الكاميرا إلى الملصق'), findsOneWidget);
+    for (var i = 0; i < 4; i++) {
+      now = now.add(const Duration(milliseconds: 250));
+      platform().frame(bale(2));
+      await tester.pump(const Duration(milliseconds: 250));
+    }
+    expect(rows.rows, hasLength(1), reason: 'the label just undone is held');
+    await settle(tester);
+    expect((await tester.runAsync(() => storedRows(db))), hasLength(1));
+  });
+
+  testWidgets(
+      'S3: the accepted strip stays 5 s, or until the next event; its undo '
+      'is the newest row\'s', (tester) async {
+    await openScreen(tester);
+    await show(tester, bale(1));
+    expect(find.textContaining('أُضيف'), findsOneWidget);
+    await wait(tester, const Duration(seconds: 4));
+    expect(find.textContaining('أُضيف'), findsOneWidget);
+    await wait(tester, const Duration(seconds: 1));
+    expect(find.textContaining('أُضيف'), findsNothing);
+
+    await show(tester, bale(2));
+    await show(tester, net(serialOf(21)));
+    expect(find.text('أُضيف: ${netHead(serialOf(21))} · ${ltr(1)}'),
+        findsOneWidget);
+    await tester.tap(find.widgetWithText(TextButton, 'تراجع'));
+    await tester.pump();
+    expect([for (final row in rows.rows) rows.valueOf(row)],
+        [baleWith(sscc(1)), baleWith(sscc(2))]);
+  });
+
+  testWidgets(
+      'T3, S4: bale 4 scanned a second time adds nothing: the strip names '
+      'its row, the list goes to it and tints it, and scanning goes on',
+      (tester) async {
+    await openScreen(tester, stored: [
+      for (var i = 1; i <= 12; i++) receiptRow('b$i', baleWith(sscc(i)), 50),
+    ]);
+
+    await show(tester, bale(4));
+    expect(rows.rows, hasLength(12));
+    expect(find.text('مكرر'), findsOneWidget);
+    expect(find.text('هذا الملصق مُضاف من قبل في الصف 4.'), findsOneWidget);
+    expect(signals.played, ['duplicate']);
+    await tester.pump();
+    await tester.pump();
+    final tile = rowTile(baleHead(4));
+    expect(tile, findsOneWidget);
+    final list = tester.getRect(find.byType(ListView));
+    final shown = tester.getRect(tile);
+    expect(list.contains(shown.center), isTrue, reason: 'row 4 in view');
+
+    await show(tester, bale(13));
+    expect(rows.rows, hasLength(13), reason: 'scanning goes on');
+  });
+
+  testWidgets(
+      'T5, S5: a carton of another product is refused in the error strip; '
+      'the next label is added', (tester) async {
+    await openScreen(tester);
+    await show(tester, [
+      ']C100${sscc(1)}',
+      ']C1020000000000000011251200' '10YE522545$gs' '3750'
+    ]);
+    await show(tester, ['${gs}0100000000000000' '21X1']);
+    expect(rows.rows, isEmpty);
+    expect(find.text('صنف آخر'), findsOneWidget);
+    expect(signals.played.last, 'refused');
+
+    await show(tester, net(serialOf(31)));
+    expect(rows.rows, hasLength(1));
+  });
+
+  testWidgets(
+      'S2: half a bale label hints to fit both barcodes; after 3 s its '
+      'strip offers «كتابة العدد», which opens typed entry with the number',
+      (tester) async {
+    await openScreen(tester);
+    platform().frame([bale(1).first]);
+    await tester.pump();
+    await tester.pump();
+    expect(find.text('اجعل الباركودين معًا داخل الإطار'), findsOneWidget);
+    for (var i = 0; i < 13; i++) {
+      now = now.add(const Duration(milliseconds: 250));
+      platform().frame([bale(1).first]);
+      await tester.pump(const Duration(milliseconds: 250));
+    }
+    expect(find.widgetWithText(TextButton, 'كتابة العدد'), findsOneWidget);
+
+    await tester.tap(find.widgetWithText(TextButton, 'كتابة العدد'));
+    await tester.pumpAndSettle();
+    expect(find.widgetWithText(FilledButton, 'إضافة'), findsOneWidget);
+    expect(find.text(sscc(1)), findsOneWidget,
+        reason: 'the bale number the camera read');
+  });
+
+  testWidgets(
+      'T4, S6: a stained label typed: the camera pauses under typed entry; '
+      '«إضافة» adds the row marked typed, and the camera reads again',
+      (tester) async {
+    await openScreen(tester);
+    await tester.tap(find.widgetWithText(OutlinedButton, 'كتابة الرمز'));
+    await tester.pumpAndSettle();
+    expect(platform().stops, 1);
+
+    await tester.enterText(
+        find.widgetWithText(TextField, 'رقم بندل'), '069733253918768274');
+    await tester.enterText(find.widgetWithText(TextField, 'العدد'), '50');
+    await tester.tap(find.widgetWithText(FilledButton, 'إضافة'));
+    await tester.pumpAndSettle();
+    await settleCamera(tester);
+
+    expect(rows.rows, hasLength(1));
+    expect(rows.methodOf(rows.rows.single)?.stableName, 'TYPED');
+    expect(find.text('أُضيف: بندل ${ltr('…8274')} · ${ltr(50)} · مكتوب'),
+        findsOneWidget);
+    expect(find.textContaining('مكتوب'), findsWidgets);
+    expect(platform().starts, 2, reason: 'reading again');
+    await settle(tester);
+    expect((await tester.runAsync(() => storedRows(db)))!.single, {
+      'barcode': '(00)069733253918768274',
+      'count': 50,
+      'entry_method': 'TYPED'
+    });
+  });
+
+  testWidgets(
+      'T2, S7: an opened bale\'s count in two taps and its digits: the row, '
+      'then «حفظ»; saved, and the row shows the label\'s count apart',
+      (tester) async {
+    await openScreen(tester);
+    await show(tester, bale(9));
+    await wait(tester, const Duration(seconds: 5));
+    final headline = baleHead(9);
+
+    await tester.tap(rowTile(headline)); // 1
+    await tester.pumpAndSettle();
+    expect(platform().stops, 1, reason: 'the camera pauses under the sheet');
+    expect(find.text('العدد الموجود'), findsOneWidget);
+    expect(find.text('حذف الصف'), findsOneWidget);
+    expect(find.text('التشغيلة'), findsOneWidget);
+    expect(find.text('تاريخ الإنتاج'), findsOneWidget);
+    await tester.enterText(find.byType(TextField), '46');
+    await tester.tap(find.widgetWithText(FilledButton, 'حفظ')); // 2
+    await tester.pumpAndSettle();
+    await settle(tester);
+
+    expect(rows.countOf(rows.rows.single), 46);
+    expect((await tester.runAsync(() => storedRows(db)))!.single['count'], 46);
+    expect(find.textContaining('على الملصق: ${ltr(50)}'), findsOneWidget);
+    await settleCamera(tester);
+    expect(platform().starts, 2, reason: 'reading again');
+  });
+
+  testWidgets(
+      'S7, T7: «حذف الصف» removes the row, with a snackbar whose «تراجع» '
+      'puts it back at its place', (tester) async {
+    await openScreen(tester, stored: [
+      receiptRow('b1', baleWith(sscc(1)), 50),
+      receiptRow('b2', baleWith(sscc(2)), 50),
+      receiptRow('b3', baleWith(sscc(3)), 50),
+    ]);
+    final headline = baleHead(2);
+    await tester.tap(rowTile(headline));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('حذف الصف'));
+    await tester.pumpAndSettle();
+    await settle(tester);
+
+    expect(rows.rows, hasLength(2));
+    expect(find.text('حُذف $headline'), findsOneWidget);
+    expect((await tester.runAsync(() => storedRows(db))), hasLength(2));
+    await tester.tap(find.widgetWithText(SnackBarAction, 'تراجع'));
+    await tester.pumpAndSettle();
+    await settle(tester);
+    expect(rows.numberOf(rows.rows[1]), 2);
+    expect(rows.valueOf(rows.rows[1]), baleWith(sscc(2)));
+    expect((await tester.runAsync(() => storedRows(db))), hasLength(3));
+  });
+
+  testWidgets(
+      'S8: 30 s without a read, the camera rests: the band dims and offers '
+      '«متابعة المسح»; a tap in the band reads again', (tester) async {
+    await openScreen(tester);
+    await wait(tester, const Duration(seconds: 30));
+    await tester.pump(const Duration(milliseconds: 250));
+    expect(find.text('المسح متوقف لتوفير البطارية.'), findsOneWidget);
+    expect(find.text('متابعة المسح'), findsOneWidget);
+    expect(platform().stops, 1);
+    expect(strip(), findsNothing);
+
+    await tester.tapAt(tester.getRect(find.byType(LabelScannerView)).topLeft +
+        const Offset(30, 30));
+    await settleCamera(tester);
+    expect(find.text('المسح متوقف لتوفير البطارية.'), findsNothing);
+    expect(platform().starts, 2);
+  });
+
+  testWidgets('S8: back from the background, the camera rests', (tester) async {
+    await openScreen(tester);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+    await tester.pump();
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pump();
+    expect(find.text('المسح متوقف لتوفير البطارية.'), findsOneWidget);
+    await tester.tap(find.text('متابعة المسح'));
+    await settleCamera(tester);
+    expect(find.text('المسح متوقف لتوفير البطارية.'), findsNothing);
+  });
+
+  testWidgets(
+      'S10: a camera not allowed shows its panel in the band; the list, the '
+      'counter and typed entry still work', (tester) async {
+    platform().startError = const MobileScannerException(
+        errorCode: MobileScannerErrorCode.permissionDenied);
+    await openScreen(tester, stored: [
+      receiptRow('b1', baleWith(sscc(1)), 50),
+    ]);
+    expect(find.text('لم يُسمح بالكاميرا'), findsOneWidget);
+    expect(find.text('المجموع'), findsOneWidget);
+    expect(rowTile(baleHead(1)), findsOneWidget);
+    expect(find.widgetWithText(OutlinedButton, 'كتابة الرمز'), findsOneWidget);
+  });
+
+  testWidgets(
+      'S10: the reader not loading shows its panel in the band; nothing can '
+      'read a typed code either, so «كتابة الرمز» goes; the rows stay',
+      (tester) async {
+    await openScreen(tester,
+        reader: ScannedCodeReader.failingToLoad(StateError('no library')),
+        stored: [receiptRow('b1', baleWith(sscc(1)), 50)]);
+    expect(find.text('تعذّر تشغيل القارئ'), findsOneWidget);
+    expect(find.widgetWithText(OutlinedButton, 'كتابة الرمز'), findsNothing);
+    expect(find.widgetWithText(FilledButton, 'إنهاء'), findsOneWidget);
+    expect(rowTile(ltr(baleWith(sscc(1)))), findsOneWidget,
+        reason: 'a code the phone cannot read shows as stored');
+    expect(platform().starts, 0);
+  });
+
+  testWidgets(
+      'S11, T6: the counter reads the total of the expected; «إنهاء» returns '
+      'to the record once the saves are done, as back does', (tester) async {
+    await openScreen(tester, expected: 607, stored: [
+      for (var i = 1; i <= 11; i++) receiptRow('b$i', baleWith(sscc(i)), 50),
+      receiptRow('b12', baleWith(sscc(12)), 46),
+      for (var i = 1; i <= 7; i++) receiptRow('n$i', netWith(serialOf(i)), 1),
+    ]);
+    expect(find.textContaining('603'), findsWidgets);
+    expect(find.textContaining('من ${ltr(607)}'), findsOneWidget);
+
+    await show(tester, net(serialOf(8)));
+    await tester.tap(find.widgetWithText(FilledButton, 'إنهاء'));
+    await tester.pump();
+    await settle(tester);
+    await tester.pumpAndSettle();
+    expect(find.text('the record'), findsOneWidget);
+    expect((await tester.runAsync(() => storedRows(db))), hasLength(20));
+
+    await tester.tap(find.text('the record'));
+    await tester.pumpAndSettle();
+    await settleCamera(tester);
+    await tester.tap(find.byType(BackButton));
+    await tester.pump();
+    await settle(tester);
+    await tester.pumpAndSettle();
+    expect(find.text('the record'), findsOneWidget);
+  });
+
+  testWidgets(
+      '«ناقص»: a row needing a field the scan cannot fill says so in the '
+      'error colour, and opens in the row editor', (tester) async {
+    await openScreen(tester, rowFields: {'pallet': 'Text'});
+    await show(tester, bale(1));
+    await wait(tester, const Duration(seconds: 5));
+
+    final missing = find.textContaining('ناقص: الحقل pallet');
+    expect(missing, findsOneWidget);
+    await tester.tap(missing);
+    await tester.pumpAndSettle();
+    expect(find.byType(EditRowScreen), findsOneWidget);
+  });
+
+  testWidgets(
+      'the count stays in view, and the band and the bottom bar, while the '
+      'list scrolls', (tester) async {
+    await openScreen(tester, expected: 607, stored: [
+      for (var i = 1; i <= 19; i++) receiptRow('b$i', baleWith(sscc(i)), 50),
+    ]);
+    final counter = tester.getRect(find.text('المجموع'));
+    final band = tester.getRect(find.byType(LabelScannerView));
+    final finish = tester.getRect(find.widgetWithText(FilledButton, 'إنهاء'));
+    await tester.drag(find.byType(ListView), const Offset(0, -600));
+    await tester.pumpAndSettle();
+    expect(tester.getRect(find.text('المجموع')), counter);
+    expect(tester.getRect(find.byType(LabelScannerView)), band);
+    expect(tester.getRect(find.widgetWithText(FilledButton, 'إنهاء')), finish);
+    expect(finish.height, greaterThanOrEqualTo(48));
+  });
+}
+
+class _Signals extends ScanSignals {
+  final played = <String>[];
+
+  @override
+  Future<void> accepted() async => played.add('accepted');
+
+  @override
+  Future<void> refused() async => played.add('refused');
+
+  @override
+  Future<void> duplicate() async => played.add('duplicate');
+}

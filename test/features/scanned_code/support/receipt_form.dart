@@ -240,10 +240,17 @@ Future<Receipt> openReceipt(
         const FormMetadata(formId: 'receipt', versionUid: 'receipt-v2'),
     fieldKeysRegistery: FieldContextRegistry(),
   );
-  if (appLocator.isRegistered<FormInstance>()) {
-    appLocator.unregister<FormInstance>();
+  for (final unregister in [
+    if (appLocator.isRegistered<FormInstance>())
+      () => appLocator.unregister<FormInstance>(),
+    if (appLocator.isRegistered<FieldContextRegistry>())
+      () => appLocator.unregister<FieldContextRegistry>(),
+  ]) {
+    unregister();
   }
-  appLocator.registerSingleton<FormInstance>(instance);
+  appLocator
+    ..registerSingleton<FormInstance>(instance)
+    ..registerSingleton<FieldContextRegistry>(instance.fieldKeysRegistery);
   return (
     instance: instance,
     transactions: root.element('transactions') as RepeatSection,

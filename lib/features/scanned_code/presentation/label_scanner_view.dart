@@ -25,21 +25,35 @@ typedef OpenTypedEntry = void Function({NormalizedCode? baleNumber});
 /// With [onType], the refusals the design gives a way out (R3, R4 and R5:
 /// «كتابة الرمز»; R4b: «كتابة العدد», or «كتابة الرمز» for a field that
 /// fills no count) and the camera's failures (R7b, R7c) open typed entry.
+///
+/// In the continuous scan screen's camera band (design 2.3), the frame sits
+/// [frameTop] from the band's top, and the screen draws the strip itself
+/// ([showStrip] false), under the band's frame and over what follows it.
 class LabelScannerView extends StatelessWidget {
   const LabelScannerView({
     super.key,
     required this.controller,
     required this.words,
     this.onType,
+    this.frameTop,
+    this.showStrip = true,
   });
 
   final LabelScannerController controller;
   final ScanWords words;
   final OpenTypedEntry? onType;
 
-  /// The action of [message]'s strip, or null for none.
-  StripAction? _actionOf(RefusalMessage message, S s) {
-    final onType = this.onType;
+  /// The frame's distance from the view's top; null to centre it at 40 %
+  /// (30 % at a large text size).
+  final double? frameTop;
+
+  /// Whether the strip shows under the frame, in the view.
+  final bool showStrip;
+
+  /// The action of [message]'s strip, or null for none: the way out
+  /// [onType] gives, as [words] name it.
+  static StripAction? actionOf(RefusalMessage message, ScanWords words, S s,
+      OpenTypedEntry? onType) {
     if (onType == null) return null;
     final refused = message.refused;
     return switch (refused.refusal) {
@@ -59,12 +73,17 @@ class LabelScannerView extends StatelessWidget {
   static const _margin = 16.0;
 
   /// The frame in a view of [size], higher with [largeText]
-  /// ([ScanStrip.actionBelow]).
-  static Rect frameIn(Size size, {bool largeText = false}) => Rect.fromCenter(
-        center: Offset(size.width / 2, size.height * (largeText ? 0.3 : 0.4)),
-        width: size.width - 2 * _margin,
-        height: frameHeight,
-      );
+  /// ([ScanStrip.actionBelow]); [top] from the view's top when given.
+  static Rect frameIn(Size size, {bool largeText = false, double? top}) =>
+      top != null
+          ? Rect.fromLTWH(
+              _margin, top, size.width - 2 * _margin, frameHeight)
+          : Rect.fromCenter(
+              center:
+                  Offset(size.width / 2, size.height * (largeText ? 0.3 : 0.4)),
+              width: size.width - 2 * _margin,
+              height: frameHeight,
+            );
 
   @override
   Widget build(BuildContext context) {
@@ -77,8 +96,8 @@ class LabelScannerView extends StatelessWidget {
         }
         return LayoutBuilder(builder: (context, constraints) {
           final size = constraints.biggest;
-          final frame =
-              frameIn(size, largeText: ScanStrip.actionBelow(context));
+          final frame = frameIn(size,
+              largeText: ScanStrip.actionBelow(context), top: frameTop);
           final stripTop = frame.bottom + 8;
           final message = controller.message;
           return Stack(
@@ -108,22 +127,23 @@ class LabelScannerView extends StatelessWidget {
                     ),
                   ),
                 ),
-                Positioned(
-                  top: stripTop,
-                  left: _margin,
-                  right: _margin,
-                  bottom: stripTop < size.height - 8 ? 8 : null,
-                  child: Align(
-                    alignment: Alignment.topCenter,
-                    child: ScanStrip(
-                      message: message,
-                      words: words,
-                      action: message is RefusalMessage
-                          ? _actionOf(message, S.of(context))
-                          : null,
+                if (showStrip)
+                  Positioned(
+                    top: stripTop,
+                    left: _margin,
+                    right: _margin,
+                    bottom: stripTop < size.height - 8 ? 8 : null,
+                    child: Align(
+                      alignment: Alignment.topCenter,
+                      child: ScanStrip(
+                        message: message,
+                        words: words,
+                        action: message is RefusalMessage
+                            ? actionOf(message, words, S.of(context), onType)
+                            : null,
+                      ),
                     ),
                   ),
-                ),
               ],
             ],
           );

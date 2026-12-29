@@ -1,0 +1,722 @@
+import 'dart:async';
+import 'dart:math' as math;
+
+import 'package:datarunmobile/commons/errors_management/d_exception_reporter.dart';
+import 'package:datarunmobile/core/form/element_template/scan_settings.dart';
+import 'package:datarunmobile/features/form_submission/application/element/form_element.dart';
+import 'package:datarunmobile/features/form_submission/presentation/section/repeat_row_editor.dart';
+import 'package:datarunmobile/features/form_submission/presentation/widgets/hidden_content_save_guard.dart';
+import 'package:datarunmobile/features/scanned_code/application/entered_code.dart';
+import 'package:datarunmobile/features/scanned_code/application/scan_fills.dart';
+import 'package:datarunmobile/features/scanned_code/application/scan_session.dart';
+import 'package:datarunmobile/features/scanned_code/application/scanned_rows.dart';
+import 'package:datarunmobile/features/scanned_code/presentation/code_text.dart';
+import 'package:datarunmobile/features/scanned_code/presentation/label_scanner_controller.dart';
+import 'package:datarunmobile/features/scanned_code/presentation/label_scanner_view.dart';
+import 'package:datarunmobile/features/scanned_code/presentation/scan_signals.dart';
+import 'package:datarunmobile/features/scanned_code/presentation/scan_strip.dart';
+import 'package:datarunmobile/features/scanned_code/presentation/scan_totals.dart';
+import 'package:datarunmobile/features/scanned_code/presentation/scan_words.dart';
+import 'package:datarunmobile/features/scanned_code/presentation/scanned_row_sheet.dart';
+import 'package:datarunmobile/features/scanned_code/presentation/typed_entry_dialog.dart';
+import 'package:datarunmobile/generated/l10n.dart';
+import 'package:flutter/material.dart';
+import 'package:mobile_scanner/mobile_scanner.dart';
+import 'package:scanned_code/scanned_code.dart';
+
+/// The continuous scan screen (scan-flow design 2.2, concept C1): the
+/// camera stays open in a fixed band above the record's rows, and each
+/// label accepted adds its row at once, saved at once, with «تراجع» in the
+/// accepted strip. The counter under the band keeps the totals in view,
+/// against the count the record expects when the form links one. A tap on
+/// a row opens its sheet, or the row editor when the row needs a field the
+/// scan cannot fill («ناقص»). «إنهاء» and back both return to the record,
+/// once the saves are done: nothing asks to discard.
+///
+/// The camera rests after [restAfter] without a read, and on return from
+/// the background (S8); a tap in the band resumes it.
+class ContinuousScanScreen extends StatefulWidget {
+  const ContinuousScanScreen({
+    super.key,
+    required this.rows,
+    this.reader,
+    this.camera,
+    this.signals = const ScanSignals(),
+    this.now,
+    this.restAfter = const Duration(seconds: 30),
+    this.acceptedShownFor = const Duration(seconds: 5),
+  });
+
+  final ScannedRows rows;
+
+  /// For tests: a reader, a camera and a clock other than the phone's.
+  final ScannedCodeReader? reader;
+  final MobileScannerController? camera;
+  final ScanSignals signals;
+  final DateTime Function()? now;
+
+  /// The design's 30 s, a starting value to tune on the phones in use (Q6).
+  final Duration restAfter;
+
+  /// How long the accepted strip, and its undo, stays (S3).
+  final Duration acceptedShownFor;
+
+  /// The band's height, fixed whatever the text size (design 2.4).
+  static const bandHeight = 224.0;
+
+  /// The frame's distance from the band's top; the strip goes 8 dp under
+  /// the frame.
+  static const frameTop = 12.0;
+
+  /// How long a row added, or found again as a duplicate, stays tinted.
+  static const tintFor = Duration(seconds: 1);
+
+  /// How long the snackbar of a row deleted, and its undo, stays.
+  static const deletedShownFor = Duration(seconds: 6);
+
+  /// Opens the screen over [context]'s, for [rows]; done once it is closed.
+  static Future<void> open(BuildContext context, ScannedRows rows) =>
+      Navigator.of(context).push<void>(MaterialPageRoute(
+        builder: (_) => ContinuousScanScreen(rows: rows),
+      ));
+
+  @override
+  State<ContinuousScanScreen> createState() => _ContinuousScanScreenState();
+}
+
+/// What a tinted row was tinted for.
+enum _Tint { added, duplicate }
+
+class _ContinuousScanScreenState extends State<ContinuousScanScreen> {
+  ScannedRows get _rows => widget.rows;
+
+  late final LabelScannerController _controller = LabelScannerController(
+    settings: _rows.settings,
+    onAccepted: _scanned,
+    reader: widget.reader,
+    duplicateRow: _rows.duplicateRow,
+    camera: widget.camera,
+    signals: widget.signals,
+    now: widget.now,
+    restAfter: widget.restAfter,
+    acceptedShownFor: widget.acceptedShownFor,
+  );
+
+  final _list = ScrollController();
+  late ScanWords _words;
+  late CodeTexts _texts;
+
+  /// The rows' headlines, by code, two rows' tails told apart (design 1.7).
+  Map<String, String> _headlines = const {};
+
+  /// The row the accepted strip names, which its «تراجع» removes.
+  RepeatItemInstance? _accepted;
+
+  RepeatItemInstance? _tinted;
+  _Tint _tint = _Tint.added;
+  Timer? _tintTimer;
+  final _tintedKey = GlobalKey();
+
+  ScanMessage? _shown;
+  bool _leaving = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _rows.addListener(_rowsChanged);
+    _rows.onSaveError = _report;
+    _controller.addListener(_messageChanged);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _words = ScanWords(_rows.settings,
+        Localizations.localeOf(context).languageCode, S.of(context));
+    _texts = CodeTexts(_words, widget.reader);
+    _headlines = _texts.headlines(_rows.rows.map(_rows.valueOf));
+  }
+
+  @override
+  void dispose() {
+    _rows.removeListener(_rowsChanged);
+    _controller.removeListener(_messageChanged);
+    _controller.dispose();
+    _tintTimer?.cancel();
+    _list.dispose();
+    super.dispose();
+  }
+
+  void _rowsChanged() {
+    if (!mounted) return;
+    setState(() {
+      _headlines = _texts.headlines(_rows.rows.map(_rows.valueOf));
+    });
+  }
+
+  /// A new strip: it replaces the snackbar (one at a time); a duplicate
+  /// shows the row that holds the label (S4); a strip that is no longer
+  /// the accept's takes its undo with it.
+  void _messageChanged() {
+    final message = _controller.message;
+    if (identical(message, _shown)) return;
+    _shown = message;
+    if (message is! AcceptedMessage) _accepted = null;
+    if (message is! HintMessage && mounted) {
+      ScaffoldMessenger.of(context).hideCurrentSnackBar();
+    }
+    if (message case RefusalMessage(:final refused)
+        when refused.refusal == Refusal.duplicate) {
+      final number = refused.row;
+      if (number != null && number >= 1 && number <= _rows.rows.length) {
+        _show(_rows.rows[number - 1], _Tint.duplicate);
+      }
+    }
+  }
+
+  /// A label the camera accepted: its row, at once.
+  void _scanned(NormalizedCode code) {
+    _added(EnteredCode(code, EntryMethod.scanned));
+  }
+
+  void _added(EnteredCode entered) {
+    final RepeatItemInstance row;
+    try {
+      row = _rows.add(entered);
+    } on ArgumentError catch (error, stackTrace) {
+      // A row the form cannot hold: the form's settings are wrong.
+      _report(error, stackTrace);
+      return;
+    }
+    _accepted = row;
+    _show(row, _Tint.added);
+  }
+
+  /// Tints [row] for a second, and scrolls the list to it.
+  void _show(RepeatItemInstance row, _Tint tint) {
+    _tintTimer?.cancel();
+    setState(() {
+      _tinted = row;
+      _tint = tint;
+    });
+    _tintTimer = Timer(ContinuousScanScreen.tintFor, () {
+      if (mounted) setState(() => _tinted = null);
+    });
+    final number = _rows.numberOf(row);
+    if (number == null) return;
+    // Newest first: the list's index of the row.
+    final index = _rows.rows.length - number;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !_list.hasClients) return;
+      final shown = _tintedKey.currentContext;
+      if (shown != null) {
+        Scrollable.ensureVisible(shown,
+            alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtEnd);
+        Scrollable.ensureVisible(shown,
+            alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtStart);
+        return;
+      }
+      // Not built yet: near it first, then to it.
+      final position = _list.position;
+      _list.jumpTo(math.min(position.maxScrollExtent, index * 72.0));
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        final context = _tintedKey.currentContext;
+        if (mounted && context != null) {
+          Scrollable.ensureVisible(context, alignment: 0.5);
+        }
+      });
+    });
+  }
+
+  /// «تراجع» in the accepted strip: the row goes, and the strip with it.
+  /// The label stays the one just accepted: still in view, it is not read
+  /// again (a reasoned choice: the person undid a stray read).
+  void _undo() {
+    final row = _accepted;
+    if (row == null || _rows.numberOf(row) == null) return;
+    _accepted = null;
+    _rows.remove(row);
+    _controller.clearMessage();
+  }
+
+  /// Typed entry over the camera, which pauses meanwhile (S6): a code given
+  /// adds its row, with the accepted strip, marked typed.
+  Future<void> _type({NormalizedCode? baleNumber}) async {
+    await _controller.pause(ScanPause.typedEntry);
+    if (!mounted) return;
+    final last = _rows.rows.isEmpty ? null : _rows.codeOf(_rows.rows.last);
+    final entered = await Navigator.of(context).push<EnteredCode>(
+      MaterialPageRoute(
+        fullscreenDialog: true,
+        builder: (_) => TypedEntryDialog(
+          settings: _rows.settings,
+          action: TypedEntryAction.add,
+          startLevel: last?.level,
+          scannedBaleNumber: baleNumber,
+          duplicateRow: _rows.duplicateRow,
+          reader: widget.reader,
+          signals: widget.signals,
+        ),
+      ),
+    );
+    if (!mounted) return;
+    await _controller.resume(ScanPause.typedEntry);
+    if (entered != null && mounted) {
+      _added(entered);
+      _controller.showAccepted(entered.code, entered.method);
+    }
+  }
+
+  /// A row tapped: the row editor for a row that needs more than the scan
+  /// gave, else its sheet (S7). The camera pauses meanwhile.
+  Future<void> _open(RepeatItemInstance row) async {
+    await _controller.pause(ScanPause.rowOpen);
+    if (!mounted) return;
+    try {
+      if (_rows.missingIn(row) != null || row.hasErrors) {
+        await editRepeatRow(context, _rows.form, _rows.repeat, row,
+            isNew: false, onRowsChanged: _rows.refresh);
+        return;
+      }
+      final result = await ScannedRowSheet.open(
+        context,
+        rows: _rows,
+        row: row,
+        texts: _texts,
+        headline: _headlineOf(row),
+      );
+      if (!mounted) return;
+      switch (result) {
+        case RowCounted(:final count):
+          await _rows.setCount(row, count,
+              save: (row) =>
+                  saveRowChangeAskingFirst(context, _rows.form, row));
+          if (mounted) _show(row, _Tint.added);
+        case RowDeleted():
+          _delete(row);
+        case null:
+          break;
+      }
+    } finally {
+      if (mounted) await _controller.resume(ScanPause.rowOpen);
+    }
+  }
+
+  /// Removes [row], with the snackbar's «تراجع» to put it back (S7).
+  void _delete(RepeatItemInstance row) {
+    final headline = _headlineOf(row);
+    final removed = _rows.remove(row);
+    final s = S.of(context);
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(
+        content: Text(s.scanRowDeleted(headline)),
+        duration: ContinuousScanScreen.deletedShownFor,
+        action: SnackBarAction(
+          label: s.undo,
+          onPressed: () {
+            if (!mounted) return;
+            _show(_rows.putBack(removed), _Tint.added);
+          },
+        ),
+      ));
+  }
+
+  /// «إنهاء» and back alike: once the saves are done, back to the record.
+  Future<void> _finish() async {
+    if (_leaving) return;
+    _leaving = true;
+    await _rows.saved;
+    if (mounted) Navigator.of(context).pop();
+  }
+
+  void _report(Object error, StackTrace stackTrace) =>
+      DExceptionReporter.instance
+          .report(error, stackTrace: stackTrace, showToUser: true);
+
+  String _headlineOf(RepeatItemInstance row) {
+    final value = _rows.valueOf(row);
+    if (value == null) return '';
+    return _headlines[value] ?? _texts.headline(value);
+  }
+
+  /// The accepted strip's words: the row's headline and count, and «مكتوب»
+  /// for a typed code («أُضيف: بندل …8274 · 50»).
+  String _acceptedWords(AcceptedMessage message) {
+    final row = _accepted;
+    final value = message.code.value;
+    final count = row == null ? labelCountOf(message.code) : _rows.countOf(row);
+    final parts = [
+      _headlines[value] ?? _texts.headline(value),
+      if (count != null) '\u2066$count\u2069',
+      if (message.method == EntryMethod.typed) S.of(context).scanTyped,
+    ];
+    return S.of(context).scanAdded(parts.join(' · '));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = S.of(context);
+    final theme = Theme.of(context);
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) unawaited(_finish());
+      },
+      child: Scaffold(
+        appBar: AppBar(
+          title: Text(_rows.repeat.template.displayName),
+          actions: [ScanTorchButton(controller: _controller)],
+        ),
+        body: ListenableBuilder(
+          listenable: _controller,
+          builder: (context, _) => Stack(
+            children: [
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  SizedBox(
+                    height: ContinuousScanScreen.bandHeight,
+                    child: _band(context),
+                  ),
+                  ScanCounter(totals: _rows.totals, words: _words),
+                  Expanded(child: _listOfRows(context)),
+                ],
+              ),
+              if (_stripShows)
+                Positioned(
+                  top: ContinuousScanScreen.frameTop +
+                      LabelScannerView.frameHeight +
+                      8,
+                  left: 16,
+                  right: 16,
+                  bottom: 8,
+                  child: Align(
+                    alignment: Alignment.topCenter,
+                    child: _strip(context),
+                  ),
+                ),
+            ],
+          ),
+        ),
+        bottomNavigationBar: _bottomBar(context, s, theme),
+      ),
+    );
+  }
+
+  bool get _resting => _controller.pauses.contains(ScanPause.rest);
+
+  /// The strip shows over the band's foot while the camera reads, or with
+  /// news of an event; never over a failure's panel or the rest.
+  bool get _stripShows =>
+      _controller.failure == null &&
+      !_resting &&
+      (_controller.camera.value.isRunning ||
+          _controller.message is! HintMessage);
+
+  Widget _strip(BuildContext context) {
+    final message = _controller.message;
+    final s = S.of(context);
+    return ScanStrip(
+      message: message,
+      words: _words,
+      accepted: _acceptedWords,
+      action: switch (message) {
+        AcceptedMessage() => (label: s.undo, onPressed: _undo),
+        final RefusalMessage refusal =>
+          LabelScannerView.actionOf(refusal, _words, s, _type),
+        HintMessage() => null,
+      },
+    );
+  }
+
+  Widget _band(BuildContext context) {
+    final s = S.of(context);
+    final camera = _controller.camera.value;
+    final starting =
+        _controller.failure == null && !_controller.paused && !camera.isRunning;
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        LabelScannerView(
+          controller: _controller,
+          words: _words,
+          onType: _type,
+          frameTop: ContinuousScanScreen.frameTop,
+          showStrip: false,
+        ),
+        if (_resting && _controller.failure == null)
+          _Overlay(
+            onTap: () => _controller.resume(ScanPause.rest),
+            text: s.scanResting,
+            action: FilledButton.tonalIcon(
+              onPressed: () => _controller.resume(ScanPause.rest),
+              icon: const Icon(Icons.play_arrow),
+              label: Text(s.scanResume),
+            ),
+          )
+        else if (starting)
+          _Overlay(text: s.scanCameraStarting),
+      ],
+    );
+  }
+
+  Widget _listOfRows(BuildContext context) {
+    final rows = _rows.rows;
+    final theme = Theme.of(context);
+    if (rows.isEmpty) {
+      return ListView(
+        controller: _list,
+        children: [
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
+            child: Text(
+              S.of(context).scanNothingAdded,
+              textAlign: TextAlign.center,
+              style: theme.textTheme.bodyMedium
+                  ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+            ),
+          ),
+        ],
+      );
+    }
+    return ListView.builder(
+      controller: _list,
+      padding: const EdgeInsets.only(bottom: 8),
+      itemCount: rows.length,
+      itemBuilder: (context, index) {
+        final row = rows[rows.length - 1 - index];
+        final tinted = identical(row, _tinted);
+        return _RowTile(
+          key: tinted ? _tintedKey : ObjectKey(row),
+          rows: _rows,
+          row: row,
+          number: rows.length - index,
+          headline: _headlineOf(row),
+          texts: _texts,
+          tint: tinted ? _tint : null,
+          onTap: () => _open(row),
+        );
+      },
+    );
+  }
+
+  Widget _bottomBar(BuildContext context, S s, ThemeData theme) {
+    final typed = _controller.failure != ScannerFailure.readerUnavailable;
+    return Material(
+      color: theme.colorScheme.surfaceContainer,
+      child: SafeArea(
+        top: false,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 72),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+            child: Row(
+              children: [
+                // Under R7a nothing can read a typed code either.
+                if (typed)
+                  Flexible(
+                    child: OutlinedButton.icon(
+                      onPressed: _type,
+                      icon: const Icon(Icons.keyboard),
+                      label: Text(s.scanTypeCode),
+                    ),
+                  ),
+                const Spacer(),
+                FilledButton(onPressed: _finish, child: Text(s.scanFinish)),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A dim layer over the band's picture, with its words and action; a tap
+/// anywhere on it does what its action does.
+class _Overlay extends StatelessWidget {
+  const _Overlay({required this.text, this.action, this.onTap});
+
+  final String text;
+  final Widget? action;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return GestureDetector(
+      onTap: onTap,
+      behavior: HitTestBehavior.opaque,
+      child: ColoredBox(
+        color: const Color(0xB8000000),
+        child: Center(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(text,
+                    textAlign: TextAlign.center,
+                    style: theme.textTheme.bodyLarge
+                        ?.copyWith(color: Colors.white)),
+                if (action case final action?) ...[
+                  const SizedBox(height: 12),
+                  action,
+                ],
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A row of the list (design 2.4, row anatomy): its number in a circle,
+/// the table's «#»; its headline; a supporting line (batch, «مكتوب», the
+/// label's count when the row's differs, «ناقص: …»); its count, trailing,
+/// one column for all rows.
+class _RowTile extends StatelessWidget {
+  const _RowTile({
+    super.key,
+    required this.rows,
+    required this.row,
+    required this.number,
+    required this.headline,
+    required this.texts,
+    required this.tint,
+    required this.onTap,
+  });
+
+  final ScannedRows rows;
+  final RepeatItemInstance row;
+  final int number;
+  final String headline;
+  final CodeTexts texts;
+  final _Tint? tint;
+  final VoidCallback onTap;
+
+  static String _isolated(Object text) => '\u2066$text\u2069';
+
+  @override
+  Widget build(BuildContext context) {
+    final s = S.of(context);
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final code = rows.codeOf(row);
+    final count = rows.countOf(row);
+    final method = rows.methodOf(row);
+    final labelCount =
+        code?.level == CodeLevel.logisticUnit ? labelCountOf(code!) : null;
+    final differs = labelCount != null && count != null && count != labelCount;
+    final missing = rows.missingIn(row);
+    final erring = missing == null && row.hasErrors;
+    final muted =
+        theme.textTheme.bodyMedium?.copyWith(color: colors.onSurfaceVariant);
+    final supporting = <InlineSpan>[];
+    void add(String text, [TextStyle? style]) {
+      if (supporting.isNotEmpty) supporting.add(const TextSpan(text: ' · '));
+      supporting.add(TextSpan(text: text, style: style));
+    }
+
+    if (code?.data('10') case final batch?) {
+      add(s.scanDetailBatch(_isolated(batch)));
+    }
+    if (method == EntryMethod.typed) add(s.scanTyped);
+    if (differs) {
+      add(s.scanCountOnLabel(_isolated(labelCount)),
+          TextStyle(color: colors.tertiary));
+    }
+    if (missing != null) {
+      add(s.scanMissing(ScannedRows.labelOf(missing)),
+          TextStyle(color: colors.error));
+    } else if (erring) {
+      add(s.fieldContainErrors, TextStyle(color: colors.error));
+    }
+    final spoken = [
+      s.splitRow(number),
+      if (rows.valueOf(row) case final value?) texts.spoken(value),
+      if (count != null) s.scanDetailCount('$count'),
+      if (method != null) texts.methodWord(method),
+      if (missing != null) s.scanMissing(ScannedRows.labelOf(missing)),
+    ].join(s.listSeparator);
+    final background = switch (tint) {
+      _Tint.added => Color.alphaBlend(
+          colors.primaryContainer.withValues(alpha: 0.28), colors.surface),
+      _Tint.duplicate => Color.alphaBlend(
+          colors.tertiaryContainer.withValues(alpha: 0.35), colors.surface),
+      null => colors.surface,
+    };
+    return Semantics(
+      button: true,
+      label: spoken,
+      excludeSemantics: true,
+      child: AnimatedContainer(
+        duration:
+            tint == null ? const Duration(milliseconds: 600) : Duration.zero,
+        decoration: BoxDecoration(
+          color: background,
+          border: Border(
+              bottom: BorderSide(color: colors.outlineVariant, width: 0.5)),
+        ),
+        child: InkWell(
+          onTap: onTap,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 72),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+              child: Row(
+                children: [
+                  ConstrainedBox(
+                    constraints:
+                        const BoxConstraints(minWidth: 40, minHeight: 40),
+                    child: DecoratedBox(
+                      decoration: ShapeDecoration(
+                        color: colors.surfaceContainerHighest,
+                        shape: const StadiumBorder(),
+                      ),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 6),
+                        child: Center(
+                          widthFactor: 1,
+                          heightFactor: 1,
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 10),
+                            child: Text('$number',
+                                style: theme.textTheme.labelLarge
+                                    ?.copyWith(color: colors.onSurface)),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 16),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(headline,
+                            style: theme.textTheme.titleMedium
+                                ?.copyWith(color: colors.onSurface)),
+                        if (supporting.isNotEmpty)
+                          Text.rich(
+                              TextSpan(style: muted, children: supporting)),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 16),
+                  Text(
+                    count == null ? '' : '$count',
+                    style: theme.textTheme.titleLarge?.copyWith(
+                        color: differs ? colors.tertiary : colors.onSurface),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

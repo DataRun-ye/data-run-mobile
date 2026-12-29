@@ -1209,5 +1209,49 @@
         "type": "String"
       }
     }
-  }
+  },
+  "scanAdded": "Added: {row}",
+  "@scanAdded": {
+    "placeholders": {
+      "row": {
+        "type": "String"
+      }
+    }
+  },
+  "scanNothingAdded": "Nothing added yet.",
+  "scanCameraStarting": "Starting the camera…",
+  "scanResting": "Scanning paused to save battery.",
+  "scanResume": "Resume scanning",
+  "scanFinish": "Finish",
+  "scanCountFound": "Count found",
+  "scanDeleteRow": "Delete row",
+  "scanRowDeleted": "Deleted {row}",
+  "@scanRowDeleted": {
+    "placeholders": {
+      "row": {
+        "type": "String"
+      }
+    }
+  },
+  "scanMissing": "Missing: {field}",
+  "@scanMissing": {
+    "placeholders": {
+      "field": {
+        "type": "String"
+      }
+    }
+  },
+  "scanTotal": "Total",
+  "scanOfExpected": "of {expected}",
+  "@scanOfExpected": {
+    "placeholders": {
+      "expected": {
+        "type": "String"
+      }
+    }
+  },
+  "scanOnLabel": "On the label",
+  "scanNotRead": "Not read",
+  "scanEntryMethod": "Entry",
+  "scanCode": "Code"
 }

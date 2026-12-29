@@ -2320,4 +2320,60 @@ class AppLocalizationsEn extends AppLocalizations {
   String scanDetailDate(String date) {
     return 'Made $date';
   }
+
+  @override
+  String scanAdded(String row) {
+    return 'Added: $row';
+  }
+
+  @override
+  String get scanNothingAdded => 'Nothing added yet.';
+
+  @override
+  String get scanCameraStarting => 'Starting the camera…';
+
+  @override
+  String get scanResting => 'Scanning paused to save battery.';
+
+  @override
+  String get scanResume => 'Resume scanning';
+
+  @override
+  String get scanFinish => 'Finish';
+
+  @override
+  String get scanCountFound => 'Count found';
+
+  @override
+  String get scanDeleteRow => 'Delete row';
+
+  @override
+  String scanRowDeleted(String row) {
+    return 'Deleted $row';
+  }
+
+  @override
+  String scanMissing(String field) {
+    return 'Missing: $field';
+  }
+
+  @override
+  String get scanTotal => 'Total';
+
+  @override
+  String scanOfExpected(String expected) {
+    return 'of $expected';
+  }
+
+  @override
+  String get scanOnLabel => 'On the label';
+
+  @override
+  String get scanNotRead => 'Not read';
+
+  @override
+  String get scanEntryMethod => 'Entry';
+
+  @override
+  String get scanCode => 'Code';
 }

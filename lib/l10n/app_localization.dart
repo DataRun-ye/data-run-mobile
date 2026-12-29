@@ -3835,6 +3835,102 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Made {date}'**
   String scanDetailDate(String date);
+
+  /// No description provided for @scanAdded.
+  ///
+  /// In en, this message translates to:
+  /// **'Added: {row}'**
+  String scanAdded(String row);
+
+  /// No description provided for @scanNothingAdded.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing added yet.'**
+  String get scanNothingAdded;
+
+  /// No description provided for @scanCameraStarting.
+  ///
+  /// In en, this message translates to:
+  /// **'Starting the camera…'**
+  String get scanCameraStarting;
+
+  /// No description provided for @scanResting.
+  ///
+  /// In en, this message translates to:
+  /// **'Scanning paused to save battery.'**
+  String get scanResting;
+
+  /// No description provided for @scanResume.
+  ///
+  /// In en, this message translates to:
+  /// **'Resume scanning'**
+  String get scanResume;
+
+  /// No description provided for @scanFinish.
+  ///
+  /// In en, this message translates to:
+  /// **'Finish'**
+  String get scanFinish;
+
+  /// No description provided for @scanCountFound.
+  ///
+  /// In en, this message translates to:
+  /// **'Count found'**
+  String get scanCountFound;
+
+  /// No description provided for @scanDeleteRow.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete row'**
+  String get scanDeleteRow;
+
+  /// No description provided for @scanRowDeleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Deleted {row}'**
+  String scanRowDeleted(String row);
+
+  /// No description provided for @scanMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'Missing: {field}'**
+  String scanMissing(String field);
+
+  /// No description provided for @scanTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'Total'**
+  String get scanTotal;
+
+  /// No description provided for @scanOfExpected.
+  ///
+  /// In en, this message translates to:
+  /// **'of {expected}'**
+  String scanOfExpected(String expected);
+
+  /// No description provided for @scanOnLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'On the label'**
+  String get scanOnLabel;
+
+  /// No description provided for @scanNotRead.
+  ///
+  /// In en, this message translates to:
+  /// **'Not read'**
+  String get scanNotRead;
+
+  /// No description provided for @scanEntryMethod.
+  ///
+  /// In en, this message translates to:
+  /// **'Entry'**
+  String get scanEntryMethod;
+
+  /// No description provided for @scanCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Code'**
+  String get scanCode;
 }
 
 class _AppLocalizationsDelegate

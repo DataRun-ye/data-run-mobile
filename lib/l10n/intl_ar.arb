@@ -1103,5 +1103,49 @@
         "type": "String"
       }
     }
-  }
+  },
+  "scanAdded": "أُضيف: {row}",
+  "@scanAdded": {
+    "placeholders": {
+      "row": {
+        "type": "String"
+      }
+    }
+  },
+  "scanNothingAdded": "لم يُضف شيء بعد.",
+  "scanCameraStarting": "جارٍ تشغيل الكاميرا…",
+  "scanResting": "المسح متوقف لتوفير البطارية.",
+  "scanResume": "متابعة المسح",
+  "scanFinish": "إنهاء",
+  "scanCountFound": "العدد الموجود",
+  "scanDeleteRow": "حذف الصف",
+  "scanRowDeleted": "حُذف {row}",
+  "@scanRowDeleted": {
+    "placeholders": {
+      "row": {
+        "type": "String"
+      }
+    }
+  },
+  "scanMissing": "ناقص: {field}",
+  "@scanMissing": {
+    "placeholders": {
+      "field": {
+        "type": "String"
+      }
+    }
+  },
+  "scanTotal": "المجموع",
+  "scanOfExpected": "من {expected}",
+  "@scanOfExpected": {
+    "placeholders": {
+      "expected": {
+        "type": "String"
+      }
+    }
+  },
+  "scanOnLabel": "على الملصق",
+  "scanNotRead": "لم يُقرأ",
+  "scanEntryMethod": "الإدخال",
+  "scanCode": "الرمز"
 }

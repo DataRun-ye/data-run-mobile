@@ -2351,4 +2351,60 @@ class AppLocalizationsAr extends AppLocalizations {
   String scanDetailDate(String date) {
     return 'إنتاج $date';
   }
+
+  @override
+  String scanAdded(String row) {
+    return 'أُضيف: $row';
+  }
+
+  @override
+  String get scanNothingAdded => 'لم يُضف شيء بعد.';
+
+  @override
+  String get scanCameraStarting => 'جارٍ تشغيل الكاميرا…';
+
+  @override
+  String get scanResting => 'المسح متوقف لتوفير البطارية.';
+
+  @override
+  String get scanResume => 'متابعة المسح';
+
+  @override
+  String get scanFinish => 'إنهاء';
+
+  @override
+  String get scanCountFound => 'العدد الموجود';
+
+  @override
+  String get scanDeleteRow => 'حذف الصف';
+
+  @override
+  String scanRowDeleted(String row) {
+    return 'حُذف $row';
+  }
+
+  @override
+  String scanMissing(String field) {
+    return 'ناقص: $field';
+  }
+
+  @override
+  String get scanTotal => 'المجموع';
+
+  @override
+  String scanOfExpected(String expected) {
+    return 'من $expected';
+  }
+
+  @override
+  String get scanOnLabel => 'على الملصق';
+
+  @override
+  String get scanNotRead => 'لم يُقرأ';
+
+  @override
+  String get scanEntryMethod => 'الإدخال';
+
+  @override
+  String get scanCode => 'الرمز';
 }

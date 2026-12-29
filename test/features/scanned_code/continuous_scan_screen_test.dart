@@ -1087,9 +1087,9 @@ void main() {
       for (final scale in [1.0, 1.3, 2.0]) {
         testWidgets(
             'in ${locale.languageCode} at text $scale, the accept of a bale '
-            'of 1, 50 or 1000 overflows nothing: its words whole in the '
-            'strip, scrolled where it has less room than they take; its '
-            'undo in view', (tester) async {
+            'of 1, 50 or 1000, or of 1000 typed, overflows nothing: its words '
+            'whole in the strip, scrolled where it has less room than they '
+            'take; its undo in view', (tester) async {
           if (locale.languageCode != 'ar') {
             Intl.defaultLocale = locale.languageCode;
             addTearDown(() async {
@@ -1110,13 +1110,11 @@ void main() {
           final screen = tester.getRect(find.byType(ContinuousScanScreen));
           final undo = S.current.undo;
 
-          for (final (index, count) in const [1, 50, 1000].indexed) {
-            final what = 'a bale of $count';
-            await read(tester, bale(4 + index, count: count));
-            await tester.pump();
-            await tester.pump(ContinuousScanScreen.roomMoves);
+          // The accept [what] of [count], as the strip shows it; its title
+          // scrolled where it has less room than it takes ([scrolled]).
+          Future<void> check(String what, int count,
+              {bool scrolled = false}) async {
             expect(tester.takeException(), isNull, reason: what);
-
             final shown = tester.getRect(strip());
             final words = [
               for (final text in find
@@ -1141,6 +1139,10 @@ void main() {
                       (element) => element.renderObject == paragraph),
                   matching: find.byType(Scrollable)));
               final position = scrolls.isEmpty ? null : scrolls.first.position;
+              if (scrolled && text.contains('$count')) {
+                expect(position?.maxScrollExtent, greaterThan(0),
+                    reason: '$what: «$text», ${paragraph.size}, scrolls');
+              }
               expect(at().top, greaterThanOrEqualTo(shown.top),
                   reason: '$what: «$text» at ${at()}, over the strip $shown');
               expect(at().left >= shown.left && at().right <= shown.right,
@@ -1161,6 +1163,32 @@ void main() {
                 isTrue,
                 reason: '$what: its undo at $button');
           }
+
+          for (final (index, count) in const [1, 50, 1000].indexed) {
+            await read(tester, bale(4 + index, count: count));
+            await tester.pump();
+            await tester.pump(ContinuousScanScreen.roomMoves);
+            await check('a bale of $count', count);
+          }
+
+          // Typed, a bale of 1000 adds «· Typed» to its words: in en at
+          // text 2.0 four lines, more than the strip's room, so that its
+          // title alone scrolls.
+          final s = S.current;
+          await tester
+              .tap(find.widgetWithText(OutlinedButton, s.scanTypeCode));
+          await tester.pumpAndSettle();
+          final level = locale.languageCode == 'ar' ? 'بندل' : 'Bale';
+          await tester.enterText(
+              find.widgetWithText(TextField, s.scanBaleNumber(level)),
+              sscc(7));
+          await tester.enterText(
+              find.widgetWithText(TextField, s.scanCount), '1000');
+          await tester.tap(find.widgetWithText(FilledButton, s.scanAdd));
+          await tester.pumpAndSettle();
+          await settleCamera(tester);
+          await check('a typed bale of 1000', 1000,
+              scrolled: locale.languageCode == 'en' && scale == 2.0);
         });
       }
     }

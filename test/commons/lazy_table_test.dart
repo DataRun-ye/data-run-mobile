@@ -21,6 +21,7 @@ void main() {
     WidgetTester tester, {
     TextDirection direction = TextDirection.ltr,
     void Function(int row)? onTap,
+    VoidCallback? Function(int row, int column)? onCellTap,
     void Function(int column, bool ascending)? onSort,
     int? sortColumnIndex,
     bool sortAscending = true,
@@ -72,6 +73,7 @@ void main() {
                 : _Box(ValueKey('cell-$row-$column'),
                     text: 'cell $row $column'),
             onRowTap: onTap == null ? null : (row) => () => onTap(row),
+            onCellTap: onCellTap,
             rowSemanticsLabel: rowLabel,
             rowSemanticsActions: rowActions,
             selection: selection,
@@ -285,6 +287,31 @@ void main() {
     tester.semantics.tap(find.semantics.byLabel('row 3'));
     await tester.pump();
     expect(taps, [3]);
+    semantics.dispose();
+  });
+
+  testWidgets(
+      'a cell\'s own tap: each cell takes the one given for it, a null none, '
+      'in place of the row\'s; the row\'s one node takes its first cell\'s',
+      (tester) async {
+    final semantics = tester.ensureSemantics();
+    final rowTaps = <int>[];
+    final cellTaps = <(int, int)>[];
+    await pumpTable(tester,
+        onTap: rowTaps.add,
+        rowLabel: (row) => 'row $row',
+        onCellTap: (row, column) =>
+            column == 2 ? null : () => cellTaps.add((row, column)));
+    await tester.tap(cell(3, 1));
+    await tester.tap(cell(3, 0));
+    await tester.tap(cell(3, 2));
+    await tester.pumpAndSettle();
+    expect(cellTaps, [(3, 1), (3, 0)]);
+    expect(rowTaps, isEmpty, reason: 'every cell has its own');
+
+    tester.semantics.tap(find.semantics.byLabel('row 4'));
+    await tester.pump();
+    expect(cellTaps.last, (4, 0));
     semantics.dispose();
   });
 

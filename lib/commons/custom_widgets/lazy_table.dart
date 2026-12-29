@@ -131,6 +131,7 @@ class LazyTable extends StatefulWidget {
     required this.headingRowHeight,
     required this.rowHeight,
     this.onRowTap,
+    this.onCellTap,
     this.rowDecoration,
     this.rowColor,
     this.selection,
@@ -170,6 +171,12 @@ class LazyTable extends StatefulWidget {
   /// What a tap anywhere on [row] does; null where it takes none. With a
   /// [selection], a row it leaves without a tap ticks or unticks.
   final VoidCallback? Function(int row)? onRowTap;
+
+  /// What a tap on the cell of [row] in [column] does, when each cell has
+  /// its own: given, it takes the place of [onRowTap] in every cell, and a
+  /// null takes no tap there. The row's one node for a screen reader
+  /// ([rowSemanticsLabel]) takes the tap of the cell it is on.
+  final VoidCallback? Function(int row, int column)? onCellTap;
 
   /// [row]'s own decoration, in place of its divider and its colour; null
   /// keeps those.
@@ -484,10 +491,13 @@ class _LazyTableState extends State<LazyTable> {
                 child: widget.cellBuilder(context, row, column - first),
               ),
             );
-      final onTap = widget.onRowTap?.call(row) ??
-          (selection == null
-              ? null
-              : () => selection.onChanged(row, !selected));
+      final onCellTap = widget.onCellTap;
+      final onTap = onCellTap != null && column >= first
+          ? onCellTap(row, column - first)
+          : widget.onRowTap?.call(row) ??
+              (selection == null
+                  ? null
+                  : () => selection.onChanged(row, !selected));
       Widget tap(Widget child) => onTap == null
           ? child
           : _CellTap(onTap: onTap, overlayColor: rowColor, child: child);

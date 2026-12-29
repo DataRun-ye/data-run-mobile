@@ -198,6 +198,51 @@ void main() {
   });
 
   test(
+      'a record synced, a row\'s edit discarded: the code it held is back in '
+      'the row, not judged', () {
+    final instance =
+        open(record(InstanceSyncStatus.synced, toUpdate: true), enabled: true);
+    final row = bales(instance).elements[1];
+    instance.materializeRepeatItem(row);
+    final session = RepeatRowEditSession(
+      formInstance: instance,
+      parent: bales(instance),
+      item: row,
+      isNew: false,
+    );
+    (row.element('code') as FieldInstance<dynamic>)
+        .updateValue(otherBaleNumberStrip);
+    expect(session.isValid, isFalse);
+
+    final restored = session.discard()!;
+
+    final code = restored.element('code') as FieldInstance<dynamic>;
+    expect(code.value, baleNumberStrip);
+    expect(code.hasErrors, isFalse);
+    expect(instance.formSection.hasErrors, isFalse);
+  });
+
+  test(
+      'a record synced, a row added: a code the field held, in any row, is '
+      'not judged once its edit ends; another code is', () {
+    final instance =
+        open(record(InstanceSyncStatus.synced, toUpdate: true), enabled: true);
+
+    RepeatItemInstance addRow(String code) {
+      final row = instance.onAddRepeatedItem(bales(instance));
+      instance.materializeRepeatItem(row);
+      (row.element('code') as FieldInstance<dynamic>).updateValue(code);
+      instance.dematerializeRepeatItem(row);
+      return row;
+    }
+
+    expect(addRow(baleNumberStrip).element('code').hasErrors, isFalse);
+    expect(instance.formSection.hasErrors, isFalse);
+    expect(addRow(otherBaleNumberStrip).element('code').errors,
+        contains(StoredCodeValidator.errorKey));
+  });
+
+  test(
       'a draft never sent: every code is judged, at the record and in a row, '
       'so it cannot be made final', () {
     final instance =

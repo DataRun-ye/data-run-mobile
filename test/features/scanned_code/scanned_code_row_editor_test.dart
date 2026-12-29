@@ -205,4 +205,20 @@ void main() {
     expect(find.byTooltip(S.current.saveAndClose), findsOneWidget,
         reason: 'mended, the row can be saved');
   });
+
+  testWidgets('a code typed in a row fills that row\'s count, not another\'s',
+      (tester) async {
+    build([
+      {'code': baleCode, 'nets': 50, 'how': 'SCANNED'},
+      {'code': '(00)069733253918768281', 'nets': 30, 'how': 'TYPED'},
+    ]);
+    await pumpEditor(tester);
+
+    await typeBale(tester, '069733253918768298', '12');
+
+    expect(bales.elements[0].element('code').value, '(00)069733253918768298');
+    expect(bales.elements[0].element('nets').value, 12);
+    expect(bales.elements[1].element('code').value, '(00)069733253918768281');
+    expect(bales.elements[1].element('nets').value, 30);
+  });
 }

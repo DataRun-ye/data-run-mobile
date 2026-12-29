@@ -681,8 +681,7 @@ void main() {
 
   testWidgets(
       'a row the record cannot take, scanned or typed: the failure is '
-      'reported, and no strip says «أُضيف» nor offers «تراجع»',
-      (tester) async {
+      'reported, and no strip says «أُضيف» nor offers «تراجع»', (tester) async {
     final reporter = _Reporter();
     final before = DExceptionReporter.instance;
     DExceptionReporter.instance = reporter;
@@ -708,6 +707,20 @@ void main() {
     expect(reporter.reported, [isA<StateError>(), isA<StateError>()]);
     expect(find.textContaining('أُضيف'), findsNothing);
     expect(find.widgetWithText(TextButton, 'تراجع'), findsNothing);
+  });
+
+  testWidgets(
+      'closed, the screen leaves the rows no handler of its own: a save '
+      'failing after it is logged, not reported through a screen gone',
+      (tester) async {
+    await openScreen(tester);
+    expect(rows.onSaveError, isNotNull);
+
+    await tester.tap(find.widgetWithText(FilledButton, 'إنهاء'));
+    await tester.pumpAndSettle();
+    await settle(tester);
+    expect(find.byType(ContinuousScanScreen), findsNothing);
+    expect(rows.onSaveError, isNull);
   });
 
   testWidgets(

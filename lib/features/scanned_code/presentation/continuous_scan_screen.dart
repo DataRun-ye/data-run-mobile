@@ -143,6 +143,8 @@ class _ContinuousScanScreenState extends State<ContinuousScanScreen> {
   @override
   void dispose() {
     _rows.removeListener(_rowsChanged);
+    // The rows outlive the screen, with the record's table.
+    if (_rows.onSaveError == _report) _rows.onSaveError = null;
     _controller.removeListener(_messageChanged);
     _controller.dispose();
     _tintTimer?.cancel();

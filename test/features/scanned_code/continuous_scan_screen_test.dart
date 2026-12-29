@@ -11,6 +11,7 @@ import 'package:datarunmobile/features/form_submission/application/element/form_
 import 'package:datarunmobile/features/form_submission/presentation/section/edit_row_screen.dart';
 import 'package:datarunmobile/features/scanned_code/application/scanned_rows.dart';
 import 'package:datarunmobile/features/scanned_code/presentation/continuous_scan_screen.dart';
+import 'package:datarunmobile/features/scanned_code/presentation/label_scanner_controller.dart';
 import 'package:datarunmobile/features/scanned_code/presentation/label_scanner_view.dart';
 import 'package:datarunmobile/features/scanned_code/presentation/scan_platform.dart';
 import 'package:datarunmobile/features/scanned_code/presentation/scan_signals.dart';
@@ -1566,6 +1567,79 @@ void main() {
               await show(tester, oneLineStrips(row));
               await check(row, 'row $row, a duplicate\'s');
             }
+            expect(tester.takeException(), isNull);
+          });
+        }
+      }
+    }
+
+    // The hint shows while the camera reads, the person's whole idle time:
+    // it covers nothing of the counter, neither its words nor its numbers,
+    // nor of the list where the counter is in it. The reach over the
+    // counter's words is a strip's, for an event's news.
+    for (final window in [small, const Size(360, 640), tall]) {
+      for (final locale in const [Locale('ar'), Locale('en')]) {
+        for (final (name, scaler) in const [
+          ('text 1.0', TextScaler.noScaling),
+          ('text 1.3', TextScaler.linear(1.3)),
+          ('text 2.0', TextScaler.linear(2)),
+          ('Android 14\'s 200 %', Android14At200()),
+        ]) {
+          testWidgets(
+              'in ${locale.languageCode} at $name on a ${window.height.toInt()} '
+              'dp window, the hint covers nothing of the counter, its words '
+              'read whole while the camera reads, before an accept and after '
+              'it', (tester) async {
+            await openIn(tester, locale,
+                textScale: 1,
+                scaler: scaler,
+                expected: 607,
+                screen: window,
+                stored: [
+                  for (var i = 1; i <= 3; i++)
+                    receiptRow('b$i', oneLineBale(i), 50),
+                ]);
+            final words = locale.languageCode == 'ar'
+                ? const ['بندل', 'ناموسية', 'المجموع']
+                : const ['Bale', 'Net', 'Total'];
+            final counter = find.byType(ScanCounter);
+
+            void expectUncovered(String what) {
+              expect(tester.widget<ScanStrip>(strip()).message,
+                  isA<HintMessage>(),
+                  reason: '$what: the hint shows');
+              final hint = shownOf(tester);
+              final list = tester.getRect(find.byType(ListView));
+              // The counter in the list scrolls with the rows, out of it.
+              final listed = counter.evaluate().isEmpty ||
+                  find
+                      .descendant(of: find.byType(ListView), matching: counter)
+                      .evaluate()
+                      .isNotEmpty;
+              final over = listed ? list.top : tester.getRect(counter).top;
+              expect(hint.bottom, lessThanOrEqualTo(over + 0.01),
+                  reason: '$what: the hint $hint, the counter or the list '
+                      'from $over');
+              if (listed) return;
+              for (final word in words) {
+                final shown = find.descendant(
+                    of: counter, matching: find.text(word));
+                if (shown.evaluate().isEmpty) continue;
+                final rect = tester.getRect(shown);
+                expect(hint.bottom, lessThanOrEqualTo(rect.top + 0.01),
+                    reason: '$what: the hint $hint over «$word» $rect');
+              }
+            }
+
+            await tester.pump();
+            expectUncovered('opened');
+            await show(tester, oneLineStrips(4));
+            await tester.pump(ContinuousScanScreen.roomMoves);
+            await tester.pump();
+            await wait(tester, const Duration(seconds: 6));
+            await tester.pump(ContinuousScanScreen.roomMoves);
+            await tester.pump();
+            expectUncovered('after an accept');
             expect(tester.takeException(), isNull);
           });
         }

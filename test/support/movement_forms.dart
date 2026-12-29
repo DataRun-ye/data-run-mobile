@@ -39,7 +39,7 @@ Future<void> storeMovementOptions(AppDatabase db) async {
 /// [version] of the movement form. Each `...Properties` is that number's
 /// `properties` map. [fields] replaces a field by its id, or adds one, and
 /// [without] leaves fields out by id: for older versions and for
-/// declarations that name what a form lacks.
+/// declarations that name what a form lacks. [sections] adds sections.
 Future<FormTemplateModel> storeMovementForm(
   AppDatabase db, {
   int version = 1,
@@ -48,6 +48,7 @@ Future<FormTemplateModel> storeMovementForm(
   Map<String, dynamic>? lineProperties,
   Map<String, Map<String, dynamic>> fields = const {},
   Set<String> without = const {},
+  List<Map<String, dynamic>> sections = const [],
 }) {
   final all = <String, Map<String, dynamic>>{
     'wday1': testField('wday1', 'workday', 'SelectOne', 'main', 'Work day',
@@ -74,6 +75,7 @@ Future<FormTemplateModel> storeMovementForm(
         testSection('main'),
         testSection('main.counts', order: 2),
         testSection(movementLines, repeatable: true, order: 3, label: 'Lines'),
+        ...sections,
       ],
       fields: all.values.toList());
 }

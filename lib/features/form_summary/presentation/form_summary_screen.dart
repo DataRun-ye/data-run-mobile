@@ -898,7 +898,7 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
       for (final value in layout.values)
         // A number split by a choice: one column per choice, never added
         // across choices.
-        if (source.splitChoices(value.path) case final choices
+        if (source.splitChoices(value.path, keys: [groupBy]) case final choices
             when choices.isNotEmpty)
           for (final choice in choices)
             _Column(SummaryColumn.value(value.path, choice: choice.id),

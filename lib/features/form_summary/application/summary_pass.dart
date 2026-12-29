@@ -178,8 +178,8 @@ RecordFacts _factsOf(
         lacksColumns = true;
         continue;
       }
-      // The latest declaration applies to a record whose version holds
-      // each field it names at the same path, with the same type; any
+      // The latest declarations apply to a record whose version holds
+      // each field they name at the same path, with the same type; any
       // other record is not counted for the number.
       final across = <String, String>{};
       for (final named in column.notAddedAcross) {
@@ -187,13 +187,27 @@ RecordFacts _factsOf(
         if (own == null || own.type != named.type) break;
         across[named.path] = acrossValueOf(named.type, _raw(data, own));
       }
-      if (across.length < column.notAddedAcross.length) {
+      final choice = switch (column.splitField) {
+        final split? => version.fields[split.path],
+        null => null,
+      };
+      if (across.length < column.notAddedAcross.length ||
+          (column.splitField != null &&
+              choice?.type != column.splitField!.type)) {
         lacksColumns = true;
         continue;
       }
-      final value = _valueOf(column.kind, data, field, record.createdDate,
+      var value = _valueOf(column.kind, data, field, record.createdDate,
           splitBy: version.splits[column.path], inRepeat: column.inRepeat);
       if (value == null) continue;
+      // A number outside every repeat adds to the option its record holds:
+      // the record-level split, done here only.
+      if (choice != null && value is num) {
+        value = SplitSums(
+          sums: {acrossValueOf(choice.type!, _raw(data, choice)): value},
+          optionSet: choice.optionSet,
+        );
+      }
       values[column.path] =
           across.isEmpty ? value : NotAddedAcrossSum(value, across);
     }
@@ -313,7 +327,9 @@ class _VersionFields {
       };
       final splits = <String, Template>{};
       for (final column in layout.values) {
-        if (column.splitBy == null) continue;
+        // A number outside every repeat is split in the pass, by the
+        // latest version's choice.
+        if (column.splitBy == null || column.splitField != null) continue;
         final field = fields[column.path];
         final splitBy =
             field == null ? null : FormDataUtil.splitByOf(field, all);

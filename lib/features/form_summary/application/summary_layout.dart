@@ -31,6 +31,7 @@ class SummaryValueField {
     this.inRepeat = false,
     this.splitBy,
     this.splitOptionSet,
+    this.splitField,
     this.notAddedAcross = const [],
     this.failsSafe = false,
   });
@@ -45,14 +46,23 @@ class SummaryValueField {
   /// without the repeat's rows holds no value of it, not one empty row.
   final bool inRepeat;
 
-  /// For a number inside a repeat: the name of the choice of its repeat
-  /// that its `summaryBy` property names. Its sum is then split by that
-  /// choice, one column per choice, never added across choices.
+  /// For a number: the name of the choice its `summaryBy` property names,
+  /// a choice of its own repeat row for a number inside a repeat, a choice
+  /// outside every repeat for one outside ([splitField]). Its sum is then
+  /// split by that choice, one column per choice, never added across
+  /// choices.
   final String? splitBy;
 
   /// The choice's option set, where the split columns' labels and order
   /// come from.
   final String? splitOptionSet;
+
+  /// For a number outside every repeat split by a choice ([splitBy]): that
+  /// choice, outside every repeat, as the latest version holds it. Each
+  /// record's version must hold it at its path; the record's option is the
+  /// one it adds to. Null for a number inside a repeat, whose choice is of
+  /// its own row and read from each record's own version.
+  final NotAddedAcrossField? splitField;
 
   /// For a number: the fields its `summaryNotAddedAcross` names, as the
   /// latest version holds them. A line whose records hold more than one
@@ -163,12 +173,19 @@ class SummaryLayout {
       if (kind == null) continue;
       final repeat = outermostRepeat(field.path!, sections);
       final sum = kind == SummaryValueKind.sum;
+      // A number inside a repeat is split by a choice of its own row, read
+      // as the records table reads it; one outside every repeat by a
+      // choice outside every repeat.
+      final recordSplit = sum && repeat == null
+          ? named.recordSplitOf(field)
+          : (choice: null, failsSafe: false);
       final splitBy = sum && repeat != null
           ? FormDataUtil.splitByOf(field, form.fields)
-          : null;
+          : recordSplit.choice;
       final notAddedAcross =
           sum ? named.notAddedAcrossOf(field) : const <NotAddedAcrossField>[];
-      final failsSafe = notAddedAcross == null;
+      final failsSafe = notAddedAcross == null || recordSplit.failsSafe;
+      final recordChoice = failsSafe ? null : recordSplit.choice;
       values.add(SummaryValueField(
         path: field.path!,
         kind: kind,
@@ -176,7 +193,13 @@ class SummaryLayout {
         inRepeat: repeat != null,
         splitBy: failsSafe ? null : splitBy?.name,
         splitOptionSet: failsSafe ? null : splitBy?.optionSet,
-        notAddedAcross: notAddedAcross ?? const [],
+        splitField: recordChoice == null
+            ? null
+            : NotAddedAcrossField(
+                path: recordChoice.path!,
+                type: recordChoice.type!,
+                label: labelOf(recordChoice)),
+        notAddedAcross: failsSafe ? const [] : notAddedAcross,
         failsSafe: failsSafe,
       ));
       if (repeat != null && !repeats.any((r) => r.path == repeat.path)) {
@@ -201,6 +224,7 @@ class SummaryLayout {
   Set<String> get fieldPaths => {
         for (final value in values) ...[
           value.path,
+          if (value.splitField case final split?) split.path,
           for (final field in value.notAddedAcross) field.path,
         ],
         for (final key in keys) key.path,
@@ -275,6 +299,23 @@ class _NamedFields {
       if (section.isEmpty) return null;
       section = _sectionOf(section);
     }
+  }
+
+  /// The choice that [number]'s `summaryBy` names, for a number outside
+  /// every repeat: the nearest select-one of that name, outside every
+  /// repeat. No choice when it declares none; the fail safe when the
+  /// summary cannot apply it: a value that is not a name, or a name whose
+  /// nearest field is missing, not a select-one, or inside a repeat.
+  ({Template? choice, bool failsSafe}) recordSplitOf(Template number) {
+    final declared = number.properties[FormDataUtil.summaryByProperty];
+    if (declared == null) return (choice: null, failsSafe: false);
+    final choice = declared is String ? nearest(declared, number) : null;
+    if (choice == null ||
+        choice.type != ValueType.SelectOne ||
+        outermostRepeat(choice.path!, _sections) != null) {
+      return (choice: null, failsSafe: true);
+    }
+    return (choice: choice, failsSafe: false);
   }
 
   /// The fields [number]'s `summaryNotAddedAcross` names: empty when it

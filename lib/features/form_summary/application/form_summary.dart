@@ -338,10 +338,17 @@ class SummarySource {
   ];
 
   /// The choices a split column's records hold, in their option set's
-  /// order; rows without a choice last.
-  List<GroupValue> splitChoices(String path) {
+  /// order; rows without a choice last. The records of the form, all of
+  /// them: a filter never changes the columns. None when the number's
+  /// choice is one of the view's [keys]: the number then has one column,
+  /// held back above that key's level.
+  List<GroupValue> splitChoices(
+    String path, {
+    Iterable<SummaryKey> keys = const [],
+  }) {
     final column = layout.values.firstWhereOrNull((v) => v.path == path);
     if (column?.splitBy == null) return const [];
+    if (_unsplit(keys).containsKey(path)) return const [];
     final choices = <String>{
       for (final record in facts)
         if (_sumOf(record.values[path]) case final SplitSums split)
@@ -367,6 +374,34 @@ class SummarySource {
   /// not added across.
   static Object? _sumOf(Object? value) =>
       value is NotAddedAcrossSum ? value.sum : value;
+
+  /// The numbers outside every repeat split by a choice that is one of
+  /// [keys]: each number's path, with its choice's path. Such a number has
+  /// one column, never added across the choice's options.
+  Map<String, String> _unsplit(Iterable<SummaryKey> keys) {
+    final keyed = {for (final key in keys) key.field?.path};
+    return {
+      for (final column in layout.values)
+        if (column.splitField case final choice?
+            when keyed.contains(choice.path))
+          column.path: choice.path,
+    };
+  }
+
+  /// A record's value of a number split in the pass by its record's
+  /// [choice] (a [SplitSums] of one option), as a sum not added across
+  /// that choice.
+  static Object? _withoutSplit(Object? value, String choice) {
+    NotAddedAcrossSum unsplit(SplitSums split, Map<String, String> across) =>
+        NotAddedAcrossSum(split.sums.values.single,
+            {choice: split.sums.keys.single, ...across});
+    return switch (value) {
+      NotAddedAcrossSum(sum: final SplitSums split, :final across) =>
+        unsplit(split, across),
+      final SplitSums split => unsplit(split, const {}),
+      _ => value,
+    };
+  }
 
   SummaryKey? keyOf(String id) =>
       keys.firstWhereOrNull((key) => key.id == id) ??
@@ -398,13 +433,15 @@ class SummarySource {
     String search = '',
   }) {
     final kept = facts.where((record) => _keeps(filter, record)).toList();
+    final unsplit = _unsplit([groupBy]);
     final groups = <String, (GroupValue, List<RecordFacts>)>{};
     for (final record in kept) {
       final value = valueOf(groupBy, record);
       groups.putIfAbsent(value.id, () => (value, [])).$2.add(record);
     }
     final rows = [
-      for (final (value, records) in groups.values) _rowOf(value, records),
+      for (final (value, records) in groups.values)
+        _rowOf(value, records, unsplit),
     ];
     // The form's places (where a new record of it can be made) without a
     // kept record, as empty rows; only the place a filter names, and none
@@ -435,6 +472,7 @@ class SummarySource {
                 for (final row in rows)
                   if (groups[row.group.id] case (_, final records)) ...records,
               ],
+        unsplit,
       ),
     );
   }
@@ -529,7 +567,13 @@ class SummarySource {
     }
   }
 
-  SummaryRow _rowOf(GroupValue group, List<RecordFacts> records) {
+  /// The line of [group] over [records]. A number of [unsplit] is added
+  /// up as one column, not added across its choice.
+  SummaryRow _rowOf(
+    GroupValue group,
+    List<RecordFacts> records, [
+    Map<String, String> unsplit = const {},
+  ]) {
     // A repeat's rows, counted over the records whose version has it: a
     // count, so 0 when there are none, as the records are.
     final rows = <String, int>{
@@ -554,7 +598,13 @@ class SummarySource {
         for (final column in layout.values)
           column.path: combineValues(
             column.kind,
-            [for (final record in records) record.values[column.path]],
+            [
+              for (final record in records)
+                if (unsplit[column.path] case final choice?)
+                  _withoutSplit(record.values[column.path], choice)
+                else
+                  record.values[column.path],
+            ],
             failsSafe: column.failsSafe,
           ),
       },

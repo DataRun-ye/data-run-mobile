@@ -309,6 +309,71 @@ void main() {
     expect(find.byType(Scrollbar), findsOneWidget);
   });
 
+  /// The texts under [of], each with its contrast against the colour drawn
+  /// under it: the nearest Material or box that paints one, opaque.
+  Map<String, double> contrastsUnder(WidgetTester tester, Finder of) {
+    final contrasts = <String, double>{};
+    for (final element in find
+        .descendant(of: of, matching: find.byType(RichText))
+        .evaluate()) {
+      final paragraph = element.renderObject! as RenderParagraph;
+      final colour = paragraph.text.style?.color;
+      if (colour == null) continue;
+      Color? under;
+      element.visitAncestorElements((ancestor) {
+        final widget = ancestor.widget;
+        final painted = switch (widget) {
+          Material(:final type, :final color)
+              when type != MaterialType.transparency =>
+            color,
+          DecoratedBox(decoration: BoxDecoration(:final color)) => color,
+          _ => null,
+        };
+        if (painted != null && painted.a == 1) {
+          under = painted;
+          return false;
+        }
+        return true;
+      });
+      if (under == null) continue;
+      final text = Color.alphaBlend(colour, under!);
+      final a = text.computeLuminance();
+      final b = under!.computeLuminance();
+      final (light, dark) = a > b ? (a, b) : (b, a);
+      contrasts[paragraph.text.toPlainText()] = (light + 0.05) / (dark + 0.05);
+    }
+    return contrasts;
+  }
+
+  void expectReadable(Map<String, double> contrasts, String where) {
+    expect(contrasts, isNotEmpty, reason: where);
+    for (final MapEntry(key: text, value: contrast) in contrasts.entries) {
+      expect(contrast, greaterThanOrEqualTo(4.5),
+          reason: '$where: "$text" reads ${contrast.toStringAsFixed(1)}:1');
+    }
+  }
+
+  for (final brightness in Brightness.values) {
+    testWidgets(
+        'in the ${brightness.name} theme, every text of the camera screen '
+        'and of typed entry reads at 4.5:1 or more', (tester) async {
+      await pumpScreen(tester, 1, brightness: brightness);
+      expectReadable(contrastsUnder(tester, find.byType(AppBar)), 'app bar');
+      expectReadable(contrastsUnder(tester, find.byType(ScanStrip)), 'hint');
+      expectReadable(
+          contrastsUnder(tester, find.byType(ScanBottomBar)), 'bottom bar');
+
+      await hold(tester, [baleContentStrip], const Duration(seconds: 3));
+      expectReadable(contrastsUnder(tester, find.byType(ScanStrip)), 'R4');
+
+      await tester.tap(find.widgetWithText(OutlinedButton, 'كتابة الرمز'));
+      await tester.pumpAndSettle();
+      expectReadable(
+          contrastsUnder(tester, find.byType(Scaffold).last), 'typed entry');
+      expect(tester.takeException(), isNull);
+    });
+  }
+
   test('the strip names the one level a field accepts (R2a)', () {
     final bales = ScanWords(
       const ScanSettings(accepts: ['LOGISTIC_UNIT'], levelLabels: {

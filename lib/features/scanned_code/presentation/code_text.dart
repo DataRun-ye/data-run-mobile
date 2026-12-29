@@ -43,12 +43,25 @@ class CodeTexts {
 
   static String _isolated(String text) => '\u2066$text\u2069';
 
+  /// [text] with each control character as its Control Pictures mark: a
+  /// raw scan's GS shows as «␝», where a Text would draw nothing.
+  static String _visible(String text) => text.replaceAllMapped(
+        _control,
+        (match) {
+          final unit = match[0]!.codeUnitAt(0);
+          return String.fromCharCode(unit == 0x7F ? 0x2421 : 0x2400 + unit);
+        },
+      );
+
+  static final _control = RegExp('[\u0000-\u001F\u007F]');
+
   /// [value]'s headline, its tail [tail] characters long, or the level's
-  /// own length.
+  /// own length; a value that is no code as stored, its control characters
+  /// shown as marks.
   String headline(String value, {int? tail}) {
     final code = codeOf(value);
     final named = code == null ? null : _named(code);
-    if (code == null || named == null) return _isolated(value);
+    if (code == null || named == null) return _isolated(_visible(value));
     final length = tail ?? _tailOf(code.level!);
     final shown = length >= named.length
         ? named

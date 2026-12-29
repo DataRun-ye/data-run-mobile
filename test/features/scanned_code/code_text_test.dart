@@ -37,6 +37,19 @@ void main() {
     expect(plain.headline(baleCode), 'وحدة شحن ${ltr('…8274')}');
   });
 
+  test(
+      'a raw scan\'s separators show as a mark, so the stored value reads '
+      'as it is', () {
+    // The net's DataMatrix as an app up to 6.1.x stored it: GS before
+    // (01) and after (10), which a Text draws as nothing.
+    expect(texts.headline(netSymbol),
+        ltr('\u241D010697332539187711251200' '10YE522545\u241D' '21032561AD7'));
+    expect(texts.headline('A\u0000B\u007FC'), ltr('A\u2400B\u2421C'),
+        reason: 'every control character, DEL too');
+    expect(texts.spoken(netSymbol), netSymbol,
+        reason: 'a screen reader skips them as stored');
+  });
+
   test('a value that does not read as a code shows as stored, whole', () {
     const raw = ']C100069733253918768274';
     expect(texts.headline(raw), ltr(raw));

@@ -416,6 +416,65 @@ void main() {
   });
 
   testWidgets(
+      'a sort by a column the level 2 no longer shows, a number split by the '
+      'choice it groups by, is the group sort: its arrow on the label '
+      'column, which a tap turns over', (tester) async {
+    final form = (await tester.runAsync(() async {
+      await storeStores(3);
+      final form = await storeMovementForm(db,
+          quantityProperties: {'summaryBy': 'transaction'});
+      // One kind a store: no subtotal adds across kinds.
+      for (final (id, store, kind, quantity) in [
+        ('m1', 1, 'IN', 10),
+        ('m2', 2, 'IN', 30),
+        ('m3', 3, 'OUT', 20),
+      ]) {
+        await storeMovement(db, id,
+            assignment: 'a-$store', day: 'd1', kind: kind, quantity: quantity);
+      }
+      return form;
+    }))!;
+    // Grouped by the kind under each store: the quantity in one column.
+    await open(tester, form, kept: {'thenBy': movementKind});
+    final quantity = find.descendant(
+        of: summaryTableFinder, matching: find.byTooltip('Quantity'));
+    await tester.tap(quantity);
+    await tester.pump();
+    await tester.tap(quantity);
+    await tester.pump();
+    List<String> stores() => [
+          for (final line in lines(tester))
+            if (!line.contains('/')) line
+        ];
+    expect(stores(), ['ou-2', 'ou-3', 'ou-1'], reason: '30, 20, 10');
+
+    // Level 2 removed: the quantity in a column a kind, the one sorted by
+    // gone.
+    await openSummaryControls(tester);
+    await tapInSummaryControls(
+        tester, find.byKey(const ValueKey('summary-then-by-remove')));
+    await closeSummaryControls(tester);
+    expect(columnOf(tester, 'Quantity'), -1);
+    expect(columnOf(tester, 'Quantity: In'), isNot(-1));
+    final table = summaryTable(tester);
+    expect((table.sortColumnIndex, table.sortAscending), (0, true));
+    expect(stores(), ['ou-1', 'ou-2', 'ou-3']);
+
+    await tester.tap(find.descendant(
+        of: summaryTableFinder, matching: find.byTooltip('Place')));
+    await tester.pump();
+    expect((
+      summaryTable(tester).sortColumnIndex,
+      summaryTable(tester).sortAscending
+    ), (
+      0,
+      false
+    ));
+    expect(stores(), ['ou-3', 'ou-2', 'ou-1']);
+    await unmountRecordsScreen(tester);
+  });
+
+  testWidgets(
       '«إعادة الضبط» forgets the level-2 key with every kept part: the '
       'form\'s default, one key', (tester) async {
     final form = (await tester.runAsync(storeThree))!;

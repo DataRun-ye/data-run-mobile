@@ -727,13 +727,23 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
         thenBy: keys.thenBy,
         filter: _filter,
         search: _choices.search);
+    final sort = _sortAmong(_columnsFor(source, keys));
     return _shown = _Shown(
       choices,
       summary,
-      sortSummaryGroups(summary.groups, _choices.sortColumn,
-          ascending: _choices.ascending),
+      sortSummaryGroups(summary.groups, sort.column, ascending: sort.ascending),
     );
   }
+
+  /// The sort the table shows among its [columns]: the one chosen, or the
+  /// group's, ascending, when the chosen column is not among them (a
+  /// number split by the choice level 2 now groups by, or no longer): the
+  /// lines are never ordered by a column the table does not show, which
+  /// would show no arrow. The chosen sort is kept for when it shows again.
+  ({SummaryColumn column, bool ascending}) _sortAmong(List<_Column> columns) =>
+      columns.any((column) => column.id == _choices.sortColumn)
+          ? (column: _choices.sortColumn, ascending: _choices.ascending)
+          : (column: SummaryColumn.group, ascending: true);
 
   /// The table's lines for [groups], in order: with one key, each group's
   /// line; with two, each group's header line, then its lines unless the
@@ -1112,7 +1122,8 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
     final headers = _headerWidths(context, headerStyle);
     String titleOf(SummaryRow row, {required bool totals}) =>
         totals ? s.summaryTotal(summary.groupCount) : _valueLabel(row.group);
-    final sortIndex = columns.indexWhere((c) => c.id == _choices.sortColumn);
+    final sort = _sortAmong(columns);
+    final sortIndex = columns.indexWhere((c) => c.id == sort.column);
     final totalsColor = summaryTotalsColor(cs);
     // The totals row's shade and the line over it, in place of a row's
     // divider.
@@ -1493,8 +1504,8 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
           if (twoLines) 2 * labelLine + 2 * _StateCounts.rowPadding,
         ].reduce(math.max),
         headingRowHeight: headingHeight,
-        sortColumnIndex: sortIndex < 0 ? null : sortIndex,
-        sortAscending: _choices.ascending,
+        sortColumnIndex: sortIndex,
+        sortAscending: sort.ascending,
         columns: [
           for (final (index, column) in columns.indexed)
             LazyTableColumn(
@@ -1507,8 +1518,7 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
               onSort: (ascending) {
                 setState(() {
                   _choices = _choices.copyWith(
-                    ascending:
-                        column.id == _choices.sortColumn ? ascending : true,
+                    ascending: column.id == sort.column ? ascending : true,
                     sortColumn: column.id,
                   );
                   _page = 0;

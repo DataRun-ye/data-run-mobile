@@ -169,6 +169,9 @@ class _ContinuousScanScreenState extends State<ContinuousScanScreen>
     _rows.addListener(_rowsChanged);
     _rows.onSaveError = _report;
     _controller.addListener(_messageChanged);
+    _room.addStatusListener((status) {
+      if (status.isCompleted) _roomStopped();
+    });
   }
 
   @override
@@ -218,6 +221,7 @@ class _ContinuousScanScreenState extends State<ContinuousScanScreen>
           _roomTo = next;
           if (MediaQuery.disableAnimationsOf(context)) {
             _room.value = 1;
+            _roomStopped();
           } else {
             _room.forward(from: 0);
           }
@@ -225,6 +229,15 @@ class _ContinuousScanScreenState extends State<ContinuousScanScreen>
       }
     }
     return _roomNow;
+  }
+
+  /// The room under the band has stopped: the list has gone on to its
+  /// goal as far as the room's last layout takes it, and goes no further
+  /// ([_ListGoal]). A room moving again meanwhile keeps the goal.
+  void _roomStopped() {
+    SchedulerBinding.instance.addPostFrameCallback((_) {
+      if (_roomNext == null && !_room.isAnimating) _goal.offset = null;
+    });
   }
 
   /// What a layout found of the room under the band: the counter goes
@@ -316,10 +329,12 @@ class _ContinuousScanScreenState extends State<ContinuousScanScreen>
   /// as it will stand once the room under the band has moved for the new
   /// strip, which takes the list's top that far down; its top where the
   /// list holds no more. Where that lies past the list's end as it stands,
-  /// the list goes there as the room lengthens it ([_goal]). Not built
-  /// yet, the list jumps near it by the mean row height it has measured,
-  /// which grows with the text size, and tries again the next frame, at
-  /// most [tries] times.
+  /// the list goes there as the room lengthens it ([_goal]). Where the
+  /// list stands is read within its extent: an earlier jump may have left
+  /// it past its end, which it springs back from. Not built yet, the list
+  /// jumps near it by the mean row height it has measured, which grows
+  /// with the text size, and tries again the next frame, at most [tries]
+  /// times.
   void _scrollTo(RepeatItemInstance row, int index, int tries) {
     if (!mounted || !_list.hasClients) return;
     final shown = _RowKey(row).currentContext?.findRenderObject();
@@ -330,7 +345,9 @@ class _ContinuousScanScreenState extends State<ContinuousScanScreen>
       final grows = math.max(0.0, (_roomNext ?? _roomTo ?? 0) - _roomNow);
       final foot = viewport.getOffsetToReveal(shown, 1).offset + grows;
       final top = viewport.getOffsetToReveal(shown, 0).offset;
-      final to = math.min(math.max(position.pixels, foot), top);
+      final at = position.pixels
+          .clamp(position.minScrollExtent, position.maxScrollExtent);
+      final to = math.min(math.max(at, foot), top);
       final reach =
           to.clamp(position.minScrollExtent, position.maxScrollExtent);
       _list.jumpTo(reach);
@@ -807,8 +824,9 @@ class _ContinuousScanScreenState extends State<ContinuousScanScreen>
 /// into view as the room under the band moves the list's top down, which
 /// the list reaches only as the room moves ([offset]); where the list
 /// stood when it was set, or as it last went on to it ([at]). Dropped
-/// once reached, or once the list stands elsewhere: the person scrolled
-/// it, or the screen brought another row into view.
+/// once reached, once the room has stopped, or once the list stands
+/// elsewhere or moves otherwise: the person scrolled it, or the screen
+/// brought another row into view.
 class _ListGoal {
   double? offset;
   double? at;

@@ -60,7 +60,9 @@ class WholeWordsText extends StatelessWidget {
   /// its size, where it does not, are halved: its size is drawn within
   /// 1/256 of that range of the largest that fits. A word wider than its
   /// line is laid out 10 times at most, its size, its least and each
-  /// halving; a word that fits, once.
+  /// halving; a word that fits, once. The words a [softJoin] holds are laid
+  /// out once more, held as one word, to learn whether they fit a line
+  /// together.
   static const _halvings = 8;
 
   @override

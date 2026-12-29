@@ -295,9 +295,13 @@ void main() {
     expect(cell(body[0], 'Population'), '4', reason: 'the subtotal');
     expect(cell(body[1], 'Population'), '4');
     expect(cell(body[2], 'Weight'), '0');
-    expect(body.map((line) => line.first),
-        contains(s.summarySubtotalLine('0418 الغرب')),
-        reason: 'an empty place keeps its line');
+    // An empty place keeps its line, named as the screen names it: no
+    // subtotal over no lines.
+    final empty = body.where((line) => line.first.contains('0418')).toList();
+    expect(empty.map((line) => line.take(2).toList()), [
+      ['0418 الغرب', ''],
+    ]);
+    expect(cell(empty.single, s.records), '0');
 
     await shareAs(tester, ExportFormat.xlsx);
     final xlsx = (await sharedFile(tester, sharer.shared.last)).bytes;

@@ -459,7 +459,8 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
   /// 0 is 0. Grouped by two keys, one column a key, as a spreadsheet's
   /// tabular form: each level-1 group's header line becomes its subtotal
   /// line, «{group} · الإجمالي», over its lines, which name both values;
-  /// folded or not, as the fold is only the screen's. Null before the
+  /// folded or not, as the fold is only the screen's; a form's empty
+  /// place, with no lines, its own line. Null before the
   /// records are read, or once the screen is gone.
   Future<RecordExport?> _exportShown(String formLabel) async {
     final source = _source;
@@ -539,6 +540,10 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
         for (final SummaryGroup(line: header, :lines) in shown.groups)
           if (thenBy == null)
             line(header, [_valueLabel(header.group)])
+          // A form's empty place has no lines to add up: its line, as the
+          // screen shows it.
+          else if (lines.isEmpty)
+            line(header, [_valueLabel(header.group), ''])
           else ...[
             line(
                 header, [s.summarySubtotalLine(_valueLabel(header.group)), '']),

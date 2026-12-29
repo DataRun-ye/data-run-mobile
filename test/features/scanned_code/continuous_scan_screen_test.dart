@@ -1479,13 +1479,42 @@ void main() {
     }
 
     /// [duration] on, the strip gone, then the room under the band at rest:
-    /// the hint's room moves from the frame after the one that lays it out,
-    /// for [ContinuousScanScreen.roomMoves], and stops a frame after.
+    /// frame by frame, until the room, the list's rect and where the list
+    /// stands are unchanged two frames running. Not at rest within a
+    /// second's frames, the test fails.
     Future<void> hintAtRest(WidgetTester tester, Duration duration) async {
       await wait(tester, duration);
-      await tester.pump();
-      await tester.pump(ContinuousScanScreen.roomMoves);
-      await tester.pump(const Duration(milliseconds: 16));
+      final list = find.byType(ListView);
+      final counter = find.byType(ScanCounter);
+      // The room: from the band's foot to the counter where it stands over
+      // the list, else to the list.
+      (double, Rect, double) shown() {
+        final band = tester.getRect(find.byType(LabelScannerView)).bottom;
+        final view = tester.getRect(list);
+        final over = counter.evaluate().isNotEmpty &&
+            find.descendant(of: list, matching: counter).evaluate().isEmpty;
+        final position = tester
+            .state<ScrollableState>(
+                find.descendant(of: list, matching: find.byType(Scrollable)))
+            .position;
+        return (
+          (over ? tester.getRect(counter).top : view.top) - band,
+          view,
+          position.pixels,
+        );
+      }
+
+      var last = shown();
+      for (var frame = 1, still = 0; still < 2; frame++) {
+        if (frame > 60) {
+          fail('the room under the band and the list not at rest after 60 '
+              'frames: $last');
+        }
+        await tester.pump(const Duration(milliseconds: 16));
+        final next = shown();
+        still = next == last ? still + 1 : 0;
+        last = next;
+      }
     }
 
     /// What shows of the strip, or of the hint: its rect, cut where the

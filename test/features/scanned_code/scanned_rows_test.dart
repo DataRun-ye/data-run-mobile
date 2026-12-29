@@ -79,6 +79,32 @@ void main() {
   });
 
   test(
+      'the receipt proposal\'s shape has no rule on the code, the count or '
+      'the entry method: what a label gives its row stays, also once the '
+      'record\'s rules run again, as on opening it', () async {
+    final receipt = await openReceipt(db);
+    for (final name in ['barcode', 'count', 'entry_method']) {
+      final template = receipt.form
+          .rootsFlatLookupMap()
+          .values
+          .firstWhere((template) => template.name == name);
+      expect(template.rules, isEmpty, reason: name);
+    }
+    final rows = ScannedRows.of(receipt.instance, receipt.transactions)!;
+    final bale = rows.add(scanned(baleWith(sscc(1))));
+    final typed = rows.add(
+        EnteredCode(code('(00)${sscc(2)}'), EntryMethod.typed, count: 46));
+
+    receipt.instance.formSection.evaluate(emitEvent: false);
+    await rows.saved;
+
+    expect([rows.countOf(bale), rows.countOf(typed)], [50, 46]);
+    expect([rows.methodOf(bale), rows.methodOf(typed)],
+        [EntryMethod.scanned, EntryMethod.typed]);
+    expect([for (final row in await storedRows(db)) row['count']], [50, 46]);
+  });
+
+  test(
       'a label the record holds already is found with its row\'s number, '
       'by its instance code: a typed bale number is the bale scanned whole',
       () async {

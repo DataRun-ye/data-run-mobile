@@ -449,6 +449,42 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets(
+      'a code a rule changes, not through the row\'s editor, is measured '
+      'again at the table\'s next build: the code column widens to its '
+      'words, whole', (tester) async {
+    await pumpRecord(tester, realFonts: true, rows: [
+      for (var i = 1; i <= 3; i++) receiptRow('b$i', baleWith(sscc(i)), 50),
+    ]);
+    final table = find.byType(LazyTable);
+    double codeColumn() => tester.widget<LazyTable>(table).columns.first.width;
+    final before = codeColumn();
+    Finder cellOf(String tail) => find.descendant(
+        of: table, matching: find.textContaining('…\u2060$tail'));
+    expect(cellOf('61AD7'), findsNothing);
+
+    // As a rule gives it: to the row's field, the table not told.
+    (receipt.transactions.elements[1].element('barcode')
+            as FieldInstance<dynamic>)
+        .updateValue(netWith('032561AD7'));
+    // The table's next build: a row ticked.
+    await tester.tap(find
+        .descendant(
+            of: find.byType(RepeatTable), matching: find.byType(Checkbox))
+        .at(1));
+    await tester.pumpAndSettle();
+
+    final net = cellOf('61AD7');
+    expect(net, findsOneWidget, reason: 'the row shows its new code');
+    expect(codeColumn(), greaterThan(before));
+    final paragraph = tester.renderObject<RenderParagraph>(
+        find.descendant(of: net, matching: find.byType(RichText)));
+    expect(paragraph.didExceedMaxLines, isFalse,
+        reason: '${paragraph.text.toPlainText()} is cut in '
+            '${paragraph.size.width}');
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('a repeat whose scan settings the form gets wrong offers no scan',
       (tester) async {
     await pumpRecord(tester, form: receiptForm(countFill: 'no_such_field'));

@@ -12,6 +12,7 @@ import 'package:datarunmobile/core/form/rule/choice_filter.dart';
 import 'package:datarunmobile/core/form/rule/rule_action.dart';
 import 'package:datarunmobile/core/form/rule/rule_parse_extension.dart';
 import 'package:datarunmobile/core/logging/new_app_logging.dart';
+import 'package:datarunmobile/core/util/latin_digits_input_formatter.dart';
 import 'package:datarunmobile/database/shared/form_option.dart';
 import 'package:datarunmobile/database/shared/value_type.dart';
 import 'package:datarunmobile/data/reference_uid.dart';
@@ -23,6 +24,7 @@ import 'package:datarunmobile/features/form_submission/presentation/field/custom
 import 'package:equatable/equatable.dart';
 import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show TextInputFormatter;
 import 'package:gs1_barcode_parser/gs1_barcode_parser.dart';
 import 'package:reactive_forms/reactive_forms.dart';
 import 'package:rxdart/rxdart.dart';

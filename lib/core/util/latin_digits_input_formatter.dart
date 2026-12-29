@@ -1,8 +1,8 @@
 import 'package:flutter/services.dart';
 
-/// Login and password take digits only (management request, mobile #37):
-/// Arabic-Indic and Persian digits become 0-9, anything else is dropped as it
-/// is typed or pasted.
+/// Digits only: Arabic-Indic and Persian digits become 0-9, anything else is
+/// dropped as it is typed or pasted. For login and password (management
+/// request, mobile #37), and an unsigned integer field's box.
 final List<TextInputFormatter> digitsOnlyInputFormatters = List.unmodifiable([
   const LatinDigitsInputFormatter(),
   FilteringTextInputFormatter.digitsOnly,

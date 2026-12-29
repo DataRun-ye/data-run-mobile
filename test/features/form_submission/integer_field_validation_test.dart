@@ -204,35 +204,36 @@ void main() {
     }
   }
 
-  /// What the field holds as the person types, the same for each integer
-  /// type: a text that is no whole number holds nothing, as an empty field.
-  const typedValues = <String, int?>{
-    '7': 7,
-    '-7': -7,
-    '2.5': null,
-    'abc': null,
-    '': null,
+  /// What the field holds as the person types each text: the whole number
+  /// its box keeps of it (integer_field_input_test.dart), or nothing. An
+  /// unsigned type's box keeps digits only.
+  const typedValues = <String, Map<String, int?>>{
+    'unsigned': {'7': 7, '-7': 7, '2.5': 25, 'abc': null, '': null},
+    'signed': {'7': 7, '-7': -7, '2.5': null, 'abc': null, '': null},
   };
 
   /// What a person sees on an IntegerPositive field in the main section as
   /// they type each text.
   const typedOutcomes = <String, String>{
     "optional '7'": '{} ok',
-    "optional '-7'": '{min: {min: 1, actual: -7}} blocked',
+    "optional '-7'": '{} ok',
     "optional '2.5'": '{} ok',
     "optional 'abc'": '{} ok',
     "optional ''": '{} ok',
     "mandatory '7'": '{} ok',
-    "mandatory '-7'": '{min: {min: 1, actual: -7}} blocked',
-    "mandatory '2.5'": '{required: true} blocked',
+    "mandatory '-7'": '{} ok',
+    "mandatory '2.5'": '{} ok',
     "mandatory 'abc'": '{required: true} blocked',
     "mandatory ''": '{required: true} blocked',
   };
 
   for (final type in integerOutcomes.keys) {
     testWidgets(
-        '$type, typed in its input: a text that is no whole number is '
-        'held as nothing, and judged as an empty field', (tester) async {
+        '$type, typed in its input: what it holds, and a text held as '
+        'nothing is judged as an empty field', (tester) async {
+      final values = typedValues[type == 'Integer' || type == 'IntegerNegative'
+          ? 'signed'
+          : 'unsigned']!;
       final typed = <String, Object?>{};
       final judged = <String, String>{};
       for (final mandatory in [false, true]) {
@@ -248,7 +249,7 @@ void main() {
           ),
         ));
         final control = record.instance.form.control('main.count');
-        for (final text in typedValues.keys) {
+        for (final text in values.keys) {
           await tester.enterText(find.byType(TextField), text);
           await tester.pump();
           typed[text] = control.value;
@@ -260,10 +261,11 @@ void main() {
         record.instance.dispose();
       }
 
-      expect(typed, typedValues);
+      expect(typed, values);
       for (final mandatory in ['optional', 'mandatory']) {
-        expect(judged["$mandatory '2.5'"], judged["$mandatory ''"]);
-        expect(judged["$mandatory 'abc'"], judged["$mandatory ''"]);
+        for (final text in values.keys.where((text) => values[text] == null)) {
+          expect(judged["$mandatory '$text'"], judged["$mandatory ''"]);
+        }
       }
       if (type == 'IntegerPositive') expect(judged, typedOutcomes);
     });

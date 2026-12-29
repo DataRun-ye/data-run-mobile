@@ -267,8 +267,9 @@ void main() {
       FocusManager.instance.primaryFocus?.unfocus();
       await tester.pump();
 
-      expect(box(tester), '2.5');
-      expect(find.text('This field is required.'), findsOneWidget);
+      expect(box(tester), '25');
+      expect(find.text('This field is required.'), findsNothing);
+      expect(record.instance.form.control(record.count.elementPath!).value, 25);
       await hide(tester, record);
     });
   }
@@ -301,10 +302,10 @@ const _entries = [
   (_How.pasted, '12345678901234567890'),
 ];
 
-/// Today, the same for each integer type: the box keeps what is typed,
-/// Arabic digits as 0-9, and the field holds nothing when the box's text is
-/// no whole number.
-const _integerToday = {
+/// Integer and IntegerNegative, the same in each place: the box keeps what
+/// is typed, Arabic digits as 0-9, and the field holds nothing when the
+/// box's text is no whole number.
+const _signedToday = {
   'typed 1.2': "box '1.2', left '1.2', holds null, saved null",
   'typed 1,2': "box '1,2', left '1,2', holds null, saved null",
   'typed 1٫2': "box '1٫2', left '1٫2', holds null, saved null",
@@ -325,16 +326,39 @@ const _integerToday = {
       "left '12345678901234567890', holds null, saved null",
 };
 
+/// IntegerPositive and IntegerZeroOrPositive: the box keeps digits only,
+/// Arabic ones as 0-9; any other character typed or pasted is dropped.
+const _unsigned = {
+  'typed 1.2': "box '12', left '12', holds 12, saved 12",
+  'typed 1,2': "box '12', left '12', holds 12, saved 12",
+  'typed 1٫2': "box '12', left '12', holds 12, saved 12",
+  'typed 1 2': "box '12', left '12', holds 12, saved 12",
+  'typed 1+2': "box '12', left '12', holds 12, saved 12",
+  'typed 1a2': "box '12', left '12', holds 12, saved 12",
+  'typed 12-3': "box '123', left '123', holds 123, saved 123",
+  'typed -7': "box '7', left '7', holds 7, saved 7",
+  'typed --7': "box '7', left '7', holds 7, saved 7",
+  'typed -': "box '', left '', holds null, saved null",
+  'typed 007': "box '007', left '007', holds 7, saved 7",
+  'typed -0': "box '0', left '0', holds 0, saved 0",
+  'typed ١٢٣': "box '123', left '123', holds 123, saved 123",
+  'typed ۴۵': "box '45', left '45', holds 45, saved 45",
+  'pasted 1,234': "box '1234', left '1234', holds 1234, saved 1234",
+  'pasted -12': "box '12', left '12', holds 12, saved 12",
+  'pasted 12345678901234567890': "box '12345678901234567890', "
+      "left '12345678901234567890', holds null, saved null",
+};
+
 const _unsignedKeyboard = 'TextInputType.number, signed: false, decimal: false';
 const _signedKeyboard = 'TextInputType.number, signed: true, decimal: false';
 
 /// Each type's outcome, the same in each place. Number (a decimal) is here
 /// to show its box is left as it is.
 const _expected = <String, Map<String, String>>{
-  'IntegerPositive': {'keyboard': _unsignedKeyboard, ..._integerToday},
-  'IntegerZeroOrPositive': {'keyboard': _unsignedKeyboard, ..._integerToday},
-  'Integer': {'keyboard': _signedKeyboard, ..._integerToday},
-  'IntegerNegative': {'keyboard': _signedKeyboard, ..._integerToday},
+  'IntegerPositive': {'keyboard': _unsignedKeyboard, ..._unsigned},
+  'IntegerZeroOrPositive': {'keyboard': _unsignedKeyboard, ..._unsigned},
+  'Integer': {'keyboard': _signedKeyboard, ..._signedToday},
+  'IntegerNegative': {'keyboard': _signedKeyboard, ..._signedToday},
   'Number': {
     'keyboard': 'TextInputType.number, signed: true, decimal: true',
     'typed 1.2': "box '1.2', left '1.2', holds 1.2, saved 1.2",

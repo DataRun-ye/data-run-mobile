@@ -7,6 +7,7 @@ import 'package:datarunmobile/features/scanned_code/presentation/scan_strip.dart
 import 'package:datarunmobile/features/scanned_code/presentation/scan_words.dart';
 import 'package:datarunmobile/generated/l10n.dart';
 import 'package:flutter/material.dart';
+import 'package:scanned_code/scanned_code.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -58,7 +59,9 @@ void main() {
       );
 
   Future<void> pumpStrip(WidgetTester tester, ScanMessage message,
-      {double textScale = 1, StripAction? action}) async {
+      {double textScale = 1,
+      StripAction? action,
+      String Function(AcceptedMessage)? accepted}) async {
     tester.view.devicePixelRatio = 3;
     tester.view.physicalSize = phone * 3;
     addTearDown(tester.view.reset);
@@ -68,7 +71,11 @@ void main() {
           padding: const EdgeInsets.symmetric(horizontal: 16),
           child: Align(
             alignment: Alignment.topCenter,
-            child: ScanStrip(message: message, words: words, action: action),
+            child: ScanStrip(
+                message: message,
+                words: words,
+                action: action,
+                accepted: accepted),
           ),
         ),
       ),
@@ -100,6 +107,32 @@ void main() {
       });
     }
   }
+  for (final textScale in [1.0, 1.3, 2.0]) {
+    testWidgets(
+        'an accepted strip names the row added, with its undo, and fits '
+        '360 dp at text $textScale', (tester) async {
+      var undone = 0;
+      final code = (ScannedCodeReader().readStored(baleCode) as CodeRead).code;
+      await pumpStrip(
+        tester,
+        AcceptedMessage(code, EntryMethod.scanned),
+        textScale: textScale,
+        action: (label: 'تراجع', onPressed: () => undone++),
+        accepted: (message) => 'أُضيف: بندل …8274 · 50',
+      );
+
+      expect(tester.takeException(), isNull);
+      expect(find.byIcon(Icons.check), findsOneWidget);
+      expect(find.text('أُضيف: بندل …8274 · 50'), findsOneWidget);
+      final strip = tester.getRect(find.byType(ScanStrip));
+      final button = tester.getRect(find.byType(TextButton));
+      expect(strip.contains(button.center), isTrue);
+      expect(button.height, greaterThanOrEqualTo(48));
+      await tester.tap(find.text('تراجع'));
+      expect(undone, 1);
+    });
+  }
+
 
   testWidgets('right to left, the icon leads at the right', (tester) async {
     await pumpStrip(tester,
@@ -395,5 +428,4 @@ void main() {
     expect(ScanWords(settings, 'en').bale, 'وحدة شحن',
         reason: 'the form gives no English word; S is loaded in Arabic');
   });
-
 }

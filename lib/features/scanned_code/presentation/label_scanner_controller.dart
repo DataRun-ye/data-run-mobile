@@ -30,6 +30,18 @@ final class HintMessage extends ScanMessage {
   String toString() => 'HintMessage($hint)';
 }
 
+/// A label just added, scanned or typed, in the accepted strip with its
+/// undo (scan-flow design S3), on a screen that keeps scanning.
+final class AcceptedMessage extends ScanMessage {
+  const AcceptedMessage(this.code, this.method);
+
+  final NormalizedCode code;
+  final EntryMethod method;
+
+  @override
+  String toString() => 'AcceptedMessage($code, ${method.stableName})';
+}
+
 /// A refusal, R1-R6, in its strip.
 final class RefusalMessage extends ScanMessage {
   const RefusalMessage(this.refused);
@@ -100,6 +112,7 @@ class LabelScannerController extends ChangeNotifier
     this.notReadingAfter = const Duration(seconds: 8),
     this.flashFor = const Duration(milliseconds: 300),
     this.restAfter,
+    this.acceptedShownFor,
     Duration tick = const Duration(milliseconds: 250),
   })  : camera = camera ?? newCamera(),
         _now = now ?? DateTime.now {
@@ -151,6 +164,12 @@ class LabelScannerController extends ChangeNotifier
   /// a starting value to tune on the phones in use, Q6). Null for a screen
   /// that never rests, as the single-field one, which closes on an accept.
   final Duration? restAfter;
+
+  /// How long an accept's strip stays ([AcceptedMessage]), unless a new
+  /// event replaces it: the continuous screen's 5 s, its undo's time
+  /// (scan-flow design S3). Null for a screen that closes on an accept: the
+  /// strip shows the resting hint then.
+  final Duration? acceptedShownFor;
 
   final DateTime Function() _now;
   late final ScanSession _session;
@@ -234,6 +253,18 @@ class LabelScannerController extends ChangeNotifier
   /// Turns the light on or off.
   Future<void> toggleTorch() => _guarded(camera.toggleTorch);
 
+  /// Shows the accepted strip for [code], added another way than by this
+  /// camera (typed entry, which played the accept signal itself), for
+  /// [acceptedShownFor] or until the next event.
+  void showAccepted(NormalizedCode code, EntryMethod method) {
+    final shown = acceptedShownFor;
+    if (shown == null || _disposed) return;
+    _setMessage(AcceptedMessage(code, method), until: _now().add(shown));
+  }
+
+  /// Back to the resting hint: the accept undone.
+  void clearMessage() => _setMessage(const HintMessage(ScanHint.aim));
+
   /// Pauses in the background and resumes back from it ([ScanPause]).
   /// `inactive` passes: a permission dialog or the notification shade
   /// leaves the camera's picture in view.
@@ -311,7 +342,12 @@ class LabelScannerController extends ChangeNotifier
     switch (event) {
       case LabelAccepted(:final code):
         _flashUntil = now.add(flashFor);
-        _setMessage(const HintMessage(ScanHint.aim));
+        if (acceptedShownFor case final shown?) {
+          _setMessage(AcceptedMessage(code, EntryMethod.scanned),
+              until: now.add(shown));
+        } else {
+          _setMessage(const HintMessage(ScanHint.aim));
+        }
         unawaited(signals.accepted());
         onAccepted(code);
       case LabelRefused():

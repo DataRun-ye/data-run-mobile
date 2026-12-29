@@ -6,24 +6,31 @@ import 'package:flutter/material.dart';
 /// A strip's one action, such as typing the code.
 typedef StripAction = ({String label, VoidCallback onPressed});
 
-/// What shows under the frame (scan-flow design 1.2, 1.3 and 2.4): a hint
-/// in the neutral pill, or a refusal in its strip, its icon and first words
-/// carrying the difference as much as its colour. Opaque, never translucent:
-/// it sits over the camera's picture. It takes its words' height; given
-/// less, a refusal's body scrolls, its title and action staying in view.
+/// What shows under the frame (scan-flow design 1.2, 1.3, 2.2 and 2.4): a
+/// hint in the neutral pill, a refusal in its strip, or a label just added
+/// in the accepted strip, its icon and first words carrying the difference
+/// as much as its colour. Opaque, never translucent: it sits over the
+/// camera's picture. It takes its words' height; given less, a refusal's
+/// body scrolls, its title and action staying in view.
 class ScanStrip extends StatelessWidget {
   const ScanStrip({
     super.key,
     required this.message,
     required this.words,
     this.action,
+    this.accepted,
   });
 
   final ScanMessage message;
   final ScanWords words;
 
-  /// The refusal's action, if it has one here.
+  /// The strip's action, if it has one here: a refusal's way out, an
+  /// accept's undo.
   final StripAction? action;
+
+  /// The accepted strip's words: the row added, as its screen names it
+  /// («أُضيف: بندل …8274 · 50»).
+  final String Function(AcceptedMessage message)? accepted;
 
   /// Whether the text is so large that an action goes under the words,
   /// which keep the strip's width.
@@ -40,6 +47,11 @@ class ScanStrip extends StatelessWidget {
           words: words.refusal(refused),
           action: action,
         ),
+      final AcceptedMessage message => _Strip(
+          kind: _StripKind.accepted,
+          words: (title: accepted?.call(message) ?? '', body: ''),
+          action: action,
+        ),
     };
     return Semantics(liveRegion: true, container: true, child: strip);
   }
@@ -50,7 +62,7 @@ class ScanStrip extends StatelessWidget {
   }
 }
 
-enum _StripKind { refused, duplicate, neutral }
+enum _StripKind { accepted, refused, duplicate, neutral }
 
 class _Pill extends StatelessWidget {
   const _Pill({required this.text});
@@ -118,6 +130,11 @@ class _StripState extends State<_Strip> {
     final scheme = Theme.of(context).colorScheme;
     final text = Theme.of(context).textTheme;
     final (background, foreground, icon) = switch (widget.kind) {
+      _StripKind.accepted => (
+          scheme.primaryContainer,
+          scheme.onPrimaryContainer,
+          Icons.check,
+        ),
       _StripKind.refused => (
           scheme.errorContainer,
           scheme.onErrorContainer,
@@ -164,19 +181,21 @@ class _StripState extends State<_Strip> {
                 children: [
                   Text(words.title,
                       style: text.titleSmall?.copyWith(color: foreground)),
-                  const SizedBox(height: 2),
-                  Flexible(
-                    child: Scrollbar(
-                      controller: _body,
-                      thumbVisibility: true,
-                      child: SingleChildScrollView(
+                  if (words.body.isNotEmpty) ...[
+                    const SizedBox(height: 2),
+                    Flexible(
+                      child: Scrollbar(
                         controller: _body,
-                        child: Text(words.body,
-                            style:
-                                text.bodyMedium?.copyWith(color: foreground)),
+                        thumbVisibility: true,
+                        child: SingleChildScrollView(
+                          controller: _body,
+                          child: Text(words.body,
+                              style:
+                                  text.bodyMedium?.copyWith(color: foreground)),
+                        ),
                       ),
                     ),
-                  ),
+                  ],
                   if (button != null && actionBelow)
                     Align(alignment: AlignmentDirectional.centerEnd, child: button),
                 ],

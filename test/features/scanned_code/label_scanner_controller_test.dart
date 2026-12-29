@@ -59,6 +59,7 @@ void main() {
     OpenTypedEntry? onType,
     bool settle = true,
     Duration? restAfter,
+    Duration? acceptedShownFor,
   }) async {
     final controller = LabelScannerController(
       settings: settings,
@@ -68,6 +69,7 @@ void main() {
       signals: signals,
       now: () => now,
       restAfter: restAfter,
+      acceptedShownFor: acceptedShownFor,
     );
     addTearDown(() => disposeOnce(controller));
     await tester.pumpWidget(MaterialApp(
@@ -183,7 +185,73 @@ void main() {
     await frame(tester, [netSymbol]);
     expect(accepted, [baleCode, netCode]);
     expect(platform().stops, 0);
+    expect(controller.message, const HintMessage(ScanHint.aim),
+        reason: 'no accepted strip without acceptedShownFor');
     await close(tester, controller);
+  });
+
+  group('the accepted strip (scan-flow design S3)', () {
+    const shown = Duration(seconds: 5);
+
+    testWidgets(
+        'an accept shows its strip for 5 s while the label stays in view, '
+        'then the resting hint', (tester) async {
+      final controller = await pumpScanner(tester, acceptedShownFor: shown);
+
+      await frame(tester, [netSymbol]);
+      final message = controller.message as AcceptedMessage;
+      expect(message.code.value, netCode);
+      expect(message.method, EntryMethod.scanned);
+
+      await hold(tester, [netSymbol], const Duration(seconds: 4));
+      expect(controller.message, same(message),
+          reason: 'the label just accepted, still in view, is no event');
+      await wait(tester, const Duration(seconds: 1));
+      expect(controller.message, const HintMessage(ScanHint.aim));
+      await close(tester, controller);
+    });
+
+    testWidgets('the next event replaces it before its 5 s are up',
+        (tester) async {
+      final controller = await pumpScanner(tester,
+          acceptedShownFor: shown,
+          settings: const ScanSettings(gtins: ['06973325391877']));
+
+      await frame(tester, [netSymbol]);
+      expect(controller.message, isA<AcceptedMessage>());
+      await wait(tester, const Duration(seconds: 4));
+      await frame(tester, [baleNumberStrip]);
+      expect(controller.message, const HintMessage(ScanHint.bothBarcodes));
+
+      await frame(tester, [baleNumberStrip, baleContentStrip]);
+      expect((controller.message as AcceptedMessage).code.value, baleCode);
+      await frame(tester, [']C100069733253918768275']);
+      expect(controller.message, isA<RefusalMessage>());
+      await close(tester, controller);
+    });
+
+    testWidgets(
+        'a code typed shows the same strip, marked typed; cleared, the '
+        'resting hint at once', (tester) async {
+      final controller = await pumpScanner(tester, acceptedShownFor: shown);
+      final typed =
+          (ScannedCodeReader().readTyped('(00)069733253918768274') as CodeRead)
+              .code;
+
+      controller.showAccepted(typed, EntryMethod.typed);
+      await tester.pump();
+      final message = controller.message as AcceptedMessage;
+      expect(message.code, typed);
+      expect(message.method, EntryMethod.typed);
+      expect(signals.played, isEmpty,
+          reason: 'typed entry played the accept signal itself');
+
+      controller.clearMessage();
+      expect(controller.message, const HintMessage(ScanHint.aim));
+      await wait(tester, const Duration(seconds: 6));
+      expect(controller.message, const HintMessage(ScanHint.aim));
+      await close(tester, controller);
+    });
   });
 
   testWidgets(

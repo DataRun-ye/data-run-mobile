@@ -198,18 +198,19 @@ class MessageLookup extends MessageLookupByLibrary {
 
   static String m70(group) => "طيّ ${group}";
 
-  static String m71(first, second) => "${first} ثم ${second}";
+  static String m71(first, second) => "⁨${first}⁩ ثم ⁨${second}⁩";
 
-  static String m72(field, numbers) => "لا يُجمع عبر «${field}»: ${numbers}";
+  static String m72(field, numbers) =>
+      "لا يُجمع عبر «⁨${field}⁩»: ⁨${numbers}⁩";
 
   static String m73(count) =>
       "${count} من السجلات على نسخة أقدم من الاستمارة: بعض أعمدتها فارغة";
 
-  static String m74(numbers) => "إعداد الاستمارة ناقص، فلا يُجمع: ${numbers}";
+  static String m74(numbers) => "إعداد الاستمارة ناقص، فلا يُجمع: ⁨${numbers}⁩";
 
   static String m75(group) => "${group} · الإجمالي";
 
-  static String m76(key) => "ثم حسب: ${key}";
+  static String m76(key) => "ثم حسب: ⁨${key}⁩";
 
   static String m77(groups) => "الإجمالي (${groups})";
 
@@ -217,7 +218,7 @@ class MessageLookup extends MessageLookupByLibrary {
 
   static String m79(count) => "تعذرت قراءة ${count} من السجلات";
 
-  static String m80(first, second) => "تجميع: ${first} ثم ${second}";
+  static String m80(first, second) => "تجميع: ⁨${first}⁩ ثم ⁨${second}⁩";
 
   static String m81(error) =>
       "حدث خطأ أثناء مزامنة البيانات: ${error}. يرجى المحاولة مرة أخرى.";

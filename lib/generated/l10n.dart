@@ -3739,10 +3739,10 @@ class S {
     );
   }
 
-  /// `Not added up across “{field}”: {numbers}`
+  /// `Not added up across “⁨{field}⁩”: ⁨{numbers}⁩`
   String summaryNotAddedUpAcross(Object field, Object numbers) {
     return Intl.message(
-      'Not added up across “$field”: $numbers',
+      'Not added up across “⁨$field⁩”: ⁨$numbers⁩',
       name: 'summaryNotAddedUpAcross',
       desc: '',
       args: [field, numbers],
@@ -3759,10 +3759,10 @@ class S {
     );
   }
 
-  /// `The form's setting is incomplete, so these are not added up: {numbers}`
+  /// `The form's setting is incomplete, so these are not added up: ⁨{numbers}⁩`
   String summarySettingIncomplete(Object numbers) {
     return Intl.message(
-      'The form\'s setting is incomplete, so these are not added up: $numbers',
+      'The form\'s setting is incomplete, so these are not added up: ⁨$numbers⁩',
       name: 'summarySettingIncomplete',
       desc: '',
       args: [numbers],
@@ -3804,10 +3804,10 @@ class S {
     return Intl.message('Then by', name: 'summaryThenBy', desc: '', args: []);
   }
 
-  /// `Then by: {key}`
+  /// `Then by: ⁨{key}⁩`
   String summaryThenByKey(Object key) {
     return Intl.message(
-      'Then by: $key',
+      'Then by: ⁨$key⁩',
       name: 'summaryThenByKey',
       desc: '',
       args: [key],
@@ -3819,20 +3819,20 @@ class S {
     return Intl.message('Level 1', name: 'summaryLevelOne', desc: '', args: []);
   }
 
-  /// `Group by: {first}, then {second}`
+  /// `Group by: ⁨{first}⁩, then ⁨{second}⁩`
   String summaryViewChip(Object first, Object second) {
     return Intl.message(
-      'Group by: $first, then $second',
+      'Group by: ⁨$first⁩, then ⁨$second⁩',
       name: 'summaryViewChip',
       desc: '',
       args: [first, second],
     );
   }
 
-  /// `{first}, then {second}`
+  /// `⁨{first}⁩, then ⁨{second}⁩`
   String summaryKeysPath(Object first, Object second) {
     return Intl.message(
-      '$first, then $second',
+      '⁨$first⁩, then ⁨$second⁩',
       name: 'summaryKeysPath',
       desc: '',
       args: [first, second],

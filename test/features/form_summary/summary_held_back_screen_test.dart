@@ -107,7 +107,8 @@ void main() {
       };
 
   const notAddedUp = 'لا يُجمع';
-  const reason = 'لا يُجمع عبر «Work day»: Count';
+  // Each field's label isolated, so it reads in its own direction.
+  const reason = 'لا يُجمع عبر «\u2068Work day\u2069»: \u2068Count\u2069';
 
   testWidgets(
       'grouped by place, each store\'s count and the total mix the days: '
@@ -182,7 +183,7 @@ void main() {
     }))!;
     await open(tester, form);
 
-    const incomplete = 'إعداد الاستمارة ناقص، فلا يُجمع: Quantity';
+    const incomplete = 'إعداد الاستمارة ناقص، فلا يُجمع: \u2068Quantity\u2069';
     final quantity = columnOf(tester, 'Quantity');
     expect(quantity, greaterThan(0), reason: 'one column: no split');
     for (var row = 0; row < 3; row++) {

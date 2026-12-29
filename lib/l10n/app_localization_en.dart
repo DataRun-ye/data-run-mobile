@@ -1583,7 +1583,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String summaryNotAddedUpAcross(Object field, Object numbers) {
-    return 'Not added up across “$field”: $numbers';
+    return 'Not added up across “⁨$field⁩”: ⁨$numbers⁩';
   }
 
   @override
@@ -1591,7 +1591,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String summarySettingIncomplete(Object numbers) {
-    return 'The form\'s setting is incomplete, so these are not added up: $numbers';
+    return 'The form\'s setting is incomplete, so these are not added up: ⁨$numbers⁩';
   }
 
   @override
@@ -1612,7 +1612,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String summaryThenByKey(Object key) {
-    return 'Then by: $key';
+    return 'Then by: ⁨$key⁩';
   }
 
   @override
@@ -1620,12 +1620,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String summaryViewChip(Object first, Object second) {
-    return 'Group by: $first, then $second';
+    return 'Group by: ⁨$first⁩, then ⁨$second⁩';
   }
 
   @override
   String summaryKeysPath(Object first, Object second) {
-    return '$first, then $second';
+    return '⁨$first⁩, then ⁨$second⁩';
   }
 
   @override

@@ -2747,7 +2747,7 @@ abstract class AppLocalizations {
   /// No description provided for @summaryNotAddedUpAcross.
   ///
   /// In en, this message translates to:
-  /// **'Not added up across “{field}”: {numbers}'**
+  /// **'Not added up across “⁨{field}⁩”: ⁨{numbers}⁩'**
   String summaryNotAddedUpAcross(Object field, Object numbers);
 
   /// No description provided for @summaryClauseSeparator.
@@ -2759,7 +2759,7 @@ abstract class AppLocalizations {
   /// No description provided for @summarySettingIncomplete.
   ///
   /// In en, this message translates to:
-  /// **'The form\'s setting is incomplete, so these are not added up: {numbers}'**
+  /// **'The form\'s setting is incomplete, so these are not added up: ⁨{numbers}⁩'**
   String summarySettingIncomplete(Object numbers);
 
   /// No description provided for @summaryFold.
@@ -2789,7 +2789,7 @@ abstract class AppLocalizations {
   /// No description provided for @summaryThenByKey.
   ///
   /// In en, this message translates to:
-  /// **'Then by: {key}'**
+  /// **'Then by: ⁨{key}⁩'**
   String summaryThenByKey(Object key);
 
   /// No description provided for @summaryLevelOne.
@@ -2801,13 +2801,13 @@ abstract class AppLocalizations {
   /// No description provided for @summaryViewChip.
   ///
   /// In en, this message translates to:
-  /// **'Group by: {first}, then {second}'**
+  /// **'Group by: ⁨{first}⁩, then ⁨{second}⁩'**
   String summaryViewChip(Object first, Object second);
 
   /// No description provided for @summaryKeysPath.
   ///
   /// In en, this message translates to:
-  /// **'{first}, then {second}'**
+  /// **'⁨{first}⁩, then ⁨{second}⁩'**
   String summaryKeysPath(Object first, Object second);
 
   /// No description provided for @summarySubtotalLine.

@@ -347,7 +347,8 @@ void main() {
 
     final level2 = find.byKey(const ValueKey('summary-then-by'));
     expect(
-        find.descendant(of: level2, matching: find.text('Then by: Work day')),
+        find.descendant(
+            of: level2, matching: find.text('Then by: \u2068Work day\u2069')),
         findsOneWidget);
     expect(add, findsNothing);
     expect(lines(tester), hasLength(7), reason: 'applied behind the sheet');
@@ -375,7 +376,7 @@ void main() {
     expect(
         find.descendant(
             of: find.byKey(const ValueKey('summary-then-by')),
-            matching: find.text('Then by: Place')),
+            matching: find.text('Then by: \u2068Place\u2069')),
         findsOneWidget);
     expect(lines(tester).take(3), ['d1', 'd1/ou-1', 'd1/ou-2']);
     expect((kept(form.id, 'groupBy'), kept(form.id, 'thenBy')),
@@ -386,7 +387,7 @@ void main() {
     expect(
         find.descendant(
             of: find.byKey(const ValueKey('summary-then-by')),
-            matching: find.text('Then by: Place')),
+            matching: find.text('Then by: \u2068Place\u2069')),
         findsOneWidget);
     await closeSummaryControls(tester);
     await unmountRecordsScreen(tester);
@@ -401,7 +402,7 @@ void main() {
         kept: {'thenBy': movementDay}, locale: const Locale('ar'));
 
     expect(summaryChipText(tester, 'summary-chip-group'),
-        'تجميع: المكان ثم Work day');
+        'تجميع: \u2068المكان\u2069 ثم \u2068Work day\u2069');
     final line = find.byKey(const ValueKey('summary-active-line'));
     expect(find.descendant(of: line, matching: find.byType(InputChip)),
         findsOneWidget);

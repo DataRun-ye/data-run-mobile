@@ -1589,7 +1589,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String summaryNotAddedUpAcross(Object field, Object numbers) {
-    return 'لا يُجمع عبر «$field»: $numbers';
+    return 'لا يُجمع عبر «⁨$field⁩»: ⁨$numbers⁩';
   }
 
   @override
@@ -1597,7 +1597,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String summarySettingIncomplete(Object numbers) {
-    return 'إعداد الاستمارة ناقص، فلا يُجمع: $numbers';
+    return 'إعداد الاستمارة ناقص، فلا يُجمع: ⁨$numbers⁩';
   }
 
   @override
@@ -1618,7 +1618,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String summaryThenByKey(Object key) {
-    return 'ثم حسب: $key';
+    return 'ثم حسب: ⁨$key⁩';
   }
 
   @override
@@ -1626,12 +1626,12 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String summaryViewChip(Object first, Object second) {
-    return 'تجميع: $first ثم $second';
+    return 'تجميع: ⁨$first⁩ ثم ⁨$second⁩';
   }
 
   @override
   String summaryKeysPath(Object first, Object second) {
-    return '$first ثم $second';
+    return '⁨$first⁩ ثم ⁨$second⁩';
   }
 
   @override

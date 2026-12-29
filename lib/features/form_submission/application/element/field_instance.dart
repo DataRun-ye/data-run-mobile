@@ -485,7 +485,8 @@ extension FormFieldModelExtensions<T> on FieldInstance<T> {
   /// A decimal's box keeps one decimal point too, which the Arabic decimal
   /// separator or a typed comma becomes; and refuses a number past the
   /// largest decimal. In a paste, a comma or the Arabic thousands separator
-  /// groups digits and is dropped (NumberFieldInputFormatter). Any other box
+  /// groups digits and is dropped, and a paste the box would have to change
+  /// otherwise is refused whole (NumberFieldInputFormatter). Any other box
   /// keeps all.
   List<TextInputFormatter> get inputFormatters => switch (type) {
         ValueType.IntegerPositive || ValueType.IntegerZeroOrPositive => [

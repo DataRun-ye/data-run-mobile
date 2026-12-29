@@ -1,11 +1,16 @@
 import 'package:datarunmobile/core/util/latin_digits_input_formatter.dart';
 import 'package:flutter/services.dart';
 
-/// What a number field's box keeps of each edit, by the field's type:
-/// Arabic-Indic and Persian digits become 0-9; in a paste, a comma and the
-/// Arabic thousands separator (٬) group digits and are dropped; the type's
-/// filters drop what the box does not take; and the box refuses a number
-/// it cannot hold, keeping what it had.
+/// What a number field's box keeps of each edit, by the field's type.
+/// Arabic-Indic and Persian digits become 0-9. Typing is filtered key by
+/// key: the type's filters drop what the box does not take. A paste is
+/// kept whole or refused whole: its comma and Arabic thousands separator
+/// (٬) group digits and are dropped, its Arabic decimal separator (٫) is a
+/// decimal point; then a paste the filters would have to change (a sign
+/// the box does not take, a second point, a point in a whole number's box,
+/// a letter or any other character) is refused. Either way, the box
+/// refuses a number it cannot hold. A refused edit leaves what the box
+/// had.
 ///
 /// A paste is an edit that adds more than one character at once while the
 /// keyboard is not composing: a key adds one. A keyboard that composes may
@@ -48,27 +53,39 @@ class NumberFieldInputFormatter extends TextInputFormatter {
   /// way to a number it can hold.
   final bool Function(String text) _holds;
 
-  /// A paste's marks that group digits: a comma and the Arabic thousands
-  /// separator (٬).
-  static final _grouping = FilteringTextInputFormatter.deny(RegExp('[,٬]'));
+  /// A paste's marks, as the box reads them: a comma and the Arabic
+  /// thousands separator (٬) group digits and are dropped; the Arabic
+  /// decimal separator (٫) is a decimal point.
+  static final _pasteMarks = [
+    FilteringTextInputFormatter.deny(RegExp('[,٬]')),
+    FilteringTextInputFormatter.deny('٫', replacementString: '.'),
+  ];
 
   @override
   TextEditingValue formatEditUpdate(
     TextEditingValue oldValue,
     TextEditingValue newValue,
   ) {
-    var edit =
+    final edit =
         const LatinDigitsInputFormatter().formatEditUpdate(oldValue, newValue);
-    if (_isPaste(oldValue, edit)) {
-      edit = _grouping.formatEditUpdate(oldValue, edit);
-    }
-    final kept = _filters.fold(
-      edit,
-      (value, filter) => filter.formatEditUpdate(oldValue, value),
-    );
+    final paste = _isPaste(oldValue, edit);
+    final read = paste ? _apply(_pasteMarks, oldValue, edit) : edit;
+    final kept = _apply(_filters, oldValue, read);
+    if (paste && kept.text != read.text) return oldValue;
     return _holds(kept.text) ? kept : oldValue;
   }
 }
+
+/// [newValue] as [formatters] leave it, in order.
+TextEditingValue _apply(
+  List<TextInputFormatter> formatters,
+  TextEditingValue oldValue,
+  TextEditingValue newValue,
+) =>
+    formatters.fold(
+      newValue,
+      (value, formatter) => formatter.formatEditUpdate(oldValue, value),
+    );
 
 /// Whether [newValue] pastes into [oldValue]: adds more than one character
 /// while the keyboard is not composing.

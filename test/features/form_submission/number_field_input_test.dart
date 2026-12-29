@@ -332,6 +332,51 @@ void main() {
 
   for (final place in _Place.values) {
     testWidgets(
+        'a paste a number box would have to change, ${place.label}: the box '
+        'keeps what it had; one it keeps adds to it', (tester) async {
+      tester.binding.defaultBinaryMessenger
+          .setMockMethodCallHandler(SystemChannels.platform, (call) async {
+        return switch (call.method) {
+          'Clipboard.getData' => {'text': clipboard},
+          'Clipboard.hasStrings' => {'value': clipboard != null},
+          _ => null,
+        };
+      });
+      addTearDown(() => tester.binding.defaultBinaryMessenger
+          .setMockMethodCallHandler(SystemChannels.platform, null));
+      final shown = <String>[];
+      for (final (type, typed, pastes) in [
+        ('IntegerPositive', '5', ['-12', '1.5', '1,234']),
+        ('Integer', '-5', ['-1', '1a', '1٬234']),
+        ('Number', '1.5', ['.2', '-2', '2,5']),
+      ]) {
+        late _Record record;
+        await tester.runAsync(() async {
+          record = await open(type, inRow: place == _Place.row);
+        });
+        await show(tester, record);
+        await typeKeys(tester, typed);
+        for (final text in pastes) {
+          await paste(tester, text);
+          shown.add("$type '$typed' pasted $text: '${box(tester)}'");
+        }
+        await hide(tester, record);
+      }
+
+      expect(shown, [
+        "IntegerPositive '5' pasted -12: '5'",
+        "IntegerPositive '5' pasted 1.5: '5'",
+        "IntegerPositive '5' pasted 1,234: '51234'",
+        "Integer '-5' pasted -1: '-5'",
+        "Integer '-5' pasted 1a: '-5'",
+        "Integer '-5' pasted 1٬234: '-51234'",
+        "Number '1.5' pasted .2: '1.5'",
+        "Number '1.5' pasted -2: '1.5'",
+        "Number '1.5' pasted 2,5: '1.525'",
+      ]);
+    });
+
+    testWidgets(
         'a mandatory IntegerPositive field, ${place.label}: what it shows '
         'when 2.5 is typed and the person leaves the box', (tester) async {
       late _Record record;
@@ -459,8 +504,9 @@ const _entries = [
 
 /// Integer and IntegerNegative, the same in each place: the box keeps
 /// digits, Arabic ones as 0-9, and a minus only as its first character; any
-/// other character typed, pasted or composed is dropped. Once left, it
-/// shows what the field holds.
+/// other character typed or composed is dropped. A paste's grouping marks
+/// (, and ٬) are dropped; a paste the box would have to change otherwise is
+/// refused whole. Once left, it shows what the field holds.
 const _signed = {
   'typed 1.2': "box '12', left '12', holds 12, saved 12",
   'typed 1,2': "box '12', left '12', holds 12, saved 12",
@@ -483,10 +529,10 @@ const _signed = {
   'pasted -12': "box '-12', left '-12', holds -12, saved -12",
   'pasted 12345678901234567890': "box '', left '', holds null, saved null",
   'pasted 1٬234': "box '1234', left '1234', holds 1234, saved 1234",
-  'pasted 1.5': "box '15', left '15', holds 15, saved 15",
-  'pasted 1-2': "box '12', left '12', holds 12, saved 12",
-  'pasted 1a2': "box '12', left '12', holds 12, saved 12",
-  'pasted 1 234': "box '1234', left '1234', holds 1234, saved 1234",
+  'pasted 1.5': "box '', left '', holds null, saved null",
+  'pasted 1-2': "box '', left '', holds null, saved null",
+  'pasted 1a2': "box '', left '', holds null, saved null",
+  'pasted 1 234': "box '', left '', holds null, saved null",
   'pasted ١٢٣': "box '123', left '123', holds 123, saved 123",
   'composed ١٢٣': "box '123', left '123', holds 123, saved 123",
   'composed -٧': "box '-7', left '-7', holds -7, saved -7",
@@ -495,8 +541,10 @@ const _signed = {
 };
 
 /// IntegerPositive and IntegerZeroOrPositive: the box keeps digits only,
-/// Arabic ones as 0-9; any other character typed, pasted or composed is
-/// dropped. Once left, it shows what the field holds.
+/// Arabic ones as 0-9; any other character typed or composed is dropped. A
+/// paste's grouping marks (, and ٬) are dropped; a paste the box would have
+/// to change otherwise, a negative one too, is refused whole. Once left, it
+/// shows what the field holds.
 const _unsigned = {
   'typed 1.2': "box '12', left '12', holds 12, saved 12",
   'typed 1,2': "box '12', left '12', holds 12, saved 12",
@@ -516,13 +564,13 @@ const _unsigned = {
       "left '9223372036854775807', holds 9223372036854775807, "
       'saved 9223372036854775807',
   'pasted 1,234': "box '1234', left '1234', holds 1234, saved 1234",
-  'pasted -12': "box '12', left '12', holds 12, saved 12",
+  'pasted -12': "box '', left '', holds null, saved null",
   'pasted 12345678901234567890': "box '', left '', holds null, saved null",
   'pasted 1٬234': "box '1234', left '1234', holds 1234, saved 1234",
-  'pasted 1.5': "box '15', left '15', holds 15, saved 15",
-  'pasted 1-2': "box '12', left '12', holds 12, saved 12",
-  'pasted 1a2': "box '12', left '12', holds 12, saved 12",
-  'pasted 1 234': "box '1234', left '1234', holds 1234, saved 1234",
+  'pasted 1.5': "box '', left '', holds null, saved null",
+  'pasted 1-2': "box '', left '', holds null, saved null",
+  'pasted 1a2': "box '', left '', holds null, saved null",
+  'pasted 1 234': "box '', left '', holds null, saved null",
   'pasted ١٢٣': "box '123', left '123', holds 123, saved 123",
   'composed ١٢٣': "box '123', left '123', holds 123, saved 123",
   'composed -٧': "box '7', left '7', holds 7, saved 7",
@@ -547,8 +595,8 @@ const _expected = <String, Map<String, String>>{
 /// separator or a typed or composed comma becomes, and a minus only as its
 /// first character; in a paste, a comma or the Arabic thousands separator
 /// groups digits and is dropped, so 1,234.5 holds 1234.5 and 2,5 holds 25;
-/// any other character typed, pasted or composed is dropped, a second point
-/// too; a digit or a paste that would pass the largest decimal is not
+/// any other character typed or composed is dropped, a second point too,
+/// and a paste the box would have to change otherwise is refused whole; a digit or a paste that would pass the largest decimal is not
 /// taken. Once left, it shows what the field holds, as a stored Number
 /// shows: a digit past what a decimal keeps is gone.
 const _number = {
@@ -592,9 +640,9 @@ const _number = {
   'pasted 1×310': "box '', left '', holds null, saved null",
   'pasted 1٬234': "box '1234', left '1234', holds 1234.0, saved 1234.0",
   'pasted 1.5': "box '1.5', left '1.5', holds 1.5, saved 1.5",
-  'pasted 1-2': "box '12', left '12', holds 12.0, saved 12.0",
-  'pasted 1a2': "box '12', left '12', holds 12.0, saved 12.0",
-  'pasted 1 234': "box '1234', left '1234', holds 1234.0, saved 1234.0",
+  'pasted 1-2': "box '', left '', holds null, saved null",
+  'pasted 1a2': "box '', left '', holds null, saved null",
+  'pasted 1 234': "box '', left '', holds null, saved null",
   'pasted ١٢٣': "box '123', left '123', holds 123.0, saved 123.0",
   'composed ١٢٣': "box '123', left '123', holds 123.0, saved 123.0",
   'composed -٧': "box '-7', left '-7', holds -7.0, saved -7.0",
@@ -603,7 +651,7 @@ const _number = {
   'pasted 1٬234٫5': "box '1234.5', left '1234.5', holds 1234.5, "
       'saved 1234.5',
   'pasted 2,5': "box '25', left '25', holds 25.0, saved 25.0",
-  'pasted 1.2.3': "box '1.23', left '1.23', holds 1.23, saved 1.23",
+  'pasted 1.2.3': "box '', left '', holds null, saved null",
   'typed 9007199254740993': "box '9007199254740993', "
       "left '9007199254740992', holds 9007199254740992.0, "
       'saved 9007199254740992.0',

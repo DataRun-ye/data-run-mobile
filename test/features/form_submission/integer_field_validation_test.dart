@@ -204,10 +204,10 @@ void main() {
     }
   }
 
-  /// What the field holds as the person types each text: the whole number
-  /// its box keeps of it (number_field_input_test.dart), or nothing. An
-  /// unsigned type's box keeps digits only; a signed one's, a leading minus
-  /// too.
+  /// What the field holds as the person types each text, one key at a time
+  /// into the emptied box: the whole number its box keeps of it
+  /// (number_field_input_test.dart), or nothing. An unsigned type's box
+  /// keeps digits only; a signed one's, a leading minus too.
   const typedValues = <String, Map<String, int?>>{
     'unsigned': {'7': 7, '-7': 7, '2.5': 25, 'abc': null, '': null},
     'signed': {'7': 7, '-7': -7, '2.5': 25, 'abc': null, '': null},
@@ -251,7 +251,14 @@ void main() {
         ));
         final control = record.instance.form.control('main.count');
         for (final text in values.keys) {
-          await tester.enterText(find.byType(TextField), text);
+          await tester.enterText(find.byType(TextField), '');
+          for (final key in text.split('')) {
+            final box = tester
+                .widget<EditableText>(find.byType(EditableText))
+                .controller
+                .text;
+            await tester.enterText(find.byType(TextField), box + key);
+          }
           await tester.pump();
           typed[text] = control.value;
           judged["${mandatory ? 'mandatory' : 'optional'} '$text'"] =

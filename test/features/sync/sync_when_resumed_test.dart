@@ -12,6 +12,7 @@ import 'package:datarunmobile/core/sync/sync_scheduler.dart';
 import 'package:datarunmobile/core/sync_manager/sync_manager.dart';
 import 'package:datarunmobile/core/user_session/user_session.dart';
 import 'package:datarunmobile/datasource/abstract_datasource.dart';
+import 'package:datarunmobile/datasource/readers/form_template_versions_reader.dart';
 import 'package:datarunmobile/features/home/presentation/phone_clock_warning.dart';
 import 'package:datarunmobile/features/sync/presentation/sync_when_resumed.dart';
 import 'package:datarunmobile/generated/l10n.dart';
@@ -68,10 +69,14 @@ void main() {
     await appLocator.reset();
   });
 
+  /// A sync this app ran [ago]: the form versions stored in its format.
   Future<void> lastSyncedAgo(Duration ago) => Future.wait([
         prefs.setBool('${SyncMetadataRepository.SYNC_DONE}:field-user', true),
         prefs.setInt('${SyncMetadataRepository.LAST_SYNC_TIME}:field-user',
             DateTime.now().subtract(ago).millisecondsSinceEpoch),
+        prefs.setInt(
+            '${SyncMetadataRepository.FORM_VERSIONS_FORMAT}:field-user',
+            FormTemplateVersionsReader.storedFormat),
       ]);
 
   Future<void> report(

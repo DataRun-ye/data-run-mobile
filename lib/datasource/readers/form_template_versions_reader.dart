@@ -35,6 +35,18 @@ abstract final class FormTemplateVersionsReader {
   static const route = 'formTemplateVersions';
   static const listKey = 'formTemplateVersions';
 
+  /// The sync step that stores the versions: the forms'
+  /// (DataFormTemplateDatasource).
+  static const storedBy = 'formTemplates';
+
+  /// The format the versions are stored in, recorded when they are
+  /// (SyncMetadataRepository.formVersionsBehind): 1, as an app up to 6.1.3
+  /// stored them, without a scanned-code field's `scan`; 2, with it. Raised
+  /// when this reader keeps more of the same answer, so the first sync after
+  /// the update fetches every version again, though none changed on the
+  /// server.
+  static const storedFormat = 2;
+
   /// The versions of [items], the answer's list, read in slices.
   static Future<ChildRows<FormTemplateVersion>> read(
       List<Object?> items, ReadLog log) async {

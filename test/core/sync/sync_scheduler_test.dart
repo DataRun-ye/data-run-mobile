@@ -8,6 +8,7 @@ import 'package:datarunmobile/core/sync/sync_logger.dart';
 import 'package:datarunmobile/core/sync/sync_scheduler.dart';
 import 'package:datarunmobile/core/sync_manager/sync_manager.dart';
 import 'package:datarunmobile/datasource/abstract_datasource.dart';
+import 'package:datarunmobile/datasource/readers/form_template_versions_reader.dart';
 import 'package:drift/drift.dart' show Insertable;
 import 'package:datarunmobile/core/user_session/user_session.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -31,10 +32,14 @@ void main() {
     prefs = await SharedPreferences.getInstance();
   });
 
+  /// A sync this app ran [ago]: the form versions stored in its format.
   Future<void> lastSyncedAgo(Duration ago) => Future.wait([
         prefs.setBool('${SyncMetadataRepository.SYNC_DONE}:field-user', true),
         prefs.setInt('${SyncMetadataRepository.LAST_SYNC_TIME}:field-user',
             DateTime.now().subtract(ago).millisecondsSinceEpoch),
+        prefs.setInt(
+            '${SyncMetadataRepository.FORM_VERSIONS_FORMAT}:field-user',
+            FormTemplateVersionsReader.storedFormat),
       ]);
 
   SyncScheduler scheduler({bool online = true}) => SyncScheduler(
@@ -317,6 +322,43 @@ void main() {
 
     await prefs.clear();
     expect(await scheduler().shouldSync(), isTrue);
+  });
+
+  group('form versions an app up to 6.1.3 stored, without scan', () {
+    /// A sync an app up to 6.1.3 ran [ago]: it kept no format.
+    Future<void> syncedByOlderApp(Duration ago) async {
+      await lastSyncedAgo(ago);
+      await prefs
+          .remove('${SyncMetadataRepository.FORM_VERSIONS_FORMAT}:field-user');
+    }
+
+    test('make a sync of every resource due, though the last was recent',
+        () async {
+      await syncedByOlderApp(const Duration(hours: 2));
+      expect(scheduler().due, DueSync.all);
+      expect(await scheduler().shouldSync(), isTrue);
+    });
+
+    test('wait the hour after a run that started, as any due sync does',
+        () async {
+      await syncedByOlderApp(const Duration(hours: 2));
+      await lastAttemptAgo(const Duration(minutes: 10));
+      expect(scheduler().due, isNull);
+      await lastAttemptAgo(const Duration(minutes: 61));
+      expect(scheduler().due, DueSync.all);
+    });
+
+    test('once the forms\' step stored them again, nothing more is due',
+        () async {
+      await syncedByOlderApp(const Duration(hours: 2));
+      await SyncMetadataRepository.forSession(prefs, () => session)
+          .recordResources(
+        all: const [FormTemplateVersionsReader.storedBy],
+        ran: const [FormTemplateVersionsReader.storedBy],
+        succeeded: const {FormTemplateVersionsReader.storedBy},
+      );
+      expect(scheduler().due, isNull);
+    });
   });
 }
 

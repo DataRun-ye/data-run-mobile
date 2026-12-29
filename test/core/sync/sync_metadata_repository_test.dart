@@ -1,5 +1,7 @@
 import 'package:datarunmobile/core/sync/sync_metadata_repository.dart';
 import 'package:datarunmobile/core/user_session/user_session.dart';
+import 'package:datarunmobile/datasource/readers/form_template_versions_reader.dart';
+import 'package:datarunmobile/datasource/remote_data_sources/form_template_datasource.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -74,5 +76,48 @@ void main() {
     expect(repositoryFor(null).isInitialSyncDone, isFalse);
     expect(repositoryFor(null).lastSyncTime, isNull);
     expect(repositoryFor(real).isInitialSyncDone, isFalse);
+  });
+
+  group('the format the form versions are stored in', () {
+    const forms = FormTemplateVersionsReader.storedBy;
+    const all = [forms, 'teams'];
+
+    test('the forms\' step stores the versions', () {
+      expect(DataFormTemplateDatasource().resourceName, forms);
+    });
+
+    test(
+        'versions an app up to 6.1.3 stored, which kept no format, are '
+        'behind: they lack a scanned-code field\'s scan', () async {
+      await repositoryFor(real).recordRunEnd(SyncRunOutcome.complete);
+      expect(repositoryFor(real).formVersionsBehind, isTrue);
+    });
+
+    test('a run in which the forms\' step succeeded records this app\'s',
+        () async {
+      await repositoryFor(real)
+          .recordResources(all: all, ran: all, succeeded: {forms});
+      expect(repositoryFor(real).formVersionsBehind, isFalse);
+      expect(
+          prefs.getInt('${SyncMetadataRepository.FORM_VERSIONS_FORMAT}:'
+              '${real.localId}'),
+          FormTemplateVersionsReader.storedFormat);
+    });
+
+    test('a run in which the forms\' step failed records nothing', () async {
+      await repositoryFor(real)
+          .recordResources(all: all, ran: all, succeeded: {'teams'});
+      expect(repositoryFor(real).formVersionsBehind, isTrue);
+    });
+
+    test('kept per session, and forgotten with it', () async {
+      await repositoryFor(practice)
+          .recordResources(all: all, ran: all, succeeded: {forms});
+      expect(repositoryFor(practice).formVersionsBehind, isFalse);
+      expect(repositoryFor(real).formVersionsBehind, isTrue);
+
+      await repositoryFor(practice).clearSession(practice.localId);
+      expect(repositoryFor(practice).formVersionsBehind, isTrue);
+    });
   });
 }

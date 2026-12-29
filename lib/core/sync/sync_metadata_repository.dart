@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:datarunmobile/app/di/injection.dart';
 import 'package:datarunmobile/core/auth/auth_manager.dart';
 import 'package:datarunmobile/core/user_session/user_session.dart';
+import 'package:datarunmobile/datasource/readers/form_template_versions_reader.dart';
 import 'package:injectable/injectable.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -75,6 +76,12 @@ class SyncMetadataRepository {
   /// asks only these, unless a full one is due. Since 6.1.3.
   static const String RESOURCES_TO_RETRY = 'resources_to_retry';
 
+  /// The format the session's form versions are stored in
+  /// ([FormTemplateVersionsReader.storedFormat]), recorded by a run in which
+  /// the step that stores them succeeded; absent for versions an app up to
+  /// 6.1.3 stored, which kept none: format 1.
+  static const String FORM_VERSIONS_FORMAT = 'form_versions_format';
+
   /// The interval the Settings screen's dropdown kept up to 6.1.2; nothing
   /// reads it since 6.1.3, and a successful sync forgets it.
   static const String _choiceKeptUpTo612 = 'sync_interval';
@@ -90,9 +97,11 @@ class SyncMetadataRepository {
   static String _key(String name, String localId) => '$name:$localId';
 
   /// Records which resources a run [ran] and which of them [succeeded],
-  /// among the session's [all]: each one's last sync, and those to retry
-  /// ([resourcesToRetry]). Returns whether every one of [all] has synced
-  /// since its last failure: the sync is then complete.
+  /// among the session's [all]: each one's last sync, those to retry
+  /// ([resourcesToRetry]), and, when the forms' step succeeded, the format
+  /// their versions are now stored in ([formVersionsBehind]). Returns
+  /// whether every one of [all] has synced since its last failure: the
+  /// sync is then complete.
   Future<bool> recordResources({
     required Iterable<String> all,
     required Iterable<String> ran,
@@ -119,8 +128,22 @@ class SyncMetadataRepository {
           _key(RESOURCES_SYNCED, session.localId), jsonEncode(synced)),
       _prefs.setStringList(
           _key(RESOURCES_TO_RETRY, session.localId), toRetry.toList()),
+      if (succeeded.contains(FormTemplateVersionsReader.storedBy))
+        _prefs.setInt(_key(FORM_VERSIONS_FORMAT, session.localId),
+            FormTemplateVersionsReader.storedFormat),
     ]);
     return toRetry.isEmpty && names.every(synced.containsKey);
+  }
+
+  /// Whether the active session's form versions are stored in an older
+  /// format than this app's ([FORM_VERSIONS_FORMAT]): they lack what it
+  /// reads, so every one is fetched again (SyncScheduler.due).
+  bool get formVersionsBehind {
+    final session = _activeSession();
+    if (session == null) return false;
+    final format =
+        _prefs.getInt(_key(FORM_VERSIONS_FORMAT, session.localId)) ?? 1;
+    return format < FormTemplateVersionsReader.storedFormat;
   }
 
   /// Records how the active session's run that started last ended. A
@@ -241,6 +264,7 @@ class SyncMetadataRepository {
       _prefs.remove(_key(RESOURCES_SYNCED, localId)),
       _prefs.remove(_key(RESOURCES_TO_RETRY, localId)),
       _prefs.remove(_key(RUNS_SINCE_COMPLETE, localId)),
+      _prefs.remove(_key(FORM_VERSIONS_FORMAT, localId)),
     ]);
   }
 

@@ -416,6 +416,66 @@ void main() {
     expect(find.byType(Scrollbar), findsOneWidget);
   });
 
+  testWidgets(
+      'a hint given less height than its words take scrolls them, its '
+      'scrollbar shown, as a strip\'s words do: the pill keeps to its room, '
+      'its words neither cut nor drawn past it', (tester) async {
+    tester.view.devicePixelRatio = 3;
+    tester.view.physicalSize = phone * 3;
+    addTearDown(tester.view.reset);
+    // «وجّه الكاميرا إلى الملصق» at text 2.0 takes a 60 dp pill: given 40.
+    await tester.pumpWidget(app(
+      Scaffold(
+        body: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: Align(
+            alignment: Alignment.topCenter,
+            child: SizedBox(
+              height: 40,
+              child: ScanStrip(
+                  message: const HintMessage(ScanHint.aim), words: words),
+            ),
+          ),
+        ),
+      ),
+      2,
+    ));
+
+    expect(tester.takeException(), isNull);
+    final pill = tester.getRect(find.descendant(
+        of: find.byType(ScanStrip), matching: find.byType(DecoratedBox)).first);
+    expect(pill.height, lessThanOrEqualTo(40), reason: 'the pill $pill');
+    final hint = find.text(S.current.scanHintAim);
+    final scroll = find.ancestor(of: hint, matching: find.byType(Scrollable));
+    expect(scroll, findsOneWidget, reason: 'the words scroll');
+    final position = tester.state<ScrollableState>(scroll).position;
+    expect(position.maxScrollExtent, greaterThan(0));
+    expect(
+        find.ancestor(of: hint, matching: find.byType(Scrollbar)), findsOneWidget);
+    final view = tester.getRect(scroll);
+    expect(view.top, greaterThanOrEqualTo(pill.top));
+    expect(view.bottom, lessThanOrEqualTo(pill.bottom));
+    position.jumpTo(position.maxScrollExtent);
+    await tester.pump();
+    expect(tester.getRect(hint).bottom, moreOrLessEquals(view.bottom),
+        reason: 'the words\' end, scrolled to, in the pill $pill');
+  });
+
+  testWidgets(
+      'a hint given the height its words take takes no more, and scrolls '
+      'nothing', (tester) async {
+    await pumpStrip(tester, const HintMessage(ScanHint.aim), textScale: 2);
+
+    final hint = find.text(S.current.scanHintAim);
+    final pill = tester.getRect(find.descendant(
+        of: find.byType(ScanStrip), matching: find.byType(DecoratedBox)).first);
+    expect(pill.height, moreOrLessEquals(tester.getSize(hint).height + 16));
+    final scroll = find.ancestor(of: hint, matching: find.byType(Scrollable));
+    for (final state in tester.stateList<ScrollableState>(scroll)) {
+      expect(state.position.maxScrollExtent, 0);
+    }
+  });
+
   /// The texts under [of], each with its contrast against the colour drawn
   /// under it: the nearest Material or box that paints one, opaque.
   Map<String, double> contrastsUnder(WidgetTester tester, Finder of) {

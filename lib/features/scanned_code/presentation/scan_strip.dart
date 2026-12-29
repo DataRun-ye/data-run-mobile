@@ -83,10 +83,25 @@ class ScanStrip extends StatelessWidget {
 
 enum _StripKind { accepted, refused, duplicate, neutral }
 
-class _Pill extends StatelessWidget {
+/// A hint's pill: its words' height; given less, its words scroll, as a
+/// strip's do.
+class _Pill extends StatefulWidget {
   const _Pill({required this.text});
 
   final String text;
+
+  @override
+  State<_Pill> createState() => _PillState();
+}
+
+class _PillState extends State<_Pill> {
+  final _scroll = ScrollController();
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -100,13 +115,20 @@ class _Pill extends StatelessWidget {
         ),
         child: Padding(
           padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 16),
-          child: Text(
-            text,
-            textAlign: TextAlign.center,
-            style: Theme.of(context)
-                .textTheme
-                .bodyMedium
-                ?.copyWith(color: scheme.onInverseSurface),
+          child: Scrollbar(
+            controller: _scroll,
+            thumbVisibility: true,
+            child: SingleChildScrollView(
+              controller: _scroll,
+              child: Text(
+                widget.text,
+                textAlign: TextAlign.center,
+                style: Theme.of(context)
+                    .textTheme
+                    .bodyMedium
+                    ?.copyWith(color: scheme.onInverseSurface),
+              ),
+            ),
           ),
         ),
       ),

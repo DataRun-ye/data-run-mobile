@@ -428,6 +428,48 @@ void main() {
     });
   }
 
+  for (final direction in TextDirection.values) {
+    final ltr = direction == TextDirection.ltr;
+    testWidgets(
+        '${direction.name}: once scrolled from its start, the pinned column '
+        'casts a shadow over the columns under it, at its '
+        '${ltr ? 'right' : 'left'} edge; none at rest, none with no column '
+        'pinned', (tester) async {
+      await pumpTable(tester, direction: direction, rowColor: redRow);
+      await tester.pumpAndSettle();
+      // [outward] dp from the pinned column's edge, over the scrolled ones.
+      double past(double outward) => ltr ? 100 + outward : 299 - outward;
+      bool shaded(Color color) =>
+          color.r < 0.95 && color.g < 0.02 && color.b < 0.02;
+
+      var at = await drawn(tester);
+      expect(at(past(0), band), drawnAs(red), reason: 'at rest');
+
+      scroll(tester, Axis.horizontal).jumpTo(150);
+      await tester.pump();
+      at = await drawn(tester);
+      expect(at(past(0), band), predicate(shaded, 'shaded'),
+          reason: 'columns lie under the pinned one');
+      expect(at(past(0), headingHeight + rowHeight / 2),
+          predicate(shaded, 'shaded'),
+          reason: 'over the pinned row too');
+      expect(at(past(8), band), drawnAs(red), reason: 'past the shadow');
+
+      scroll(tester, Axis.horizontal).jumpTo(0);
+      await tester.pump();
+      at = await drawn(tester);
+      expect(at(past(0), band), drawnAs(red), reason: 'back at the start');
+
+      await pumpTable(tester,
+          direction: direction, rowColor: redRow, pinnedColumnCount: 0);
+      await tester.pumpAndSettle();
+      scroll(tester, Axis.horizontal).jumpTo(150);
+      await tester.pump();
+      at = await drawn(tester);
+      expect(at(past(0), band), drawnAs(red), reason: 'no column pinned');
+    });
+  }
+
   testWidgets(
       'on a card, the far edge fades into the card\'s colour as it is '
       'painted, its elevation\'s tint included', (tester) async {

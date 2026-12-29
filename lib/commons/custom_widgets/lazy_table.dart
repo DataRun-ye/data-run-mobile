@@ -311,7 +311,11 @@ class _LazyTableState extends State<LazyTable> {
   /// said: the table then fades out toward it.
   final _beyondEnd = ValueNotifier(false);
 
-  /// Follows the sideways scroll's extent beyond the far edge, as it
+  /// Whether columns lie before the start edge, under the pinned ones:
+  /// they then cast a shadow over the columns that scroll.
+  final _beyondStart = ValueNotifier(false);
+
+  /// Follows the sideways scroll's extents beyond its two edges, as it
   /// scrolls and as the table's room or columns change.
   bool _onScroll(Notification notification) {
     final metrics = switch (notification) {
@@ -321,6 +325,7 @@ class _LazyTableState extends State<LazyTable> {
     };
     if (metrics != null && metrics.axis == Axis.horizontal) {
       _beyondEnd.value = metrics.extentAfter > precisionErrorTolerance;
+      _beyondStart.value = metrics.extentBefore > precisionErrorTolerance;
     }
     return false;
   }
@@ -374,6 +379,7 @@ class _LazyTableState extends State<LazyTable> {
   void dispose() {
     _followed?.removeListener(_updateLeadColumn);
     _beyondEnd.dispose();
+    _beyondStart.dispose();
     _ownVertical?.dispose();
     _ownHorizontal?.dispose();
     super.dispose();
@@ -635,7 +641,10 @@ class _LazyTableState extends State<LazyTable> {
     // then reads as cut, not as a shorter number. It fades into the colour
     // of the surface the table is on, painted over the cells: a mask
     // (ShaderMask) would draw the whole table through a layer of its own
-    // in every frame of a scroll.
+    // in every frame of a scroll. Scrolled from its start, the pinned
+    // columns cast a shadow over the columns that pass under them, as a
+    // spreadsheet's frozen columns do, so a number half under them is not
+    // read as whole either.
     final outline = theme.colorScheme.outline;
     final surface = _surfaceUnder(context);
     final rowsExtent = onGrid(widget.headingRowHeight) +
@@ -666,9 +675,14 @@ class _LazyTableState extends State<LazyTable> {
                   child: CustomPaint(
                     foregroundPainter: _EdgesPainter(
                       beyondEnd: _beyondEnd,
+                      beyondStart: _beyondStart,
                       vertical: _vertical,
                       rowsExtent: rowsExtent,
+                      pinnedEdge:
+                          pinnedColumns == 0 ? 0 : ends[pinnedColumns - 1],
                       surface: surface,
+                      shadow: theme.colorScheme.shadow
+                          .withValues(alpha: _EdgesPainter.shadowOpacity),
                       textDirection: Directionality.of(context),
                     ),
                     child:
@@ -684,60 +698,90 @@ class _LazyTableState extends State<LazyTable> {
   }
 }
 
-/// What a [LazyTable] paints over its cells, under its scroll bars: while
-/// columns lie beyond the far edge ([beyondEnd]), the edge (the left in
-/// Arabic, the right in English) fading into the [surface] the table is
-/// on, whole [fadeExtent] in from it, over the rows only.
+/// What a [LazyTable] paints over its cells, under its scroll bars, over
+/// the rows only: while columns lie beyond the far edge ([beyondEnd]), the
+/// edge (the left in Arabic, the right in English) fading into the
+/// [surface] the table is on, whole [fadeExtent] in from it; while columns
+/// lie before the start edge ([beyondStart]), the pinned columns' [shadow]
+/// over the columns beside them, [shadowExtent] wide.
 class _EdgesPainter extends CustomPainter {
   _EdgesPainter({
     required this.beyondEnd,
+    required this.beyondStart,
     required this.vertical,
     required this.rowsExtent,
+    required this.pinnedEdge,
     required this.surface,
+    required this.shadow,
     required this.textDirection,
-  }) : super(repaint: Listenable.merge([beyondEnd, vertical]));
+  }) : super(repaint: Listenable.merge([beyondEnd, beyondStart, vertical]));
 
   final ValueListenable<bool> beyondEnd;
+  final ValueListenable<bool> beyondStart;
 
   /// The rows' scroll, which moves where the last row ends.
   final ScrollController vertical;
 
   /// The header's and the rows' height, from the table's top.
   final double rowsExtent;
+
+  /// Where the pinned columns end, from the start edge; 0 for none.
+  final double pinnedEdge;
   final Color surface;
+  final Color shadow;
   final TextDirection textDirection;
 
   /// Android's fading edge, sized for numbers at a large text size.
   static const fadeExtent = 32.0;
 
+  /// The pinned columns' shadow: its width, and its opacity at their edge.
+  static const shadowExtent = 6.0;
+  static const shadowOpacity = 0.25;
+
   @override
   void paint(Canvas canvas, Size size) {
-    if (!beyondEnd.value) return;
+    final fade = beyondEnd.value;
+    final shade = beyondStart.value && pinnedEdge > 0;
+    if (!fade && !shade) return;
     final scrolled = vertical.hasClients ? vertical.position.pixels : 0.0;
     final bottom = math.min(size.height, rowsExtent - scrolled);
     if (bottom <= 0) return;
     final ltr = textDirection == TextDirection.ltr;
-    final extent = math.min(fadeExtent, size.width);
-    final rect = ltr
-        ? Rect.fromLTRB(size.width - extent, 0, size.width, bottom)
-        : Rect.fromLTRB(0, 0, extent, bottom);
-    canvas.drawRect(
-      rect,
-      Paint()
-        ..shader = LinearGradient(
-          begin: AlignmentDirectional.centerStart,
-          end: AlignmentDirectional.centerEnd,
-          colors: [surface.withValues(alpha: 0), surface],
-        ).createShader(rect, textDirection: textDirection),
-    );
+    // [extent] wide from [start] dp in from the start edge, toward the end.
+    Rect band(double start, double extent) => ltr
+        ? Rect.fromLTRB(start, 0, start + extent, bottom)
+        : Rect.fromLTRB(
+            size.width - start - extent, 0, size.width - start, bottom);
+    // [from] at the band's start, [to] at its end.
+    void paintBand(Rect rect, Color from, Color to) => canvas.drawRect(
+          rect,
+          Paint()
+            ..shader = LinearGradient(
+              begin: AlignmentDirectional.centerStart,
+              end: AlignmentDirectional.centerEnd,
+              colors: [from, to],
+            ).createShader(rect, textDirection: textDirection),
+        );
+    if (shade) {
+      paintBand(
+          band(pinnedEdge, shadowExtent), shadow, shadow.withValues(alpha: 0));
+    }
+    if (fade) {
+      final extent = math.min(fadeExtent, size.width);
+      paintBand(band(size.width - extent, extent), surface.withValues(alpha: 0),
+          surface);
+    }
   }
 
   @override
   bool shouldRepaint(_EdgesPainter oldDelegate) =>
       oldDelegate.beyondEnd != beyondEnd ||
+      oldDelegate.beyondStart != beyondStart ||
       oldDelegate.vertical != vertical ||
       oldDelegate.rowsExtent != rowsExtent ||
+      oldDelegate.pinnedEdge != pinnedEdge ||
       oldDelegate.surface != surface ||
+      oldDelegate.shadow != shadow ||
       oldDelegate.textDirection != textDirection;
 }
 

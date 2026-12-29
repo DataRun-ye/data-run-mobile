@@ -153,6 +153,25 @@ void main() {
         reason: 'typing the code is the way out (R7b)');
   });
 
+  testWidgets(
+      'back during the accept flash closes the camera only: the screen it '
+      'came from stays', (tester) async {
+    final result = await openScreen(tester);
+
+    platform().frame([netSymbol]);
+    await tester.pump();
+    await tester.pump();
+    await tester.binding.handlePopRoute();
+    await tester.pump(const Duration(milliseconds: 100));
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.pumpAndSettle();
+
+    expect(find.text('مسح الملصق'), findsNothing);
+    expect(find.text('open'), findsOneWidget,
+        reason: 'the screen below the camera is still there');
+    expect(await result(), isNull);
+  });
+
   testWidgets('closed without a label, it gives none', (tester) async {
     final result = await openScreen(tester);
 

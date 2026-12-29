@@ -182,6 +182,30 @@ void main() {
     await tester.pump();
   }
 
+  /// Composes [text] in the emptied box on an Arabic keyboard, as one
+  /// composition: at each key the keyboard sends all it has composed so
+  /// far, in its own characters, in place of the box's text, whatever the
+  /// box kept of the last; then it ends the composition, and the box keeps
+  /// its own text.
+  Future<void> compose(WidgetTester tester, String text) async {
+    await tester.showKeyboard(find.byType(TextField));
+    for (var end = 1; end <= text.length; end++) {
+      final composed = text.substring(0, end);
+      tester.testTextInput.updateEditingValue(TextEditingValue(
+        text: composed,
+        selection: TextSelection.collapsed(offset: end),
+        composing: TextRange(start: 0, end: end),
+      ));
+      await tester.pump();
+    }
+    final shown = box(tester);
+    tester.testTextInput.updateEditingValue(TextEditingValue(
+      text: shown,
+      selection: TextSelection.collapsed(offset: shown.length),
+    ));
+    await tester.pump();
+  }
+
   /// What the record holds for the field once saved, as the form's save and
   /// the row editor's save keep it; or how the save fails.
   Future<Object?> saved(WidgetTester tester, _Record record) async {
@@ -209,9 +233,9 @@ void main() {
   }
 
   /// [type]'s keyboard, then what each entry, typed one key at a time into
-  /// the emptied box or pasted into it, leaves: the box's text, then once
-  /// the person leaves the box, what the field holds, and what its record
-  /// saves.
+  /// the emptied box, pasted into it or composed in it, leaves: the box's
+  /// text, then once the person leaves the box, what the field holds, and
+  /// what its record saves.
   Future<Map<String, String>> entries(
       WidgetTester tester, String type, _Place place) async {
     final entries = type == 'Number' ? _numberEntries : _entries;
@@ -231,9 +255,11 @@ void main() {
     for (final (how, text) in entries) {
       await tester.enterText(find.byType(TextField), '');
       await tester.pump();
-      how == _How.typed
-          ? await typeKeys(tester, text)
-          : await paste(tester, text);
+      await switch (how) {
+        _How.typed => typeKeys(tester, text),
+        _How.pasted => paste(tester, text),
+        _How.composed => compose(tester, text),
+      };
       final shown = box(tester);
       FocusManager.instance.primaryFocus?.unfocus();
       await tester.pump();
@@ -387,14 +413,19 @@ void main() {
 String _short(String text) =>
     text.length > 24 ? '${text[0]}×${text.length}' : text;
 
-enum _How { typed, pasted }
+enum _How { typed, pasted, composed }
 
 /// Each typed: a decimal point, a comma, the Arabic decimal separator, a
 /// space, a plus, a letter, a minus in the middle, a leading minus, two
 /// minuses, a minus alone, leading zeros, Arabic-Indic and Extended
 /// Arabic-Indic digits, the largest whole number then one more digit. Each
-/// pasted: a number with a thousands comma, a negative number, and a number
-/// too large to hold as a whole number.
+/// pasted: a number with a thousands comma, a negative number, a number
+/// too large to hold as a whole number, a number with the Arabic thousands
+/// separator (٬), a decimal, a minus in the middle, a letter, a number
+/// with a space for its thousands, and Arabic-Indic digits. Each composed
+/// on an Arabic keyboard: Arabic-Indic digits, a leading minus, and a
+/// decimal with the keyboard's decimal key, which sends the Arabic decimal
+/// separator on some keyboards and a comma on others.
 const _entries = [
   (_How.typed, '1.2'),
   (_How.typed, '1,2'),
@@ -414,12 +445,22 @@ const _entries = [
   (_How.pasted, '1,234'),
   (_How.pasted, '-12'),
   (_How.pasted, '12345678901234567890'),
+  (_How.pasted, '1٬234'),
+  (_How.pasted, '1.5'),
+  (_How.pasted, '1-2'),
+  (_How.pasted, '1a2'),
+  (_How.pasted, '1 234'),
+  (_How.pasted, '١٢٣'),
+  (_How.composed, '١٢٣'),
+  (_How.composed, '-٧'),
+  (_How.composed, '١٫٢'),
+  (_How.composed, '١,٢'),
 ];
 
 /// Integer and IntegerNegative, the same in each place: the box keeps
 /// digits, Arabic ones as 0-9, and a minus only as its first character; any
-/// other character typed or pasted is dropped. Once left, it shows what the
-/// field holds.
+/// other character typed, pasted or composed is dropped. Once left, it
+/// shows what the field holds.
 const _signed = {
   'typed 1.2': "box '12', left '12', holds 12, saved 12",
   'typed 1,2': "box '12', left '12', holds 12, saved 12",
@@ -441,11 +482,21 @@ const _signed = {
   'pasted 1,234': "box '1234', left '1234', holds 1234, saved 1234",
   'pasted -12': "box '-12', left '-12', holds -12, saved -12",
   'pasted 12345678901234567890': "box '', left '', holds null, saved null",
+  'pasted 1٬234': "box '1234', left '1234', holds 1234, saved 1234",
+  'pasted 1.5': "box '15', left '15', holds 15, saved 15",
+  'pasted 1-2': "box '12', left '12', holds 12, saved 12",
+  'pasted 1a2': "box '12', left '12', holds 12, saved 12",
+  'pasted 1 234': "box '1234', left '1234', holds 1234, saved 1234",
+  'pasted ١٢٣': "box '123', left '123', holds 123, saved 123",
+  'composed ١٢٣': "box '123', left '123', holds 123, saved 123",
+  'composed -٧': "box '-7', left '-7', holds -7, saved -7",
+  'composed ١٫٢': "box '12', left '12', holds 12, saved 12",
+  'composed ١,٢': "box '12', left '12', holds 12, saved 12",
 };
 
 /// IntegerPositive and IntegerZeroOrPositive: the box keeps digits only,
-/// Arabic ones as 0-9; any other character typed or pasted is dropped. Once
-/// left, it shows what the field holds.
+/// Arabic ones as 0-9; any other character typed, pasted or composed is
+/// dropped. Once left, it shows what the field holds.
 const _unsigned = {
   'typed 1.2': "box '12', left '12', holds 12, saved 12",
   'typed 1,2': "box '12', left '12', holds 12, saved 12",
@@ -467,6 +518,16 @@ const _unsigned = {
   'pasted 1,234': "box '1234', left '1234', holds 1234, saved 1234",
   'pasted -12': "box '12', left '12', holds 12, saved 12",
   'pasted 12345678901234567890': "box '', left '', holds null, saved null",
+  'pasted 1٬234': "box '1234', left '1234', holds 1234, saved 1234",
+  'pasted 1.5': "box '15', left '15', holds 15, saved 15",
+  'pasted 1-2': "box '12', left '12', holds 12, saved 12",
+  'pasted 1a2': "box '12', left '12', holds 12, saved 12",
+  'pasted 1 234': "box '1234', left '1234', holds 1234, saved 1234",
+  'pasted ١٢٣': "box '123', left '123', holds 123, saved 123",
+  'composed ١٢٣': "box '123', left '123', holds 123, saved 123",
+  'composed -٧': "box '7', left '7', holds 7, saved 7",
+  'composed ١٫٢': "box '12', left '12', holds 12, saved 12",
+  'composed ١,٢': "box '12', left '12', holds 12, saved 12",
 };
 
 const _unsignedKeyboard = 'TextInputType.number, signed: false, decimal: false';
@@ -484,9 +545,10 @@ const _expected = <String, Map<String, String>>{
 /// Number (a decimal), the same in each place: the box keeps digits,
 /// Arabic ones as 0-9, one decimal point, which the Arabic decimal
 /// separator or a comma becomes, and a minus only as its first character;
-/// any other character typed or pasted is dropped, a second point too; a
-/// digit or a paste that would pass the largest decimal is not taken. Once
-/// left, it shows what the field holds, as a stored Number shows.
+/// any other character typed, pasted or composed is dropped, a second point
+/// too; a digit or a paste that would pass the largest decimal is not
+/// taken. Once left, it shows what the field holds, as a stored Number
+/// shows: a digit past what a decimal keeps is gone.
 const _number = {
   'keyboard': 'TextInputType.number, signed: true, decimal: true',
   'typed 1.2': "box '1.2', left '1.2', holds 1.2, saved 1.2",
@@ -526,6 +588,34 @@ const _number = {
   'pasted ٣٫١٤': "box '3.14', left '3.14', holds 3.14, saved 3.14",
   'typed 9×309': "box '9×308', left '1×309', holds 1e+308, saved 1e+308",
   'pasted 1×310': "box '', left '', holds null, saved null",
+  'pasted 1٬234': "box '1234', left '1234', holds 1234.0, saved 1234.0",
+  'pasted 1.5': "box '1.5', left '1.5', holds 1.5, saved 1.5",
+  'pasted 1-2': "box '12', left '12', holds 12.0, saved 12.0",
+  'pasted 1a2': "box '12', left '12', holds 12.0, saved 12.0",
+  'pasted 1 234': "box '1234', left '1234', holds 1234.0, saved 1234.0",
+  'pasted ١٢٣': "box '123', left '123', holds 123.0, saved 123.0",
+  'composed ١٢٣': "box '123', left '123', holds 123.0, saved 123.0",
+  'composed -٧': "box '-7', left '-7', holds -7.0, saved -7.0",
+  'composed ١٫٢': "box '1.2', left '1.2', holds 1.2, saved 1.2",
+  'composed ١,٢': "box '1.2', left '1.2', holds 1.2, saved 1.2",
+  'pasted 1٬234٫5': "box '1234.5', left '1234.5', holds 1234.5, "
+      'saved 1234.5',
+  'pasted 2,5': "box '2.5', left '2.5', holds 2.5, saved 2.5",
+  'pasted 1.2.3': "box '1.23', left '1.23', holds 1.23, saved 1.23",
+  'typed 9007199254740993': "box '9007199254740993', "
+      "left '9007199254740992', holds 9007199254740992.0, "
+      'saved 9007199254740992.0',
+  'typed 0.10000000000000001': "box '0.10000000000000001', left '0.1', "
+      'holds 0.1, saved 0.1',
+  'typed 0.000000000000000001': "box '0.000000000000000001', "
+      "left '0.000000000000000001', holds 1e-18, saved 1e-18",
+  'pasted 9007199254740993': "box '9007199254740993', "
+      "left '9007199254740992', holds 9007199254740992.0, "
+      'saved 9007199254740992.0',
+  'composed ١٫٢٫٣': "box '1.23', left '1.23', holds 1.23, saved 1.23",
+  'composed ٩٠٠٧١٩٩٢٥٤٧٤٠٩٩٣': "box '9007199254740993', "
+      "left '9007199254740992', holds 9007199254740992.0, "
+      'saved 9007199254740992.0',
 };
 
 /// Number's entries: the integer types' ones, then each typed: Arabic
@@ -534,8 +624,12 @@ const _number = {
 /// point, a point alone, a trailing point, a negative decimal, a minus
 /// after a point, a trailing zero, a number past the largest decimal (309
 /// nines); each pasted: a number with a thousands comma and a decimal
-/// point, Arabic digits with the Arabic decimal separator, and a number
-/// past the largest decimal (310 digits).
+/// point, Arabic digits with the Arabic decimal separator, a number past
+/// the largest decimal (310 digits), a number with the Arabic thousands
+/// and decimal separators, a decimal with a comma for its point, and a
+/// second decimal point. Then numbers with more digits than a decimal
+/// holds (2^53 + 1, and 0.1 with a 17th digit), typed, pasted and
+/// composed; and a decimal of 1 digit after 17 zeros, typed.
 final _numberEntries = [
   ..._entries,
   (_How.typed, '٢٫٥'),
@@ -552,6 +646,15 @@ final _numberEntries = [
   (_How.pasted, '1,234.5'),
   (_How.pasted, '٣٫١٤'),
   (_How.pasted, '1' * 310),
+  (_How.pasted, '1٬234٫5'),
+  (_How.pasted, '2,5'),
+  (_How.pasted, '1.2.3'),
+  (_How.typed, '9007199254740993'),
+  (_How.typed, '0.10000000000000001'),
+  (_How.typed, '0.000000000000000001'),
+  (_How.pasted, '9007199254740993'),
+  (_How.composed, '١٫٢٫٣'),
+  (_How.composed, '٩٠٠٧١٩٩٢٥٤٧٤٠٩٩٣'),
 ];
 
 /// Decimals as a record stores them (as the app writes them, read back).

@@ -1572,6 +1572,81 @@ void main() {
       }
     }
 
+    // The oldest row, at the list's end, a duplicate brings into view as
+    // the room under the band moves the list's top down: the list reaches
+    // where the row stands whole only as the room moves. The list builds
+    // the row, then brings it into view the next frame; from then on it
+    // is whole in every frame, under no strip, and once the strip has gone,
+    // under no hint. Two rows: a list they fill, until the room moves.
+    for (final window in [small, const Size(360, 640)]) {
+      for (final locale in const [Locale('ar'), Locale('en')]) {
+        for (final (name, scaler) in const [
+          ('text 1.0', TextScaler.noScaling),
+          ('text 1.3', TextScaler.linear(1.3)),
+          ('text 2.0', TextScaler.linear(2)),
+          ('Android 14\'s 200 %', Android14At200()),
+        ]) {
+          for (final stored in const [2, 20]) {
+            testWidgets(
+                'in ${locale.languageCode} at $name on a '
+                '${window.height.toInt()} dp window, of $stored rows, the '
+                'oldest a duplicate brings into view stays whole in the list '
+                'in every frame as the room moves, under no strip, then '
+                'under no hint', (tester) async {
+              await openIn(tester, locale,
+                  textScale: 1,
+                  scaler: scaler,
+                  expected: 607,
+                  screen: window,
+                  stored: [
+                    for (var i = 1; i <= stored; i++)
+                      receiptRow('b$i', oneLineBale(i), 50),
+                  ]);
+              final level = locale.languageCode == 'ar' ? 'بندل' : 'Bale';
+              final oldest = rowTile(
+                  '$level ${ltr('…\u2060${sscc(1).substring(14)}')}');
+
+              // Frame by frame, for twice the room's motion: [what].
+              Future<void> frames(String what) async {
+                var built = 0;
+                for (var at = 16; at <= 400; at += 16) {
+                  await tester.pump(const Duration(milliseconds: 16));
+                  if (oldest.evaluate().isEmpty) continue;
+                  if (++built < 2) continue;
+                  final row = tester.getRect(oldest);
+                  final list = tester.getRect(find.byType(ListView));
+                  final shown = shownOf(tester);
+                  final where = '$what at $at ms: the row $row';
+                  expect(row.top, greaterThanOrEqualTo(list.top - 0.01),
+                      reason: '$where, its top in the list $list');
+                  expect(row.bottom, lessThanOrEqualTo(list.bottom + 0.01),
+                      reason: '$where, its bottom in the list $list');
+                  expect(
+                      shown.bottom <= row.top + 0.01 ||
+                          shown.top >= row.bottom - 0.01,
+                      isTrue,
+                      reason: '$where under the strip $shown');
+                }
+                expect(built, greaterThanOrEqualTo(2), reason: what);
+              }
+
+              now = now.add(const Duration(milliseconds: 250));
+              platform().frame(oneLineStrips(1));
+              await tester.pump();
+              now = now.add(const Duration(milliseconds: 250));
+              platform().frame(const []);
+              await frames('a duplicate\'s');
+              now = now.add(const Duration(seconds: 6));
+              await tester.pump(const Duration(seconds: 6) -
+                  const Duration(milliseconds: 400));
+              await frames('then the hint');
+              expect(tester.takeException(), isNull);
+            });
+          }
+        }
+      }
+    }
+
     testWidgets(
         'at text 2.0, the counter goes into the list where the window is '
         'shortened to 568 dp, and back over it where it grows again to 780',

@@ -112,6 +112,10 @@ class _ContinuousScanScreenState extends State<ContinuousScanScreen>
   );
 
   final _list = ScrollController();
+
+  /// Where the list goes on to as the room under the band lengthens it.
+  final _goal = _ListGoal();
+  late final _listPhysics = _TowardsGoal(_goal);
   late ScanWords _words;
   late CodeTexts _texts;
 
@@ -311,21 +315,30 @@ class _ContinuousScanScreenState extends State<ContinuousScanScreen>
   /// Brings [row], at [index] in the list, into view: whole in the list
   /// as it will stand once the room under the band has moved for the new
   /// strip, which takes the list's top that far down; its top where the
-  /// list holds no more. Not built yet, the list jumps near it by the mean
-  /// row height it has measured, which grows with the text size, and
-  /// tries again the next frame, at most [tries] times.
+  /// list holds no more. Where that lies past the list's end as it stands,
+  /// the list goes there as the room lengthens it ([_goal]). Not built
+  /// yet, the list jumps near it by the mean row height it has measured,
+  /// which grows with the text size, and tries again the next frame, at
+  /// most [tries] times.
   void _scrollTo(RepeatItemInstance row, int index, int tries) {
     if (!mounted || !_list.hasClients) return;
     final shown = _RowKey(row).currentContext?.findRenderObject();
     final position = _list.position;
+    _goal.offset = null;
     if (shown != null) {
       final viewport = RenderAbstractViewport.of(shown);
       final grows = math.max(0.0, (_roomNext ?? _roomTo ?? 0) - _roomNow);
       final foot = viewport.getOffsetToReveal(shown, 1).offset + grows;
       final top = viewport.getOffsetToReveal(shown, 0).offset;
       final to = math.min(math.max(position.pixels, foot), top);
-      _list.jumpTo(
-          to.clamp(position.minScrollExtent, position.maxScrollExtent));
+      final reach =
+          to.clamp(position.minScrollExtent, position.maxScrollExtent);
+      _list.jumpTo(reach);
+      if (to > reach) {
+        _goal
+          ..offset = to
+          ..at = reach;
+      }
       return;
     }
     if (tries == 0 || _rows.rows.isEmpty) return;
@@ -712,6 +725,7 @@ class _ContinuousScanScreenState extends State<ContinuousScanScreen>
     if (rows.isEmpty) {
       return ListView(
         controller: _list,
+        physics: _listPhysics,
         children: [
           if (_countScrolls) _counter(),
           Padding(
@@ -728,6 +742,7 @@ class _ContinuousScanScreenState extends State<ContinuousScanScreen>
     }
     return ListView.builder(
       controller: _list,
+      physics: _listPhysics,
       padding: const EdgeInsets.only(bottom: 8),
       itemCount: first + rows.length,
       itemBuilder: (context, at) {
@@ -783,6 +798,54 @@ class _ContinuousScanScreenState extends State<ContinuousScanScreen>
           ),
         ),
       ),
+    );
+  }
+}
+
+/// Where the list goes on to, past its end as it stands: a row brought
+/// into view as the room under the band moves the list's top down, which
+/// the list reaches only as the room moves ([offset]); where the list
+/// stood when it was set, or as it last went on to it ([at]). Dropped
+/// once reached, or once the list stands elsewhere: the person scrolled
+/// it, or the screen brought another row into view.
+class _ListGoal {
+  double? offset;
+  double? at;
+}
+
+/// The list's scrolling, the platform's but for a [_ListGoal] set: as
+/// the list's room or rows change, it goes on to the goal, as far as it
+/// reaches, in the same layout, never a frame behind.
+class _TowardsGoal extends ScrollPhysics {
+  const _TowardsGoal(this.goal, {super.parent});
+
+  final _ListGoal goal;
+
+  @override
+  _TowardsGoal applyTo(ScrollPhysics? ancestor) =>
+      _TowardsGoal(goal, parent: buildParent(ancestor));
+
+  @override
+  double adjustPositionForNewDimensions({
+    required ScrollMetrics oldPosition,
+    required ScrollMetrics newPosition,
+    required bool isScrolling,
+    required double velocity,
+  }) {
+    final offset = goal.offset;
+    if (offset != null && !isScrolling && newPosition.pixels == goal.at) {
+      final at = math.min(offset, newPosition.maxScrollExtent);
+      goal
+        ..at = at
+        ..offset = at < offset ? offset : null;
+      return at;
+    }
+    goal.offset = null;
+    return super.adjustPositionForNewDimensions(
+      oldPosition: oldPosition,
+      newPosition: newPosition,
+      isScrolling: isScrolling,
+      velocity: velocity,
     );
   }
 }

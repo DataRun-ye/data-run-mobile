@@ -314,6 +314,25 @@ void main() {
   });
 
   testWidgets(
+      'S4 at text 2.0, its rows taller: the list still goes to the row '
+      'that holds the label', (tester) async {
+    await openScreen(tester, textScale: 2, realFonts: true, stored: [
+      for (var i = 1; i <= 20; i++) receiptRow('b$i', baleWith(sscc(i)), 50),
+    ]);
+
+    await show(tester, bale(4));
+    await tester.pump();
+    await tester.pump();
+    await tester.pump();
+    final tile = rowTile(baleHead(4));
+    expect(tile, findsOneWidget);
+    final list = tester.getRect(find.byType(ListView));
+    final shown = tester.getRect(tile);
+    expect(list.contains(shown.center), isTrue,
+        reason: 'row 4 in view: $shown in $list');
+  });
+
+  testWidgets(
       'T5, S5: a carton of another product is refused in the error strip; '
       'the next label is added', (tester) async {
     await openScreen(tester);

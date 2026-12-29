@@ -206,26 +206,30 @@ class _ContinuousScanScreenState extends State<ContinuousScanScreen> {
     if (number == null) return;
     // Newest first: the list's index of the row.
     final index = _rows.rows.length - number;
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted || !_list.hasClients) return;
-      final shown = _tintedKey.currentContext;
-      if (shown != null) {
-        Scrollable.ensureVisible(shown,
-            alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtEnd);
-        Scrollable.ensureVisible(shown,
-            alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtStart);
-        return;
-      }
-      // Not built yet: near it first, then to it.
-      final position = _list.position;
-      _list.jumpTo(math.min(position.maxScrollExtent, index * 72.0));
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        final context = _tintedKey.currentContext;
-        if (mounted && context != null) {
-          Scrollable.ensureVisible(context, alignment: 0.5);
-        }
-      });
-    });
+    WidgetsBinding.instance.addPostFrameCallback((_) => _scrollTo(index, 3));
+  }
+
+  /// Brings the tinted row, at [index] in the list, into view. Not built
+  /// yet, the list jumps near it by the mean row height it has measured,
+  /// which grows with the text size, and tries again the next frame, at
+  /// most [tries] times.
+  void _scrollTo(int index, int tries) {
+    if (!mounted || !_list.hasClients) return;
+    final shown = _tintedKey.currentContext;
+    if (shown != null) {
+      Scrollable.ensureVisible(shown,
+          alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtEnd);
+      Scrollable.ensureVisible(shown,
+          alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtStart);
+      return;
+    }
+    if (tries == 0 || _rows.rows.isEmpty) return;
+    final position = _list.position;
+    final rowHeight = (position.maxScrollExtent + position.viewportDimension) /
+        _rows.rows.length;
+    _list.jumpTo(math.min(position.maxScrollExtent, index * rowHeight));
+    WidgetsBinding.instance
+        .addPostFrameCallback((_) => _scrollTo(index, tries - 1));
   }
 
   /// «تراجع» in the accepted strip: the row goes, and the strip with it.

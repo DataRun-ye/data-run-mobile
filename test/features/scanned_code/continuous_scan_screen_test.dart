@@ -2573,6 +2573,112 @@ void main() {
         }
       }
     }
+
+    // A window shorter than a phone's, without a keyboard (a split screen,
+    // a desktop window): the sheet gives up its room in the order it does
+    // under a keyboard, the count whole first, then the actions, then the
+    // headline, so that nothing overflows down to 200 dp. The count
+    // scrolls whole into view, the actions and «إغلاق» are whole where they
+    // stand or a scroll away, and take a tap. A bale's sheet, and a net's,
+    // which has no count, opened at 640 dp, then the window shortened.
+    for (final height in const [200.0, 230.0, 260.0, 300.0]) {
+      for (final locale in const [Locale('ar'), Locale('en')]) {
+        for (final (name, scaler) in const [
+          ('text 1.0', TextScaler.noScaling),
+          ('text 2.0', TextScaler.linear(2)),
+        ]) {
+          for (final level in const ['bale', 'net']) {
+            testWidgets(
+                'in ${locale.languageCode} at $name, a $level\'s sheet opened '
+                'at 640 dp, the window then shortened to ${height.toInt()} dp '
+                'without a keyboard: nothing overflows; the count scrolls '
+                'whole into view, the actions and «إغلاق» are whole, where '
+                'they stand or a scroll away', (tester) async {
+              await openIn(tester, locale,
+                  textScale: 1,
+                  scaler: scaler,
+                  expected: 607,
+                  screen: const Size(360, 640),
+                  stored: [
+                    for (var i = 1; i <= 3; i++)
+                      receiptRow('b$i', baleWith(sscc(i)), 50),
+                    receiptRow('n1', netWith(serialOf(1)), 1),
+                  ]);
+              final en = locale.languageCode == 'en';
+              final serial = serialOf(1);
+              final head = level == 'bale'
+                  ? '${en ? 'Bale' : 'بندل'} '
+                      '${ltr('…\u2060${sscc(3).substring(14)}')}'
+                  : '${en ? 'Net' : 'ناموسية'} '
+                      '${ltr('…\u2060${serial.substring(serial.length - 5)}')}';
+              // Past the counter where it is first in the list.
+              await tester.ensureVisible(find.ancestor(
+                  of: find.text(head, skipOffstage: false),
+                  matching: find.byType(InkWell, skipOffstage: false)));
+              await tester.pumpAndSettle();
+              await tester.tap(rowTile(head));
+              await tester.pumpAndSettle();
+              final sheet = find.byType(ScannedRowSheet);
+              expect(sheet, findsOneWidget);
+
+              final window = Size(360, height);
+              tester.view.physicalSize = window * 3;
+              await tester.pumpAndSettle();
+              expect(tester.takeException(), isNull,
+                  reason: 'the window shortened');
+              final screen = Offset.zero & window;
+              final details = find
+                  .descendant(of: sheet, matching: find.byType(Scrollable))
+                  .first;
+
+              // [part] scrolled to: whole in the details where it scrolls
+              // with them, else in the window, and it takes a tap.
+              Future<void> reachable(Finder part, String what) async {
+                expect(part, findsOneWidget, reason: what);
+                await tester.ensureVisible(part);
+                await tester.pumpAndSettle();
+                final rect = tester.getRect(part);
+                final view = find
+                        .descendant(of: details, matching: part)
+                        .evaluate()
+                        .isEmpty
+                    ? screen
+                    : tester.getRect(details).intersect(screen);
+                expect(
+                    rect.top >= view.top - 0.01 &&
+                        rect.bottom <= view.bottom + 0.01,
+                    isTrue,
+                    reason: '$what: $rect in $view');
+                expect(part.hitTestable(), findsOneWidget,
+                    reason: '$what: takes a tap');
+              }
+
+              if (level == 'bale') {
+                await reachable(
+                    find.descendant(
+                        of: sheet, matching: find.byType(TextField)),
+                    'the count');
+                await reachable(
+                    find.descendant(
+                        of: sheet, matching: find.byType(FilledButton)),
+                    '«حفظ»');
+              }
+              await reachable(
+                  find.ancestor(
+                      of: find.descendant(
+                          of: sheet,
+                          matching: find.byIcon(Icons.delete_outline)),
+                      matching: find.byType(TextButton)),
+                  '«حذف الصف»');
+              await reachable(
+                  find.descendant(of: sheet, matching: find.byType(IconButton)),
+                  '«إغلاق»');
+              expect(tester.takeException(), isNull);
+            });
+          }
+        }
+      }
+    }
   });
 
   group('a signal tells what happened: the phone\'s tones and vibrations', () {

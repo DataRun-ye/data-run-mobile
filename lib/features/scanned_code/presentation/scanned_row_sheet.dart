@@ -47,10 +47,11 @@ final class RowDeleted extends RowSheetResult {
 /// sheet is shorter than they are (a small phone at a large text); each
 /// detail's label and value read as one. As the sheet opens, and as the
 /// keyboard rises, the count comes into view whole, its helper line with
-/// it. Under the keyboard, the count comes first, then the actions, then
-/// the headline: the headline scrolls with the details where the three do
-/// not fit above the keyboard, and the actions follow the count, a scroll
-/// away, where the two do not (the keyboard's done key saves).
+/// it. Where the sheet is short, under the keyboard or in a short window,
+/// the count comes first, then the actions, then the headline: the
+/// headline scrolls with the details where the three do not fit in the
+/// sheet, and the actions follow the count, a scroll away, where the two do
+/// not (the keyboard's done key saves).
 class ScannedRowSheet extends StatefulWidget {
   const ScannedRowSheet({
     super.key,
@@ -148,14 +149,10 @@ class _ScannedRowSheetState extends State<ScannedRowSheet> {
   final _actionsKey = GlobalKey();
   final _headerKey = GlobalKey();
 
-  /// Whether the actions follow the count, a scroll away: the keyboard up,
-  /// and the count and they too tall together for the sheet.
-  bool _actionsScroll = false;
-
-  /// Whether the headline and «إغلاق» scroll with the details: the
-  /// keyboard up, and the count, the actions and they too tall together
-  /// for the sheet.
-  bool _headerScrolls = false;
+  /// The heights of the count (none for a row without one), of the
+  /// actions and of the headline with «إغلاق», as last laid out; null
+  /// until they are ([_place]).
+  ({double count, double actions, double header})? _heights;
 
   /// The keyboard's height as last seen; as the sheet opens, and as the
   /// keyboard rises, the count is brought into view whole
@@ -185,22 +182,33 @@ class _ScannedRowSheetState extends State<ScannedRowSheet> {
     super.dispose();
   }
 
-  /// Where the headline and the actions go, they and the count as last
-  /// laid out, in the sheet's [height]; then, the keyboard risen, the count
-  /// into view.
-  void _place(double height) {
+  /// What scrolls with the details in the sheet's [height], the keyboard
+  /// up or not: the count keeps its room first, then the actions, then the
+  /// headline. The actions follow the count, a scroll away, where the two
+  /// are too tall together for the sheet; the headline and «إغلاق» scroll
+  /// with the details where the three are. Until they are laid out, both
+  /// scroll, where nothing can overflow.
+  ({bool actions, bool header}) _scrolling(double height) {
+    final heights = _heights;
+    if (heights == null) return (actions: true, header: true);
+    final (:count, :actions, :header) = heights;
+    return (
+      actions: count + actions > height,
+      header: count + actions + header > height,
+    );
+  }
+
+  /// The count, the actions and the headline measured as laid out; then,
+  /// the sheet opened or the keyboard risen, the count into view.
+  void _place() {
     if (!mounted) return;
-    final count = _countKey.currentContext?.size?.height;
-    final actions = _actionsKey.currentContext?.size?.height ?? 0;
-    final header = _headerKey.currentContext?.size?.height ?? 0;
-    final short = _keyboard > 0 && count != null;
-    final actionsScroll = short && count + actions > height;
-    final headerScrolls = short && count + actions + header > height;
-    if (actionsScroll != _actionsScroll || headerScrolls != _headerScrolls) {
-      setState(() {
-        _actionsScroll = actionsScroll;
-        _headerScrolls = headerScrolls;
-      });
+    final count = _countKey.currentContext?.size?.height ?? 0;
+    final actions = _actionsKey.currentContext?.size?.height;
+    final header = _headerKey.currentContext?.size?.height;
+    if (actions == null || header == null) return;
+    final heights = (count: count, actions: actions, header: header);
+    if (heights != _heights) {
+      setState(() => _heights = heights);
       return;
     }
     if (!_revealCount) return;
@@ -394,13 +402,15 @@ class _ScannedRowSheetState extends State<ScannedRowSheet> {
     return Padding(
       padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
       child: LayoutBuilder(builder: (context, constraints) {
-        WidgetsBinding.instance
-            .addPostFrameCallback((_) => _place(constraints.maxHeight));
+        WidgetsBinding.instance.addPostFrameCallback((_) => _place());
+        // Decided as the sheet's room is laid out, so that a room made
+        // shorter, by a keyboard or the window, overflows in no frame.
+        final scrolling = _scrolling(constraints.maxHeight);
         return Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            if (!_headerScrolls) header,
+            if (!scrolling.header) header,
             // Keyed, as the details are: they and their scroll stay as they
             // are, where they stood, as the headline moves in or out.
             Flexible(
@@ -413,15 +423,15 @@ class _ScannedRowSheetState extends State<ScannedRowSheet> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      if (_headerScrolls) header,
+                      if (scrolling.header) header,
                       details,
-                      if (_actionsScroll) actions,
+                      if (scrolling.actions) actions,
                     ],
                   ),
                 ),
               ),
             ),
-            if (!_actionsScroll) actions,
+            if (!scrolling.actions) actions,
           ],
         );
       }),

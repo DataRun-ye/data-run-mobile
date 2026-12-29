@@ -302,25 +302,25 @@ const _entries = [
   (_How.pasted, '12345678901234567890'),
 ];
 
-/// Integer and IntegerNegative, the same in each place: the box keeps what
-/// is typed, Arabic digits as 0-9, and the field holds nothing when the
-/// box's text is no whole number.
-const _signedToday = {
-  'typed 1.2': "box '1.2', left '1.2', holds null, saved null",
-  'typed 1,2': "box '1,2', left '1,2', holds null, saved null",
-  'typed 1٫2': "box '1٫2', left '1٫2', holds null, saved null",
-  'typed 1 2': "box '1 2', left '1 2', holds null, saved null",
-  'typed 1+2': "box '1+2', left '1+2', holds null, saved null",
-  'typed 1a2': "box '1a2', left '1a2', holds null, saved null",
-  'typed 12-3': "box '12-3', left '12-3', holds null, saved null",
+/// Integer and IntegerNegative, the same in each place: the box keeps
+/// digits, Arabic ones as 0-9, and a minus only as its first character; any
+/// other character typed or pasted is dropped.
+const _signed = {
+  'typed 1.2': "box '12', left '12', holds 12, saved 12",
+  'typed 1,2': "box '12', left '12', holds 12, saved 12",
+  'typed 1٫2': "box '12', left '12', holds 12, saved 12",
+  'typed 1 2': "box '12', left '12', holds 12, saved 12",
+  'typed 1+2': "box '12', left '12', holds 12, saved 12",
+  'typed 1a2': "box '12', left '12', holds 12, saved 12",
+  'typed 12-3': "box '123', left '123', holds 123, saved 123",
   'typed -7': "box '-7', left '-7', holds -7, saved -7",
-  'typed --7': "box '--7', left '--7', holds null, saved null",
+  'typed --7': "box '-7', left '-7', holds -7, saved -7",
   'typed -': "box '-', left '-', holds null, saved null",
   'typed 007': "box '007', left '007', holds 7, saved 7",
   'typed -0': "box '-0', left '-0', holds 0, saved 0",
   'typed ١٢٣': "box '123', left '123', holds 123, saved 123",
   'typed ۴۵': "box '45', left '45', holds 45, saved 45",
-  'pasted 1,234': "box '1,234', left '1,234', holds null, saved null",
+  'pasted 1,234': "box '1234', left '1234', holds 1234, saved 1234",
   'pasted -12': "box '-12', left '-12', holds -12, saved -12",
   'pasted 12345678901234567890': "box '12345678901234567890', "
       "left '12345678901234567890', holds null, saved null",
@@ -357,8 +357,8 @@ const _signedKeyboard = 'TextInputType.number, signed: true, decimal: false';
 const _expected = <String, Map<String, String>>{
   'IntegerPositive': {'keyboard': _unsignedKeyboard, ..._unsigned},
   'IntegerZeroOrPositive': {'keyboard': _unsignedKeyboard, ..._unsigned},
-  'Integer': {'keyboard': _signedKeyboard, ..._signedToday},
-  'IntegerNegative': {'keyboard': _signedKeyboard, ..._signedToday},
+  'Integer': {'keyboard': _signedKeyboard, ..._signed},
+  'IntegerNegative': {'keyboard': _signedKeyboard, ..._signed},
   'Number': {
     'keyboard': 'TextInputType.number, signed: true, decimal: true',
     'typed 1.2': "box '1.2', left '1.2', holds 1.2, saved 1.2",

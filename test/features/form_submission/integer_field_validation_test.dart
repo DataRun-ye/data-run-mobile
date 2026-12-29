@@ -206,10 +206,11 @@ void main() {
 
   /// What the field holds as the person types each text: the whole number
   /// its box keeps of it (integer_field_input_test.dart), or nothing. An
-  /// unsigned type's box keeps digits only.
+  /// unsigned type's box keeps digits only; a signed one's, a leading minus
+  /// too.
   const typedValues = <String, Map<String, int?>>{
     'unsigned': {'7': 7, '-7': 7, '2.5': 25, 'abc': null, '': null},
-    'signed': {'7': 7, '-7': -7, '2.5': null, 'abc': null, '': null},
+    'signed': {'7': 7, '-7': -7, '2.5': 25, 'abc': null, '': null},
   };
 
   /// What a person sees on an IntegerPositive field in the main section as

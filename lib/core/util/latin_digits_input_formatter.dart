@@ -8,6 +8,14 @@ final List<TextInputFormatter> digitsOnlyInputFormatters = List.unmodifiable([
   FilteringTextInputFormatter.digitsOnly,
 ]);
 
+/// Digits, and a minus as the first character: as [digitsOnlyInputFormatters],
+/// a minus elsewhere dropped too. For a signed integer field's box.
+final List<TextInputFormatter> signedDigitsInputFormatters = List.unmodifiable([
+  const LatinDigitsInputFormatter(),
+  FilteringTextInputFormatter.allow(RegExp('[0-9-]')),
+  FilteringTextInputFormatter.deny(RegExp('(?<!^)-')),
+]);
+
 /// Converts Arabic-Indic (٠-٩) and Extended Arabic-Indic (۰-۹) digits to 0-9
 /// as the user types or pastes.
 ///

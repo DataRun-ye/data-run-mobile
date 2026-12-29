@@ -15,10 +15,13 @@ import 'package:flutter/services.dart';
 /// refused edit leaves what the box had.
 ///
 /// A paste is an edit that adds more than one character at once while the
-/// keyboard is not composing: a key adds one. A keyboard that composes may
-/// send all it has composed at each key, in place of the box's text; that
-/// is typing still. Told apart by the edit alone: the clipboard is not
-/// read. So the box's Paste, from its menu or a shortcut, ends the
+/// keyboard is not composing: a key adds one. What the keyboard composes is
+/// typing, its commit included: a keyboard that composes may send all it
+/// has composed at each key, in its own characters, in place of the box's
+/// text, and may end the composition by committing that text once more; an
+/// edit made while the keyboard composes, or one that ends its
+/// composition, is typing. Told apart by the edit alone: the clipboard is
+/// not read. So the box's Paste, from its menu or a shortcut, ends the
 /// keyboard's composition before it pastes (QTextTypeField): Flutter's
 /// paste keeps the composing range, stretched over the pasted text.
 class NumberFieldInputFormatter extends TextInputFormatter {
@@ -110,10 +113,15 @@ TextEditingValue _apply(
     );
 
 /// Whether [newValue] pastes into [oldValue]: adds more than one character
-/// while the keyboard is not composing.
+/// while the keyboard is not composing, before the edit or after it.
 bool _isPaste(TextEditingValue oldValue, TextEditingValue newValue) =>
-    !(newValue.composing.isValid && !newValue.composing.isCollapsed) &&
+    !_composing(oldValue) &&
+    !_composing(newValue) &&
     _added(oldValue.text, newValue.text) > 1;
+
+/// Whether the keyboard is composing [value]'s text, or part of it.
+bool _composing(TextEditingValue value) =>
+    value.composing.isValid && !value.composing.isCollapsed;
 
 /// How many characters [text] adds to [old]: its length less the start
 /// and the end it shares with [old].

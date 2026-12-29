@@ -436,6 +436,9 @@ void main() {
       ]);
     });
 
+    // A paste with the box's menu or with Ctrl+V while the keyboard composes
+    // is a paste, judged by a paste's rules: the box ends the composition
+    // before it pastes, so the paste is not the edit that ends it.
     testWidgets(
         'a paste into a number box while the keyboard composes, '
         '${place.label}: what the box keeps, pasted with its menu or with '
@@ -759,10 +762,10 @@ const _expected = <String, Map<String, String>>{
 /// comma or the Arabic thousands separator is dropped, so 1,234.5 holds
 /// 1234.5 and 2,5 holds 25; any other character typed or composed is
 /// dropped, a second point too, and a paste the box would have to change
-/// otherwise is refused whole. A composition the keyboard ends
-/// by committing its own text is read as a paste when that text adds more
-/// than one character to the box's: committed ١,٢٣٤,٥٦٧ holds 1234567. A
-/// digit or a paste that would pass the largest decimal is not taken, nor
+/// otherwise is refused whole. What the keyboard composes is typing,
+/// whether it ends the composition with the box's text or by committing
+/// its own: committed ١,٢٣٤,٥٦٧ holds 1.234567, its first comma the point.
+/// A digit or a paste that would pass the largest decimal is not taken, nor
 /// a 16th digit, counted from the first that is not zero, typed, composed
 /// or pasted. Once left, it shows what the field holds, as a stored Number
 /// shows: each digit typed, less leading zeros and a trailing point or
@@ -839,11 +842,11 @@ const _number = {
   'composed ٩٠٠٧١٩٩٢٥٤٧٤٠٩٩٣': "box '900719925474099', "
       "left '900719925474099', holds 900719925474099.0, "
       'saved 900719925474099.0',
-  'committed ١,٢٣٤,٥٦٧': "box '1234567', left '1234567', holds 1234567.0, "
-      'saved 1234567.0',
+  'committed ١,٢٣٤,٥٦٧': "box '1.234567', left '1.234567', holds 1.234567, "
+      'saved 1.234567',
   'committed -٧': "box '-7', left '-7', holds -7.0, saved -7.0",
   'committed ١٫٢': "box '1.2', left '1.2', holds 1.2, saved 1.2",
-  'committed ١,٢,٣': "box '123', left '123', holds 123.0, saved 123.0",
+  'committed ١,٢,٣': "box '1.23', left '1.23', holds 1.23, saved 1.23",
   'committed ١٫٢٫٣': "box '1.23', left '1.23', holds 1.23, saved 1.23",
 };
 

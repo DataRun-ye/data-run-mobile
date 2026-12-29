@@ -113,12 +113,18 @@ class _ContinuousScanScreenState extends State<ContinuousScanScreen>
 
   final _list = ScrollController();
 
-  /// The fingers on the list: while one is down, the list is the person's,
-  /// and goes to no row an accept or a duplicate brings.
-  final _fingers = <int>{};
+  /// The pointers down on the list, which hold it: a finger, a stylus, a
+  /// mouse's button.
+  final _holding = <int>{};
+
+  /// Whether a person's drag of the list goes on, a finger's, a stylus's
+  /// or a trackpad's pan: from its start to the end of the scroll it
+  /// makes, its fling with it.
+  bool _dragging = false;
 
   /// The list's latest going to a row ([_scrollTo]), counted: an earlier
-  /// one still trying stops, as does any once a finger touches the list.
+  /// one still trying stops, as does any once the person takes the list
+  /// ([_taken]).
   int _bringing = 0;
 
   /// Where the list goes on to as the room under the band lengthens it.
@@ -314,8 +320,8 @@ class _ContinuousScanScreenState extends State<ContinuousScanScreen>
     return true;
   }
 
-  /// Tints [row] for a second, and scrolls the list to it, unless a
-  /// finger is on the list.
+  /// Tints [row] for a second, and scrolls the list to it, unless the
+  /// list is the person's: held, or still scrolling by their drag.
   void _show(RepeatItemInstance row, _Tint tint) {
     _tintTimer?.cancel();
     setState(() {
@@ -326,7 +332,7 @@ class _ContinuousScanScreenState extends State<ContinuousScanScreen>
       if (mounted) setState(() => _tinted = null);
     });
     final number = _rows.numberOf(row);
-    if (number == null || _fingers.isNotEmpty) return;
+    if (number == null || _holding.isNotEmpty || _dragging) return;
     // Newest first: the list's index of the row, after the counter where
     // it scrolls with the rows.
     final index = _rows.rows.length - number + (_countScrolls ? 1 : 0);
@@ -335,16 +341,36 @@ class _ContinuousScanScreenState extends State<ContinuousScanScreen>
         .addPostFrameCallback((_) => _scrollTo(row, index, 3, bringing));
   }
 
-  /// A finger on the list: the person takes it, held or dragged. The list
-  /// goes no further to a row the screen brings into view, neither by
-  /// [_scrollTo]'s next try nor to its goal as the room moves.
-  void _touched(PointerDownEvent event) {
-    _fingers.add(event.pointer);
+  /// The person takes the list, whatever the input: a pointer down on it
+  /// ([_holding]), their drag ([_dragging]), or a turn of a mouse's wheel,
+  /// which holds nothing. The list goes no further to a row the screen
+  /// brings into view, neither by [_scrollTo]'s next try nor to its goal
+  /// as the room moves.
+  void _taken() {
     _bringing++;
     _goal.offset = null;
   }
 
-  void _letGo(PointerEvent event) => _fingers.remove(event.pointer);
+  void _held(PointerEvent event) {
+    _holding.add(event.pointer);
+    _taken();
+  }
+
+  void _letGo(PointerEvent event) => _holding.remove(event.pointer);
+
+  /// A person's drag of the list starts (the screen's own jumps are no
+  /// drag), or a scroll of the list ends, the drag's or another.
+  bool _scrolled(ScrollNotification notification) {
+    if (notification.depth != 0) return false;
+    if (notification is ScrollStartNotification &&
+        notification.dragDetails != null) {
+      _dragging = true;
+      _taken();
+    } else if (notification is ScrollEndNotification) {
+      _dragging = false;
+    }
+    return false;
+  }
 
   /// Brings [row], at [index] in the list, into view: whole in the list
   /// as it will stand once the room under the band has moved for the new
@@ -356,7 +382,7 @@ class _ContinuousScanScreenState extends State<ContinuousScanScreen>
   /// jumps near it by the mean row height it has measured, which grows
   /// with the text size, and tries again the next frame, at most [tries]
   /// times, while it is the list's latest going to a row ([bringing]) and
-  /// no finger has touched the list since.
+  /// the person has not taken the list since.
   void _scrollTo(RepeatItemInstance row, int index, int tries, int bringing) {
     if (!mounted || !_list.hasClients || bringing != _bringing) return;
     final shown = _RowKey(row).currentContext?.findRenderObject();
@@ -628,10 +654,14 @@ class _ContinuousScanScreenState extends State<ContinuousScanScreen>
                 LayoutId(
                   id: _Part.list,
                   child: Listener(
-                    onPointerDown: _touched,
+                    onPointerDown: _held,
                     onPointerUp: _letGo,
                     onPointerCancel: _letGo,
-                    child: _listOfRows(context),
+                    onPointerSignal: (_) => _taken(),
+                    child: NotificationListener<ScrollNotification>(
+                      onNotification: _scrolled,
+                      child: _listOfRows(context),
+                    ),
                   ),
                 ),
                 if (_stripShows)
@@ -854,7 +884,7 @@ class _ContinuousScanScreenState extends State<ContinuousScanScreen>
 /// into view as the room under the band moves the list's top down, which
 /// the list reaches only as the room moves ([offset]); where the list
 /// stood when it was set, or as it last went on to it ([at]). Dropped
-/// once reached, once the room has stopped, once a finger touches the
+/// once reached, once the room has stopped, once the person takes the
 /// list, or once the list stands elsewhere or moves otherwise: the person
 /// scrolled it, or the screen brought another row into view.
 class _ListGoal {

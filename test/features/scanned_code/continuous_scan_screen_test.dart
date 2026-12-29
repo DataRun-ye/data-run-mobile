@@ -1864,15 +1864,19 @@ void main() {
     // Where the row an accept or a duplicate brings into view is not built
     // yet, the list jumps near it by the rows' mean height, and on to it
     // once built, a frame or more later; then, the room moving, on to its
-    // goal. A person's finger on the list takes it, down as the event
-    // comes, in the frame after it, or once the row is in view: held, the
-    // list stays where the finger holds it; dragged, it follows the
-    // finger, the drag going on; let go, it goes to the row no further.
-    // The finger is put on a row the list shows, whatever row it has not
+    // goal. A person's scroll of the list takes it, whatever the input: a
+    // finger, a trackpad's pan, a mouse's wheel. Down on the list as the
+    // event comes, in the frame after it, or once the row is in view (the
+    // wheel turned then): held, the list stays where the finger or the pan
+    // holds it, as where the wheel leaves it; dragged, panned or turned on,
+    // it follows them; let go, it goes to the row no further. Flung, it
+    // flings on as the event comes, and stops where the fling ends. The
+    // finger is put on a row the list shows, whatever row it has not
     // built: the one nearest the list's middle, as a finger lands on a row
     // and not on the hairline between two, where the list's drag would take
     // it at once. Where the list goes on to a goal as the room moves (ar at
-    // text 2.0 and Android 14's 200 %), a held finger holds it there too.
+    // text 2.0 and Android 14's 200 %), a held finger holds it there too. A
+    // trackpad and a wheel, the owner's Linux build's, on Android and Linux.
     for (final window in [small, const Size(360, 640)]) {
       for (final locale in const [Locale('ar'), Locale('en')]) {
         for (final (name, scaler) in const [
@@ -1880,146 +1884,268 @@ void main() {
           ('text 2.0', TextScaler.linear(2)),
           ('Android 14\'s 200 %', Android14At200()),
         ]) {
-          testWidgets(
-              'in ${locale.languageCode} at $name on a '
-              '${window.height.toInt()} dp window, of 20 rows, a person who '
-              'touches the list as an accept or a duplicate brings a row into '
-              'view takes it: the list stays where the finger holds it, '
-              'follows its drag, and goes to the row no further',
-              (tester) async {
-            await openIn(tester, locale,
-                textScale: 1,
-                scaler: scaler,
-                expected: 607,
-                screen: window,
-                stored: [
-                  for (var i = 1; i <= 20; i++)
-                    receiptRow('b$i', oneLineBale(i), 50),
-                ]);
-            final list = find.byType(ListView);
-            ScrollPosition position() => tester
-                .state<ScrollableState>(find.descendant(
-                    of: list, matching: find.byType(Scrollable)))
-                .position;
-            final level = locale.languageCode == 'ar' ? 'بندل' : 'Bale';
-            Finder row(int i) =>
-                rowTile('$level ${ltr('…\u2060${sscc(i).substring(14)}')}');
-            var newest = 20;
+          for (final (input, kind) in const [
+            ('a finger', PointerDeviceKind.touch),
+            ('a trackpad', PointerDeviceKind.trackpad),
+            ('a mouse wheel', PointerDeviceKind.mouse),
+          ]) {
+            final touch = kind == PointerDeviceKind.touch;
+            final turned = kind == PointerDeviceKind.mouse;
+            if (!touch && locale.languageCode != 'ar') continue;
+            testWidgets(
+                'in ${locale.languageCode} at $name on a '
+                '${window.height.toInt()} dp window, of 20 rows, a person who '
+                'scrolls the list with $input as an accept or a duplicate '
+                'brings a row into view takes it: the list stays where '
+                '$input leaves it, follows its scroll${turned ? '' : ' and '
+                    'its fling'}, and goes to the row no further',
+                (tester) async {
+              await openIn(tester, locale,
+                  textScale: 1,
+                  scaler: scaler,
+                  expected: 607,
+                  screen: window,
+                  stored: [
+                    for (var i = 1; i <= 20; i++)
+                      receiptRow('b$i', oneLineBale(i), 50),
+                  ]);
+              final list = find.byType(ListView);
+              ScrollPosition position() => tester
+                  .state<ScrollableState>(find.descendant(
+                      of: list, matching: find.byType(Scrollable)))
+                  .position;
+              final level = locale.languageCode == 'ar' ? 'بندل' : 'Bale';
+              Finder row(int i) =>
+                  rowTile('$level ${ltr('…\u2060${sscc(i).substring(14)}')}');
+              var newest = 20;
 
-            // The middle of the row shown nearest the list's middle; the
-            // list's middle where no row shows (the counter in the list,
-            // alone in view).
-            Offset onARow() {
-              final view = tester.getRect(list);
-              Rect? nearest;
-              for (final tile in find
-                  .descendant(of: list, matching: find.byType(InkWell))
-                  .evaluate()) {
-                final box = tile.renderObject! as RenderBox;
-                final shown =
-                    (box.localToGlobal(Offset.zero) & box.size).intersect(view);
-                if (shown.height <= 0) continue;
-                double off(Rect rect) =>
-                    (rect.center.dy - view.center.dy).abs();
-                if (nearest == null || off(shown) < off(nearest)) {
-                  nearest = shown;
+              // The middle of the row shown nearest the list's middle; the
+              // list's middle where no row shows (the counter in the list,
+              // alone in view).
+              Offset onARow() {
+                final view = tester.getRect(list);
+                Rect? nearest;
+                for (final tile in find
+                    .descendant(of: list, matching: find.byType(InkWell))
+                    .evaluate()) {
+                  final box = tile.renderObject! as RenderBox;
+                  final shown = (box.localToGlobal(Offset.zero) & box.size)
+                      .intersect(view);
+                  if (shown.height <= 0) continue;
+                  double off(Rect rect) =>
+                      (rect.center.dy - view.center.dy).abs();
+                  if (nearest == null || off(shown) < off(nearest)) {
+                    nearest = shown;
+                  }
                 }
-              }
-              return nearest?.center ?? view.center;
-            }
-
-            // An accept of a new bale, from the list's end, or a duplicate
-            // of the oldest, from its top: a row not built. The finger
-            // down on the list at [when]: as the event comes, in the frame
-            // after it, or once the row is in view, a frame after it is
-            // built; [dragged] five steps away from the list's nearer end,
-            // then held, or held alone; then let go.
-            const whens = ['as it comes', 'the frame after', 'once in view'];
-            Future<void> touched(
-                {required bool accept,
-                required String when,
-                required bool dragged}) async {
-              final before = when == whens.first;
-              final what = '${accept ? 'an accept' : 'a duplicate'}, the '
-                  'finger down $when, ${dragged ? 'dragged' : 'held'}';
-              position().jumpTo(accept ? position().maxScrollExtent : 0);
-              await tester.pump();
-              late final TestGesture finger;
-              late final double by;
-              late double at;
-              Future<void> down() async {
-                by = position().pixels > position().maxScrollExtent / 2
-                    ? 20
-                    : -20;
-                finger = await tester.startGesture(onARow());
-                // Past the touch slop: the drag starts.
-                if (dragged) await finger.moveBy(Offset(0, 2 * by));
-                at = position().pixels;
+                return nearest?.center ?? view.center;
               }
 
-              if (before) await down();
-              now = now.add(const Duration(milliseconds: 250));
-              platform().frame(oneLineStrips(accept ? ++newest : 1));
-              await tester.pump();
-              now = now.add(const Duration(milliseconds: 250));
-              platform().frame(const []);
-              if (before) {
-                expect(position().pixels, moreOrLessEquals(at),
-                    reason: '$what, the event\'s frame: the list '
-                        '${position().pixels}, the finger holding it at $at');
-              } else {
-                if (when == whens.last) {
-                  final shown = row(accept ? newest : 1);
-                  for (var frame = 0; shown.evaluate().isEmpty; frame++) {
-                    expect(frame, lessThan(4), reason: '$what: the row built');
+              // The mouse over the list, its wheel turned there.
+              final mouse = TestPointer(30, PointerDeviceKind.mouse);
+              if (turned) {
+                await tester.sendEventToBinding(
+                    mouse.addPointer(location: tester.getRect(list).center));
+              }
+              Future<void> turn(Offset spot, double by) async {
+                await tester.sendEventToBinding(mouse.hover(spot));
+                await tester.sendEventToBinding(mouse.scroll(Offset(0, by)));
+              }
+
+              // An accept of a new bale, from the list's end, or a duplicate
+              // of the oldest, from its top: a row not built. The finger or
+              // the pan down on the list at [when]: as the event comes, in
+              // the frame after it, or once the row is in view, a frame
+              // after it is built; [dragged] five steps away from the list's
+              // nearer end, then held, or held alone; then let go. The wheel
+              // turned at [when], a step away from the list's nearer end,
+              // [dragged] on for five frames, or once alone; as the event
+              // comes, after the screen has it and before its frame, as a
+              // wheel holds nothing.
+              const whens = ['as it comes', 'the frame after', 'once in view'];
+              Future<void> touched(
+                  {required bool accept,
+                  required String when,
+                  required bool dragged}) async {
+                final before = when == whens.first;
+                final what = '${accept ? 'an accept' : 'a duplicate'}, '
+                    '$input ${turned ? 'turned' : 'down'} $when, '
+                    '${dragged ? (turned ? 'turned on' : 'dragged') : (turned ? 'once' : 'held')}';
+                position().jumpTo(accept ? position().maxScrollExtent : 0);
+                await tester.pump();
+                TestGesture? finger;
+                late final double by;
+                late double at;
+                Future<void> down() async {
+                  by = position().pixels > position().maxScrollExtent / 2
+                      ? 20
+                      : -20;
+                  if (turned) {
+                    await turn(onARow(), -2 * by);
+                  } else {
+                    finger = await tester.startGesture(onARow(), kind: kind);
+                    // Past the touch slop: the drag starts.
+                    if (dragged) await finger!.moveBy(Offset(0, 2 * by));
+                  }
+                  at = position().pixels;
+                }
+
+                if (before && !turned) await down();
+                now = now.add(const Duration(milliseconds: 250));
+                platform().frame(oneLineStrips(accept ? ++newest : 1));
+                if (before && turned) {
+                  await tester.idle();
+                  await down();
+                }
+                await tester.pump();
+                now = now.add(const Duration(milliseconds: 250));
+                platform().frame(const []);
+                if (before) {
+                  expect(position().pixels, moreOrLessEquals(at),
+                      reason: '$what, the event\'s frame: the list '
+                          '${position().pixels}, $input holding it at $at');
+                } else {
+                  if (when == whens.last) {
+                    final shown = row(accept ? newest : 1);
+                    for (var frame = 0; shown.evaluate().isEmpty; frame++) {
+                      expect(frame, lessThan(4),
+                          reason: '$what: the row built');
+                      await tester.pump(const Duration(milliseconds: 16));
+                    }
                     await tester.pump(const Duration(milliseconds: 16));
                   }
+                  await down();
+                }
+                for (var frame = 1; frame <= 25; frame++) {
+                  if (dragged && frame <= 5) {
+                    if (turned) {
+                      await turn(onARow(), -by);
+                      at = position().pixels;
+                    } else {
+                      await finger!.moveBy(Offset(0, by));
+                      at -= by;
+                    }
+                  }
+                  await tester.pump(const Duration(milliseconds: 16));
+                  final (low, high) =
+                      (position().minScrollExtent, position().maxScrollExtent);
+                  final reason = '$what, frame $frame: the list '
+                      '${position().pixels}, $input holding it at $at, '
+                      'within $low-$high';
+                  // A wheel holds nothing: where the rows built correct the
+                  // extent estimated, the list springs back within it, as
+                  // a finger's let go, and no further.
+                  final within = at.clamp(low, high);
+                  if (turned && within != at) {
+                    expect(
+                        position().pixels,
+                        inInclusiveRange(
+                            math.min(at, within), math.max(at, within)),
+                        reason: reason);
+                    at = position().pixels;
+                  } else {
+                    expect(position().pixels, moreOrLessEquals(at),
+                        reason: reason);
+                  }
+                }
+                // Let go: where the drag left the list past its end, as the
+                // rows built correct the extent estimated, the list springs
+                // back within it; else it stays. A trackpad's pan cannot be
+                // cancelled: it ends.
+                if (touch) await finger!.cancel();
+                if (!touch && !turned) await finger!.up();
+                for (var frame = 1;
+                    frame <= 25 || position().isScrollingNotifier.value;
+                    frame++) {
+                  expect(frame, lessThan(200),
+                      reason: '$what: let go, settled');
                   await tester.pump(const Duration(milliseconds: 16));
                 }
-                await down();
-              }
-              for (var frame = 1; frame <= 25; frame++) {
-                if (dragged && frame <= 5) {
-                  await finger.moveBy(Offset(0, by));
-                  at -= by;
+                final (low, high) =
+                    (position().minScrollExtent, position().maxScrollExtent);
+                expect(position().pixels, moreOrLessEquals(at.clamp(low, high)),
+                    reason: '$what, let go: the list ${position().pixels}, '
+                        'from $at, within $low-$high');
+                // The hint, the room back and at rest.
+                await wait(tester, const Duration(seconds: 6));
+                for (var frame = 1; frame <= 25; frame++) {
+                  await tester.pump(const Duration(milliseconds: 16));
                 }
-                await tester.pump(const Duration(milliseconds: 16));
-                expect(position().pixels, moreOrLessEquals(at),
-                    reason: '$what, frame $frame: the list '
-                        '${position().pixels}, the finger holding it at $at');
               }
-              // Let go: where the drag left the list past its end, as the
-              // rows built correct the extent estimated, the list springs
-              // back within it; else it stays.
-              await finger.cancel();
-              for (var frame = 1;
-                  frame <= 25 || position().isScrollingNotifier.value;
-                  frame++) {
-                expect(frame, lessThan(200), reason: '$what: let go, settled');
-                await tester.pump(const Duration(milliseconds: 16));
-              }
-              final (low, high) =
-                  (position().minScrollExtent, position().maxScrollExtent);
-              expect(position().pixels, moreOrLessEquals(at.clamp(low, high)),
-                  reason: '$what, let go: the list ${position().pixels}, from '
-                      '$at, within $low-$high');
-              // The hint, the room back and at rest.
-              await wait(tester, const Duration(seconds: 6));
-              for (var frame = 1; frame <= 25; frame++) {
-                await tester.pump(const Duration(milliseconds: 16));
-              }
-            }
 
-            for (final accept in const [true, false]) {
-              for (final when in whens) {
-                for (final dragged in const [true, false]) {
-                  await touched(accept: accept, when: when, dragged: dragged);
+              // Flung away from the list's nearer end, let go, and as it
+              // flings, an accept or a duplicate: the list flings on, by no
+              // more each frame than the frame before, and stays where the
+              // fling ends.
+              Future<void> flung({required bool accept}) async {
+                final what = '${accept ? 'an accept' : 'a duplicate'} as '
+                    '$input flings the list';
+                position().jumpTo(accept ? position().maxScrollExtent : 0);
+                await tester.pump();
+                final by = accept ? 30.0 : -30.0;
+                final finger = await tester.startGesture(onARow(), kind: kind);
+                for (var step = 1; step <= 5; step++) {
+                  await finger.moveBy(Offset(0, by),
+                      timeStamp: Duration(milliseconds: 8 * step));
+                }
+                await finger.up(timeStamp: const Duration(milliseconds: 48));
+                await tester.pump(const Duration(milliseconds: 16));
+                var at = position().pixels;
+                await tester.pump(const Duration(milliseconds: 16));
+                var step = position().pixels - at;
+                expect(step.abs(), greaterThan(1),
+                    reason: '$what: the list flings');
+                at = position().pixels;
+                now = now.add(const Duration(milliseconds: 250));
+                platform().frame(oneLineStrips(accept ? ++newest : 1));
+                await tester.pump();
+                now = now.add(const Duration(milliseconds: 250));
+                platform().frame(const []);
+                for (var frame = 0;
+                    frame <= 25 || position().isScrollingNotifier.value;
+                    frame++) {
+                  expect(frame, lessThan(400), reason: '$what: the fling ends');
+                  if (frame > 0) {
+                    await tester.pump(const Duration(milliseconds: 16));
+                  }
+                  final moved = position().pixels - at;
+                  expect(moved == 0 || moved.sign == step.sign, isTrue,
+                      reason: '$what, frame $frame: the list moved by $moved, '
+                          'flinging by $step');
+                  expect(moved.abs(), lessThanOrEqualTo(step.abs() + 0.01),
+                      reason: '$what, frame $frame: the list moved by $moved, '
+                          'flinging by $step');
+                  at = position().pixels;
+                  if (moved != 0) step = moved;
+                }
+                await wait(tester, const Duration(seconds: 6));
+                for (var frame = 1; frame <= 25; frame++) {
+                  await tester.pump(const Duration(milliseconds: 16));
                 }
               }
-            }
-            expect(rows.rows, hasLength(newest));
-            expect(tester.takeException(), isNull);
-          });
+
+              for (final accept in const [true, false]) {
+                for (final when in whens) {
+                  for (final dragged in const [true, false]) {
+                    await touched(accept: accept, when: when, dragged: dragged);
+                  }
+                }
+              }
+              if (turned) {
+                await tester.sendEventToBinding(mouse.removePointer());
+              } else {
+                for (final accept in const [true, false]) {
+                  await flung(accept: accept);
+                }
+              }
+              expect(rows.rows, hasLength(newest));
+              expect(tester.takeException(), isNull);
+            },
+                variant: touch
+                    ? const DefaultTestVariant()
+                    : TargetPlatformVariant(
+                        const {TargetPlatform.android, TargetPlatform.linux}));
+          }
         }
       }
     }

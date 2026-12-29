@@ -5,15 +5,18 @@ import 'package:datarunmobile/data/form_template_list_service.dart';
 import 'package:datarunmobile/data/option_set_service.dart';
 import 'package:datarunmobile/database/app_database.dart';
 import 'package:datarunmobile/database/shared/submission_status.dart';
+import 'package:datarunmobile/features/form_submission/application/element/form_element.dart';
 import 'package:datarunmobile/features/form_submission/application/element/form_instance.dart';
 import 'package:datarunmobile/features/form_submission/application/form_flow_bootstrapper_controller.dart';
 import 'package:datarunmobile/features/form_submission/application/form_scope.dart';
+import 'package:datarunmobile/features/scanned_code/application/stored_code_validator.dart';
 import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
 import 'package:flutter/widgets.dart' show RouteTransitionsBuilder;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:stacked_services/stacked_services.dart';
 
+import '../features/scanned_code/support/itn_labels.dart';
 import '../support/records_harness.dart';
 
 void main() {
@@ -91,6 +94,86 @@ void main() {
     final instance = appLocator<FormInstance>();
     expect(instance.formSection.value['main'], {'name': 'Kept'});
     await closeFormScope('submission-1');
+  });
+
+  group('a record\'s scanned codes, as the form opens it', () {
+    /// A raw scan an app up to 6.1.x stored, at the record's field and in
+    /// a row, in a record of [state] the person may edit: its assignment
+    /// grants the form.
+    Future<FormInstance> open(InstanceSyncStatus state,
+        {required bool toUpdate}) async {
+      await storeTestForm(db, 'form-1', sections: [
+        testSection('main'),
+        testSection('main.bales', repeatable: true),
+      ], fields: [
+        testField('pal01', 'pallet', 'ScannedCode', 'main', 'Pallet'),
+        testField('cod01', 'code', 'ScannedCode', 'main.bales', 'Code'),
+      ]);
+      await storeTestAssignment(db, assignment: 'assignment-1', orgUnit: 'ou');
+      await grantTestForm(db, 'form-1', ['assignment-1']);
+      await db.into(db.dataInstances).insert(DataInstancesCompanion.insert(
+            id: 'submission-1',
+            formTemplate: 'form-1',
+            templateVersion: testVersionId('form-1', 1),
+            assignment: const Value('assignment-1'),
+            syncState: state,
+            isToUpdate: toUpdate,
+            formData: const Value({
+              'main': {
+                'pallet': baleNumberStrip,
+                'bales': [
+                  {'_id': 'row-0', 'code': baleNumberStrip},
+                ],
+              },
+            }),
+          ));
+      appLocator
+        ..registerSingleton<NavigationService>(_RecordingNavigation())
+        ..registerSingleton<OptionSetService>(OptionSetService())
+        ..registerSingleton<FormTemplateListService>(
+            FormTemplateListService(optionSetService: OptionSetService()));
+      await FormFlowBootstrapperController().bootstrapFlow('submission-1');
+      addTearDown(() => closeFormScope('submission-1'));
+      return appLocator<FormInstance>();
+    }
+
+    FieldInstance<dynamic> pallet(FormInstance instance) =>
+        (instance.formSection.element('main') as Section).element('pallet')
+            as FieldInstance<dynamic>;
+    RepeatSection bales(FormInstance instance) =>
+        (instance.formSection.element('main') as Section).element('bales')
+            as RepeatSection;
+
+    test(
+        'a record sent, then changed and kept as a draft: the codes it held '
+        'are not judged, in its controls, in a row not open and in a row '
+        'opened; a code changed is', () async {
+      final instance = await open(InstanceSyncStatus.draft, toUpdate: true);
+      final control = instance.form.control('main.pallet');
+
+      expect(control.enabled, isTrue, reason: 'the person may edit it');
+      expect(control.errors, isEmpty, reason: 'the control');
+      expect(pallet(instance).hasErrors, isFalse, reason: 'the field');
+      final row = bales(instance).elements.single;
+      expect(row.element('code').hasErrors, isFalse, reason: 'a row not open');
+      instance.materializeRepeatItem(row);
+      expect(row.element('code').hasErrors, isFalse, reason: 'a row opened');
+      expect(instance.formSection.hasErrors, isFalse,
+          reason: 'it can be made final');
+
+      pallet(instance).updateValue(otherBaleNumberStrip);
+      expect(control.errors, contains(StoredCodeValidator.errorKey),
+          reason: 'a code the server does not hold');
+    });
+
+    test('a draft never sent: its codes are judged, in its controls too',
+        () async {
+      final instance = await open(InstanceSyncStatus.draft, toUpdate: false);
+
+      expect(instance.form.control('main.pallet').errors,
+          contains(StoredCodeValidator.errorKey));
+      expect(bales(instance).elements.single.element('code').hasErrors, isTrue);
+    });
   });
 
   test('closing a form scope runs its registered disposers', () async {

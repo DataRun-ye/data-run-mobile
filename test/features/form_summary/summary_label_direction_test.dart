@@ -337,8 +337,10 @@ void main() {
   }
 
   for (final (locale, quantity, count) in [
-    (const Locale('ar'), 'Qty', 'الرصيد'),
-    (const Locale('en'), 'الكمية', 'Count'),
+    // Two labels in the other script: a mixed pair reads in order without
+    // isolates, so only these show each label is isolated.
+    (const Locale('ar'), 'Qty', 'Count'),
+    (const Locale('en'), 'الكمية', 'الرصيد'),
   ]) {
     final ltr = locale.languageCode == 'en';
     for (final (notice, across) in [

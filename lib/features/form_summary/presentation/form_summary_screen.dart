@@ -48,6 +48,7 @@ import 'package:datarunmobile/generated/l10n.dart';
 import 'package:fast_immutable_collections/fast_immutable_collections.dart';
 import 'package:flutter/gestures.dart' show DragStartBehavior;
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart' show CustomSemanticsAction;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:stacked_services/stacked_services.dart';
@@ -123,6 +124,9 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
 
   /// A level-2 line's indent, at any text size.
   static const _indent = 16.0;
+
+  /// A header line's chevron: a 24 dp icon in a 48 dp target.
+  static const _chevronWidth = 48.0;
 
   // What the person chose. The grouping and the sort are kept per form
   // (SummaryPreferences) and the summary opens on them; the filters and the
@@ -623,6 +627,11 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
       );
     }
     final keys = _choices.keysIn(source);
+    final keyIds = '${keys.groupBy.id}/${keys.thenBy?.id}';
+    if (_foldedUnder != keyIds) {
+      _foldedUnder = keyIds;
+      _folded.clear();
+    }
     final shown = _shownFor(source, keys);
     final summary = shown.summary;
     final groups = shown.groups;
@@ -631,7 +640,8 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
     final (groups: pageGroups, :page, :pages) =
         summaryPage(groups, page: _page, perPage: _pageSize);
     final first = page * _pageSize;
-    final pageLines = _linesOf(pageGroups, twoKeys: keys.thenBy != null);
+    final pageLines =
+        _linesOf(pageGroups, twoKeys: keys.thenBy != null, folded: _folded);
     return Column(
       children: [
         // Typing a search, the keyboard takes half a small phone: the line
@@ -704,19 +714,34 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
   }
 
   /// The table's lines for [groups], in order: with one key, each group's
-  /// line; with two, each group's header line, then its lines.
+  /// line; with two, each group's header line, then its lines unless the
+  /// group is [folded].
   static List<_Line> _linesOf(List<SummaryGroup> groups,
-          {required bool twoKeys}) =>
+          {required bool twoKeys, Set<String> folded = const {}}) =>
       [
         for (final group in groups)
           if (!twoKeys)
             _Line(group.line)
           else ...[
-            _Line(group.line, kind: _LineKind.header),
-            for (final line in group.lines)
-              _Line(line, kind: _LineKind.child, parent: group.line),
+            _Line(group.line,
+                kind: _LineKind.header, foldable: group.lines.isNotEmpty),
+            if (!folded.contains(group.line.group.id))
+              for (final line in group.lines)
+                _Line(line, kind: _LineKind.child, parent: group.line),
           ],
       ];
+
+  /// The level-1 groups folded, by their values' ids: their lines hidden
+  /// under their header lines. Never kept; a change of the keys unfolds
+  /// them all.
+  final _folded = <String>{};
+
+  /// The keys the folds were made under.
+  String? _foldedUnder;
+
+  void _toggleFold(String group) => setState(() {
+        if (!_folded.remove(group)) _folded.add(group);
+      });
 
   void _goToPage(int page) {
     setState(() => _page = page);
@@ -1069,8 +1094,20 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
     // page's lines.
     final totalsLine = _Line(summary.totals);
     _Line lineAt(int index) => index == 0 ? totalsLine : lines[index - 1];
-    // A level-2 line's label, indented (16 dp at any text size).
-    double leadOf(_Line line) => line.kind == _LineKind.child ? _indent : 0;
+    // With two keys, every label after the chevron's room, so the labels
+    // align; a level-2 line's indented too (16 dp at any text size).
+    final twoKeys = keys.thenBy != null;
+    double leadOf(_Line line) =>
+        (twoKeys ? _chevronWidth : 0) +
+        (line.kind == _LineKind.child ? _indent : 0);
+    // A header line's group as its chevron names it.
+    String groupNamed(SummaryRow row) => switch (row.group.placeName) {
+          final name? => placeShownOf(name: name, code: row.group.code),
+          _ => _valueLabel(row.group),
+        };
+    String foldLabel(SummaryRow row) => _folded.contains(row.group.id)
+        ? s.summaryUnfold(groupNamed(row))
+        : s.summaryFold(groupNamed(row));
 
     // A row opens its records; a form's empty place, which has none,
     // starts a record there (the totals row of no record does nothing: the
@@ -1166,14 +1203,15 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
             style: weight == null ? null : TextStyle(fontWeight: weight),
           ),
       };
-      return Tooltip(
-        key: totals
-            ? const ValueKey('summary-totals')
-            : ValueKey(switch (line.parent) {
-                final parent? =>
-                  'summary-row-${parent.group.id}/${row.group.id}',
-                null => 'summary-row-${row.group.id}',
-              }),
+      final key = totals
+          ? const ValueKey('summary-totals')
+          : ValueKey(switch (line.parent) {
+              final parent? => 'summary-row-${parent.group.id}/${row.group.id}',
+              null => 'summary-row-${row.group.id}',
+            });
+      final indent = line.kind == _LineKind.child ? _indent : 0.0;
+      final labelled = Tooltip(
+        key: twoKeys ? null : key,
         // A place's whole in the order the row shows it.
         message: switch (row.group.placeName) {
           final name? when !totals =>
@@ -1183,13 +1221,31 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
         // Two lines, then cut: the whole label on long-press. A place: its
         // name, then its code, smaller; the name cut first. A level-2
         // line's label indented.
-        child: switch (leadOf(line)) {
-          0 => label,
-          final lead => Padding(
-              padding: EdgeInsetsDirectional.only(start: lead),
-              child: label,
-            ),
-        },
+        child: indent == 0
+            ? label
+            : Padding(
+                padding: EdgeInsetsDirectional.only(start: indent),
+                child: label,
+              ),
+      );
+      if (!twoKeys) return labelled;
+      // The chevron at the line's start, in the pinned column; its room on
+      // every other line.
+      return Row(
+        key: key,
+        children: [
+          SizedBox(
+            width: _chevronWidth,
+            child: line.foldable
+                ? _FoldChevron(
+                    folded: _folded.contains(row.group.id),
+                    tooltip: foldLabel(row),
+                    onPressed: () => _toggleFold(row.group.id),
+                  )
+                : null,
+          ),
+          Expanded(child: labelled),
+        ],
       );
     }
 
@@ -1389,6 +1445,14 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
         cellBuilder: (_, row, column) => cellAt(row, column),
         onRowTap: onRowTap,
         rowSemanticsLabel: rowLabel,
+        // A header line's fold, which its chevron offers a finger.
+        rowSemanticsActions: (index) => switch (lineAt(index)) {
+          _Line(foldable: true, :final row) => {
+              CustomSemanticsAction(label: foldLabel(row)): () =>
+                  _toggleFold(row.group.id),
+            },
+          _ => const {},
+        },
         rowDecoration: (row) => row == 0
             ? totalsDecoration
             : lineAt(row).kind == _LineKind.header
@@ -2298,13 +2362,44 @@ enum _LineKind { only, header, child }
 
 /// A line of the table under the totals.
 class _Line {
-  const _Line(this.row, {this.kind = _LineKind.only, this.parent});
+  const _Line(this.row,
+      {this.kind = _LineKind.only, this.parent, this.foldable = false});
 
   final SummaryRow row;
   final _LineKind kind;
 
   /// A level-2 line's level-1 group: its header line.
   final SummaryRow? parent;
+
+  /// A header line with lines to fold.
+  final bool foldable;
+}
+
+/// A header line's fold: a chevron toward the reading end while folded
+/// (it mirrors in Arabic), down while open, as a disclosure triangle;
+/// named «طيّ {group}» or «فتح {group}». A change of no number.
+class _FoldChevron extends StatelessWidget {
+  const _FoldChevron({
+    required this.folded,
+    required this.tooltip,
+    required this.onPressed,
+  });
+
+  final bool folded;
+  final String tooltip;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) => IconButton(
+        tooltip: tooltip,
+        onPressed: onPressed,
+        padding: EdgeInsets.zero,
+        // 48 dp wide; as tall as the line, 48 dp at most (40 compact).
+        constraints: const BoxConstraints(minWidth: 48, maxWidth: 48),
+        style:
+            const ButtonStyle(tapTargetSize: MaterialTapTargetSize.shrinkWrap),
+        icon: Icon(folded ? Icons.chevron_right : Icons.expand_more, size: 24),
+      );
 }
 
 class _Column {

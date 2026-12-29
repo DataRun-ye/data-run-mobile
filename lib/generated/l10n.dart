@@ -3759,6 +3759,26 @@ class S {
     );
   }
 
+  /// `Fold {group}`
+  String summaryFold(Object group) {
+    return Intl.message(
+      'Fold $group',
+      name: 'summaryFold',
+      desc: '',
+      args: [group],
+    );
+  }
+
+  /// `Unfold {group}`
+  String summaryUnfold(Object group) {
+    return Intl.message(
+      'Unfold $group',
+      name: 'summaryUnfold',
+      desc: '',
+      args: [group],
+    );
+  }
+
   /// `Record id`
   String get recordId {
     return Intl.message('Record id', name: 'recordId', desc: '', args: []);

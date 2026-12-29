@@ -1598,6 +1598,16 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
+  String summaryFold(Object group) {
+    return 'طيّ $group';
+  }
+
+  @override
+  String summaryUnfold(Object group) {
+    return 'فتح $group';
+  }
+
+  @override
   String get recordId => 'رقم السجل';
 
   @override

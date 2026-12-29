@@ -107,7 +107,7 @@ void main() {
   /// its group, a level-2 line by its group and its own value.
   List<String> lines(WidgetTester tester) => [
         for (var row = 1; row < summaryTable(tester).rowCount; row++)
-          ((summaryCell(tester, row, 0) as Tooltip).key! as ValueKey<String>)
+          (summaryCell(tester, row, 0).key! as ValueKey<String>)
               .value
               .replaceFirst('summary-row-', ''),
       ];
@@ -227,6 +227,62 @@ void main() {
     expect(lines(tester), ['ou-1', 'ou-2', 'ou-3']);
     expect(summaryTable(tester).rowDecoration!(1), isNull);
     expect(summaryTable(tester).columns.first.tooltip, 'Place');
+    await unmountRecordsScreen(tester);
+  });
+
+  testWidgets(
+      'a header line\'s chevron folds its group: its lines hide, no number '
+      'changes; it reads «Fold»/«Unfold» and its group, a screen reader '
+      'gets it as the line\'s action; every label keeps the chevron\'s room',
+      (tester) async {
+    final form = (await tester.runAsync(storeThree))!;
+    await open(tester, form, kept: {'thenBy': movementDay});
+    final before = column(tester, 'Quantity');
+
+    final chevron = find.descendant(
+        of: find.byKey(const ValueKey('summary-row-ou-1')),
+        matching: find.byType(IconButton));
+    expect(chevron, findsOneWidget);
+    expect(tester.widget<IconButton>(chevron).tooltip, 'Fold Store 1 01');
+    expect(tester.getSize(chevron).width, 48);
+    expect(
+        find.descendant(of: chevron, matching: find.byIcon(Icons.expand_more)),
+        findsOneWidget);
+    await tester.tap(chevron);
+    await tester.pump();
+    expect(lines(tester), ['ou-1', 'ou-2', 'ou-2/d1', 'ou-3', 'ou-3/d2']);
+    expect(
+        column(tester, 'Quantity'), [before[0], before[1], ...before.skip(4)]);
+    final folded = find.descendant(
+        of: find.byKey(const ValueKey('summary-row-ou-1')),
+        matching: find.byType(IconButton));
+    expect(tester.widget<IconButton>(folded).tooltip, 'Unfold Store 1 01');
+    expect(
+        find.descendant(of: folded, matching: find.byIcon(Icons.chevron_right)),
+        findsOneWidget);
+    expect(Icons.chevron_right.matchTextDirection, isTrue,
+        reason: 'it points toward the reading end: left in Arabic');
+
+    // The screen reader's action on the line unfolds it.
+    final actions = summaryTable(tester).rowSemanticsActions!(1);
+    expect(actions.keys.map((action) => action.label), ['Unfold Store 1 01']);
+    actions.values.single();
+    await tester.pump();
+    expect(lines(tester), hasLength(7));
+    expect(summaryTable(tester).rowSemanticsActions!(2), isEmpty,
+        reason: 'a level-2 line folds nothing');
+
+    // The totals' and the level-2 lines' labels keep the chevron's room.
+    double startOf(String key) {
+      final text = find.descendant(
+          of: find.byKey(ValueKey(key)), matching: find.byType(RichText));
+      // The label: after the chevron's icon, itself a text.
+      return tester.getRect(text.last).left;
+    }
+
+    expect(startOf('summary-totals'), closeTo(startOf('summary-row-ou-1'), 1));
+    expect(startOf('summary-row-ou-1/d1'),
+        closeTo(startOf('summary-row-ou-1') + 16, 1));
     await unmountRecordsScreen(tester);
   });
 }

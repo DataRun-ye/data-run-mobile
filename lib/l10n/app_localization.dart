@@ -2756,6 +2756,18 @@ abstract class AppLocalizations {
   /// **'The form\'s setting is incomplete, so these are not added up: {numbers}'**
   String summarySettingIncomplete(Object numbers);
 
+  /// No description provided for @summaryFold.
+  ///
+  /// In en, this message translates to:
+  /// **'Fold {group}'**
+  String summaryFold(Object group);
+
+  /// No description provided for @summaryUnfold.
+  ///
+  /// In en, this message translates to:
+  /// **'Unfold {group}'**
+  String summaryUnfold(Object group);
+
   /// No description provided for @recordId.
   ///
   /// In en, this message translates to:

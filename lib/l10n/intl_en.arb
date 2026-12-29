@@ -628,6 +628,8 @@
   "summaryNotAddedUpAcross": "Not added up across “{field}”: {numbers}",
   "summaryClauseSeparator": "; ",
   "summarySettingIncomplete": "The form's setting is incomplete, so these are not added up: {numbers}",
+  "summaryFold": "Fold {group}",
+  "summaryUnfold": "Unfold {group}",
   "recordId": "Record id",
   "lastSendAttempt": "Last send attempt",
   "share": "Share",

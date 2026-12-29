@@ -680,7 +680,11 @@ class _LazyTableState extends State<LazyTable> {
     // in every frame of a scroll. Scrolled from its start, the pinned
     // columns cast a shadow over the columns that pass under them, as a
     // spreadsheet's frozen columns do, so a number half under them is not
-    // read as whole either.
+    // read as whole either; a line in the outline variant marks their
+    // edge, which a shadow on the dark theme's surface does not: in the
+    // app's theme, black on near black reads 1.03:1 beside the cells, the
+    // line 5.8:1 (light: 1.7:1, and 4.9:1 with the line). Material 3
+    // marks the dark theme's layers by tone, not by shadow.
     final outline = theme.colorScheme.outline;
     final surface = _surfaceUnder(context);
     final rowsExtent = onGrid(widget.headingRowHeight) +
@@ -728,6 +732,7 @@ class _LazyTableState extends State<LazyTable> {
                         surface: surface,
                         shadow: theme.colorScheme.shadow
                             .withValues(alpha: _EdgesPainter.shadowOpacity),
+                        edge: theme.colorScheme.outlineVariant,
                         textDirection: Directionality.of(context),
                       ),
                       child: Material(
@@ -906,7 +911,8 @@ class _RestingPhysics extends ScrollPhysics {
 /// edge (the left in Arabic, the right in English) fading into the
 /// [surface] the table is on, whole [LazyTable.fadeExtent] in from it;
 /// while columns lie before the start edge ([beyondStart]), the pinned
-/// columns' [shadow] over the columns beside them, [shadowExtent] wide.
+/// columns' [shadow] over the columns beside them, [shadowExtent] wide,
+/// and a line in [edge] along them, 1 dp wide.
 class _EdgesPainter extends CustomPainter {
   _EdgesPainter({
     required this.beyondEnd,
@@ -916,6 +922,7 @@ class _EdgesPainter extends CustomPainter {
     required this.pinnedEdge,
     required this.surface,
     required this.shadow,
+    required this.edge,
     required this.textDirection,
   }) : super(repaint: Listenable.merge([beyondEnd, beyondStart, vertical]));
 
@@ -932,6 +939,7 @@ class _EdgesPainter extends CustomPainter {
   final double pinnedEdge;
   final Color surface;
   final Color shadow;
+  final Color edge;
   final TextDirection textDirection;
 
   /// The pinned columns' shadow: its width, and its opacity at their edge.
@@ -965,6 +973,7 @@ class _EdgesPainter extends CustomPainter {
     if (shade) {
       paintBand(
           band(pinnedEdge, shadowExtent), shadow, shadow.withValues(alpha: 0));
+      canvas.drawRect(band(pinnedEdge, 1), Paint()..color = edge);
     }
     if (fade) {
       final extent = math.min(LazyTable.fadeExtent, size.width);
@@ -982,6 +991,7 @@ class _EdgesPainter extends CustomPainter {
       oldDelegate.pinnedEdge != pinnedEdge ||
       oldDelegate.surface != surface ||
       oldDelegate.shadow != shadow ||
+      oldDelegate.edge != edge ||
       oldDelegate.textDirection != textDirection;
 }
 

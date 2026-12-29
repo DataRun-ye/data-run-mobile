@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:datarunmobile/commons/custom_widgets/lazy_table.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
@@ -5,6 +7,8 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:two_dimensional_scrollables/two_dimensional_scrollables.dart';
+
+import '../support/app_theme.dart';
 
 /// [LazyTable]: the cells it builds, what stays pinned, where it starts in
 /// each direction, its taps, its rows' checkboxes and what a screen reader
@@ -453,9 +457,9 @@ void main() {
       scroll(tester, Axis.horizontal).jumpTo(150);
       await tester.pump();
       at = await drawn(tester);
-      expect(at(past(0), band), predicate(shaded, 'shaded'),
+      expect(at(past(2), band), predicate(shaded, 'shaded'),
           reason: 'columns lie under the pinned one');
-      expect(at(past(0), headingHeight + rowHeight / 2),
+      expect(at(past(2), headingHeight + rowHeight / 2),
           predicate(shaded, 'shaded'),
           reason: 'over the pinned row too');
       expect(at(past(8), band), drawnAs(red), reason: 'past the shadow');
@@ -472,6 +476,33 @@ void main() {
       await tester.pump();
       at = await drawn(tester);
       expect(at(past(0), band), drawnAs(red), reason: 'no column pinned');
+    });
+  }
+
+  /// The contrast of two colours, as WCAG reckons it.
+  double contrast(Color a, Color b) {
+    final (x, y) = (a.computeLuminance(), b.computeLuminance());
+    return (math.max(x, y) + 0.05) / (math.min(x, y) + 0.05);
+  }
+
+  for (final brightness in Brightness.values) {
+    testWidgets(
+        '${brightness.name}: scrolled, the pinned column\'s edge stands out '
+        'from the columns under it, 1.5:1 or more, in the dark theme as in '
+        'the light: a line in the outline variant, the shadow beside it',
+        (tester) async {
+      // The app's own theme: its surfaces are not the baseline's.
+      final theme = appTheme(brightness: brightness);
+      await pumpTable(tester, theme: theme);
+      await tester.pumpAndSettle();
+      scroll(tester, Axis.horizontal).jumpTo(150);
+      await tester.pump();
+      final at = await drawn(tester);
+      final edge = at(100, band);
+      final cell = at(120, band);
+      expect(contrast(edge, cell), greaterThanOrEqualTo(1.5),
+          reason: '$edge beside $cell');
+      expect(edge, drawnAs(theme.colorScheme.outlineVariant));
     });
   }
 

@@ -115,7 +115,7 @@ The cross-tab's copy is in [section 12](#12-the-cross-tab-designed-deferred).
   `wh_quantity` and `consumed_quantity` by `wh_category_hf` in eKCIxhng48k v5. The line "No production form carries it
   yet"
   ([09-production-boundaries:417-426](https://github.com/DataRun-ye/data-run-mobile/blob/b9a1b292922d4d1b733c3ef1bcf94929f5da738f/docs/agent-context/09-production-boundaries-and-work-strategy.md?plain=1#L417-L426)),
-  written when the property was added (ca92808c, 2026-12-20), is out of date. **What those forms show does not change
+  written when the property was added (ca92808c, 2026-12-20), was out of date; this branch corrects it (d747a053). **What those forms show does not change
   in part 1** (3.3, 3.4).
 
 ### 1.2 The need

@@ -37,8 +37,8 @@ versions and of the pending branches. The `scope` column marks each row:
 | --- | --- | --- |
 | in | 337 | 110 |
 | in-button | 24 | 24 |
-| in-pick | 2 | 2 |
-| left | 187 | 123 |
+| in-pick | 4 | 4 |
+| left | 185 | 121 |
 | dead | 147 | — |
 
 Whom to tell: every such step now names «مسؤول النظام» / "your system admin" (guide D5, widened by the owner): a

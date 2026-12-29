@@ -203,29 +203,75 @@ class FormInstance {
   /// a whole number for a decimal field is that decimal. All or nothing: an
   /// id of any other field (a nested repeat's included), or a value its
   /// field cannot hold ([FieldInstance.canHold]), is an [ArgumentError],
-  /// thrown before anything is added.
+  /// thrown before anything is added; anything that throws once the row has
+  /// joined the repeat (its binding, its rules, a value given) is thrown
+  /// once the row and its control are taken back, the record's values and
+  /// dirtiness as before the add.
   RepeatItemInstance appendRow(RepeatSection repeat,
       {Map<String, Object?> values = const {}}) {
     final itemInstance = FormElementBuilder.buildRepeatItem(
         form, formFlatTemplate, repeat.template);
     final given = _givenValues(itemInstance, values);
 
-    repeat.elementControl.add(
-      FormControl<Map<String, Object?>>(value: const {}),
-      emitEvent: false,
-    );
-    repeat.add(itemInstance);
-    _bindReferenceFields(itemInstance);
-    itemInstance.bindControlReferences();
-    _invalidateReferenceValidation();
-    itemInstance.resolveDependencies();
-    itemInstance.evaluate(emitEvent: false);
-    repeat.elementControl.markAsDirty();
-
-    for (final (field, value) in given) {
-      field.updateValue(value);
+    final control = FormControl<Map<String, Object?>>(value: const {});
+    repeat.elementControl.add(control, emitEvent: false);
+    // Whether the repeat's listeners were told of the row.
+    var told = false;
+    try {
+      repeat.add(itemInstance);
+      told = true;
+      _debugStep(AppendRowStep.joined);
+      _bindReferenceFields(itemInstance);
+      itemInstance.bindControlReferences();
+      _invalidateReferenceValidation();
+      _debugStep(AppendRowStep.bound);
+      itemInstance.resolveDependencies();
+      _debugStep(AppendRowStep.resolved);
+      itemInstance.evaluate(emitEvent: false);
+      _debugStep(AppendRowStep.evaluated);
+      for (final (field, value) in given) {
+        field.updateValue(value);
+        _debugStep(AppendRowStep.valueGiven);
+      }
+    } catch (_) {
+      _withdrawRow(repeat, itemInstance, control, told: told);
+      rethrow;
     }
+    repeat.elementControl.markAsDirty();
     return itemInstance;
+  }
+
+  /// Takes back a row [appendRow] could not finish, which then throws: the
+  /// row out of [repeat], its listeners told when they were told of it, and
+  /// its [control] out of the repeat's array; the record's values and
+  /// dirtiness as before the add.
+  void _withdrawRow(RepeatSection repeat, RepeatItemInstance row,
+      AbstractControl<Object?> control,
+      {required bool told}) {
+    final index =
+        repeat.sectionIndexWhere((element) => identical(element, row));
+    row.dispose();
+    if (index >= 0) {
+      repeat.removeAt(index, emitEvent: told, updateParent: false);
+    }
+    final array = repeat.elementControl;
+    final at = array.controls.indexWhere((each) => identical(each, control));
+    if (at >= 0) array.removeAt(at, emitEvent: false);
+    control.dispose();
+    _invalidateReferenceValidation();
+  }
+
+  /// For tests: called after each step of [appendRow] once its row has
+  /// joined the repeat, in debug builds only; what it throws, the step
+  /// throws.
+  @visibleForTesting
+  static void Function(AppendRowStep step)? debugAppendRowStep;
+
+  static void _debugStep(AppendRowStep step) {
+    assert(() {
+      debugAppendRowStep?.call(step);
+      return true;
+    }());
   }
 
   /// [values], by field id, paired with the fields of [row] they go to, in
@@ -713,3 +759,9 @@ int? _jsonByteLengthOrNull(Object? value) {
     return null;
   }
 }
+
+/// The steps of [FormInstance.appendRow] once its row has joined the
+/// repeat, in order: the row in the repeat, its controls bound, its rules'
+/// dependencies resolved, its rules evaluated, and each value given.
+@visibleForTesting
+enum AppendRowStep { joined, bound, resolved, evaluated, valueGiven }

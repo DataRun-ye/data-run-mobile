@@ -10,6 +10,10 @@ import 'package:flutter/material.dart';
 ///
 /// Words that fit are drawn as a [Text] draws them; a line holding a word
 /// drawn smaller keeps the height it had, where its style sets one.
+///
+/// A [softJoin] in place of a space holds the words beside it on one line
+/// where together they fit a line, and lets a line break there where they
+/// do not: «…8274 · 50» stays whole, unless it is wider than its line.
 class WholeWordsText extends StatelessWidget {
   WholeWordsText(String text, {super.key, this.style})
       : span = TextSpan(text: text);
@@ -22,6 +26,13 @@ class WholeWordsText extends StatelessWidget {
   /// As a [Text]'s style: over the [DefaultTextStyle], under [span]'s.
   final TextStyle? style;
 
+  /// A space that joins the words beside it where together they fit a
+  /// line, as a no-break space, and parts them where they do not, as a
+  /// space. Flutter has no such space: the words joined are measured
+  /// against the line, and drawn with the one or the other. A character
+  /// of Unicode's private use, it is never drawn.
+  static const softJoin = '\uE000';
+
   /// The room a word drawn smaller leaves to its line's end: its width
   /// measured alone, and in its line, may differ by a rounding.
   static const _slack = 1.0;
@@ -32,9 +43,11 @@ class WholeWordsText extends StatelessWidget {
             Text.rich(_fitted(context, constraints.maxWidth), style: style),
       );
 
-  /// [span], each word wider than [width] drawn smaller to fit it.
+  /// [span], each [softJoin] a no-break space or a space, and each word
+  /// wider than [width] drawn smaller to fit it.
   TextSpan _fitted(BuildContext context, double width) {
-    if (!width.isFinite) return span;
+    final joins = span.toPlainText().contains(softJoin);
+    if (!width.isFinite && !joins) return span;
     var root = DefaultTextStyle.of(context).style.merge(style);
     if (MediaQuery.boldTextOf(context)) {
       root = root.merge(const TextStyle(fontWeight: FontWeight.bold));
@@ -43,27 +56,32 @@ class WholeWordsText extends StatelessWidget {
     final direction = Directionality.of(context);
     final locale = Localizations.maybeLocaleOf(context);
 
-    // The span's texts in order, cut at their spaces, each with its whole
-    // style and its word; a space belongs to none.
-    final pieces = <({String text, TextStyle style, int? word})>[];
-    var words = 0;
-    var inWord = false;
-    void cut(InlineSpan inline, TextStyle parent) {
-      final text = inline as TextSpan;
-      final merged = parent.merge(text.style);
-      for (final match in RegExp(' +|[^ ]+').allMatches(text.text ?? '')) {
-        final space = match[0]!.startsWith(' ');
-        if (!space && !inWord) words++;
-        inWord = !space;
-        pieces
-            .add((text: match[0]!, style: merged, word: space ? null : words));
+    // The span's texts in order, each soft join as [join] gives it, cut
+    // at their spaces, each with its whole style and its word; a space
+    // belongs to none. A soft join left as it is is a word's.
+    List<_Piece> cut(String Function(String text) join) {
+      final pieces = <_Piece>[];
+      var words = 0;
+      var inWord = false;
+      void visit(InlineSpan inline, TextStyle parent) {
+        final text = inline as TextSpan;
+        final merged = parent.merge(text.style);
+        for (final match
+            in RegExp(' +|[^ ]+').allMatches(join(text.text ?? ''))) {
+          final space = match[0]!.startsWith(' ');
+          if (!space && !inWord) words++;
+          inWord = !space;
+          pieces.add(
+              (text: match[0]!, style: merged, word: space ? null : words));
+        }
+        for (final child in text.children ?? const <InlineSpan>[]) {
+          visit(child, merged);
+        }
       }
-      for (final child in text.children ?? const <InlineSpan>[]) {
-        cut(child, merged);
-      }
-    }
 
-    cut(span, root);
+      visit(span, root);
+      return pieces;
+    }
 
     // Its line as high as before: a word drawn smaller moves nothing
     // under it.
@@ -71,12 +89,15 @@ class WholeWordsText extends StatelessWidget {
           fontSize: (style.fontSize ?? 14) * scale,
           height: style.height == null ? null : style.height! / scale,
         );
-    double widthOf(int word, double scale) {
+    double widthOf(List<_Piece> pieces, int word, double scale) {
       final painter = TextPainter(
         text: TextSpan(children: [
           for (final piece in pieces)
             if (piece.word == word)
-              TextSpan(text: piece.text, style: smaller(piece.style, scale)),
+              TextSpan(
+                text: piece.text.replaceAll(softJoin, _noBreak),
+                style: smaller(piece.style, scale),
+              ),
         ]),
         textDirection: direction,
         textScaler: scaler,
@@ -87,18 +108,35 @@ class WholeWordsText extends StatelessWidget {
       return width;
     }
 
+    final room = width - _slack;
+    var pieces = cut((text) => text);
+    if (joins) {
+      // Each soft join, in order: whether the words it joins, one word
+      // here, fit a line.
+      final fit = <int, bool>{};
+      final holds = <bool>[
+        for (final piece in pieces)
+          if (piece.word case final word?)
+            for (final _ in softJoin.allMatches(piece.text))
+              fit[word] ??= widthOf(pieces, word, 1) <= room,
+      ];
+      var next = 0;
+      pieces = cut((text) => text.replaceAllMapped(
+          softJoin, (_) => holds[next++] ? _noBreak : ' '));
+    }
+
     final scales = <int, double>{};
+    final words = pieces.fold<int>(0, (most, piece) => piece.word ?? most);
     for (var word = 1; word <= words; word++) {
-      final natural = widthOf(word, 1);
+      final natural = widthOf(pieces, word, 1);
       if (natural <= width) continue;
-      final room = width - _slack;
       var scale = room / natural;
-      while (scale > 0.1 && widthOf(word, scale) > room) {
+      while (scale > 0.1 && widthOf(pieces, word, scale) > room) {
         scale *= 0.97;
       }
       scales[word] = scale;
     }
-    if (scales.isEmpty) return span;
+    if (scales.isEmpty && !joins) return span;
     return TextSpan(children: [
       for (final piece in pieces)
         TextSpan(
@@ -110,4 +148,9 @@ class WholeWordsText extends StatelessWidget {
         ),
     ]);
   }
+
+  static const _noBreak = '\u00A0';
 }
+
+/// A text of a [WholeWordsText]'s span, its whole style, and its word.
+typedef _Piece = ({String text, TextStyle style, int? word});

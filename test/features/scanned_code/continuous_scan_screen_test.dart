@@ -262,7 +262,7 @@ void main() {
     final top = tester.getRect(rowTile(netHead(serialOf(7))));
     final next = tester.getRect(rowTile(netHead(serialOf(6))));
     expect(top.top, lessThan(next.top));
-    expect(find.text('أُضيف: ${netHead(serialOf(7))} ·\u00A0${ltr(1)}'),
+    expect(find.text('أُضيف: ${netHead(serialOf(7))}\u00A0·\u00A0${ltr(1)}'),
         findsOneWidget);
     expect(find.widgetWithText(TextButton, 'تراجع'), findsOneWidget);
   });
@@ -304,7 +304,7 @@ void main() {
 
     await show(tester, bale(2));
     await show(tester, net(serialOf(21)));
-    expect(find.text('أُضيف: ${netHead(serialOf(21))} ·\u00A0${ltr(1)}'),
+    expect(find.text('أُضيف: ${netHead(serialOf(21))}\u00A0·\u00A0${ltr(1)}'),
         findsOneWidget);
     await tester.tap(find.widgetWithText(TextButton, 'تراجع'));
     await tester.pump();
@@ -416,7 +416,7 @@ void main() {
     expect(rows.rows, hasLength(1));
     expect(rows.methodOf(rows.rows.single)?.stableName, 'TYPED');
     expect(
-        find.text('أُضيف: بندل ${ltr('…\u20608274')} ·\u00A0${ltr(50)} '
+        find.text('أُضيف: بندل ${ltr('…\u20608274')}\u00A0·\u00A0${ltr(50)} '
             '· مكتوب'),
         findsOneWidget);
     expect(find.textContaining('مكتوب'), findsWidgets);
@@ -649,6 +649,57 @@ void main() {
             expect(partedIn(paragraph), isEmpty,
                 reason: '$what: «${paragraph.text.toPlainText()}»');
           }
+        }
+        expect(tester.takeException(), isNull);
+      });
+
+      testWidgets(
+          'in ${locale.languageCode} at text $scale on a 360 dp phone, the '
+          'accepted strip keeps a code\'s tail and its count on one line '
+          'wherever together they fit it, for a bale of 1, 50 or 1000 and a '
+          'net', (tester) async {
+        await openIn(tester, locale, textScale: scale, expected: 607, stored: [
+          for (var i = 1; i <= 3; i++) receiptRow('b$i', baleWith(sscc(i)), 50),
+        ]);
+        final title = Theme.of(tester.element(strip())).textTheme.titleSmall!;
+        // The tail, its «·» and its count, as the strip's words hold them.
+        final unit = RegExp(
+            '\u2066…\u2060[^\u2069]+\u2069[ \u00A0]·\u00A0\u2066\\d+\u2069');
+
+        final accepts = {
+          for (final (index, count) in const [1, 50, 1000].indexed)
+            'a bale of $count': bale(4 + index, count: count),
+          'a net': net(serialOf(7)),
+        };
+        for (final MapEntry(key: what, value: symbols) in accepts.entries) {
+          await show(tester, symbols);
+          final paragraph = paragraphsOf(tester, strip()).singleWhere(
+              (paragraph) => unit.hasMatch(paragraph.text.toPlainText()));
+          final words = paragraph.text.toPlainText();
+          final match = unit.firstMatch(words)!;
+          // The unit as one word, at the strip's text, against its line;
+          // 1 dp for a rounding, as WholeWordsText leaves.
+          final alone = TextPainter(
+            text: TextSpan(
+                text: match[0]!.replaceAll(' ', '\u00A0'), style: title),
+            textDirection: Directionality.of(tester.element(strip())),
+            textScaler: TextScaler.linear(scale),
+          )..layout();
+          final width = alone.width;
+          alone.dispose();
+          final line = paragraph.constraints.maxWidth;
+          final fits = width <= line - 1;
+          final lines = {
+            for (final box in paragraph.getBoxesForSelection(
+                TextSelection(baseOffset: match.start, extentOffset: match.end),
+                boxHeightStyle: ui.BoxHeightStyle.max))
+              box.top.round(),
+          };
+          // Wider than its line, it breaks before «·», never drawn
+          // smaller as one word.
+          expect(lines, hasLength(fits ? 1 : 2),
+              reason: '$what: «${match[0]}», $width wide, in the line of '
+                  '$line: «$words»');
         }
         expect(tester.takeException(), isNull);
       });

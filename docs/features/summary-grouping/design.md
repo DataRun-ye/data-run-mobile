@@ -698,8 +698,10 @@ today's grouping chip does, and the chip itself opens the sheet.
 
 - **The ledger's column order.** The default shows the records, IN, OUT, opening, closing, in the fields' form order;
   a ledger reads opening, IN, OUT, closing. Left as it is.
-- **A cut number read as a value.** If anyone reads the half-shown number at the edge as a value, an established
-  remedy is a fading edge over the cut column (Android's `View` fading edges) [R: not in the research; not designed].
+- **A cut number read as a value: settled in the build (2026-12-29).** The build's renders showed that at text 2.0
+  the cut falls between glyphs, so 21960 reads «960» [M]. The edge rule alone does not prevent it. `LazyTable` adds a
+  fading edge, 32 dp, on the side where more columns lie, as Android's `View` fading edges do. It also adds a shadow on
+  the pinned label column while columns lie under it, as spreadsheets do. The records and repeat tables share both.
 - **T3 under a filter.** Because the split columns come from every record, a filter to OUT keeps the IN and count
   columns, their cells «—», before the sorted column (2.2).
 
@@ -891,7 +893,8 @@ through a `ScrollbarTheme` around LazyTable's scrollbars (Material's `Scrollbar`
 3.44.8]), so every wide table gets it. The prototype draws it 4 px thick, 2 px above the edge.
 
 **Spacing:** a 4 dp base; the chips line 4 dp under the bar; notices 2 dp apart; the table 10 dp under what is above
-it, as today. **Motion:** folding animates the height in 200 ms, as the line above the table does.
+it, as today. **Motion:** folding is instant, as in spreadsheets; the table's rows have fixed heights, so a height animation
+would cost a relayout per frame [R, from the build].
 
 **Export («مشاركة»):** with two keys, one column per key, as Excel's tabular form [S]; header lines become subtotal lines
 labelled «{group} · الإجمالي». A held-back cell exports as «لا يُجمع».

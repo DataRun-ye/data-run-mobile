@@ -32,6 +32,7 @@ import 'package:scanned_code/scanned_code.dart';
 
 import '../../support/app_theme.dart';
 import '../../support/real_fonts.dart';
+import 'support/android_text_scale.dart';
 import 'support/fake_scanner_platform.dart';
 import 'support/itn_labels.dart';
 import 'support/receipt_form.dart';
@@ -122,6 +123,27 @@ void main() {
 
   late ScannedRows rows;
 
+  // The screen's window (scan-flow design 2.4): what a phone leaves the app
+  // under its status and navigation bars. A test whose claim depends on
+  // height says which: [small], a 360 x 640 phone's 568 dp, the short
+  // case; [tall], a taller phone's; else the default, 360 x 640 whole.
+  const small = Size(360, 568);
+  const tall = Size(360, 780);
+
+  /// The frame, the scan window, in the band (design 1.8): 328 x 150 dp,
+  /// 12 dp from its top, whatever the band's height.
+  const frame = Rect.fromLTWH(16, ContinuousScanScreen.frameTop, 328,
+      LabelScannerView.frameHeight);
+
+  /// The window where the room under the band keeps an accept's room, so
+  /// that an accept moves nothing (design 2.4), at [scale]: the small one
+  /// at text 1.0, the tall one at a larger text.
+  Size keepingAccept(double scale) => scale <= 1 ? small : tall;
+
+  /// The window where the counter keeps its place over the list at
+  /// [scale]: the small one up to text 1.3, the tall one at 2.0.
+  Size keepingCounter(double scale) => scale <= 1.3 ? small : tall;
+
   /// The record, then the scan screen opened over it from a button, as the
   /// record's «مسح الباركود» opens it; the camera started.
   Future<void> openScreen(
@@ -132,6 +154,7 @@ void main() {
     FormTemplateRepository? form,
     Size screen = const Size(360, 640),
     double textScale = 1,
+    TextScaler? scaler,
     bool settleTheCamera = true,
     ScannedCodeReader? reader,
     bool realFonts = false,
@@ -160,7 +183,7 @@ void main() {
       supportedLocales: S.delegate.supportedLocales,
       builder: (context, child) => MediaQuery(
         data: MediaQuery.of(context)
-            .copyWith(textScaler: TextScaler.linear(textScale)),
+            .copyWith(textScaler: scaler ?? TextScaler.linear(textScale)),
         child: child!,
       ),
       home: Builder(
@@ -213,7 +236,7 @@ void main() {
       'S0, S1: the band says the camera is starting while the counter and '
       'the empty list are live; then the frame, the hint, one camera start',
       (tester) async {
-    await openScreen(tester, settleTheCamera: false);
+    await openScreen(tester, settleTheCamera: false, screen: small);
 
     expect(find.text('جارٍ تشغيل الكاميرا…'), findsOneWidget);
     expect(find.text('لم يُضف شيء بعد.'), findsOneWidget);
@@ -329,7 +352,7 @@ void main() {
       'T3, S4: bale 4 scanned a second time adds nothing: the strip names '
       'its row, the list goes to it and tints it, and scanning goes on',
       (tester) async {
-    await openScreen(tester, realFonts: true, stored: [
+    await openScreen(tester, realFonts: true, screen: small, stored: [
       for (var i = 1; i <= 12; i++) receiptRow('b$i', baleWith(sscc(i)), 50),
     ]);
 
@@ -352,11 +375,17 @@ void main() {
   });
 
   testWidgets(
-      'S4 at text 2.0, its rows taller: the list still goes to the row '
-      'that holds the label', (tester) async {
-    await openScreen(tester, textScale: 2, realFonts: true, stored: [
-      for (var i = 1; i <= 20; i++) receiptRow('b$i', baleWith(sscc(i)), 50),
-    ]);
+      'S4 at text 2.0 on a 360 x 640 phone, its rows taller and the counter '
+      'scrolling with them: the list still goes to the row that holds the '
+      'label', (tester) async {
+    await openScreen(tester,
+        textScale: 2,
+        realFonts: true,
+        screen: small,
+        stored: [
+          for (var i = 1; i <= 20; i++)
+            receiptRow('b$i', baleWith(sscc(i)), 50),
+        ]);
 
     await show(tester, bale(4));
     await tester.pump();
@@ -635,7 +664,9 @@ void main() {
   /// Opens the screen in [locale], its words in that language.
   Future<void> openIn(WidgetTester tester, Locale locale,
       {required double textScale,
+      TextScaler? scaler,
       int? expected,
+      Size screen = const Size(360, 640),
       List<Map<String, Object?>> stored = const []}) async {
     if (locale.languageCode != 'ar') {
       Intl.defaultLocale = locale.languageCode;
@@ -646,9 +677,11 @@ void main() {
     }
     await openScreen(tester,
         textScale: textScale,
+        scaler: scaler,
         realFonts: true,
         locale: locale,
         expected: expected,
+        screen: screen,
         stored: stored);
   }
 
@@ -743,13 +776,15 @@ void main() {
 
       for (final expected in const [607, 20000]) {
         testWidgets(
-            'in ${locale.languageCode} at text $scale on a 360 dp phone, the '
-            'counter of $expected keeps its height as the total grows to 9, '
-            '10, 100, 1000 and 10000: the accept that brings it there moves '
-            'nothing', (tester) async {
+            'in ${locale.languageCode} at text $scale on a 360 dp phone of '
+            '${keepingAccept(scale).height.toInt()} dp, the counter of '
+            '$expected keeps its height as the total grows to 9, 10, 100, '
+            '1000 and 10000: the accept that brings it there moves nothing',
+            (tester) async {
           await openIn(tester, locale,
               textScale: scale,
               expected: expected,
+              screen: keepingAccept(scale),
               stored: [receiptRow('b1', baleWith(sscc(1)), 8)]);
           final counter = find.byType(ScanCounter);
           (Rect, double) places() => (
@@ -794,13 +829,15 @@ void main() {
 
       for (final (total, expected) in const [(1301, 607), (12345, 20000)]) {
         testWidgets(
-            'in ${locale.languageCode} at text $scale on a 360 dp phone, the '
-            'counter of $total of $expected parts no number: each on one '
-            'line, in its tile; one drawn smaller keeps its line\'s height',
+            'in ${locale.languageCode} at text $scale on a 360 dp phone, '
+            '${keepingCounter(scale).height.round()} dp high, the counter of '
+            '$total of $expected parts no number: each on one line, in its '
+            'tile; one drawn smaller keeps its line\'s height',
             (tester) async {
           await openIn(tester, locale,
               textScale: scale,
               expected: expected,
+              screen: keepingCounter(scale),
               stored: [
                 for (var i = 1; i <= 3; i++)
                   receiptRow('b$i', baleWith(sscc(i)), 50),
@@ -998,12 +1035,18 @@ void main() {
   for (final scale in [1.0, 1.3, 2.0]) {
     final large = scale > 1.3;
     testWidgets(
-        'at text $scale on a 360 dp phone, each strip leaves '
+        'at text $scale on a 360 dp phone of '
+        '${keepingCounter(scale).height.toInt()} dp, each strip leaves '
         '${large ? 'the counter\'s numbers' : 'the whole counter'} in view: '
         'an accept, a duplicate, a refusal, a label half read', (tester) async {
-      await openScreen(tester, textScale: scale, realFonts: true, stored: [
-        for (var i = 1; i <= 3; i++) receiptRow('b$i', baleWith(sscc(i)), 50),
-      ]);
+      await openScreen(tester,
+          textScale: scale,
+          realFonts: true,
+          screen: keepingCounter(scale),
+          stored: [
+            for (var i = 1; i <= 3; i++)
+              receiptRow('b$i', baleWith(sscc(i)), 50),
+          ]);
       final band = tester.getRect(find.byType(LabelScannerView));
       final counter = find.byType(ScanCounter);
       final bar = tester.getRect(find.widgetWithText(FilledButton, 'إنهاء'));
@@ -1079,12 +1122,18 @@ void main() {
 
     for (final scale in [1.0, 1.3, 2.0]) {
       testWidgets(
-          'at text $scale, an accept moves neither the counter nor the list, '
-          'from its first frame to its last', (tester) async {
-        await openScreen(tester, textScale: scale, realFonts: true, stored: [
-          for (var i = 1; i <= 3; i++)
-            receiptRow('b$i', baleWith(sscc(i)), 50),
-        ]);
+          'at text $scale on a 360 dp phone of '
+          '${keepingAccept(scale).height.toInt()} dp, an accept moves neither '
+          'the counter nor the list, from its first frame to its last',
+          (tester) async {
+        await openScreen(tester,
+            textScale: scale,
+            realFonts: true,
+            screen: keepingAccept(scale),
+            stored: [
+              for (var i = 1; i <= 3; i++)
+                receiptRow('b$i', baleWith(sscc(i)), 50),
+            ]);
         final before = places(tester);
 
         Future<void> frames(String what) async {
@@ -1110,10 +1159,11 @@ void main() {
     for (final locale in const [Locale('ar'), Locale('en')]) {
       for (final scale in [1.0, 1.3, 2.0]) {
         testWidgets(
-            'in ${locale.languageCode} at text $scale, the accept of a bale '
-            'of 1, 50 or 1000, or of 1000 typed, overflows nothing: its words '
-            'whole in the strip, scrolled where it has less room than they '
-            'take; its undo in view', (tester) async {
+            'in ${locale.languageCode} at text $scale on a 360 x 640 phone '
+            '(568 dp), the accept of a bale of 1, 50 or 1000, or of 1000 '
+            'typed, overflows nothing: its words whole in the strip, scrolled '
+            'where it has less room than they take; its undo in view',
+            (tester) async {
           if (locale.languageCode != 'ar') {
             Intl.defaultLocale = locale.languageCode;
             addTearDown(() async {
@@ -1127,6 +1177,7 @@ void main() {
               realFonts: true,
               locale: locale,
               expected: 607,
+              screen: small,
               stored: [
                 for (var i = 1; i <= 3; i++)
                   receiptRow('b$i', baleWith(sscc(i)), 50),
@@ -1221,7 +1272,7 @@ void main() {
         'a strip taller than the band\'s foot moves the counter and the list '
         'down in about 200 ms, and back the same way; the strip shows as '
         'they make room, over none of the counter', (tester) async {
-      await openScreen(tester, realFonts: true, stored: [
+      await openScreen(tester, realFonts: true, screen: small, stored: [
         for (var i = 1; i <= 3; i++) receiptRow('b$i', baleWith(sscc(i)), 50),
       ]);
       final (counterAt, listAt) = places(tester);
@@ -1263,6 +1314,149 @@ void main() {
       expect(up.last, counterAt);
       expect(up.indexOf(counterAt), inInclusiveRange(10, 16),
           reason: 'there at 160-256 ms: $up');
+      expect(tester.takeException(), isNull);
+    });
+
+    // The list keeps room for a row, so that the rows stay in reach on a
+    // small phone at a large text (WCAG 1.4.4, 1.4.10): the accept's room
+    // gives way first, then the band, down to the frame and the hint under
+    // it; past that, the counter scrolls with the rows, first in the list.
+    for (final locale in const [Locale('ar'), Locale('en')]) {
+      for (final (name, scaler, inList) in const [
+        ('text 1.0', TextScaler.noScaling, false),
+        ('text 1.3', TextScaler.linear(1.3), false),
+        ('text 2.0', TextScaler.linear(2), true),
+        ('Android 14\'s 200 %', Android14At200(), true),
+      ]) {
+        testWidgets(
+            'in ${locale.languageCode} at $name on a 360 x 640 phone (568 '
+            'dp), a row stands whole in the list: under the counter '
+            '${inList ? 'where' : 'as here, where'} the room holds both, '
+            '${inList ? 'and as here, ' : ''}past the counter, first in the '
+            'list, where it does not; the row an accept adds is in view; the '
+            'band keeps its height, the frame its place', (tester) async {
+          await openIn(tester, locale,
+              textScale: 1,
+              scaler: scaler,
+              expected: 607,
+              screen: small,
+              stored: [
+                for (var i = 1; i <= 3; i++)
+                  receiptRow('b$i', baleWith(sscc(i)), 50),
+              ]);
+          expect(tester.takeException(), isNull);
+          expect(tester.getSize(find.byType(LabelScannerView)).height,
+              ContinuousScanScreen.bandHeight);
+          expect(tester.widget<MobileScanner>(find.byType(MobileScanner))
+              .scanWindow, frame);
+          final list = find.byType(ListView);
+          final counter =
+              find.descendant(of: list, matching: find.byType(ScanCounter));
+          expect(counter, inList ? findsOneWidget : findsNothing);
+          final position = tester
+              .state<ScrollableState>(
+                  find.descendant(of: list, matching: find.byType(Scrollable)))
+              .position;
+          final level = locale.languageCode == 'ar' ? 'بندل' : 'Bale';
+          String head(int i) =>
+              '$level ${ltr('…\u2060${sscc(i).substring(14)}')}';
+          (Rect, Rect) shown(int i) =>
+              (tester.getRect(rowTile(head(i))), tester.getRect(list));
+
+          // The newest row, past the counter where it comes first.
+          if (inList) {
+            position.jumpTo(tester.getSize(counter).height);
+            await tester.pump();
+          }
+          final (newest, view) = shown(3);
+          expect(view.top <= newest.top && newest.bottom <= view.bottom, isTrue,
+              reason: 'the newest row $newest in the list $view');
+          position.jumpTo(0);
+          await tester.pump();
+
+          // Where the accept's room gave way, the accept moves the list by
+          // what it gave; its row, the newest, the first in view.
+          await show(tester, bale(4));
+          await tester.pump(ContinuousScanScreen.roomMoves);
+          final (added, under) = shown(4);
+          if (inList) {
+            expect(under.top <= added.top && added.bottom <= under.bottom,
+                isTrue,
+                reason: 'the row added $added in the list $under');
+          } else {
+            expect(added.top, under.top,
+                reason: 'the row added $added, first in the list $under');
+          }
+          expect(tester.takeException(), isNull);
+        });
+      }
+    }
+
+    testWidgets(
+        'at text 2.0, the counter goes into the list where the window is '
+        'shortened to 568 dp, and back over it where it grows again to 780',
+        (tester) async {
+      await openScreen(tester,
+          textScale: 2,
+          realFonts: true,
+          screen: tall,
+          stored: [
+            for (var i = 1; i <= 3; i++)
+              receiptRow('b$i', baleWith(sscc(i)), 50),
+          ]);
+      Finder inList() => find.descendant(
+          of: find.byType(ListView), matching: find.byType(ScanCounter));
+      expect(inList(), findsNothing);
+
+      for (final (window, scrolls) in [(small, true), (tall, false)]) {
+        tester.view.physicalSize = window * 3;
+        await tester.pump();
+        await tester.pump();
+        expect(inList(), scrolls ? findsOneWidget : findsNothing,
+            reason: '${window.height} dp');
+        expect(find.byType(ScanCounter), findsOneWidget);
+      }
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets(
+        'at text 1.0, a window shortened to 480 dp (a phone\'s split screen) '
+        'lowers the band to the frame and the hint under it, its least: the '
+        'frame keeps its size and its place, the scan window its size in '
+        'the camera\'s picture; the counter, short of a row under it, '
+        'scrolls first in the list', (tester) async {
+      await openScreen(tester, realFonts: true, screen: small, stored: [
+        for (var i = 1; i <= 3; i++) receiptRow('b$i', baleWith(sscc(i)), 50),
+      ]);
+      final whole = platform().scanWindows.last!.size;
+      tester.view.physicalSize = const Size(360, 480) * 3;
+      await tester.pump();
+      await tester.pump();
+
+      final band = tester.getRect(find.byType(LabelScannerView));
+      final hint = tester.getRect(strip());
+      expect(band.height, lessThan(ContinuousScanScreen.bandHeight));
+      expect(hint.bottom, moreOrLessEquals(band.bottom),
+          reason: 'the hint $hint at the foot of the band $band');
+      expect(tester.widget<MobileScanner>(find.byType(MobileScanner))
+          .scanWindow, frame);
+      final window = platform().scanWindows.last!;
+      expect(window.width, moreOrLessEquals(whole.width));
+      expect(window.height, moreOrLessEquals(whole.height));
+      final listed = find.byType(ListView);
+      final counter =
+          find.descendant(of: listed, matching: find.byType(ScanCounter));
+      expect(counter, findsOneWidget);
+      tester
+          .state<ScrollableState>(
+              find.descendant(of: listed, matching: find.byType(Scrollable)))
+          .position
+          .jumpTo(tester.getSize(counter).height);
+      await tester.pump();
+      final list = tester.getRect(listed);
+      final newest = tester.getRect(rowTile(baleHead(3)));
+      expect(list.top <= newest.top && newest.bottom <= list.bottom, isTrue,
+          reason: 'the newest row $newest in the list $list');
       expect(tester.takeException(), isNull);
     });
 
@@ -1660,13 +1854,16 @@ void main() {
   });
 
   testWidgets(
-      'S10 at text 2.0: a panel taller than the band shows its scrollbar, '
-      'and scrolls to its actions', (tester) async {
+      'S10 at text 2.0 on a 360 x 640 phone (568 dp): a panel taller than '
+      'the band shows its scrollbar, and scrolls to its actions',
+      (tester) async {
     platform().startError = const MobileScannerException(
         errorCode: MobileScannerErrorCode.permissionDenied);
-    await openScreen(tester, textScale: 2, realFonts: true, stored: [
-      receiptRow('b1', baleWith(sscc(1)), 50),
-    ]);
+    await openScreen(tester,
+        textScale: 2,
+        realFonts: true,
+        screen: small,
+        stored: [receiptRow('b1', baleWith(sscc(1)), 50)]);
     final panel = find.byType(ScanFailurePanel);
     final scrollbar =
         find.descendant(of: panel, matching: find.byType(Scrollbar));
@@ -1743,9 +1940,9 @@ void main() {
   });
 
   testWidgets(
-      'the count stays in view, and the band and the bottom bar, while the '
-      'list scrolls', (tester) async {
-    await openScreen(tester, expected: 607, stored: [
+      'on a 360 x 640 phone (568 dp), the count stays in view, and the band '
+      'and the bottom bar, while the list scrolls', (tester) async {
+    await openScreen(tester, expected: 607, screen: small, stored: [
       for (var i = 1; i <= 19; i++) receiptRow('b$i', baleWith(sscc(i)), 50),
     ]);
     final counter = tester.getRect(find.text('المجموع'));

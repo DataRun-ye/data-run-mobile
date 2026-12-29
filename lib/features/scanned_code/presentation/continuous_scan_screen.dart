@@ -152,6 +152,13 @@ class _ContinuousScanScreenState extends State<ContinuousScanScreen>
   /// How far down the strip shows as the counter makes room for it.
   final _stripShown = _StripClip();
 
+  /// Whether the counter scrolls with the rows, first in the list: the
+  /// room under the band too short for the counter and a row (design 2.4,
+  /// text 2.0 on a small phone). [_countScrollsNext] is what a layout
+  /// found, which the list takes from the next frame.
+  bool _countScrolls = false;
+  bool? _countScrollsNext;
+
   @override
   void initState() {
     super.initState();
@@ -216,6 +223,22 @@ class _ContinuousScanScreenState extends State<ContinuousScanScreen>
     return _roomNow;
   }
 
+  /// What a layout found of the room under the band: the counter goes
+  /// into the list, or back over it, from the next frame (a layout builds
+  /// nothing).
+  void _countScrollsFor(bool scrolls) {
+    if (scrolls == (_countScrollsNext ?? _countScrolls)) return;
+    final waiting = _countScrollsNext != null;
+    _countScrollsNext = scrolls;
+    if (waiting) return;
+    SchedulerBinding.instance.addPostFrameCallback((_) {
+      final next = _countScrollsNext;
+      _countScrollsNext = null;
+      if (!mounted || next == null || next == _countScrolls) return;
+      setState(() => _countScrolls = next);
+    });
+  }
+
   void _rowsChanged() {
     if (!mounted) return;
     setState(() {
@@ -278,30 +301,36 @@ class _ContinuousScanScreenState extends State<ContinuousScanScreen>
     });
     final number = _rows.numberOf(row);
     if (number == null) return;
-    // Newest first: the list's index of the row.
-    final index = _rows.rows.length - number;
+    // Newest first: the list's index of the row, after the counter where
+    // it scrolls with the rows.
+    final index = _rows.rows.length - number + (_countScrolls ? 1 : 0);
     WidgetsBinding.instance
         .addPostFrameCallback((_) => _scrollTo(row, index, 3));
   }
 
-  /// Brings [row], at [index] in the list, into view. Not built
-  /// yet, the list jumps near it by the mean row height it has measured,
-  /// which grows with the text size, and tries again the next frame, at
-  /// most [tries] times.
+  /// Brings [row], at [index] in the list, into view: whole in the list
+  /// as it will stand once the room under the band has moved for the new
+  /// strip, which takes the list's top that far down; its top where the
+  /// list holds no more. Not built yet, the list jumps near it by the mean
+  /// row height it has measured, which grows with the text size, and
+  /// tries again the next frame, at most [tries] times.
   void _scrollTo(RepeatItemInstance row, int index, int tries) {
     if (!mounted || !_list.hasClients) return;
-    final shown = _RowKey(row).currentContext;
+    final shown = _RowKey(row).currentContext?.findRenderObject();
+    final position = _list.position;
     if (shown != null) {
-      Scrollable.ensureVisible(shown,
-          alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtEnd);
-      Scrollable.ensureVisible(shown,
-          alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtStart);
+      final viewport = RenderAbstractViewport.of(shown);
+      final grows = math.max(0.0, (_roomNext ?? _roomTo ?? 0) - _roomNow);
+      final foot = viewport.getOffsetToReveal(shown, 1).offset + grows;
+      final top = viewport.getOffsetToReveal(shown, 0).offset;
+      final to = math.min(math.max(position.pixels, foot), top);
+      _list.jumpTo(
+          to.clamp(position.minScrollExtent, position.maxScrollExtent));
       return;
     }
     if (tries == 0 || _rows.rows.isEmpty) return;
-    final position = _list.position;
     final rowHeight = (position.maxScrollExtent + position.viewportDimension) /
-        _rows.rows.length;
+        (_rows.rows.length + (_countScrolls ? 1 : 0));
     _list.jumpTo(math.min(position.maxScrollExtent, index * rowHeight));
     WidgetsBinding.instance
         .addPostFrameCallback((_) => _scrollTo(row, index, tries - 1));
@@ -514,6 +543,8 @@ class _ContinuousScanScreenState extends State<ContinuousScanScreen>
                     ? ScanCounter.numbersTop(context)
                     : 0,
                 roomFor: _roomFor,
+                countInList: _countScrolls,
+                countScrolls: _countScrollsFor,
                 stripShown: _stripShown,
                 moving: _room,
               ),
@@ -521,9 +552,25 @@ class _ContinuousScanScreenState extends State<ContinuousScanScreen>
                 LayoutId(id: _Part.band, child: _band(context)),
                 if (_acceptShape(context) case final accept?)
                   LayoutId(id: _Part.accept, child: _Unseen(child: accept)),
+                // The hint the frame shows while the camera reads; the
+                // band keeps room for it under the frame.
+                if (_controller.failure == null)
+                  LayoutId(
+                    id: _Part.hint,
+                    child: _Unseen(
+                        child: ScanStrip(
+                            message: const HintMessage(ScanHint.aim),
+                            words: _words)),
+                  ),
+                LayoutId(
+                    id: _Part.row, child: _Unseen(child: _rowShape(context))),
+                // First in the list where the counter scrolls with the rows;
+                // measured here all the same.
                 LayoutId(
                   id: _Part.counter,
-                  child: ScanCounter(totals: _rows.totals, words: _words),
+                  child: _countScrolls
+                      ? _Unseen(child: _counter())
+                      : _counter(),
                 ),
                 LayoutId(id: _Part.list, child: _listOfRows(context)),
                 if (_stripShows)
@@ -542,6 +589,32 @@ class _ContinuousScanScreenState extends State<ContinuousScanScreen>
   }
 
   bool get _resting => _controller.pauses.contains(ScanPause.rest);
+
+  Widget _counter() => ScanCounter(totals: _rows.totals, words: _words);
+
+  /// A row of one headline line and one supporting line, in the field's
+  /// words at the text size: the list keeps room for one at least. The
+  /// tallest of a row of each level the field takes; its supporting line
+  /// a code's batch, «تشغيلة 0», its two scripts' line as high as a row's.
+  Widget _rowShape(BuildContext context) {
+    final s = S.of(context);
+    final theme = Theme.of(context);
+    final levels = _rows.settings.acceptedLevels;
+    return _RowFrame(
+      number: '0',
+      headline: Stack(
+        fit: StackFit.passthrough,
+        children: [
+          if (levels.isEmpty) Text('0', style: _RowFrame.titleOf(theme)),
+          for (final level in levels)
+            WholeWordsText(_texts.headlineShapeOf(level),
+                style: _RowFrame.titleOf(theme)),
+        ],
+      ),
+      supporting: [TextSpan(text: s.scanDetailBatch('\u20660\u2069'))],
+      count: '00',
+    );
+  }
 
   /// The accepted strip as an accept of each level the field takes shows
   /// it, the design's «أُضيف: بندل …8274 · 50» in the field's words: the
@@ -627,10 +700,13 @@ class _ContinuousScanScreenState extends State<ContinuousScanScreen>
   Widget _listOfRows(BuildContext context) {
     final rows = _rows.rows;
     final theme = Theme.of(context);
+    // The counter first, where it scrolls with the rows.
+    final first = _countScrolls ? 1 : 0;
     if (rows.isEmpty) {
       return ListView(
         controller: _list,
         children: [
+          if (_countScrolls) _counter(),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
             child: Text(
@@ -646,8 +722,10 @@ class _ContinuousScanScreenState extends State<ContinuousScanScreen>
     return ListView.builder(
       controller: _list,
       padding: const EdgeInsets.only(bottom: 8),
-      itemCount: rows.length,
-      itemBuilder: (context, index) {
+      itemCount: first + rows.length,
+      itemBuilder: (context, at) {
+        if (at < first) return _counter();
+        final index = at - first;
         final row = rows[rows.length - 1 - index];
         final tinted = identical(row, _tinted);
         return _RowTile(
@@ -710,31 +788,47 @@ class _RowKey extends GlobalObjectKey {
 }
 
 /// The parts of the scan screen's body, top to bottom; the strip over
-/// them; the accept's shape, unseen, measured.
-enum _Part { band, accept, counter, list, strip }
+/// them; the shapes of an accept, of the hint and of a row, unseen,
+/// measured.
+enum _Part { band, accept, hint, row, counter, list, strip }
 
-/// Lays out the scan screen's body (design 2.3): the camera band at its
-/// fixed height, the counter under it, and the list in what is left. The
-/// strip sits 8 dp under the frame ([stripTop]), over the band's foot.
-/// When it is taller than the room under the frame, the band makes room:
-/// the counter and the list move down by what it lacks, so the strip never
-/// covers the counter, nor the frame the person aims with. At a large text
-/// size it may reach [intoCounter] into the counter, over its words. With
-/// the list down to nothing, a strip taller still scrolls its words.
+/// Lays out the scan screen's body (design 2.3): the camera band, the
+/// counter under it, and the list in what is left. The strip sits 8 dp
+/// under the frame ([stripTop]), over the band's foot. When it is taller
+/// than the room under the frame, the band makes room: the counter and the
+/// list move down by what it lacks, so the strip never covers the counter,
+/// nor the frame the person aims with. At a large text size it may reach
+/// [intoCounter] into the counter, over its words. With the list down to
+/// nothing, a strip taller still scrolls its words.
 ///
-/// The room an accept takes is kept whatever shows ([_Part.accept]): an
-/// accept moves nothing. A taller strip's room is made, and taken back,
-/// by [roomFor] in a short motion, the strip showing as the room opens
-/// ([stripShown]): it covers no more of the counter meanwhile. The rows
-/// move by layout alone, so a tap goes to the row drawn under the finger.
+/// The list keeps room for a row at least ([_Part.row]: one headline line
+/// and one supporting line at the text size), so that the rows stay in
+/// reach on a small phone at a large text size. To keep it, in turn:
+/// - the room an accept takes is kept whatever shows ([_Part.accept]), so
+///   that an accept moves nothing, as far as the list keeps its row;
+/// - the band is lower than [ContinuousScanScreen.bandHeight], down to the
+///   frame and the hint under it ([_Part.hint]): lower still, the hint
+///   would reach over the counter. The frame, the scan window, keeps its
+///   size and its place;
+/// - the counter scrolls with the rows, first in the list, the band at its
+///   lowest: the band holds the frame the person aims with, the bottom
+///   bar the screen's actions, and the strip tells each event, so the
+///   counter is the part to give up its place. Found here, the list takes
+///   it from the next frame ([countScrolls]); [countInList] is where it
+///   is.
 ///
-/// The camera's picture keeps its size, and the scan window its place:
-/// only what lies under the band moves.
+/// A taller strip's room is made, and taken back, by [roomFor] in a short
+/// motion, the strip showing as the room opens ([stripShown]): it covers
+/// no more of the counter meanwhile. The rows move by layout alone, so a
+/// tap goes to the row drawn under the finger. The band's height follows
+/// the screen's and the text's, never a strip.
 class _BandLayout extends MultiChildLayoutDelegate {
   _BandLayout({
     required this.stripTop,
     required this.intoCounter,
     required this.roomFor,
+    required this.countInList,
+    required this.countScrolls,
     required this.stripShown,
     required Listenable moving,
   }) : super(relayout: moving);
@@ -745,41 +839,69 @@ class _BandLayout extends MultiChildLayoutDelegate {
   /// Where the counter stands under the band, given the room the strip
   /// needs there.
   final double Function(double need) roomFor;
+
+  /// Whether the counter is first in the list.
+  final bool countInList;
+
+  /// Whether the room under the band is too short for the counter and a
+  /// row: the counter then goes into the list.
+  final void Function(bool scrolls) countScrolls;
   final _StripClip stripShown;
 
   static const _margin = 16.0;
 
   @override
   void performLayout(Size size) {
-    const band = ContinuousScanScreen.bandHeight;
     final width = size.width;
-    // Its own height, as a column gives it.
+    final height = size.height;
+    // Its own height, as a column gives it, wherever it stands.
     final counter = layoutChild(
-        _Part.counter, BoxConstraints(minWidth: width, maxWidth: width));
-    final strips = BoxConstraints.tightFor(width: width - 2 * _margin)
-        .copyWith(
+            _Part.counter, BoxConstraints(minWidth: width, maxWidth: width))
+        .height;
+    final row =
+        layoutChild(_Part.row, BoxConstraints.tightFor(width: width)).height;
+    // A strip leaves under itself what stays in view: the counter, or,
+    // where the counter scrolls with the rows, a row. The shapes are
+    // measured as the counter leaves them, whichever it does.
+    BoxConstraints over(double kept) =>
+        BoxConstraints.tightFor(width: width - 2 * _margin).copyWith(
             minHeight: 0,
-            maxHeight: math.max(
-                0, size.height - counter.height - stripTop + intoCounter));
-    double needOf(Size strip) =>
-        math.max(0, stripTop + strip.height - band - intoCounter);
-    var need = 0.0;
-    if (hasChild(_Part.accept)) {
-      need = needOf(layoutChild(_Part.accept, strips));
+            maxHeight: math.max(0, height - kept - stripTop + intoCounter));
+    double? heightOf(_Part part, BoxConstraints strips) =>
+        hasChild(part) ? layoutChild(part, strips).height : null;
+    final accept = heightOf(_Part.accept, over(counter));
+    final hint = heightOf(_Part.hint, over(counter)) ?? 0;
+    final shown = heightOf(_Part.strip,
+        over(countInList ? math.min(counter, row) : counter));
+    if (shown != null) positionChild(_Part.strip, Offset(_margin, stripTop));
+    double needOf(double strip, double band) =>
+        math.max(0, stripTop + strip - band - intoCounter);
+
+    // The band: at its height where the counter and a row fit under it
+    // and the hint; else lower, to the frame and the hint at the least.
+    const highest = ContinuousScanScreen.bandHeight;
+    final lowest = math.min(highest, stripTop + hint);
+    double underHint(double band) => band + needOf(hint, band);
+    var band = highest;
+    if (height - underHint(highest) - counter < row) {
+      band = math.max(lowest, height - counter - row);
     }
-    if (hasChild(_Part.strip)) {
-      need = math.max(need, needOf(layoutChild(_Part.strip, strips)));
-      positionChild(_Part.strip, Offset(_margin, stripTop));
-    }
-    final room = roomFor(need);
+    countScrolls(height - underHint(band) - counter < row);
+    // An accept's room, kept as far as the list keeps its row.
+    final kept = countInList || accept == null
+        ? 0.0
+        : math.min(needOf(accept, band),
+            math.max(0.0, height - band - counter - row));
+    final room =
+        roomFor(math.max(kept, shown == null ? 0.0 : needOf(shown, band)));
     stripShown.bottom = band + room + intoCounter - stripTop;
     layoutChild(_Part.band, BoxConstraints.tight(Size(width, band)));
     positionChild(_Part.band, Offset.zero);
     final counterTop = band + room;
-    positionChild(_Part.counter, Offset(0, counterTop));
-    final listTop = counterTop + counter.height;
+    if (!countInList) positionChild(_Part.counter, Offset(0, counterTop));
+    final listTop = countInList ? counterTop : counterTop + counter;
     layoutChild(_Part.list,
-        BoxConstraints.tight(Size(width, math.max(0, size.height - listTop))));
+        BoxConstraints.tight(Size(width, math.max(0, height - listTop))));
     positionChild(_Part.list, Offset(0, listTop));
   }
 
@@ -788,6 +910,8 @@ class _BandLayout extends MultiChildLayoutDelegate {
       old.stripTop != stripTop ||
       old.intoCounter != intoCounter ||
       old.roomFor != roomFor ||
+      old.countInList != countInList ||
+      old.countScrolls != countScrolls ||
       old.stripShown != stripShown;
 }
 
@@ -925,10 +1049,7 @@ class _RowTile extends StatelessWidget {
     final missing = rows.missingIn(row);
     final erring = missing == null && row.hasErrors;
     final value = rows.valueOf(row);
-    final title =
-        theme.textTheme.titleMedium?.copyWith(color: colors.onSurface);
-    final muted =
-        theme.textTheme.bodyMedium?.copyWith(color: colors.onSurfaceVariant);
+    final title = _RowFrame.titleOf(theme);
     final supporting = <InlineSpan>[];
     void add(String text, [TextStyle? style]) {
       if (supporting.isNotEmpty) supporting.add(const TextSpan(text: ' · '));
@@ -967,72 +1088,115 @@ class _RowTile extends StatelessWidget {
       button: true,
       label: spoken,
       excludeSemantics: true,
-      child: AnimatedContainer(
-        duration:
-            tint == null ? const Duration(milliseconds: 600) : Duration.zero,
-        decoration: BoxDecoration(
-          color: background,
-          border: Border(
-              bottom: BorderSide(color: colors.outlineVariant, width: 0.5)),
-        ),
-        child: InkWell(
-          onTap: onTap,
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 72),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-              child: Row(
-                children: [
-                  ConstrainedBox(
-                    constraints:
-                        const BoxConstraints(minWidth: 40, minHeight: 40),
-                    child: DecoratedBox(
-                      decoration: ShapeDecoration(
-                        color: colors.surfaceContainerHighest,
-                        shape: const StadiumBorder(),
-                      ),
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 6),
-                        child: Center(
-                          widthFactor: 1,
-                          heightFactor: 1,
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(vertical: 10),
-                            child: Text('$number',
-                                style: theme.textTheme.labelLarge
-                                    ?.copyWith(color: colors.onSurface)),
-                          ),
+      child: _RowFrame(
+        number: '$number',
+        // A long tail (design 1.7) drawn smaller, never broken; the level's
+        // word may wrap above it. A value as stored has no words to keep
+        // whole: at its size, it wraps where its line ends.
+        headline: value != null && texts.shownAsStored(value)
+            ? Text(headline, style: title)
+            : WholeWordsText(headline, style: title),
+        supporting: supporting,
+        count: count == null ? '' : '$count',
+        countColor: differs ? colors.tertiary : null,
+        background: background,
+        fade: tint == null ? const Duration(milliseconds: 600) : Duration.zero,
+        onTap: onTap,
+      ),
+    );
+  }
+}
+
+/// A row's frame (design 2.4, row anatomy): its number in a circle, its
+/// headline over its supporting line, its count trailing; 72 dp high at
+/// least, growing with its words. Its background fades in [fade].
+class _RowFrame extends StatelessWidget {
+  const _RowFrame({
+    required this.number,
+    required this.headline,
+    required this.supporting,
+    required this.count,
+    this.countColor,
+    this.background,
+    this.fade = Duration.zero,
+    this.onTap,
+  });
+
+  final String number;
+  final Widget headline;
+  final List<InlineSpan> supporting;
+  final String count;
+  final Color? countColor;
+  final Color? background;
+  final Duration fade;
+  final VoidCallback? onTap;
+
+  /// A row's headline style.
+  static TextStyle? titleOf(ThemeData theme) => theme.textTheme.titleMedium
+      ?.copyWith(color: theme.colorScheme.onSurface);
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final muted =
+        theme.textTheme.bodyMedium?.copyWith(color: colors.onSurfaceVariant);
+    return AnimatedContainer(
+      duration: fade,
+      decoration: BoxDecoration(
+        color: background ?? colors.surface,
+        border: Border(
+            bottom: BorderSide(color: colors.outlineVariant, width: 0.5)),
+      ),
+      child: InkWell(
+        onTap: onTap,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 72),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+            child: Row(
+              children: [
+                ConstrainedBox(
+                  constraints:
+                      const BoxConstraints(minWidth: 40, minHeight: 40),
+                  child: DecoratedBox(
+                    decoration: ShapeDecoration(
+                      color: colors.surfaceContainerHighest,
+                      shape: const StadiumBorder(),
+                    ),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 6),
+                      child: Center(
+                        widthFactor: 1,
+                        heightFactor: 1,
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 10),
+                          child: Text(number,
+                              style: theme.textTheme.labelLarge
+                                  ?.copyWith(color: colors.onSurface)),
                         ),
                       ),
                     ),
                   ),
-                  const SizedBox(width: 16),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        // A long tail (design 1.7) drawn smaller, never
-                        // broken; the level's word may wrap above it. A
-                        // value as stored has no words to keep whole: at
-                        // its size, it wraps where its line ends.
-                        if (value != null && texts.shownAsStored(value))
-                          Text(headline, style: title)
-                        else
-                          WholeWordsText(headline, style: title),
-                        if (supporting.isNotEmpty)
-                          Text.rich(
-                              TextSpan(style: muted, children: supporting)),
-                      ],
-                    ),
+                ),
+                const SizedBox(width: 16),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      headline,
+                      if (supporting.isNotEmpty)
+                        Text.rich(TextSpan(style: muted, children: supporting)),
+                    ],
                   ),
-                  const SizedBox(width: 16),
-                  Text(
-                    count == null ? '' : '$count',
-                    style: theme.textTheme.titleLarge?.copyWith(
-                        color: differs ? colors.tertiary : colors.onSurface),
-                  ),
-                ],
-              ),
+                ),
+                const SizedBox(width: 16),
+                Text(
+                  count,
+                  style: theme.textTheme.titleLarge
+                      ?.copyWith(color: countColor ?? colors.onSurface),
+                ),
+              ],
             ),
           ),
         ),

@@ -483,7 +483,8 @@ extension FormFieldModelExtensions<T> on FieldInstance<T> {
   /// box keeps digits only, and a leading minus when signed, as the
   /// platform's number field does; and refuses a number too large to hold.
   /// A decimal's box keeps one decimal point too, which the Arabic decimal
-  /// separator or a comma becomes. Any other box keeps all.
+  /// separator or a comma becomes; and refuses a number past the largest
+  /// decimal. Any other box keeps all.
   List<TextInputFormatter> get inputFormatters => switch (type) {
         ValueType.IntegerPositive || ValueType.IntegerZeroOrPositive => [
             ...digitsOnlyInputFormatters,
@@ -493,7 +494,10 @@ extension FormFieldModelExtensions<T> on FieldInstance<T> {
             ...signedDigitsInputFormatters,
             const WholeNumberInputFormatter(),
           ],
-        ValueType.Number => decimalInputFormatters,
+        ValueType.Number => [
+            ...decimalInputFormatters,
+            const DecimalNumberInputFormatter(),
+          ],
         _ => const [LatinDigitsInputFormatter()],
       };
 

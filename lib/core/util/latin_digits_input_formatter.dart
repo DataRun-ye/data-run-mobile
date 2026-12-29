@@ -47,6 +47,27 @@ class WholeNumberInputFormatter extends TextInputFormatter {
   }
 }
 
+/// Keeps an edit only when it leaves the box a decimal the app can hold, or
+/// on the way to one (empty, a lone minus or point, or both); otherwise the
+/// box keeps what it had. After a decimal field's [decimalInputFormatters],
+/// what it refuses is a number past the largest decimal, which would be
+/// held as Infinity, which no record can save.
+class DecimalNumberInputFormatter extends TextInputFormatter {
+  const DecimalNumberInputFormatter();
+
+  @override
+  TextEditingValue formatEditUpdate(
+    TextEditingValue oldValue,
+    TextEditingValue newValue,
+  ) {
+    final text = newValue.text;
+    return const {'', '-', '.', '-.'}.contains(text) ||
+            (double.tryParse(text)?.isFinite ?? false)
+        ? newValue
+        : oldValue;
+  }
+}
+
 /// Converts Arabic-Indic (٠-٩) and Extended Arabic-Indic (۰-۹) digits to 0-9
 /// as the user types or pastes.
 ///

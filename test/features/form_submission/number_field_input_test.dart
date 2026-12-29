@@ -484,9 +484,9 @@ const _expected = <String, Map<String, String>>{
 /// Number (a decimal), the same in each place: the box keeps digits,
 /// Arabic ones as 0-9, one decimal point, which the Arabic decimal
 /// separator or a comma becomes, and a minus only as its first character;
-/// any other character typed or pasted is dropped, a second point too. Once
-/// left, the box keeps the text as typed. A number past the largest decimal
-/// is held as Infinity, and the record's save fails.
+/// any other character typed or pasted is dropped, a second point too; a
+/// digit or a paste that would pass the largest decimal is not taken. Once
+/// left, the box keeps the text as typed.
 const _number = {
   'keyboard': 'TextInputType.number, signed: true, decimal: true',
   'typed 1.2': "box '1.2', left '1.2', holds 1.2, saved 1.2",
@@ -524,17 +524,18 @@ const _number = {
   'pasted 1,234.5': "box '1.2345', left '1.2345', holds 1.2345, "
       'saved 1.2345',
   'pasted ٣٫١٤': "box '3.14', left '3.14', holds 3.14, saved 3.14",
-  'pasted 1×310': "box '1×310', left '1×310', holds Infinity, "
-      'saved fails: JsonUnsupportedObjectError',
+  'typed 9×309': "box '9×308', left '9×308', holds 1e+308, saved 1e+308",
+  'pasted 1×310': "box '', left '', holds null, saved null",
 };
 
 /// Number's entries: the integer types' ones, then each typed: Arabic
 /// digits with the Arabic decimal separator, a second decimal point, a
 /// comma after a decimal point, a leading point, a minus and a leading
 /// point, a point alone, a trailing point, a negative decimal, a minus
-/// after a point, a trailing zero; each pasted: a number with a thousands
-/// comma and a decimal point, Arabic digits with the Arabic decimal
-/// separator, and a number past the largest decimal (310 digits).
+/// after a point, a trailing zero, a number past the largest decimal (309
+/// nines); each pasted: a number with a thousands comma and a decimal
+/// point, Arabic digits with the Arabic decimal separator, and a number
+/// past the largest decimal (310 digits).
 final _numberEntries = [
   ..._entries,
   (_How.typed, '٢٫٥'),
@@ -547,6 +548,7 @@ final _numberEntries = [
   (_How.typed, '-1.5'),
   (_How.typed, '1.-5'),
   (_How.typed, '2.50'),
+  (_How.typed, '9' * 309),
   (_How.pasted, '1,234.5'),
   (_How.pasted, '٣٫١٤'),
   (_How.pasted, '1' * 310),

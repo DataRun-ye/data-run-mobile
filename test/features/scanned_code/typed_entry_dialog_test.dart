@@ -4,6 +4,7 @@ import 'package:datarunmobile/features/scanned_code/presentation/scan_signals.da
 import 'package:datarunmobile/features/scanned_code/presentation/typed_entry_dialog.dart';
 import 'package:datarunmobile/generated/l10n.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:scanned_code/scanned_code.dart';
@@ -314,7 +315,7 @@ void main() {
   });
 
   for (final action in TypedEntryAction.values) {
-    for (final textScale in [1.0, 2.0]) {
+    for (final textScale in [1.0, 1.3, 2.0]) {
       testWidgets(
           '$action fits 360 dp at text $textScale, right to left, its boxes '
           'left to right', (tester) async {
@@ -329,10 +330,20 @@ void main() {
         final title = tester.getRect(find.text('كتابة الرمز'));
         expect(title.left, greaterThanOrEqualTo(button.right),
             reason: 'right to left: the title before the action');
-        expect(
-          tester.renderObject<RenderBox>(find.text('كتابة الرمز')).size.width,
-          greaterThan(0),
-        );
+        // Whole, never cut with «…»: the title, and the action in the bar.
+        final bar = tester.getRect(find.byType(AppBar));
+        for (final words in ['كتابة الرمز', primary]) {
+          final paragraph = tester.renderObject<RenderParagraph>(find
+              .descendant(of: find.byType(AppBar), matching: find.text(words))
+              .first);
+          expect(paragraph.didExceedMaxLines, isFalse, reason: words);
+          final painted = paragraph.getMaxIntrinsicWidth(double.infinity);
+          expect(paragraph.size.width, greaterThanOrEqualTo(painted - 0.5),
+              reason: '$words: drawn whole');
+        }
+        expect(button.top, greaterThanOrEqualTo(bar.top));
+        expect(button.bottom, lessThanOrEqualTo(bar.bottom),
+            reason: 'the action inside the bar');
 
         await press(tester, primary);
         expect(tester.takeException(), isNull);

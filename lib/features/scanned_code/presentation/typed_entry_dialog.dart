@@ -352,9 +352,15 @@ class _TypedEntryDialogState extends State<TypedEntryDialog> {
         actions: [
           Padding(
             padding: const EdgeInsetsDirectional.only(end: 8),
-            child: FilledButton(
-              onPressed: _submit,
-              child: Text(add ? s.scanAdd : s.scanUseCode),
+            // As large as the bar draws its title, at most 1.34 times
+            // (Flutter's AppBar, as ScreenTitle): larger, the action leaves
+            // the title no room and outgrows the bar.
+            child: MediaQuery.withClampedTextScaling(
+              maxScaleFactor: _barTextScale,
+              child: FilledButton(
+                onPressed: _submit,
+                child: Text(add ? s.scanAdd : s.scanUseCode),
+              ),
             ),
           ),
         ],
@@ -387,6 +393,10 @@ class _TypedEntryDialogState extends State<TypedEntryDialog> {
       ),
     );
   }
+
+  /// The most an app bar scales its title (Flutter's AppBar,
+  /// `_kMaxTitleTextScaleFactor`).
+  static const _barTextScale = 1.34;
 
   Widget _boxField(BuildContext context, _Box box, ScanWords words) {
     final s = _s;

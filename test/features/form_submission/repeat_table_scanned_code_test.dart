@@ -170,14 +170,31 @@ void main() {
         findsOneWidget);
   });
 
-  testWidgets('a raw code an older app stored shows as stored, whole',
-      (tester) async {
+  testWidgets(
+      'a raw code an older app stored shows as stored, whole, and says the '
+      'row has errors', (tester) async {
     build([
       {'code': ']C100069733253918768274'},
     ]);
     await pumpCell(tester, 0, 'code');
 
-    expect(find.text(ltr(']C100069733253918768274')), findsOneWidget);
+    expect(find.text('${ltr(']C100069733253918768274')}! يحوي أخطاء'),
+        findsOneWidget);
+    expect(source.spokenLabelOf(0),
+        contains('الملصق: ]C100069733253918768274! يحوي أخطاء'));
+  });
+
+  test('a raw code in a row not open keeps the record from being made final',
+      () {
+    build([
+      {'code': bale, 'nets': 50, 'how': 'SCANNED'},
+      {'code': ']C100069733253918768274'},
+    ]);
+    expect(fieldOf(0, 'code').hasErrors, isFalse);
+    expect(fieldOf(1, 'code').hasErrors, isTrue);
+    expect(fieldOf(1, 'code').value, ']C100069733253918768274',
+        reason: 'kept as stored');
+    expect(bales.hasErrors, isTrue);
   });
 
   testWidgets('a row as a screen reader says it: «بندل ينتهي بـ 8274»',

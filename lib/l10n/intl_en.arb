@@ -1082,6 +1082,8 @@
     }
   },
   "scanSettingsRefused": "Scanning does not work in this field: its settings in the form are wrong. Tell your supervisor.",
+  "scanStoredCodeRefused": "This label's code is not accepted. Scan the label again, or type the code.",
+  "scanStoredCodeRefusedInRow": "This label's code is not accepted. Scan the label again, type the code, or delete the row.",
   "refusedScannedCode": "The server did not accept this record: a label's code in it is not accepted. Edit the record and scan the right label again, then make it final and send it again.",
   "refusedScannedCodeIn": "The server did not accept this record: the label's code in \"{field}\" is not accepted. Edit the record and scan the right label again, then make it final and send it again.",
   "@refusedScannedCodeIn": {

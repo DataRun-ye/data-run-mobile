@@ -3602,6 +3602,18 @@ abstract class AppLocalizations {
   /// **'Scanning does not work in this field: its settings in the form are wrong. Tell your supervisor.'**
   String get scanSettingsRefused;
 
+  /// No description provided for @scanStoredCodeRefused.
+  ///
+  /// In en, this message translates to:
+  /// **'This label\'s code is not accepted. Scan the label again, or type the code.'**
+  String get scanStoredCodeRefused;
+
+  /// No description provided for @scanStoredCodeRefusedInRow.
+  ///
+  /// In en, this message translates to:
+  /// **'This label\'s code is not accepted. Scan the label again, type the code, or delete the row.'**
+  String get scanStoredCodeRefusedInRow;
+
   /// No description provided for @refusedScannedCode.
   ///
   /// In en, this message translates to:

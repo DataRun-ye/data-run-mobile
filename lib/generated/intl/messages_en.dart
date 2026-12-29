@@ -1033,6 +1033,12 @@ class MessageLookup extends MessageLookupByLibrary {
       "Scanning does not work in this field: its settings in the form are wrong. Tell your supervisor.",
     ),
     "scanSpokenTail": m76,
+    "scanStoredCodeRefused": MessageLookupByLibrary.simpleMessage(
+      "This label\'s code is not accepted. Scan the label again, or type the code.",
+    ),
+    "scanStoredCodeRefusedInRow": MessageLookupByLibrary.simpleMessage(
+      "This label\'s code is not accepted. Scan the label again, type the code, or delete the row.",
+    ),
     "scanTapToScan": MessageLookupByLibrary.simpleMessage(
       "Tap to scan the label",
     ),

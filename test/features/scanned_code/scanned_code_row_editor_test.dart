@@ -1,0 +1,208 @@
+import 'package:datarunmobile/app/di/injection.dart';
+import 'package:datarunmobile/core/form/builder/form_element_builder.dart';
+import 'package:datarunmobile/core/form/builder/form_element_control_builder.dart';
+import 'package:datarunmobile/core/form/ui/factories/hint_provider.dart';
+import 'package:datarunmobile/core/form/ui/factories/hint_provider_impl.dart';
+import 'package:datarunmobile/database/app_database.dart';
+import 'package:datarunmobile/features/form_submission/application/element/form_element.dart';
+import 'package:datarunmobile/features/form_submission/application/element/form_instance.dart';
+import 'package:datarunmobile/features/form_submission/application/element/form_metadata.dart';
+import 'package:datarunmobile/features/form_submission/application/field_context_registry.dart';
+import 'package:datarunmobile/features/form_submission/application/repeat_row_edit_session.dart';
+import 'package:datarunmobile/features/form_submission/presentation/section/edit_row_screen.dart';
+import 'package:datarunmobile/features/form_submission/presentation/widgets/form_metadata_inherit_widget.dart';
+import 'package:datarunmobile/features/scanned_code/presentation/scanned_code_field.dart';
+import 'package:datarunmobile/features/scanned_code/presentation/typed_entry_dialog.dart';
+import 'package:datarunmobile/generated/l10n.dart';
+import 'package:drift/native.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:reactive_forms/reactive_forms.dart';
+
+import '../../dev/support/form_template_fixture.dart';
+import '../../support/app_theme.dart';
+import 'support/itn_labels.dart';
+
+/// A scanned-code field in a repeat's row editor, as the form shows it: the
+/// row's own count and entry fields are the ones a code fills, and a raw
+/// scan an app up to 6.1.x stored in the row keeps the row from being saved
+/// until it is mended. Every code here is invented.
+void main() {
+  setUpAll(() => S.load(const Locale('ar')));
+
+  late AppDatabase database;
+  late FormInstance instance;
+  late RepeatSection bales;
+
+  void build(List<Map<String, Object?>> rows) {
+    final repository = formRepositoryFromJson({
+      'uid': 'receipt-v1',
+      'name': 'Receipt',
+      'versionUid': 'receipt-v1',
+      'versionNumber': 1,
+      'fields': [
+        {
+          'id': 'code-field',
+          'name': 'code',
+          'label': {'ar': 'الملصق'},
+          'type': 'ScannedCode',
+          'path': 'bales.code',
+          'parent': 'bales-section',
+          'scan': {
+            'fills': {'count': 'nets', 'entryMethod': 'how'},
+          },
+        },
+        {
+          'id': 'nets-field',
+          'name': 'nets',
+          'label': {'ar': 'العدد'},
+          'type': 'IntegerPositive',
+          'path': 'bales.nets',
+          'parent': 'bales-section',
+        },
+        {
+          'id': 'how-field',
+          'name': 'how',
+          'type': 'Text',
+          'path': 'bales.how',
+          'parent': 'bales-section',
+        },
+      ],
+      'sections': [
+        {
+          'id': 'bales-section',
+          'name': 'bales',
+          'path': 'bales',
+          'repeatable': true,
+        },
+      ],
+    });
+    final value = <String, Object?>{
+      'bales': [
+        for (final (index, row) in rows.indexed) {'_id': 'row-$index', ...row},
+      ],
+    };
+    final form = FormGroup(
+        FormElementControlBuilder.formDataControls(repository, value));
+    final root = Section(
+      template: repository.rootSection,
+      form: form,
+      elements: FormElementBuilder.buildFormElements(form, repository,
+          initialFormValue: value),
+    )
+      ..bindControlReferences()
+      ..resolveDependencies()
+      ..evaluate(emitEvent: false);
+    bales = root.element('bales') as RepeatSection;
+    instance = FormInstance(
+      submissionId: 'submission-1',
+      entryStarted: DateTime.utc(2026, 12, 29),
+      enabled: true,
+      form: form,
+      rootSection: root,
+      formFlatTemplate: repository,
+      formMetadata:
+          const FormMetadata(formId: 'receipt', versionUid: 'receipt-v1'),
+      fieldKeysRegistery: appLocator<FieldContextRegistry>(),
+    );
+    appLocator.registerSingleton<FormInstance>(instance);
+  }
+
+  setUp(() async {
+    await appLocator.reset();
+    database = AppDatabase(
+        executor: NativeDatabase.memory(), userId: 'scanned-row-test');
+    appLocator
+      ..registerSingleton<AppDatabase>(database)
+      ..registerSingleton<HintProvider>(const HintProviderImpl())
+      ..registerSingleton<FieldContextRegistry>(FieldContextRegistry());
+  });
+
+  tearDown(() async {
+    instance.dispose();
+    await database.close();
+    await appLocator.reset();
+  });
+
+  late RepeatRowEditSession session;
+  Future<void> pumpEditor(WidgetTester tester) async {
+    final item = bales.elements.first;
+    // As the repeat table opens a row: its controls made first.
+    instance.materializeRepeatItem(item);
+    session = RepeatRowEditSession(
+      formInstance: instance,
+      parent: bales,
+      item: item,
+      isNew: false,
+    );
+    await tester.pumpWidget(ProviderScope(
+      child: MaterialApp(
+        locale: const Locale('ar'),
+        theme: appTheme(),
+        localizationsDelegates: const [
+          S.delegate,
+          GlobalMaterialLocalizations.delegate,
+          GlobalWidgetsLocalizations.delegate,
+          GlobalCupertinoLocalizations.delegate,
+        ],
+        supportedLocales: S.delegate.supportedLocales,
+        home: FormMetadataWidget(
+          formMetadata: instance.formMetadata,
+          child: ReactiveForm(
+            formGroup: item.elementControl,
+            child: EditRowScreen(
+              item: item,
+              session: session,
+              onSave: () async => true,
+              onSaveError: (_, __) {},
+            ),
+          ),
+        ),
+      ),
+    ));
+    await tester.pumpAndSettle();
+  }
+
+  Future<void> typeBale(WidgetTester tester, String number, String count) async {
+    await tester.tap(find.widgetWithText(TextButton, 'كتابة الرمز'));
+    await tester.pumpAndSettle();
+    final boxes = find.descendant(
+        of: find.byType(TypedEntryDialog), matching: find.byType(TextField));
+    await tester.enterText(boxes.at(0), number);
+    await tester.enterText(boxes.at(1), count);
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, 'استخدام الرمز'));
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets(
+      'a raw scan stored in the row: the field says scan, type or delete the '
+      'row, and the row cannot be saved until the code is typed',
+      (tester) async {
+    build([
+      {'code': baleNumberStrip, 'nets': 50, 'how': 'SCANNED'},
+    ]);
+    await pumpEditor(tester);
+
+    expect(find.byType(ScannedCodeField), findsOneWidget);
+    expect(
+      find.text('رمز هذا الملصق غير مقبول. امسح الملصق من جديد، أو اكتب '
+          'الرمز، أو احذف الصف.'),
+      findsOneWidget,
+    );
+    expect(session.isValid, isFalse);
+
+    await typeBale(tester, '069733253918768274', '46');
+
+    final row = bales.elements.first;
+    expect(row.element('code').value, '(00)069733253918768274');
+    expect(row.element('nets').value, 46);
+    expect(row.element('how').value, 'TYPED');
+    expect(find.textContaining('غير مقبول'), findsNothing);
+    expect(session.isValid, isTrue);
+    expect(find.byTooltip(S.current.saveAndClose), findsOneWidget,
+        reason: 'mended, the row can be saved');
+  });
+}

@@ -2178,6 +2178,14 @@ class AppLocalizationsEn extends AppLocalizations {
       'Scanning does not work in this field: its settings in the form are wrong. Tell your supervisor.';
 
   @override
+  String get scanStoredCodeRefused =>
+      'This label\'s code is not accepted. Scan the label again, or type the code.';
+
+  @override
+  String get scanStoredCodeRefusedInRow =>
+      'This label\'s code is not accepted. Scan the label again, type the code, or delete the row.';
+
+  @override
   String get refusedScannedCode =>
       'The server did not accept this record: a label\'s code in it is not accepted. Edit the record and scan the right label again, then make it final and send it again.';
 

@@ -47,7 +47,8 @@ void main() {
       {Map<String, Object?> fills = const {
         'count': 'nets',
         'entryMethod': 'how',
-      }}) {
+      },
+      Map<String, Object?> value = const {}}) {
     final repository = formRepositoryFromJson({
       'uid': 'receipt-v1',
       'name': 'Receipt',
@@ -72,12 +73,12 @@ void main() {
       'sections': <Object?>[],
     });
     final form = FormGroup(
-        FormElementControlBuilder.formDataControls(repository, const {}));
+        FormElementControlBuilder.formDataControls(repository, value));
     root = Section(
       template: repository.rootSection,
       form: form,
       elements: FormElementBuilder.buildFormElements(form, repository,
-          initialFormValue: const {}),
+          initialFormValue: value),
     )
       ..bindControlReferences()
       ..resolveDependencies()
@@ -287,5 +288,28 @@ void main() {
     await tester.pumpAndSettle();
     expect(opened, 0);
     expect(root.element('code').value, isNull);
+  });
+
+  testWidgets(
+      'a raw scan an app up to 6.1.x stored: the field says so on opening, '
+      'the record cannot be made final, and a scan mends it', (tester) async {
+    buildForm(value: const {'code': baleNumberStrip});
+    await pumpField(tester, code(baleCode));
+
+    expect(
+      find.text('رمز هذا الملصق غير مقبول. امسح الملصق من جديد، أو اكتب الرمز.'),
+      findsOneWidget,
+      reason: 'shown at once, not only once the field is touched',
+    );
+    expect(instance.form.valid, isFalse);
+    expect(root.element('code').value, baleNumberStrip,
+        reason: 'the stored value is kept as stored');
+
+    await tester.tap(field);
+    await tester.pumpAndSettle();
+
+    expect(root.element('code').value, baleCode);
+    expect(find.textContaining('غير مقبول'), findsNothing);
+    expect(instance.form.valid, isTrue);
   });
 }

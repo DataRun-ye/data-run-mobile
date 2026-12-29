@@ -1004,6 +1004,12 @@ class MessageLookup extends MessageLookupByLibrary {
       "لا يعمل المسح في هذا الحقل: إعداداته في الاستمارة غير صحيحة. أبلغ مشرفك.",
     ),
     "scanSpokenTail": m76,
+    "scanStoredCodeRefused": MessageLookupByLibrary.simpleMessage(
+      "رمز هذا الملصق غير مقبول. امسح الملصق من جديد، أو اكتب الرمز.",
+    ),
+    "scanStoredCodeRefusedInRow": MessageLookupByLibrary.simpleMessage(
+      "رمز هذا الملصق غير مقبول. امسح الملصق من جديد، أو اكتب الرمز، أو احذف الصف.",
+    ),
     "scanTapToScan": MessageLookupByLibrary.simpleMessage("اضغط لمسح الملصق"),
     "scanTradeItem": MessageLookupByLibrary.simpleMessage("قطعة"),
     "scanTypeCode": MessageLookupByLibrary.simpleMessage("كتابة الرمز"),

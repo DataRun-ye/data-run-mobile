@@ -2211,6 +2211,14 @@ class AppLocalizationsAr extends AppLocalizations {
       'لا يعمل المسح في هذا الحقل: إعداداته في الاستمارة غير صحيحة. أبلغ مشرفك.';
 
   @override
+  String get scanStoredCodeRefused =>
+      'رمز هذا الملصق غير مقبول. امسح الملصق من جديد، أو اكتب الرمز.';
+
+  @override
+  String get scanStoredCodeRefusedInRow =>
+      'رمز هذا الملصق غير مقبول. امسح الملصق من جديد، أو اكتب الرمز، أو احذف الصف.';
+
+  @override
   String get refusedScannedCode =>
       'لم يقبل السيرفر هذا السجل: فيه رمز ملصق غير مقبول. عدّل السجل وامسح الملصق الصحيح من جديد، ثم اجعله نهائياً وأرسله من جديد.';
 

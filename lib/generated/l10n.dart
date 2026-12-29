@@ -5107,6 +5107,26 @@ class S {
     );
   }
 
+  /// `This label's code is not accepted. Scan the label again, or type the code.`
+  String get scanStoredCodeRefused {
+    return Intl.message(
+      'This label\'s code is not accepted. Scan the label again, or type the code.',
+      name: 'scanStoredCodeRefused',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `This label's code is not accepted. Scan the label again, type the code, or delete the row.`
+  String get scanStoredCodeRefusedInRow {
+    return Intl.message(
+      'This label\'s code is not accepted. Scan the label again, type the code, or delete the row.',
+      name: 'scanStoredCodeRefusedInRow',
+      desc: '',
+      args: [],
+    );
+  }
+
   /// `The server did not accept this record: a label's code in it is not accepted. Edit the record and scan the right label again, then make it final and send it again.`
   String get refusedScannedCode {
     return Intl.message(

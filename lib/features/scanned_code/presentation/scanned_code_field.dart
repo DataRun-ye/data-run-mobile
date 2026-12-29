@@ -7,6 +7,7 @@ import 'package:datarunmobile/features/form_submission/application/element/form_
 import 'package:datarunmobile/features/scanned_code/application/entered_code.dart';
 import 'package:datarunmobile/features/scanned_code/application/scan_fill_targets.dart';
 import 'package:datarunmobile/features/scanned_code/application/scan_fills.dart';
+import 'package:datarunmobile/features/scanned_code/application/stored_code_validator.dart';
 import 'package:datarunmobile/features/scanned_code/presentation/code_text.dart';
 import 'package:datarunmobile/features/scanned_code/presentation/scan_label_screen.dart';
 import 'package:datarunmobile/features/scanned_code/presentation/scan_words.dart';
@@ -69,6 +70,16 @@ class ScannedCodeField extends StatelessWidget {
         startLevel: level,
       );
 
+  /// Whether the field is in a repeat's row, which the person can delete.
+  bool get _inRow {
+    for (var section = element.parentSection;
+        section != null;
+        section = section.parentSection) {
+      if (section is RepeatItemInstance) return true;
+    }
+    return false;
+  }
+
   @override
   Widget build(BuildContext context) {
     final formInstance = appLocator<FormInstance>();
@@ -85,7 +96,17 @@ class ScannedCodeField extends StatelessWidget {
     ));
     return ReactiveFormField<String, String>(
       formControl: control,
-      validationMessages: validationMessages(),
+      validationMessages: {
+        ...validationMessages(),
+        StoredCodeValidator.errorKey: (_) => _inRow
+            ? S.of(context).scanStoredCodeRefusedInRow
+            : S.of(context).scanStoredCodeRefused,
+      },
+      // A stored code the upload would refuse is said on opening: nothing
+      // the person touched made it wrong.
+      showErrors: (control) =>
+          control.invalid &&
+          (control.touched || control.hasError(StoredCodeValidator.errorKey)),
       builder: (field) {
         final value = field.value;
         final empty = value == null || value.isEmpty;

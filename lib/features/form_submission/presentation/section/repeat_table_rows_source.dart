@@ -230,9 +230,9 @@ class RepeatTableDataSource extends ChangeNotifier {
 
   /// What [field]'s cell shows ([userFriendlyValue]), as text.
   String _spokenValue(FieldInstance<dynamic> field) {
-    final value = field.value ?? '-';
     if (field.hasErrors == true && field.type != ValueType.Reference) {
-      return '$value! ${S.current.fieldContainErrors}';
+      return '${_erringValueOf(field, spoken: true)}! '
+          '${S.current.fieldContainErrors}';
     }
     if (field.hidden) return '';
     switch (field.type) {
@@ -293,12 +293,22 @@ class RepeatTableDataSource extends ChangeNotifier {
     }
   }
 
-  Widget userFriendlyValue(FieldInstance<dynamic> field) {
-    final value = field.value ?? '-';
+  /// What the cell of [field], which has errors, names: its value; a
+  /// scanned code as it reads elsewhere, a raw scan whole and isolated.
+  String _erringValueOf(FieldInstance<dynamic> field, {bool spoken = false}) {
+    final value = field.value;
+    if (field.type == ValueType.ScannedCode &&
+        value is String &&
+        value.isNotEmpty) {
+      return spoken ? _textsOf(field).spoken(value) : _headlineOf(field, value);
+    }
+    return '${value ?? '-'}';
+  }
 
+  Widget userFriendlyValue(FieldInstance<dynamic> field) {
     if (field.hasErrors == true && field.type != ValueType.Reference) {
       return Text(
-        '$value! ${S.current.fieldContainErrors}',
+        '${_erringValueOf(field)}! ${S.current.fieldContainErrors}',
         style: const TextStyle(color: Colors.red, fontWeight: FontWeight.bold),
       );
     }

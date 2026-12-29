@@ -253,10 +253,13 @@ void main() {
     // The counter: 12 bales, 7 nets, 607 of 607.
     final counter =
         find.ancestor(of: find.text('المجموع'), matching: find.byType(Column));
-    expect(
-        find.descendant(
-            of: counter.first, matching: find.textContaining('607')),
-        findsOneWidget);
+    final said = [
+      for (final text in find
+          .descendant(of: counter.first, matching: find.byType(RichText))
+          .evaluate())
+        (text.widget as RichText).text.toPlainText(),
+    ].join(' ').replaceAll('\u00A0', ' ');
+    expect(said, contains('607 من ${ltr(607)}'));
     expect(find.text('12'), findsWidgets);
     // Newest first: the last net at the top of the list.
     final top = tester.getRect(rowTile(netHead(serialOf(7))));
@@ -703,6 +706,57 @@ void main() {
         }
         expect(tester.takeException(), isNull);
       });
+
+      for (final expected in const [607, 20000]) {
+        testWidgets(
+            'in ${locale.languageCode} at text $scale on a 360 dp phone, the '
+            'counter of $expected keeps its height as the total grows to 9, '
+            '10, 100, 1000 and 10000: the accept that brings it there moves '
+            'nothing', (tester) async {
+          await openIn(tester, locale,
+              textScale: scale,
+              expected: expected,
+              stored: [receiptRow('b1', baleWith(sscc(1)), 8)]);
+          final counter = find.byType(ScanCounter);
+          (Rect, double) places() => (
+                tester.getRect(counter),
+                tester.getRect(find.byType(ListView)).top
+              );
+          final heights = <int, double>{};
+          var nets = 0;
+          for (final total in const [9, 10, 100, 1000, 10000]) {
+            // The bale opened and counted, so that the next net brings the
+            // total to $total.
+            var saved = false;
+            rows
+                .setCount(rows.rows.first, total - 1 - nets)
+                .then((done) => saved = done);
+            await settle(tester);
+            expect(saved, isTrue, reason: 'the bale counted for $total');
+            await tester.pump(ContinuousScanScreen.roomMoves);
+            final before = places();
+            heights[total - 1] = before.$1.height;
+
+            now = now.add(const Duration(milliseconds: 250));
+            platform().frame(net(serialOf(++nets)));
+            await tester.pump();
+            await tester.pump();
+            expect(rows.totals.counted, total);
+            for (var frame = 0; frame < 20; frame++) {
+              expect(places(), before,
+                  reason: 'the accept that brings $total, frame $frame');
+              await tester.pump(const Duration(milliseconds: 16));
+            }
+            now = now.add(const Duration(milliseconds: 250));
+            platform().frame(const []);
+            await tester.pump(const Duration(milliseconds: 250));
+            heights[total] = places().$1.height;
+          }
+          expect(heights.values.toSet(), hasLength(1),
+              reason: 'the counter\'s height by its total: $heights');
+          expect(tester.takeException(), isNull);
+        });
+      }
 
       for (final (total, expected) in const [(1301, 607), (12345, 20000)]) {
         testWidgets(

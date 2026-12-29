@@ -24,6 +24,11 @@ String _whole(String words) => words.replaceAll(' ', '\u00A0');
 /// it when the record expects a count, in the tertiary colour while the two
 /// differ. A count follows its word, never precedes it (design 0). A
 /// number wider than its tile is drawn smaller, never broken (design 2.4).
+///
+/// Its height never changes with its numbers: an accept moves nothing
+/// under it. «من 607» stands beside the total where a total of the
+/// expected count's digits fits beside it, else under it, whatever the
+/// total; a total wider than its room is drawn smaller.
 class ScanCounter extends StatelessWidget {
   const ScanCounter({super.key, required this.totals, required this.words});
 
@@ -69,6 +74,7 @@ class ScanCounter extends StatelessWidget {
                 of: expected == null
                     ? null
                     : _whole(s.scanOfExpected(_isolated(expected))),
+                digits: '$expected'.length,
                 differs: (totals.shortBy ?? 0) != 0,
               ),
             ),
@@ -84,12 +90,16 @@ class _Tile extends StatelessWidget {
     required this.label,
     required this.value,
     this.of,
+    this.digits = 0,
     this.differs = false,
   });
 
   final String label;
   final String value;
   final String? of;
+
+  /// The digits of the total the room beside [of] is measured for.
+  final int digits;
   final bool differs;
 
   static const _padding = EdgeInsets.symmetric(horizontal: 8, vertical: 4);
@@ -98,6 +108,10 @@ class _Tile extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
+    final number = TextSpan(
+      text: value,
+      style: theme.textTheme.headlineSmall?.copyWith(color: colors.onSurface),
+    );
     return Padding(
       padding: _padding,
       child: Column(
@@ -106,25 +120,57 @@ class _Tile extends StatelessWidget {
           Text(label,
               style: theme.textTheme.labelMedium
                   ?.copyWith(color: colors.onSurfaceVariant)),
-          WholeWordsText.rich(
-            TextSpan(children: [
-              TextSpan(
-                text: value,
-                style: theme.textTheme.headlineSmall
-                    ?.copyWith(color: colors.onSurface),
-              ),
-              if (of case final of?)
-                TextSpan(
-                  text: ' $of',
-                  style: theme.textTheme.bodyMedium?.copyWith(
+          switch (of) {
+            null => WholeWordsText.rich(number),
+            final of => LayoutBuilder(
+                builder: (context, constraints) {
+                  final style = theme.textTheme.bodyMedium?.copyWith(
                       color:
-                          differs ? colors.tertiary : colors.onSurfaceVariant),
-                ),
-            ]),
-          ),
+                          differs ? colors.tertiary : colors.onSurfaceVariant);
+                  final beside = TextSpan(text: '\u00A0$of', style: style);
+                  // The total held to «من 607», one word drawn smaller
+                  // where it is wider than its line.
+                  if (_fitsBeside(
+                      context, constraints.maxWidth, number.style, beside)) {
+                    return WholeWordsText.rich(
+                        TextSpan(children: [number, beside]));
+                  }
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      WholeWordsText.rich(number),
+                      WholeWordsText(of, style: style),
+                    ],
+                  );
+                },
+              ),
+          },
         ],
       ),
     );
+  }
+
+  /// Whether a total of [digits] digits in [total] fits [width] with [of]
+  /// beside it, as [context] draws them; 1 dp for a rounding, as
+  /// WholeWordsText leaves.
+  bool _fitsBeside(
+      BuildContext context, double width, TextStyle? total, TextSpan of) {
+    var root = DefaultTextStyle.of(context).style;
+    if (MediaQuery.boldTextOf(context)) {
+      root = root.merge(const TextStyle(fontWeight: FontWeight.bold));
+    }
+    final painter = TextPainter(
+      text: TextSpan(style: root, children: [
+        TextSpan(text: '0' * digits, style: total),
+        of,
+      ]),
+      textDirection: Directionality.of(context),
+      textScaler: MediaQuery.textScalerOf(context),
+      locale: Localizations.maybeLocaleOf(context),
+    )..layout();
+    final fits = painter.maxIntrinsicWidth <= width - 1;
+    painter.dispose();
+    return fits;
   }
 }
 

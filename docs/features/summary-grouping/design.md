@@ -1,31 +1,36 @@
 # Summary grouping: design
 
-Status: DRAFT, revised 2026-12-29 after an [independent review](research/2026-12-29-design-review.md). Not tried out.
+Status: DRAFT, revised 2026-12-29 after an [independent review](research/2026-12-29-design-review.md), and again the same
+day after a check of that revision. Not tried out.
 Nothing here is built. The owner decided on 2026-12-29 to design once for a record's own fields and for the rows of a
 repeat. Part 1 (a record's own fields) is built in the app release after the continuous scan flow. Part 2 (rows) is
 built with row-model step 3, once the phone has row tables.
 
-> **Origin:** written by an agent on 2026-12-29 and revised the same day by an agent applying the coordinator's
-> decisions on the review's findings, and the owner's later decisions as the coordinator relayed them
-> ([section 13](#13-decisions-and-where-they-came-from)). The code was read at app
+> **Origin:** written by an agent on 2026-12-29 and revised twice the same day by agents applying the coordinator's
+> decisions on the review's findings and on a check of the first revision, and the owner's later decisions as the
+> coordinator relayed them ([section 13](#13-decisions-and-where-they-came-from)). The code was read at app
 > [`b9a1b292`](https://github.com/DataRun-ye/data-run-mobile/commit/b9a1b292922d4d1b733c3ef1bcf94929f5da738f) (develop).
 > The summary's code is unchanged from there to this branch. The volumes come from the summary's volume test and the
 > row-model studies on
 > [`docs/repeat-model-study`](https://github.com/DataRun-ye/data-run-mobile/blob/514062901a9d5fb574f8880058ece363c116f573/docs/features/repeats/research/2026-12-28-row-model-target.md).
-> No server, database or device was used. The words quoted in 1.2 come from the owner's notes of 2026-12-28; they state
-> the need, not the design.
+> The server was read, not run, at data-run-api `main`
+> [`292f379d`](https://github.com/DataRun-ye/data-run-api/commit/292f379dfb55a0f7deff582be3af9eeb52443920), whose form
+> template code is the same as the deployed v6.5.13. The one production measurement (`summaryBy`'s use, 1.1) is the
+> coordinator's. No device was used. The words quoted in 1.2 come from the owner's notes of 2026-12-28; they state the
+> need, not the design.
 
-Labels: **[S]** a source says it, and the [pattern research](research/2026-12-29-grouping-patterns.md) holds the
-source; **[M]** measured, read in the code, or rendered in the [prototype](prototype/index.html) at 360 dp; **[R]**
-the designer's reasoning. Names marked † wait for the owner's yes or no ([section 11](#11-names-to-confirm)). Copy
-marked ‡ waits for operations to confirm it.
+Labels: **[S]** a source says it, and the [pattern research](research/2026-12-29-grouping-patterns.md) holds the source;
+**[M]** measured, read in the code, or rendered in the [prototype](prototype/index.html) at 360 dp (640 and 740 dp in
+landscape) in the fonts a phone draws (section 2.3); **[R]** the designer's reasoning. Names marked † wait for the
+owner's yes or no ([section 11](#11-names-to-confirm)). Copy marked ‡ waits for operations to confirm it.
 
 ## 0. Words
 
 The words are defined in the feature's glossary, [CONTEXT.md](CONTEXT.md): grain, record, row and line; key, level,
-header line, subtotal and totals line; choice field and option; not added across, held back and «لا يُجمع»; view, kept
-and reset. Field names here are the forms' names in English (`workday`, `transaction`). The screens show each form's
-own labels. The prototype's labels and values are invented.
+header line, subtotal and totals line; choice field and option; not added across, held back, «لا يُجمع» and not counted;
+fail safe; the cut column and the thumb; view, kept and reset; the grouped table and the cross-tab. Field names here are
+the forms' names in English (`workday`, `transaction`). The screens show each form's own labels. The prototype's labels
+and values are invented.
 
 ### Screen copy
 
@@ -42,12 +47,13 @@ Existing words stay as they are in
 | The view, when not the form's | the chip «تجميع: {key 1} ثم {key 2}» | new ‡ |
 | A held-back cell | «لا يُجمع» (not added up) | new ‡ |
 | The held-back notice | «لا يُجمع عبر «{field}»: {numbers}»; several fields joined by «؛» | new ‡ |
+| The notice for a declaration the summary cannot apply (3.3) | «إعداد الاستمارة ناقص، فلا يُجمع: {numbers}» (the form's setting is incomplete) | new ‡ |
 | The totals line | «الإجمالي ({groups})» | existing |
 | No record kept by the filters | «لا سجل يطابق التصفية أو البحث.», from today's `summaryRowNoMatch` | new ‡ |
 | The fold chevron, read aloud | «طيّ {group}» · «فتح {group}» | new ‡ |
 | Part 2 | «يُعدّ» (counted), «من السجل», «من {repeat}», «سجلات بلا صفوف لا تظهر هنا: {count}», «أُزيل من التجميع: {keys}.» | new ‡, step 3 |
 
-The columns view's copy is in [section 12](#12-the-columns-view-designed-deferred).
+The cross-tab's copy is in [section 12](#12-the-cross-tab-designed-deferred).
 
 ## 1. Context and tasks
 
@@ -80,6 +86,9 @@ The columns view's copy is in [section 12](#12-the-columns-view-designed-deferre
   ([form_summary_screen.dart:106-109](https://github.com/DataRun-ye/data-run-mobile/blob/b9a1b292922d4d1b733c3ef1bcf94929f5da738f/lib/features/form_summary/presentation/form_summary_screen.dart#L106-L109),
   [:927-929](https://github.com/DataRun-ye/data-run-mobile/blob/b9a1b292922d4d1b733c3ef1bcf94929f5da738f/lib/features/form_summary/presentation/form_summary_screen.dart#L927-L929),
   [:1038-1155](https://github.com/DataRun-ye/data-run-mobile/blob/b9a1b292922d4d1b733c3ef1bcf94929f5da738f/lib/features/form_summary/presentation/form_summary_screen.dart#L1038-L1155)).
+  The horizontal thumb shows only while the table scrolls
+  ([lazy_table.dart:566-588](https://github.com/DataRun-ye/data-run-mobile/blob/b9a1b292922d4d1b733c3ef1bcf94929f5da738f/lib/commons/custom_widgets/lazy_table.dart#L566-L588): no `thumbVisibility`).
+  At text 1.0 the minimums end exactly at the screen's edge, so nothing at rest says that the line goes on (4.5).
   The table leaves room under its last line for the "+" button
   ([:284-287](https://github.com/DataRun-ye/data-run-mobile/blob/b9a1b292922d4d1b733c3ef1bcf94929f5da738f/lib/features/form_summary/presentation/form_summary_screen.dart#L284-L287)).
 - **Drill-down.** A tap on a line opens the records table on exactly that line's records
@@ -99,10 +108,15 @@ The columns view's copy is in [section 12](#12-the-columns-view-designed-deferre
   ([summary_pass.dart:99-100](https://github.com/DataRun-ye/data-run-mobile/blob/b9a1b292922d4d1b733c3ef1bcf94929f5da738f/lib/features/form_summary/application/summary_pass.dart#L99-L100)).
   Grouping, filtering and sorting then run in memory and take 1-12 ms at 1,000-3,000 records on a laptop
   ([summary_volume_test.dart:188-190](https://github.com/DataRun-ye/data-run-mobile/blob/b9a1b292922d4d1b733c3ef1bcf94929f5da738f/test/features/form_summary/summary_volume_test.dart#L188-L190)).
-- **`summaryBy` in production.** "No production form carries it yet"
-  ([09-production-boundaries:417-426](https://github.com/DataRun-ye/data-run-mobile/blob/b9a1b292922d4d1b733c3ef1bcf94929f5da738f/docs/agent-context/09-production-boundaries-and-work-strategy.md?plain=1#L417-L426))
-  was written when the property was added (ca92808c, 2026-12-20) and has not been measured since. The configuration
-  pass checks it again, with record-level numbers and their choice fields.
+- **`summaryBy` in production: 9 live forms.** Measured by the coordinator on 2026-12-29, read only, on staging's
+  fresh copy of production: the latest version of 9 forms carries it, on 10 fields. Each is a number inside the repeat
+  `invoice.invoiceDetails`, split by a choice field of the same row: `wh_quantity` by `wh_category` in KyX2QVNHAy5 v7,
+  PBPpagrcHRm v8, QBVcGxiko2q v13, TL8aYAW2SkP v11, c8cIacTgINs v2, liQui5RJ2Lh v2, m47cGQCkrKC v14 and z0xxGWenaov v11;
+  `wh_quantity` and `consumed_quantity` by `wh_category_hf` in eKCIxhng48k v5. The line "No production form carries it
+  yet"
+  ([09-production-boundaries:417-426](https://github.com/DataRun-ye/data-run-mobile/blob/b9a1b292922d4d1b733c3ef1bcf94929f5da738f/docs/agent-context/09-production-boundaries-and-work-strategy.md?plain=1#L417-L426)),
+  written when the property was added (ca92808c, 2026-12-20), is out of date. **What those forms show does not change
+  in part 1** (3.3, 3.4).
 
 ### 1.2 The need
 
@@ -130,13 +144,13 @@ time"; Analysis Services, inventory "cannot be aggregated along a time dimension
 
 | Task | What the user does | Target |
 | --- | --- | --- |
-| T1 | Read the ledger: each day's opening, IN, OUT and closing | The form's default view, no setup. Each day on one line holding all four. At 360 dp the day column stays pinned; without a sideways scroll the line shows, beside the records count, two of the four at text 1.0, one at 1.3 and none at 2.0; the rest are one sideways scroll away [M: prototype, the app's width rule, section 2.3]. |
+| T1 | Read the ledger: each day's opening, IN, OUT and closing | The form's default, no setup. Each day on one line holding all four. **Landscape is the way to read a whole line:** at 640 and 740 dp all four show at text 1.0 and 1.3 (two and three at 2.0); the app locks no orientation [M: prototype, section 2.3; no `screenOrientation` or `setPreferredOrientations` in the app]. In portrait at 360 dp the day column stays pinned and the line scrolls sideways, which the cut column at the edge and the thumb show (4.5): at rest, beside the records count, IN shows whole and OUT cut at text 1.0 and 1.3, and IN cut at 2.0 [M]. |
 | T2 | The campaign's IN and OUT totals | In the totals line. A count's total across days shows «لا يُجمع», and the notice line says why. |
 | T3 | Which teams received how many nets | Grouped by team, sorted by «الكمية: صادر»; then by day as level 2. ≤ 6 taps from the default [M: 6 in the prototype]. |
 | T4 | See the records behind one number | 1 tap on the number, a split cell included [M] |
 | T5 | A team leader: households and nets per village per day | Two keys, several measures, every subtotal right |
 | T6 | After step 3: bales and loose nets received per day | The grain switched to the barcode rows; day from the record, level from the row |
-| T7 | Change the view, close the summary, come back; then return to the form's view | The change is kept; one tap («إعادة الضبط») returns to the form's default |
+| T7 | Change the view, close the summary, come back; then return to the form's default | The change is kept; one tap («إعادة الضبط») returns to the form's default |
 | T8 | A supervisor with 2,009 records groups by two keys | Each change shows within 100 ms on the lowest-end campaign phone [R] |
 
 ## 2. Concepts compared
@@ -154,8 +168,8 @@ fields. They differ in how two keys and a split number sit on 360 dp.
   too. One optional level 2 («ثم حسب») nests under it, as in A, with subtotals. Two keys at most.
 - **B. One key per screen.** A tap on a line opens the next key's summary of that line's records, with a path at the
   top. The records open at the last level [S: Power BI's "show next level"; Hoober, the detail page].
-- **C. A pivot.** A′, and the last key may be laid across as columns while the cells show one measure picked from a chip
-  [S: Gray et al., group-by, cross-tab and subtotals are one aggregation].
+- **C. A pivot.** A′, and the last key may be laid across as columns, the cross-tab, while the cells show one measure
+  picked from a chip [S: Gray et al., group-by, cross-tab and subtotals are one aggregation].
 
 A is A′ without the split and with a third level, so A′ replaces it. B gives no overview: nothing is side by side, and
 T1 takes six openings. The comparison that matters is A′ against C.
@@ -168,52 +182,68 @@ added across `workday`.
 
 | Task | A′ | C |
 | --- | --- | --- |
-| T1 ledger, 6 days | 6 lines, each holding the records count, IN, OUT, opening and closing, then the states | 6 lines × 4 type columns. The cells hold one field: `الكمية` fills IN and OUT and leaves opening and closing «—»; `الجرد` the reverse. The four never share a line [M] |
+| T1 ledger, 6 days | 6 lines, each holding the records count, IN, OUT, opening and closing, then the states; in landscape all four show at text 1.0 and 1.3, in portrait part of the line is a sideways scroll away (2.3) | 6 lines × 4 type columns. The cells hold one field: `الكمية` fills IN and OUT and leaves opening and closing «—»; `الجرد` the reverse. The four never share a line [M] |
 | T2 IN and OUT totals | the totals line: IN 9,500, OUT 21,550; both count columns «لا يُجمع», with the notice [M] | the same, one field at a time |
-| T3 teams | by team, sorted by «الكمية: صادر» (4 taps); by day as level 2 (6) [M]. No filter is needed; the prototype's demo adds one to OUT, which narrows the table | as A′: 18 teams stay lines |
+| T3 teams | by team, sorted by «الكمية: صادر» (4 taps); by day as level 2 (6) [M]. No filter is needed. The split columns come from every record, as today (3.3), so the prototype's filter to OUT keeps the IN and count columns, their cells «—»; at 360 dp the sorted column is a sideways scroll away from text 1.3 [M] | as A′: 18 teams stay lines |
 | T4 a number's records | 1 tap on its cell [M] | 1 tap on its cell |
 | T5 villages × days, several measures | nested, every measure | nested: several measures need it |
 | T6 (part 2) days × levels | day, then level: 6 header lines with the day's count, ≤ 12 level lines | 6 lines × 2 level columns and «الإجمالي» |
-| Views to learn | one: today's table, with header lines | two |
-| Build [R] | header lines, indent, fold, «إضافة مستوى», the record-level split, a tap per split cell, the notice line | A′, plus the band header, the measure chip, the 12-value check, the totals column, cell shapes and `summaryColumns` |
-| Main risk | a sideways scroll for the ledger at text 1.3 and above | a second view, which under the decided form never shows the whole ledger on one line |
+| Tables to learn | one: today's table, with header lines (the grouped table) | two: the grouped table and the cross-tab |
+| Build [R] | header lines, indent, fold, «إضافة مستوى», the record-level split, a tap per split cell, the notice line | A′, plus the band header, the measure chip, the 12-value check, the totals column, the cross-tab's cells with one measure, and `summaryColumns` |
+| Main risk | in portrait the ledger's line is wider than the screen at every text size; landscape shows it whole at text 1.0 and 1.3 | a second table to learn, which under the decided form never shows the whole ledger on one line |
 
-### 2.3 Measured fit at 360 dp [M]
+### 2.3 Measured fit [M]
 
-The [prototype](prototype/index.html) sizes its columns by the app's rule (section 1.1), in the fonts a phone draws:
-Roboto, and Noto Naskh Arabic for Arabic, because the app names Rubik without bundling it
+The [prototype](prototype/index.html) sizes its columns by the app's rule (section 1.1) and the edge rule (4.5).
+Measured in headless Chrome 159, 1 CSS px to 1 dp, light theme, scrolled to the start, in the fonts a phone draws:
+Roboto from the Flutter SDK's `material_fonts` (3.44.8, the files the app's real-font tests load) and Noto Naskh Arabic
+from the system's `fonts-noto-core`, because the app names Rubik without bundling it
 ([test/support/real_fonts.dart:15-19](https://github.com/DataRun-ye/data-run-mobile/blob/b9a1b292922d4d1b733c3ef1bcf94929f5da738f/test/support/real_fonts.dart#L15-L19)).
-Measured in headless Chrome at 360 px, light theme, scrolled to the start. "In view" means wholly in view beside the
-pinned label column:
+Chrome's own report (`CSS.getPlatformFontsForNode`) confirmed Roboto for the numbers and Noto Naskh Arabic for the
+Arabic. A browser without Roboto installed draws the digits in Noto Naskh Arabic, and its widths differ a little.
+"Whole" means wholly on screen beside the pinned label column; "cut" is the column at the edge and the share of it shown.
 
-| Text | Label column (with its margin) | A′, the default: value columns in view | C: value columns in view |
-| --- | --- | --- | --- |
-| 1.0 | 108 dp | 3: the records, «الكمية: وارد», «الكمية: صادر» (84 dp each) | 3: opening, IN, OUT (84 dp each) |
-| 1.3 | 108 dp | 2: the records (93), «الكمية: وارد» (84) | 2: opening (89), IN (84) |
-| 2.0 | 151 dp | 1: the records (124) | 2: opening (118), IN (84) |
+The default (grouped by day), the four values IN, OUT, opening and closing:
 
-The label column is today's fitted width: 96 dp at text 1.0 and 1.3, and 139 dp at 2.0, fitted to its widest label.
-With two keys (day, then the movement type), the indent and the longer labels widen it to 154 dp at text 1.0 and 162
-at 1.3 and 2.0, and two value columns are in view at 1.0 and 1.3, one at 2.0. The
-first draft's claims ("≤ 6 fit at text 1.0", "most cases fit without scroll") were false; the review measured about
-three columns at 1.0 and two at 2.0 with a wider label column, and this rule gives the same at 1.0. The app's own golden
-screenshots at the build are the check (test plan item 13).
+| Text | Label column (with its margin) | Portrait 360 dp | Landscape 640 dp | Landscape 740 dp |
+| --- | --- | --- | --- | --- |
+| 1.0 | 108 dp | IN whole; OUT cut, half shown | all four whole; the states column cut | all four, and the states: nothing scrolls |
+| 1.3 | 108 dp | IN whole; OUT cut, half | all four whole; the states cut at 37 of 143 dp | all four whole; the states cut, half |
+| 2.0 | 151 dp | IN cut, half (the records count whole) | IN and OUT whole; opening cut, half | IN, OUT and opening whole; closing cut, half |
+
+Without the edge rule the same layout ends exactly at the edge at text 1.0 (108 + 3 × 84 = 360): the records, IN and
+OUT whole and nothing cut, so nothing at rest shows that the line goes on. At 1.3, OUT shows 75 of its 84 dp, and at
+2.0, IN shows 85 of 103: both look whole. The rule moves the edge to the middle of a column (4.5), which at 360 dp
+costs OUT at text 1.0 and costs nothing at 1.3 and 2.0 that was whole before. In landscape at 640 dp text 1.3, the
+states column shows 37 dp, within the rule's band, so all four values stay whole.
+
+With two keys (day, then the movement type), the indent and the longer labels widen the label column to 154 dp at
+text 1.0 and 162 at 1.3 and 2.0; the records and «الكمية» are whole at 1.0 and 1.3 and the records alone at 2.0.
+
+The cross-tab (C), in portrait: opening and IN whole and OUT cut at text 1.0 and 1.3; opening whole and IN cut at 2.0.
+
+The first draft's claims ("≤ 6 fit at text 1.0", "most cases fit without scroll") were false; the review measured
+about three columns at 1.0 and two at 2.0 with a wider label column. The app's own golden screenshots at the build are
+the check (test plan item 16).
 
 ### 2.4 Recommendation: A′ for part 1 [R]
 
-A′ does every part-1 task with one view, which is today's table with header lines. C's one advantage was the ledger on
-one line in a cross-tab. Under the decided form the cells hold one field, so C never shows the four values together,
-while A′'s line holds all four, one sideways scroll away at the larger text sizes. C adds a second view and its own
-controls for no part-1 task.
+A′ does every part-1 task with one table, today's table with header lines. C's one advantage was the ledger on one
+line in a cross-tab. Under the decided form the cells hold one field, so C never shows the four values together. A′'s
+line holds all four: in landscape they show together at text 1.0 and 1.3; in portrait at 360 dp part of the line is
+a sideways scroll away at every text size, and the cut column and the thumb say so (2.3, 4.5). C adds a second table
+and its own controls for no part-1 task.
 
-**The columns view stays designed and deferred** ([section 12](#12-the-columns-view-designed-deferred)). It is built
+**The cross-tab stays designed and deferred** ([section 12](#12-the-cross-tab-designed-deferred)). It is built
 when a task needs a cross-tab, with totals, of a key that nothing declares (a split covers every declared one).
 `summaryColumns` is deferred with it. The prototype keeps it reachable from its panel only, marked «لاحقاً», so that
 the try-out compares both.
 
-**If the sideways scroll slows T1 in the try-out:** the established remedy is to let people choose the columns shown
-[S: NN/g's mobile tables: letting people choose which rows or columns appear works]. It is not designed here. The try-out decides
-whether it is needed.
+**No column chooser and no cards in part 1.** The try-out times T1 in portrait at text 1.0, 1.3 and 2.0 and once in
+landscape (8.2). If T1 fails at text 1.3 or above, the response is cards: each line as a card listing its values
+under their headers, so a line's four values sit together at any text size [R; S: Hoober's detail page, the nearest
+source]. A column chooser [S: NN/g: letting people choose which columns appear] is not the response: the ledger needs
+all four values, and choosing them costs taps every time.
 
 ## 3. The model
 
@@ -270,23 +300,40 @@ whether it is needed.
 range and yes share, as today.
 
 **The rule, in one line:** a cell, subtotal or total of a sum whose records hold more than one value of a field that the
-number is not added across shows «لا يُجمع», and the notice line says why [R; S: Kimball's semi-additive facts;
-Analysis Services' semiadditive measures; dbt's `non_additive_dimension`]. Every tool cited declares this on the
-measure, by the dimension it must not be summed over.
+number is not added across shows «لا يُجمع», and the notice line says why. **Where the declaration sits is common; what
+the cell shows is this design's own rule [R].** Kimball, Analysis Services and dbt all declare it on the measure, by
+the dimension it must not be summed over [S: Kimball's semi-additive facts; Analysis Services' semiadditive measures;
+dbt's `non_additive_dimension`]. None of them blanks a cell where values mix: Analysis Services' semiadditive
+functions and dbt's `non_additive_dimension` return a first or last value, and only Analysis Services' `None` performs
+no aggregation, on every dimension [S: research §8, §9]. The first or last value needs an entity this summary cannot
+trust (3.7), so the cell is held back instead (section 5, departure 11).
 
 **Two declarations name those fields.** Both sit in the number field's free `properties` map, which the server keeps and
 sends unchanged, as `summaryBy` and `aggregation` do today
 ([09-production-boundaries:417-436](https://github.com/DataRun-ye/data-run-mobile/blob/b9a1b292922d4d1b733c3ef1bcf94929f5da738f/docs/agent-context/09-production-boundaries-and-work-strategy.md?plain=1#L417-L436)).
 
 1. **`summaryBy` (existing): not added across one choice field.** Its meaning is only that. When its choice field is not
-   a key, the number shows as split columns, one per option the kept records hold, so that no cell mixes options. When
-   the choice field is a key, the number has one column and the lines above that key's level hold it back.
-   - *Part 1 extends it* to a record-level number whose choice field lies outside every repeat, in the number's section
-     or a section that encloses it. A repeat number keeps today's rule: a choice field with the same parent section.
-     A repeat number split by a choice field of its record belongs to part 2, through inherited keys.
-2. **`summaryNonAdditive`† (new, generic): not added across named fields.** It lists fields (a choice field, a date or a
-   date-time) across which the number is never added. It only holds back: it makes no split columns. It generalizes the
-   part of `summaryBy` that stops a sum, to any field.
+   a key, the number shows as split columns, one per option that the form's records hold: all of them, not only those
+   the filters keep, as today
+   ([form_summary.dart:275-284](https://github.com/DataRun-ye/data-run-mobile/blob/b9a1b292922d4d1b733c3ef1bcf94929f5da738f/lib/features/form_summary/application/form_summary.dart#L275-L284)), so a filter
+   never changes the columns. No cell mixes options. When the choice field is a key, the number has one column and the
+   lines above that key's level hold it back.
+   - **A repeat number split by a choice of its own row stays exactly as today:** the same columns, the same totals,
+     the same records-table cell, and today's per-version read for older records (3.4). It is the only shape the 9
+     live forms use (1.1). The choice field is found as today: a select-one with the same parent section
+     ([form_data_util.dart:68-83](https://github.com/DataRun-ye/data-run-mobile/blob/b9a1b292922d4d1b733c3ef1bcf94929f5da738f/lib/core/data_instance/form_data_util.dart#L68-L83)).
+   - *Part 1 extends it* to a record-level number whose choice field lies outside every repeat, in the number's
+     section or a section that encloses it, found by name from the number's own section outward, the nearest first.
+     A repeat number split by a choice field of its record belongs to part 2, through inherited keys; part 1 holds
+     it back (the fail safe, below).
+2. **`summaryNotAddedAcross`† (new, generic): not added across named fields.** On a number: a list of field names (a
+   choice field, a date or a date-time) across which the number is never added. It only holds back: it makes no split
+   columns. It generalizes the part of `summaryBy` that stops a sum, to any field. Each name is looked up from the
+   number's own section outward through the sections that enclose it, and the nearest field of that name is the one
+   meant, as a name resolves in nested scopes [R]. In part 1 only fields outside every repeat can be named, for a
+   record-level number and for a repeat number alike: at the record grain a record has one value of such a field. A
+   field of a repeat number's own row cannot be named there, because one record's rows can mix its values; that is
+   `summaryBy`'s split, and part 2 adds row fields at the row grain.
 
 A split that adds up, such as nets by bale and loose net, needs no declaration: grouping by the choice field gives each
 option's sum and their total. Only a number whose sum across a field means nothing declares that field. IN plus OUT is no
@@ -295,22 +342,31 @@ nothing [R].
 
 **Values compared:** a choice field by its option code; a date or a date-time by its day, as grouping does
 ([form_summary.dart:441-446](https://github.com/DataRun-ye/data-run-mobile/blob/b9a1b292922d4d1b733c3ef1bcf94929f5da738f/lib/features/form_summary/application/form_summary.dart#L441-L446));
-an empty value counts as one more value. A named field that the latest version does not hold, or holds as another type,
-is ignored, as `summaryBy` is today. Only form fields can be named: the entry day cannot, because a count typed a day
-late would fall on the wrong day; a form that records counts carries its own day field [R].
+an empty value counts as one more value. Only form fields can be named: the entry day cannot, because a count typed a
+day late would fall on the wrong day; a form that records counts carries its own day field [R].
+
+**A declaration the summary cannot apply fails safe [R].** If the latest version lacks a field a declaration names,
+holds it as a type the declaration cannot use, or holds it where the declaration cannot reach it (a record-level
+number's `summaryBy` choice inside a repeat; in part 1, a repeat number's `summaryBy` choice in its record, and a field
+inside a repeat named by `summaryNotAddedAcross`†), the number is held back in every cell, subtotal and total, and one
+notice says «إعداد الاستمارة ناقص، فلا يُجمع: {numbers}» ‡, with no property name on screen. It is never ignored: an
+ignored declaration adds what must not be added, with no signal. Today a `summaryBy` the app cannot resolve is ignored;
+the 10 live ones each name a choice of the number's own row (1.1), so the change touches none of them.
 
 **The movement form, as the owner decided it (option A):** a form that records counts keeps them in a field of their
 own, declared not added across its day field. The quantity moved keeps `summaryBy`:
 
 ```json
 { "itns_wh_quantity": { "summaryBy": "transaction" },
-  "stock_count":      { "summaryBy": "transaction", "summaryNonAdditive": ["workday"] } }
+  "stock_count":      { "summaryBy": "transaction", "summaryNotAddedAcross": ["workday"] } }
 ```
 
 The field names are placeholders: the real ones come from the form in the batched configuration pass. The form today
 keeps its counts in the quantity field [R: the first draft's reading of the form, not measured here]. Moving them is a
 form change in that pass; records typed before it keep their counts in the quantity field, where they show as
-«الكمية: رصيد افتتاحي» columns whose totals add across days. The pass counts how many there are.
+«الكمية: رصيد افتتاحي» columns whose totals add across days. The pass counts how many there are, and the count ends in
+a decision for the owner: re-type them (move each count into the count field), accept them as they show, or hide them
+from the summary (how is settled with that choice).
 
 **What the supervisor sees** (grouped by day, the form's default; invented values from the prototype, two warehouses):
 
@@ -327,8 +383,10 @@ up across days; the counts do not.
 
 **What goes wrong if it is misconfigured:**
 
-- The setting names a field the form lacks, or one later renamed: it is ignored, and the totals line adds counts across
-  days, a number with no signal. The configuration pass checks every named field.
+- The setting names a field the form lacks, or one later renamed: the number is held back everywhere, with the
+  incomplete-setting notice (the fail safe, above). The numbers are never wrong; the configuration is fixed.
+- A count field without `summaryBy`: every day line adds opening and closing together, a number with no signal. No
+  rule in the summary can see it; only the configuration pass catches it (3.8).
 - A count typed into the quantity field (a form rule that allows it, or records older than the change): it shows as a
   «الكمية: رصيد افتتاحي» column whose total adds across days.
 - Renamed option codes do not touch the setting, which names fields. The split shows the options the records hold.
@@ -338,36 +396,57 @@ version (3.4), so every record follows at once. The data never changes.
 
 ### 3.4 Older versions
 
-- The declarations (`summaryBy`, `summaryNonAdditive`†) are read from the form's latest version, as the columns already
-  are ([summary_layout.dart:106-146](https://github.com/DataRun-ye/data-run-mobile/blob/b9a1b292922d4d1b733c3ef1bcf94929f5da738f/lib/features/form_summary/application/summary_layout.dart#L106-L146)).
-- They apply to every record whose own version holds the number and the named fields at the same paths, whether or not
-  that version carried the property. A form that publishes the setting on a new version therefore covers its earlier
-  records too.
-- A record whose version lacks a named field is held back: its number is added to no cell. It still counts as a record
-  and opens in the drill-down, and the existing older-versions notice counts it
+- The declarations part 1 adds, a record-level `summaryBy` and `summaryNotAddedAcross`†, are read from the form's
+  latest version, as the columns already are
+  ([summary_layout.dart:106-146](https://github.com/DataRun-ye/data-run-mobile/blob/b9a1b292922d4d1b733c3ef1bcf94929f5da738f/lib/features/form_summary/application/summary_layout.dart#L106-L146)).
+- They apply to every record whose own version holds the number and the named fields at the same paths, with the same
+  types, whether or not that version carried the property. A form that publishes the setting on a new version
+  therefore covers its earlier records too.
+- A record whose version lacks a named field, or holds it as another type, is **not counted** for that number: its
+  number is added to no cell. It still counts as a record and opens in the drill-down, and the existing older-versions
+  notice, «… على نسخة أقدم من الاستمارة: بعض أعمدتها فارغة», counts it
   ([summary_pass.dart:138-149](https://github.com/DataRun-ye/data-run-mobile/blob/b9a1b292922d4d1b733c3ef1bcf94929f5da738f/lib/features/form_summary/application/summary_pass.dart#L138-L149),
-  [intl_ar.arb:526](https://github.com/DataRun-ye/data-run-mobile/blob/b9a1b292922d4d1b733c3ef1bcf94929f5da738f/lib/l10n/intl_ar.arb#L526)).
-- This replaces, for the summary, today's per-version read of the split and its no-option column for older records. The
-  records table keeps reading each record's own version, unchanged (section 10).
+  [intl_ar.arb:526](https://github.com/DataRun-ye/data-run-mobile/blob/b9a1b292922d4d1b733c3ef1bcf94929f5da738f/lib/l10n/intl_ar.arb#L526)). Another type fails safe: a value read as the wrong type is never
+  compared.
+- **A repeat number split by a choice of its own row keeps today's read:** each record's split comes from its own
+  version ([summary_pass.dart:264-271](https://github.com/DataRun-ye/data-run-mobile/blob/b9a1b292922d4d1b733c3ef1bcf94929f5da738f/lib/features/form_summary/application/summary_pass.dart#L264-L271)), and a
+  record on a version without it adds its plain sum to the no-option column
+  ([form_summary.dart:504-531](https://github.com/DataRun-ye/data-run-mobile/blob/b9a1b292922d4d1b733c3ef1bcf94929f5da738f/lib/features/form_summary/application/form_summary.dart#L504-L531)). The 9 live
+  forms show what they show today (1.1).
+- The records table keeps reading each record's own version, unchanged (section 10).
 
 ### 3.5 How a held-back cell shows
 
 - The cell says «لا يُجمع», muted. It still opens its records: only its sum is held back.
-- **One notice line, in every view, whenever any cell is held back**, like today's older-versions notice: «لا يُجمع عبر
-  «{field}»: {numbers}», one clause per field, joined by «؛». It shows when the held-back cells are scrolled out of view
-  [M: in the prototype's default view, the count columns sit off-screen at every text size while the notice shows].
+- **One notice line, whatever the keys, whenever any cell is held back**, like today's older-versions notice: «لا يُجمع
+  عبر «{field}»: {numbers}», one clause per field, joined by «؛». A number held back by the fail safe (3.3) has its own
+  notice, «إعداد الاستمارة ناقص، فلا يُجمع: {numbers}» ‡. The notice lines show even when the held-back cells are
+  scrolled off the screen [M: in the prototype's default, the count columns sit off-screen at every text size while the
+  notice shows].
 - A long-press on a held-back cell gives the same reason for that cell, as an extra; the screen reader reads «لا يُجمع»
   and the reason.
 
-### 3.6 Known limit: a missing report lowers a total
+### 3.6 Known limit: a missing report lowers a total, a doubled one raises it
 
 A count not yet typed makes its day's total lower, with no signal: with one warehouse's day-5 closing missing, day 5's
-closing shows the other warehouse's count alone [M: the prototype's "known limit" switch]. The drill-down shows which
-records are there, each with its place. The summary knows no expected reports. Stock semantics, with balances derived
+closing shows the other warehouse's count alone [M: the prototype's "known limit" switch]. The mirror case raises it:
+a count typed twice for one place and day, for example a correction entered as a new record, doubles that day's count,
+with no signal [R]. In both, the drill-down shows which records are there, each with its place. The summary knows no
+expected reports and no correction of one record by another. Stock semantics, with balances derived
 from movements, belong to the core's movement model (DataRun-ye/datarun-work#23) and are out of scope here.
 
 ### 3.7 Considered and rejected
 
+- **A level number on each field for the form's default** (`summaryGroup`: 1 or 2, the first revision's). It forces
+  invented rules: two fields at one level (the first in form order wins), level 2 alone (the place goes first), and
+  the team and the entry day can never be the default. Every common tool stores a grouping as an ordered list of keys
+  instead [S: Numbers' Rows section, Airtable's levels, Sheets' Rows, a `ROLLUP`'s list; research §1, §2, §4, §8].
+  Section 6 does.
+- **The default on a section's `properties`**, which the server sends and the phone stores today: free on both sides,
+  but a form's setting on a section is a misleading owner, and a form has several top-level sections [R].
+- **The default grain as a flag on a repeat section** (`summaryGrain: true`, the first revision's): two repeats could
+  declare it, which needs one more invented rule; the form version holds it as one value (section 6) [R].
+- **Renaming `summaryBy` to `summarySplitBy`:** the latest versions of 9 live forms carry it (1.1).
 - **(B) A per-option declaration** (`summaryBalance`, naming the day field and the options that are counts, holding
   totals back only). It ties a platform rule to option codes, so a renamed code silently turns a count into a flow,
   and stock rules belong to the core's movement model. The owner chose (A) on 2026-12-29.
@@ -376,18 +455,36 @@ from movements, belong to the core's movement model (DataRun-ye/datarun-work#23)
   rules that are easy to get wrong in a summary. In the ITN campaign a shared warehouse holds one pile per supervisor
   (an assignment each), so the place is the wrong entity (the coordinator, 2026-12-29).
 
+### 3.8 What the configuration pass checks
+
+The batched configuration pass checks these before any form carries the new settings. It no longer needs to look for
+forms that use `summaryBy`: the coordinator measured them (1.1).
+
+1. **Record-level numbers with `summaryBy`,** and the choice fields they name: in the number's section or one that
+   encloses it, outside every repeat.
+2. **Repeat numbers whose `summaryBy` names a choice of their record** (an enclosing choice): part 2's shape, held back
+   in part 1 by the fail safe.
+3. **Every field a declaration names** exists in the latest version, with a type the declaration can use, and a name
+   found in more than one section resolves to the field meant (the nearest, 3.3).
+4. **A count field carries `summaryBy` as well as `summaryNotAddedAcross`†.** Without `summaryBy`, every day line adds
+   opening and closing together, with no signal (3.3).
+5. **The count field is declared not added across its day field,** and the quantity moved is not.
+6. **The form's `summaryGroupBy`†** names at most two keys that exist; a name that matches two keys names none (6).
+7. **Old records that keep counts in the quantity field:** counted, then the owner decides: re-type them, accept them,
+   or hide them (3.3).
+
 ## 4. The screen: flows and states
 
 ### 4.1 The flow
 
 ```text
-Home card ──▶ Summary (the form's default view)
+Home card ──▶ Summary (the form's default)
                ├─ tap a cell or a line's label ──▶ its records (the records table; part 2: a rows list)
                ├─ tap a column header ──▶ level-1 groups sorted by it
                ├─ «العرض والتصفية» ──▶ sheet: level 1, «إضافة مستوى» / «ثم حسب»; states, values
                │                         (part 2: «يُعدّ»); each change applies behind the sheet
                ├─ chevron on a header line ──▶ fold or unfold that group
-               └─ «إعادة الضبط» ──▶ the form's default view; nothing kept, no filter
+               └─ «إعادة الضبط» ──▶ the form's default; nothing kept, no filter
 ```
 
 ### 4.2 States
@@ -395,7 +492,7 @@ Home card ──▶ Summary (the form's default view)
 | # | State | What the user sees | What the user can do |
 | --- | --- | --- | --- |
 | G0 | Loading | the indeterminate progress indicator, as today | back |
-| G1 | One key | today's table, with split columns for a declared number | as today; tap a split cell |
+| G1 | One key | today's table, with split columns for a declared number; when wider than the screen, the edge cuts a column and the thumb shows (4.5) | as today; tap a split cell; scroll sideways |
 | G2 | Two keys | header lines (tinted, bold, chevron, subtotals); level-2 lines indented 16 dp | fold; tap a line or a cell; sort |
 | G3 | Something held back | «لا يُجمع» in those cells; the notice line above the table | long-press for the reason |
 | G4 | Empty cell | «—» for a value, «0» for a count | nothing: a «—» cell opens nothing; an empty place line keeps today's tap |
@@ -406,10 +503,12 @@ Home card ──▶ Summary (the form's default view)
 | G9 | Nothing kept by the filters | the chips line, then «لا سجل يطابق التصفية أو البحث.», then the table's headers and its totals line: 0 records, «—» values | ✕ on a chip; reset |
 | G10 | Paged | 25/50/100 level-1 groups a page, as today's pager | page |
 | G11 | A kept key gone from the form | the key is dropped; with none left, the form's default | — |
-| G12 | Unreadable or older records | today's notices, unchanged; records held back by 3.4 are counted in the older-versions notice | — |
+| G12 | Unreadable or older records | today's notices, unchanged; records not counted by 3.4 are counted in the older-versions notice | — |
 | G13 | Part 2: row grain | the grain's count first; keys «من السجل» and «من {repeat}»; a notice when records have no rows | as G1-G6 |
 | G14 | Part 2: rows list | the tapped rows, newest record first; each row's headline and its record's place and day | open a row's record |
 | G15 | Part 2: grain switched | the snackbar «أُزيل من التجميع: {keys}.» when keys were dropped | — |
+| G16 | A declaration the summary cannot apply | that number «لا يُجمع» in every cell; the notice «إعداد الاستمارة ناقص، فلا يُجمع: {numbers}» (3.3) | nothing: the configuration is fixed |
+| G17 | Landscape | the same table, wider: at 640 and 740 dp the ledger's four values on screen at text 1.0 and 1.3 (2.3) | as G1 |
 
 ### 4.3 Drill-down
 
@@ -440,8 +539,38 @@ at 360 dp and text 2.0 [R].
 - A count with no record shows 0. A value with no record holding it shows «—», as today
   ([form_summary_screen.dart:2061-2063](https://github.com/DataRun-ye/data-run-mobile/blob/b9a1b292922d4d1b733c3ef1bcf94929f5da738f/lib/features/form_summary/presentation/form_summary_screen.dart#L2061-L2063)).
 - Numbers are never shortened ("12.5k"): the summary is checked against paper, digit by digit [R]. A column is as wide as
-  its widest number, as today. Past the screen, the table scrolls sideways under the pinned label column, the next
-  column cut at the edge as the cue [S: NN/g].
+  its widest number, as today.
+
+**Wider than the screen.** The table scrolls sideways under the pinned label column, and the overflow must be
+apparent: "it must be apparent that there is more data beyond the horizontal fold", and a cut-off column is a better
+cue than dots [S: NN/g, research §5]. Today it is not [M]: at text 1.0 on 360 dp the minimums end exactly at the edge
+(2.3), so no column is cut, and the thumb shows only while the table scrolls (1.1). Two cues, the common ones:
+
+1. **The thumb stays visible whenever the table overflows:** `thumbVisibility: true` on LazyTable's horizontal
+   `Scrollbar`
+   ([lazy_table.dart:581-587](https://github.com/DataRun-ye/data-run-mobile/blob/b9a1b292922d4d1b733c3ef1bcf94929f5da738f/lib/commons/custom_widgets/lazy_table.dart#L581-L587)). Flutter paints no thumb
+   when nothing scrolls, so a table that fits shows none [M: Flutter 3.44.8, `widgets/scrollbar.dart`, "Hide the bar
+   when the Scrollable widget has no space to scroll"]. LazyTable is shared, so the records table and the repeat
+   table get it too: every wide table then follows the same pattern [R]. Its colour: Android's default resting thumb
+   is 4 dp of `highlightColor` made opaque, #BCBCBC on the light theme [M: Flutter 3.44.8, `material/scrollbar.dart`
+   and `theme_data.dart`], 1.8:1 on the surface, under the 3:1 that WCAG asks of what identifies a component and its
+   state [S: research §9]. The design sets it to `outline`: 7.4:1 light, 8.7:1 dark (section 9) [R].
+2. **At the scroll's start, the screen's edge cuts a column, never a boundary:** at least 16 dp and at most half of
+   that column shows [R]. When the minimums leave more than half of it on screen, the columns before it widen together,
+   sharing the difference, until it shows half. When they leave less than 16 dp, or nothing, the edge moves into the
+   column before, which then shows half. With no column before it to widen, the widths stay. Half, because numbers
+   are centred: a column cut near its end shows a number almost whole, and in Arabic the hidden side is a number's
+   start, so 13700 can read 3700; a cut at the middle slices it visibly [M: the prototype, first tried at two thirds,
+   showed numbers that looked whole]. 16 dp is enough for the lines and shading to read as one more column [R].
+
+What it costs [M, 2.3]: in portrait, OUT at text 1.0 goes from whole to half, and nothing that was whole goes at 1.3
+or 2.0. In landscape it costs none of the ledger's four values at text 1.0 and 1.3; at 2.0 on 640 dp it costs the
+opening count, which showed 159 of its 160 dp. The rule runs in the
+summary's width rule, after the label column is fitted or dragged
+([form_summary_screen.dart:1038-1155](https://github.com/DataRun-ye/data-run-mobile/blob/b9a1b292922d4d1b733c3ef1bcf94929f5da738f/lib/features/form_summary/presentation/form_summary_screen.dart#L1038-L1155)).
+
+**Landscape** is the way to read a whole line (T1): the app locks no orientation, and the same rule gives the table
+the wider screen.
 
 ### 4.6 Text 2.0, right to left, copy
 
@@ -449,8 +578,9 @@ at 360 dp and text 2.0 [R].
   within 45 % of the width; a label takes two lines, then cuts. The indent stays 16 dp and does not scale. The chips
   line scrolls; «إعادة الضبط» stays whole. The notice line wraps.
 - **Right to left:** the label column is at the right; the indent grows from the right. A folded group's chevron points
-  left, toward the reading direction's end; unfolded, it points down [S: Material, directional icons mirror in RTL;
-  R: the directions are the disclosure triangle's usual ones, which the research does not state]. Numbers are left-to-right runs in Latin digits.
+  left, toward the reading direction's end; unfolded, it points down [S: Material, directional icons mirror in RTL; R:
+  the directions are the disclosure triangle's usual ones, which the research does not state]. Numbers are left-to-right
+  runs in Latin digits.
 - **One left-to-right check:** the same screens in English mirror whole.
 - **The "+" button** keeps today's room: the table scrolls its last line above it.
 - **Copy:** what happened, then what to do. No "!", no internal names, no property names on screen. «لا يُجمع عبر
@@ -477,13 +607,15 @@ and Notion group-by, Material's lists and data tables, and today's summary. The 
 | Level-1 groups per page: 25, 50, 100 | Material data tables' rows-per-page menu; today's pager | §8; today |
 | A tap on a value opens its records | Excel's and Sheets' double-click on a value; today's line tap | §8; today |
 | Chips for filters, then the view, then reset | Baymard's applied filters with "Clear all"; Material input chips; today's order | §6, §8; today |
-| Reset to the form's view | Power BI's revert to the author's definition | §3 |
+| Reset to the form's default | Power BI's revert to the author's definition | §3 |
 | Empty groups hidden | Notion's "Hide empty groups"; Airtable's choice to hide them | §2, §8 |
 | Loading | Material's indeterminate progress indicator; today | §8; today |
 | Nothing kept by the filters | Material's empty state for "a search that returns no results"; today's `summaryRowNoMatch` wording | §8; today |
 | The whole text, or a reason, on long-press | Material tooltips: "tap and hold the element on mobile"; Power BI's long tap on a value | §3, §8 |
-| Pinned label column and headers, sideways scroll | NN/g mobile tables | §5 |
-| A total that means nothing is held back | Analysis Services' `None` and semiadditive measures; dbt's `non_additive_dimension`; Kimball | §4, §8 |
+| Pinned label column and headers, sideways scroll, the overflow always apparent: a cut column at the edge and the thumb shown | NN/g mobile tables; a scrollbar's thumb shown at rest (Flutter's `thumbVisibility` [M]); WCAG's 3:1 for it | §5, §9 |
+| The form's default as an ordered list of keys | Numbers' Rows section, Airtable's levels, Sheets' Rows; a `ROLLUP`'s list | §1, §2, §4, §8 |
+| A number declares the field it is not added across | Kimball's semi-additive facts; Analysis Services' semiadditive measures; dbt's `non_additive_dimension`: all declare it on the measure, naming the dimension | §4, §8 |
+| What a cell shows when values mix: «لا يُجمع» | no common pattern: this design's own rule [R]. Analysis Services' semiadditive functions and dbt's `non_additive_dimension` return a first or last value and blank no cell; only Analysis Services' `None` leaves a cell empty, where the fact table holds no value for it, and it does so on every dimension (departure 11) | §8, §9 |
 
 **Departures, each with its reason:**
 
@@ -495,8 +627,11 @@ and Notion group-by, Material's lists and data tables, and today's summary. The 
    A header line is a group in a table, not a panel.
 3. **The totals line is pinned at the top,** where spreadsheets put grand totals at the bottom. Today's summary pins it
    there; on a phone the bottom is pages away [M: today's app].
-4. **Sorting orders level 1 only.** Excel sorts "all the cells at the same level" of the field sorted [S]; part 1 offers
-   no sort inside a group, so a team's days stay in order. A sort for level 2 is added if a task needs it [R].
+4. **Sorting orders level 1 only.** Excel sorts "all the cells at the same level" of the field sorted [S]. Airtable
+   keeps the groups in their own order and sorts the records inside them [S: research §9, its groups' own sort order;
+   the inference is marked there]. Part 1 does the reverse of Airtable: a header's tap orders the level-1 groups, the
+   things compared, and offers no sort inside a group, so a team's days stay in day order. A sort for level 2 is added
+   if a task needs it [R].
 5. **One tap opens the records,** where spreadsheets use a double-click: a phone has no double-click, and today's line
    opens on one tap.
 6. **The view's chip shares the filters' line.** Baymard's line holds filters only. Today's summary already shows its
@@ -509,40 +644,87 @@ and Notion group-by, Material's lists and data tables, and today's summary. The 
 9. **Pages count level-1 groups,** not lines: a group never splits across pages, so no «(تابع)» header is needed [R].
 10. **No "collapse all".** Airtable offers it [S]. With two levels, a person who wants only the level-1 subtotals removes
     level 2: one tap on its ✕ [R].
+11. **The hold-back is cell by cell,** so one column can mix sums and «لا يُجمع»: each day's line adds its count across
+    the warehouses, and the totals line, which spans days, holds it back. Analysis Services' `None` aggregates on no
+    dimension, so every cell the fact table holds no value for is empty, and its semiadditive functions and dbt's
+    `non_additive_dimension` return the first or last value along the dimension [S: research §8, §9]. Blanking every
+    cell would lose the day lines' sums, which add up; a first or last value needs an entity the summary cannot trust
+    (3.7). The cell names what happened, and the notice line says why [R].
+12. **The default grouping is the form's.** Airtable and Notion keep a grouping in a view that people make and save
+    (their word); Power BI keeps it in the report its author made, which the person explores and reverts to
+    [S: research §2, §3, §8]. Here the form version carries it as an ordered list (`summaryGroupBy`†, section 6), and
+    the person's changes are kept on this phone part by part, an unchanged part following the form's current default.
+    The configurer is the only author and the form version is what every phone receives, so the form plays Power BI's
+    author; the phone saves nothing for others [R].
+13. **Split columns come from a number's setting,** not from a choice made in the view. In a spreadsheet's pivot the
+    person puts a field in Columns [S: research §1, §8]; here `summaryBy` splits the number wherever its choice field is
+    not a key, because the split is what keeps IN from being added to OUT, not a way to lay the table out: no person
+    ever sees the mixed sum. Laying a key across by choice is the cross-tab, deferred (section 12) [R].
 
 **Heuristics pass at 360 dp** [M: every prototype state rendered in light and dark at text 1.0, 1.3 and 2.0, right to
-left; the guided tour run through with no script error]. Found and fixed in the prototype:
+left, at 360 × 780 with a phone's touch, and the default states at 640 and 740 dp in landscape; the guided tour run
+through by taps on the phone's bar, with no script error]. Found and fixed in the prototype:
 
-- The prototype's own "after step 3" and «لاحقاً» tags covered «إعادة الضبط» and a header: they now sit in their own
-  strip above the chips.
-- With filters that keep nothing, the prototype said «لا توجد سجلات», a cause it cannot know; it now says
-  «لا سجل يطابق التصفية أو البحث.», today's wording, beside «إعادة الضبط».
-- The held-back notice took three lines at text 2.0, one clause per number; grouped by field it takes one line at 1.0
-  and 1.3, and at most two at 2.0.
-- Level 2 was a «ثم حسب: لا شيء» row with «لا شيء» in its list; it is now the add row «إضافة مستوى», like «إضافة تصفية»,
-  and a ✕ beside the set level.
-- Line labels drew bold (the browser's default for header cells); child labels are now regular, as the app draws them.
-- The loading state was missing; it is added. The "+" button no longer covers the last line once scrolled to the end.
+- **The second revision's pass:**
+  - At text 1.0 the table ended exactly at the edge and showed no sign that it scrolls sideways; the edge rule and the
+    thumb now show it in every state that overflows (4.5).
+  - On a phone, the page did not scroll over the table: the table's `overscroll-behavior: contain` kept every vertical
+    swipe, so the simulator's panel under it could not be reached (the prototype only; a swipe now passes to the page
+    at the table's end).
+  - On a phone, the tour's controls sat under the phone frame; a slim fixed bar now holds the step's text (a tap shows
+    all of it), back, next and the text size.
+  - A phone turned on its side took the desktop layout; below 520 px of height it now takes the phone's.
+  - Each tour step kept the previous step's sideways scroll; each state now opens at the scroll's start.
+- **The first revision's pass:**
+  - The prototype's own "after step 3" and «لاحقاً» tags covered «إعادة الضبط» and a header: they now sit in their own
+    strip above the chips.
+  - With filters that keep nothing, the prototype said «لا توجد سجلات», a cause it cannot know; it now says
+    «لا سجل يطابق التصفية أو البحث.», today's wording, beside «إعادة الضبط».
+  - The held-back notice took three lines at text 2.0, one clause per number; grouped by field it takes one line at
+    1.0 and 1.3, and at most two at 2.0.
+  - Level 2 was a «ثم حسب: لا شيء» row with «لا شيء» in its list; it is now the add row «إضافة مستوى», like
+    «إضافة تصفية», and a ✕ beside the set level.
+  - Line labels drew bold (the browser's default for header cells); child labels are now regular, as the app draws
+    them.
+  - The loading state was missing; it is added. The "+" button no longer covers the last line once scrolled to the end.
 
 Checked and kept: the filters come first and «إعادة الضبط» stays whole at every text size; the badge on «العرض
 والتصفية» counts the filters; the subtitle names the place and the filters; the chevrons mirror; dark theme contrast
 holds (section 9). Known and accepted: at text 2.0 the view chip's ✕ needs a sideways scroll of the chips line, as
 today's grouping chip does, and the chip itself opens the sheet.
 
+**Try-out observations** (not changed; the owner's try-out decides):
+
+- **The ledger's column order.** The default shows the records, IN, OUT, opening, closing, in the fields' form order;
+  a ledger reads opening, IN, OUT, closing. Left as it is.
+- **A cut number read as a value.** If anyone reads the half-shown number at the edge as a value, an established
+  remedy is a fading edge over the cut column (Android's `View` fading edges) [R: not in the research; not designed].
+- **T3 under a filter.** Because the split columns come from every record, a filter to OUT keeps the IN and count
+  columns, their cells «—», before the sorted column (2.2).
+
 ## 6. Defaults, keeping and reset
 
-- **The form sets the default** with `summaryGroup`† on its field keys: 1 or 2.
-  - A field with `summaryGroup` must be a field key (marked `showInSummary`, outside every repeat, a type that groups),
-    as keys are today
-    ([summary_layout.dart:116-118](https://github.com/DataRun-ye/data-run-mobile/blob/b9a1b292922d4d1b733c3ef1bcf94929f5da738f/lib/features/form_summary/application/summary_layout.dart#L116-L118));
-    else it is ignored.
-  - Two fields at one level: the first in form order wins.
-  - Level 2 without level 1: level 1 is the default's place, so `summaryGroup: 2` alone gives "place, then this field"
-    [R].
-  - The phone stores no form-level properties: the template tables have no properties column, and `toTemplateModel`
-    passes none [M: the review]. So a form's default can name only its fields at level 2, and the place as level 1
-    only by leaving level 1 undeclared. The team and the entry day cannot be declared.
-- **With nothing declared,** the default is today's: grouped by place.
+- **The form sets the default** with `summaryGroupBy`† on the form version: an ordered list of at most two keys,
+  level 1 first, as every common tool stores a grouping [S: Numbers' Rows section, Airtable's levels, Sheets' Rows, a
+  `ROLLUP`'s list; research §1, §2, §4, §8].
+  - A field key is named by its field name. The built-in keys are named by the ids the summary already gives them:
+    `orgUnit` (the place), `team` and `entryDay`
+    ([form_summary.dart:39-46](https://github.com/DataRun-ye/data-run-mobile/blob/b9a1b292922d4d1b733c3ef1bcf94929f5da738f/lib/features/form_summary/application/form_summary.dart#L39-L46)).
+    The movement form: `"summaryGroupBy": ["workday"]`; a team leader's form might declare `["orgUnit", "entryDay"]`.
+  - A named field must be a field key (marked `showInSummary`, outside every repeat, a type that groups), as keys are
+    today
+    ([summary_layout.dart:116-118](https://github.com/DataRun-ye/data-run-mobile/blob/b9a1b292922d4d1b733c3ef1bcf94929f5da738f/lib/features/form_summary/application/summary_layout.dart#L116-L118)).
+  - An entry that names no key the summary offers is skipped: a name the form lacks, a field that is not a key, the
+    team when the records come from one team. A name that matches field keys in two sections names none, since the
+    form's own order cannot say which was meant. A third entry and a repeated one are skipped [R].
+  - With nothing left, or nothing declared, the default is today's: grouped by place.
+- **Part 2: `summaryGrain`†** on the form version, a string naming the repeat section whose rows the summary counts by
+  default. Absent, or naming no repeat that holds a marked field, the grain is the records. It is one value, so no rule
+  is needed for two repeats that both claim it [R].
+- **Where they live:** a `properties` map on the form version, as fields and sections carry one:
+  `{ "summaryGroupBy": ["workday"] }`. Today neither side has one: the server stores and sends none, and the phone
+  stores none (section 10 measures both and states the cost). Until both carry it, every form's default is by place,
+  as today.
 - **The person changes it.** Each changed part is kept per form on this phone, apart from the others, as today: the
   level-1 key (today's `groupBy` preference, read unchanged), the level-2 key (a new preference), the sort and the
   width. A part never changed follows the form's current default, including after a configuration change [S: Power BI's
@@ -551,15 +733,16 @@ today's grouping chip does, and the chip itself opens the sheet.
 - **Reset** forgets every kept part and opens the form's default. It does not open "by place" unless that is the
   default.
 - **Compatibility:** 6.1.x's kept `groupBy` is the level-1 key as before. If the form declares a level 2, it applies,
-  since the person never changed level 2. A kept key that the form no longer has is dropped (G11).
+  since the person never changed level 2, unless it is the person's level-1 key: then there is no level 2 [R]. A kept
+  key that the form no longer has is dropped (G11).
 
 ## 7. Scope of the data
 
 **Assumed:** the summary reads this phone's stored records and their rows. The ⓘ keeps saying so. The design needs
 nothing else.
 
-**If records from other phones were present later** (a supervisor's team view, say), the model holds and four things
-change [R]:
+**If records from other phones were present later** (a supervisor's summary of a team's phones, say), the model holds
+and four things change [R]:
 
 1. **Where it is computed.** A supervisor over 600 teams would hold far more than 2,009 records. The phone would ask the
    server for the result of the same request (grain, keys, filters, measures), computed by the server's row table
@@ -575,7 +758,7 @@ change [R]:
 ### 8.1 What must stay fast
 
 - **Opening** reads and decodes once, off the screen's isolate, as today. At the record grain it reads at most a few more
-  fields per record: the choice fields of record-level splits and the fields `summaryNonAdditive`† names [R].
+  fields per record: the choice fields of record-level splits and the fields `summaryNotAddedAcross`† names [R].
 - **Every change** of keys, filter, sort or search groups again in memory from the decoded records, with no read.
 - **The worst cases [M]:** 2,009 records (the measured maximum) with two keys; 3,000 records (the volume test's case); at
   step 3, 275 records × 201 rows (≈ 55,000 rows, the 99th percentiles) and 1,000 records × 200 rows (200,000 rows, the
@@ -593,39 +776,67 @@ change [R]:
    Grouped by day: the quantity splits into IN and OUT, the count into opening and closing; each day's counts add both
    warehouses; the totals line adds IN and OUT and holds back both counts; the notice line names the count and the day
    field.
-2. **One key stays as it is.** Every existing summary test runs unchanged. A form with `summaryBy` on a repeat number,
-   grouped by place, gives today's split columns.
+2. **What the live forms show stays as it is.** Every existing summary test runs unchanged. Fixtures in the 9 live
+   forms' shapes (1.1), grouped by place, by team and by entry day, render exactly as today: the same columns, the same
+   totals, the same records-table cell.
+   - A repeat number split by a choice of its own row (`wh_quantity` by `wh_category`).
+   - One form with two numbers on one choice (`wh_quantity` and `consumed_quantity` by `wh_category_hf`).
+   - Each of them with records on an older version that lacks the split: their plain sum in the no-option column, as
+     today.
 3. **A record-level `summaryBy`.** Grouped by day alone, the quantity splits per option; a choice field in an enclosing
-   section works; a choice field inside a repeat, for a record-level number, is ignored.
-4. **`summaryNonAdditive`†.** Within one value of the named field: summed. Across values: held back. An empty value with a
-   filled one: held back. Date-times on one day: summed. A named field the form lacks: ignored.
-5. **Older versions.** A record whose version holds the fields but not the property follows the latest declaration. A
-   record whose version lacks a named field is held back and counted in the older-versions notice. The records table
-   shows what it showed before.
-6. **The known limit.** A count missing for one warehouse on one day: that day's cell is the sum of the records present,
-   and its drill-down lists them, each with its place. The test pins the limit, so a change to it is seen.
-7. **Subtotals.** For each measure, a header line equals that measure computed from the group's records: a sum's
+   section works; the split columns are the options of every record, so a filter never changes them. A record-level
+   number whose `summaryBy` names a choice inside a repeat, and a repeat number whose `summaryBy` names a choice of its
+   record, fail safe (item 5).
+4. **`summaryNotAddedAcross`†.** Within one value of the named field: summed. Across values: held back. An empty value
+   with a filled one: held back. Date-times on one day: summed. A name found in two enclosing sections: the nearest is
+   meant. A field inside a repeat named in part 1: fails safe.
+5. **Fail safe.** A declaration naming a field the latest version lacks, or holding it as a type the declaration cannot
+   use: that number is «لا يُجمع» in every cell, subtotal and total; the notice «إعداد الاستمارة ناقص…» names it; no
+   property name shows.
+6. **Older versions.** A record whose version holds the fields but not the property follows the latest declaration. A
+   record whose version lacks a named field, or holds it as another type, is not counted for that number and is counted
+   in the older-versions notice. A repeat number split by a choice of its own row keeps today's per-version read. The
+   records table shows what it showed before.
+7. **The known limit, from both sides.** A count missing for one warehouse on one day: that day's cell is the sum of the
+   records present. A count typed twice for one place and day: that day's cell doubles, with no signal. In both, the
+   drill-down lists the records, each with its place. The test pins the limit, so a change to it is seen.
+8. **Subtotals.** For each measure, a header line equals that measure computed from the group's records: a sum's
    subtotal equals its lines' sum; a range's or a yes share's equals the combination over its records.
-8. **The notice line.** It shows whenever any cell is held back, in each view; one clause per field; none otherwise.
-9. **Keeping and reset.** Each part survives closing the summary and restarting the app; an unchanged part follows a
-   new default; 6.1.x's kept `groupBy` opens as level 1; a key the form lost is dropped; reset opens the form's declared
-   default, and by place when it declares none.
-10. **Drill-down.** A split cell opens exactly its option's records; a line's label the line's; a totals cell its
+9. **The summary matches the records table,** today's rule
+   ([summary_matches_table_test.dart](https://github.com/DataRun-ye/data-run-mobile/blob/b9a1b292922d4d1b733c3ef1bcf94929f5da738f/test/features/form_summary/summary_matches_table_test.dart)),
+   restated: every summed cell, subtotal and total equals the records table's column for that number, summed over the
+   records its tap opens, less the records not counted (3.4); a split cell's records are its option's. The test adds a
+   record-level split and a form with an older version.
+10. **The notice lines.** The held-back notice shows whenever any cell is held back, whatever the keys; one clause per
+    field; none otherwise. The incomplete-setting notice shows whenever a declaration fails safe.
+11. **Keeping and reset.** Each part survives closing the summary and restarting the app; an unchanged part follows a
+    new default; 6.1.x's kept `groupBy` opens as level 1; a key the form lost is dropped; reset opens the form's
+    `summaryGroupBy`†, and by place when it declares none or none of its entries names a key; an ambiguous name names
+    none.
+12. **Drill-down.** A split cell opens exactly its option's records; a line's label the line's; a totals cell its
     column's; a held-back cell its records; a «—» cell nothing; an empty place line as today; the title names the path.
-11. **Search, sort, paging.** A search keeps lines whose label or header line matches, and the subtotals and totals are
+13. **Search, sort, paging.** A search keeps lines whose label or header line matches, and the subtotals and totals are
     those of the lines kept; a sort orders level 1 only; a page holds whole level-1 groups.
-12. **Volume,** the existing test extended, before any key encoding: 2,009 and 3,000 records with two keys, every total
+14. **Wider than the screen.** At the scroll's start the edge cuts a column, showing 16 dp to half of it; the thumb
+    shows at rest whenever the table overflows, in the summary, the records table and the repeat table; a table that
+    fits (landscape 740 dp, text 1.0) shows none.
+15. **Volume,** the existing test extended, before any key encoding: 2,009 and 3,000 records with two keys, every total
     right, times printed, grouping under the test's generous 1 s limit. At step 3, the same at 275 × 201 and 1,000 × 200
     rows.
-13. **Screens.** Golden screenshots at 360 dp, in light and dark, at text 1.0, 1.3 and 2.0, right to left plus one left
-    to right: the default with split columns, two keys, a folded group, held-back cells with the notice, the sheet with
-    «إضافة مستوى» and with a level set, nothing kept by the filters, the records title. The default's goldens show
-    which columns are in view; they are compared with section 2.3.
-14. **What a screen reader says.** A line reads its path, then each column's header and value; a held-back cell reads
+16. **Screens.** Golden screenshots at 360 dp, in light and dark, at text 1.0, 1.3 and 2.0, right to left plus one left
+    to right: the default with split columns, two keys, a folded group, held-back cells with the notice, a declaration
+    that fails safe, the sheet with «إضافة مستوى» and with a level set, nothing kept by the filters, the records title;
+    and the default in landscape at 640 and 740 dp. The default's goldens show which columns are on screen and the cut
+    column; they are compared with section 2.3.
+17. **What a screen reader says.** A line reads its path, then each column's header and value; a held-back cell reads
     «لا يُجمع» and its reason; a chevron reads «طيّ {group}» or «فتح {group}».
-15. **Part 2.** A row number's grand total is the same at both grains; «السجلات» counts distinct records; records
-    without rows raise their notice; a switch of grain drops row keys and says so.
-16. **Device check** (the owner, release build, the lowest-end campaign phone): the budgets of 8.1.
+18. **Part 2.** A row number's grand total is the same at both grains; «السجلات» counts distinct records; records
+    without rows raise their notice; a switch of grain drops row keys and says so; `summaryGrain`† naming no repeat
+    gives the records.
+19. **Device check** (the owner, release build, the lowest-end campaign phone): the budgets of 8.1.
+20. **The try-out** (the owner, before the build): T1 timed on a phone in portrait at text 1.0, 1.3 and 2.0, and once in
+    landscape. If T1 fails at text 1.3 or above, the response is cards (2.4). The observations of section 5 are
+    watched: the ledger's column order, a cut number read as a value, T3's sorted column off-screen.
 
 ## 9. Visual rule sheet
 
@@ -656,6 +867,12 @@ scan-flow design computed; blends worked out by a script; the review recomputed 
 | The totals line: onSurface on the totals shade (#BCC1CC / #3F4650) | 10.5:1 | 9.5:1 |
 | Muted on the totals shade | 6.7:1 | 7.0:1 |
 | A pinned label: onSurface on surfaceContainer | 15.4:1 | 14.8:1 |
+| The thumb: outline (#4E535A / #AEB2BA) on surface | 7.4:1 | 8.7:1 |
+| The thumb on a header line (surfaceContainerHigh) | 5.7:1 | 6.0:1 |
+| For comparison, Android's default resting thumb (#BCBCBC / #CCCCCC) on surface | 1.8:1 | 11.5:1 |
+
+The three thumb rows were computed in this revision by the same WCAG formula from the prototype's colours [M]. The
+thumb identifies a component's state, so it needs 3:1 [S: WCAG 2.2, 1.4.11, research §9].
 
 Muted text is never the only difference: «لا يُجمع» is a word, and «—» and 0 keep their meaning.
 
@@ -666,6 +883,11 @@ Muted text is never the only difference: «لا يُجمع» is a word, and «�
 - A header line: the chevron (24 dp icon in a 48 dp target) at the start, then the label, then the subtotals.
 - A level-2 line's label is indented 16 dp. The chevron's room is kept on level-2 lines and the totals line, so labels
   align.
+
+**The thumb:** Flutter's Material scrollbar on Android, 4 dp thick and at least 48 dp long, along the table's bottom
+edge [M: Flutter 3.44.8]; shown at rest whenever the table overflows (`thumbVisibility: true`); coloured `outline`
+through a `ScrollbarTheme` around LazyTable's scrollbars (Material's `Scrollbar` takes no colour of its own [M: Flutter
+3.44.8]), so every wide table gets it. The prototype draws it 4 px thick, 2 px above the edge.
 
 **Spacing:** a 4 dp base; the chips line 4 dp under the bar; notices 2 dp apart; the table 10 dp under what is above
 it, as today. **Motion:** folding animates the height in 200 ms, as the line above the table does.
@@ -682,23 +904,70 @@ Part 2 adds a grain, key sources and a drill target. It adds no other concept [R
 | Grain | records only; «يُعدّ» hidden; no grain kept | «يُعدّ» shows when a repeat holds marked fields; the grain is kept |
 | Keys | place, team, entry day, field keys; two levels | plus the grain repeat's and its parent rows' fields; the record's inherited |
 | Measures | records, repeat row counts, numbers (a repeat number summed per record), ranges, yes shares | the grain's count, distinct records, the repeat's numbers; record numbers not offered |
-| `summaryBy` | record-level numbers by record-level choice fields (new); repeat numbers as today | a row number by an inherited choice field, through the keys |
-| `summaryNonAdditive`† | over record fields | over record or row fields |
-| Defaults | `summaryGroup`† on field keys | `summaryGrain`† on the repeat section; `summaryGroup`† on row fields |
+| `summaryBy` | record-level numbers by a choice outside every repeat, in the number's section or one enclosing it (new); repeat numbers by a choice of their own row, exactly as today | a row number by an inherited choice field, through the keys |
+| `summaryNotAddedAcross`† | fields outside every repeat | also row fields, at the row grain |
+| Defaults | `summaryGroupBy`† on the form version: place, team, entry day or field keys | plus `summaryGrain`† on the form version; `summaryGroupBy`† may name row fields |
+| Wider than the screen | the thumb at rest and the edge rule (4.5) | the same, on the rows list |
 | Drill-down | the records table on the records | a rows list across records, from step 3's tables |
 | Volume test | 2,009 and 3,000 records, two keys | 55,000 and 200,000 rows |
 
 **What part 1 touches [M: files read]:**
 
-- `summary_layout.dart`: record-level `summaryBy`, `summaryNonAdditive`†, `summaryGroup`†, all from the latest version.
+- `summary_layout.dart`: record-level `summaryBy`, `summaryNotAddedAcross`†, both from the latest version, and the
+  declarations that fail safe; the form's `summaryGroupBy`† resolved to keys.
 - `summary_pass.dart`: the record-level split, done here only; the values of the fields the declarations name; the
   latest declarations applied to each record whose version holds the fields; records lacking a named field marked.
 - `form_summary.dart`: `build` over one or two keys, returning level-1 groups with their lines; the held-back markers in
   `combineValues`, with their fields for the notice; the sort of level 1; paging by level-1 groups.
-- `summary_choices.dart` and `summary_preferences.dart`: the level-2 key, kept apart.
-- `form_summary_screen.dart`: the sheet's «إضافة مستوى» row and level list; header lines and folding; the notice line; a
-  tap per split cell; the empty copy under filters.
-- `LazyTable`: a tap per cell, and a decoration per line.
+- `summary_choices.dart` and `summary_preferences.dart`: the level-2 key, kept apart; the form's default from
+  `summaryGroupBy`†.
+- `form_summary_screen.dart`: the sheet's «إضافة مستوى» row and level list; header lines and folding; the notice lines;
+  a tap per split cell; the empty copy under filters; the edge rule in the width rule
+  ([:1038-1155](https://github.com/DataRun-ye/data-run-mobile/blob/b9a1b292922d4d1b733c3ef1bcf94929f5da738f/lib/features/form_summary/presentation/form_summary_screen.dart#L1038-L1155)).
+- `LazyTable`: a tap per cell, a decoration per line, and the thumb: `thumbVisibility` and its colour on the
+  horizontal `Scrollbar`
+  ([lazy_table.dart:581-587](https://github.com/DataRun-ye/data-run-mobile/blob/b9a1b292922d4d1b733c3ef1bcf94929f5da738f/lib/commons/custom_widgets/lazy_table.dart#L581-L587)). The records table and
+  the repeat table share it, so they get the thumb too.
+- The form version's `properties`, on the server and the phone: below.
+
+**What the form-level list costs [M: read, not run].** Fields and sections carry a free `properties` map on both sides,
+which is why `summaryBy` and `summaryNotAddedAcross`† need no storage change. The form version carries none.
+
+- **Server today** (data-run-api, read at `292f379d`; the files below and the Liquibase changelogs are unchanged in
+  `main` up to `ebc39a12`, the 6.6.0 candidate):
+  - `data_template_version` holds the version's uid, number, release notes, `fields`, `sections` and `options`, a list
+    of options, not a map
+    ([TemplateVersion.java:45-75](https://github.com/DataRun-ye/data-run-api/blob/292f379dfb55a0f7deff582be3af9eeb52443920/src/main/java/org/nmcpye/datarun/jpa/datatemplate/TemplateVersion.java#L45-L75)).
+    `data_template` holds the form's names, description and translations.
+  - The authoring payload, `DataTemplateInstanceDto`, carries the form's names, label, fields and sections
+    ([DataTemplateInstanceDto.java:33-66](https://github.com/DataRun-ye/data-run-api/blob/292f379dfb55a0f7deff582be3af9eeb52443920/src/main/java/org/nmcpye/datarun/jpa/datatemplate/dto/DataTemplateInstanceDto.java#L33-L66)),
+    and a MapStruct mapper copies it into the new version
+    ([FormJpaTemplateVersionMapper.java:9-20](https://github.com/DataRun-ye/data-run-api/blob/292f379dfb55a0f7deff582be3af9eeb52443920/src/main/java/org/nmcpye/datarun/jpa/datatemplate/mapper/FormJpaTemplateVersionMapper.java#L9-L20)).
+  - Only fields and sections have `properties`
+    ([AbstractElement.java:40](https://github.com/DataRun-ye/data-run-api/blob/292f379dfb55a0f7deff582be3af9eeb52443920/src/main/java/org/nmcpye/datarun/datatemplateelement/AbstractElement.java#L40)).
+    Phones read versions from `formTemplateVersions`, which serializes the entity
+    ([TemplateVersionResource.java:19-39](https://github.com/DataRun-ye/data-run-api/blob/292f379dfb55a0f7deff582be3af9eeb52443920/src/main/java/org/nmcpye/datarun/web/rest/v1/formtemplate/TemplateVersionResource.java#L19-L39)).
+- **Server change:** a nullable jsonb `properties` column on `data_template_version`, in one Liquibase changeset, as
+  `options` was added
+  ([2025-12-28-template-version-options-add.xml](https://github.com/DataRun-ye/data-run-api/blob/292f379dfb55a0f7deff582be3af9eeb52443920/src/main/resources/config/liquibase/changelog/data-template-version/2025-12-28-template-version-options-add.xml));
+  the field on `TemplateVersion` and on `DataTemplateInstanceDto`, which the mapper copies by name. No backfill: a
+  version without it declares nothing. The served versions carry the key with no new endpoint. Phones up to this
+  release read named keys only, so they ignore it
+  ([form_template_versions_reader.dart:49-58](https://github.com/DataRun-ye/data-run-mobile/blob/b9a1b292922d4d1b733c3ef1bcf94929f5da738f/lib/datasource/readers/form_template_versions_reader.dart#L49-L58)).
+  It ships in a server release before the app reads it. Rolling back leaves an unused column, or drops it.
+- **Phone today:** the `FormTemplateVersions` table holds the id, the form, the version number, the fields and the
+  sections
+  ([form_template_versions.table.dart:8-22](https://github.com/DataRun-ye/data-run-mobile/blob/b9a1b292922d4d1b733c3ef1bcf94929f5da738f/lib/database/tables/form_template_versions.table.dart#L8-L22)),
+  at schema 11 ([app_database.dart:40](https://github.com/DataRun-ye/data-run-mobile/blob/b9a1b292922d4d1b733c3ef1bcf94929f5da738f/lib/database/app_database.dart#L40)); the reader copies those five;
+  `toTemplateModel` passes no properties, though `FormTemplateModel` takes them
+  ([form_template_version.extension.dart:8-15](https://github.com/DataRun-ye/data-run-mobile/blob/b9a1b292922d4d1b733c3ef1bcf94929f5da738f/lib/database/extensions/form_template_version.extension.dart#L8-L15)).
+- **Phone change:** a nullable `properties` column and a Drift migration from schema 11 to 12; the reader copies
+  `properties`; `toTemplateModel` passes them. Versions stored before the upgrade have none until fetched again. The
+  scanner release adds the mechanism for that: a stored format number for the versions, `storedFormat` (2 since
+  `scan`), whose rise makes the next sync fetch every version again (`0a7bfcaf` on the scanner release's branch, not
+  yet pushed; DataRun-ye/datarun-work#67). This change raises it by one. #67's proposed fix, keeping the server's version
+  JSON as received, would make this and every later form-level key free; if it lands first, the column is not needed.
+- **Until both sides carry it,** every form's default is by place, as today. The rest of part 1 does not wait for it.
 
 **What part 1 leaves untouched:** the records table's resolver, `FormDataUtil.extractTemplateValue` with `splitByOf` and
 `valueOf`
@@ -716,11 +985,12 @@ read and page rows across records
 
 The configuration keys are named before anything is built or configured. The design does not depend on the names.
 
-**Established names** [S, research §2-4 and §8]:
+**Established names** [S, research §2-4, §8 and §9]:
 
-- Kimball: the *grain*; *additive*, *semi-additive* and *non-additive* facts; the *periodic snapshot*.
+- Kimball: the *grain*; *additive*, *semi-additive* and *non-additive* facts. *Non-additive* means never added on any
+  dimension ("completely non-additive, such as ratios"); *semi-additive* means added on some dimensions only.
 - Analysis Services: a measure's *AggregateFunction*, with *Sum*, *None*, *FirstNonEmpty* and *LastNonEmpty*;
-  *semiadditive behavior*; *ByAccount*.
+  *semiadditive behavior*; *ByAccount*. *Nonadditive* is `None`'s class: "cannot be aggregated along any dimension".
 - dbt: a measure's `non_additive_dimension`, naming the dimension the measure is not aggregated over.
 - BI tools and spreadsheets: *Rows*, *Columns* and *Values* (Excel, Google Sheets, Numbers); *Group* and *Sub-group*
   (Notion); *grouping levels* and *subgroups* (Airtable).
@@ -729,28 +999,29 @@ The configuration keys are named before anything is built or configured. The des
 
 **Proposed, each for the owner's yes or no:**
 
-| Proposed | What it holds | Why this name | Considered |
+| Proposed | Where, and what it holds | Why this name | Considered |
 | --- | --- | --- | --- |
-| `summaryNonAdditive`† | on a number: a list of field names it is never added across | dbt's `non_additive_dimension` names exactly this; Kimball's and Analysis Services' word; the `summary*` prefix of `summaryBy` | `summaryNotAddedAcross` (plain, longer); `summarySemiAdditive` (names a class, not the fields) |
-| `summaryGroup`† | on a field key: its level in the default view, 1 or 2 | "group" is the screen's «تجميع» and Notion's and Airtable's word | `summaryLevel`; `summaryRows` (the spreadsheets' Rows area) |
-| `summaryGrain`† | part 2, on a repeat section: the default grain is its rows | Kimball's grain. It replaces the first draft's `summaryCount`, which sets the grain, not a count | `summaryCount`; `summaryUnit` (collides with org unit) |
-| `summaryBy` (kept) | on a number: a choice field it is not added across, split into columns | shipped in 6.1.x; renaming it would break any form configured since | — |
+| `summaryNotAddedAcross`† | on a number: a list of field names it is never added across | says what it does, in the screen's own words («لا يُجمع عبر»); the `summary*` prefix of `summaryBy` | `summaryNonAdditive`: in Kimball and Analysis Services *non-additive* means never added on any dimension, and this number adds across everything else; `summarySemiAdditive`: names a class, not the fields |
+| `summaryGroupBy`† | on the form version: an ordered list of at most two keys, by field name or `orgUnit`, `team`, `entryDay` | "group by" is the screen's «تجميع حسب», SQL's `GROUP BY` and today's kept `groupBy` preference | `summaryGrouping`; `summaryKeys` (an internal word); `summaryRows` (the spreadsheets' Rows area, but a line is not a row here); a level on each field, `summaryGroup` (3.7) |
+| `summaryGrain`† | part 2, on the form version: the name of the repeat whose rows the summary counts by default | Kimball's grain. It replaces the first draft's `summaryCount`, which sets the grain, not a count | `summaryCount`; `summaryUnit` (collides with the org unit); a flag on the repeat section (3.7) |
+| `summaryBy` (kept) | on a number: a choice field it is not added across, split into columns | shipped in 6.1.x and carried by the latest versions of 9 live forms (1.1) | `summarySplitBy`, clearer about the split, weighed and dropped: renaming would break those 9 forms or need both names read |
 
-`summaryColumns` waits for the columns view; its name is chosen when that view is built.
+`summaryColumns` waits for the cross-tab; its name is chosen when the cross-tab is built.
 
-## 12. The columns view: designed, deferred
+## 12. The cross-tab: designed, deferred
 
 **Trigger to build it:** a task that needs a cross-tab, with totals, of a key that nothing declares. `summaryColumns`
 is deferred with it.
 
-**What it is.** With two keys, level 2 can be laid across: one column per value the kept records hold, in the key's
-order, under a band naming the key; then «الإجمالي» when the measure adds up across the column key; then the states.
-The cells show one measure, picked from the chip «القيمة: {measure} ▾»; date ranges are not offered there.
+**What it is.** With two keys, level 2 can be laid across: one column per value the kept records hold (unlike split
+columns, which come from every record: here the columns are a key's values, which a filter on that key narrows [R]), in
+the key's order, under a band naming the key; then «الإجمالي» when the measure adds up across the column key; then the
+states. The cells show one measure, picked from the chip «القيمة: {measure} ▾»; date ranges are not offered there.
 
 **Rules carried from the review:**
 
 - The switch is offered only when the column key has at most 12 values among all the form's records, not the kept
-  ones, so a filter never flips the view [R: the limit is invented; the measured fit is three columns at text 1.0].
+  ones, so a filter never flips the table [R: the limit is invented; the measured fit is three columns at text 1.0].
 - A split number goes in the cells only when its choice field is a key, so no table is made only of «لا يُجمع».
 - The chips keep today's order: the filters first, then the view chip «تجميع: {key 1}، أعمدة: {key 2}», then the measure
   chip, then «إعادة الضبط».
@@ -768,8 +1039,21 @@ The cells show one measure, picked from the chip «القيمة: {measure} ▾»
 | Design once for records and rows; part 1 after the continuous scan flow, part 2 with row-model step 3 | the owner, 2026-12-29, relayed in the coordinator's brief |
 | Option (A): the generic "not added across" setting; no stock rules in the summary; counts in a field of their own | the owner, 2026-12-29, relayed by the coordinator |
 | Spend the effort saved on common patterns and UX | the owner, 2026-12-29, relayed by the coordinator |
-| A′ for part 1; the columns view deferred with its trigger | the coordinator, on review finding 1; confirmed by the comparison (2.4) |
-| Declarations from the latest version; records lacking a field held back and counted | the coordinator, on finding 2 |
+| A′ for part 1; the cross-tab deferred with its trigger | the coordinator, on review finding 1; confirmed by the comparison (2.4) |
+| Declarations from the latest version; records lacking a named field not counted, and counted in the older-versions notice | the coordinator, on finding 2 |
 | Per-place entities, missing places and first/last out of scope; finding 4 kept as a known limit | the coordinator, 2026-12-29 |
 | `summaryBy` means only "not added across"; two keys at most; today's chip order; the notice line; the split in `summary_pass.dart` only | the coordinator, on findings 5, 7, 8, 9 and 10 |
+| The thumb at rest when a table overflows; a column always cut at the edge; landscape named for T1; no column chooser and no cards in part 1, cards only if T1 fails at text 1.3 or above | the coordinator, on the check's finding 1 (the coordinator measured the landscape fit) |
+| The edge cut at 16 dp to half a column, not "the next column"; the thumb coloured `outline` | the designer [R], from the prototype (4.5): a cut near a column's end hid a number's leading digits |
+| The hold-back named as this design's own rule; departures 11-13 | the coordinator, on the check's finding 2 |
+| The form's default as an ordered key list on the form version, the built-in keys included; the per-field level rejected | the coordinator, on the check's finding 3; the server and phone measured by the designer (10) |
+| `summaryGrain`† moved to the form version, as one value | the designer [R], to match the default's place and drop the two-repeats rule |
+| `summaryNotAddedAcross`† proposed first | the coordinator, on the check's finding 4 |
+| `summaryBy` kept, no rename | the coordinator, 2026-12-29, after measuring it on the latest versions of 9 live forms |
+| What those 9 forms show does not change in part 1; their shapes are fixtures | the coordinator, 2026-12-29 |
+| A repeat number split by a choice of its record held back in part 1 | the designer [R]: today's read finds no such choice, and part 2 reaches it through inherited keys |
+| One word per idea (not counted, held back; view as the person's settings) | the coordinator, on the check's finding 5 |
+| A declaration the summary cannot apply fails safe; the configuration pass's checklist | the coordinator, on the check's findings 6 and 9 |
+| The doubled count named as the known limit's other side | the coordinator, on the check's finding 7 |
+| The prototype's phone bar, page scroll and zoom note | the coordinator, on the check's finding 8 |
 | Everything marked [R] | the designer's reasoning, open to review |

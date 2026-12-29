@@ -11,12 +11,14 @@ import 'package:datarunmobile/features/scanned_code/presentation/continuous_scan
 import 'package:datarunmobile/generated/l10n.dart';
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/intl.dart';
 
 import '../../support/app_theme.dart';
+import '../../support/real_fonts.dart';
 import 'support/fake_scanner_platform.dart';
 import 'support/receipt_form.dart';
 
@@ -28,6 +30,7 @@ void main() {
   setUpAll(() async {
     Intl.defaultLocale = 'ar';
     await S.load(const Locale('ar'));
+    await loadRealFonts();
   });
   tearDownAll(() => Intl.defaultLocale = null);
   final platform = useFakeScanner();
@@ -66,6 +69,8 @@ void main() {
     List<Map<String, Object?>> rows = const [],
     int? expected,
     FormTemplateRepository? form,
+    double textScale = 1,
+    bool realFonts = false,
   }) async {
     tester.view.devicePixelRatio = 3;
     tester.view.physicalSize = const Size(360, 640) * 3;
@@ -75,7 +80,7 @@ void main() {
     await tester.pumpWidget(ProviderScope(
       child: MaterialApp(
         locale: const Locale('ar'),
-        theme: appTheme(),
+        theme: realFonts ? withRealFonts(appTheme()) : appTheme(),
         localizationsDelegates: const [
           S.delegate,
           GlobalMaterialLocalizations.delegate,
@@ -83,6 +88,11 @@ void main() {
           GlobalCupertinoLocalizations.delegate,
         ],
         supportedLocales: S.delegate.supportedLocales,
+        builder: (context, child) => MediaQuery(
+          data: MediaQuery.of(context)
+              .copyWith(textScaler: TextScaler.linear(textScale)),
+          child: child!,
+        ),
         home: Scaffold(
           body: SingleChildScrollView(
             child: RepeatTable(repeatInstance: receipt.transactions),
@@ -260,6 +270,31 @@ void main() {
     expect(transactions.elements, hasLength(2));
     await finish();
   });
+
+  for (final scale in [1.0, 2.0]) {
+    testWidgets(
+        'at text $scale on a 360 dp phone the table\'s code cells are '
+        'whole: the level word and the tail that tells the rows apart, a '
+        'net\'s and a bale\'s (design 1.7)', (tester) async {
+      await pumpRecord(tester, textScale: scale, realFonts: true, rows: [
+        receiptRow('n1', netWith('032561AD7'), 1),
+        for (var i = 1; i <= 6; i++) receiptRow('b$i', baleWith(sscc(i)), 50),
+      ]);
+
+      final cells = find.descendant(
+          of: find.byType(RepeatTable),
+          matching: find.textContaining('\u2066…'));
+      expect(cells, findsNWidgets(5), reason: 'the first page\'s rows');
+      for (final cell in cells.evaluate()) {
+        final paragraph = tester.renderObject<RenderParagraph>(find.descendant(
+            of: find.byWidget(cell.widget), matching: find.byType(RichText)));
+        expect(paragraph.didExceedMaxLines, isFalse,
+            reason: '${paragraph.text.toPlainText()} is cut: its cell '
+                '${paragraph.size.width} wide');
+      }
+      expect(tester.takeException(), isNull);
+    });
+  }
 
   testWidgets('a repeat whose scan settings the form gets wrong offers no scan',
       (tester) async {

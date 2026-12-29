@@ -6,6 +6,7 @@ import 'package:datarunmobile/core/form/element_template/field_template.entity.d
 import 'package:datarunmobile/core/form/element_template/get_item_local_string.dart';
 import 'package:datarunmobile/core/common/confirmation_service.dart';
 import 'package:datarunmobile/app/di/injection.dart';
+import 'package:datarunmobile/database/shared/value_type.dart';
 import 'package:datarunmobile/features/form_submission/application/element/form_element.dart';
 import 'package:datarunmobile/features/form_submission/application/element/form_instance.dart';
 import 'package:datarunmobile/features/form_submission/presentation/section/repeat_row_editor.dart';
@@ -212,20 +213,56 @@ class RepeatTableState extends ConsumerState<RepeatTable> {
     double buttonWidth(String heading) =>
         math.max(kMinInteractiveDimension, widthOf(heading, headingStyle)) +
         columnSpacing;
+    // A scanned code's column takes what its heading and its widest cell
+    // need, the cell's icon included: the tail that tells its rows apart
+    // is never cut (scan-flow design 1.7). Its cells are measured again
+    // only when their words change.
+    final codeTexts = {
+      for (final field in tableColumns)
+        if (field.type == ValueType.ScannedCode)
+          field.id: _dataSource.codeCellTextsOf(field.id),
+    };
+    final widestCodes = useMemoized(
+        () => {
+              for (final MapEntry(:key, :value) in codeTexts.entries)
+                key: value.fold(
+                    0.0,
+                    (widest, text) =>
+                        math.max(widest, widthOf(text, dataStyle))),
+            },
+        [
+          [
+            for (final MapEntry(:key, :value) in codeTexts.entries) ...[
+              key,
+              ...value
+            ]
+          ].join('\u0000'),
+          scaler,
+          dataStyle,
+        ]);
+    final iconWidth = IconTheme.of(context).size ?? 24;
+    // Whole pixels: a fraction lost in the layout would cut the tail.
+    double codeWidth(FieldTemplate field) =>
+        math
+            .max(widthOf(_headingOf(field), headingStyle),
+                iconWidth + 4 + (widestCodes[field.id] ?? 0))
+            .ceilToDouble() +
+        columnSpacing;
     final columns = _buildColumns(tableColumns, context,
         editMode: _dataSource.editable,
         numberWidth: numberWidth,
-        buttonWidth: buttonWidth);
+        buttonWidth: buttonWidth,
+        codeWidth: codeWidth);
     final fixedWidth = columns.fold<double>(
         0, (sum, column) => sum + (column.share.fixed ?? 0));
     // The checkbox column and the table's margins, as DataTable2 counted
     // them.
     const checkboxAndMargins =
         2 * horizontalMargin + Checkbox.width + horizontalMargin;
-    final minWidth = checkboxAndMargins +
-        fixedWidth +
-        tableColumns.length * 96 * textScale +
-        1;
+    final sharedColumns =
+        columns.where((column) => column.share.fixed == null).length;
+    final minWidth =
+        checkboxAndMargins + fixedWidth + sharedColumns * 96 * textScale + 1;
 
     // The page's rows; the table's row n is the page's. A page with fewer
     // rows keeps its height as empty space, not as blank rows with
@@ -387,6 +424,7 @@ class RepeatTableState extends ConsumerState<RepeatTable> {
     bool editMode = true,
     required double numberWidth,
     required double Function(String heading) buttonWidth,
+    required double Function(FieldTemplate field) codeWidth,
   }) {
     // A row's edit and delete at its start, after its checkbox: on a
     // narrow phone they show without scrolling sideways, whatever the
@@ -418,9 +456,12 @@ class RepeatTableState extends ConsumerState<RepeatTable> {
       ),
       for (final field in tableColumns)
         (
-          share: (fixed: null, weight: 1.0),
-          label: Text(
-              '${getItemLocalString(field.label.unlock, defaultString: field.name)}'),
+          share: (
+            fixed:
+                field.type == ValueType.ScannedCode ? codeWidth(field) : null,
+            weight: 1.0
+          ),
+          label: Text(_headingOf(field)),
           numeric: field.type.isNumeric,
         ),
     ];
@@ -512,6 +553,10 @@ class _ScanTotals extends StatelessWidget {
     );
   }
 }
+
+/// A value column's heading: its field's label.
+String _headingOf(FieldTemplate field) =>
+    '${getItemLocalString(field.label.unlock, defaultString: field.name)}';
 
 /// A column of a repeat's table before its width: its share of the
 /// table's room ([lazyTableWidthsFilling]), its header, and whether it

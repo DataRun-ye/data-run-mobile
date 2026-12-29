@@ -208,6 +208,32 @@ class RepeatTableDataSource extends ChangeNotifier {
     return kept.headlines[value] ?? texts.headline(value);
   }
 
+  /// The words of [field]'s cell, after its icon (design 1.7): its
+  /// headline, and the label's count when the row has no count field of
+  /// its own.
+  String _codeCellText(FieldInstance<dynamic> field, String code) {
+    final form = this.form;
+    final targets =
+        form == null ? null : ScanFillTargets.of(form, field.template);
+    final ownCount = targets is FillTargets && targets.countId != null;
+    final count = ownCount ? null : _textsOf(field).codeOf(code)?.data('37');
+    return [
+      _headlineOf(field, code),
+      if (count != null) S.current.scanDetailCount('\u2066$count\u2069'),
+    ].join(' · ');
+  }
+
+  /// The words of the cells of the scanned-code field [fieldId], each
+  /// different one once, a row without a code left out: what the table
+  /// measures the column by, so that no cell is cut.
+  Set<String> codeCellTextsOf(String fieldId) => {
+        for (final row in _elements)
+          for (final field in _fieldsOf(row))
+            if (field.template.id == fieldId)
+              if (field.value?.toString() case final code? when code.isNotEmpty)
+                _codeCellText(field, code),
+      };
+
   static bool _sameCodes(List<String?> a, List<String?> b) {
     if (a.length != b.length) return false;
     for (var i = 0; i < a.length; i++) {
@@ -338,14 +364,6 @@ class RepeatTableDataSource extends ChangeNotifier {
         final typed = form != null &&
             field is FieldInstance<String> &&
             entryMethodOf(field, form) == EntryMethod.typed;
-        // The label's count joins the code when the row has no count field
-        // of its own (design 1.7).
-        final targets =
-            form == null ? null : ScanFillTargets.of(form, field.template);
-        final ownCount = targets is FillTargets && targets.countId != null;
-        final count = ownCount
-            ? null
-            : _textsOf(field).codeOf(code)?.data('37');
         cellContent = Semantics(
           label: typed ? S.current.scanTyped : null,
           child: Row(
@@ -354,11 +372,7 @@ class RepeatTableDataSource extends ChangeNotifier {
               const SizedBox(width: 4),
               Flexible(
                 child: Text(
-                  [
-                    _headlineOf(field, code),
-                    if (count != null)
-                      S.current.scanDetailCount('\u2066$count\u2069'),
-                  ].join(' · '),
+                  _codeCellText(field, code),
                   overflow: TextOverflow.ellipsis,
                 ),
               ),

@@ -12,38 +12,7 @@ import 'package:scanned_code/scanned_code.dart';
 
 import '../../support/app_theme.dart';
 import '../../support/real_fonts.dart';
-
-/// A text scaler that scales a large size by less than a small one, as
-/// Android 14 and later scale text (Flutter's SystemTextScaler): at 200 %,
-/// Android 14's table for it (FontScaleConverterFactory), from sp to dp,
-/// linear between its points and 1:1 from 100 sp.
-class _Android14At200 extends TextScaler {
-  const _Android14At200();
-
-  static const _sp = [0.0, 8, 10, 12, 14, 18, 20, 24, 30, 100];
-  static const _dp = [0.0, 16, 20, 24, 26, 30, 34, 36, 38, 100];
-
-  @override
-  double scale(double fontSize) {
-    for (var i = 1; i < _sp.length; i++) {
-      if (fontSize <= _sp[i]) {
-        final t = (fontSize - _sp[i - 1]) / (_sp[i] - _sp[i - 1]);
-        return _dp[i - 1] + t * (_dp[i] - _dp[i - 1]);
-      }
-    }
-    return fontSize;
-  }
-
-  @override
-  // ignore: deprecated_member_use
-  double get textScaleFactor => 2;
-
-  @override
-  bool operator ==(Object other) => other is _Android14At200;
-
-  @override
-  int get hashCode => (_Android14At200).hashCode;
-}
+import 'support/android_text_scale.dart';
 
 /// The scan screen's counter (scan-flow design S1 and 2.4) alone, on a 360
 /// dp phone in the app's theme and real fonts.
@@ -114,7 +83,7 @@ void main() {
         for (final counted in const [9, 99, 607, 999, 1000, 10000, 99999]) {
           await pumpCounter(tester,
               locale: locale,
-              scaler: const _Android14At200(),
+              scaler: const Android14At200(),
               counted: counted,
               expected: expected);
           heights[counted] = tester.getSize(find.byType(ScanCounter)).height;

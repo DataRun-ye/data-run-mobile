@@ -392,6 +392,25 @@ class SummarySource {
     ]..sort(GroupValue.compare);
   }
 
+  /// The records of [line] behind its split column of [path]'s [option]
+  /// ([splitChoices]): those that hold the number in that option, in the
+  /// line's order. For the no-option column (''), those that hold it in
+  /// none: no choice, or a version without the split. A record of the line
+  /// that holds no value of the number is behind none of its split cells.
+  List<String> splitRecordIds(SummaryRow line, String path, String option) => [
+        for (final id in line.recordIds)
+          if (switch (_sumOf(_factsById[id]?.values[path])) {
+            final SplitSums split => split.sums.containsKey(option),
+            num() => option.isEmpty,
+            _ => false,
+          })
+            id,
+      ];
+
+  late final Map<String, RecordFacts> _factsById = {
+    for (final record in facts) record.id: record,
+  };
+
   /// A record's sum of a number, without the values of the fields it is
   /// not added across.
   static Object? _sumOf(Object? value) =>

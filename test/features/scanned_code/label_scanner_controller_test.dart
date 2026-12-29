@@ -542,6 +542,32 @@ void main() {
   });
 
   testWidgets(
+      'the light on when the camera pauses is on again once it reads again; '
+      'off, it stays off', (tester) async {
+    final controller = await pumpScanner(tester);
+    await tester.tap(find.byTooltip('الإضاءة'));
+    await settleCamera(tester);
+    expect(controller.camera.value.torchState, TorchState.on);
+
+    await controller.pause(ScanPause.typedEntry);
+    await tester.pump();
+    expect(controller.camera.value.torchState, TorchState.off);
+    unawaited(controller.resume(ScanPause.typedEntry));
+    await settleCamera(tester);
+    expect(controller.camera.value.torchState, TorchState.on);
+    expect(find.byIcon(Icons.flash_on), findsOneWidget);
+
+    await tester.tap(find.byTooltip('الإضاءة'));
+    await settleCamera(tester);
+    await controller.pause(ScanPause.typedEntry);
+    unawaited(controller.resume(ScanPause.typedEntry));
+    await settleCamera(tester);
+    expect(controller.camera.value.torchState, TorchState.off);
+    expect(platform().torchToggles, 3);
+    await close(tester, controller);
+  });
+
+  testWidgets(
       'the camera not allowed: its panel replaces the camera, with no light',
       (tester) async {
     platform().startError = const MobileScannerException(

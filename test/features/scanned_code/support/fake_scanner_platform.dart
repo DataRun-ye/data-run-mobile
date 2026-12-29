@@ -69,8 +69,12 @@ class FakeScannerPlatform extends MobileScannerPlatform {
     );
   }
 
+  /// A stopped camera's light goes out, as a phone's does.
   @override
-  Future<void> stop() async => stops++;
+  Future<void> stop() async {
+    stops++;
+    if (torch == TorchState.on) torch = TorchState.off;
+  }
 
   @override
   Future<void> pause() async {}

@@ -262,7 +262,7 @@ void main() {
     final top = tester.getRect(rowTile(netHead(serialOf(7))));
     final next = tester.getRect(rowTile(netHead(serialOf(6))));
     expect(top.top, lessThan(next.top));
-    expect(find.text('أُضيف: ${netHead(serialOf(7))}\u00A0·\u00A0${ltr(1)}'),
+    expect(find.text('أُضيف: ${netHead(serialOf(7))} ·\u00A0${ltr(1)}'),
         findsOneWidget);
     expect(find.widgetWithText(TextButton, 'تراجع'), findsOneWidget);
   });
@@ -304,7 +304,7 @@ void main() {
 
     await show(tester, bale(2));
     await show(tester, net(serialOf(21)));
-    expect(find.text('أُضيف: ${netHead(serialOf(21))}\u00A0·\u00A0${ltr(1)}'),
+    expect(find.text('أُضيف: ${netHead(serialOf(21))} ·\u00A0${ltr(1)}'),
         findsOneWidget);
     await tester.tap(find.widgetWithText(TextButton, 'تراجع'));
     await tester.pump();
@@ -416,7 +416,7 @@ void main() {
     expect(rows.rows, hasLength(1));
     expect(rows.methodOf(rows.rows.single)?.stableName, 'TYPED');
     expect(
-        find.text('أُضيف: بندل ${ltr('…\u20608274')}\u00A0·\u00A0${ltr(50)} '
+        find.text('أُضيف: بندل ${ltr('…\u20608274')} ·\u00A0${ltr(50)} '
             '· مكتوب'),
         findsOneWidget);
     expect(find.textContaining('مكتوب'), findsWidgets);
@@ -595,21 +595,6 @@ void main() {
     expect(platform().starts, 2);
   });
 
-  testWidgets(
-      'S3 at text 1.3: the strip keeps a row\'s count with its code, never '
-      'a line of its own', (tester) async {
-    await openScreen(tester, textScale: 1.3, realFonts: true);
-    await show(tester, net(serialOf(7)));
-
-    final title = tester.renderObject<RenderParagraph>(
-        find.descendant(of: strip(), matching: find.textContaining('أُضيف')));
-    final words = title.text.toPlainText();
-    final tail = title.getBoxesForSelection(TextSelection(
-        baseOffset: words.indexOf('…'), extentOffset: words.length));
-    expect({for (final box in tail) box.top}, hasLength(1),
-        reason: '«…1AD07 · 1» on one line: $words');
-  });
-
   /// Opens the screen in [locale], its words in that language.
   Future<void> openIn(WidgetTester tester, Locale locale,
       {required double textScale,
@@ -640,6 +625,34 @@ void main() {
 
   for (final locale in const [Locale('ar'), Locale('en')]) {
     for (final scale in [1.0, 1.3, 2.0]) {
+      testWidgets(
+          'in ${locale.languageCode} at text $scale on a 360 dp phone, the '
+          'accepted strip parts no number and no tail, for a bale of 1, 50, '
+          '1000 or 12345 and a net: a line breaks before «·» at most, never '
+          'after it', (tester) async {
+        await openIn(tester, locale, textScale: scale, expected: 607, stored: [
+          for (var i = 1; i <= 3; i++) receiptRow('b$i', baleWith(sscc(i)), 50),
+        ]);
+
+        final accepts = {
+          for (final (index, count) in const [1, 50, 1000, 12345].indexed)
+            'a bale of $count': bale(4 + index, count: count),
+          'a net': net(serialOf(7)),
+        };
+        for (final MapEntry(key: what, value: symbols) in accepts.entries) {
+          await show(tester, symbols);
+          expect(
+              find.descendant(of: strip(), matching: find.byIcon(Icons.check)),
+              findsOneWidget,
+              reason: '$what accepted');
+          for (final paragraph in paragraphsOf(tester, strip())) {
+            expect(partedIn(paragraph), isEmpty,
+                reason: '$what: «${paragraph.text.toPlainText()}»');
+          }
+        }
+        expect(tester.takeException(), isNull);
+      });
+
       for (final (total, expected) in const [(1301, 607), (12345, 20000)]) {
         testWidgets(
             'in ${locale.languageCode} at text $scale on a 360 dp phone, the '

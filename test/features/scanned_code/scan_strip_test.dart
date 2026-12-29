@@ -16,6 +16,7 @@ import '../../support/app_theme.dart';
 import '../../support/real_fonts.dart';
 import 'support/fake_scanner_platform.dart';
 import 'support/itn_labels.dart';
+import 'support/whole_numbers.dart';
 
 /// The strip under the frame (scan-flow design 1.2, 1.3 and 1.8), on a
 /// 360 dp phone in Arabic, right to left, in real fonts and the app's
@@ -133,6 +134,38 @@ void main() {
     });
   }
 
+
+  testWidgets(
+      'at text 2.0, a code\'s tail wider than the strip\'s line is drawn '
+      'smaller, whole on its line; the other words as they were (design 2.4)',
+      (tester) async {
+    final code = (ScannedCodeReader().readStored(baleCode) as CodeRead).code;
+    // A tail as long as two bales' numbers alike to their third digit
+    // make it (design 1.7).
+    const tail = '\u2066…\u2060733253918768274\u2069';
+    const title = 'أُضيف: بندل $tail ·\u00A0\u206650\u2069';
+    await pumpStrip(
+      tester,
+      AcceptedMessage(code, EntryMethod.scanned),
+      textScale: 2,
+      action: (label: 'تراجع', onPressed: () {}),
+      accepted: (message) => title,
+    );
+
+    expect(tester.takeException(), isNull);
+    final paragraph = tester.renderObject<RenderParagraph>(find.text(title));
+    expect(partedIn(paragraph), isEmpty);
+    final sizes = <String, double?>{};
+    paragraph.text.visitChildren((span) {
+      if (span case TextSpan(:final text?, :final style)) {
+        sizes[text] = style?.fontSize;
+      }
+      return true;
+    });
+    expect(sizes[tail], lessThan(14), reason: '$sizes');
+    expect(sizes['بندل'], 14, reason: '$sizes');
+    expect(sizes['·\u00A0\u206650\u2069'], 14, reason: '$sizes');
+  });
 
   testWidgets(
       'an action beside one line of words adds no height: the strip is 48 '

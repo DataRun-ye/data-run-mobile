@@ -445,19 +445,23 @@ class _ContinuousScanScreenState extends State<ContinuousScanScreen>
   }
 
   /// The accepted strip's words: the row's headline and count, and «مكتوب»
-  /// for a typed code («أُضيف: بندل …8274 · 50»). No-break spaces hold the
-  /// count to the code, so a wrapped line never leaves it alone.
+  /// for a typed code («أُضيف: بندل …8274 · 50»). A line may break before
+  /// the count's «·», never after it: a no-break space holds the count to
+  /// it (design 2.4).
   String _acceptedWords(AcceptedMessage message) {
     final row = _accepted;
     final value = message.code.value;
     final count = row == null ? labelCountOf(message.code) : _rows.countOf(row);
     final headline = _headlines[value] ?? _texts.headline(value);
     final parts = [
-      count == null ? headline : '$headline\u00A0·\u00A0\u2066$count\u2069',
+      count == null ? headline : '$headline ${_countOf(count)}',
       if (message.method == EntryMethod.typed) S.of(context).scanTyped,
     ];
     return S.of(context).scanAdded(parts.join(' · '));
   }
+
+  /// [count] after its «·», held to it.
+  static String _countOf(Object count) => '·\u00A0\u2066$count\u2069';
 
   @override
   Widget build(BuildContext context) {
@@ -530,8 +534,7 @@ class _ContinuousScanScreenState extends State<ContinuousScanScreen>
       children: [
         for (final level in levels)
           ScanStrip.acceptedOf(
-            s.scanAdded('${_texts.headlineShapeOf(level)}'
-                '\u00A0·\u00A0\u206600\u2069'),
+            s.scanAdded('${_texts.headlineShapeOf(level)} ${_countOf('00')}'),
             action: (label: s.undo, onPressed: () {}),
           ),
       ],

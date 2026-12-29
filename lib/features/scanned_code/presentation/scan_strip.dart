@@ -1,6 +1,7 @@
 import 'package:datarunmobile/features/scanned_code/application/scan_session.dart';
 import 'package:datarunmobile/features/scanned_code/presentation/label_scanner_controller.dart';
 import 'package:datarunmobile/features/scanned_code/presentation/scan_words.dart';
+import 'package:datarunmobile/features/scanned_code/presentation/whole_words_text.dart';
 import 'package:flutter/material.dart';
 
 /// A strip's one action, such as typing the code.
@@ -12,7 +13,9 @@ typedef StripAction = ({String label, VoidCallback onPressed});
 /// as much as its colour. Opaque, never translucent: it sits over the
 /// camera's picture. It takes its words' height; given less, a refusal's
 /// body scrolls, its title and action staying in view, and a title alone
-/// scrolls, its action staying in view.
+/// scrolls, its action staying in view. A word of its title wider than its
+/// line, such as a long code's tail, is drawn smaller, never broken
+/// (design 2.4).
 class ScanStrip extends StatelessWidget {
   const ScanStrip({
     super.key,
@@ -193,8 +196,8 @@ class _StripState extends State<_Strip> {
             child: SingleChildScrollView(controller: _scroll, child: words),
           ),
         );
-    final title =
-        Text(words.title, style: text.titleSmall?.copyWith(color: foreground));
+    final title = WholeWordsText(words.title,
+        style: text.titleSmall?.copyWith(color: foreground));
     return Material(
       color: background,
       elevation: 2,

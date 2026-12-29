@@ -120,6 +120,11 @@ class _ContinuousScanScreenState extends State<ContinuousScanScreen> {
   ScanMessage? _shown;
   bool _leaving = false;
 
+  /// Whether typed entry or a row is open over the camera, or opening: the
+  /// camera's stop comes first, and a double tap's second tap, meanwhile,
+  /// opens nothing more.
+  bool _overCamera = false;
+
   /// The snackbar of a row deleted, while it shows or waits to.
   ScaffoldFeatureController<SnackBar, SnackBarClosedReason>? _deletedBar;
 
@@ -256,23 +261,30 @@ class _ContinuousScanScreenState extends State<ContinuousScanScreen> {
   /// Typed entry over the camera, which pauses meanwhile (S6): a code given
   /// adds its row, with the accepted strip, marked typed.
   Future<void> _type({NormalizedCode? baleNumber}) async {
-    await _controller.pause(ScanPause.typedEntry);
-    if (!mounted) return;
-    final last = _rows.rows.isEmpty ? null : _rows.codeOf(_rows.rows.last);
-    final entered = await Navigator.of(context).push<EnteredCode>(
-      MaterialPageRoute(
-        fullscreenDialog: true,
-        builder: (_) => TypedEntryDialog(
-          settings: _rows.settings,
-          action: TypedEntryAction.add,
-          startLevel: last?.level,
-          scannedBaleNumber: baleNumber,
-          duplicateRow: _rows.duplicateRow,
-          reader: widget.reader,
-          signals: widget.signals,
+    if (_overCamera) return;
+    _overCamera = true;
+    final EnteredCode? entered;
+    try {
+      await _controller.pause(ScanPause.typedEntry);
+      if (!mounted) return;
+      final last = _rows.rows.isEmpty ? null : _rows.codeOf(_rows.rows.last);
+      entered = await Navigator.of(context).push<EnteredCode>(
+        MaterialPageRoute(
+          fullscreenDialog: true,
+          builder: (_) => TypedEntryDialog(
+            settings: _rows.settings,
+            action: TypedEntryAction.add,
+            startLevel: last?.level,
+            scannedBaleNumber: baleNumber,
+            duplicateRow: _rows.duplicateRow,
+            reader: widget.reader,
+            signals: widget.signals,
+          ),
         ),
-      ),
-    );
+      );
+    } finally {
+      _overCamera = false;
+    }
     if (!mounted) return;
     await _controller.resume(ScanPause.typedEntry);
     if (entered != null && mounted && _added(entered)) {
@@ -283,6 +295,8 @@ class _ContinuousScanScreenState extends State<ContinuousScanScreen> {
   /// A row tapped: the row editor for a row that needs more than the scan
   /// gave, else its sheet (S7). The camera pauses meanwhile.
   Future<void> _open(RepeatItemInstance row) async {
+    if (_overCamera) return;
+    _overCamera = true;
     await _controller.pause(ScanPause.rowOpen);
     if (!mounted) return;
     try {
@@ -311,6 +325,7 @@ class _ContinuousScanScreenState extends State<ContinuousScanScreen> {
           break;
       }
     } finally {
+      _overCamera = false;
       if (mounted) await _controller.resume(ScanPause.rowOpen);
     }
   }

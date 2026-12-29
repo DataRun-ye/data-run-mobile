@@ -14,6 +14,8 @@ import 'package:datarunmobile/features/scanned_code/presentation/label_scanner_v
 import 'package:datarunmobile/features/scanned_code/presentation/scan_signals.dart';
 import 'package:datarunmobile/features/scanned_code/presentation/scan_strip.dart';
 import 'package:datarunmobile/features/scanned_code/presentation/scan_totals.dart';
+import 'package:datarunmobile/features/scanned_code/presentation/scanned_row_sheet.dart';
+import 'package:datarunmobile/features/scanned_code/presentation/typed_entry_dialog.dart';
 import 'package:datarunmobile/generated/l10n.dart';
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
@@ -707,6 +709,40 @@ void main() {
     expect(reporter.reported, [isA<StateError>(), isA<StateError>()]);
     expect(find.textContaining('أُضيف'), findsNothing);
     expect(find.widgetWithText(TextButton, 'تراجع'), findsNothing);
+  });
+
+  testWidgets(
+      'a double tap opens one thing over the camera: «كتابة الرمز» one '
+      'typed entry, a row one sheet', (tester) async {
+    await openScreen(tester, stored: [
+      receiptRow('b1', baleWith(sscc(1)), 50),
+    ]);
+    final navigator = tester.state<NavigatorState>(find.byType(Navigator));
+    // The camera takes 300 ms to stop, as a phone's may: the second tap of
+    // a double tap, 100 ms after the first, comes before anything opens.
+    platform().stopTakes = const Duration(milliseconds: 300);
+
+    final type = find.widgetWithText(OutlinedButton, 'كتابة الرمز');
+    await tester.tap(type);
+    await tester.pump(const Duration(milliseconds: 100));
+    await tester.tap(type);
+    await tester.pumpAndSettle();
+    expect(find.byType(TypedEntryDialog), findsOneWidget);
+    navigator.pop();
+    await tester.pumpAndSettle();
+    await settleCamera(tester);
+    expect(find.byType(TypedEntryDialog), findsNothing);
+
+    await tester.tap(rowTile(baleHead(1)));
+    await tester.pump(const Duration(milliseconds: 100));
+    await tester.tap(rowTile(baleHead(1)));
+    await tester.pumpAndSettle();
+    expect(find.byType(ScannedRowSheet), findsOneWidget);
+    navigator.pop();
+    await tester.pumpAndSettle();
+    await settleCamera(tester);
+    expect(find.byType(ScannedRowSheet), findsNothing);
+    expect(find.byType(ContinuousScanScreen), findsOneWidget);
   });
 
   testWidgets(

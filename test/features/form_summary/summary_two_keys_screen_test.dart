@@ -414,4 +414,21 @@ void main() {
     expect(kept(form.id, 'thenBy'), isNull);
     await unmountRecordsScreen(tester);
   });
+
+  testWidgets(
+      '«إعادة الضبط» forgets the level-2 key with every kept part: the '
+      'form\'s default, one key', (tester) async {
+    final form = (await tester.runAsync(storeThree))!;
+    await open(tester, form,
+        kept: {'groupBy': movementDay, 'thenBy': 'orgUnit'},
+        locale: const Locale('ar'));
+    expect(lines(tester).take(2), ['d1', 'd1/ou-1']);
+
+    await tester.tap(find.byKey(const ValueKey('summary-reset')));
+    await tester.pump();
+    expect(lines(tester), ['ou-1', 'ou-2', 'ou-3']);
+    expect((kept(form.id, 'groupBy'), kept(form.id, 'thenBy')), (null, null));
+    expect(find.byKey(const ValueKey('summary-chip-group')), findsNothing);
+    await unmountRecordsScreen(tester);
+  });
 }

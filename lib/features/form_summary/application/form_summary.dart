@@ -174,22 +174,46 @@ class SummaryRow {
   bool get isEmpty => records == 0;
 }
 
-/// The rows of a summary and its totals row.
+/// A level-1 group of a summary: its line and, with a level 2, its lines.
+class SummaryGroup {
+  const SummaryGroup(this.line, [this.lines = const []]);
+
+  /// The group's line. With a level 2 it is the group's header line: its
+  /// values are the subtotals, each computed from the group's records
+  /// (under a search, its kept lines' records), never by adding the
+  /// numbers its lines show.
+  final SummaryRow line;
+
+  /// The level-2 lines, one per value of level 2's key among the group's
+  /// records, in that key's order. None with one key, and none for a
+  /// form's empty place.
+  final List<SummaryRow> lines;
+}
+
+/// The groups of a summary and its totals line.
 class FormSummary {
-  FormSummary({required this.rows, required this.totals});
+  FormSummary({required this.groups, required this.totals});
 
-  final List<SummaryRow> rows;
+  /// The level-1 groups, in their key's order.
+  final List<SummaryGroup> groups;
 
-  /// The same rules over every record the filters keep.
+  /// The level-1 groups' lines: with one key, every line but the totals.
+  late final List<SummaryRow> rows = [for (final group in groups) group.line];
+
+  /// The same rules over every record the filters keep; under a search,
+  /// over the kept lines' records.
   final SummaryRow totals;
 
-  /// The groups that hold records.
+  /// The level-1 groups that hold records.
   int get groupCount => rows.where((row) => !row.isEmpty).length;
 
   /// What the held-back notice names: for each field, by its path, the
-  /// numbers held back across it in some line, the totals line included,
-  /// by their paths. A number held back by the fail safe is not here: its
-  /// notice names the form's setting (`SummaryLayout.failSafe`).
+  /// numbers held back across it in some line, by their paths. A number
+  /// held back by the fail safe is not here: its notice names the form's
+  /// setting (`SummaryLayout.failSafe`).
+  ///
+  /// Read from the totals line alone: its records hold every line's, so
+  /// any line whose records mix a field's values has its mix there too.
   late final Map<String, Set<String>> heldBack = () {
     final held = <String, Set<String>>{};
     void add(String number, HeldBack marker) {
@@ -198,14 +222,12 @@ class FormSummary {
       }
     }
 
-    for (final row in [totals, ...rows]) {
-      for (final MapEntry(key: number, :value) in row.values.entries) {
-        switch (value) {
-          case HeldBack():
-            add(number, value);
-          case SplitSumsHeldBack():
-            value.heldBack.values.forEach((marker) => add(number, marker));
-        }
+    for (final MapEntry(key: number, :value) in totals.values.entries) {
+      switch (value) {
+        case HeldBack():
+          add(number, value);
+        case SplitSumsHeldBack():
+          value.heldBack.values.forEach((marker) => add(number, marker));
       }
     }
     return held;
@@ -423,57 +445,80 @@ class SummarySource {
     ];
   }
 
-  /// The rows of [groupBy] over the records [filter] keeps, and their
-  /// totals. A [search] keeps the rows whose label or code holds every
-  /// word of it, folded as the app's searches fold names; the totals are
-  /// then those rows' only.
+  /// The level-1 groups of [groupBy] over the records [filter] keeps, each
+  /// with its level-2 lines of [thenBy] when it is set and is not
+  /// [groupBy], and their totals.
+  ///
+  /// A [search] keeps the lines whose label or code holds every word of
+  /// it, folded as the app's searches fold names, or whose header line's
+  /// does; a header line and the totals are then its kept lines' only.
   FormSummary build({
     required SummaryKey groupBy,
+    SummaryKey? thenBy,
     SummaryFilter filter = const SummaryFilter(),
     String search = '',
   }) {
+    final level2 = thenBy == groupBy ? null : thenBy;
     final kept = facts.where((record) => _keeps(filter, record)).toList();
-    final unsplit = _unsplit([groupBy]);
-    final groups = <String, (GroupValue, List<RecordFacts>)>{};
+    final unsplit = _unsplit([groupBy, if (level2 != null) level2]);
+    final grouped = <String, (GroupValue, List<RecordFacts>)>{};
     for (final record in kept) {
       final value = valueOf(groupBy, record);
-      groups.putIfAbsent(value.id, () => (value, [])).$2.add(record);
+      grouped.putIfAbsent(value.id, () => (value, [])).$2.add(record);
     }
-    final rows = [
-      for (final (value, records) in groups.values)
-        _rowOf(value, records, unsplit),
-    ];
+    final terms = SearchFolding.queryTerms(search);
+    bool matches(GroupValue value) =>
+        terms.isEmpty ||
+        SearchFolding.matches(
+            SearchFolding.fold('${value.label} ${value.code ?? ''}'), terms);
+
+    final groups = <SummaryGroup>[];
+    final shown = <RecordFacts>[];
+    for (final (value, records) in grouped.values) {
+      if (level2 == null) {
+        if (!matches(value)) continue;
+        groups.add(SummaryGroup(_rowOf(value, records, unsplit)));
+        shown.addAll(records);
+        continue;
+      }
+      final byLine = <String, (GroupValue, List<RecordFacts>)>{};
+      for (final record in records) {
+        final line = valueOf(level2, record);
+        byLine.putIfAbsent(line.id, () => (line, [])).$2.add(record);
+      }
+      final header = matches(value);
+      final lines = [
+        for (final (line, lineRecords) in byLine.values)
+          if (header || matches(line)) (line, lineRecords),
+      ]..sort((a, b) => GroupValue.compare(a.$1, b.$1));
+      if (lines.isEmpty) continue;
+      final groupRecords = header
+          ? records
+          : [for (final (_, lineRecords) in lines) ...lineRecords];
+      groups.add(SummaryGroup(_rowOf(value, groupRecords, unsplit), [
+        for (final (line, lineRecords) in lines)
+          _rowOf(line, lineRecords, unsplit),
+      ]));
+      shown.addAll(groupRecords);
+    }
     // The form's places (where a new record of it can be made) without a
-    // kept record, as empty rows; only the place a filter names, and none
+    // kept record, as empty groups; only the place a filter names, and none
     // under a filter on a team (an empty place names no team).
     final place = filter.keyValues[SummaryKey.orgUnit.id];
     if (groupBy.kind == SummaryKeyKind.orgUnit &&
         !filter.keyValues.containsKey(SummaryKey.team.id)) {
       for (final own in labels.formPlaces.values) {
-        if (groups.containsKey(own.orgUnit)) continue;
+        if (grouped.containsKey(own.orgUnit)) continue;
         if (place != null && own.orgUnit != place) continue;
-        rows.add(SummaryRow(group: _orgUnitValue(own)));
+        final value = _orgUnitValue(own);
+        if (matches(value)) groups.add(SummaryGroup(SummaryRow(group: value)));
       }
     }
-    final terms = SearchFolding.queryTerms(search);
-    if (terms.isNotEmpty) {
-      rows.removeWhere((row) => !SearchFolding.matches(
-          SearchFolding.fold('${row.group.label} ${row.group.code ?? ''}'),
-          terms));
-    }
-    rows.sort((a, b) => GroupValue.compare(a.group, b.group));
+    groups.sort((a, b) => GroupValue.compare(a.line.group, b.line.group));
     return FormSummary(
-      rows: rows,
-      totals: _rowOf(
-        const GroupValue(id: '*', label: ''),
-        terms.isEmpty
-            ? kept
-            : [
-                for (final row in rows)
-                  if (groups[row.group.id] case (_, final records)) ...records,
-              ],
-        unsplit,
-      ),
+      groups: groups,
+      totals: _rowOf(const GroupValue(id: '*', label: ''),
+          terms.isEmpty ? kept : shown, unsplit),
     );
   }
 

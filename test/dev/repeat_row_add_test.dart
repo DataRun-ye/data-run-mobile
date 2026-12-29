@@ -405,6 +405,112 @@ void main() {
       graph.instance.dispose();
     });
 
+    group('a failure once the row has joined its repeat', () {
+      tearDown(() => FormInstance.debugAppendRowStep = null);
+
+      final oneRow = <String, Object?>{
+        'rows': [
+          {
+            '_id': '01K0ROW0000000000000000000',
+            'entry': 'pEast000001',
+            'code': '0106291234567897',
+            'quantity': 2,
+          },
+        ],
+      };
+
+      /// What the add may change: the repeat's rows and its controls, the
+      /// same ones; the repeat's and the record's values; the record's
+      /// dirtiness.
+      ({
+        List<RepeatItemInstance> rows,
+        List<AbstractControl<Object?>> controls,
+        Object? repeatValue,
+        Object? recordValue,
+        bool dirty,
+      }) stateOf(({FormInstance instance, Section root}) graph) {
+        final rows = graph.root.element('rows') as RepeatSection;
+        return (
+          rows: rows.elements,
+          controls: [...rows.elementControl.controls],
+          repeatValue: rows.elementControl.value,
+          recordValue: graph.root.value,
+          dirty: graph.instance.form.dirty,
+        );
+      }
+
+      void expectAsBefore(
+          ({FormInstance instance, Section root}) graph,
+          ({
+            List<RepeatItemInstance> rows,
+            List<AbstractControl<Object?>> controls,
+            Object? repeatValue,
+            Object? recordValue,
+            bool dirty,
+          }) before,
+          String reason) {
+        final after = stateOf(graph);
+        expect(after.rows, [for (final row in before.rows) same(row)],
+            reason: '$reason: the rows');
+        expect(after.controls,
+            [for (final control in before.controls) same(control)],
+            reason: '$reason: the controls');
+        expect(after.repeatValue, before.repeatValue,
+            reason: '$reason: the repeat\'s value');
+        expect(after.recordValue, before.recordValue,
+            reason: '$reason: the record\'s value');
+        expect(after.dirty, before.dirty, reason: '$reason: dirty');
+      }
+
+      for (final step in AppendRowStep.values) {
+        test(
+            'at ${step.name}: the add throws what failed, and takes the row '
+            'back: the rows, their controls, the record\'s value and its '
+            'dirtiness as before; the repeat\'s listeners hear it gone',
+            () async {
+          final graph = _open(_listRepository(), oneRow);
+          final rows = graph.root.element('rows') as RepeatSection;
+          final heard = <List<RepeatItemInstance>>[];
+          final subscription = rows.collectionChanges.listen(heard.add);
+          final before = stateOf(graph);
+          FormInstance.debugAppendRowStep = (at) {
+            if (at == step) throw _Injected(at);
+          };
+
+          expect(
+              () => graph.instance.appendRow(rows,
+                  values: {'fldQty00001': 3, 'fldNot00001': 'Invented note'}),
+              throwsA(isA<_Injected>()));
+          FormInstance.debugAppendRowStep = null;
+          await Future<void>.delayed(Duration.zero);
+
+          expectAsBefore(graph, before, step.name);
+          expect(heard.last, [for (final row in before.rows) same(row)],
+              reason: 'the last the listeners heard');
+          await subscription.cancel();
+          graph.instance.dispose();
+        });
+      }
+
+      test(
+          'the repeat\'s events closed under it, as when its record closes: '
+          'the add throws, and the row it had put in the repeat goes',
+          () async {
+        final graph = _open(_listRepository(), oneRow);
+        final rows = graph.root.element('rows') as RepeatSection;
+        final subscription = rows.collectionChanges.listen((_) {});
+        await subscription.cancel();
+        rows.closeCollectionEvents();
+        final before = stateOf(graph);
+
+        expect(() => graph.instance.appendRow(rows, values: {'fldQty00001': 3}),
+            throwsStateError);
+
+        expectAsBefore(graph, before, 'events closed');
+        graph.instance.dispose();
+      });
+    });
+
     test('fill a read-only field too: filling it is the caller\'s job', () {
       final graph = _open(_listRepository(), {'rows': <Object?>[]});
       final rows = graph.root.element('rows') as RepeatSection;
@@ -581,4 +687,14 @@ FormTemplateRepository _listRepository() => formRepositoryFromJson({
     fieldKeysRegistery: FieldContextRegistry(),
   );
   return (instance: instance, root: root);
+}
+
+/// A failure a test puts in a step of the add.
+class _Injected implements Exception {
+  const _Injected(this.step);
+
+  final AppendRowStep step;
+
+  @override
+  String toString() => 'injected at ${step.name}';
 }

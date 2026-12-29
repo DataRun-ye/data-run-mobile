@@ -14,10 +14,36 @@ Scope: the audit has 697 rows (`2026-12-29-string-audit.csv`):
 - 4 rows for a key's second use, split from its row: `generalErrorTitle (fallback)`, `permissionDenied (camera)`,
   `keepEditing (new)` and the dead `syncFailed (syncError path)`.
 
-**417 rows have an issue; 280 are fine as they stand.**
+**417 rows have an issue; 280 are fine as they stand.** (Counts of the whole audit; the pass is scoped below.)
 - 259 rows have a rewrite, and each carries at least one issue code.
 - 146 rows are dead: no reachable use, and not looked up by name (guide §8). They get no rewrite.
 - Live rows with an issue: 248 on develop, 20 on the scan branch, 3 on the grouping branch.
+
+## Scope of the pass (owner, 2026-12-29)
+
+After seeing the audit, the owner narrowed the pass to what worried them: button names, and the strings of the latest
+versions and of the pending branches. The `scope` column marks each row:
+- `in`: created in 6.1.2 or later: a key new since v6.1.1, a key whose Arabic changed since v6.1.1 (its wording is
+  6.1.2's or 6.1.3's), a pending branch's key, or a hard-coded string new since v6.1.1. Where it shows does not matter:
+  the form, its save sheet and field errors included.
+- `in-button`: an older string shown on a button, a dialog or sheet action, a menu item or an icon button's tooltip.
+  Only its label is corrected (`finalData`: the button's English only; the sheet's title stays).
+- `left`: an older string. It stays as it is, the form's strings, its save sheet and its field errors included; its
+  rewrite stays here as evidence for later.
+- `dead`: removed in its own commit, with the evidence (`syncSummaryTitle` joined: its only use is commented out).
+
+| Scope | Rows | With a rewrite |
+| --- | --- | --- |
+| in | 337 | 110 |
+| in-button | 24 | 24 |
+| left | 189 | 125 |
+| dead | 147 | — |
+
+Whom to tell: every such step now names «مسؤول النظام» / "your system admin" (guide D5, widened by the owner): a
+supervisor is a role in one activity and can change none of what these messages report. 32 rewrites changed with it.
+
+One `left` row is broken rather than worded badly: `generalErrorMessage` holds English in the Arabic file, so every
+unknown error shows Arabic readers an English sentence. It is put to the owner.
 
 ## Issue codes
 

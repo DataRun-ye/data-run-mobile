@@ -4,15 +4,17 @@ Role: policy for every text the app shows, in Arabic and English, released or pe
 
 Status: DRAFT for review. Decisions D1-D5 and the terms in §4 were made on 2026-12-29 (§7). Not yet applied to
 `lib/l10n`: the string audit (`docs/features/ui-copy/research/2026-12-29-string-audit.csv`) lists each change, and its
-summary holds the issue codes.
+summary holds the issue codes. The first pass covers what the owner scoped on 2026-12-29: strings created in 6.1.2 or
+later, and the button labels of older ones; the audit's `scope` column marks each row. New strings follow the whole
+guide.
 
 Each rule names its source in brackets (listed at the end). **[R]** marks the author's reasoning, and the reason
 follows it. **[M]** marks a measurement in code.
 
 ## 1. Readers and voice
 
-Readers are team leaders, supervisors and warehouse staff in Yemen, in Arabic, on low-end phones, often standing and
-at text size 1.3 or larger. The English build is for checking and support.
+Readers are the people who fill an activity's forms, in Yemen, in Arabic, on low-end phones, often standing and at
+text size 1.3 or larger. The app names no activity's roles: those are an activity's words, not the product's. The English build is for checking and support.
 
 - **Write Arabic first.** Understand the intent, then write it as an Arabic writer would: split, shorten, drop what is
   not needed [MS 2.1.1, 2.1.4]. The English says the same thing in its own words.
@@ -20,7 +22,7 @@ at text size 1.3 or larger. The English build is for checking and support.
   «يتسنى لك», «كذلك» or «الخاص بك» [MS 2.1, 2.1.2, 2.1.3]. No «تم» + masdar: use the passive with its ḍamma (`حُذف`), or
   name who acts [MS 4.1.16; PL: active voice].
 - **Address the person in the second person singular** («لا يمكنك…») [MS 2.2.1; MatC §3]. The possessive only where it
-  tells things apart («مشرفك») [MS 2.1.3, 4.1.13; Apple Writing]. Never "we" [Apple Writing].
+  tells things apart («فريقك») [MS 2.1.3, 4.1.13; Apple Writing]. Never "we" [Apple Writing].
 - **Stay calm.** No blame, no "!", no "oops", no apology [NNg; Apple Writing; M1 Writing].
 - **No internal names**: API, HTTP, endpoint, database, session, controller, credentials, uid, entity, JSON or a raw
   `{error}`, in either language [NNg; PL: write for your audience].
@@ -38,7 +40,7 @@ at text size 1.3 or larger. The English build is for checking and support.
 | Next step | The imperative, second person singular («زامن»، «افتح السجل»), D2. | MS 2.1.3 |
 | Could not | «تعذّر…». «فشل…» only for a status. | MS 5.4.1 |
 | A button named in text | Quote a label only if the button is on the same screen, or on the record's form that the step opens: «اضغط «مزامنة الآن»», "Tap Sync now". The finalize step is always «اضغط «بيانات نهائية»», never «اجعله نهائيًا» (D3). Otherwise name the act in the imperative («اخرج دون حفظ»). | MatC §6; MS 4.1.5; [M] `hidden_content_save_guard.dart:58` |
-| Whom to tell | A technical problem, scan problems included (D5): «مسؤول النظام». A work or data decision: «مشرفك». Never «المشرف», «المسؤول» alone or «الدعم». | 09 (UI glossary) |
+| Whom to tell | Always «مسؤول النظام» / "your system admin" (D5): the one who can act on what the app reports. Never an activity's role («مشرفك»), «المشرف», «المسؤول» alone or «الدعم». | Owner (2026-12-29) |
 | Repeats | Add «وإن تكرر، فأبلغ …» / "if it keeps happening, tell …" only when the step may not fix it: an unknown failure, or a sync that may not bring something back. When a sync should make something appear: «وإن لم تظهر، فأبلغ …». | [R] one pattern per job |
 | Again | «مرة أخرى», never «من جديد». | [R] |
 | Questions | A confirmation asks «هل تريد + masdar…؟» once, in the title or the body, and its button carries the action's verb, never «موافق» or «نعم». | MS 2.2.1; Apple Alerts; NNg UI copy |
@@ -101,7 +103,7 @@ glossary (`CONTEXT.md`) define their feature words.
 | sync | المزامنة · مزامنة الآن (button) · زامن (step, no object) | sync · Sync now · Sync | التحديث الآن، زامن الآن، زامن الإعدادات; Sync Now |
 | settings | الإعدادات (the app's screen, as its title) · إعدادات التطبيق · إعدادات الهاتف (in text) | Settings · the app's settings · the phone's settings | «الإعدادات» alone in a message; التفضيلات |
 | server | not named in a message (§2) | — | السيرفر، الخادم |
-| supervisor · system administrator | مشرفك · مسؤول النظام | your supervisor · your system administrator | المشرف، المسؤول، الدعم; Administrator |
+| system admin | مسؤول النظام | your system admin | مشرفك، المشرف، المسؤول، الدعم; supervisor, Administrator |
 | team · activity · practice | الفريق · النشاط · التدريب | team · activity · practice | demo (on screen) |
 | record states (D4) | مسودة · نهائي · جارٍ الإرسال · مُرسل · مرفوض · فشل الإرسال | Draft · Final · Sending · Sent · Refused · Send failed | نهائية، مرسلة (for one record), فشل مزامنة; Finalized, Sync Failed |
 | refused · not sent (§2) | رُفض / مرفوض · لم يُرسل | refused · not sent | لم يقبل; did not accept |
@@ -157,12 +159,12 @@ Made on 2026-12-29 by the reviewer of this guide's first draft; the audit applie
 - **D2. The next step in a message uses the imperative** [MS 2.1.3, over «قم بـ»]: MS 3.1's gender-neutral «يمكنك +
   masdar» makes longer, more nominal sentences. Revisit if operations report that women in the teams find it off.
 - **D3. The finalize button keeps «بيانات نهائية»**, the exception to D1: teams have pressed it since 6.1.x, and
-  renaming it means retraining 600+ teams [NNg: match the users' language]. The completion sheet's title is «هل السجل
-  جاهز للإرسال؟».
+  renaming it means retraining 600+ teams [NNg: match the users' language]. The completion sheet's title stays as it is in the first pass (an older string).
 - **D4. Record states agree with «السجل»**: «نهائي»، «مُرسل»، «مرفوض». A count keeps the plural's agreement («سجلات غير
   مرسلة»).
-- **D5. Scan problems go to «مسؤول النظام»**: supervisors cannot change a form's scan settings, and a failing reader is
-  technical (`scanReaderFailedBody`, `scanSettingsRefused`).
+- **D5. Every "tell someone" step goes to «مسؤول النظام»** ("your system admin"). First decided for scan problems;
+  the owner widened it on 2026-12-29: a supervisor is a role in one activity, not a product word, and can change none
+  of what the app reports (forms, places, access, a received record, the reader). Only the system admin can.
 - **Terms**: §4's entries for sync, total, opening and expanding, summary lines, entry method, tell, choose, again,
   password and refused; the server unnamed in messages (§2).
 

@@ -262,6 +262,11 @@ class LazyTable extends StatefulWidget {
   static double selectionWidth(double horizontalMargin) =>
       horizontalMargin + Checkbox.width + horizontalMargin / 2;
 
+  /// How far in from the far edge the table fades, while columns lie
+  /// beyond it: Android's fading edge, sized for numbers at a large text
+  /// size.
+  static const fadeExtent = 32.0;
+
   @override
   State<LazyTable> createState() => _LazyTableState();
 }
@@ -899,9 +904,9 @@ class _RestingPhysics extends ScrollPhysics {
 /// What a [LazyTable] paints over its cells, under its scroll bars, over
 /// the rows only: while columns lie beyond the far edge ([beyondEnd]), the
 /// edge (the left in Arabic, the right in English) fading into the
-/// [surface] the table is on, whole [fadeExtent] in from it; while columns
-/// lie before the start edge ([beyondStart]), the pinned columns' [shadow]
-/// over the columns beside them, [shadowExtent] wide.
+/// [surface] the table is on, whole [LazyTable.fadeExtent] in from it;
+/// while columns lie before the start edge ([beyondStart]), the pinned
+/// columns' [shadow] over the columns beside them, [shadowExtent] wide.
 class _EdgesPainter extends CustomPainter {
   _EdgesPainter({
     required this.beyondEnd,
@@ -928,9 +933,6 @@ class _EdgesPainter extends CustomPainter {
   final Color surface;
   final Color shadow;
   final TextDirection textDirection;
-
-  /// Android's fading edge, sized for numbers at a large text size.
-  static const fadeExtent = 32.0;
 
   /// The pinned columns' shadow: its width, and its opacity at their edge.
   static const shadowExtent = 6.0;
@@ -965,7 +967,7 @@ class _EdgesPainter extends CustomPainter {
           band(pinnedEdge, shadowExtent), shadow, shadow.withValues(alpha: 0));
     }
     if (fade) {
-      final extent = math.min(fadeExtent, size.width);
+      final extent = math.min(LazyTable.fadeExtent, size.width);
       paintBand(band(size.width - extent, extent), surface.withValues(alpha: 0),
           surface);
     }

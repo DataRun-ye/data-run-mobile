@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:datarunmobile/commons/custom_widgets/lazy_table.dart';
 import 'package:datarunmobile/database/app_database.dart';
 import 'package:datarunmobile/database/shared/form_template_model.dart';
@@ -208,8 +210,9 @@ void main() {
   }
 
   /// At the scroll's start the screen's edge cuts a data column: at least
-  /// 16 dp and at most half of it shows, unless no column before it can
-  /// widen to move the edge.
+  /// 16 dp of it shows clear of the far edge's fade, and at most half of
+  /// it or that least, the more, unless no column before it can widen to
+  /// move the edge.
   void expectCutAtEdge(WidgetTester tester, double width,
       {required String reason}) {
     expect(sideways(tester).pixels, 0, reason: '$reason: at the start');
@@ -219,9 +222,11 @@ void main() {
     // ignore: avoid_print
     print('$reason: column ${index + 1} cut, ${shown.toStringAsFixed(0)} of '
         '${cut.toStringAsFixed(0)} dp shown');
-    if (index == 0 || (index == 1 && shown < 16)) return;
-    expect(shown, greaterThanOrEqualTo(16 - 0.5), reason: reason);
-    expect(shown, lessThanOrEqualTo(cut / 2 + 0.5), reason: reason);
+    const least = LazyTable.fadeExtent + 16;
+    if (index == 0 || (index == 1 && shown < least)) return;
+    expect(shown, greaterThanOrEqualTo(least - 0.5), reason: reason);
+    expect(shown, lessThanOrEqualTo(math.max(least, cut / 2) + 0.5),
+        reason: reason);
   }
 
   double groupWidth(WidgetTester tester) => summaryGroupWidth(tester);

@@ -2476,14 +2476,18 @@ const summaryColumnWidthCap = 200.0;
 
 /// The edge rule: when the scrolling columns' whole [widths] overflow the
 /// room [visible] beside the pinned column, the screen's edge, at the
-/// scroll's start, cuts a column so that at least 16 dp and at most half
-/// of it shows, never a boundary. When more than half of it shows, the
-/// columns before it widen together, sharing the difference, until it
-/// shows half; when less than 16 dp shows, or nothing, the edge moves into
-/// the column before, which then shows half. With no column before it to
-/// widen, the widths stay. Half, because a number is centred: one cut near
-/// its end reads almost whole, and right to left the hidden side is its
-/// start; one cut at its middle is visibly sliced.
+/// scroll's start, cuts a column so that some of it shows clear of the
+/// far edge's fade, never a boundary: at least [_edgeShownMin] and at
+/// most half of it, or just that least where half is less. When more
+/// shows, the columns before it widen together, sharing the difference,
+/// until it shows that most; when less shows, or nothing, the edge moves
+/// into the column before, which then shows its most. With no column
+/// before it to widen, the widths stay. Half, because a number is
+/// centred: one cut near its end reads almost whole, and right to left
+/// the hidden side is its start; one cut at its middle is visibly sliced.
+/// Clear of the fade, because a column shown under the fade alone reads
+/// as a shade, not as another column, and the fade then lies over the
+/// whole column before it.
 List<double> summaryCutAtEdge(List<double> widths, double visible) {
   if (widths.sum <= visible + 0.5) return widths;
   var start = 0.0;
@@ -2493,6 +2497,8 @@ List<double> summaryCutAtEdge(List<double> widths, double visible) {
     cut++;
   }
   final shown = visible - start;
+  // The most of [width] the edge shows.
+  double most(double width) => math.max(_edgeShownMin, width / 2);
   // The columns before [upto] widened by [by], shared equally.
   List<double> widen(int upto, double by) => upto < 1 || by <= 0
       ? widths
@@ -2500,16 +2506,19 @@ List<double> summaryCutAtEdge(List<double> widths, double visible) {
           for (final (i, width) in widths.indexed)
             i < upto ? width + by / upto : width,
         ];
-  if (shown > widths[cut] / 2) return widen(cut, shown - widths[cut] / 2);
+  if (shown > most(widths[cut])) {
+    return widen(cut, shown - most(widths[cut]));
+  }
   if (shown < _edgeShownMin && cut >= 1) {
-    return widen(cut - 1, shown + widths[cut - 1] / 2);
+    return widen(cut - 1, shown + widths[cut - 1] - most(widths[cut - 1]));
   }
   return widths;
 }
 
-/// The least of a cut column the screen's edge shows, in dp: enough for
-/// its lines and shading to read as one more column.
-const _edgeShownMin = 16.0;
+/// The least of a cut column the screen's edge shows, in dp: 16 clear of
+/// the far edge's fade, enough for its lines and shading to read as one
+/// more column.
+const _edgeShownMin = LazyTable.fadeExtent + 16;
 
 /// The data columns' widths in [room]: their [minimums] when they do not
 /// all fit, so the table scrolls sideways; else the rest shared, first

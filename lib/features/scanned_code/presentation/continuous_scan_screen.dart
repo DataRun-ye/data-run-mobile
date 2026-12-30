@@ -122,12 +122,11 @@ class _ContinuousScanScreenState extends State<ContinuousScanScreen>
   RepeatItemInstance? _toBring;
   bool _bringScheduled = false;
 
-  /// Whether the list lays out every row, past those it shows, so that a
-  /// row it has not built yet has its place: until [_toBring] is brought.
-  bool _layingOutEvery = false;
-
-  /// A cache extent past any record's rows: every row laid out.
-  static const _everyRow = ScrollCacheExtent.pixels(1e7);
+  /// How far past its edges the list lays out rows, further than its own
+  /// cache, so that [_toBring], which it has not built, has its place: as
+  /// far as that row ([_reachFor]), until it is brought; null, the list's
+  /// own cache.
+  double? _reach;
   late ScanWords _words;
   late CodeTexts _texts;
 
@@ -371,11 +370,11 @@ class _ContinuousScanScreenState extends State<ContinuousScanScreen>
   /// stand once the room under the band has stopped; its top where the
   /// list holds no more. It waits for the layout to give the jump's place,
   /// never guessed: the row laid out (where the list has not built it, it
-  /// lays out every row for a frame, [_layingOutEvery]); the counter where
-  /// it goes; and where that place lies past the list's end as it stands,
-  /// the list's foot holding the room still to come ([_roomToCome]), the
-  /// frame after the room's motion is set. Nothing moves once the person
-  /// has the list, nor where the row has gone.
+  /// lays out the rows as far as it for a frame or more, [_reachFor]); the
+  /// counter where it goes; and where that place lies past the list's end
+  /// as it stands, the list's foot holding the room still to come
+  /// ([_roomToCome]), the frame after the room's motion is set. Nothing
+  /// moves once the person has the list, nor where the row has gone.
   void _bring() {
     if (!mounted) return;
     final row = _toBring;
@@ -384,11 +383,11 @@ class _ContinuousScanScreenState extends State<ContinuousScanScreen>
         _rows.numberOf(row) == null ||
         _personHasList) {
       _toBring = null;
-      _layOutEvery(false);
+      _layOutTo(null);
       return;
     }
     final shown = _RowKey(row).currentContext?.findRenderObject();
-    if (shown == null) _layOutEvery(true);
+    if (shown == null) _layOutTo(_reachFor(row));
     if (shown == null || _countScrollsNext != null) {
       _bringAfterLayout();
       return;
@@ -403,13 +402,34 @@ class _ContinuousScanScreenState extends State<ContinuousScanScreen>
       return;
     }
     _toBring = null;
-    _layOutEvery(false);
+    _layOutTo(null);
     final reach = to.clamp(position.minScrollExtent, position.maxScrollExtent);
     if (reach != position.pixels) _list.jumpTo(reach);
   }
 
-  void _layOutEvery(bool every) {
-    if (_layingOutEvery != every) setState(() => _layingOutEvery = every);
+  /// How far past its edges the list lays out rows to reach [row], which it
+  /// has not built: as far as the rows between it and the list's edge
+  /// reach at the mean height of the items as the list has laid them out,
+  /// and at least twice as far as it reached before (its own cache, the
+  /// first time), where that fell short (the rows between taller). The
+  /// list's cache reaches both ways: the rows it lays out are those up to
+  /// [row], and as many past its other edge, where there are any.
+  double _reachFor(RepeatItemInstance row) {
+    final position = _list.position;
+    final first = _countScrolls ? 1 : 0;
+    final items = first + _rows.rows.length;
+    // Newest first, after the counter where it is in the list.
+    final index = items - _rows.numberOf(row)!;
+    final mean =
+        (position.maxScrollExtent + position.viewportDimension) / items;
+    final distance = math.max(position.pixels - index * mean,
+        (index + 1) * mean - position.pixels - position.viewportDimension);
+    return math.max(
+        2 * (_reach ?? RenderAbstractViewport.defaultCacheExtent), distance);
+  }
+
+  void _layOutTo(double? reach) {
+    if (_reach != reach) setState(() => _reach = reach);
   }
 
   /// «تراجع» in the accepted strip: the row goes, and the strip with it.
@@ -823,7 +843,8 @@ class _ContinuousScanScreenState extends State<ContinuousScanScreen>
     }
     return CustomScrollView(
       controller: _list,
-      scrollCacheExtent: _layingOutEvery ? _everyRow : null,
+      scrollCacheExtent:
+          _reach == null ? null : ScrollCacheExtent.pixels(_reach!),
       semanticChildCount: first + rows.length,
       slivers: [
         SliverList.builder(

@@ -2731,6 +2731,93 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
+    // Reaching a row it has not laid out, the list lays out the rows as far
+    // as that row, and past its other edge no further than that: not every
+    // row of the record. Of 200 rows: from the list's top, a duplicate of
+    // the 13th row down; from about four screens down, the row an accept
+    // adds at the top. In every frame, TalkBack's nodes of the list are no
+    // more than those at rest and twice the rows from the list's edge to
+    // the row, a row more at each edge; the row whole once the room has
+    // stopped.
+    testWidgets(
+        'of 200 rows, the list lays out the rows as far as a row it brings '
+        'into view, not every row: a duplicate\'s from the top, an accept\'s '
+        'from four screens down', (tester) async {
+      final semantics = tester.ensureSemantics();
+      await openIn(tester, const Locale('ar'),
+          textScale: 1,
+          expected: 607,
+          stored: [
+            for (var i = 1; i <= 200; i++)
+              receiptRow('b$i', oneLineBale(i), 50),
+          ]);
+      final list = find.byType(CustomScrollView);
+      int nodes() => nodesOf(listNode()).length;
+      // The numbers of the rows the list shows.
+      List<int> shown() => [
+            for (var i = rows.rows.length; i >= 1; i--)
+              if (rowTile(baleHead(i)).evaluate().isNotEmpty) i,
+          ];
+
+      Future<void> reached(int i, String what, {required int between}) async {
+        final atRest = nodes();
+        final most = atRest + 2 * between + 2;
+        var peak = atRest;
+        await read(tester, oneLineStrips(i));
+        await untilStill(tester, what,
+            each: (_) => peak = math.max(peak, nodes()));
+        expect(peak, lessThanOrEqualTo(most),
+            reason: '$what: TalkBack\'s nodes of the list at the most, of '
+                '${rows.rows.length} rows; $atRest at rest, $between rows '
+                'from the list\'s edge to the row');
+        expectWholeInView(tester, baleHead(i), what);
+        await untilHint(tester, what);
+        expectWholeInView(tester, baleHead(i), '$what, then the hint');
+      }
+
+      // From the top: the 13th row down, past the last one shown.
+      await reached(188, 'a duplicate of the 13th row, from the top',
+          between: shown().last - 188);
+      await flingTo(tester, end: false);
+      for (var screen = 1; screen <= 4; screen++) {
+        await tester.drag(list, Offset(0, -tester.getRect(list).height));
+        await untilStill(tester, 'dragged a screen down');
+      }
+      // From there: the row the accept adds, over the first one shown.
+      await reached(201, 'an accept, from four screens down',
+          between: 201 - shown().first);
+      expect(tester.takeException(), isNull);
+      semantics.dispose();
+    });
+
+    // Where the rows between the list and a row it has not laid out are
+    // taller than those it has, its first reach falls short of the row: it
+    // lays out further, frame by frame, until it reaches the row, which it
+    // then brings into view whole. Of 200 rows in en at text 2.0, the 20
+    // newest of one supporting line, the older ones of two (an ITN label's
+    // batch, «YE522545»): from the top, a duplicate of the 50th row down.
+    testWidgets(
+        'in en at text 2.0, of 200 rows, a row past rows taller than those '
+        'laid out is reached, and brought into view whole', (tester) async {
+      await openIn(tester, const Locale('en'),
+          textScale: 1,
+          scaler: const TextScaler.linear(2),
+          expected: 607,
+          stored: [
+            for (var i = 1; i <= 180; i++)
+              receiptRow('b$i', baleWith(sscc(i)), 50),
+            for (var i = 181; i <= 200; i++)
+              receiptRow('b$i', oneLineBale(i), 50),
+          ]);
+      final head = 'Bale ${ltr('…\u2060${sscc(151).substring(14)}')}';
+      await read(tester, bale(151));
+      await untilStill(tester, 'a duplicate of the 50th row');
+      expectWholeInView(tester, head, 'the room stopped');
+      await untilHint(tester, 'a duplicate of the 50th row');
+      expectWholeInView(tester, head, 'then the hint');
+      expect(tester.takeException(), isNull);
+    });
+
     // A probe of the window in which the screen, bringing an accept's row
     // into view, could undo a person's scroll: from the list's middle, the
     // hint showing, an accept; at frame k after it (0: as it comes, after

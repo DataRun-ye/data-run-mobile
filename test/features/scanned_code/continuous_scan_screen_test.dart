@@ -2336,22 +2336,21 @@ void main() {
       }
     }
 
-    // With no person on the list, a scroll its own layout starts takes it
-    // from no one: a duplicate of the oldest row, from the list's top (at
-    // text 2.0 here). The list goes to the row all the same: whole once
-    // the room has stopped, and once the hint is back. Whether the list
-    // springs back meanwhile, a scroll no person starts, is printed: the
-    // list brought by its rows' mean height did, past the end the rows
-    // built then made; brought to the row's place once laid out, it is
-    // measured here.
+    // With no person on the list, its own layout starts no scroll of it:
+    // a duplicate of the oldest row, from the list's top (at text 2.0
+    // here), brings it into view in one jump to its place, and the list
+    // springs back from nowhere, neither as the room under the band moves
+    // for the strip nor as it moves back for the hint (a spring would be a
+    // scroll no person starts, which takes the list from no one). The row
+    // whole once the room has stopped, and once the hint is back.
     for (final window in [small, const Size(360, 640)]) {
       for (final locale in const [Locale('ar'), Locale('en')]) {
         testWidgets(
             'in ${locale.languageCode} at text 2.0 on a '
-            '${window.height.toInt()} dp window, of 20 rows, the list that '
-            'springs back within its extent with no person on it, as a '
-            'duplicate brings the oldest row into view, goes on to the row '
-            'all the same', (tester) async {
+            '${window.height.toInt()} dp window, of 20 rows, the list a '
+            'duplicate brings to the oldest row, with no person on it, '
+            'springs back neither as the room moves nor as it moves back; '
+            'the row whole', (tester) async {
           await openIn(tester, locale,
               textScale: 1,
               scaler: const TextScaler.linear(2),
@@ -2383,11 +2382,16 @@ void main() {
           for (var frame = 1; frame <= 25; frame++) {
             await tester.pump(const Duration(milliseconds: 16));
           }
-          position.isScrollingNotifier.removeListener(springs);
-          debugPrint('PROBE-SPRING ${locale.languageCode} '
-              '${window.height.toInt()}: sprang=$sprang');
+          expect(sprang, isFalse,
+              reason: 'the list sprang back as the room moved, at '
+                  '${position.pixels} of ${position.maxScrollExtent}');
           expectWholeInView(tester, oldest, 'the room stopped');
           await hintAtRest(tester, const Duration(seconds: 6));
+          position.isScrollingNotifier.removeListener(springs);
+          expect(sprang, isFalse,
+              reason: 'the list sprang back as the room moved back for the '
+                  'hint, at ${position.pixels} of '
+                  '${position.maxScrollExtent}');
           expectWholeInView(tester, oldest, 'then the hint');
           expect(tester.takeException(), isNull);
         });
@@ -2455,6 +2459,277 @@ void main() {
         semantics.dispose();
       });
     }
+
+    // The row an accept or a duplicate brings into view comes no further
+    // than it must to stand whole in the list, as the list stands once the
+    // room under the band has stopped: from under the list, its foot at
+    // the list's foot (within the tile's half-dp border), the row after it
+    // unseen; from over the list, its top at the list's top. From the
+    // list's top, a duplicate of the first row not whole in view (laid
+    // out), of row 10 and of the oldest (neither laid out); from row 10 in
+    // view, an accept. Each whole again once the hint is back.
+    testWidgets(
+        'of 20 rows, the row an accept or a duplicate brings into view comes '
+        'no further than it must: from under the list, its foot at the '
+        'list\'s foot; from over it, its top at the list\'s top',
+        (tester) async {
+      await openIn(tester, const Locale('ar'),
+          textScale: 1,
+          expected: 607,
+          stored: [
+            for (var i = 1; i <= 20; i++) receiptRow('b$i', oneLineBale(i), 50),
+          ]);
+      final list = find.byType(CustomScrollView);
+      Finder laidOut(int i) => find.text(baleHead(i), skipOffstage: false);
+
+      Future<void> brought(int i, String what, {required bool under}) async {
+        await read(tester, oneLineStrips(i));
+        await untilStill(tester, what);
+        final row = tester.getRect(rowTile(baleHead(i)));
+        final view = tester.getRect(list);
+        if (under) {
+          expect(view.bottom - row.bottom, inInclusiveRange(0, 1),
+              reason: '$what: the row $row, its foot at the list $view\'s');
+        } else {
+          expect(row.top - view.top, moreOrLessEquals(0),
+              reason: '$what: the row $row, its top at the list $view\'s');
+        }
+        expectWholeInView(tester, baleHead(i), what);
+        await untilHint(tester, what);
+        expectWholeInView(tester, baleHead(i), '$what, then the hint');
+      }
+
+      await flingTo(tester, end: false);
+      final view = tester.getRect(list);
+      final next = [
+        for (var i = 20; i >= 1; i--)
+          if (laidOut(i).evaluate().isNotEmpty &&
+              tester.getRect(laidOut(i)).bottom > view.bottom)
+            i,
+      ].first;
+      await brought(next, 'row $next, under the list, laid out', under: true);
+      for (final i in const [10, 1]) {
+        await flingTo(tester, end: false);
+        expect(laidOut(i), findsNothing, reason: 'row $i not laid out');
+        await brought(i, 'row $i, under the list', under: true);
+      }
+      await flingTo(tester, end: false);
+      await tester.scrollUntilVisible(find.text(baleHead(10)), 100,
+          scrollable:
+              find.descendant(of: list, matching: find.byType(Scrollable)));
+      await untilStill(tester, 'row 10 scrolled to');
+      expect(laidOut(20), findsNothing, reason: 'the newest not laid out');
+      await brought(21, 'an accept, over the list', under: false);
+      expect(tester.takeException(), isNull);
+    });
+
+    // A list at its end stays where it stands as a later strip's room
+    // moves, which brings no row into view: the room moves the list's top,
+    // and every row the list shows keeps its place from that top, frame by
+    // frame. At its end as a duplicate of the oldest row brought it there;
+    // as the person, the strip still up, scrolled away and flung it back;
+    // and with the newest row removed as the room moved. The strip that
+    // moves the room: a refusal's, taller than the room kept.
+    testWidgets(
+        'of 20 rows, a list at its end stays put as a later strip\'s room '
+        'moves: at its end by a duplicate, by the person\'s fling back to '
+        'it, the rows changed or not', (tester) async {
+      await openIn(tester, const Locale('ar'),
+          textScale: 1,
+          expected: 607,
+          stored: [
+            for (var i = 1; i <= 20; i++) receiptRow('b$i', oneLineBale(i), 50),
+          ]);
+      final list = find.byType(CustomScrollView);
+
+      // Each row's place from the list's top.
+      Map<Element, double> places() {
+        final view = tester.getRect(list);
+        return {
+          for (final tile in find
+              .descendant(of: list, matching: find.byType(InkWell))
+              .evaluate())
+            tile: rectOf(tile).top - view.top,
+        };
+      }
+
+      var serial = 0;
+      Future<void> staysPut(String what) async {
+        final view = tester.getRect(list);
+        final held = places();
+        await read(tester, ['${gs}0100000000000000' '21X${++serial}']);
+        var moved = false;
+        await untilStill(tester, '$what, a refusal', each: (frame) {
+          moved |= tester.getRect(list) != view;
+          for (final MapEntry(key: tile, value: place) in places().entries) {
+            if (held[tile] case final was?) {
+              expect(place, moreOrLessEquals(was),
+                  reason: '$what, a refusal\'s room moving, frame $frame: '
+                      'a row ${rectOf(tile)}, from the list\'s top');
+            }
+          }
+        });
+        expect(moved, isTrue, reason: '$what: the refusal\'s room moved');
+        await untilHint(tester, '$what, a refusal');
+      }
+
+      await read(tester, oneLineStrips(1));
+      await untilHint(tester, 'a duplicate of the oldest');
+      await staysPut('at its end by a duplicate of the oldest');
+
+      await flingTo(tester, end: false);
+      await read(tester, oneLineStrips(1));
+      await untilStill(tester, 'a duplicate of the oldest');
+      await tester.drag(list, const Offset(0, 60));
+      await flingTo(tester, end: true);
+      await untilHint(tester, 'the person\'s fling back to its end');
+      await staysPut('the person\'s fling back to its end');
+
+      await flingTo(tester, end: false);
+      await read(tester, oneLineStrips(1));
+      await tester.pump();
+      rows.remove(rows.rows.last);
+      await untilHint(tester, 'a row removed as the room moved');
+      await staysPut('a row removed as the room moved');
+      expect(tester.takeException(), isNull);
+    });
+
+    // Once a row is brought into view, the list lays out what it shows and
+    // its own cache past its edges, as at rest, no further: TalkBack holds
+    // as many nodes of the list as it does where the person scrolls the
+    // list to, a row more at most, for the row at an edge. Of 60 rows:
+    // from the top, the oldest a duplicate brings into view; from the end,
+    // the row an accept adds.
+    testWidgets(
+        'of 60 rows, once a row is brought into view TalkBack holds the '
+        'nodes of what the list shows and its own cache, as many as where '
+        'the person scrolls it', (tester) async {
+      final semantics = tester.ensureSemantics();
+      await openIn(tester, const Locale('ar'),
+          textScale: 1,
+          expected: 607,
+          stored: [
+            for (var i = 1; i <= 60; i++) receiptRow('b$i', oneLineBale(i), 50),
+          ]);
+      int nodes() => nodesOf(listNode()).length;
+
+      await flingTo(tester, end: true);
+      final atEnd = nodes();
+      await flingTo(tester, end: false);
+      final atTop = nodes();
+      await read(tester, oneLineStrips(1));
+      await untilStill(tester, 'a duplicate of the oldest');
+      expect(nodes(), lessThanOrEqualTo(atEnd + 1),
+          reason: 'the oldest brought into view, from the top: the nodes of '
+              'the list, $atEnd where the person flings it to its end');
+      await untilHint(tester, 'a duplicate of the oldest');
+      expect(nodes(), lessThanOrEqualTo(atEnd + 1), reason: 'then the hint');
+
+      await flingTo(tester, end: true);
+      await read(tester, oneLineStrips(61));
+      await untilStill(tester, 'an accept');
+      expect(nodes(), lessThanOrEqualTo(atTop + 1),
+          reason: 'the row an accept adds brought into view, from the end: '
+              'the nodes of the list, $atTop where the person flings it to '
+              'its top');
+      expect(tester.takeException(), isNull);
+      semantics.dispose();
+    });
+
+    // The window shortened from 780 dp to 568 as an accept comes, at text
+    // 2.0, the list at its top: the counter goes into the list, the room
+    // under the band too short for it and a row. The row the accept adds
+    // is brought into view once the counter is where it goes: whole, the
+    // counter scrolled away over it.
+    testWidgets(
+        'at text 2.0, the window shortened from 780 dp to 568 as an accept '
+        'comes: the counter goes into the list, and the row the accept adds '
+        'is whole in it', (tester) async {
+      await openIn(tester, const Locale('ar'),
+          textScale: 1,
+          scaler: const TextScaler.linear(2),
+          expected: 607,
+          screen: tall,
+          stored: [
+            for (var i = 1; i <= 20; i++) receiptRow('b$i', oneLineBale(i), 50),
+          ]);
+      final list = find.byType(CustomScrollView);
+      Finder inList() => find.descendant(
+          of: list, matching: find.byType(ScanCounter), skipOffstage: false);
+      expect(inList(), findsNothing, reason: 'at 780 dp, over the list');
+      now = now.add(const Duration(milliseconds: 250));
+      platform().frame(oneLineStrips(21));
+      await tester.idle();
+      tester.view.physicalSize = small * 3;
+      await tester.pump();
+      now = now.add(const Duration(milliseconds: 250));
+      platform().frame(const []);
+      await untilStill(tester, 'an accept, the window shortened');
+      expect(inList(), findsOneWidget, reason: 'at 568 dp, in the list');
+      expectWholeInView(tester, baleHead(21), 'the room stopped');
+      await untilHint(tester, 'an accept, the window shortened');
+      expectWholeInView(tester, baleHead(21), 'then the hint');
+      expect(tester.takeException(), isNull);
+    });
+
+    // A tap on a row as an accept comes, before the screen brings the
+    // accept's row into view: the person has the list. In every frame as
+    // the row's sheet opens, and once it has closed, the row tapped is in
+    // view and the accept's row is not brought over it; the sheet is the
+    // row tapped's. (The rows the list shows move down by the row added
+    // over them: the list keeps its offset.)
+    testWidgets(
+        'of 20 rows, a tap on a row as an accept comes keeps the list where '
+        'it stood, and opens the row tapped', (tester) async {
+      await openIn(tester, const Locale('ar'),
+          textScale: 1,
+          expected: 607,
+          stored: [
+            for (var i = 1; i <= 20; i++) receiptRow('b$i', oneLineBale(i), 50),
+          ]);
+      final list = find.byType(CustomScrollView);
+      await tester.scrollUntilVisible(find.text(baleHead(10)), 100,
+          scrollable:
+              find.descendant(of: list, matching: find.byType(Scrollable)));
+      await untilStill(tester, 'row 10 scrolled to');
+      final middle = tester.getRect(list).center;
+      final tapped = [
+        for (var i = 1; i <= 20; i++)
+          if (rowTile(baleHead(i)).evaluate().isNotEmpty &&
+              tester.getRect(rowTile(baleHead(i))).contains(middle))
+            i,
+      ].single;
+      final row = rowTile(baleHead(tapped));
+      final added = rowTile(baleHead(21));
+      void expectKept(String what) {
+        expect(row, findsOneWidget, reason: '$what: row $tapped in view');
+        expect(added, findsNothing, reason: '$what: the accept\'s row not');
+      }
+
+      now = now.add(const Duration(milliseconds: 250));
+      platform().frame(oneLineStrips(21));
+      await tester.idle();
+      await tester.tapAt(middle);
+      await tester.pump();
+      now = now.add(const Duration(milliseconds: 250));
+      platform().frame(const []);
+      final sheet = find.byType(ScannedRowSheet);
+      for (var frame = 1; sheet.evaluate().isEmpty; frame++) {
+        if (frame > 60) fail('no sheet within 60 frames of the tap');
+        expectKept('frame $frame of the tap');
+        await wait(tester, const Duration(milliseconds: 16));
+      }
+      await untilStill(tester, 'the sheet opening',
+          each: (frame) => expectKept('the sheet opening, frame $frame'));
+      expect(find.descendant(of: sheet, matching: find.text(baleHead(tapped))),
+          findsOneWidget,
+          reason: 'the sheet of row $tapped');
+      await tester.tap(find.byTooltip(S.current.close));
+      await untilStill(tester, 'the sheet closing');
+      expect(sheet, findsNothing);
+      expectKept('the sheet closed');
+      expect(tester.takeException(), isNull);
+    });
 
     // A probe of the window in which the screen, bringing an accept's row
     // into view, could undo a person's scroll: from the list's middle, the

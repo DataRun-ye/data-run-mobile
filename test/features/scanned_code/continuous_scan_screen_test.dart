@@ -2535,13 +2535,16 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    // A list at its end stays where it stands as a later strip's room
-    // moves, which brings no row into view: the room moves the list's top,
-    // and every row the list shows keeps its place from that top, frame by
-    // frame. At its end as a duplicate of the oldest row brought it there;
-    // as the person, the strip still up, scrolled away and flung it back;
-    // and with the newest row removed as the room moved. The strip that
-    // moves the room: a refusal's, taller than the room kept.
+    // A list at its end (the oldest row whole in view) stays where it
+    // stands as a later strip's room moves, which brings no row into view:
+    // the room moves the list's top, and in every frame the list shows the
+    // rows it showed, from the first, each at its place from that top (the
+    // last ones may go under its foot); once the room has stopped, its
+    // offset is the one it had. At its end as a duplicate of the oldest row
+    // brought it there; as the person, the strip still up, scrolled away
+    // and flung it back; and with the newest row removed as the room moved.
+    // The strip that moves the room: a refusal's, taller than the room
+    // kept.
     testWidgets(
         'of 20 rows, a list at its end stays put as a later strip\'s room '
         'moves: at its end by a duplicate, by the person\'s fling back to '
@@ -2553,35 +2556,51 @@ void main() {
             for (var i = 1; i <= 20; i++) receiptRow('b$i', oneLineBale(i), 50),
           ]);
       final list = find.byType(CustomScrollView);
+      ScrollPosition position() => tester
+          .state<ScrollableState>(
+              find.descendant(of: list, matching: find.byType(Scrollable)))
+          .position;
 
-      // Each row's place from the list's top.
-      Map<Element, double> places() {
+      // The rows the list shows, in part or whole, top to bottom: each
+      // row's number and its place from the list's top.
+      List<(int, double)> shown() {
         final view = tester.getRect(list);
-        return {
-          for (final tile in find
-              .descendant(of: list, matching: find.byType(InkWell))
-              .evaluate())
-            tile: rectOf(tile).top - view.top,
-        };
+        return [
+          for (var i = 20; i >= 1; i--)
+            if (rowTile(baleHead(i)).evaluate().isNotEmpty)
+              (i, tester.getRect(rowTile(baleHead(i))).top - view.top),
+        ];
       }
+
+      String named(List<(int, double)> rows) => [
+            for (final (row, place) in rows)
+              'row $row at ${place.toStringAsFixed(1)}',
+          ].join(', ');
 
       var serial = 0;
       Future<void> staysPut(String what) async {
         final view = tester.getRect(list);
-        final held = places();
+        expectWholeInView(tester, baleHead(1), '$what: the list at its end');
+        final held = shown();
+        final offset = position().pixels;
         await read(tester, ['${gs}0100000000000000' '21X${++serial}']);
         var moved = false;
         await untilStill(tester, '$what, a refusal', each: (frame) {
           moved |= tester.getRect(list) != view;
-          for (final MapEntry(key: tile, value: place) in places().entries) {
-            if (held[tile] case final was?) {
-              expect(place, moreOrLessEquals(was),
-                  reason: '$what, a refusal\'s room moving, frame $frame: '
-                      'a row ${rectOf(tile)}, from the list\'s top');
-            }
+          final now = shown();
+          final reason = '$what, a refusal\'s room moving, frame $frame: '
+              'the list shows ${named(now)}; it showed ${named(held)}';
+          expect(now, isNotEmpty, reason: reason);
+          expect(now.length, lessThanOrEqualTo(held.length), reason: reason);
+          for (var i = 0; i < now.length; i++) {
+            expect(now[i].$1, held[i].$1, reason: reason);
+            expect(now[i].$2, moreOrLessEquals(held[i].$2), reason: reason);
           }
         });
         expect(moved, isTrue, reason: '$what: the refusal\'s room moved');
+        expect(position().pixels, moreOrLessEquals(offset),
+            reason: '$what: the list\'s offset once the refusal\'s room has '
+                'stopped');
         await untilHint(tester, '$what, a refusal');
       }
 

@@ -71,10 +71,15 @@ class FormSummaryScreen extends ConsumerStatefulWidget {
     super.key,
     required this.activityId,
     required this.formId,
+    this.now,
   });
 
   final String activityId;
   final String formId;
+
+  /// For tests: a clock other than the phone's, the time each share is
+  /// stamped with.
+  final DateTime Function()? now;
 
   @override
   ConsumerState<FormSummaryScreen> createState() => _FormSummaryScreenState();
@@ -519,7 +524,7 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
       if (_choices.search.isNotEmpty)
         '${localizations.searchFieldLabel}: ${_choices.search}',
     ];
-    final at = DateTime.now();
+    final at = (widget.now ?? DateTime.now)();
     final totals = summary.totals;
     // Each heading is a cell of its own: no isolates. The short text joins
     // its labels into one line and keeps them.

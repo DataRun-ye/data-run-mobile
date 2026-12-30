@@ -273,6 +273,13 @@ both languages goes beyond that and is not required.
     check go;
   - `flutter test --no-pub --concurrency=$(nproc)`: every test under
     `test/`, goldens included once they exist.
+- No test is tagged yet and the repository has no `dart_test.yaml`, so the
+  gate runs every test, and the `probe` and `flaky` tags of §7 and §9 keep
+  nothing out of it yet. (measured) The first pull request that tags a test
+  declares its tags in `dart_test.yaml`, since the runner warns about a tag
+  it does not know
+  ([package:test 1.31.0, "Configuring Tags"](https://github.com/dart-lang/test/blob/021d056da4a63592371e84eb279f65881f42156c/pkgs/test/doc/configuration.md#configuring-tags)),
+  and adds `--exclude-tags=probe,flaky` to the workflow's test step.
 - **Budget: 10 minutes of wall time**
   ([Fowler, "Keep the Build Fast"](https://martinfowler.com/articles/continuousIntegration.html#build-fast)).
   The job's timeout, 15 minutes, only stops a hung run.

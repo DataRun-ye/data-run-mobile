@@ -446,11 +446,15 @@ void main() {
   // «حفظ» tapped with a count its field refuses, the person having
   // scrolled the details back to their start to read them: the count comes
   // whole into view, its message under it in the field's own box, in the
-  // first frame that lays the message out (as it fades in). A bale's sheet
-  // on the 568 dp window under a 280 dp keyboard, where «حفظ» stays under
-  // the details: in ar at text 2.0 at 0, which the count's field refuses
-  // (it takes a positive whole number), whose message takes more lines
-  // than the helper line whose place it takes, so the count grows with it.
+  // first frame that lays the message out (as it fades in); where the count
+  // is in view, it stays where it stood. A bale's sheet on the 568 dp
+  // window under a 280 dp keyboard, where «حفظ» stays under the details:
+  // the count emptied, in ar at text 1.0, and at text 2.0, the worst case
+  // where «حفظ» stays, in ar and en, its message as high as the helper
+  // line whose place it takes, so no part's height changes with it; at 0,
+  // which the count's field refuses (it takes a positive whole number), in
+  // ar at text 2.0, its message on more lines than the helper's, so the
+  // count grows with it.
   group(
       'a bale\'s sheet on a 568 dp window under a 280 dp keyboard, «حفظ» '
       'tapped with a count its field refuses', () {
@@ -474,6 +478,30 @@ void main() {
     }
 
     for (final (locale, name, scaler, typed, message, away) in [
+      (
+        ar,
+        'text 1.0',
+        TextScaler.noScaling,
+        '',
+        find.text('اكتب العدد.'),
+        const Rect.fromLTRB(24.0, 329.0, 336.0, 406.0),
+      ),
+      (
+        ar,
+        'text 2.0',
+        const TextScaler.linear(2),
+        '',
+        find.text('اكتب العدد.'),
+        const Rect.fromLTRB(24.0, 771.0, 336.0, 890.0),
+      ),
+      (
+        en,
+        'text 2.0',
+        const TextScaler.linear(2),
+        '',
+        find.text('Type the count.'),
+        const Rect.fromLTRB(24.0, 856.0, 336.0, 972.0),
+      ),
       (
         ar,
         'text 2.0',
@@ -507,5 +535,41 @@ void main() {
         expect(tester.takeException(), isNull);
       });
     }
+
+    testWidgets(
+        'in ar at text 1.0, the count in view and emptied: it stays where it '
+        'stood', (tester) async {
+      await openRowSheet(tester, bale, keyboard: keyboard);
+      final parts = rowSheetParts(bale, ar);
+      await tester.enterText(parts.count, '');
+      await tester.pumpAndSettle();
+      final places = {'«حفظ» tapped': tester.getRect(parts.count)};
+      places['the first frame with the message'] = await firstShowing(
+          tester,
+          parts.save,
+          find.text('اكتب العدد.'),
+          (_) => tester.getRect(parts.count));
+      expect(places, {
+        '«حفظ» tapped': const Rect.fromLTRB(24.0, 139.0, 336.0, 216.0),
+        'the first frame with the message':
+            const Rect.fromLTRB(24.0, 139.0, 336.0, 216.0),
+      });
+      expect(tester.takeException(), isNull);
+    });
+  });
+
+  // A room shorter than the count: the count stands from its top, its top
+  // at the view's top and its foot cut, where its label and the digits
+  // typed are ([revealWhole]). A bale's sheet in ar at text 2.0, where the
+  // count is 119 dp high, on the 568 dp window under a 402 dp keyboard: a
+  // room of 118 dp under the drag handle's 48, its foot at 166 dp.
+  testWidgets(
+      'in ar at text 2.0, in a room 1 dp shorter than the count, the count '
+      'stands from its top', (tester) async {
+    await openRowSheet(tester, bale,
+        scaler: const TextScaler.linear(2), keyboard: 402);
+    expect(tester.getRect(rowSheetParts(bale, ar).count),
+        const Rect.fromLTRB(24.0, 48.0, 336.0, 167.0));
+    expect(tester.takeException(), isNull);
   });
 }

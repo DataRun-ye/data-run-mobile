@@ -50,8 +50,9 @@ final class RowDeleted extends RowSheetResult {
 /// sheet is shorter than they are (a small phone at a large text); each
 /// detail's label and value read as one. The count stands whole in view,
 /// its helper line with it, in every frame as the sheet opens, as the
-/// keyboard rises and as a part's height changes (the text's size, the
-/// count's message); where the view is shorter than it, from its top.
+/// keyboard rises, as a part's height changes (the text's size, the
+/// count's message) and as a save fails; where the view is shorter than
+/// it, from its top.
 /// Where the sheet is short, under the keyboard or in a short window,
 /// the count comes first, then the actions, then the headline: the
 /// headline scrolls with the details where the three do not fit in the
@@ -200,6 +201,11 @@ class _ScannedRowSheetState extends State<ScannedRowSheet> {
     final count = _checked();
     if (count == null) {
       _focus.requestFocus();
+      // The count into view with its message, wherever the person scrolled
+      // the details: any of the count shows it whole ([_SheetViewport]),
+      // and the message's own height is the view's to follow as it lays
+      // the message out.
+      _focus.context?.findRenderObject()?.showOnScreen();
       return;
     }
     Navigator.of(context).pop(RowCounted(count));

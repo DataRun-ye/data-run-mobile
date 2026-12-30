@@ -114,7 +114,8 @@ class _ContinuousScanScreenState extends State<ContinuousScanScreen>
   final _list = ScrollController();
 
   /// The pointers down on the list, which hold it: a finger, a stylus, a
-  /// mouse's button, a trackpad's touch.
+  /// mouse's button. A trackpad's pan is no pointer down: where the list
+  /// can scroll, it starts the list's scroll at once ([_scrolled]).
   final _holding = <int>{};
 
   /// The row the screen brings into view once the layout has settled
@@ -675,8 +676,6 @@ class _ContinuousScanScreenState extends State<ContinuousScanScreen>
                     onPointerDown: _held,
                     onPointerUp: _letGo,
                     onPointerCancel: _letGo,
-                    onPointerPanZoomStart: _held,
-                    onPointerPanZoomEnd: _letGo,
                     child: NotificationListener<ScrollNotification>(
                       onNotification: _scrolled,
                       child: _listOfRows(context),

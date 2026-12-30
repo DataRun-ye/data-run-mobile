@@ -158,7 +158,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(copied, [email]);
       expect(
-        tester.widget<Text>(confirmation).data!.replaceAll(directionMarks, ''),
+        tester.widget<Text>(confirmation).data,
         s.copiedToClipboard(email),
       );
 
@@ -167,7 +167,7 @@ void main() {
       expect(copied, [email, phone]);
       expect(copied.where(directionMarks.hasMatch), isEmpty);
       expect(
-        tester.widget<Text>(confirmation).data!.replaceAll(directionMarks, ''),
+        tester.widget<Text>(confirmation).data,
         s.copiedToClipboard(phone),
       );
       expect(laidOut(tester, confirmation, phone), phone,

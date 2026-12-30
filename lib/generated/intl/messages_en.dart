@@ -28,7 +28,7 @@ class MessageLookup extends MessageLookupByLibrary {
 
   static String m2(count) => "${count} items will be deleted, are you sure?";
 
-  static String m3(value) => "${value} is Copied To Clipboard";
+  static String m3(value) => "Copied: ${value}";
 
   static String m4(count) =>
       "${Intl.plural(count, one: '1 draft was not sent: a draft is sent only after you open it and make it final.', other: '${count} drafts were not sent: a draft is sent only after you open it and make it final.')}";
@@ -68,7 +68,7 @@ class MessageLookup extends MessageLookupByLibrary {
   static String m18(year) => "Of ${year}";
 
   static String m19(phoneTime, serverTime) =>
-      "The phone shows ${phoneTime}, the server ${serverTime}.";
+      "The phone shows ${phoneTime}; the correct time is ${serverTime}.";
 
   static String m20(age) => "The phone\'s data has not been updated for ${age}";
 
@@ -261,10 +261,10 @@ class MessageLookup extends MessageLookupByLibrary {
     "activities": MessageLookupByLibrary.simpleMessage("Activities"),
     "activity": MessageLookupByLibrary.simpleMessage("Activity"),
     "activityFormsCouldNotLoad": MessageLookupByLibrary.simpleMessage(
-      "The forms could not be shown. Try again; if it happens again, tell your system administrator.",
+      "The forms could not be shown. Try again; if it keeps happening, tell your system admin.",
     ),
     "activityNoForms": MessageLookupByLibrary.simpleMessage(
-      "You have no forms in this activity. Sync the settings; if none show, tell your supervisor.",
+      "You have no forms in this activity. Sync; if none show, tell your system admin.",
     ),
     "addNew": MessageLookupByLibrary.simpleMessage("Add New"),
     "ageDays": m0,
@@ -285,13 +285,11 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "booleanFieldHint": MessageLookupByLibrary.simpleMessage("Enter a Boolean"),
     "cancel": MessageLookupByLibrary.simpleMessage("Cancel"),
-    "cancelSyncing": MessageLookupByLibrary.simpleMessage("Cancel Syncing"),
+    "cancelSyncing": MessageLookupByLibrary.simpleMessage("Stop"),
     "cancelled": MessageLookupByLibrary.simpleMessage("Cancelled"),
     "changePassword": MessageLookupByLibrary.simpleMessage("Change Password"),
     "checkFieldsLater": MessageLookupByLibrary.simpleMessage("Not Now"),
-    "checkingSession": MessageLookupByLibrary.simpleMessage(
-      "Checking session...",
-    ),
+    "checkingSession": MessageLookupByLibrary.simpleMessage("Opening…"),
     "chooseForm": MessageLookupByLibrary.simpleMessage("Choose a form"),
     "choosePlace": MessageLookupByLibrary.simpleMessage("Choose the place"),
     "clearSearch": MessageLookupByLibrary.simpleMessage("Clear the search"),
@@ -311,9 +309,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Select Coordinates",
     ),
     "copiedToClipboard": m3,
-    "copyToClipboard": MessageLookupByLibrary.simpleMessage(
-      "Copy To Clipboard",
-    ),
+    "copyToClipboard": MessageLookupByLibrary.simpleMessage("Copy"),
     "created": MessageLookupByLibrary.simpleMessage("Created"),
     "dataFieldHint": MessageLookupByLibrary.simpleMessage("Select a date"),
     "dataTimeFieldHint": MessageLookupByLibrary.simpleMessage(
@@ -325,7 +321,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "dateOfBirth": MessageLookupByLibrary.simpleMessage("DOB"),
     "days": MessageLookupByLibrary.simpleMessage("Days"),
     "delete": MessageLookupByLibrary.simpleMessage("Delete"),
-    "demoLogin": MessageLookupByLibrary.simpleMessage("Demo Login"),
+    "demoLogin": MessageLookupByLibrary.simpleMessage("Demo login"),
     "developerName": MessageLookupByLibrary.simpleMessage("Hamza Assada"),
     "development": MessageLookupByLibrary.simpleMessage("Development"),
     "discard": MessageLookupByLibrary.simpleMessage("Discard"),
@@ -363,7 +359,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Form contains some errors",
     ),
     "formNotOnPhoneNext": MessageLookupByLibrary.simpleMessage(
-      "Sync to download",
+      "Sync to get them",
     ),
     "formNotSentCount": m6,
     "formSetupErrorTitle": MessageLookupByLibrary.simpleMessage(
@@ -432,7 +428,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "lastSendAttempt": MessageLookupByLibrary.simpleMessage(
       "Last send attempt",
     ),
-    "lastSync": MessageLookupByLibrary.simpleMessage("Last sync time"),
+    "lastSync": MessageLookupByLibrary.simpleMessage("Last sync"),
     "lastSyncNotCompleted": MessageLookupByLibrary.simpleMessage(
       "The last sync did not complete",
     ),
@@ -446,7 +442,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "lastThreeMonths": MessageLookupByLibrary.simpleMessage("Last 3 Months"),
     "leavePractice": MessageLookupByLibrary.simpleMessage("Leave practice"),
     "leavePracticeConfirmBody": MessageLookupByLibrary.simpleMessage(
-      "Everything recorded in practice will be deleted from this phone and cannot be recovered. Your real work is not affected.",
+      "Everything recorded in practice is deleted and cannot be recovered. Your real work is not affected.",
     ),
     "leavePracticeConfirmTitle": MessageLookupByLibrary.simpleMessage(
       "Leave practice?",
@@ -469,10 +465,10 @@ class MessageLookup extends MessageLookupByLibrary {
     "listSeparator": MessageLookupByLibrary.simpleMessage(", "),
     "loading": MessageLookupByLibrary.simpleMessage("Loading ..."),
     "logOut": MessageLookupByLibrary.simpleMessage("Log out?"),
-    "logOutAnyway": MessageLookupByLibrary.simpleMessage("LOG OUT"),
-    "login": MessageLookupByLibrary.simpleMessage("Login"),
+    "logOutAnyway": MessageLookupByLibrary.simpleMessage("Log out"),
+    "login": MessageLookupByLibrary.simpleMessage("Log in"),
     "loginUsername": MessageLookupByLibrary.simpleMessage("Login Username"),
-    "logout": MessageLookupByLibrary.simpleMessage("Logout"),
+    "logout": MessageLookupByLibrary.simpleMessage("Log out"),
     "logoutNote": MessageLookupByLibrary.simpleMessage(
       "your data will not be deleted when you login back again",
     ),
@@ -508,19 +504,21 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "newRecord": MessageLookupByLibrary.simpleMessage("New record"),
     "newRecordNowhere": MessageLookupByLibrary.simpleMessage(
-      "There is no place to add a record of this form. Sync the settings; if it happens again, tell your supervisor.",
+      "There is no place to add a record of this form. Sync; if it keeps happening, tell your system admin.",
     ),
     "nmcpYemen": MessageLookupByLibrary.simpleMessage("NMCP Yemen"),
     "no": MessageLookupByLibrary.simpleMessage("No"),
     "noActivitiesYet": MessageLookupByLibrary.simpleMessage(
-      "No activity of yours is on this phone. Sync the settings; if none shows, tell your supervisor.",
+      "No activity of yours is on this phone. Sync; if none shows, tell your system admin.",
     ),
     "noAuthenticatedUser": MessageLookupByLibrary.simpleMessage(
       "Your login is no longer saved on this phone. Log in again.",
     ),
-    "noConnection": MessageLookupByLibrary.simpleMessage("No connection"),
+    "noConnection": MessageLookupByLibrary.simpleMessage(
+      "No internet connection",
+    ),
     "noConnectionMessage": MessageLookupByLibrary.simpleMessage(
-      "Please check internet connection and try again.",
+      "Connect to the internet, then try again.",
     ),
     "noInternetAccess": MessageLookupByLibrary.simpleMessage(
       "No internet access",
@@ -572,7 +570,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Person Information",
     ),
     "phoneClockWrongStep": MessageLookupByLibrary.simpleMessage(
-      "Correct it in the phone settings, otherwise forms record wrong dates.",
+      "Correct it in the phone\'s settings, or records get wrong dates.",
     ),
     "phoneClockWrongTimes": m19,
     "phoneClockWrongTitle": MessageLookupByLibrary.simpleMessage(
@@ -646,7 +644,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "practice": MessageLookupByLibrary.simpleMessage("Practice"),
     "practiceBar": MessageLookupByLibrary.simpleMessage(
-      "PRACTICE — not counted as real work",
+      "Practice: not counted as real work",
     ),
     "practiceDayEnded": MessageLookupByLibrary.simpleMessage(
       "Practice ends at midnight. Log in to work for real, or switch on Practice to practise again.",
@@ -898,7 +896,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "scanUseCode": MessageLookupByLibrary.simpleMessage("Use the code"),
     "search": MessageLookupByLibrary.simpleMessage("Search..."),
     "selectASeedColor": MessageLookupByLibrary.simpleMessage(
-      "Select a seed color",
+      "Choose the main color",
     ),
     "selectColorTheme": MessageLookupByLibrary.simpleMessage(
       "Select Color Theme",
@@ -940,7 +938,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "showLess": MessageLookupByLibrary.simpleMessage("Show less"),
     "showMore": MessageLookupByLibrary.simpleMessage("Show more"),
     "signingOutWarning": MessageLookupByLibrary.simpleMessage(
-      "Your work stays on this phone, including anything not yet sent, and is there when you log in again. Log out?",
+      "Your work stays on the phone, even what is not sent.",
     ),
     "splitAction": MessageLookupByLibrary.simpleMessage("Move"),
     "splitCannotUndo": MessageLookupByLibrary.simpleMessage(
@@ -1066,7 +1064,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "switchActivity": MessageLookupByLibrary.simpleMessage(
       "Change the activity",
     ),
-    "syncAlreadyRunning": MessageLookupByLibrary.simpleMessage("A sync is on"),
+    "syncAlreadyRunning": MessageLookupByLibrary.simpleMessage(
+      "A sync is already running",
+    ),
     "syncCompleted": MessageLookupByLibrary.simpleMessage("Sync complete"),
     "syncDetails": MessageLookupByLibrary.simpleMessage("Details"),
     "syncFailed": MessageLookupByLibrary.simpleMessage("Send failed"),
@@ -1077,7 +1077,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "The sync did not complete",
     ),
     "syncNotCompletedNext": MessageLookupByLibrary.simpleMessage(
-      "What is on the phone stays, and you can work with it. Tap Sync now to try again; if it keeps happening, tell your system administrator.",
+      "What is on the phone stays, and you can work with it. Tap Sync now again; if it keeps happening, tell your system admin.",
     ),
     "syncNotCompletedWhat": m89,
     "syncNow": MessageLookupByLibrary.simpleMessage("Sync now"),
@@ -1098,7 +1098,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "syncTitle": MessageLookupByLibrary.simpleMessage("Sync"),
     "synced": MessageLookupByLibrary.simpleMessage("Sync"),
-    "syncedJustNow": MessageLookupByLibrary.simpleMessage("just now"),
+    "syncedJustNow": MessageLookupByLibrary.simpleMessage("Just now"),
     "tableAppearance": MessageLookupByLibrary.simpleMessage("Table Appearance"),
     "tableControl": MessageLookupByLibrary.simpleMessage("Table Control"),
     "team": MessageLookupByLibrary.simpleMessage("Team"),
@@ -1116,9 +1116,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "toggleBetweenListAndCardView": MessageLookupByLibrary.simpleMessage(
       "Toggle between List and Card view",
     ),
-    "toggleBrightness": MessageLookupByLibrary.simpleMessage(
-      "Toggle Brightness",
-    ),
+    "toggleBrightness": MessageLookupByLibrary.simpleMessage("Light theme"),
     "trueOnlyFieldHint": MessageLookupByLibrary.simpleMessage("fieldHintText"),
     "undo": MessageLookupByLibrary.simpleMessage("Undo"),
     "unitIntervalFieldHint": MessageLookupByLibrary.simpleMessage(
@@ -1141,7 +1139,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "A new version of the app is ready to install",
     ),
     "updateRequired": MessageLookupByLibrary.simpleMessage(
-      "This version must be updated before you can carry on working. Tap Update to install the new version from Google Play. The records saved on this phone stay as they are.",
+      "Update the app to keep working. Your records stay as they are.",
     ),
     "uploading": MessageLookupByLibrary.simpleMessage("Sending"),
     "urlFieldHint": MessageLookupByLibrary.simpleMessage("Enter a URL"),

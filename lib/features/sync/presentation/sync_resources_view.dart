@@ -50,7 +50,7 @@ class _SyncResourcesViewState extends ConsumerState<SyncResourcesView> {
     final background = dark ? cs.surface : cs.primary;
     final foreground = dark ? cs.onSurface : cs.onPrimary;
     // How the run ended, once recorded: stopped by the person, or not
-    // completed. A stop is no failure: nothing to report, «زامن الآن» next.
+    // completed. A stop is no failure: nothing to report, «مزامنة الآن» next.
     final ended = global != null && global.completed && !state.runOn;
     final stopped = ended && state.stopped;
     final notCompleted = ended && !stopped && !global.overallState.isSuccess;
@@ -78,8 +78,8 @@ class _SyncResourcesViewState extends ConsumerState<SyncResourcesView> {
     final quietButton = TextButton.styleFrom(
         foregroundColor: foreground, iconColor: foreground);
     List<Widget> buttons() => [
-          // After a failure or a stop the next step, «زامن الآن», is the
-          // one primary; «الرئيسة» steps back to a text button.
+          // After a failure or a stop the next step, «مزامنة الآن», is the
+          // one primary; «الرئيسية» steps back to a text button.
           if (notCompleted || stopped)
             ElevatedButton.icon(
               style: overrideFocusColor,
@@ -157,7 +157,7 @@ class _SyncResourcesViewState extends ConsumerState<SyncResourcesView> {
       body: SafeArea(
         // The ring, the words, the buttons and the rows scroll as one: with
         // every resource failed at a large text size on a small phone, the
-        // words alone outgrew the screen and «زامن الآن» was cut off.
+        // words alone outgrew the screen and «مزامنة الآن» was cut off.
         child: ColoredBox(
           color: background,
           child: CustomScrollView(

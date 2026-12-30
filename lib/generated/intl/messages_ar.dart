@@ -28,7 +28,7 @@ class MessageLookup extends MessageLookupByLibrary {
 
   static String m2(count) => "سيتم حذف ${count} عنصر، هل أنت متأكد؟";
 
-  static String m3(value) => "تم نسخ ${value} للحافظة";
+  static String m3(value) => "نُسخ: ⁨${value}⁩";
 
   static String m4(count) =>
       "${Intl.plural(count, one: 'لم تُرسل مسودة واحدة: المسودة لا تُرسل حتى تفتحها وتجعلها نهائية.', two: 'لم تُرسل مسودتان: المسودة لا تُرسل حتى تفتحها وتجعلها نهائية.', few: 'لم تُرسل ${count} مسودات: المسودة لا تُرسل حتى تفتحها وتجعلها نهائية.', many: 'لم تُرسل ${count} مسودة: المسودة لا تُرسل حتى تفتحها وتجعلها نهائية.', other: 'لم تُرسل ${count} مسودة: المسودة لا تُرسل حتى تفتحها وتجعلها نهائية.')}";
@@ -68,7 +68,7 @@ class MessageLookup extends MessageLookupByLibrary {
   static String m18(year) => "من عام ${year}";
 
   static String m19(phoneTime, serverTime) =>
-      "الهاتف يعرض ${phoneTime} والسيرفر ${serverTime}.";
+      "الهاتف يعرض ${phoneTime}، والوقت الصحيح ${serverTime}.";
 
   static String m20(age) => "لم تُحدَّث بيانات الهاتف منذ ${age}";
 
@@ -254,10 +254,10 @@ class MessageLookup extends MessageLookupByLibrary {
     "activities": MessageLookupByLibrary.simpleMessage("الأنشطة"),
     "activity": MessageLookupByLibrary.simpleMessage("النشاط"),
     "activityFormsCouldNotLoad": MessageLookupByLibrary.simpleMessage(
-      "تعذّر عرض الاستمارات. حاول مرة أخرى، وإن تكرر ذلك فأخبر مسؤول النظام.",
+      "تعذّر عرض الاستمارات. حاول مرة أخرى، وإن تكرر، فأبلغ مسؤول النظام.",
     ),
     "activityNoForms": MessageLookupByLibrary.simpleMessage(
-      "لا توجد لك استمارات في هذا النشاط. زامن الإعدادات، وإن لم تظهر فأخبر مشرفك.",
+      "لا توجد لك استمارات في هذا النشاط. زامن، وإن لم تظهر، فأبلغ مسؤول النظام.",
     ),
     "addNew": MessageLookupByLibrary.simpleMessage("جديد"),
     "ageDays": m0,
@@ -280,15 +280,11 @@ class MessageLookup extends MessageLookupByLibrary {
       "أدخل قيمة منطقية",
     ),
     "cancel": MessageLookupByLibrary.simpleMessage("إلغاء"),
-    "cancelSyncing": MessageLookupByLibrary.simpleMessage(
-      "إيقاف والمزامنة لاحقًا",
-    ),
+    "cancelSyncing": MessageLookupByLibrary.simpleMessage("إيقاف"),
     "cancelled": MessageLookupByLibrary.simpleMessage("ملغى"),
     "changePassword": MessageLookupByLibrary.simpleMessage("تغيير كلمة السر"),
     "checkFieldsLater": MessageLookupByLibrary.simpleMessage("ليس الآن"),
-    "checkingSession": MessageLookupByLibrary.simpleMessage(
-      "ضبط جلسة المستخدم...",
-    ),
+    "checkingSession": MessageLookupByLibrary.simpleMessage("جارٍ الفتح…"),
     "chooseForm": MessageLookupByLibrary.simpleMessage("اختر الاستمارة"),
     "choosePlace": MessageLookupByLibrary.simpleMessage("اختر المكان"),
     "clearSearch": MessageLookupByLibrary.simpleMessage("إفراغ البحث"),
@@ -306,7 +302,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "اختر إحداثيات",
     ),
     "copiedToClipboard": m3,
-    "copyToClipboard": MessageLookupByLibrary.simpleMessage("نسخ للحافظة"),
+    "copyToClipboard": MessageLookupByLibrary.simpleMessage("نسخ"),
     "created": MessageLookupByLibrary.simpleMessage("الإنشاء"),
     "dataFieldHint": MessageLookupByLibrary.simpleMessage("اختر تاريخًا"),
     "dataTimeFieldHint": MessageLookupByLibrary.simpleMessage(
@@ -318,7 +314,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "dateOfBirth": MessageLookupByLibrary.simpleMessage("تاريخ الميلاد"),
     "days": MessageLookupByLibrary.simpleMessage("أيام"),
     "delete": MessageLookupByLibrary.simpleMessage("حذف"),
-    "demoLogin": MessageLookupByLibrary.simpleMessage("Demo Login"),
+    "demoLogin": MessageLookupByLibrary.simpleMessage("دخول تجريبي"),
     "developerName": MessageLookupByLibrary.simpleMessage("حمزة السادة"),
     "development": MessageLookupByLibrary.simpleMessage("التطوير"),
     "discard": MessageLookupByLibrary.simpleMessage("تجاهل"),
@@ -405,7 +401,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "hiddenDropTitle": MessageLookupByLibrary.simpleMessage(
       "الحفظ سيحذف بيانات مخفية",
     ),
-    "home": MessageLookupByLibrary.simpleMessage("الرئيسة"),
+    "home": MessageLookupByLibrary.simpleMessage("الرئيسية"),
     "imageFieldHint": MessageLookupByLibrary.simpleMessage("اختر صورة"),
     "in_progress": MessageLookupByLibrary.simpleMessage("قيد التنفيذ"),
     "includeDeleted": MessageLookupByLibrary.simpleMessage("تضمين المحذوف"),
@@ -417,7 +413,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "language": MessageLookupByLibrary.simpleMessage("اللغة"),
     "lastSendAttempt": MessageLookupByLibrary.simpleMessage("آخر محاولة إرسال"),
-    "lastSync": MessageLookupByLibrary.simpleMessage("وقت آخر مزامنة"),
+    "lastSync": MessageLookupByLibrary.simpleMessage("آخر مزامنة"),
     "lastSyncNotCompleted": MessageLookupByLibrary.simpleMessage(
       "لم تكتمل آخر مزامنة",
     ),
@@ -429,10 +425,10 @@ class MessageLookup extends MessageLookupByLibrary {
     "lastThreeMonths": MessageLookupByLibrary.simpleMessage("آخر 3 أشهر"),
     "leavePractice": MessageLookupByLibrary.simpleMessage("إنهاء التدريب"),
     "leavePracticeConfirmBody": MessageLookupByLibrary.simpleMessage(
-      "سيُحذف من هذا الهاتف كل ما سُجّل في التدريب، ولا يمكن استرجاعه. عملك الفعلي لا يتأثر.",
+      "يُحذف كل ما سُجّل في التدريب، ولا يُسترجع. عملك الفعلي لا يتأثر.",
     ),
     "leavePracticeConfirmTitle": MessageLookupByLibrary.simpleMessage(
-      "إنهاء التدريب؟",
+      "هل تريد إنهاء التدريب؟",
     ),
     "leavePracticeHint": MessageLookupByLibrary.simpleMessage(
       "يحذف بيانات التدريب من هذا الهاتف",
@@ -451,7 +447,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "listMatchUseList": MessageLookupByLibrary.simpleMessage("من القائمة"),
     "listSeparator": MessageLookupByLibrary.simpleMessage("، "),
     "loading": MessageLookupByLibrary.simpleMessage("تحميل ..."),
-    "logOut": MessageLookupByLibrary.simpleMessage("تسجيل الخروج؟"),
+    "logOut": MessageLookupByLibrary.simpleMessage("هل تريد تسجيل الخروج؟"),
     "logOutAnyway": MessageLookupByLibrary.simpleMessage("تسجيل الخروج"),
     "login": MessageLookupByLibrary.simpleMessage("تسجيل الدخول"),
     "loginUsername": MessageLookupByLibrary.simpleMessage("حساب تسجيل الدخول"),
@@ -493,21 +489,21 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "newRecord": MessageLookupByLibrary.simpleMessage("سجل جديد"),
     "newRecordNowhere": MessageLookupByLibrary.simpleMessage(
-      "لا يوجد مكان تضيف فيه سجلاً من هذه الاستمارة. زامن الإعدادات، وإن تكرر ذلك فأخبر مشرفك.",
+      "لا مكان تضيف فيه سجلًا من هذه الاستمارة. زامن، وإن تكرر، فأبلغ مسؤول النظام.",
     ),
     "nmcpYemen": MessageLookupByLibrary.simpleMessage(
       "البرنامج الوطني لمكافحة الملاريا",
     ),
     "no": MessageLookupByLibrary.simpleMessage("لا"),
     "noActivitiesYet": MessageLookupByLibrary.simpleMessage(
-      "لا توجد لك أنشطة على هذا الهاتف. زامن الإعدادات، وإن لم تظهر فأخبر مشرفك.",
+      "لا توجد لك أنشطة على هذا الهاتف. زامن، وإن لم تظهر، فأبلغ مسؤول النظام.",
     ),
     "noAuthenticatedUser": MessageLookupByLibrary.simpleMessage(
       "لم يعد تسجيل دخولك محفوظًا على هذا الهاتف. سجّل الدخول مرة أخرى.",
     ),
-    "noConnection": MessageLookupByLibrary.simpleMessage("لا يتوفر إنترنت"),
+    "noConnection": MessageLookupByLibrary.simpleMessage("لا اتصال بالإنترنت"),
     "noConnectionMessage": MessageLookupByLibrary.simpleMessage(
-      "يرجى التأكد من اتصال بالإنترنت والمحاولة مرة أخرى",
+      "اتصل بالإنترنت، ثم حاول مرة أخرى.",
     ),
     "noInternetAccess": MessageLookupByLibrary.simpleMessage("غير متصل"),
     "noItemsFound": MessageLookupByLibrary.simpleMessage("لا يوجد أي عنصر"),
@@ -555,7 +551,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "permissionDenied": MessageLookupByLibrary.simpleMessage("تم رفض الإذن"),
     "personInformation": MessageLookupByLibrary.simpleMessage("معلومات الشخص"),
     "phoneClockWrongStep": MessageLookupByLibrary.simpleMessage(
-      "صحّحه من إعدادات الهاتف، وإلا ستُسجَّل تواريخ خاطئة في الاستمارات.",
+      "صحّحه من إعدادات الهاتف، وإلا ستُسجَّل تواريخ خاطئة في السجلات.",
     ),
     "phoneClockWrongTimes": m19,
     "phoneClockWrongTitle": MessageLookupByLibrary.simpleMessage(
@@ -627,7 +623,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "practice": MessageLookupByLibrary.simpleMessage("تدريب"),
     "practiceBar": MessageLookupByLibrary.simpleMessage(
-      "وضع التدريب — لا يُحتسب عملاً فعلياً",
+      "وضع التدريب: لا يُحتسب عملًا فعليًا",
     ),
     "practiceDayEnded": MessageLookupByLibrary.simpleMessage(
       "ينتهي التدريب عند منتصف الليل. سجّل الدخول للعمل الفعلي، أو شغّل «تدريب» لتتدرّب من جديد.",
@@ -864,7 +860,9 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "scanUseCode": MessageLookupByLibrary.simpleMessage("استخدام الرمز"),
     "search": MessageLookupByLibrary.simpleMessage("بحث..."),
-    "selectASeedColor": MessageLookupByLibrary.simpleMessage("حدد لون الأساس"),
+    "selectASeedColor": MessageLookupByLibrary.simpleMessage(
+      "اختيار اللون الأساسي",
+    ),
     "selectColorTheme": MessageLookupByLibrary.simpleMessage("ثيم الألوان"),
     "selectForm": MessageLookupByLibrary.simpleMessage("اختر استمارة"),
     "selectMonth": MessageLookupByLibrary.simpleMessage("اختر الشهر"),
@@ -882,7 +880,7 @@ class MessageLookup extends MessageLookupByLibrary {
         MessageLookupByLibrary.simpleMessage(
           "السجلات التي أُرسلت إلى السيرفر أو يجري إرسالها تبقى على هذا الهاتف. لم يُحذف أي سجل.",
         ),
-    "settings": MessageLookupByLibrary.simpleMessage("إعدادات"),
+    "settings": MessageLookupByLibrary.simpleMessage("الإعدادات"),
     "share": MessageLookupByLibrary.simpleMessage("مشاركة"),
     "shareAs": MessageLookupByLibrary.simpleMessage("مشاركة كـ"),
     "shareCsv": MessageLookupByLibrary.simpleMessage("ملف CSV"),
@@ -905,7 +903,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "showLess": MessageLookupByLibrary.simpleMessage("عرض أقل"),
     "showMore": MessageLookupByLibrary.simpleMessage("عرض المزيد"),
     "signingOutWarning": MessageLookupByLibrary.simpleMessage(
-      "يبقى عملك على هذا الهاتف، بما فيه ما لم يُرسل بعد، وتجده عند تسجيل الدخول مرة أخرى. هل تريد تسجيل الخروج؟",
+      "يبقى عملك على الهاتف، حتى ما لم يُرسل.",
     ),
     "splitAction": MessageLookupByLibrary.simpleMessage("نقل"),
     "splitCannotUndo": MessageLookupByLibrary.simpleMessage(
@@ -1040,10 +1038,10 @@ class MessageLookup extends MessageLookupByLibrary {
       "لم تكتمل المزامنة",
     ),
     "syncNotCompletedNext": MessageLookupByLibrary.simpleMessage(
-      "ما على الهاتف باقٍ، ويمكنك العمل به. اضغط «زامن الآن» للمحاولة مرة أخرى؛ وإن تكرر فأبلغ مسؤول النظام.",
+      "ما على الهاتف باقٍ، ويمكنك العمل به. اضغط «مزامنة الآن» مرة أخرى، وإن تكرر، فأبلغ مسؤول النظام.",
     ),
     "syncNotCompletedWhat": m89,
-    "syncNow": MessageLookupByLibrary.simpleMessage("زامن الآن"),
+    "syncNow": MessageLookupByLibrary.simpleMessage("مزامنة الآن"),
     "syncProgressCount": m90,
     "syncResourceNotUpdated": MessageLookupByLibrary.simpleMessage(
       "لم يُحدَّث",
@@ -1079,7 +1077,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "toggleBetweenListAndCardView": MessageLookupByLibrary.simpleMessage(
       "تغيير بين قائمة/جدول",
     ),
-    "toggleBrightness": MessageLookupByLibrary.simpleMessage("تبديل الإضاءة"),
+    "toggleBrightness": MessageLookupByLibrary.simpleMessage("الوضع الفاتح"),
     "trueOnlyFieldHint": MessageLookupByLibrary.simpleMessage("قيمة صحيحة فقط"),
     "undo": MessageLookupByLibrary.simpleMessage("تراجع"),
     "unitIntervalFieldHint": MessageLookupByLibrary.simpleMessage(
@@ -1100,7 +1098,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "إصدار جديد من التطبيق جاهز للتثبيت",
     ),
     "updateRequired": MessageLookupByLibrary.simpleMessage(
-      "يجب تحديث التطبيق قبل متابعة العمل. اضغط «تحديث» لتثبيت الإصدار الجديد من Google Play. السجلات المحفوظة على الهاتف تبقى كما هي.",
+      "حدّث التطبيق لمتابعة العمل، وتبقى سجلاتك كما هي.",
     ),
     "uploading": MessageLookupByLibrary.simpleMessage("جارٍ الإرسال"),
     "urlFieldHint": MessageLookupByLibrary.simpleMessage("أدخل رابط URL"),

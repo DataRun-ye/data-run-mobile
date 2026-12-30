@@ -668,7 +668,7 @@ void main() {
     for (final online in [true, false]) {
       testWidgets(
           'forms granted but not on the phone show as one card, «استمارتان '
-          'غير متاحتين على هذا الهاتف»; its «زامن الآن» ${online ? 'starts a sync' : 'offline says to connect, and starts none'}',
+          'غير متاحتين على هذا الهاتف»; its «مزامنة الآن» ${online ? 'starts a sync' : 'offline says to connect, and starts none'}',
           (tester) async {
         await tester.runAsync(() async {
           await store();

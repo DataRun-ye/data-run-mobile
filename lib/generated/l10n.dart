@@ -235,9 +235,9 @@ class S {
     );
   }
 
-  /// `Login`
+  /// `Log in`
   String get login {
-    return Intl.message('Login', name: 'login', desc: '', args: []);
+    return Intl.message('Log in', name: 'login', desc: '', args: []);
   }
 
   /// `Configuration Ready`
@@ -444,9 +444,9 @@ class S {
     );
   }
 
-  /// `Logout`
+  /// `Log out`
   String get logout {
-    return Intl.message('Logout', name: 'logout', desc: '', args: []);
+    return Intl.message('Log out', name: 'logout', desc: '', args: []);
   }
 
   /// `Settings`
@@ -464,10 +464,10 @@ class S {
     return Intl.message('Account', name: 'userSettings', desc: '', args: []);
   }
 
-  /// `Toggle Brightness`
+  /// `Light theme`
   String get toggleBrightness {
     return Intl.message(
-      'Toggle Brightness',
+      'Light theme',
       name: 'toggleBrightness',
       desc: '',
       args: [],
@@ -484,10 +484,10 @@ class S {
     );
   }
 
-  /// `Select a seed color`
+  /// `Choose the main color`
   String get selectASeedColor {
     return Intl.message(
-      'Select a seed color',
+      'Choose the main color',
       name: 'selectASeedColor',
       desc: '',
       args: [],
@@ -689,9 +689,9 @@ class S {
     return Intl.message('No sync yet', name: 'noSyncYet', desc: '', args: []);
   }
 
-  /// `just now`
+  /// `Just now`
   String get syncedJustNow {
-    return Intl.message('just now', name: 'syncedJustNow', desc: '', args: []);
+    return Intl.message('Just now', name: 'syncedJustNow', desc: '', args: []);
   }
 
   /// `Sync now`
@@ -859,9 +859,9 @@ class S {
     return Intl.message('Select Form', name: 'selectForm', desc: '', args: []);
   }
 
-  /// `Last sync time`
+  /// `Last sync`
   String get lastSync {
-    return Intl.message('Last sync time', name: 'lastSync', desc: '', args: []);
+    return Intl.message('Last sync', name: 'lastSync', desc: '', args: []);
   }
 
   /// `Syncing…`
@@ -978,20 +978,20 @@ class S {
     );
   }
 
-  /// `The phone shows {phoneTime}, the server {serverTime}.`
+  /// `The phone shows {phoneTime}; the correct time is {serverTime}.`
   String phoneClockWrongTimes(String phoneTime, String serverTime) {
     return Intl.message(
-      'The phone shows $phoneTime, the server $serverTime.',
+      'The phone shows $phoneTime; the correct time is $serverTime.',
       name: 'phoneClockWrongTimes',
       desc: '',
       args: [phoneTime, serverTime],
     );
   }
 
-  /// `Correct it in the phone settings, otherwise forms record wrong dates.`
+  /// `Correct it in the phone's settings, or records get wrong dates.`
   String get phoneClockWrongStep {
     return Intl.message(
-      'Correct it in the phone settings, otherwise forms record wrong dates.',
+      'Correct it in the phone\'s settings, or records get wrong dates.',
       name: 'phoneClockWrongStep',
       desc: '',
       args: [],
@@ -1033,24 +1033,19 @@ class S {
     return Intl.message('Teams', name: 'teams', desc: '', args: []);
   }
 
-  /// `{value} is Copied To Clipboard`
+  /// `Copied: {value}`
   String copiedToClipboard(Object value) {
     return Intl.message(
-      '$value is Copied To Clipboard',
+      'Copied: $value',
       name: 'copiedToClipboard',
       desc: '',
       args: [value],
     );
   }
 
-  /// `Copy To Clipboard`
+  /// `Copy`
   String get copyToClipboard {
-    return Intl.message(
-      'Copy To Clipboard',
-      name: 'copyToClipboard',
-      desc: '',
-      args: [],
-    );
+    return Intl.message('Copy', name: 'copyToClipboard', desc: '', args: []);
   }
 
   /// `Loading ...`
@@ -1428,10 +1423,10 @@ class S {
     return Intl.message('Restart', name: 'restartToUpdate', desc: '', args: []);
   }
 
-  /// `This version must be updated before you can carry on working. Tap Update to install the new version from Google Play. The records saved on this phone stay as they are.`
+  /// `Update the app to keep working. Your records stay as they are.`
   String get updateRequired {
     return Intl.message(
-      'This version must be updated before you can carry on working. Tap Update to install the new version from Google Play. The records saved on this phone stay as they are.',
+      'Update the app to keep working. Your records stay as they are.',
       name: 'updateRequired',
       desc: '',
       args: [],
@@ -1468,10 +1463,10 @@ class S {
     );
   }
 
-  /// `PRACTICE — not counted as real work`
+  /// `Practice: not counted as real work`
   String get practiceBar {
     return Intl.message(
-      'PRACTICE — not counted as real work',
+      'Practice: not counted as real work',
       name: 'practiceBar',
       desc: '',
       args: [],
@@ -1508,10 +1503,10 @@ class S {
     );
   }
 
-  /// `Everything recorded in practice will be deleted from this phone and cannot be recovered. Your real work is not affected.`
+  /// `Everything recorded in practice is deleted and cannot be recovered. Your real work is not affected.`
   String get leavePracticeConfirmBody {
     return Intl.message(
-      'Everything recorded in practice will be deleted from this phone and cannot be recovered. Your real work is not affected.',
+      'Everything recorded in practice is deleted and cannot be recovered. Your real work is not affected.',
       name: 'leavePracticeConfirmBody',
       desc: '',
       args: [],
@@ -1648,10 +1643,10 @@ class S {
     );
   }
 
-  /// `No activity of yours is on this phone. Sync the settings; if none shows, tell your supervisor.`
+  /// `No activity of yours is on this phone. Sync; if none shows, tell your system admin.`
   String get noActivitiesYet {
     return Intl.message(
-      'No activity of yours is on this phone. Sync the settings; if none shows, tell your supervisor.',
+      'No activity of yours is on this phone. Sync; if none shows, tell your system admin.',
       name: 'noActivitiesYet',
       desc: '',
       args: [],
@@ -1708,29 +1703,29 @@ class S {
     return Intl.message('Show more', name: 'showMore', desc: '', args: []);
   }
 
-  /// `Checking session...`
+  /// `Opening…`
   String get checkingSession {
     return Intl.message(
-      'Checking session...',
+      'Opening…',
       name: 'checkingSession',
       desc: '',
       args: [],
     );
   }
 
-  /// `Your work stays on this phone, including anything not yet sent, and is there when you log in again. Log out?`
+  /// `Your work stays on the phone, even what is not sent.`
   String get signingOutWarning {
     return Intl.message(
-      'Your work stays on this phone, including anything not yet sent, and is there when you log in again. Log out?',
+      'Your work stays on the phone, even what is not sent.',
       name: 'signingOutWarning',
       desc: '',
       args: [],
     );
   }
 
-  /// `LOG OUT`
+  /// `Log out`
   String get logOutAnyway {
-    return Intl.message('LOG OUT', name: 'logOutAnyway', desc: '', args: []);
+    return Intl.message('Log out', name: 'logOutAnyway', desc: '', args: []);
   }
 
   /// `Log out?`
@@ -1738,20 +1733,20 @@ class S {
     return Intl.message('Log out?', name: 'logOut', desc: '', args: []);
   }
 
-  /// `No connection`
+  /// `No internet connection`
   String get noConnection {
     return Intl.message(
-      'No connection',
+      'No internet connection',
       name: 'noConnection',
       desc: '',
       args: [],
     );
   }
 
-  /// `Please check internet connection and try again.`
+  /// `Connect to the internet, then try again.`
   String get noConnectionMessage {
     return Intl.message(
-      'Please check internet connection and try again.',
+      'Connect to the internet, then try again.',
       name: 'noConnectionMessage',
       desc: '',
       args: [],
@@ -1883,14 +1878,9 @@ class S {
     );
   }
 
-  /// `Cancel Syncing`
+  /// `Stop`
   String get cancelSyncing {
-    return Intl.message(
-      'Cancel Syncing',
-      name: 'cancelSyncing',
-      desc: '',
-      args: [],
-    );
+    return Intl.message('Stop', name: 'cancelSyncing', desc: '', args: []);
   }
 
   /// `The sync did not complete`
@@ -1923,10 +1913,10 @@ class S {
     );
   }
 
-  /// `What is on the phone stays, and you can work with it. Tap Sync now to try again; if it keeps happening, tell your system administrator.`
+  /// `What is on the phone stays, and you can work with it. Tap Sync now again; if it keeps happening, tell your system admin.`
   String get syncNotCompletedNext {
     return Intl.message(
-      'What is on the phone stays, and you can work with it. Tap Sync now to try again; if it keeps happening, tell your system administrator.',
+      'What is on the phone stays, and you can work with it. Tap Sync now again; if it keeps happening, tell your system admin.',
       name: 'syncNotCompletedNext',
       desc: '',
       args: [],
@@ -1983,9 +1973,9 @@ class S {
     return Intl.message('Modified', name: 'modified', desc: '', args: []);
   }
 
-  /// `Demo Login`
+  /// `Demo login`
   String get demoLogin {
-    return Intl.message('Demo Login', name: 'demoLogin', desc: '', args: []);
+    return Intl.message('Demo login', name: 'demoLogin', desc: '', args: []);
   }
 
   /// `All`
@@ -3432,30 +3422,30 @@ class S {
     );
   }
 
-  /// `Sync to download`
+  /// `Sync to get them`
   String get formNotOnPhoneNext {
     return Intl.message(
-      'Sync to download',
+      'Sync to get them',
       name: 'formNotOnPhoneNext',
       desc: '',
       args: [],
     );
   }
 
-  /// `You have no forms in this activity. Sync the settings; if none show, tell your supervisor.`
+  /// `You have no forms in this activity. Sync; if none show, tell your system admin.`
   String get activityNoForms {
     return Intl.message(
-      'You have no forms in this activity. Sync the settings; if none show, tell your supervisor.',
+      'You have no forms in this activity. Sync; if none show, tell your system admin.',
       name: 'activityNoForms',
       desc: '',
       args: [],
     );
   }
 
-  /// `The forms could not be shown. Try again; if it happens again, tell your system administrator.`
+  /// `The forms could not be shown. Try again; if it keeps happening, tell your system admin.`
   String get activityFormsCouldNotLoad {
     return Intl.message(
-      'The forms could not be shown. Try again; if it happens again, tell your system administrator.',
+      'The forms could not be shown. Try again; if it keeps happening, tell your system admin.',
       name: 'activityFormsCouldNotLoad',
       desc: '',
       args: [],
@@ -3487,10 +3477,10 @@ class S {
     );
   }
 
-  /// `There is no place to add a record of this form. Sync the settings; if it happens again, tell your supervisor.`
+  /// `There is no place to add a record of this form. Sync; if it keeps happening, tell your system admin.`
   String get newRecordNowhere {
     return Intl.message(
-      'There is no place to add a record of this form. Sync the settings; if it happens again, tell your supervisor.',
+      'There is no place to add a record of this form. Sync; if it keeps happening, tell your system admin.',
       name: 'newRecordNowhere',
       desc: '',
       args: [],
@@ -3624,10 +3614,10 @@ class S {
     );
   }
 
-  /// `A sync is on`
+  /// `A sync is already running`
   String get syncAlreadyRunning {
     return Intl.message(
-      'A sync is on',
+      'A sync is already running',
       name: 'syncAlreadyRunning',
       desc: '',
       args: [],

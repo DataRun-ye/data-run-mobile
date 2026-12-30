@@ -96,13 +96,13 @@ class _CopyOnTapCard extends StatelessWidget {
   Future<void> _copy(BuildContext context) async {
     await Clipboard.setData(ClipboardData(text: value));
     if (!context.mounted) return;
-    // In the Arabic sentence a phone's digits would show out of order
-    // ("738596046-967+"); isolating the value keeps its own direction. Only
-    // the message carries the marks: the clipboard gets the value as it is.
+    // The Arabic message isolates the value itself, so a phone's digits keep
+    // their order ("+967738596046", not "738596046-967+"); the clipboard gets
+    // the value as it is.
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(SnackBar(
-        content: Text(S.of(context).copiedToClipboard('\u2068$value\u2069')),
+        content: Text(S.of(context).copiedToClipboard(value)),
       ));
   }
 }

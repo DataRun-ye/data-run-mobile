@@ -172,7 +172,7 @@ class _FormCard extends StatelessWidget {
 
 /// The forms granted in the activity but not on this phone, [count] of
 /// them, as one card: none opens until a sync brings it, which the card's
-/// one action, «زامن الآن», starts ([SyncNowButton]).
+/// one action, «مزامنة الآن», starts ([SyncNowButton]).
 class _MissingFormsCard extends StatelessWidget {
   const _MissingFormsCard({super.key, required this.count});
 
@@ -213,7 +213,7 @@ class _MissingFormsCard extends StatelessWidget {
   }
 }
 
-/// «زامن الآن»: the sync the drawer's «زامن الآن» starts, run as an
+/// «مزامنة الآن»: the sync the drawer's «مزامنة الآن» starts, run as an
 /// automatic one is ([startSyncNow]): behind the home, its bar's line and
 /// ring showing it; the sync screen only when the server's
 /// `backgroundSync` is off (and the first sync after login, which is not

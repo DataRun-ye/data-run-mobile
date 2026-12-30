@@ -391,7 +391,7 @@ void main() {
     }
 
     testWidgets(
-        'opens on the form\'s fields: no tab bar, and no «الرئيسة» tab, '
+        'opens on the form\'s fields: no tab bar, and no «الرئيسية» tab, '
         'which showed only a placeholder', (tester) async {
       await openForm(tester);
 

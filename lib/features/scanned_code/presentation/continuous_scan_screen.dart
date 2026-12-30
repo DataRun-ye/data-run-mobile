@@ -114,22 +114,20 @@ class _ContinuousScanScreenState extends State<ContinuousScanScreen>
   final _list = ScrollController();
 
   /// The pointers down on the list, which hold it: a finger, a stylus, a
-  /// mouse's button.
+  /// mouse's button, a trackpad's touch.
   final _holding = <int>{};
 
-  /// Whether a person's drag of the list goes on, a finger's, a stylus's
-  /// or a trackpad's pan: from its start to the end of the scroll it
-  /// makes, its fling with it.
-  bool _dragging = false;
+  /// The row the screen brings into view once the layout has settled
+  /// ([_bring]); none once the person takes the list.
+  RepeatItemInstance? _toBring;
+  bool _bringScheduled = false;
 
-  /// The list's latest going to a row ([_scrollTo]), counted: an earlier
-  /// one still trying stops, as does any once the person takes the list
-  /// ([_taken]).
-  int _bringing = 0;
+  /// Whether the list lays out every row, past those it shows, so that a
+  /// row it has not built yet has its place: until [_toBring] is brought.
+  bool _layingOutEvery = false;
 
-  /// Where the list goes on to as the room under the band lengthens it.
-  final _goal = _ListGoal();
-  late final _listPhysics = _TowardsGoal(_goal);
+  /// A cache extent past any record's rows: every row laid out.
+  static const _everyRow = ScrollCacheExtent.pixels(1e7);
   late ScanWords _words;
   late CodeTexts _texts;
 
@@ -183,9 +181,6 @@ class _ContinuousScanScreenState extends State<ContinuousScanScreen>
     _rows.addListener(_rowsChanged);
     _rows.onSaveError = _report;
     _controller.addListener(_messageChanged);
-    _room.addStatusListener((status) {
-      if (status.isCompleted) _roomStopped();
-    });
   }
 
   @override
@@ -235,7 +230,6 @@ class _ContinuousScanScreenState extends State<ContinuousScanScreen>
           _roomTo = next;
           if (MediaQuery.disableAnimationsOf(context)) {
             _room.value = 1;
-            _roomStopped();
           } else {
             _room.forward(from: 0);
           }
@@ -243,15 +237,6 @@ class _ContinuousScanScreenState extends State<ContinuousScanScreen>
       }
     }
     return _roomNow;
-  }
-
-  /// The room under the band has stopped: the list has gone on to its
-  /// goal as far as the room's last layout takes it, and goes no further
-  /// ([_ListGoal]). A room moving again meanwhile keeps the goal.
-  void _roomStopped() {
-    SchedulerBinding.instance.addPostFrameCallback((_) {
-      if (_roomNext == null && !_room.isAnimating) _goal.offset = null;
-    });
   }
 
   /// What a layout found of the room under the band: the counter goes
@@ -320,8 +305,9 @@ class _ContinuousScanScreenState extends State<ContinuousScanScreen>
     return true;
   }
 
-  /// Tints [row] for a second, and scrolls the list to it, unless the
-  /// list is the person's: held, or still scrolling by their drag.
+  /// Tints [row] for a second, and brings it into view once the layout has
+  /// settled ([_bring]), unless the list is the person's ([_personHasList]):
+  /// then the row shows tinted where it is in view, and nothing moves.
   void _show(RepeatItemInstance row, _Tint tint) {
     _tintTimer?.cancel();
     setState(() {
@@ -331,87 +317,99 @@ class _ContinuousScanScreenState extends State<ContinuousScanScreen>
     _tintTimer = Timer(ContinuousScanScreen.tintFor, () {
       if (mounted) setState(() => _tinted = null);
     });
-    final number = _rows.numberOf(row);
-    if (number == null || _holding.isNotEmpty || _dragging) return;
-    // Newest first: the list's index of the row, after the counter where
-    // it scrolls with the rows.
-    final index = _rows.rows.length - number + (_countScrolls ? 1 : 0);
-    final bringing = ++_bringing;
-    WidgetsBinding.instance
-        .addPostFrameCallback((_) => _scrollTo(row, index, 3, bringing));
+    _toBring = _rows.numberOf(row) == null || _personHasList ? null : row;
+    if (_toBring != null) _bringAfterLayout();
   }
 
-  /// The person takes the list, whatever the input: a pointer down on it
-  /// ([_holding]), their drag ([_dragging]), or a turn of a mouse's wheel,
-  /// which holds nothing. The list goes no further to a row the screen
-  /// brings into view, neither by [_scrollTo]'s next try nor to its goal
-  /// as the room moves.
-  void _taken() {
-    _bringing++;
-    _goal.offset = null;
-  }
+  /// Whether the list is the person's, whatever the input: a pointer down
+  /// on it, or the list moving, by whatever moves it.
+  bool get _personHasList =>
+      _holding.isNotEmpty ||
+      (_list.hasClients && _list.position.isScrollingNotifier.value);
 
+  /// A pointer down on the list: the person takes it, and the row waiting
+  /// to be brought into view is not.
   void _held(PointerEvent event) {
     _holding.add(event.pointer);
-    _taken();
+    _toBring = null;
   }
 
   void _letGo(PointerEvent event) => _holding.remove(event.pointer);
 
-  /// A person's drag of the list starts (the screen's own jumps are no
-  /// drag), or a scroll of the list ends, the drag's or another.
+  /// A scroll of the list starts, whatever starts it: a drag, a wheel, a
+  /// key, a focus moved, a screen reader. The person takes the list, and
+  /// the row waiting to be brought into view is not. The screen's own jump
+  /// ([_bring]) comes once nothing waits.
   bool _scrolled(ScrollNotification notification) {
-    if (notification.depth != 0) return false;
-    if (notification is ScrollStartNotification &&
-        notification.dragDetails != null) {
-      _dragging = true;
-      _taken();
-    } else if (notification is ScrollEndNotification) {
-      _dragging = false;
+    if (notification.depth == 0 && notification is ScrollStartNotification) {
+      _toBring = null;
     }
     return false;
   }
 
-  /// Brings [row], at [index] in the list, into view: whole in the list
-  /// as it will stand once the room under the band has moved for the new
-  /// strip, which takes the list's top that far down; its top where the
-  /// list holds no more. Where that lies past the list's end as it stands,
-  /// the list goes there as the room lengthens it ([_goal]). Where the
-  /// list stands is read within its extent: an earlier jump may have left
-  /// it past its end, which it springs back from. Not built yet, the list
-  /// jumps near it by the mean row height it has measured, which grows
-  /// with the text size, and tries again the next frame, at most [tries]
-  /// times, while it is the list's latest going to a row ([bringing]) and
-  /// the person has not taken the list since.
-  void _scrollTo(RepeatItemInstance row, int index, int tries, int bringing) {
-    if (!mounted || !_list.hasClients || bringing != _bringing) return;
-    final shown = _RowKey(row).currentContext?.findRenderObject();
-    final position = _list.position;
-    _goal.offset = null;
-    if (shown != null) {
-      final viewport = RenderAbstractViewport.of(shown);
-      final grows = math.max(0.0, (_roomNext ?? _roomTo ?? 0) - _roomNow);
-      final foot = viewport.getOffsetToReveal(shown, 1).offset + grows;
-      final top = viewport.getOffsetToReveal(shown, 0).offset;
-      final at = position.pixels
-          .clamp(position.minScrollExtent, position.maxScrollExtent);
-      final to = math.min(math.max(at, foot), top);
-      final reach =
-          to.clamp(position.minScrollExtent, position.maxScrollExtent);
-      _list.jumpTo(reach);
-      if (to > reach) {
-        _goal
-          ..offset = to
-          ..at = reach;
-      }
+  /// How much more room the band is still to take from the list, the room
+  /// growing for a new strip, or about to: the list keeps it at its foot
+  /// meanwhile, so that its end stays where it will be once the room has
+  /// stopped, and the list can stand now where it will then.
+  double get _roomToCome => _roomTo == null
+      ? 0
+      : math.max(0.0, (_roomNext ?? _roomTo!) - _roomNow);
+
+  /// Tries [_bring] once the next frame is laid out.
+  void _bringAfterLayout() {
+    if (_bringScheduled) return;
+    _bringScheduled = true;
+    SchedulerBinding.instance
+      ..addPostFrameCallback((_) {
+        _bringScheduled = false;
+        _bring();
+      })
+      ..ensureVisualUpdate();
+  }
+
+  /// Brings [_toBring] into view in one jump, whole in the list as it will
+  /// stand once the room under the band has stopped; its top where the
+  /// list holds no more. It waits for the layout to give the jump's place,
+  /// never guessed: the row laid out (where the list has not built it, it
+  /// lays out every row for a frame, [_layingOutEvery]); the counter where
+  /// it goes; and where that place lies past the list's end as it stands,
+  /// the list's foot holding the room still to come ([_roomToCome]), the
+  /// frame after the room's motion is set. Nothing moves once the person
+  /// has the list, nor where the row has gone.
+  void _bring() {
+    if (!mounted) return;
+    final row = _toBring;
+    if (row == null ||
+        !_list.hasClients ||
+        _rows.numberOf(row) == null ||
+        _personHasList) {
+      _toBring = null;
+      _layOutEvery(false);
       return;
     }
-    if (tries == 0 || _rows.rows.isEmpty) return;
-    final rowHeight = (position.maxScrollExtent + position.viewportDimension) /
-        (_rows.rows.length + (_countScrolls ? 1 : 0));
-    _list.jumpTo(math.min(position.maxScrollExtent, index * rowHeight));
-    WidgetsBinding.instance.addPostFrameCallback(
-        (_) => _scrollTo(row, index, tries - 1, bringing));
+    final shown = _RowKey(row).currentContext?.findRenderObject();
+    if (shown == null) _layOutEvery(true);
+    if (shown == null || _countScrollsNext != null) {
+      _bringAfterLayout();
+      return;
+    }
+    final viewport = RenderAbstractViewport.of(shown);
+    final position = _list.position;
+    final top = viewport.getOffsetToReveal(shown, 0).offset;
+    final foot = viewport.getOffsetToReveal(shown, 1).offset + _roomToCome;
+    final to = math.min(math.max(position.pixels, foot), top);
+    if (to > position.maxScrollExtent && _roomNext != null) {
+      _bringAfterLayout();
+      return;
+    }
+    _toBring = null;
+    _layOutEvery(false);
+    final reach = to.clamp(position.minScrollExtent, position.maxScrollExtent);
+    if (reach != position.pixels) _list.jumpTo(reach);
+  }
+
+  void _layOutEvery(bool every) {
+    if (_layingOutEvery != every) setState(() => _layingOutEvery = every);
   }
 
   /// «تراجع» in the accepted strip: the row goes, and the strip with it.
@@ -657,7 +655,8 @@ class _ContinuousScanScreenState extends State<ContinuousScanScreen>
                     onPointerDown: _held,
                     onPointerUp: _letGo,
                     onPointerCancel: _letGo,
-                    onPointerSignal: (_) => _taken(),
+                    onPointerPanZoomStart: _held,
+                    onPointerPanZoomEnd: _letGo,
                     child: NotificationListener<ScrollNotification>(
                       onNotification: _scrolled,
                       child: _listOfRows(context),
@@ -803,7 +802,6 @@ class _ContinuousScanScreenState extends State<ContinuousScanScreen>
     if (rows.isEmpty) {
       return ListView(
         controller: _list,
-        physics: _listPhysics,
         children: [
           if (_countScrolls) _counter(),
           Padding(
@@ -820,11 +818,18 @@ class _ContinuousScanScreenState extends State<ContinuousScanScreen>
     }
     return ListView.builder(
       controller: _list,
-      physics: _listPhysics,
-      padding: const EdgeInsets.only(bottom: 8),
-      itemCount: first + rows.length,
+      scrollCacheExtent: _layingOutEvery ? _everyRow : null,
+      itemCount: first + rows.length + 1,
+      semanticChildCount: first + rows.length,
       itemBuilder: (context, at) {
         if (at < first) return _counter();
+        // The list's foot: its margin, and the room still to come.
+        if (at == first + rows.length) {
+          return ListenableBuilder(
+            listenable: _room,
+            builder: (context, _) => SizedBox(height: 8 + _roomToCome),
+          );
+        }
         final index = at - first;
         final row = rows[rows.length - 1 - index];
         final tinted = identical(row, _tinted);
@@ -876,55 +881,6 @@ class _ContinuousScanScreenState extends State<ContinuousScanScreen>
           ),
         ),
       ),
-    );
-  }
-}
-
-/// Where the list goes on to, past its end as it stands: a row brought
-/// into view as the room under the band moves the list's top down, which
-/// the list reaches only as the room moves ([offset]); where the list
-/// stood when it was set, or as it last went on to it ([at]). Dropped
-/// once reached, once the room has stopped, once the person takes the
-/// list, or once the list stands elsewhere or moves otherwise: the person
-/// scrolled it, or the screen brought another row into view.
-class _ListGoal {
-  double? offset;
-  double? at;
-}
-
-/// The list's scrolling, the platform's but for a [_ListGoal] set: as
-/// the list's room or rows change, it goes on to the goal, as far as it
-/// reaches, in the same layout, never a frame behind.
-class _TowardsGoal extends ScrollPhysics {
-  const _TowardsGoal(this.goal, {super.parent});
-
-  final _ListGoal goal;
-
-  @override
-  _TowardsGoal applyTo(ScrollPhysics? ancestor) =>
-      _TowardsGoal(goal, parent: buildParent(ancestor));
-
-  @override
-  double adjustPositionForNewDimensions({
-    required ScrollMetrics oldPosition,
-    required ScrollMetrics newPosition,
-    required bool isScrolling,
-    required double velocity,
-  }) {
-    final offset = goal.offset;
-    if (offset != null && !isScrolling && newPosition.pixels == goal.at) {
-      final at = math.min(offset, newPosition.maxScrollExtent);
-      goal
-        ..at = at
-        ..offset = at < offset ? offset : null;
-      return at;
-    }
-    goal.offset = null;
-    return super.adjustPositionForNewDimensions(
-      oldPosition: oldPosition,
-      newPosition: newPosition,
-      isScrolling: isScrolling,
-      velocity: velocity,
     );
   }
 }

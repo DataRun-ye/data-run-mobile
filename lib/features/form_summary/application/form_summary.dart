@@ -165,24 +165,113 @@ class SummaryRow {
   /// Each counted repeat's rows, by the section's path.
   final Map<String, int> rows;
 
-  /// Each column's total, by the field's path: a sum, a range or yes rows.
+  /// Each column's total, by the field's path: a sum, a range or yes rows;
+  /// for a sum that would mean nothing, its [HeldBack] marker, or a split's
+  /// [SplitSumsHeldBack].
   final Map<String, Object?> values;
 
   /// A place of the form's with no record the filters keep.
   bool get isEmpty => records == 0;
 }
 
-/// The rows of a summary and its totals row.
+/// A level-1 group of a summary: its line and, with a level 2, its lines.
+class SummaryGroup {
+  const SummaryGroup(this.line, [this.lines = const []]);
+
+  /// The group's line. With a level 2 it is the group's header line: its
+  /// values are the subtotals, each computed from the group's records
+  /// (under a search, its kept lines' records), never by adding the
+  /// numbers its lines show.
+  final SummaryRow line;
+
+  /// The level-2 lines, one per value of level 2's key among the group's
+  /// records, in that key's order. None with one key, and none for a
+  /// form's empty place.
+  final List<SummaryRow> lines;
+}
+
+/// The groups of a summary and its totals line.
 class FormSummary {
-  const FormSummary({required this.rows, required this.totals});
+  FormSummary({required this.groups, required this.totals});
 
-  final List<SummaryRow> rows;
+  /// The level-1 groups, in their key's order.
+  final List<SummaryGroup> groups;
 
-  /// The same rules over every record the filters keep.
+  /// The level-1 groups' lines: with one key, every line but the totals.
+  late final List<SummaryRow> rows = [for (final group in groups) group.line];
+
+  /// The same rules over every record the filters keep; under a search,
+  /// over the kept lines' records.
   final SummaryRow totals;
 
-  /// The groups that hold records.
+  /// The level-1 groups that hold records.
   int get groupCount => rows.where((row) => !row.isEmpty).length;
+
+  /// What the held-back notice names: for each field, by its path, the
+  /// numbers held back across it in some line, by their paths. A number
+  /// held back by the fail safe is not here: its notice names the form's
+  /// setting (`SummaryLayout.failSafe`).
+  ///
+  /// Read from the totals line alone: its records hold every line's, so
+  /// any line whose records mix a field's values has its mix there too.
+  late final Map<String, Set<String>> heldBack = () {
+    final held = <String, Set<String>>{};
+    void add(String number, HeldBack marker) {
+      for (final field in marker.fields) {
+        held.putIfAbsent(field, () => {}).add(number);
+      }
+    }
+
+    for (final MapEntry(key: number, :value) in totals.values.entries) {
+      switch (value) {
+        case HeldBack():
+          add(number, value);
+        case SplitSumsHeldBack():
+          value.heldBack.values.forEach((marker) => add(number, marker));
+      }
+    }
+    return held;
+  }();
+}
+
+/// A sum held back: a line's records hold more than one value of each of
+/// [fields], fields the number is declared not added across, so its sum
+/// would mean nothing. The line shows that, not a sum.
+class HeldBack with EquatableMixin {
+  const HeldBack(this.fields) : failsSafe = false;
+
+  const HeldBack._failSafe()
+      : fields = const {},
+        failsSafe = true;
+
+  /// Held back in every line: the number declares what the summary cannot
+  /// apply (`SummaryValueField.failsSafe`).
+  static const failSafe = HeldBack._failSafe();
+
+  /// The fields whose values the line's records mix, by their paths.
+  final Set<String> fields;
+
+  final bool failsSafe;
+
+  @override
+  List<Object?> get props => [fields, failsSafe];
+}
+
+/// The sums of a split number in one line, where some options are held
+/// back: those options' records mix values of a field the number is not
+/// added across. [sums] holds the options added up, [heldBack] the others.
+class SplitSumsHeldBack extends SplitSums {
+  const SplitSumsHeldBack({
+    required super.sums,
+    super.optionSet,
+    required this.heldBack,
+  });
+
+  /// Each held-back option's marker, by the option's code.
+  final Map<String, HeldBack> heldBack;
+
+  @override
+  List<Object?> get props => [...super.props, heldBack];
 }
 
 /// A value of a group key, with its number of records.
@@ -271,18 +360,33 @@ class SummarySource {
   ];
 
   /// The choices a split column's records hold, in their option set's
-  /// order; rows without a choice last.
-  List<GroupValue> splitChoices(String path) {
+  /// order; rows without a choice last. The records of the form, all of
+  /// them: a filter never changes the columns. None when the number's
+  /// choice is one of the view's [keys]: the number then has one column,
+  /// held back above that key's level. Read from the records once a
+  /// source: the screen asks on each build.
+  List<GroupValue> splitChoices(
+    String path, {
+    Iterable<SummaryKey> keys = const [],
+  }) {
+    if (_unsplit(keys).containsKey(path)) return const [];
+    return _splitChoices[path] ??= _readSplitChoices(path);
+  }
+
+  /// [splitChoices] by the number's path, as read from the records.
+  final _splitChoices = <String, List<GroupValue>>{};
+
+  List<GroupValue> _readSplitChoices(String path) {
     final column = layout.values.firstWhereOrNull((v) => v.path == path);
     if (column?.splitBy == null) return const [];
     final choices = <String>{
       for (final record in facts)
-        if (record.values[path] case final SplitSums split)
+        if (_sumOf(record.values[path]) case final SplitSums split)
           ...split.sums.keys
-        else if (record.values[path] is num)
+        else if (_sumOf(record.values[path]) is num)
           '',
     };
-    return [
+    return List<GroupValue>.unmodifiable(<GroupValue>[
       for (final choice in choices)
         choice.isEmpty
             ? GroupValue.none
@@ -293,7 +397,59 @@ class SummarySource {
                 order: labels.options[column.splitOptionSet]?[choice]?.order ??
                     _unknownOrder,
               ),
-    ]..sort(GroupValue.compare);
+    ]..sort(GroupValue.compare));
+  }
+
+  /// The records of [line] behind its split column of [path]'s [option]
+  /// ([splitChoices]): those that hold the number in that option, in the
+  /// line's order. For the no-option column (''), those that hold it in
+  /// none: no choice, or a version without the split. A record of the line
+  /// that holds no value of the number is behind none of its split cells.
+  List<String> splitRecordIds(SummaryRow line, String path, String option) => [
+        for (final id in line.recordIds)
+          if (switch (_sumOf(_factsById[id]?.values[path])) {
+            final SplitSums split => split.sums.containsKey(option),
+            num() => option.isEmpty,
+            _ => false,
+          })
+            id,
+      ];
+
+  late final Map<String, RecordFacts> _factsById = {
+    for (final record in facts) record.id: record,
+  };
+
+  /// A record's sum of a number, without the values of the fields it is
+  /// not added across.
+  static Object? _sumOf(Object? value) =>
+      value is NotAddedAcrossSum ? value.sum : value;
+
+  /// The numbers outside every repeat split by a choice that is one of
+  /// [keys]: each number's path, with its choice's path. Such a number has
+  /// one column, never added across the choice's options.
+  Map<String, String> _unsplit(Iterable<SummaryKey> keys) {
+    final keyed = {for (final key in keys) key.field?.path};
+    return {
+      for (final column in layout.values)
+        if (column.splitField case final choice?
+            when keyed.contains(choice.path))
+          column.path: choice.path,
+    };
+  }
+
+  /// A record's value of a number split in the pass by its record's
+  /// [choice] (a [SplitSums] of one option), as a sum not added across
+  /// that choice.
+  static Object? _withoutSplit(Object? value, String choice) {
+    NotAddedAcrossSum unsplit(SplitSums split, Map<String, String> across) =>
+        NotAddedAcrossSum(split.sums.values.single,
+            {choice: split.sums.keys.single, ...across});
+    return switch (value) {
+      NotAddedAcrossSum(sum: final SplitSums split, :final across) =>
+        unsplit(split, across),
+      final SplitSums split => unsplit(split, const {}),
+      _ => value,
+    };
   }
 
   SummaryKey? keyOf(String id) =>
@@ -316,54 +472,80 @@ class SummarySource {
     ];
   }
 
-  /// The rows of [groupBy] over the records [filter] keeps, and their
-  /// totals. A [search] keeps the rows whose label or code holds every
-  /// word of it, folded as the app's searches fold names; the totals are
-  /// then those rows' only.
+  /// The level-1 groups of [groupBy] over the records [filter] keeps, each
+  /// with its level-2 lines of [thenBy] when it is set and is not
+  /// [groupBy], and their totals.
+  ///
+  /// A [search] keeps the lines whose label or code holds every word of
+  /// it, folded as the app's searches fold names, or whose header line's
+  /// does; a header line and the totals are then its kept lines' only.
   FormSummary build({
     required SummaryKey groupBy,
+    SummaryKey? thenBy,
     SummaryFilter filter = const SummaryFilter(),
     String search = '',
   }) {
+    final level2 = thenBy == groupBy ? null : thenBy;
     final kept = facts.where((record) => _keeps(filter, record)).toList();
-    final groups = <String, (GroupValue, List<RecordFacts>)>{};
+    final unsplit = _unsplit([groupBy, if (level2 != null) level2]);
+    final grouped = <String, (GroupValue, List<RecordFacts>)>{};
     for (final record in kept) {
       final value = valueOf(groupBy, record);
-      groups.putIfAbsent(value.id, () => (value, [])).$2.add(record);
+      grouped.putIfAbsent(value.id, () => (value, [])).$2.add(record);
     }
-    final rows = [
-      for (final (value, records) in groups.values) _rowOf(value, records),
-    ];
+    final terms = SearchFolding.queryTerms(search);
+    bool matches(GroupValue value) =>
+        terms.isEmpty ||
+        SearchFolding.matches(
+            SearchFolding.fold('${value.label} ${value.code ?? ''}'), terms);
+
+    final groups = <SummaryGroup>[];
+    final shown = <RecordFacts>[];
+    for (final (value, records) in grouped.values) {
+      if (level2 == null) {
+        if (!matches(value)) continue;
+        groups.add(SummaryGroup(_rowOf(value, records, unsplit)));
+        shown.addAll(records);
+        continue;
+      }
+      final byLine = <String, (GroupValue, List<RecordFacts>)>{};
+      for (final record in records) {
+        final line = valueOf(level2, record);
+        byLine.putIfAbsent(line.id, () => (line, [])).$2.add(record);
+      }
+      final header = matches(value);
+      final lines = [
+        for (final (line, lineRecords) in byLine.values)
+          if (header || matches(line)) (line, lineRecords),
+      ]..sort((a, b) => GroupValue.compare(a.$1, b.$1));
+      if (lines.isEmpty) continue;
+      final groupRecords = header
+          ? records
+          : [for (final (_, lineRecords) in lines) ...lineRecords];
+      groups.add(SummaryGroup(_rowOf(value, groupRecords, unsplit), [
+        for (final (line, lineRecords) in lines)
+          _rowOf(line, lineRecords, unsplit),
+      ]));
+      shown.addAll(groupRecords);
+    }
     // The form's places (where a new record of it can be made) without a
-    // kept record, as empty rows; only the place a filter names, and none
+    // kept record, as empty groups; only the place a filter names, and none
     // under a filter on a team (an empty place names no team).
     final place = filter.keyValues[SummaryKey.orgUnit.id];
     if (groupBy.kind == SummaryKeyKind.orgUnit &&
         !filter.keyValues.containsKey(SummaryKey.team.id)) {
       for (final own in labels.formPlaces.values) {
-        if (groups.containsKey(own.orgUnit)) continue;
+        if (grouped.containsKey(own.orgUnit)) continue;
         if (place != null && own.orgUnit != place) continue;
-        rows.add(SummaryRow(group: _orgUnitValue(own)));
+        final value = _orgUnitValue(own);
+        if (matches(value)) groups.add(SummaryGroup(SummaryRow(group: value)));
       }
     }
-    final terms = SearchFolding.queryTerms(search);
-    if (terms.isNotEmpty) {
-      rows.removeWhere((row) => !SearchFolding.matches(
-          SearchFolding.fold('${row.group.label} ${row.group.code ?? ''}'),
-          terms));
-    }
-    rows.sort((a, b) => GroupValue.compare(a.group, b.group));
+    groups.sort((a, b) => GroupValue.compare(a.line.group, b.line.group));
     return FormSummary(
-      rows: rows,
-      totals: _rowOf(
-        const GroupValue(id: '*', label: ''),
-        terms.isEmpty
-            ? kept
-            : [
-                for (final row in rows)
-                  if (groups[row.group.id] case (_, final records)) ...records,
-              ],
-      ),
+      groups: groups,
+      totals: _rowOf(const GroupValue(id: '*', label: ''),
+          terms.isEmpty ? kept : shown, unsplit),
     );
   }
 
@@ -457,7 +639,13 @@ class SummarySource {
     }
   }
 
-  SummaryRow _rowOf(GroupValue group, List<RecordFacts> records) {
+  /// The line of [group] over [records]. A number of [unsplit] is added
+  /// up as one column, not added across its choice.
+  SummaryRow _rowOf(
+    GroupValue group,
+    List<RecordFacts> records, [
+    Map<String, String> unsplit = const {},
+  ]) {
     // A repeat's rows, counted over the records whose version has it: a
     // count, so 0 when there are none, as the records are.
     final rows = <String, int>{
@@ -482,7 +670,14 @@ class SummarySource {
         for (final column in layout.values)
           column.path: combineValues(
             column.kind,
-            [for (final record in records) record.values[column.path]],
+            [
+              for (final record in records)
+                if (unsplit[column.path] case final choice?)
+                  _withoutSplit(record.values[column.path], choice)
+                else
+                  record.values[column.path],
+            ],
+            failsSafe: column.failsSafe,
           ),
       },
     );
@@ -501,9 +696,23 @@ Map<InstanceSyncStatus, int> _statesOf(List<RecordFacts> records) {
 /// Adds up the records' [values] of one column by its [kind]: a sum, the
 /// smallest and largest of their ranges, or their yes rows out of their
 /// rows. Null when no record holds a value.
-Object? combineValues(SummaryValueKind kind, Iterable<Object?> values) {
+///
+/// A sum is held back ([HeldBack]) where it would mean nothing: in every
+/// line when the number [failsSafe]; where the records' values of a field
+/// the number is not added across differ ([NotAddedAcrossSum]), the line,
+/// or for a split each option apart ([SplitSumsHeldBack]).
+Object? combineValues(
+  SummaryValueKind kind,
+  Iterable<Object?> values, {
+  bool failsSafe = false,
+}) {
   switch (kind) {
     case SummaryValueKind.sum:
+      if (failsSafe) {
+        return values.any((v) => v != null) ? HeldBack.failSafe : null;
+      }
+      final declared = values.whereType<NotAddedAcrossSum>().toList();
+      if (declared.isNotEmpty) return _combineNotAddedAcross(declared);
       final splits = values.whereType<SplitSums>().toList();
       if (splits.isNotEmpty) {
         // Each choice apart. A record on a version without the split adds
@@ -553,22 +762,107 @@ Object? combineValues(SummaryValueKind kind, Iterable<Object?> values) {
   }
 }
 
+/// The sum of [records]' values of a number not added across fields, held
+/// back where their values of one of those fields differ; a split's each
+/// option apart, its records compared among themselves.
+Object _combineNotAddedAcross(List<NotAddedAcrossSum> records) {
+  Set<String> mixed(Iterable<NotAddedAcrossSum> records) {
+    final first = records.first.across;
+    return {
+      for (final MapEntry(key: field, :value) in first.entries)
+        if (records.any((r) => r.across[field] != value)) field,
+    };
+  }
+
+  final splits = records.map((r) => r.sum).whereType<SplitSums>();
+  if (splits.isEmpty) {
+    final fields = mixed(records);
+    return fields.isEmpty
+        ? FormDataAggregator.exactSum(records.map((r) => r.sum as num))
+        : HeldBack(fields);
+  }
+  // Each option apart. A record on a version without the split adds its
+  // plain sum to no option, as a split alone does.
+  final byOption = <String, List<(num, NotAddedAcrossSum)>>{};
+  for (final record in records) {
+    switch (record.sum) {
+      case SplitSums(:final sums):
+        for (final MapEntry(key: option, value: sum) in sums.entries) {
+          byOption.putIfAbsent(option, () => []).add((sum, record));
+        }
+      case final num sum:
+        byOption.putIfAbsent('', () => []).add((sum, record));
+    }
+  }
+  final sums = <String, num>{};
+  final heldBack = <String, HeldBack>{};
+  for (final MapEntry(key: option, value: parts) in byOption.entries) {
+    final fields = mixed(parts.map((p) => p.$2));
+    if (fields.isEmpty) {
+      sums[option] = FormDataAggregator.exactSum(parts.map((p) => p.$1));
+    } else {
+      heldBack[option] = HeldBack(fields);
+    }
+  }
+  final optionSet = splits.first.optionSet;
+  return heldBack.isEmpty
+      ? SplitSums(sums: sums, optionSet: optionSet)
+      : SplitSumsHeldBack(sums: sums, optionSet: optionSet, heldBack: heldBack);
+}
+
 /// [rows] sorted by [column]. The places with records come first, then the
 /// form's empty places, each part sorted the same way: at 2,000 places the
 /// few with records would otherwise hide among pages of empty ones. A row
-/// with no value in the column comes last of its part either way; equal
-/// rows keep the group order.
+/// with no value in the column comes last of its part either way, a
+/// held-back value too; equal rows keep the group order.
 List<SummaryRow> sortSummaryRows(
   List<SummaryRow> rows,
+  SummaryColumn column, {
+  required bool ascending,
+}) =>
+    rows.sorted(_rowOrder(column, ascending: ascending));
+
+/// [groups] sorted by [column] as [sortSummaryRows] sorts their lines: the
+/// level-1 groups only, by their (header) lines; each group's level-2
+/// lines keep their key's order.
+List<SummaryGroup> sortSummaryGroups(
+  List<SummaryGroup> groups,
+  SummaryColumn column, {
+  required bool ascending,
+}) {
+  final order = _rowOrder(column, ascending: ascending);
+  return groups.sorted((a, b) => order(a.line, b.line));
+}
+
+/// Page [page] of [groups], [perPage] level-1 groups a page, and the number
+/// of pages: a page holds whole groups, so a header line is always on the
+/// page with its lines. A page past the last is the last.
+({List<SummaryGroup> groups, int page, int pages}) summaryPage(
+  List<SummaryGroup> groups, {
+  required int page,
+  required int perPage,
+}) {
+  final pages = groups.isEmpty ? 1 : (groups.length + perPage - 1) ~/ perPage;
+  final shown = page.clamp(0, pages - 1);
+  final first = shown * perPage;
+  return (
+    groups: groups.sublist(first, (first + perPage).clamp(0, groups.length)),
+    page: shown,
+    pages: pages,
+  );
+}
+
+/// The order [sortSummaryRows] sorts lines in.
+int Function(SummaryRow, SummaryRow) _rowOrder(
   SummaryColumn column, {
   required bool ascending,
 }) {
   final sign = ascending ? 1 : -1;
   int byGroup(SummaryRow a, SummaryRow b) =>
       GroupValue.compare(a.group, b.group);
-  List<SummaryRow> withRecordsFirst(int Function(SummaryRow, SummaryRow) by) =>
-      rows.sorted(
-          (a, b) => a.isEmpty != b.isEmpty ? (a.isEmpty ? 1 : -1) : by(a, b));
+  int Function(SummaryRow, SummaryRow) withRecordsFirst(
+          int Function(SummaryRow, SummaryRow) by) =>
+      (a, b) => a.isEmpty != b.isEmpty ? (a.isEmpty ? 1 : -1) : by(a, b);
 
   if (column == SummaryColumn.group) {
     return withRecordsFirst((a, b) {

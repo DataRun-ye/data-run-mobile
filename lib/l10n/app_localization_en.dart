@@ -1571,8 +1571,67 @@ class AppLocalizationsEn extends AppLocalizations {
       'No record here matches the filter or the search. To add a record, tap +.';
 
   @override
+  String get summaryNoRecordMatches =>
+      'No record matches the filter or the search.';
+
+  @override
   String get summarySearchTotals =>
       'Searched: the totals add up the rows found only';
+
+  @override
+  String get summaryNotAddedUp => 'Not added up';
+
+  @override
+  String summaryNotAddedUpAcross(Object field, Object numbers) {
+    return 'Not added up across “⁨$field⁩”: $numbers';
+  }
+
+  @override
+  String get summaryClauseSeparator => '; ';
+
+  @override
+  String summarySettingIncomplete(Object numbers) {
+    return 'The form\'s setting is incomplete, so these are not added up: $numbers';
+  }
+
+  @override
+  String summaryFold(Object group) {
+    return 'Fold ⁨$group⁩';
+  }
+
+  @override
+  String summaryUnfold(Object group) {
+    return 'Unfold ⁨$group⁩';
+  }
+
+  @override
+  String get summaryAddLevel => 'Add a level';
+
+  @override
+  String get summaryThenBy => 'Then by';
+
+  @override
+  String summaryThenByKey(Object key) {
+    return 'Then by: ⁨$key⁩';
+  }
+
+  @override
+  String get summaryLevelOne => 'Level 1';
+
+  @override
+  String summaryViewChip(Object first, Object second) {
+    return 'Group by: ⁨$first⁩, then ⁨$second⁩';
+  }
+
+  @override
+  String summaryKeysPath(Object first, Object second) {
+    return '⁨$first⁩, then ⁨$second⁩';
+  }
+
+  @override
+  String summarySubtotalLine(Object group) {
+    return '$group · Total';
+  }
 
   @override
   String get recordId => 'Record id';

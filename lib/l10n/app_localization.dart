@@ -2726,11 +2726,95 @@ abstract class AppLocalizations {
   /// **'No record here matches the filter or the search. To add a record, tap +.'**
   String get summaryRowNoMatch;
 
+  /// No description provided for @summaryNoRecordMatches.
+  ///
+  /// In en, this message translates to:
+  /// **'No record matches the filter or the search.'**
+  String get summaryNoRecordMatches;
+
   /// No description provided for @summarySearchTotals.
   ///
   /// In en, this message translates to:
   /// **'Searched: the totals add up the rows found only'**
   String get summarySearchTotals;
+
+  /// No description provided for @summaryNotAddedUp.
+  ///
+  /// In en, this message translates to:
+  /// **'Not added up'**
+  String get summaryNotAddedUp;
+
+  /// No description provided for @summaryNotAddedUpAcross.
+  ///
+  /// In en, this message translates to:
+  /// **'Not added up across “⁨{field}⁩”: {numbers}'**
+  String summaryNotAddedUpAcross(Object field, Object numbers);
+
+  /// No description provided for @summaryClauseSeparator.
+  ///
+  /// In en, this message translates to:
+  /// **'; '**
+  String get summaryClauseSeparator;
+
+  /// No description provided for @summarySettingIncomplete.
+  ///
+  /// In en, this message translates to:
+  /// **'The form\'s setting is incomplete, so these are not added up: {numbers}'**
+  String summarySettingIncomplete(Object numbers);
+
+  /// No description provided for @summaryFold.
+  ///
+  /// In en, this message translates to:
+  /// **'Fold ⁨{group}⁩'**
+  String summaryFold(Object group);
+
+  /// No description provided for @summaryUnfold.
+  ///
+  /// In en, this message translates to:
+  /// **'Unfold ⁨{group}⁩'**
+  String summaryUnfold(Object group);
+
+  /// No description provided for @summaryAddLevel.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a level'**
+  String get summaryAddLevel;
+
+  /// No description provided for @summaryThenBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Then by'**
+  String get summaryThenBy;
+
+  /// No description provided for @summaryThenByKey.
+  ///
+  /// In en, this message translates to:
+  /// **'Then by: ⁨{key}⁩'**
+  String summaryThenByKey(Object key);
+
+  /// No description provided for @summaryLevelOne.
+  ///
+  /// In en, this message translates to:
+  /// **'Level 1'**
+  String get summaryLevelOne;
+
+  /// No description provided for @summaryViewChip.
+  ///
+  /// In en, this message translates to:
+  /// **'Group by: ⁨{first}⁩, then ⁨{second}⁩'**
+  String summaryViewChip(Object first, Object second);
+
+  /// No description provided for @summaryKeysPath.
+  ///
+  /// In en, this message translates to:
+  /// **'⁨{first}⁩, then ⁨{second}⁩'**
+  String summaryKeysPath(Object first, Object second);
+
+  /// No description provided for @summarySubtotalLine.
+  ///
+  /// In en, this message translates to:
+  /// **'{group} · Total'**
+  String summarySubtotalLine(Object group);
 
   /// No description provided for @recordId.
   ///

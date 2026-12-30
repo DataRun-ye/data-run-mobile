@@ -126,8 +126,9 @@ class _ContinuousScanScreenState extends State<ContinuousScanScreen>
   /// How far past its edges the list lays out rows, further than its own
   /// cache, so that [_toBring], which it has not built, has its place: as
   /// far as that row ([_reachFor]), until it is brought; null, the list's
-  /// own cache.
-  double? _reach;
+  /// own cache. A change of it lays the rows out again and builds none of
+  /// them again ([_listOfRows]).
+  final _reach = ValueNotifier<double?>(null);
   late ScanWords _words;
   late CodeTexts _texts;
 
@@ -201,6 +202,7 @@ class _ContinuousScanScreenState extends State<ContinuousScanScreen>
     _controller.dispose();
     _tintTimer?.cancel();
     _list.dispose();
+    _reach.dispose();
     _room.dispose();
     _stripShown.dispose();
     super.dispose();
@@ -426,12 +428,11 @@ class _ContinuousScanScreenState extends State<ContinuousScanScreen>
     final distance = math.max(position.pixels - index * mean,
         (index + 1) * mean - position.pixels - position.viewportDimension);
     return math.max(
-        2 * (_reach ?? RenderAbstractViewport.defaultCacheExtent), distance);
+        2 * (_reach.value ?? RenderAbstractViewport.defaultCacheExtent),
+        distance);
   }
 
-  void _layOutTo(double? reach) {
-    if (_reach != reach) setState(() => _reach = reach);
-  }
+  void _layOutTo(double? reach) => _reach.value = reach;
 
   /// «تراجع» in the accepted strip: the row goes, and the strip with it.
   /// The label stays the one just accepted: still in view, it is not read
@@ -813,67 +814,75 @@ class _ContinuousScanScreenState extends State<ContinuousScanScreen>
     );
   }
 
+  /// The list: the counter, where it scrolls with the rows, and the rows,
+  /// newest first, or the words that there are none. Its items are built
+  /// here, its reach ([_reach]) apart: the reach's builder takes the items
+  /// as they are, so that a change of the reach alone lays the rows out
+  /// further, or less far, and builds none of them again.
   Widget _listOfRows(BuildContext context) {
     final rows = _rows.rows;
     final theme = Theme.of(context);
     // The counter first, where it scrolls with the rows.
     final first = _countScrolls ? 1 : 0;
-    // The list's items, as a screen reader counts them: the counter, where
-    // it is in the list, and the rows (or the words that there are none).
+    final Widget items;
     if (rows.isEmpty) {
-      return CustomScrollView(
-        controller: _list,
-        semanticChildCount: first + 1,
-        slivers: [
-          SliverList.list(children: [
-            if (_countScrolls) _counter(),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
-              child: Text(
-                S.of(context).scanNothingAdded,
-                textAlign: TextAlign.center,
-                style: theme.textTheme.bodyMedium
-                    ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
-              ),
-            ),
-          ]),
-        ],
-      );
-    }
-    return CustomScrollView(
-      controller: _list,
-      scrollCacheExtent:
-          _reach == null ? null : ScrollCacheExtent.pixels(_reach!),
-      semanticChildCount: first + rows.length,
-      slivers: [
-        SliverList.builder(
-          itemCount: first + rows.length,
-          itemBuilder: (context, at) {
-            if (at < first) return _counter();
-            final index = at - first;
-            final row = rows[rows.length - 1 - index];
-            final tinted = identical(row, _tinted);
-            return _RowTile(
-              key: _RowKey(row),
-              rows: _rows,
-              row: row,
-              number: rows.length - index,
-              headline: _headlineOf(row),
-              texts: _texts,
-              tint: tinted ? _tint : null,
-              onTap: () => _open(row),
-            );
-          },
-        ),
-        // The list's foot, under the items: its margin, and the room still
-        // to come. No item: it says nothing to a screen reader.
-        SliverToBoxAdapter(
-          child: ListenableBuilder(
-            listenable: _room,
-            builder: (context, _) => SizedBox(height: 8 + _roomToCome),
+      items = SliverList.list(children: [
+        if (_countScrolls) _counter(),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
+          child: Text(
+            S.of(context).scanNothingAdded,
+            textAlign: TextAlign.center,
+            style: theme.textTheme.bodyMedium
+                ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
           ),
         ),
-      ],
+      ]);
+    } else {
+      items = SliverList.builder(
+        itemCount: first + rows.length,
+        itemBuilder: (context, at) {
+          if (at < first) return _counter();
+          final index = at - first;
+          final row = rows[rows.length - 1 - index];
+          final tinted = identical(row, _tinted);
+          return _RowTile(
+            key: _RowKey(row),
+            rows: _rows,
+            row: row,
+            number: rows.length - index,
+            headline: _headlineOf(row),
+            texts: _texts,
+            tint: tinted ? _tint : null,
+            onTap: () => _open(row),
+          );
+        },
+      );
+    }
+    return ValueListenableBuilder(
+      valueListenable: _reach,
+      child: items,
+      builder: (context, reach, items) => CustomScrollView(
+        controller: _list,
+        scrollCacheExtent:
+            reach == null ? null : ScrollCacheExtent.pixels(reach),
+        // The list's items, as a screen reader counts them: the counter,
+        // where it is in the list, and the rows (or the words that there
+        // are none).
+        semanticChildCount: first + (rows.isEmpty ? 1 : rows.length),
+        slivers: [
+          items!,
+          // The list's foot, under the rows: its margin, and the room still
+          // to come. No item: it says nothing to a screen reader.
+          if (rows.isNotEmpty)
+            SliverToBoxAdapter(
+              child: ListenableBuilder(
+                listenable: _room,
+                builder: (context, _) => SizedBox(height: 8 + _roomToCome),
+              ),
+            ),
+        ],
+      ),
     );
   }
 

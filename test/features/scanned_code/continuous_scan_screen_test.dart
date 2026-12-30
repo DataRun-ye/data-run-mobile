@@ -3165,6 +3165,57 @@ void main() {
       });
     }
 
+    // Reaching a row it has not laid out, the list builds each row it lays
+    // out on the way once, and builds none again as it lets them go, the
+    // row in view (a performance budget: a second build of every row laid
+    // out took a third of a far jump's time, measured). Of 600 rows, from
+    // the list's top, a duplicate of the oldest, not laid out: from the
+    // duplicate until the list rests, no row is built twice. The builds
+    // are counted with Flutter's rebuild hook, as DevTools counts them;
+    // a row's tile is told by its key, which holds the row.
+    testWidgets(
+        'of 600 rows, a duplicate of the oldest brought into view from the '
+        'list\'s top builds no row twice', (tester) async {
+      await openIn(tester, const Locale('ar'),
+          textScale: 1,
+          expected: 607,
+          stored: [
+            for (var i = 1; i <= 600; i++)
+              receiptRow('b$i', oneLineBale(i), 50),
+          ]);
+      expect(find.text(baleHead(1), skipOffstage: false), findsNothing,
+          reason: 'the oldest row not laid out');
+      // Each row's number, by the row.
+      final numbers = Map<Object, int>.identity();
+      for (final (index, row) in rows.rows.indexed) {
+        numbers[row] = index + 1;
+      }
+      final builds = <int, int>{};
+      debugOnRebuildDirtyWidget = (element, _) {
+        if (element.widget.key case GlobalObjectKey(:final value)) {
+          if (numbers[value] case final number?) {
+            builds[number] = (builds[number] ?? 0) + 1;
+          }
+        }
+      };
+      addTearDown(() => debugOnRebuildDirtyWidget = null);
+      await read(tester, oneLineStrips(1));
+      await untilStill(tester, 'a duplicate of the oldest');
+      debugOnRebuildDirtyWidget = null;
+      expect(builds[1], isNotNull,
+          reason: 'the oldest row\'s build, as it is brought into view, '
+              'counted');
+      final twice = [
+        for (final MapEntry(key: number, value: count) in builds.entries)
+          if (count > 1) number,
+      ]..sort();
+      expect(twice.length, 0,
+          reason: 'the rows built more than once, of the ${builds.length} '
+              'built: rows ${twice.take(5).join(', ')}'
+              '${twice.length > 5 ? '…' : ''}');
+      expect(tester.takeException(), isNull);
+    });
+
     testWidgets(
         'at text 2.0, the counter goes into the list where the window is '
         'shortened to 568 dp, and back over it where it grows again to 780',

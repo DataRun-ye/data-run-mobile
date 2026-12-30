@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/whole_in_view.dart';
@@ -318,6 +319,33 @@ void main() {
     expect(inView(), opened, reason: 'back at text 1.0: each part in view');
     expect(tester.takeException(), isNull);
   });
+
+  // The count's message is shown whole at a large text, on as many lines as
+  // it takes, up to three, as the scan field's and the typed entry's are:
+  // the refusal of 0 (the field takes a positive whole number), the
+  // longest message the count shows. A bale's sheet on the 568 dp window
+  // at text 2.0 under a 280 dp keyboard, where «حفظ» stays, in ar and en.
+  for (final (locale, message) in const [
+    (ar, 'يجب أن تكون القيمة أكبر من أو تساوي'),
+    (en, 'The value must be greater than or equal to'),
+  ]) {
+    testWidgets(
+        'in ${locale.languageCode} at text 2.0, the count refused at 0: its '
+        'message is shown whole', (tester) async {
+      await openRowSheet(tester, bale,
+          locale: locale, scaler: const TextScaler.linear(2), keyboard: 280);
+      final parts = rowSheetParts(bale, locale);
+      await tester.enterText(parts.count, '0');
+      await tester.tap(parts.save);
+      await tester.pumpAndSettle();
+      expect(
+          tester
+              .renderObject<RenderParagraph>(find.textContaining(message))
+              .didExceedMaxLines,
+          isFalse,
+          reason: 'the message cut');
+    });
+  }
 
   // A window shorter than a phone's, without a keyboard (a split screen, a
   // desktop window): the sheet gives up its room in the order it does under

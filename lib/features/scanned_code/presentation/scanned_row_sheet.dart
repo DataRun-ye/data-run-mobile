@@ -389,6 +389,9 @@ class _ScannedRowSheetState extends State<ScannedRowSheet> {
                       ? s.scanNotRead
                       : isolated('$labelCount')),
                   errorText: _error,
+                  // As the scan field's and the typed entry's: a message
+                  // whole at a large text.
+                  errorMaxLines: 3,
                   border: const OutlineInputBorder(),
                 ),
               ),

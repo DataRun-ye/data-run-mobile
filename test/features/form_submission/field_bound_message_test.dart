@@ -4,12 +4,15 @@ import 'package:datarunmobile/core/form/builder/form_element_control_builder.dar
 import 'package:datarunmobile/core/form/ui/factories/hint_provider.dart';
 import 'package:datarunmobile/core/form/ui/factories/hint_provider_impl.dart';
 import 'package:datarunmobile/database/app_database.dart';
+import 'package:datarunmobile/features/form_submission/application/configure_form_completion_dialog.dart';
 import 'package:datarunmobile/features/form_submission/application/element/form_element.dart';
 import 'package:datarunmobile/features/form_submission/application/element/form_element_validator/form_element_validator.dart';
 import 'package:datarunmobile/features/form_submission/application/element/form_instance.dart';
 import 'package:datarunmobile/features/form_submission/application/element/form_metadata.dart';
 import 'package:datarunmobile/features/form_submission/application/field_context_registry.dart';
 import 'package:datarunmobile/features/form_submission/application/form_widget_factory.dart';
+import 'package:datarunmobile/features/form_submission/presentation/widgets/bottom_sheet.widget.dart';
+import 'package:datarunmobile/features/form_submission/presentation/widgets/form_completion_dialog.dart';
 import 'package:datarunmobile/generated/l10n.dart';
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
@@ -163,6 +166,57 @@ void main() {
 
       expectNoValidatorData(shown);
       expect(shown, atMostMinusOne);
+    });
+
+    // The completion sheet, opened as the form screen opens it on saving,
+    // lists each field to check with the same messages, given that field's
+    // error.
+    testWidgets(
+        'the completion sheet lists a positive whole-number field given 0 '
+        'with the value it must be at least ($language)', (tester) async {
+      final field = root.element('children') as FieldInstance<dynamic>;
+      await pumpLocalized(
+        tester,
+        locale,
+        Column(children: [
+          FieldFactory.fromType(field),
+          Builder(
+            builder: (context) => TextButton(
+              onPressed: () {
+                final sheet = const ConfigureFormCompletionDialog()(
+                    instance.formSection);
+                showModalBottomSheet<FormBottomDialogActionType>(
+                  context: context,
+                  isScrollControlled: true,
+                  builder: (_) =>
+                      QBottomSheetDialog(completionDialogModel: sheet),
+                );
+              },
+              child: const Text('Save'),
+            ),
+          ),
+        ]),
+      );
+      await tester.enterText(find.byType(TextField), '0');
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Save'));
+      await tester.pumpAndSettle();
+
+      final issue = find.ancestor(
+          of: find.descendant(
+              of: find.byType(QBottomSheetDialog),
+              matching: find.text('${field.label}: ')),
+          matching: find.byType(ListTile));
+      expect(issue, findsOneWidget);
+      final lines = tester
+          .widgetList<Text>(
+              find.descendant(of: issue, matching: find.byType(Text)))
+          .map((text) => text.data)
+          .toList();
+      final shown = lines.last;
+
+      expectNoValidatorData(shown);
+      expect(lines, ['${field.label}: ', atLeastOne]);
     });
 
     // No form field reaches maxLength today: its one use (Percentage) holds

@@ -55,50 +55,50 @@ class S {
     return Localizations.of<S>(context, S);
   }
 
-  /// `Request timed out. Please try again.`
+  /// `The connection took too long. Check the internet, then try again.`
   String get networkTimeout {
     return Intl.message(
-      'Request timed out. Please try again.',
+      'The connection took too long. Check the internet, then try again.',
       name: 'networkTimeout',
       desc: '',
       args: [],
     );
   }
 
-  /// `Connection failed. Check your network.`
+  /// `Could not connect. Check the internet, then try again.`
   String get networkConnectionFailed {
     return Intl.message(
-      'Connection failed. Check your network.',
+      'Could not connect. Check the internet, then try again.',
       name: 'networkConnectionFailed',
       desc: '',
       args: [],
     );
   }
 
-  /// `Invalid login credentials provided.`
+  /// `The username or password is wrong. Try again.`
   String get authInvalidCredentials {
     return Intl.message(
-      'Invalid login credentials provided.',
+      'The username or password is wrong. Try again.',
       name: 'authInvalidCredentials',
       desc: '',
       args: [],
     );
   }
 
-  /// `Your session has expired. Please log in again.`
+  /// `Your login has expired. Log in again.`
   String get authSessionExpired {
     return Intl.message(
-      'Your session has expired. Please log in again.',
+      'Your login has expired. Log in again.',
       name: 'authSessionExpired',
       desc: '',
       args: [],
     );
   }
 
-  /// `First time login user needs an active network.`
+  /// `Your login is no longer saved on this phone. Log in again.`
   String get noAuthenticatedUser {
     return Intl.message(
-      'First time login user needs an active network.',
+      'Your login is no longer saved on this phone. Log in again.',
       name: 'noAuthenticatedUser',
       desc: '',
       args: [],
@@ -115,120 +115,120 @@ class S {
     );
   }
 
-  /// `The server refused this record. Review its data, then send it again.`
+  /// `This record was not sent: its place is not known. Sync, then send it; if it keeps happening, tell your system admin.`
   String get submissionRejected {
     return Intl.message(
-      'The server refused this record. Review its data, then send it again.',
+      'This record was not sent: its place is not known. Sync, then send it; if it keeps happening, tell your system admin.',
       name: 'submissionRejected',
       desc: '',
       args: [],
     );
   }
 
-  /// `The team of this record is no longer available. Sync the settings; if it keeps happening, tell your supervisor.`
+  /// `This record's team is no longer available. Sync; if it keeps happening, tell your system admin.`
   String get submissionTeamUnavailable {
     return Intl.message(
-      'The team of this record is no longer available. Sync the settings; if it keeps happening, tell your supervisor.',
+      'This record\'s team is no longer available. Sync; if it keeps happening, tell your system admin.',
       name: 'submissionTeamUnavailable',
       desc: '',
       args: [],
     );
   }
 
-  /// `You no longer have access to this record's team. Sync the settings; if it keeps happening, tell your supervisor.`
+  /// `You no longer have access to this record's team. Sync; if it keeps happening, tell your system admin.`
   String get submissionTeamAccessDenied {
     return Intl.message(
-      'You no longer have access to this record\'s team. Sync the settings; if it keeps happening, tell your supervisor.',
+      'You no longer have access to this record\'s team. Sync; if it keeps happening, tell your system admin.',
       name: 'submissionTeamAccessDenied',
       desc: '',
       args: [],
     );
   }
 
-  /// `The server did not accept this record: the form version it was entered on is not on the server, so sending it again will not help. Tell your system administrator.`
+  /// `This record was not sent: its form version is not available. Tell your system admin.`
   String get submissionFormVersionNotOnServer {
     return Intl.message(
-      'The server did not accept this record: the form version it was entered on is not on the server, so sending it again will not help. Tell your system administrator.',
+      'This record was not sent: its form version is not available. Tell your system admin.',
       name: 'submissionFormVersionNotOnServer',
       desc: '',
       args: [],
     );
   }
 
-  /// `Server error: this record was not saved. Send it again later; if it keeps failing, tell your system administrator.`
+  /// `This record was not sent. Send it later; if it keeps happening, tell your system admin.`
   String get submissionServerError {
     return Intl.message(
-      'Server error: this record was not saved. Send it again later; if it keeps failing, tell your system administrator.',
+      'This record was not sent. Send it later; if it keeps happening, tell your system admin.',
       name: 'submissionServerError',
       desc: '',
       args: [],
     );
   }
 
-  /// `The server did not accept this record: an entry in it is not on this place's list. Sync the settings, then edit the record, choose it from the list, then make it final and send it again.`
+  /// `This record was not sent: an entry is not on its place's list. Sync, choose it from the list, then tap Final data.`
   String get submissionHouseholdNotInVillage {
     return Intl.message(
-      'The server did not accept this record: an entry in it is not on this place\'s list. Sync the settings, then edit the record, choose it from the list, then make it final and send it again.',
+      'This record was not sent: an entry is not on its place\'s list. Sync, choose it from the list, then tap Final data.',
       name: 'submissionHouseholdNotInVillage',
       desc: '',
       args: [],
     );
   }
 
-  /// `The server did not accept this record: an entry in it is unknown to the server. Edit the record, choose it from the list or add it again, then make it final and send it.`
+  /// `This record was not sent: an entry is not known. Choose it from the list or add it again, then tap Final data.`
   String get submissionHouseholdUnknown {
     return Intl.message(
-      'The server did not accept this record: an entry in it is unknown to the server. Edit the record, choose it from the list or add it again, then make it final and send it.',
+      'This record was not sent: an entry is not known. Choose it from the list or add it again, then tap Final data.',
       name: 'submissionHouseholdUnknown',
       desc: '',
       args: [],
     );
   }
 
-  /// `The server did not accept this record because of a fault in the list entries sent with it. Send it again; if it keeps happening, tell your system administrator.`
+  /// `This record was not sent: its list entries have a fault. Send it again; if it keeps happening, tell your system admin.`
   String get submissionHouseholdDataFault {
     return Intl.message(
-      'The server did not accept this record because of a fault in the list entries sent with it. Send it again; if it keeps happening, tell your system administrator.',
+      'This record was not sent: its list entries have a fault. Send it again; if it keeps happening, tell your system admin.',
       name: 'submissionHouseholdDataFault',
       desc: '',
       args: [],
     );
   }
 
-  /// `You may not send this form in this place. Sync the settings; if it keeps happening, tell your supervisor.`
+  /// `You may not send this form in this place. Sync; if it keeps happening, tell your system admin.`
   String get submissionFormNotAllowed {
     return Intl.message(
-      'You may not send this form in this place. Sync the settings; if it keeps happening, tell your supervisor.',
+      'You may not send this form in this place. Sync; if it keeps happening, tell your system admin.',
       name: 'submissionFormNotAllowed',
       desc: '',
       args: [],
     );
   }
 
-  /// `You may not change this record: it is no longer in a place and form you may send. Tell your supervisor.`
+  /// `You cannot change this record: it is no longer part of your work. Tell your system admin.`
   String get submissionOutOfScope {
     return Intl.message(
-      'You may not change this record: it is no longer in a place and form you may send. Tell your supervisor.',
+      'You cannot change this record: it is no longer part of your work. Tell your system admin.',
       name: 'submissionOutOfScope',
       desc: '',
       args: [],
     );
   }
 
-  /// `You may not delete this record on the server. Tell your supervisor.`
+  /// `You cannot delete this record after it is sent. Tell your system admin.`
   String get submissionDeleteNotAllowed {
     return Intl.message(
-      'You may not delete this record on the server. Tell your supervisor.',
+      'You cannot delete this record after it is sent. Tell your system admin.',
       name: 'submissionDeleteNotAllowed',
       desc: '',
       args: [],
     );
   }
 
-  /// `You may not change this record: another user entered it. Tell your supervisor.`
+  /// `You may not change this record: another user entered it. Tell your system admin.`
   String get submissionMadeByOtherUser {
     return Intl.message(
-      'You may not change this record: another user entered it. Tell your supervisor.',
+      'You may not change this record: another user entered it. Tell your system admin.',
       name: 'submissionMadeByOtherUser',
       desc: '',
       args: [],
@@ -1758,10 +1758,10 @@ class S {
     );
   }
 
-  /// `The application has encountered an unknown error.'             'Please try again later.`
+  /// `This could not be completed. Try again; if it keeps happening, tell your system admin.`
   String get generalErrorMessage {
     return Intl.message(
-      'The application has encountered an unknown error.\'             \'Please try again later.',
+      'This could not be completed. Try again; if it keeps happening, tell your system admin.',
       name: 'generalErrorMessage',
       desc: '',
       args: [],
@@ -1788,9 +1788,9 @@ class S {
     return Intl.message('Finalized', name: 'finalized', desc: '', args: []);
   }
 
-  /// `Sync Failed`
+  /// `Send failed`
   String get syncFailed {
-    return Intl.message('Sync Failed', name: 'syncFailed', desc: '', args: []);
+    return Intl.message('Send failed', name: 'syncFailed', desc: '', args: []);
   }
 
   /// `Refused`
@@ -1803,80 +1803,80 @@ class S {
     return Intl.message('Sending', name: 'uploading', desc: '', args: []);
   }
 
-  /// `This record was not sent: the form version it was entered on is not on the phone. Sync the settings, then send it again; if it is still not sent, tell your system administrator.`
+  /// `This record was not sent: its form version is not on the phone. Sync, then send it; if it keeps happening, tell your system admin.`
   String get notSentFormVersionMissing {
     return Intl.message(
-      'This record was not sent: the form version it was entered on is not on the phone. Sync the settings, then send it again; if it is still not sent, tell your system administrator.',
+      'This record was not sent: its form version is not on the phone. Sync, then send it; if it keeps happening, tell your system admin.',
       name: 'notSentFormVersionMissing',
       desc: '',
       args: [],
     );
   }
 
-  /// `This record was not sent: an entry from a list in it is not valid. Edit the record, choose it from the list again, then make it final and send it again.`
+  /// `This record was not sent: a list entry is not valid. Choose it from the list again, then tap Final data.`
   String get notSentInvalidHousehold {
     return Intl.message(
-      'This record was not sent: an entry from a list in it is not valid. Edit the record, choose it from the list again, then make it final and send it again.',
+      'This record was not sent: a list entry is not valid. Choose it from the list again, then tap Final data.',
       name: 'notSentInvalidHousehold',
       desc: '',
       args: [],
     );
   }
 
-  /// `This record was not sent: its place is not on the phone. Sync the settings, then send it again; if it is still not sent, tell your supervisor.`
+  /// `This record was not sent: its place is not on the phone. Sync, then send it; if it keeps happening, tell your system admin.`
   String get notSentAssignmentMissing {
     return Intl.message(
-      'This record was not sent: its place is not on the phone. Sync the settings, then send it again; if it is still not sent, tell your supervisor.',
+      'This record was not sent: its place is not on the phone. Sync, then send it; if it keeps happening, tell your system admin.',
       name: 'notSentAssignmentMissing',
       desc: '',
       args: [],
     );
   }
 
-  /// `This record was not sent: no place is set for it. Tell your system administrator.`
+  /// `This record was not sent: no place is set for it. Tell your system admin.`
   String get notSentNoAssignment {
     return Intl.message(
-      'This record was not sent: no place is set for it. Tell your system administrator.',
+      'This record was not sent: no place is set for it. Tell your system admin.',
       name: 'notSentNoAssignment',
       desc: '',
       args: [],
     );
   }
 
-  /// `The server refused this record: an entry from a list in it is not valid. Edit the record, choose it from the list again, then make it final and send it again.`
+  /// `This record was refused: a list entry is not valid. Choose it from the list again, then tap Final data.`
   String get refusedInvalidHousehold {
     return Intl.message(
-      'The server refused this record: an entry from a list in it is not valid. Edit the record, choose it from the list again, then make it final and send it again.',
+      'This record was refused: a list entry is not valid. Choose it from the list again, then tap Final data.',
       name: 'refusedInvalidHousehold',
       desc: '',
       args: [],
     );
   }
 
-  /// `The server refused this record: the same list entry appears twice in it. Edit the record, remove the repeat, then make it final and send it again.`
+  /// `This record was refused: a list entry appears twice. Remove the repeat, then tap Final data.`
   String get refusedHouseholdRepeated {
     return Intl.message(
-      'The server refused this record: the same list entry appears twice in it. Edit the record, remove the repeat, then make it final and send it again.',
+      'This record was refused: a list entry appears twice. Remove the repeat, then tap Final data.',
       name: 'refusedHouseholdRepeated',
       desc: '',
       args: [],
     );
   }
 
-  /// `The server refused this record: it holds another record with the same number in a different form. Tell your system administrator.`
+  /// `This record was refused: its number is used in another form. Tell your system admin.`
   String get refusedOtherForm {
     return Intl.message(
-      'The server refused this record: it holds another record with the same number in a different form. Tell your system administrator.',
+      'This record was refused: its number is used in another form. Tell your system admin.',
       name: 'refusedOtherForm',
       desc: '',
       args: [],
     );
   }
 
-  /// `This record was already received. Your change was not saved. Ask your supervisor to correct it.`
+  /// `This record was already received, so your change was not saved. Ask your system admin to correct it.`
   String get refusedChangeNotSaved {
     return Intl.message(
-      'This record was already received. Your change was not saved. Ask your supervisor to correct it.',
+      'This record was already received, so your change was not saved. Ask your system admin to correct it.',
       name: 'refusedChangeNotSaved',
       desc: '',
       args: [],
@@ -3999,40 +3999,40 @@ class S {
     );
   }
 
-  /// `The server did not accept this record: a label's code in it is not accepted. Edit the record and scan the right label again, then make it final and send it again.`
+  /// `A label's code in this record was refused. Scan the right label, then tap Final data.`
   String get refusedScannedCode {
     return Intl.message(
-      'The server did not accept this record: a label\'s code in it is not accepted. Edit the record and scan the right label again, then make it final and send it again.',
+      'A label\'s code in this record was refused. Scan the right label, then tap Final data.',
       name: 'refusedScannedCode',
       desc: '',
       args: [],
     );
   }
 
-  /// `The server did not accept this record: the label's code in "{field}" is not accepted. Edit the record and scan the right label again, then make it final and send it again.`
+  /// `The label's code in “{field}” was refused. Scan the right label, then tap Final data.`
   String refusedScannedCodeIn(String field) {
     return Intl.message(
-      'The server did not accept this record: the label\'s code in "$field" is not accepted. Edit the record and scan the right label again, then make it final and send it again.',
+      'The label\'s code in “$field” was refused. Scan the right label, then tap Final data.',
       name: 'refusedScannedCodeIn',
       desc: '',
       args: [field],
     );
   }
 
-  /// `The server did not accept this record: the label's code in row {row} ({field}) is not accepted. Edit the record and scan the right label in that row again, or delete the row, then make it final and send it again.`
+  /// `The label's code in row {row} ({field}) was refused. Scan the right label or delete the row, then tap Final data.`
   String refusedScannedCodeInRow(String row, String field) {
     return Intl.message(
-      'The server did not accept this record: the label\'s code in row $row ($field) is not accepted. Edit the record and scan the right label in that row again, or delete the row, then make it final and send it again.',
+      'The label\'s code in row $row ($field) was refused. Scan the right label or delete the row, then tap Final data.',
       name: 'refusedScannedCodeInRow',
       desc: '',
       args: [row, field],
     );
   }
 
-  /// `The server did not accept this record: the label's code in row {row} is not accepted. Edit the record and scan the right label in that row again, or delete the row, then make it final and send it again.`
+  /// `The label's code in row {row} was refused. Scan the right label or delete the row, then tap Final data.`
   String refusedScannedCodeAtRow(String row) {
     return Intl.message(
-      'The server did not accept this record: the label\'s code in row $row is not accepted. Edit the record and scan the right label in that row again, or delete the row, then make it final and send it again.',
+      'The label\'s code in row $row was refused. Scan the right label or delete the row, then tap Final data.',
       name: 'refusedScannedCodeAtRow',
       desc: '',
       args: [row],

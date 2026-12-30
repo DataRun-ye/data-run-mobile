@@ -72,12 +72,13 @@ void main() {
         '(N7)', () async {
       // An edited record is a draft, and a draft is never sent.
       for (final code in ['E4117', 'E4118', 'E4119', 'E4120', 'E4130']) {
-        expect(submissionSyncFailureMessage(_stored(code)), contains('نهائياً'),
+        expect(submissionSyncFailureMessage(_stored(code)),
+            contains('اضغط «بيانات نهائية»'),
             reason: code);
       }
       await S.load(const Locale('en'));
       expect(submissionSyncFailureMessage(_stored('E4119')),
-          contains('make it final'));
+          contains('tap Final data'));
       await S.load(const Locale('ar'));
     });
 
@@ -149,7 +150,7 @@ void main() {
         expect(text, isNot(contains('camera')));
         expect(text, isNot(contains('bale_code')));
         expect(text, isNot(contains('waybill')));
-        expect(text, contains('نهائياً'));
+        expect(text, contains('اضغط «بيانات نهائية»'));
       }
     });
 
@@ -269,19 +270,19 @@ void main() {
       // An invalid list entry: what to do, as E4117 says it, in words
       // that fit any list, not one activity's.
       expect(messages[DRunErrorCode.uploadInvalidHousehold],
-          contains('واختره من القائمة'));
+          contains('اختره من القائمة'));
       // A record without an assignment: syncing cannot help (N2); it is a
       // technical fault, for the system administrator. One whose
       // assignment is missing: syncing can.
       expect(messages[DRunErrorCode.uploadNoAssignment],
-          allOf(isNot(contains('زامن')), contains('أخبر مسؤول النظام')));
+          allOf(isNot(contains('زامن')), contains('أبلغ مسؤول النظام')));
       expect(messages[DRunErrorCode.uploadAssignmentMissing], contains('زامن'));
       await S.load(const Locale('en'));
       expect(
           submissionSyncFailureMessage(
               FailureSnapshot(errorCode: DRunErrorCode.uploadNoAssignment)
                   .encode()),
-          allOf(isNot(contains('Sync')), contains('system administrator')));
+          allOf(isNot(contains('Sync')), contains('your system admin')));
       for (final code in localCodes) {
         expect(
             _arabic.hasMatch(submissionSyncFailureMessage(

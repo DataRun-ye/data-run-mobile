@@ -122,13 +122,13 @@ class MessageLookup extends MessageLookupByLibrary {
   static String m38(date) => "Recorded on ${date}";
 
   static String m39(row) =>
-      "The server did not accept this record: the label\'s code in row ${row} is not accepted. Edit the record and scan the right label in that row again, or delete the row, then make it final and send it again.";
+      "The label\'s code in row ${row} was refused. Scan the right label or delete the row, then tap Final data.";
 
   static String m40(field) =>
-      "The server did not accept this record: the label\'s code in \"${field}\" is not accepted. Edit the record and scan the right label again, then make it final and send it again.";
+      "The label\'s code in “${field}” was refused. Scan the right label, then tap Final data.";
 
   static String m41(row, field) =>
-      "The server did not accept this record: the label\'s code in row ${row} (${field}) is not accepted. Edit the record and scan the right label in that row again, or delete the row, then make it final and send it again.";
+      "The label\'s code in row ${row} (${field}) was refused. Scan the right label or delete the row, then tap Final data.";
 
   static String m42(name) =>
       "\"${name}\" is empty. Add a row, or go on if it really is empty.";
@@ -278,10 +278,10 @@ class MessageLookup extends MessageLookupByLibrary {
     "assignmentDetail": MessageLookupByLibrary.simpleMessage("Place details"),
     "assignments": MessageLookupByLibrary.simpleMessage("Work places"),
     "authInvalidCredentials": MessageLookupByLibrary.simpleMessage(
-      "Invalid login credentials provided.",
+      "The username or password is wrong. Try again.",
     ),
     "authSessionExpired": MessageLookupByLibrary.simpleMessage(
-      "Your session has expired. Please log in again.",
+      "Your login has expired. Log in again.",
     ),
     "booleanFieldHint": MessageLookupByLibrary.simpleMessage("Enter a Boolean"),
     "cancel": MessageLookupByLibrary.simpleMessage("Cancel"),
@@ -380,7 +380,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "A valid Full name is required.",
     ),
     "generalErrorMessage": MessageLookupByLibrary.simpleMessage(
-      "The application has encountered an unknown error.\'             \'Please try again later.",
+      "This could not be completed. Try again; if it keeps happening, tell your system admin.",
     ),
     "generalErrorTitle": MessageLookupByLibrary.simpleMessage(
       "Something went wrong",
@@ -501,10 +501,10 @@ class MessageLookup extends MessageLookupByLibrary {
       "Enter a negative integer",
     ),
     "networkConnectionFailed": MessageLookupByLibrary.simpleMessage(
-      "Connection failed. Check your network.",
+      "Could not connect. Check the internet, then try again.",
     ),
     "networkTimeout": MessageLookupByLibrary.simpleMessage(
-      "Request timed out. Please try again.",
+      "The connection took too long. Check the internet, then try again.",
     ),
     "newRecord": MessageLookupByLibrary.simpleMessage("New record"),
     "newRecordNowhere": MessageLookupByLibrary.simpleMessage(
@@ -516,7 +516,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "No activity of yours is on this phone. Sync the settings; if none shows, tell your supervisor.",
     ),
     "noAuthenticatedUser": MessageLookupByLibrary.simpleMessage(
-      "First time login user needs an active network.",
+      "Your login is no longer saved on this phone. Log in again.",
     ),
     "noConnection": MessageLookupByLibrary.simpleMessage("No connection"),
     "noConnectionMessage": MessageLookupByLibrary.simpleMessage(
@@ -530,16 +530,16 @@ class MessageLookup extends MessageLookupByLibrary {
     "noValue": MessageLookupByLibrary.simpleMessage("No value"),
     "notNow": MessageLookupByLibrary.simpleMessage("Not Now"),
     "notSentAssignmentMissing": MessageLookupByLibrary.simpleMessage(
-      "This record was not sent: its place is not on the phone. Sync the settings, then send it again; if it is still not sent, tell your supervisor.",
+      "This record was not sent: its place is not on the phone. Sync, then send it; if it keeps happening, tell your system admin.",
     ),
     "notSentFormVersionMissing": MessageLookupByLibrary.simpleMessage(
-      "This record was not sent: the form version it was entered on is not on the phone. Sync the settings, then send it again; if it is still not sent, tell your system administrator.",
+      "This record was not sent: its form version is not on the phone. Sync, then send it; if it keeps happening, tell your system admin.",
     ),
     "notSentInvalidHousehold": MessageLookupByLibrary.simpleMessage(
-      "This record was not sent: an entry from a list in it is not valid. Edit the record, choose it from the list again, then make it final and send it again.",
+      "This record was not sent: a list entry is not valid. Choose it from the list again, then tap Final data.",
     ),
     "notSentNoAssignment": MessageLookupByLibrary.simpleMessage(
-      "This record was not sent: no place is set for it. Tell your system administrator.",
+      "This record was not sent: no place is set for it. Tell your system admin.",
     ),
     "not_started": MessageLookupByLibrary.simpleMessage("Not Started"),
     "nothingMatches": MessageLookupByLibrary.simpleMessage("Nothing matches"),
@@ -711,19 +711,19 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "refused": MessageLookupByLibrary.simpleMessage("Refused"),
     "refusedChangeNotSaved": MessageLookupByLibrary.simpleMessage(
-      "This record was already received. Your change was not saved. Ask your supervisor to correct it.",
+      "This record was already received, so your change was not saved. Ask your system admin to correct it.",
     ),
     "refusedHouseholdRepeated": MessageLookupByLibrary.simpleMessage(
-      "The server refused this record: the same list entry appears twice in it. Edit the record, remove the repeat, then make it final and send it again.",
+      "This record was refused: a list entry appears twice. Remove the repeat, then tap Final data.",
     ),
     "refusedInvalidHousehold": MessageLookupByLibrary.simpleMessage(
-      "The server refused this record: an entry from a list in it is not valid. Edit the record, choose it from the list again, then make it final and send it again.",
+      "This record was refused: a list entry is not valid. Choose it from the list again, then tap Final data.",
     ),
     "refusedOtherForm": MessageLookupByLibrary.simpleMessage(
-      "The server refused this record: it holds another record with the same number in a different form. Tell your system administrator.",
+      "This record was refused: its number is used in another form. Tell your system admin.",
     ),
     "refusedScannedCode": MessageLookupByLibrary.simpleMessage(
-      "The server did not accept this record: a label\'s code in it is not accepted. Edit the record and scan the right label again, then make it final and send it again.",
+      "A label\'s code in this record was refused. Scan the right label, then tap Final data.",
     ),
     "refusedScannedCodeAtRow": m39,
     "refusedScannedCodeIn": m40,
@@ -969,40 +969,40 @@ class MessageLookup extends MessageLookupByLibrary {
     "splitTo": m76,
     "status": MessageLookupByLibrary.simpleMessage("Status"),
     "submissionDeleteNotAllowed": MessageLookupByLibrary.simpleMessage(
-      "You may not delete this record on the server. Tell your supervisor.",
+      "You cannot delete this record after it is sent. Tell your system admin.",
     ),
     "submissionFormNotAllowed": MessageLookupByLibrary.simpleMessage(
-      "You may not send this form in this place. Sync the settings; if it keeps happening, tell your supervisor.",
+      "You may not send this form in this place. Sync; if it keeps happening, tell your system admin.",
     ),
     "submissionFormVersionNotOnServer": MessageLookupByLibrary.simpleMessage(
-      "The server did not accept this record: the form version it was entered on is not on the server, so sending it again will not help. Tell your system administrator.",
+      "This record was not sent: its form version is not available. Tell your system admin.",
     ),
     "submissionHouseholdDataFault": MessageLookupByLibrary.simpleMessage(
-      "The server did not accept this record because of a fault in the list entries sent with it. Send it again; if it keeps happening, tell your system administrator.",
+      "This record was not sent: its list entries have a fault. Send it again; if it keeps happening, tell your system admin.",
     ),
     "submissionHouseholdNotInVillage": MessageLookupByLibrary.simpleMessage(
-      "The server did not accept this record: an entry in it is not on this place\'s list. Sync the settings, then edit the record, choose it from the list, then make it final and send it again.",
+      "This record was not sent: an entry is not on its place\'s list. Sync, choose it from the list, then tap Final data.",
     ),
     "submissionHouseholdUnknown": MessageLookupByLibrary.simpleMessage(
-      "The server did not accept this record: an entry in it is unknown to the server. Edit the record, choose it from the list or add it again, then make it final and send it.",
+      "This record was not sent: an entry is not known. Choose it from the list or add it again, then tap Final data.",
     ),
     "submissionMadeByOtherUser": MessageLookupByLibrary.simpleMessage(
-      "You may not change this record: another user entered it. Tell your supervisor.",
+      "You may not change this record: another user entered it. Tell your system admin.",
     ),
     "submissionOutOfScope": MessageLookupByLibrary.simpleMessage(
-      "You may not change this record: it is no longer in a place and form you may send. Tell your supervisor.",
+      "You cannot change this record: it is no longer part of your work. Tell your system admin.",
     ),
     "submissionRejected": MessageLookupByLibrary.simpleMessage(
-      "The server refused this record. Review its data, then send it again.",
+      "This record was not sent: its place is not known. Sync, then send it; if it keeps happening, tell your system admin.",
     ),
     "submissionServerError": MessageLookupByLibrary.simpleMessage(
-      "Server error: this record was not saved. Send it again later; if it keeps failing, tell your system administrator.",
+      "This record was not sent. Send it later; if it keeps happening, tell your system admin.",
     ),
     "submissionTeamAccessDenied": MessageLookupByLibrary.simpleMessage(
-      "You no longer have access to this record\'s team. Sync the settings; if it keeps happening, tell your supervisor.",
+      "You no longer have access to this record\'s team. Sync; if it keeps happening, tell your system admin.",
     ),
     "submissionTeamUnavailable": MessageLookupByLibrary.simpleMessage(
-      "The team of this record is no longer available. Sync the settings; if it keeps happening, tell your supervisor.",
+      "This record\'s team is no longer available. Sync; if it keeps happening, tell your system admin.",
     ),
     "summary": MessageLookupByLibrary.simpleMessage("Summary"),
     "summaryAction": MessageLookupByLibrary.simpleMessage("Summary"),
@@ -1069,7 +1069,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "syncAlreadyRunning": MessageLookupByLibrary.simpleMessage("A sync is on"),
     "syncCompleted": MessageLookupByLibrary.simpleMessage("Sync complete"),
     "syncDetails": MessageLookupByLibrary.simpleMessage("Details"),
-    "syncFailed": MessageLookupByLibrary.simpleMessage("Sync Failed"),
+    "syncFailed": MessageLookupByLibrary.simpleMessage("Send failed"),
     "syncInBackground": MessageLookupByLibrary.simpleMessage(
       "Continue in the background",
     ),

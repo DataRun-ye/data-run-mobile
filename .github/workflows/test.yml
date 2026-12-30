@@ -1,0 +1,60 @@
+name: test
+
+# The test gate: on every pull request, whatever its base, and on every
+# push to develop and main, flutter analyze, then flutter test.
+# Budget: 10 minutes of wall time.
+
+on:
+  pull_request:
+  push:
+    branches: [develop, main]
+
+permissions:
+  contents: read
+
+concurrency:
+  # A new push to a pull request cancels that pull request's older run.
+  # A push to develop or main is grouped by its commit, so each one runs.
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: true
+
+jobs:
+  analyze-and-test:
+    name: analyze and test
+    runs-on: ubuntu-24.04
+    # Fails a hung run; the budget itself is 10 minutes.
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
+        with:
+          channel: stable
+          flutter-version: 3.44.8
+          cache: true
+
+      # The database tests open SQLite through package:sqlite3, which on Linux
+      # loads the system's libsqlite3.so (from libsqlite3-dev). The
+      # ubuntu-24.04 image ships it; this installs it if an image does not.
+      - name: Check the system SQLite
+        run: |
+          dpkg -s libsqlite3-dev > /dev/null 2>&1 || {
+            sudo apt-get update
+            sudo apt-get install --yes libsqlite3-dev
+          }
+
+      - run: flutter pub get --enforce-lockfile
+
+      # Errors and warnings fail the run; infos do not, for now. Four
+      # sort_constructors_first infos remain, in field_template.entity.dart
+      # and scanned_code_properties.dart, which the open scan branches
+      # change or delete: fixing them now would make those branches
+      # conflict. Once they have merged, fix the infos and drop
+      # --no-fatal-infos.
+      - run: flutter analyze --no-pub --no-fatal-infos
+
+      # package:test runs half the processors' worth of files at once by
+      # default; the runner's tests are CPU-bound, so use every processor.
+      - run: flutter test --no-pub --concurrency="$(nproc)"

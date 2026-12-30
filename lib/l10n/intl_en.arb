@@ -58,10 +58,6 @@
   "@openNewForm": {
     "description": "initial entity dialog info submit button label"
   },
-  "markAsFinalData": "Make form Final?",
-  "@markAsFinalData": {
-    "description": "confirmation mark as final data dialog body's message"
-  },
   "notNow": "Not Now",
   "@notNow": {
     "description": "notNow button label"
@@ -92,7 +88,6 @@
   "language": "Language",
   "logoutNote": "your data will not be deleted when you login back again",
   "formContainsSomeErrors": "Form contains some errors",
-  "fieldsWithErrorInfo": "Fields with Error",
   "reviewFormData": "Review",
   "checkFieldsLater": "Not Now",
   "makeFormFinalOrSaveBody": "Make Form Final for Send to server, or save as draft!",

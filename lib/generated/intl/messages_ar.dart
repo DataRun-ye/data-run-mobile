@@ -341,9 +341,6 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "expired": MessageLookupByLibrary.simpleMessage("انتهى وقته"),
     "fieldContainErrors": MessageLookupByLibrary.simpleMessage("يحوي أخطاء"),
-    "fieldsWithErrorInfo": MessageLookupByLibrary.simpleMessage(
-      "قم بالرجوع ومراجعة الإخطاء أو (ليس الآن) للحفظ والمراجعة في وقت لاحق! لن يتسنى لك تعيين الاستمارة كنهائية وإرسالها إلا بعد تصحيح الأخطاء: ",
-    ),
     "fileResourceFieldHint": MessageLookupByLibrary.simpleMessage("اختر ملفًا"),
     "filterBy": MessageLookupByLibrary.simpleMessage("تصفية حسب"),
     "filters": MessageLookupByLibrary.simpleMessage("تصفية"),
@@ -467,9 +464,6 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "makeFormFinalOrSaveBody": MessageLookupByLibrary.simpleMessage(
       "قم بتعيين الاستمار كنهائية حتى يتسنى لك إرسالها، أو اختر (ليس الآن) لحفظها كمسودة إلى وقت لاحق!",
-    ),
-    "markAsFinalData": MessageLookupByLibrary.simpleMessage(
-      "حقول مكتملة، هل تبريد تعيين هذه البيانات كنهائية وجاهزة للإرسال؟",
     ),
     "maximumAllowedLengthIsError": m16,
     "merged": MessageLookupByLibrary.simpleMessage("مدمج"),

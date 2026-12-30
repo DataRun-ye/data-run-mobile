@@ -339,16 +339,6 @@ class S {
     );
   }
 
-  /// `Make form Final?`
-  String get markAsFinalData {
-    return Intl.message(
-      'Make form Final?',
-      name: 'markAsFinalData',
-      desc: 'confirmation mark as final data dialog body\'s message',
-      args: [],
-    );
-  }
-
   /// `Not Now`
   String get notNow {
     return Intl.message(
@@ -534,16 +524,6 @@ class S {
     return Intl.message(
       'Form contains some errors',
       name: 'formContainsSomeErrors',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Fields with Error`
-  String get fieldsWithErrorInfo {
-    return Intl.message(
-      'Fields with Error',
-      name: 'fieldsWithErrorInfo',
       desc: '',
       args: [],
     );

@@ -12,7 +12,6 @@ void main() {
     final dialog = FormCompletionDialog(
       bottomSheetContentModel: DialogContentModel(
         title: 'Save submission',
-        subtitle: '',
         icon: Icons.save,
         body: BottomSheetBodyModel.messageBody(message: 'Choose an action'),
       ),

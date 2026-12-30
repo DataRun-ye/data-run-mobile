@@ -348,9 +348,6 @@ class MessageLookup extends MessageLookupByLibrary {
     "fieldContainErrors": MessageLookupByLibrary.simpleMessage(
       "field Contain Errors",
     ),
-    "fieldsWithErrorInfo": MessageLookupByLibrary.simpleMessage(
-      "Fields with Error",
-    ),
     "fileResourceFieldHint": MessageLookupByLibrary.simpleMessage(
       "Select A file",
     ),
@@ -483,7 +480,6 @@ class MessageLookup extends MessageLookupByLibrary {
     "makeFormFinalOrSaveBody": MessageLookupByLibrary.simpleMessage(
       "Make Form Final for Send to server, or save as draft!",
     ),
-    "markAsFinalData": MessageLookupByLibrary.simpleMessage("Make form Final?"),
     "maximumAllowedLengthIsError": m16,
     "merged": MessageLookupByLibrary.simpleMessage("Merged"),
     "mobile": MessageLookupByLibrary.simpleMessage("Phone number"),

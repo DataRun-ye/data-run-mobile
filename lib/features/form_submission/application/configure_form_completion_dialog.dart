@@ -20,9 +20,6 @@ class ConfigureFormCompletionDialog {
     final DialogContentModel bottomSheetDialogUiModel = DialogContentModel(
         title:
             hasErrors ? S.current.formContainsSomeErrors : S.current.finalData,
-        subtitle: hasErrors
-            ? S.current.fieldsWithErrorInfo
-            : S.current.markAsFinalData,
         icon: hasErrors ? Icons.error : Icons.check_circle,
         body: _getBody(rootSection, hasErrors));
 
@@ -81,7 +78,6 @@ class ConfigureFormCompletionDialog {
     // final elementErrors =rootSection.elementState.errors;
     return hasErrors
         ? BottomSheetBodyModel.errorsBody(
-            message: S.current.fieldsWithErrorInfo,
             fieldsWithIssues: _getFieldsWithIssues(rootSection))
         : BottomSheetBodyModel.messageBody(
             message: S.current.makeFormFinalOrSaveBody);

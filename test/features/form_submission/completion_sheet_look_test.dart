@@ -22,7 +22,6 @@ void main() {
         bottomSheetContentModel: DialogContentModel(
           title:
               errors ? S.current.formContainsSomeErrors : S.current.finalData,
-          subtitle: '',
           icon: errors ? Icons.error : Icons.check_circle,
           body: BottomSheetBodyModel.messageBody(message: 'Message'),
         ),

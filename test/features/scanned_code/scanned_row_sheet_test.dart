@@ -102,40 +102,30 @@ void main() {
     }
   });
 
-  // The count, focused as the sheet opens, stands whole above each
-  // keyboard: the person types the count without looking for it. A bale's
-  // sheet on the 568 dp window, at text 1.0 in ar and at text 2.0, the
-  // extremes together, in ar and en.
-  group('a bale\'s sheet on a 568 dp window, the count focused and whole', () {
-    for (final (locale, name, scaler) in const [
-      (ar, 'text 1.0', TextScaler.noScaling),
-      (ar, 'text 2.0', TextScaler.linear(2)),
-      (en, 'text 2.0', TextScaler.linear(2)),
-    ]) {
-      testWidgets(
-          'in ${locale.languageCode} at $name: focused and whole above '
-          'keyboards of 280 and 330 dp, and with the keyboard gone',
-          (tester) async {
-        await openRowSheet(tester, bale, locale: locale, scaler: scaler);
-        final count = rowSheetParts(bale, locale).count;
-        final found = <String>[];
-        for (final keyboard in [280.0, 330.0, 0.0]) {
-          tester.view.viewInsets = FakeViewPadding(bottom: keyboard * 3);
-          await tester.pumpAndSettle();
-          final shown = Rect.fromLTRB(
-              0, 0, smallWindow.width, smallWindow.height - keyboard);
-          found.add('under ${keyboard.toInt()} dp: '
-              '${isWholeInView(tester, count, within: shown) ? 'whole' : 'cut'}'
-              ', ${focusedOn(count) ? 'focused' : 'not focused'}');
-        }
-        expect(found, [
-          'under 280 dp: whole, focused',
-          'under 330 dp: whole, focused',
-          'under 0 dp: whole, focused',
-        ]);
-        expect(tester.takeException(), isNull);
-      });
+  // The count, focused as the sheet opens, keeps the focus as the room
+  // changes under it: the person types the count without looking for it.
+  // (It stands whole in every frame: scanned_row_sheet_changes_test.dart.)
+  // A bale's sheet in ar at text 2.0 on the 568 dp window, where the
+  // headline gives way under the 280 dp keyboard and the actions too under
+  // the 330 dp one.
+  testWidgets(
+      'in ar at text 2.0 on a 568 dp window, the count keeps the focus under '
+      'keyboards of 280 and 330 dp and with the keyboard gone', (tester) async {
+    await openRowSheet(tester, bale, scaler: const TextScaler.linear(2));
+    final count = rowSheetParts(bale, ar).count;
+    final found = <String>[];
+    for (final keyboard in [280.0, 330.0, 0.0]) {
+      tester.view.viewInsets = FakeViewPadding(bottom: keyboard * 3);
+      await tester.pumpAndSettle();
+      found.add('under ${keyboard.toInt()} dp: '
+          '${focusedOn(count) ? 'focused' : 'not focused'}');
     }
+    expect(found, [
+      'under 280 dp: focused',
+      'under 330 dp: focused',
+      'under 0 dp: focused',
+    ]);
+    expect(tester.takeException(), isNull);
   });
 
   // Each of the headline, «إغلاق», «حذف الصف» and «حفظ» is whole in view
@@ -277,13 +267,13 @@ void main() {
 
   // The text's size changed while a sheet is open, the keyboard up: back
   // at the size it was, each of the count, the actions, the headline and
-  // «إغلاق» is whole in view, or not, as it was before; at text 2.0 the
-  // count is whole in view. A bale's sheet in ar on a 568 dp window, under
-  // a 330 dp keyboard.
+  // «إغلاق» is whole in view, or not, as it was before. (The count stands
+  // whole in every frame of the change: scanned_row_sheet_changes_test.dart.)
+  // A bale's sheet in ar on a 568 dp window, under a 330 dp keyboard.
   testWidgets(
       'in ar on a 568 dp window, under a keyboard of 330 dp, the text\'s size '
-      'changed from 1.0 to 2.0 and back while the sheet is open: the count '
-      'whole in view, and back at 1.0 the sheet as it was', (tester) async {
+      'changed from 1.0 to 2.0 and back while the sheet is open: back at 1.0 '
+      'the sheet as it was', (tester) async {
     final scaling = ValueNotifier(TextScaler.noScaling);
     addTearDown(scaling.dispose);
     const keyboard = 330.0;
@@ -312,8 +302,6 @@ void main() {
     expect(inView(), opened, reason: 'text 1.0: each part in view');
     scaling.value = const TextScaler.linear(2);
     await tester.pumpAndSettle();
-    expect(isWholeInView(tester, parts.count, within: shown), isTrue,
-        reason: 'text 2.0: the count, ${tester.getRect(parts.count)}');
     scaling.value = TextScaler.noScaling;
     await tester.pumpAndSettle();
     expect(inView(), opened, reason: 'back at text 1.0: each part in view');
@@ -350,14 +338,15 @@ void main() {
   // A window shorter than a phone's, without a keyboard (a split screen, a
   // desktop window): the sheet gives up its room in the order it does under
   // a keyboard, so that nothing overflows down to 200 dp, at text 2.0. The
-  // count scrolls whole into view; the actions and «إغلاق» are whole where
-  // they stand or a scroll away, and take a tap. A bale's sheet and a
+  // actions and «إغلاق» are whole where they stand or a scroll away, and
+  // take a tap (the count stands whole in every frame of the shortening:
+  // scanned_row_sheet_changes_test.dart). A bale's sheet and a
   // net's, in ar and in en, opened on the 568 dp window, then the window
   // shortened.
   group('a sheet at text 2.0 in a window shortened to 200 dp', () {
     for (final locale in const [ar, en]) {
       for (final (row, reached) in [
-        (bale, ['the count', '«حفظ»', '«حذف الصف»', '«إغلاق»']),
+        (bale, ['«حفظ»', '«حذف الصف»', '«إغلاق»']),
         (net, ['«حذف الصف»', '«إغلاق»']),
       ]) {
         testWidgets(
@@ -372,7 +361,6 @@ void main() {
               reason: 'the window shortened');
           final parts = rowSheetParts(row, locale);
           final named = {
-            'the count': parts.count,
             '«حفظ»': parts.save,
             '«حذف الصف»': parts.delete,
             '«إغلاق»': parts.close,

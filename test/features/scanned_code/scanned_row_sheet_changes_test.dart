@@ -2,17 +2,32 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../support/frames.dart';
 import '../../support/whole_in_view.dart';
 import 'support/row_sheet.dart';
 
 /// A scanned row's sheet as its room changes while it is open, or as it
 /// opens under a keyboard already up ([openRowSheet]): its headline and
 /// actions keep their screen reader's nodes and the input focus as they
-/// move into the details or out, and every frame stands as the sheet comes
-/// to rest, overflowing in none. At the extremes of the test strategy (§5):
-/// the 568 dp window, text 2.0, the 330 dp keyboard, a 200 dp window.
+/// move into the details or out; every frame stands as the sheet comes to
+/// rest, overflowing in none; and the count stands whole in every frame,
+/// but where the person scrolled it away and the room only grew. At the
+/// extremes of the test strategy (§5): the 568 dp window, text 2.0, the
+/// 330 dp keyboard, a 200 dp window.
 void main() {
   setUpRowSheets();
+
+  /// The frame, if any, in which the count is not whole in a window
+  /// [window] dp high above a keyboard [keyboard] dp high.
+  String? cut(WidgetTester tester, String frame,
+      {double keyboard = 0, double window = 568}) {
+    final count = rowSheetParts(bale, ar).count;
+    final shown = Rect.fromLTRB(0, 0, smallWindow.width, window - keyboard);
+    return isWholeInView(tester, count, within: shown)
+        ? null
+        : '$frame, under ${keyboard.toInt()} dp in ${window.toInt()} dp: '
+            '${tester.getRect(count)}';
+  }
 
   // The headline, «إغلاق», «حذف الصف» and «حفظ» are each the same node to a
   // screen reader, and the same control to the input focus, wherever the
@@ -227,6 +242,268 @@ void main() {
             isTrue,
             reason: '«حذف الصف» ${tester.getRect(parts.delete)}, above the '
                 'keyboard');
+        expect(tester.takeException(), isNull);
+      });
+    }
+  });
+
+  // The count, focused, stands whole in view in every frame as the room
+  // changes, its helper line with it, as it does at rest: as the keyboard
+  // it raises comes up, in steps of 33 dp a frame to 330 dp, as an Android
+  // keyboard's animation brings it, and as it goes down again; as the
+  // window shortens to 200 dp, in steps of 46 dp a frame, as a split
+  // screen's divider is dragged; and as the text's size changes under the
+  // keyboard, from 1.0 to 2.0, back, to 1.3 and to 2.0. Each frame is read
+  // off what it painted ([pumpFrame]), and no step of a test brings the
+  // count into view itself. A bale's sheet on the 568 dp window: at text
+  // 1.0 in ar, and at text 2.0, the extremes together, in ar and en; the
+  // keyboard going down at text 2.0, where the headline and the actions
+  // come to stay again on its way, in ar and en; the text's size in ar and
+  // en.
+  group(
+      'a bale\'s sheet on a 568 dp window, the count whole in every frame '
+      'as the room changes', () {
+    for (final (locale, name, scaler) in [
+      (ar, 'text 1.0', TextScaler.noScaling),
+      (ar, 'text 2.0', const TextScaler.linear(2)),
+      (en, 'text 2.0', const TextScaler.linear(2)),
+    ]) {
+      testWidgets(
+          'in ${locale.languageCode} at $name, as a 330 dp keyboard rises',
+          (tester) async {
+        await openRowSheet(tester, bale, locale: locale, scaler: scaler);
+        final frames = <String?>[];
+        for (var keyboard = 33.0; keyboard <= 330; keyboard += 33) {
+          tester.view.viewInsets = FakeViewPadding(bottom: keyboard * 3);
+          await pumpFrame(tester,
+              () => frames.add(cut(tester, 'rising', keyboard: keyboard)));
+        }
+        await eachFrameToRest(
+            tester,
+            'the keyboard up',
+            (frame) =>
+                frames.add(cut(tester, 'frame $frame after', keyboard: 330)));
+        expect(frames.nonNulls, isEmpty,
+            reason: 'the frames where the count was not whole');
+        expect(tester.takeException(), isNull);
+      });
+    }
+
+    for (final locale in const [ar, en]) {
+      testWidgets(
+          'in ${locale.languageCode} at text 2.0, as a 330 dp keyboard goes '
+          'down', (tester) async {
+        await openRowSheet(tester, bale,
+            locale: locale, scaler: const TextScaler.linear(2), keyboard: 330);
+        final frames = <String?>[];
+        for (var keyboard = 297.0; keyboard >= 0; keyboard -= 33) {
+          tester.view.viewInsets = FakeViewPadding(bottom: keyboard * 3);
+          await pumpFrame(tester,
+              () => frames.add(cut(tester, 'going down', keyboard: keyboard)));
+        }
+        await eachFrameToRest(tester, 'the keyboard gone',
+            (frame) => frames.add(cut(tester, 'frame $frame after')));
+        expect(frames.nonNulls, isEmpty,
+            reason: 'the frames where the count was not whole');
+        expect(tester.takeException(), isNull);
+      });
+    }
+
+    for (final (locale, name, scaler) in [
+      (ar, 'text 1.0', TextScaler.noScaling),
+      (ar, 'text 2.0', const TextScaler.linear(2)),
+      (en, 'text 2.0', const TextScaler.linear(2)),
+    ]) {
+      testWidgets(
+          'in ${locale.languageCode} at $name, as the window shortens to '
+          '200 dp without a keyboard', (tester) async {
+        await openRowSheet(tester, bale, locale: locale, scaler: scaler);
+        final frames = <String?>[];
+        for (var window = 522.0; window >= 200; window -= 46) {
+          tester.view.physicalSize = Size(smallWindow.width, window) * 3;
+          await pumpFrame(tester,
+              () => frames.add(cut(tester, 'shortening', window: window)));
+        }
+        await eachFrameToRest(
+            tester,
+            'the window shortened',
+            (frame) =>
+                frames.add(cut(tester, 'frame $frame after', window: 200)));
+        expect(frames.nonNulls, isEmpty,
+            reason: 'the frames where the count was not whole');
+        expect(tester.takeException(), isNull);
+      });
+    }
+
+    for (final locale in const [ar, en]) {
+      testWidgets(
+          'in ${locale.languageCode}, as the text\'s size changes under a '
+          '330 dp keyboard', (tester) async {
+        final scaling = ValueNotifier(TextScaler.noScaling);
+        addTearDown(scaling.dispose);
+        const keyboard = 330.0;
+        await openRowSheet(tester, bale,
+            locale: locale, scaling: scaling, keyboard: keyboard);
+        final frames = <String?>[];
+        for (final (from, to) in const [
+          (1.0, 2.0),
+          (2.0, 1.0),
+          (1.0, 1.3),
+          (1.3, 2.0),
+        ]) {
+          final what = 'text $from to $to';
+          scaling.value = TextScaler.linear(to);
+          await eachFrameToRest(
+              tester,
+              what,
+              (frame) => frames
+                  .add(cut(tester, '$what, frame $frame', keyboard: keyboard)));
+        }
+        expect(frames.nonNulls, isEmpty,
+            reason: 'the frames where the count was not whole');
+        expect(tester.takeException(), isNull);
+      });
+    }
+  });
+
+  // A person who scrolled the details away from the count, to read them,
+  // keeps their place as the room grows, though the headline and the
+  // actions come to stay again on the way; the count is brought back
+  // whole, in every frame, as the room shrinks, as a text field's caret is
+  // as the keyboard rises, and as a part's height changes. A bale's sheet
+  // in ar on the 568 dp window, the details turned back to their start: at
+  // text 2.0 under a 330 dp keyboard (where the headline and the actions
+  // scroll) going down in steps of 33 dp a frame, the batch, the first
+  // detail, where it stood at rest; under a 280 dp keyboard that grows to
+  // 330 dp in steps of 10 dp a frame (another of its panels); at text 1.0
+  // under a 330 dp keyboard, the text's size changed to 2.0.
+  group(
+      'a bale\'s sheet in ar on a 568 dp window, the details scrolled back '
+      'to their start, away from the count', () {
+    testWidgets(
+        'at text 2.0, they keep their place as a 330 dp keyboard goes down',
+        (tester) async {
+      await openRowSheet(tester, bale,
+          scaler: const TextScaler.linear(2), keyboard: 330);
+      final parts = rowSheetParts(bale, ar);
+      await wheel(tester, const Offset(180, 150), -3000);
+      final batch = <String, double>{
+        'scrolled back': tester.getRect(parts.batch).top,
+      };
+      for (var keyboard = 297.0; keyboard >= 0; keyboard -= 33) {
+        tester.view.viewInsets = FakeViewPadding(bottom: keyboard * 3);
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      await tester.pumpAndSettle();
+      batch['the keyboard gone'] = tester.getRect(parts.batch).top;
+      expect(batch, {'scrolled back': 165.0, 'the keyboard gone': 165.0});
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets(
+        'at text 2.0, the count comes back whole in every frame as a 280 dp '
+        'keyboard grows to 330 dp', (tester) async {
+      await openRowSheet(tester, bale,
+          scaler: const TextScaler.linear(2), keyboard: 280);
+      await wheel(tester, const Offset(180, 150), -3000);
+      final frames = [cut(tester, 'scrolled back', keyboard: 280)];
+      for (var keyboard = 290.0; keyboard <= 330; keyboard += 10) {
+        tester.view.viewInsets = FakeViewPadding(bottom: keyboard * 3);
+        await pumpFrame(tester,
+            () => frames.add(cut(tester, 'growing', keyboard: keyboard)));
+      }
+      await eachFrameToRest(
+          tester,
+          'the keyboard grown',
+          (frame) =>
+              frames.add(cut(tester, 'frame $frame after', keyboard: 330)));
+      expect(frames.nonNulls, [
+        'scrolled back, under 280 dp in 568 dp: '
+            'Rect.fromLTRB(24.0, 771.0, 336.0, 890.0)',
+      ]);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets(
+        'under a 330 dp keyboard, the count comes back whole in every frame '
+        'as the text\'s size changes from 1.0 to 2.0', (tester) async {
+      final scaling = ValueNotifier(TextScaler.noScaling);
+      addTearDown(scaling.dispose);
+      await openRowSheet(tester, bale, scaling: scaling, keyboard: 330);
+      await wheel(tester, const Offset(180, 150), -3000);
+      final frames = [cut(tester, 'scrolled back', keyboard: 330)];
+      scaling.value = const TextScaler.linear(2);
+      await eachFrameToRest(tester, 'text 1.0 to 2.0',
+          (frame) => frames.add(cut(tester, 'frame $frame', keyboard: 330)));
+      expect(frames.nonNulls, [
+        'scrolled back, under 330 dp in 568 dp: '
+            'Rect.fromLTRB(24.0, 329.0, 336.0, 406.0)',
+      ]);
+      expect(tester.takeException(), isNull);
+    });
+  });
+
+  // «حفظ» tapped with a count its field refuses, the person having
+  // scrolled the details back to their start to read them: the count comes
+  // whole into view, its message under it in the field's own box, in the
+  // first frame that lays the message out (as it fades in). A bale's sheet
+  // on the 568 dp window under a 280 dp keyboard, where «حفظ» stays under
+  // the details: in ar at text 2.0 at 0, which the count's field refuses
+  // (it takes a positive whole number), whose message takes more lines
+  // than the helper line whose place it takes, so the count grows with it.
+  group(
+      'a bale\'s sheet on a 568 dp window under a 280 dp keyboard, «حفظ» '
+      'tapped with a count its field refuses', () {
+    const keyboard = 280.0;
+
+    /// [check] in the first frame that lays out [message], from [save]
+    /// tapped; failing where none does in 10 frames.
+    Future<T> firstShowing<T>(WidgetTester tester, Finder save, Finder message,
+        T Function(String frame) check) async {
+      await tester.tap(save);
+      for (var frame = 1; frame <= 10; frame++) {
+        var shown = false;
+        late T checked;
+        await pumpFrame(tester, () {
+          shown = message.evaluate().isNotEmpty;
+          if (shown) checked = check('frame $frame');
+        });
+        if (shown) return checked;
+      }
+      fail('no frame laid out $message');
+    }
+
+    for (final (locale, name, scaler, typed, message, away) in [
+      (
+        ar,
+        'text 2.0',
+        const TextScaler.linear(2),
+        '0',
+        find.textContaining('يجب أن تكون القيمة أكبر من أو تساوي'),
+        const Rect.fromLTRB(24.0, 771.0, 336.0, 890.0),
+      ),
+    ]) {
+      testWidgets(
+          'in ${locale.languageCode} at $name, the count '
+          '${typed.isEmpty ? 'emptied' : 'at $typed'} and the details '
+          'scrolled back to their start: the count comes whole into view with '
+          'its message', (tester) async {
+        await openRowSheet(tester, bale,
+            locale: locale, scaler: scaler, keyboard: keyboard);
+        final parts = rowSheetParts(bale, locale);
+        await tester.enterText(parts.count, typed);
+        await tester.pumpAndSettle();
+        await wheel(tester, const Offset(180, 150), -3000);
+        final frames = [cut(tester, 'scrolled back', keyboard: keyboard)];
+        frames.add(await firstShowing(
+            tester,
+            parts.save,
+            message,
+            (frame) =>
+                cut(tester, 'with the message, $frame', keyboard: keyboard)));
+        expect(
+            frames.nonNulls, ['scrolled back, under 280 dp in 568 dp: $away'],
+            reason: 'the frames where the count was not whole');
         expect(tester.takeException(), isNull);
       });
     }

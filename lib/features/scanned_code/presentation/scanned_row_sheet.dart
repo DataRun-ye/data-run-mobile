@@ -7,8 +7,10 @@ import 'package:datarunmobile/features/scanned_code/application/scan_fills.dart'
 import 'package:datarunmobile/features/scanned_code/application/scanned_rows.dart';
 import 'package:datarunmobile/features/scanned_code/presentation/code_text.dart';
 import 'package:datarunmobile/features/scanned_code/presentation/label_date.dart';
+import 'package:datarunmobile/features/scanned_code/presentation/reveal_whole.dart';
 import 'package:datarunmobile/features/scanned_code/presentation/row_sheet_room.dart';
 import 'package:datarunmobile/generated/l10n.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
@@ -46,9 +48,11 @@ final class RowDeleted extends RowSheetResult {
 /// The headline and «إغلاق» stay in view over the details, the actions
 /// under them, and the details scroll between, with a scrollbar, where the
 /// sheet is shorter than they are (a small phone at a large text); each
-/// detail's label and value read as one. As the sheet opens, and as the
-/// keyboard rises, the count comes into view whole, its helper line with
-/// it. Where the sheet is short, under the keyboard or in a short window,
+/// detail's label and value read as one. The count stands whole in view,
+/// its helper line with it, in every frame as the sheet opens, as the
+/// keyboard rises and as a part's height changes (the text's size, the
+/// count's message); where the view is shorter than it, from its top.
+/// Where the sheet is short, under the keyboard or in a short window,
 /// the count comes first, then the actions, then the headline: the
 /// headline scrolls with the details where the three do not fit in the
 /// sheet, and the actions follow the count, a scroll away, where the two do
@@ -149,15 +153,6 @@ class _ScannedRowSheetState extends State<ScannedRowSheet> {
   final _focus = FocusNode();
   String? _error;
   final _details = ScrollController();
-  final _countKey = GlobalKey();
-
-  /// The heights the count was last brought into view for: as the sheet
-  /// opens, and as a part's height changes, it is brought into view whole
-  /// once the frame is laid out ([_laidOut]); as the keyboard rises, too
-  /// ([didChangeDependencies]).
-  ({double count, double actions, double header})? _revealedFor;
-  double _keyboard = 0;
-  bool _revealing = false;
 
   NormalizedCode? get _code => widget.rows.codeOf(widget.row);
 
@@ -165,56 +160,12 @@ class _ScannedRowSheetState extends State<ScannedRowSheet> {
       _code?.level == CodeLevel.logisticUnit &&
       widget.rows.countsIn(widget.row);
 
-  /// The keyboard rising: the count into view whole, once the frame has
-  /// laid the sheet out in its new room.
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    final keyboard = MediaQuery.viewInsetsOf(context).bottom;
-    if (keyboard > _keyboard) _revealAfterLayout();
-    _keyboard = keyboard;
-  }
-
   @override
   void dispose() {
     _count.dispose();
     _focus.dispose();
     _details.dispose();
     super.dispose();
-  }
-
-  /// The sheet laid out, its parts as high as [heights]: where they are not
-  /// the heights the count was last brought into view for (the sheet
-  /// opened, the text's size or the count's message changed), the count
-  /// into view once the frame is laid out.
-  void _laidOut(({double count, double actions, double header}) heights) {
-    if (heights == _revealedFor) return;
-    _revealedFor = heights;
-    _revealAfterLayout();
-  }
-
-  void _revealAfterLayout() {
-    if (_revealing) return;
-    _revealing = true;
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      _revealing = false;
-      _revealCount();
-    });
-  }
-
-  /// The count into view in the details: whole where their room holds it,
-  /// else from its top.
-  void _revealCount() {
-    if (!mounted) return;
-    final shown = _countKey.currentContext?.findRenderObject();
-    if (shown == null || !_details.hasClients) return;
-    final viewport = RenderAbstractViewport.of(shown);
-    final position = _details.position;
-    final foot = viewport.getOffsetToReveal(shown, 1).offset;
-    final top = viewport.getOffsetToReveal(shown, 0).offset;
-    _details.jumpTo(math
-        .min(math.max(position.pixels, foot), top)
-        .clamp(position.minScrollExtent, position.maxScrollExtent));
   }
 
   /// The count typed, checked by the count field's own validators, its
@@ -368,32 +319,29 @@ class _ScannedRowSheetState extends State<ScannedRowSheet> {
         ? null
         : Padding(
             padding: const EdgeInsets.symmetric(horizontal: 24),
-            child: KeyedSubtree(
-              key: _countKey,
-              child: TextField(
-                key: ScannedRowSheet.countKey,
-                controller: _count,
-                focusNode: _focus,
-                autofocus: true,
-                keyboardType: TextInputType.number,
-                inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                textDirection: TextDirection.ltr,
-                textInputAction: TextInputAction.done,
-                onSubmitted: (_) => _save(),
-                onChanged: (_) {
-                  if (_error != null) setState(() => _error = null);
-                },
-                decoration: InputDecoration(
-                  labelText: s.scanCountFound,
-                  helperText: s.scanCountOnLabel(labelCount == null
-                      ? s.scanNotRead
-                      : isolated('$labelCount')),
-                  errorText: _error,
-                  // As the scan field's and the typed entry's: a message
-                  // whole at a large text.
-                  errorMaxLines: 3,
-                  border: const OutlineInputBorder(),
-                ),
+            child: TextField(
+              key: ScannedRowSheet.countKey,
+              controller: _count,
+              focusNode: _focus,
+              autofocus: true,
+              keyboardType: TextInputType.number,
+              inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+              textDirection: TextDirection.ltr,
+              textInputAction: TextInputAction.done,
+              onSubmitted: (_) => _save(),
+              onChanged: (_) {
+                if (_error != null) setState(() => _error = null);
+              },
+              decoration: InputDecoration(
+                labelText: s.scanCountFound,
+                helperText: s.scanCountOnLabel(labelCount == null
+                    ? s.scanNotRead
+                    : isolated('$labelCount')),
+                errorText: _error,
+                // As the scan field's and the typed entry's: a message
+                // whole at a large text.
+                errorMaxLines: 3,
+                border: const OutlineInputBorder(),
               ),
             ),
           );
@@ -406,7 +354,6 @@ class _ScannedRowSheetState extends State<ScannedRowSheet> {
           controller: _details,
           viewportBuilder: (context, offset) => _SheetViewport(
             offset: offset,
-            onLaidOut: _laidOut,
             header: header,
             details: details,
             count: count,
@@ -435,13 +382,23 @@ enum _Part { header, details, count, foot, actions }
 /// part that stays is painted over or under the details, which scroll
 /// between; a part that does not scrolls with them. The decision moves no
 /// part from where it stands in the tree: each keeps its elements, its
-/// focus and its screen reader's node. [onLaidOut] follows each layout,
-/// with the heights it was decided from.
+/// focus and its screen reader's node.
+///
+/// The [count] comes into view whole, or from its top where the view is
+/// shorter than it ([revealWhole]), in the layout itself, so in the frame
+/// of the change: as the sheet opens, as the room shrinks (the keyboard
+/// rising, the window shortening) and as a part's height changes (the
+/// text's size, the count's message). Where the count stood so as the
+/// layout before left it, it is kept so (the room growing, a part that
+/// stayed now scrolling or the other way); where the person scrolled it
+/// away, their scroll is kept, as a text field's caret is brought back
+/// only as the keyboard rises. Whatever else brings any of the count into
+/// view (the keyboard's Tab, its caret, a screen reader) brings it whole by
+/// the same rule ([_RenderSheetViewport.getOffsetToReveal]).
 class _SheetViewport
     extends SlottedMultiChildRenderObjectWidget<_Part, RenderBox> {
   const _SheetViewport({
     required this.offset,
-    required this.onLaidOut,
     required this.header,
     required this.details,
     required this.count,
@@ -450,7 +407,6 @@ class _SheetViewport
   });
 
   final ViewportOffset offset;
-  final ValueChanged<({double count, double actions, double header})> onLaidOut;
   final Widget header;
   final Widget details;
 
@@ -476,14 +432,12 @@ class _SheetViewport
 
   @override
   _RenderSheetViewport createRenderObject(BuildContext context) =>
-      _RenderSheetViewport(offset: offset, onLaidOut: onLaidOut);
+      _RenderSheetViewport(offset: offset);
 
   @override
   void updateRenderObject(
           BuildContext context, _RenderSheetViewport renderObject) =>
-      renderObject
-        ..offset = offset
-        ..onLaidOut = onLaidOut;
+      renderObject.offset = offset;
 
   @override
   SlottedRenderObjectElement<_Part, RenderBox> createElement() =>
@@ -530,10 +484,7 @@ class _RenderStays extends RenderProxyBox {
 class _RenderSheetViewport extends RenderBox
     with SlottedContainerRenderObjectMixin<_Part, RenderBox>
     implements RenderAbstractViewport {
-  _RenderSheetViewport({
-    required ViewportOffset offset,
-    required this.onLaidOut,
-  }) : _offset = offset;
+  _RenderSheetViewport({required ViewportOffset offset}) : _offset = offset;
 
   ViewportOffset get offset => _offset;
   ViewportOffset _offset;
@@ -544,8 +495,6 @@ class _RenderSheetViewport extends RenderBox
     if (attached) _offset.addListener(_scrolled);
     markNeedsLayout();
   }
-
-  ValueChanged<({double count, double actions, double header})> onLaidOut;
 
   RenderBox get _header => childForSlot(_Part.header)!;
   RenderBox get _actions => childForSlot(_Part.actions)!;
@@ -565,6 +514,23 @@ class _RenderSheetViewport extends RenderBox
   /// Where the parts that scroll are shown: between the header and the
   /// actions, where they stay.
   Rect _view = Rect.zero;
+
+  /// What the count was last laid out in, and where: the room, every
+  /// part's height, and the scrolls that bring its top to the view's top
+  /// and its foot to the view's foot; none before the first layout, or
+  /// without a count.
+  ({
+    double room,
+    ({
+      double header,
+      double details,
+      double count,
+      double foot,
+      double actions
+    }) heights,
+    double top,
+    double foot,
+  })? _laidOut;
 
   /// A scroll moves what is painted; the screen reader's nodes follow it
   /// from the Scrollable's own, which marks itself at every scroll
@@ -620,17 +586,31 @@ class _RenderSheetViewport extends RenderBox
 
   @override
   void performLayout() {
+    // Whether the count stands where the last layout put it, at the scroll
+    // as the person left it: not scrolled away since.
+    final last = _laidOut;
+    final stood = last != null &&
+        offset.hasPixels &&
+        (revealWhole(offset.pixels, top: last.top, foot: last.foot) -
+                    offset.pixels)
+                .abs() <
+            precisionErrorTolerance;
+
     final width = BoxConstraints.tightFor(width: constraints.maxWidth);
     final parts = _parts;
     for (final part in parts) {
       part.layout(width, parentUsesSize: true);
     }
+    final count = childForSlot(_Part.count);
+    final room = constraints.maxHeight;
     final heights = (
-      count: childForSlot(_Part.count)?.size.height ?? 0,
-      actions: _actions.size.height,
       header: _header.size.height,
+      details: childForSlot(_Part.details)!.size.height,
+      count: count?.size.height ?? 0,
+      foot: childForSlot(_Part.foot)!.size.height,
+      actions: _actions.size.height,
     );
-    _scrolling = rowSheetScrolling(constraints.maxHeight,
+    _scrolling = rowSheetScrolling(room,
         count: heights.count, actions: heights.actions, header: heights.header);
     (_header as _RenderStays).stays = !_scrolling.header;
     (_actions as _RenderStays).stays = !_scrolling.actions;
@@ -651,13 +631,32 @@ class _RenderSheetViewport extends RenderBox
         offset.correctBy(-offset.pixels);
       }
     }
+    _laidOut = null;
+    if (count != null && offset.hasPixels) {
+      // The scrolls that bring the count's top to the view's top and its
+      // foot to the view's foot, by its one rule ([getOffsetToReveal]);
+      // the least move between them as showOnScreen makes it
+      // (RevealedOffset.clampOffset).
+      final top = getOffsetToReveal(count, 0).offset;
+      final foot = getOffsetToReveal(count, 1).offset;
+      // Into view as the sheet opens, as the room shrinks and as a part's
+      // height changes; kept in view where it stood so.
+      if (last == null ||
+          room < last.room ||
+          heights != last.heights ||
+          stood) {
+        final to = revealWhole(offset.pixels, top: top, foot: foot)
+            .clamp(0.0, _maxScroll);
+        if (to != offset.pixels) offset.correctBy(to - offset.pixels);
+      }
+      _laidOut = (room: room, heights: heights, top: top, foot: foot);
+    }
     // The sheet's own extent, the parts that stay with it, as RenderViewport
     // reports its own with pinned slivers: the scrollbar's track runs from
     // the top of its box for it, beside the parts that stay, and a page of
     // the keyboard's keys is 0.8 of it.
     offset.applyViewportDimension(size.height);
     offset.applyContentDimensions(0, _maxScroll);
-    onLaidOut(heights);
   }
 
   /// Whether what scrolls is cut at the view's edges.
@@ -756,28 +755,39 @@ class _RenderSheetViewport extends RenderBox
   /// The scroll that shows [target] at [alignment] of the view where it
   /// scrolls, between the parts that stay; where it stays, or where it is
   /// the view itself, the scroll as it is.
+  ///
+  /// A target in the count, whatever of it is asked for (the line the
+  /// focus moves to, the caret, a screen reader's node), shows the count
+  /// whole, its helper line or message with it, where the view holds it,
+  /// and else from its top. Every reveal of the count comes here: the
+  /// view's own as it lays itself out, the focus moving with the
+  /// keyboard's keys (Scrollable.ensureVisible), the text field showing
+  /// its caret and anything else's showOnScreen ([showOnScreen]).
   @override
   RevealedOffset getOffsetToReveal(RenderObject target, double alignment,
       {Rect? rect, Axis? axis}) {
-    rect ??= target.paintBounds;
     if (target == this) {
-      return RevealedOffset(offset: offset.pixels, rect: rect);
+      return RevealedOffset(offset: offset.pixels, rect: rect ?? paintBounds);
     }
     var part = target;
     while (part.parent != this) {
       part = part.parent!;
     }
     final child = part as RenderBox;
-    final bounds =
-        MatrixUtils.transformRect(target.getTransformTo(child), rect);
+    final count = child == childForSlot(_Part.count);
+    final bounds = count
+        ? Offset.zero & child.size
+        : MatrixUtils.transformRect(
+            target.getTransformTo(child), rect ?? target.paintBounds);
     if (!_scrolls(child)) {
       return RevealedOffset(
           offset: offset.pixels, rect: bounds.shift(_placeOf(child)));
     }
+    final from = count && bounds.height > _view.height ? 0.0 : alignment;
     final to = _startOf(child) +
         bounds.top -
         _view.top -
-        (_view.height - bounds.height) * alignment;
+        (_view.height - bounds.height) * from;
     return RevealedOffset(offset: to, rect: bounds.shift(_placeOf(child, to)));
   }
 

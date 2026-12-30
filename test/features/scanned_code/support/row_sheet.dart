@@ -326,18 +326,4 @@ List<String> standingOtherwise(
   ];
 }
 
-/// Frames of 16 ms until none is scheduled and [done] holds, [each]
-/// checked in every one; not so within 120 frames, the test fails, saying
-/// [what].
-Future<void> eachFrameToRest(
-    WidgetTester tester, String what, void Function(int frame) each,
-    {bool Function()? done}) async {
-  for (var frame = 1;; frame++) {
-    await tester.pump(const Duration(milliseconds: 16));
-    each(frame);
-    if (!tester.binding.hasScheduledFrame && (done?.call() ?? true)) return;
-    if (frame >= 120) fail('$what: not at rest in 120 frames');
-  }
-}
-
 bool _near(double a, double b) => (a - b).abs() < 0.01;

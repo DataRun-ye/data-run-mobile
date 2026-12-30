@@ -374,6 +374,35 @@ void main() {
     }
   });
 
+  // The focus moved to the count with the keyboard's Tab brings the count
+  // whole into view, its helper line with it, as the view's own reveal
+  // does: the focus asks for the field's line only. In ar at text 2.0
+  // under a 330 dp keyboard, where the headline and the actions scroll
+  // with the details (the view 190 dp high, 48 to 238, the count 119):
+  // «إغلاق» reached from the count with Shift and Tab, the details at
+  // their start, then Tab.
+  testWidgets(
+      'in ar at text 2.0 under a 330 dp keyboard, the details at their '
+      'start, Tab from «إغلاق» brings the count whole into view',
+      (tester) async {
+    await openRowSheet(tester, bale,
+        scaler: const TextScaler.linear(2), keyboard: 330);
+    final parts = rowSheetParts(bale, ar);
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.shift);
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.shift);
+    await tester.pumpAndSettle();
+    await wheel(tester, const Offset(180, 150), -3000);
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.pumpAndSettle();
+    expect(focusedOn(parts.count), isTrue, reason: 'the count focused');
+    expect(
+        isWholeInView(tester, parts.count,
+            within: const Rect.fromLTRB(0, 0, 360, 238)),
+        isTrue,
+        reason: 'the count, ${tester.getRect(parts.count)}, above 238 dp');
+  });
+
   // The view's measures, as a layout that asks them before it lays the
   // sheet out finds them (a dry layout, an intrinsic height): as high as
   // its parts together, within the room it is given; no baseline, as the

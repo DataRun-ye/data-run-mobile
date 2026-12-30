@@ -165,6 +165,12 @@ class _ScannedRowSheetState extends State<ScannedRowSheet> {
       _code?.level == CodeLevel.logisticUnit &&
       widget.rows.countsIn(widget.row);
 
+  /// The record's count field, whose rules the box keeps: its formatters
+  /// as the person types (Arabic digits become 0-9, as in every number box
+  /// of the form) and its validators at «حفظ».
+  FieldInstance<dynamic> get _countField =>
+      ScanFillScope.field(widget.row, widget.rows.targets.countId!)!;
+
   @override
   void dispose() {
     _count.dispose();
@@ -183,8 +189,7 @@ class _ScannedRowSheetState extends State<ScannedRowSheet> {
       return null;
     }
     final value = int.tryParse(text);
-    final field =
-        ScanFillScope.field(widget.row, widget.rows.targets.countId!)!;
+    final field = _countField;
     final control = FormControl<int>(
       value: value,
       validators: FieldValidators.getValidators(field.template),
@@ -339,7 +344,7 @@ class _ScannedRowSheetState extends State<ScannedRowSheet> {
               focusNode: _focus,
               autofocus: true,
               keyboardType: TextInputType.number,
-              inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+              inputFormatters: _countField.inputFormatters,
               textDirection: TextDirection.ltr,
               textInputAction: TextInputAction.done,
               onSubmitted: (_) => _save(),

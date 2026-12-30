@@ -356,6 +356,21 @@ void main() {
     });
   }
 
+  // A count typed on an Arabic keypad: its digits become 0-9, as in every
+  // number box of the form, and «حفظ» takes it. A bale's sheet in ar under
+  // a 280 dp keyboard.
+  testWidgets('in ar, a count typed in Arabic digits reads 35, and is saved',
+      (tester) async {
+    final sheet = await openRowSheet(tester, bale, keyboard: 280);
+    final parts = rowSheetParts(bale, ar);
+    await tester.enterText(parts.count, '٣٥');
+    await tester.pump();
+    expect(tester.widget<TextField>(parts.count).controller!.text, '35');
+    await tester.tap(parts.save);
+    await tester.pumpAndSettle();
+    expect(sheet, findsNothing, reason: 'the save took the count');
+  });
+
   // A window shorter than a phone's, without a keyboard (a split screen, a
   // desktop window): the sheet gives up its room in the order it does under
   // a keyboard, so that nothing overflows down to 200 dp, at text 2.0. The

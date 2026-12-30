@@ -422,9 +422,11 @@ Use the strict comment-out labels in `05-classification-reconciliation.md`. Reva
     choice as "—"), and the summary shows one column per choice, in the
     option set's order. A record on a version without the property adds
     its plain sum to no choice. Without it, or naming no select-one of the
-    section, the sum is plain, as before. No production form carries it
-    yet; configuration sets it. The server keeps a field's `properties` as
-    an open map and sends it to phones unchanged.
+    section, the sum is plain, as before. The latest versions of 9
+    production forms carry it (measured 2026-12-29), each on a number of an
+    `invoiceDetails` repeat split by a choice of the same repeat. The
+    server keeps a field's `properties` as an open map and sends it to
+    phones unchanged.
   - A field's `properties.aggregation` (an `Aggregation` name, in any case)
     replaces the aggregation its type gives (`FieldTemplate.aggregationProperty`;
     the top-level `aggregation` key is only the phone's own storage of the

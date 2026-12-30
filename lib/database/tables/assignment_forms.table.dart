@@ -2,11 +2,11 @@ import 'package:datarunmobile/database/tables/tables.dart';
 import 'package:drift/drift.dart';
 
 class AssignmentForms extends Table {
-  @ReferenceName("forms")
+  @ReferenceName('forms')
   TextColumn get assignment =>
       text().references(Assignments, #id, onUpdate: KeyAction.cascade)();
 
-  @ReferenceName("assignments")
+  @ReferenceName('assignments')
   TextColumn get form => text().references(FormTemplates, #id)();
 
   BoolColumn get canAddSubmissions =>

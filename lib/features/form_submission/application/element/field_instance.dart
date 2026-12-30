@@ -502,6 +502,28 @@ extension FormFieldModelExtensions<T> on FieldInstance<T> {
     };
   }
 
+  /// What the box keeps as the person types or pastes; Arabic digits become
+  /// 0-9. The keyboard alone lets other characters through, so an integer's
+  /// box keeps digits only, and a leading minus when signed, as the
+  /// platform's number field does; and refuses a number too large to hold.
+  /// A decimal's box keeps one decimal point too, which the Arabic decimal
+  /// separator or a typed comma becomes; and refuses a number past the
+  /// largest decimal, or a 16th digit, past what a decimal holds as typed.
+  /// In a paste, spaces, line breaks, invisible formatting characters, a
+  /// comma and the Arabic thousands separator are dropped, and a paste the
+  /// box would have to change otherwise is refused whole
+  /// (NumberFieldInputFormatter). Any other box keeps all.
+  List<TextInputFormatter> get inputFormatters => switch (type) {
+        ValueType.IntegerPositive || ValueType.IntegerZeroOrPositive => [
+            NumberFieldInputFormatter.unsigned
+          ],
+        ValueType.Integer || ValueType.IntegerNegative => [
+            NumberFieldInputFormatter.signed
+          ],
+        ValueType.Number => [NumberFieldInputFormatter.decimal],
+        _ => const [LatinDigitsInputFormatter()],
+      };
+
   TextInputAction? get inputAction {
     return TextInputAction.none;
     // return when(

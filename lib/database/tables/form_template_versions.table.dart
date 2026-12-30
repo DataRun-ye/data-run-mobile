@@ -8,7 +8,7 @@ import 'package:drift/drift.dart';
 class FormTemplateVersions extends Table {
   TextColumn get id => text()();
 
-  @ReferenceName("versions")
+  @ReferenceName('versions')
   TextColumn get template => text().references(FormTemplates, #id)();
 
   IntColumn get versionNumber => integer()();

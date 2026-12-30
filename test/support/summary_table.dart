@@ -53,11 +53,22 @@ List<List<Widget>> summaryRows(WidgetTester tester) {
   ];
 }
 
+/// [header] without the isolates (U+2068, U+2069) the summary wraps each
+/// field label and choice in where it joins them: the words it shows.
+String summaryPlain(String header) =>
+    header.replaceAll(RegExp('[\u2068\u2069]'), '');
+
+/// The column headed [label], its words as [summaryPlain] gives them;
+/// -1 if none is.
+int summaryColumnOf(WidgetTester tester, String label) => summaryTable(tester)
+    .columns
+    .indexWhere((column) => summaryPlain(column.tooltip ?? '') == label);
+
 /// Scrolls the table sideways until the column headed [label] starts at
 /// the pinned column's edge, its header whole beside it.
 Future<void> scrollSummaryToColumn(WidgetTester tester, String label) async {
   final table = summaryTable(tester);
-  final index = table.columns.indexWhere((column) => column.tooltip == label);
+  final index = summaryColumnOf(tester, label);
   expect(index, greaterThanOrEqualTo(table.pinnedColumnCount), reason: label);
   final before = table.columns
       .sublist(table.pinnedColumnCount, index)

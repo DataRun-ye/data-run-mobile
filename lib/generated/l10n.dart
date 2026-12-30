@@ -3614,6 +3614,16 @@ class S {
     );
   }
 
+  /// `No record matches the filter or the search.`
+  String get summaryNoRecordMatches {
+    return Intl.message(
+      'No record matches the filter or the search.',
+      name: 'summaryNoRecordMatches',
+      desc: '',
+      args: [],
+    );
+  }
+
   /// `Searched: the totals add up the rows found only`
   String get summarySearchTotals {
     return Intl.message(
@@ -3621,6 +3631,126 @@ class S {
       name: 'summarySearchTotals',
       desc: '',
       args: [],
+    );
+  }
+
+  /// `Not added up`
+  String get summaryNotAddedUp {
+    return Intl.message(
+      'Not added up',
+      name: 'summaryNotAddedUp',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Not added up across “⁨{field}⁩”: {numbers}`
+  String summaryNotAddedUpAcross(Object field, Object numbers) {
+    return Intl.message(
+      'Not added up across “⁨$field⁩”: $numbers',
+      name: 'summaryNotAddedUpAcross',
+      desc: '',
+      args: [field, numbers],
+    );
+  }
+
+  /// `; `
+  String get summaryClauseSeparator {
+    return Intl.message(
+      '; ',
+      name: 'summaryClauseSeparator',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `The form's setting is incomplete, so these are not added up: {numbers}`
+  String summarySettingIncomplete(Object numbers) {
+    return Intl.message(
+      'The form\'s setting is incomplete, so these are not added up: $numbers',
+      name: 'summarySettingIncomplete',
+      desc: '',
+      args: [numbers],
+    );
+  }
+
+  /// `Fold ⁨{group}⁩`
+  String summaryFold(Object group) {
+    return Intl.message(
+      'Fold ⁨$group⁩',
+      name: 'summaryFold',
+      desc: '',
+      args: [group],
+    );
+  }
+
+  /// `Unfold ⁨{group}⁩`
+  String summaryUnfold(Object group) {
+    return Intl.message(
+      'Unfold ⁨$group⁩',
+      name: 'summaryUnfold',
+      desc: '',
+      args: [group],
+    );
+  }
+
+  /// `Add a level`
+  String get summaryAddLevel {
+    return Intl.message(
+      'Add a level',
+      name: 'summaryAddLevel',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Then by`
+  String get summaryThenBy {
+    return Intl.message('Then by', name: 'summaryThenBy', desc: '', args: []);
+  }
+
+  /// `Then by: ⁨{key}⁩`
+  String summaryThenByKey(Object key) {
+    return Intl.message(
+      'Then by: ⁨$key⁩',
+      name: 'summaryThenByKey',
+      desc: '',
+      args: [key],
+    );
+  }
+
+  /// `Level 1`
+  String get summaryLevelOne {
+    return Intl.message('Level 1', name: 'summaryLevelOne', desc: '', args: []);
+  }
+
+  /// `Group by: ⁨{first}⁩, then ⁨{second}⁩`
+  String summaryViewChip(Object first, Object second) {
+    return Intl.message(
+      'Group by: ⁨$first⁩, then ⁨$second⁩',
+      name: 'summaryViewChip',
+      desc: '',
+      args: [first, second],
+    );
+  }
+
+  /// `⁨{first}⁩, then ⁨{second}⁩`
+  String summaryKeysPath(Object first, Object second) {
+    return Intl.message(
+      '⁨$first⁩, then ⁨$second⁩',
+      name: 'summaryKeysPath',
+      desc: '',
+      args: [first, second],
+    );
+  }
+
+  /// `{group} · Total`
+  String summarySubtotalLine(Object group) {
+    return Intl.message(
+      '$group · Total',
+      name: 'summarySubtotalLine',
+      desc: '',
+      args: [group],
     );
   }
 

@@ -12,6 +12,17 @@ enum DateFilterBand {
 }
 
 class SubmissionsFilter with EquatableMixin {
+  const SubmissionsFilter({
+    required this.formId,
+    this.assignmentId,
+    this.searchTerm,
+    this.includeDeleted = false,
+    this.dateFilterBand,
+    this.syncStates = const {},
+    this.recordIds,
+    this.addedSince,
+  });
+
   /// current sort column
   final String formId;
   final String? assignmentId;
@@ -28,17 +39,6 @@ class SubmissionsFilter with EquatableMixin {
   /// With [recordIds], also the records made from this instant on: those
   /// added from the table of the given records.
   final DateTime? addedSince;
-
-  const SubmissionsFilter({
-    required this.formId,
-    this.assignmentId,
-    this.searchTerm,
-    this.includeDeleted = false,
-    this.dateFilterBand,
-    this.syncStates = const {},
-    this.recordIds,
-    this.addedSince,
-  });
 
   SubmissionsFilter toggleDateBand(DateFilterBand? band) {
     return SubmissionsFilter(

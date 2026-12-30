@@ -10,10 +10,10 @@ import 'package:drift/drift.dart';
 class ManagedTeams extends Table with BaseTableMixin {
   TextColumn get code => text().nullable()();
 
-  @ReferenceName("activityManagedTeams")
+  @ReferenceName('activityManagedTeams')
   TextColumn get activity => text().references(Activities, #id)();
 
-  @ReferenceName("managedTeams")
+  @ReferenceName('managedTeams')
   TextColumn get managedBy => text().references(Teams, #id)();
 
   TextColumn get uid => text().nullable()();

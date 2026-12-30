@@ -1540,7 +1540,65 @@ class AppLocalizationsAr extends AppLocalizations {
       'لا سجل هنا يطابق التصفية أو البحث. لسجل جديد اضغط +.';
 
   @override
+  String get summaryNoRecordMatches => 'لا سجل يطابق التصفية أو البحث.';
+
+  @override
   String get summarySearchTotals => 'بحث: الإجمالي يجمع الصفوف المطابقة فقط';
+
+  @override
+  String get summaryNotAddedUp => 'لا يُجمع';
+
+  @override
+  String summaryNotAddedUpAcross(Object field, Object numbers) {
+    return 'لا يُجمع عبر «⁨$field⁩»: $numbers';
+  }
+
+  @override
+  String get summaryClauseSeparator => '؛ ';
+
+  @override
+  String summarySettingIncomplete(Object numbers) {
+    return 'إعداد الاستمارة ناقص، فلا يُجمع: $numbers';
+  }
+
+  @override
+  String summaryFold(Object group) {
+    return 'طيّ ⁨$group⁩';
+  }
+
+  @override
+  String summaryUnfold(Object group) {
+    return 'فتح ⁨$group⁩';
+  }
+
+  @override
+  String get summaryAddLevel => 'إضافة مستوى';
+
+  @override
+  String get summaryThenBy => 'ثم حسب';
+
+  @override
+  String summaryThenByKey(Object key) {
+    return 'ثم حسب: ⁨$key⁩';
+  }
+
+  @override
+  String get summaryLevelOne => 'المستوى 1';
+
+  @override
+  String summaryViewChip(Object first, Object second) {
+    return 'تجميع: ⁨$first⁩ ثم ⁨$second⁩';
+  }
+
+  @override
+  String summaryKeysPath(Object first, Object second) {
+    return '⁨$first⁩ ثم ⁨$second⁩';
+  }
+
+  @override
+  String summarySubtotalLine(Object group) {
+    return '$group · الإجمالي';
+  }
 
   @override
   String get recordId => 'رقم السجل';

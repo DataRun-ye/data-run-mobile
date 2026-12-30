@@ -62,7 +62,8 @@ void main() {
 
   test(
       'every state\'s colour reads 4.5:1 or more on the surface, light and '
-      'dark, and on a band it is drawn on', () {
+      'dark, and on a band it is drawn on', () async {
+    await S.load(const Locale('ar'));
     for (final brightness in Brightness.values) {
       final cs = appTheme(brightness: brightness).colorScheme;
       for (final background in [

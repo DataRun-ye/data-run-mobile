@@ -3652,6 +3652,47 @@ void main() {
       expect(shown(), before, reason: 'back at text 1.0: each part in view');
     });
 
+    // A keyboard already up as a sheet opens: the sheet's first frame, its
+    // parts not yet measured, lays the headline and the actions out in the
+    // details' scroll, where nothing can overflow. A net's sheet, which has
+    // no count, at text 2.0 on a 568 dp window, under a 330 dp keyboard:
+    // no overflow in any frame, «حذف الصف» a scroll away at most.
+    testWidgets(
+        'at text 2.0 on a 568 dp window, a net\'s sheet opened under a '
+        'keyboard of 330 dp already up overflows in no frame', (tester) async {
+      await openIn(tester, const Locale('ar'),
+          textScale: 1,
+          scaler: const TextScaler.linear(2),
+          expected: 607,
+          screen: small,
+          stored: [receiptRow('n1', netWith(serialOf(1)), 1)]);
+      const keyboard = 330.0;
+      tester.view.viewInsets = const FakeViewPadding(bottom: keyboard * 3);
+      await tester.pumpAndSettle();
+      // Past the counter, first in the list.
+      await tester.ensureVisible(find.ancestor(
+          of: find.text(netHead(serialOf(1)), skipOffstage: false),
+          matching: find.byType(InkWell, skipOffstage: false)));
+      await tester.pumpAndSettle();
+      await tester.tap(rowTile(netHead(serialOf(1))));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull,
+          reason: 'the sheet opening: an overflow in a frame');
+      final sheet = find.byType(ScannedRowSheet);
+      expect(sheet, findsOneWidget);
+      final delete = find.descendant(
+          of: sheet,
+          matching: find.text(S.of(tester.element(sheet)).scanDeleteRow));
+      await tester.ensureVisible(delete);
+      await tester.pumpAndSettle();
+      final rect = tester.getRect(delete);
+      expect(rect.bottom, lessThanOrEqualTo(small.height - keyboard + 0.01),
+          reason: '«حذف الصف» $rect, above the keyboard');
+      expect(rect.top, greaterThanOrEqualTo(tester.getRect(sheet).top - 0.01),
+          reason: '«حذف الصف» $rect, in the sheet');
+      expect(tester.takeException(), isNull);
+    });
+
     // A window shorter than a phone's, without a keyboard (a split screen,
     // a desktop window): the sheet gives up its room in the order it does
     // under a keyboard, the count whole first, then the actions, then the

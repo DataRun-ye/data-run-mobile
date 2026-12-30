@@ -39,7 +39,7 @@ class MessageLookup extends MessageLookupByLibrary {
   static String m6(count) => "غير مرسلة ${count}";
 
   static String m7(element, names) =>
-      "${element} يستخدم حقولًا غير موجودة: ${names}";
+      "⁨${element}⁩ يعتمد على حقول غير موجودة: ⁨${names}⁩";
 
   static String m8(count) => "اليوم ${count}";
 
@@ -110,13 +110,13 @@ class MessageLookup extends MessageLookupByLibrary {
       "${Intl.plural(count, zero: 'لم يتم اختيار أي سجل', one: 'تم اختيار سجل واحد', two: 'تم اختيار سجلين', few: 'تم اختيار ${count} سجلات', many: 'تم اختيار ${count} سجلًا', other: 'تم اختيار ${count} سجل')}";
 
   static String m35(name) =>
-      "${name} موجود في القائمة. هل تريد استخدامه بدلاً من إضافة اسم جديد؟";
+      "⁨${name}⁩ موجود في القائمة. هل تريد استخدامه بدلًا من إضافة عنصر جديد؟";
 
   static String m36(name) =>
-      "${name} موجود في القائمة ومختار مسبقًا في هذه الاستمارة. هل تريد إضافة اسم جديد بنفس الاسم؟";
+      "⁨${name}⁩ مختار من قبل في هذا السجل. هل تريد إضافة عنصر جديد بالاسم نفسه؟";
 
   static String m37(name, date) =>
-      "تم تسجيل ${name} بتاريخ ${date} في استمارة أخرى. هل تريد تسجيله مرة أخرى؟";
+      "سُجّل ⁨${name}⁩ بتاريخ ${date} في سجل آخر. هل تريد تسجيله مرة أخرى؟";
 
   static String m38(date) => "سُجّل بتاريخ ${date}";
 
@@ -130,7 +130,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "رُفض رمز الملصق في الصف ${row} (${field}). امسح الملصق الصحيح أو احذف الصف، ثم اضغط «بيانات نهائية».";
 
   static String m42(name) =>
-      "\"${name}\" فارغ. أضف صفًا، أو تابع إن كان فارغًا فعلًا.";
+      "«${name}» فارغ. أضف صفًا، أو تابع إن كان فارغًا فعلًا.";
 
   static String m43(count) =>
       "${Intl.plural(count, one: 'صف واحد', two: 'صفّان', few: '${count} صفوف', many: '${count} صفًا', other: '${count} صف')}";
@@ -289,7 +289,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "choosePlace": MessageLookupByLibrary.simpleMessage("اختر المكان"),
     "clearSearch": MessageLookupByLibrary.simpleMessage("إفراغ البحث"),
     "close": MessageLookupByLibrary.simpleMessage("إغلاق"),
-    "closeWithoutSaving": MessageLookupByLibrary.simpleMessage("إغلاق وحذف؟"),
+    "closeWithoutSaving": MessageLookupByLibrary.simpleMessage(
+      "هل تريد الخروج دون حفظ؟",
+    ),
     "compactTable": MessageLookupByLibrary.simpleMessage("جدول مضموم"),
     "completed": MessageLookupByLibrary.simpleMessage("مكتمل"),
     "configurationReady": MessageLookupByLibrary.simpleMessage(
@@ -299,7 +301,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "confirmDeleteItemsSelected": m2,
     "contact": MessageLookupByLibrary.simpleMessage("للتواصل"),
     "coordinatesFieldHint": MessageLookupByLibrary.simpleMessage(
-      "اختر إحداثيات",
+      "اختر الإحداثيات",
     ),
     "copiedToClipboard": m3,
     "copyToClipboard": MessageLookupByLibrary.simpleMessage("نسخ"),
@@ -317,7 +319,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "demoLogin": MessageLookupByLibrary.simpleMessage("دخول تجريبي"),
     "developerName": MessageLookupByLibrary.simpleMessage("حمزة السادة"),
     "development": MessageLookupByLibrary.simpleMessage("التطوير"),
-    "discard": MessageLookupByLibrary.simpleMessage("تجاهل"),
+    "discard": MessageLookupByLibrary.simpleMessage("خروج دون حفظ"),
     "done": MessageLookupByLibrary.simpleMessage("اكتمل"),
     "draft": MessageLookupByLibrary.simpleMessage("مسودة"),
     "draftsNotSent": m4,
@@ -354,17 +356,15 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "formNotSentCount": m6,
     "formSetupErrorTitle": MessageLookupByLibrary.simpleMessage(
-      "في إعداد هذه الاستمارة خطأ: بعض التحققات أو الشروط لن تعمل. أبلغ مسؤول النظام.",
+      "في إعداد هذه الاستمارة خطأ، فبعض الفحوص والشروط لن تعمل. أبلغ مسؤول النظام.",
     ),
     "formSetupUnknownFields": m7,
     "formTemplates": MessageLookupByLibrary.simpleMessage("الاستمارات"),
     "formTodayCount": m8,
     "formsNotOnPhone": m9,
-    "fullNameFieldHint": MessageLookupByLibrary.simpleMessage(
-      "أدخل الاسم الكامل",
-    ),
+    "fullNameFieldHint": MessageLookupByLibrary.simpleMessage("الاسم الرباعي"),
     "fullNameIsRequired": MessageLookupByLibrary.simpleMessage(
-      "مطلوب إدخال إسم رُباعي صحيح.",
+      "اكتب الاسم الرباعي.",
     ),
     "generalErrorMessage": MessageLookupByLibrary.simpleMessage(
       "تعذّر إكمال العملية. حاول مرة أخرى، وإن تكرر، فأبلغ مسؤول النظام.",
@@ -374,18 +374,16 @@ class MessageLookup extends MessageLookupByLibrary {
     "goBack": MessageLookupByLibrary.simpleMessage("رجوع"),
     "groupBy": MessageLookupByLibrary.simpleMessage("تجميع حسب"),
     "hiddenCheckFailedBody": MessageLookupByLibrary.simpleMessage(
-      "لم يُحفظ شيء: تعذّر معرفة ما سيحذفه الحفظ من هذا السجل. اخرج دون حفظ ثم افتح السجل مرة أخرى، وإن تكرر ذلك فأبلغ مسؤول النظام.",
+      "لم يُحفظ شيء. اخرج دون حفظ ثم افتح السجل مرة أخرى، وإن تكرر، فأبلغ مسؤول النظام.",
     ),
     "hiddenCheckFailedTitle": MessageLookupByLibrary.simpleMessage(
       "تعذّر التحقق قبل الحفظ",
     ),
     "hiddenDropBecause": m10,
-    "hiddenDropDeleteAndSave": MessageLookupByLibrary.simpleMessage(
-      "احذفها واحفظ",
-    ),
+    "hiddenDropDeleteAndSave": MessageLookupByLibrary.simpleMessage("حذف وحفظ"),
     "hiddenDropInRows": m11,
     "hiddenDropIntro": MessageLookupByLibrary.simpleMessage(
-      "إجابةٌ تُخفي الآن ما يلي، وهو محفوظ في هذا السجل. الحفظ الآن يحذفه:",
+      "إجابة تُخفي الآن ما يلي، والحفظ يحذفه:",
     ),
     "hiddenDropKeepEditing": MessageLookupByLibrary.simpleMessage(
       "متابعة التعديل",
@@ -393,7 +391,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "hiddenDropKeepHow": MessageLookupByLibrary.simpleMessage(
       "لإبقائها، أعِد الإجابة كما كانت ثم احفظ.",
     ),
-    "hiddenDropLeave": MessageLookupByLibrary.simpleMessage("اخرج دون حفظ"),
+    "hiddenDropLeave": MessageLookupByLibrary.simpleMessage("خروج دون حفظ"),
     "hiddenDropLeaveNote": MessageLookupByLibrary.simpleMessage(
       "الخروج دون حفظ يُبقي السجل كما حُفظ آخر مرة، وتضيع تعديلاتك التي لم تُحفظ.",
     ),
@@ -446,7 +444,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "listMatchUseList": MessageLookupByLibrary.simpleMessage("من القائمة"),
     "listSeparator": MessageLookupByLibrary.simpleMessage("، "),
-    "loading": MessageLookupByLibrary.simpleMessage("تحميل ..."),
+    "loading": MessageLookupByLibrary.simpleMessage("جارٍ التحميل…"),
     "logOut": MessageLookupByLibrary.simpleMessage("هل تريد تسجيل الخروج؟"),
     "logOutAnyway": MessageLookupByLibrary.simpleMessage("تسجيل الخروج"),
     "login": MessageLookupByLibrary.simpleMessage("تسجيل الدخول"),
@@ -613,10 +611,10 @@ class MessageLookup extends MessageLookupByLibrary {
       "يرجى إدخال عنوان بريد إلكتروني صالح.",
     ),
     "pleaseEnterAtLeastFourNameParts": MessageLookupByLibrary.simpleMessage(
-      "ادخل الإسم الرباعي على الأقل",
+      "اكتب الاسم الرباعي على الأقل.",
     ),
     "pleaseUseLettersOnly": MessageLookupByLibrary.simpleMessage(
-      "مسموح إدخال حروف فقط",
+      "استخدم الحروف فقط.",
     ),
     "positiveIntegerFieldHint": MessageLookupByLibrary.simpleMessage(
       "أدخل عددًا صحيحًا موجبًا",
@@ -649,16 +647,16 @@ class MessageLookup extends MessageLookupByLibrary {
     "records": MessageLookupByLibrary.simpleMessage("السجلات"),
     "recordsSelected": m34,
     "referenceAddAnyway": MessageLookupByLibrary.simpleMessage(
-      "إضافة على أي حال",
+      "إضافة عنصر جديد",
     ),
     "referenceAlreadySelected": MessageLookupByLibrary.simpleMessage(
-      "تم اختيار هذا المرجع مسبقًا",
+      "هذا العنصر مختار من قبل في هذا السجل.",
     ),
     "referenceClearChoice": MessageLookupByLibrary.simpleMessage(
       "إزالة الاختيار",
     ),
     "referenceConfigurationUnavailable": MessageLookupByLibrary.simpleMessage(
-      "إعدادات المرجع غير متاحة",
+      "تعذّر عرض القائمة. زامن، وإن تكرر، فأبلغ مسؤول النظام.",
     ),
     "referenceEntries": MessageLookupByLibrary.simpleMessage("قوائم الأماكن"),
     "referenceExistsMessage": m35,
@@ -666,7 +664,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "referenceExistsTitle": MessageLookupByLibrary.simpleMessage(
       "موجود في القائمة",
     ),
-    "referenceFieldHint": MessageLookupByLibrary.simpleMessage("اختر مرجعًا"),
+    "referenceFieldHint": MessageLookupByLibrary.simpleMessage(
+      "اختر من القائمة",
+    ),
     "referenceNameUnavailable": MessageLookupByLibrary.simpleMessage(
       "الاسم غير متاح دون اتصال",
     ),
@@ -679,7 +679,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "referenceRecordedOn": m38,
     "referenceUidInvalid": MessageLookupByLibrary.simpleMessage(
-      "المرجع المحدد غير صالح",
+      "العنصر المختار غير صالح. اختر من القائمة مرة أخرى.",
     ),
     "referenceUseExisting": MessageLookupByLibrary.simpleMessage(
       "استخدام الموجود",
@@ -864,15 +864,13 @@ class MessageLookup extends MessageLookupByLibrary {
       "اختيار اللون الأساسي",
     ),
     "selectColorTheme": MessageLookupByLibrary.simpleMessage("ثيم الألوان"),
-    "selectForm": MessageLookupByLibrary.simpleMessage("اختر استمارة"),
+    "selectForm": MessageLookupByLibrary.simpleMessage("اختر الاستمارة"),
     "selectMonth": MessageLookupByLibrary.simpleMessage("اختر الشهر"),
     "selectMultiFieldHint": MessageLookupByLibrary.simpleMessage(
-      "اختر خيارات متعددة",
+      "اختر واحدًا أو أكثر",
     ),
-    "selectOneFieldHint": MessageLookupByLibrary.simpleMessage(
-      "اختر خيارًا واحدًا",
-    ),
-    "selectWeek": MessageLookupByLibrary.simpleMessage("اختر الإسبوع"),
+    "selectOneFieldHint": MessageLookupByLibrary.simpleMessage("اختر واحدًا"),
+    "selectWeek": MessageLookupByLibrary.simpleMessage("اختر الأسبوع"),
     "selectYear": MessageLookupByLibrary.simpleMessage("اختر السنة"),
     "send": MessageLookupByLibrary.simpleMessage("إرسال"),
     "sent": MessageLookupByLibrary.simpleMessage("مرسلة"),
@@ -1088,7 +1086,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "unsupportedField": MessageLookupByLibrary.simpleMessage("حقل غير مدعوم"),
     "unsupportedFieldDetail": MessageLookupByLibrary.simpleMessage(
-      "لا يستطيع هذا الإصدار من التطبيق عرض هذا الحقل، وقيمته محفوظة. حدّث التطبيق لعرضه.",
+      "قيمة هذا الحقل محفوظة، لكن عرضه يحتاج إلى إصدار أحدث. حدّث التطبيق.",
     ),
     "updateNow": MessageLookupByLibrary.simpleMessage("تحديث"),
     "updatePlayNoAnswer": MessageLookupByLibrary.simpleMessage(
@@ -1101,7 +1099,9 @@ class MessageLookup extends MessageLookupByLibrary {
       "حدّث التطبيق لمتابعة العمل، وتبقى سجلاتك كما هي.",
     ),
     "uploading": MessageLookupByLibrary.simpleMessage("جارٍ الإرسال"),
-    "urlFieldHint": MessageLookupByLibrary.simpleMessage("أدخل رابط URL"),
+    "urlFieldHint": MessageLookupByLibrary.simpleMessage(
+      "رابط يبدأ بـ ⁦https://⁩",
+    ),
     "userSettings": MessageLookupByLibrary.simpleMessage("الحساب"),
     "username": MessageLookupByLibrary.simpleMessage("اسم المستخدم"),
     "usernameFieldHint": MessageLookupByLibrary.simpleMessage(
@@ -1118,6 +1118,6 @@ class MessageLookup extends MessageLookupByLibrary {
     "week": m93,
     "years": MessageLookupByLibrary.simpleMessage("سنوات"),
     "yes": MessageLookupByLibrary.simpleMessage("نعم"),
-    "yesOrNoFieldHint": MessageLookupByLibrary.simpleMessage("اختر نعم أو لا"),
+    "yesOrNoFieldHint": MessageLookupByLibrary.simpleMessage("نعم أو لا"),
   };
 }

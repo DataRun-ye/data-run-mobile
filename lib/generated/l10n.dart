@@ -319,10 +319,10 @@ class S {
     );
   }
 
-  /// `Discard`
+  /// `Leave without saving`
   String get discard {
     return Intl.message(
-      'Discard',
+      'Leave without saving',
       name: 'discard',
       desc: 'discard button label',
       args: [],
@@ -339,10 +339,10 @@ class S {
     );
   }
 
-  /// `Not Now`
+  /// `Not now`
   String get notNow {
     return Intl.message(
-      'Not Now',
+      'Not now',
       name: 'notNow',
       desc: 'notNow button label',
       args: [],
@@ -529,15 +529,20 @@ class S {
     );
   }
 
-  /// `Review`
+  /// `Review errors`
   String get reviewFormData {
-    return Intl.message('Review', name: 'reviewFormData', desc: '', args: []);
+    return Intl.message(
+      'Review errors',
+      name: 'reviewFormData',
+      desc: '',
+      args: [],
+    );
   }
 
-  /// `Not Now`
+  /// `Not now`
   String get checkFieldsLater {
     return Intl.message(
-      'Not Now',
+      'Not now',
       name: 'checkFieldsLater',
       desc: '',
       args: [],
@@ -569,10 +574,10 @@ class S {
     );
   }
 
-  /// `Save and Check`
+  /// `Save and check`
   String get saveAndCheck {
     return Intl.message(
-      'Save and Check',
+      'Save and check',
       name: 'saveAndCheck',
       desc: '',
       args: [],
@@ -724,10 +729,10 @@ class S {
     );
   }
 
-  /// `Close without saving?`
+  /// `Leave without saving?`
   String get closeWithoutSaving {
     return Intl.message(
-      'Close without saving?',
+      'Leave without saving?',
       name: 'closeWithoutSaving',
       desc: '',
       args: [],
@@ -854,9 +859,14 @@ class S {
     return Intl.message('Search...', name: 'search', desc: '', args: []);
   }
 
-  /// `Select Form`
+  /// `Choose a form`
   String get selectForm {
-    return Intl.message('Select Form', name: 'selectForm', desc: '', args: []);
+    return Intl.message(
+      'Choose a form',
+      name: 'selectForm',
+      desc: '',
+      args: [],
+    );
   }
 
   /// `Last sync`
@@ -1048,9 +1058,9 @@ class S {
     return Intl.message('Copy', name: 'copyToClipboard', desc: '', args: []);
   }
 
-  /// `Loading ...`
+  /// `Loading…`
   String get loading {
-    return Intl.message('Loading ...', name: 'loading', desc: '', args: []);
+    return Intl.message('Loading…', name: 'loading', desc: '', args: []);
   }
 
   /// `DOB`
@@ -1178,10 +1188,10 @@ class S {
     );
   }
 
-  /// `Enter a URL`
+  /// `A link starting with https://`
   String get urlFieldHint {
     return Intl.message(
-      'Enter a URL',
+      'A link starting with https://',
       name: 'urlFieldHint',
       desc: '',
       args: [],
@@ -1238,10 +1248,10 @@ class S {
     );
   }
 
-  /// `Select a place`
+  /// `Choose a place`
   String get orgunitFieldHint {
     return Intl.message(
-      'Select a place',
+      'Choose a place',
       name: 'orgunitFieldHint',
       desc: '',
       args: [],
@@ -1268,30 +1278,30 @@ class S {
     );
   }
 
-  /// `Select a reference`
+  /// `Choose from the list`
   String get referenceFieldHint {
     return Intl.message(
-      'Select a reference',
+      'Choose from the list',
       name: 'referenceFieldHint',
       desc: '',
       args: [],
     );
   }
 
-  /// `The selected reference is invalid`
+  /// `The chosen entry is not valid. Choose from the list again.`
   String get referenceUidInvalid {
     return Intl.message(
-      'The selected reference is invalid',
+      'The chosen entry is not valid. Choose from the list again.',
       name: 'referenceUidInvalid',
       desc: '',
       args: [],
     );
   }
 
-  /// `This reference is already selected`
+  /// `This entry is already chosen in this record.`
   String get referenceAlreadySelected {
     return Intl.message(
-      'This reference is already selected',
+      'This entry is already chosen in this record.',
       name: 'referenceAlreadySelected',
       desc: '',
       args: [],
@@ -1308,10 +1318,10 @@ class S {
     );
   }
 
-  /// `Reference configuration is unavailable`
+  /// `The list cannot be shown. Sync; if it keeps happening, tell your system admin.`
   String get referenceConfigurationUnavailable {
     return Intl.message(
-      'Reference configuration is unavailable',
+      'The list cannot be shown. Sync; if it keeps happening, tell your system admin.',
       name: 'referenceConfigurationUnavailable',
       desc: '',
       args: [],
@@ -1338,10 +1348,10 @@ class S {
     );
   }
 
-  /// `{name} was recorded on {date} in another form. Record it again?`
+  /// `{name} was recorded on {date} in another record. Record it again?`
   String referenceRecordAgainMessage(String name, String date) {
     return Intl.message(
-      '$name was recorded on $date in another form. Record it again?',
+      '$name was recorded on $date in another record. Record it again?',
       name: 'referenceRecordAgainMessage',
       desc: '',
       args: [name, date],
@@ -1358,20 +1368,20 @@ class S {
     );
   }
 
-  /// `{name} is already in the list. Use it instead of adding a new one?`
+  /// `{name} is already in the list. Use it instead of adding a new entry?`
   String referenceExistsMessage(String name) {
     return Intl.message(
-      '$name is already in the list. Use it instead of adding a new one?',
+      '$name is already in the list. Use it instead of adding a new entry?',
       name: 'referenceExistsMessage',
       desc: '',
       args: [name],
     );
   }
 
-  /// `{name} is already in the list and already selected in this form. Add a new one with the same name anyway?`
+  /// `{name} is already chosen in this record. Add a new entry with the same name?`
   String referenceExistsSelectedMessage(String name) {
     return Intl.message(
-      '$name is already in the list and already selected in this form. Add a new one with the same name anyway?',
+      '$name is already chosen in this record. Add a new entry with the same name?',
       name: 'referenceExistsSelectedMessage',
       desc: '',
       args: [name],
@@ -1388,10 +1398,10 @@ class S {
     );
   }
 
-  /// `Add anyway`
+  /// `Add new entry`
   String get referenceAddAnyway {
     return Intl.message(
-      'Add anyway',
+      'Add new entry',
       name: 'referenceAddAnyway',
       desc: '',
       args: [],
@@ -1533,10 +1543,10 @@ class S {
     );
   }
 
-  /// `This form has a setup error: some checks or conditions will not work. Report it to your system administrator.`
+  /// `This form has a setup error, so some checks and conditions will not work. Tell your system admin.`
   String get formSetupErrorTitle {
     return Intl.message(
-      'This form has a setup error: some checks or conditions will not work. Report it to your system administrator.',
+      'This form has a setup error, so some checks and conditions will not work. Tell your system admin.',
       name: 'formSetupErrorTitle',
       desc: '',
       args: [],
@@ -1573,50 +1583,50 @@ class S {
     );
   }
 
-  /// `Enter a full name`
+  /// `Full name, four parts`
   String get fullNameFieldHint {
     return Intl.message(
-      'Enter a full name',
+      'Full name, four parts',
       name: 'fullNameFieldHint',
       desc: '',
       args: [],
     );
   }
 
-  /// `fieldHintText`
+  /// `Choose one or more`
   String get selectMultiFieldHint {
     return Intl.message(
-      'fieldHintText',
+      'Choose one or more',
       name: 'selectMultiFieldHint',
       desc: '',
       args: [],
     );
   }
 
-  /// `Select One`
+  /// `Choose one`
   String get selectOneFieldHint {
     return Intl.message(
-      'Select One',
+      'Choose one',
       name: 'selectOneFieldHint',
       desc: '',
       args: [],
     );
   }
 
-  /// `Select Yes or No`
+  /// `Yes or no`
   String get yesOrNoFieldHint {
     return Intl.message(
-      'Select Yes or No',
+      'Yes or no',
       name: 'yesOrNoFieldHint',
       desc: '',
       args: [],
     );
   }
 
-  /// `Select Coordinates`
+  /// `Choose the coordinates`
   String get coordinatesFieldHint {
     return Intl.message(
-      'Select Coordinates',
+      'Choose the coordinates',
       name: 'coordinatesFieldHint',
       desc: '',
       args: [],
@@ -1903,10 +1913,10 @@ class S {
     );
   }
 
-  /// `"{name}" is empty. Add a row, or go on if it really is empty.`
+  /// `“{name}” is empty. Add a row, or go on if it really is empty.`
   String repeatEmpty(String name) {
     return Intl.message(
-      '"$name" is empty. Add a row, or go on if it really is empty.',
+      '“$name” is empty. Add a row, or go on if it really is empty.',
       name: 'repeatEmpty',
       desc: '',
       args: [name],
@@ -1938,9 +1948,14 @@ class S {
     );
   }
 
-  /// `Select Week`
+  /// `Choose the week`
   String get selectWeek {
-    return Intl.message('Select Week', name: 'selectWeek', desc: '', args: []);
+    return Intl.message(
+      'Choose the week',
+      name: 'selectWeek',
+      desc: '',
+      args: [],
+    );
   }
 
   /// `Select Year`
@@ -2126,30 +2141,30 @@ class S {
     );
   }
 
-  /// `A valid Full name is required.`
+  /// `Enter the full name, four parts.`
   String get fullNameIsRequired {
     return Intl.message(
-      'A valid Full name is required.',
+      'Enter the full name, four parts.',
       name: 'fullNameIsRequired',
       desc: '',
       args: [],
     );
   }
 
-  /// `please use letters only`
+  /// `Use letters only.`
   String get pleaseUseLettersOnly {
     return Intl.message(
-      'please use letters only',
+      'Use letters only.',
       name: 'pleaseUseLettersOnly',
       desc: '',
       args: [],
     );
   }
 
-  /// `please enter at least four name parts`
+  /// `Enter at least four parts of the name.`
   String get pleaseEnterAtLeastFourNameParts {
     return Intl.message(
-      'please enter at least four name parts',
+      'Enter at least four parts of the name.',
       name: 'pleaseEnterAtLeastFourNameParts',
       desc: '',
       args: [],
@@ -3073,10 +3088,10 @@ class S {
     );
   }
 
-  /// `An answer now hides the following, which this record holds. Saving now deletes it:`
+  /// `An answer now hides the following; saving deletes it:`
   String get hiddenDropIntro {
     return Intl.message(
-      'An answer now hides the following, which this record holds. Saving now deletes it:',
+      'An answer now hides the following; saving deletes it:',
       name: 'hiddenDropIntro',
       desc: '',
       args: [],
@@ -3127,10 +3142,10 @@ class S {
     );
   }
 
-  /// `Delete them and save`
+  /// `Delete and save`
   String get hiddenDropDeleteAndSave {
     return Intl.message(
-      'Delete them and save',
+      'Delete and save',
       name: 'hiddenDropDeleteAndSave',
       desc: '',
       args: [],
@@ -3177,10 +3192,10 @@ class S {
     );
   }
 
-  /// `Nothing was saved: what saving would delete from this record could not be told. Leave without saving, then open the record again; if it happens again, tell your system administrator.`
+  /// `Nothing was saved. Leave without saving, then open the record again; if it keeps happening, tell your system admin.`
   String get hiddenCheckFailedBody {
     return Intl.message(
-      'Nothing was saved: what saving would delete from this record could not be told. Leave without saving, then open the record again; if it happens again, tell your system administrator.',
+      'Nothing was saved. Leave without saving, then open the record again; if it keeps happening, tell your system admin.',
       name: 'hiddenCheckFailedBody',
       desc: '',
       args: [],
@@ -3497,10 +3512,10 @@ class S {
     );
   }
 
-  /// `This version of the app cannot show this field; its value is kept. Update the app to show it.`
+  /// `This field's value is kept, but showing it needs a newer version. Update the app.`
   String get unsupportedFieldDetail {
     return Intl.message(
-      'This version of the app cannot show this field; its value is kept. Update the app to show it.',
+      'This field\'s value is kept, but showing it needs a newer version. Update the app.',
       name: 'unsupportedFieldDetail',
       desc: '',
       args: [],

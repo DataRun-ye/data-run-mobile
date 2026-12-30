@@ -111,13 +111,13 @@ class MessageLookup extends MessageLookupByLibrary {
       "${Intl.plural(count, one: '1 record selected', other: '${count} records selected')}";
 
   static String m35(name) =>
-      "${name} is already in the list. Use it instead of adding a new one?";
+      "${name} is already in the list. Use it instead of adding a new entry?";
 
   static String m36(name) =>
-      "${name} is already in the list and already selected in this form. Add a new one with the same name anyway?";
+      "${name} is already chosen in this record. Add a new entry with the same name?";
 
   static String m37(name, date) =>
-      "${name} was recorded on ${date} in another form. Record it again?";
+      "${name} was recorded on ${date} in another record. Record it again?";
 
   static String m38(date) => "Recorded on ${date}";
 
@@ -131,7 +131,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "The label\'s code in row ${row} (${field}) was refused. Scan the right label or delete the row, then tap Final data.";
 
   static String m42(name) =>
-      "\"${name}\" is empty. Add a row, or go on if it really is empty.";
+      "“${name}” is empty. Add a row, or go on if it really is empty.";
 
   static String m43(count) =>
       "${Intl.plural(count, one: '1 row', other: '${count} rows')}";
@@ -288,14 +288,14 @@ class MessageLookup extends MessageLookupByLibrary {
     "cancelSyncing": MessageLookupByLibrary.simpleMessage("Stop"),
     "cancelled": MessageLookupByLibrary.simpleMessage("Cancelled"),
     "changePassword": MessageLookupByLibrary.simpleMessage("Change Password"),
-    "checkFieldsLater": MessageLookupByLibrary.simpleMessage("Not Now"),
+    "checkFieldsLater": MessageLookupByLibrary.simpleMessage("Not now"),
     "checkingSession": MessageLookupByLibrary.simpleMessage("Opening…"),
     "chooseForm": MessageLookupByLibrary.simpleMessage("Choose a form"),
     "choosePlace": MessageLookupByLibrary.simpleMessage("Choose the place"),
     "clearSearch": MessageLookupByLibrary.simpleMessage("Clear the search"),
     "close": MessageLookupByLibrary.simpleMessage("Close"),
     "closeWithoutSaving": MessageLookupByLibrary.simpleMessage(
-      "Close without saving?",
+      "Leave without saving?",
     ),
     "compactTable": MessageLookupByLibrary.simpleMessage("Compact table"),
     "completed": MessageLookupByLibrary.simpleMessage("Completed"),
@@ -306,7 +306,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "confirmDeleteItemsSelected": m2,
     "contact": MessageLookupByLibrary.simpleMessage("Contact"),
     "coordinatesFieldHint": MessageLookupByLibrary.simpleMessage(
-      "Select Coordinates",
+      "Choose the coordinates",
     ),
     "copiedToClipboard": m3,
     "copyToClipboard": MessageLookupByLibrary.simpleMessage("Copy"),
@@ -324,7 +324,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "demoLogin": MessageLookupByLibrary.simpleMessage("Demo login"),
     "developerName": MessageLookupByLibrary.simpleMessage("Hamza Assada"),
     "development": MessageLookupByLibrary.simpleMessage("Development"),
-    "discard": MessageLookupByLibrary.simpleMessage("Discard"),
+    "discard": MessageLookupByLibrary.simpleMessage("Leave without saving"),
     "done": MessageLookupByLibrary.simpleMessage("Done"),
     "draft": MessageLookupByLibrary.simpleMessage("Draft"),
     "draftsNotSent": m4,
@@ -363,17 +363,17 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "formNotSentCount": m6,
     "formSetupErrorTitle": MessageLookupByLibrary.simpleMessage(
-      "This form has a setup error: some checks or conditions will not work. Report it to your system administrator.",
+      "This form has a setup error, so some checks and conditions will not work. Tell your system admin.",
     ),
     "formSetupUnknownFields": m7,
     "formTemplates": MessageLookupByLibrary.simpleMessage("Forms"),
     "formTodayCount": m8,
     "formsNotOnPhone": m9,
     "fullNameFieldHint": MessageLookupByLibrary.simpleMessage(
-      "Enter a full name",
+      "Full name, four parts",
     ),
     "fullNameIsRequired": MessageLookupByLibrary.simpleMessage(
-      "A valid Full name is required.",
+      "Enter the full name, four parts.",
     ),
     "generalErrorMessage": MessageLookupByLibrary.simpleMessage(
       "This could not be completed. Try again; if it keeps happening, tell your system admin.",
@@ -385,18 +385,18 @@ class MessageLookup extends MessageLookupByLibrary {
     "goBack": MessageLookupByLibrary.simpleMessage("Back"),
     "groupBy": MessageLookupByLibrary.simpleMessage("Group by"),
     "hiddenCheckFailedBody": MessageLookupByLibrary.simpleMessage(
-      "Nothing was saved: what saving would delete from this record could not be told. Leave without saving, then open the record again; if it happens again, tell your system administrator.",
+      "Nothing was saved. Leave without saving, then open the record again; if it keeps happening, tell your system admin.",
     ),
     "hiddenCheckFailedTitle": MessageLookupByLibrary.simpleMessage(
       "Could not check before saving",
     ),
     "hiddenDropBecause": m10,
     "hiddenDropDeleteAndSave": MessageLookupByLibrary.simpleMessage(
-      "Delete them and save",
+      "Delete and save",
     ),
     "hiddenDropInRows": m11,
     "hiddenDropIntro": MessageLookupByLibrary.simpleMessage(
-      "An answer now hides the following, which this record holds. Saving now deletes it:",
+      "An answer now hides the following; saving deletes it:",
     ),
     "hiddenDropKeepEditing": MessageLookupByLibrary.simpleMessage(
       "Keep editing",
@@ -463,7 +463,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "listMatchUseList": MessageLookupByLibrary.simpleMessage("From the list"),
     "listSeparator": MessageLookupByLibrary.simpleMessage(", "),
-    "loading": MessageLookupByLibrary.simpleMessage("Loading ..."),
+    "loading": MessageLookupByLibrary.simpleMessage("Loading…"),
     "logOut": MessageLookupByLibrary.simpleMessage("Log out?"),
     "logOutAnyway": MessageLookupByLibrary.simpleMessage("Log out"),
     "login": MessageLookupByLibrary.simpleMessage("Log in"),
@@ -526,7 +526,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "noItemsFound": MessageLookupByLibrary.simpleMessage("No Items Found"),
     "noSyncYet": MessageLookupByLibrary.simpleMessage("No sync yet"),
     "noValue": MessageLookupByLibrary.simpleMessage("No value"),
-    "notNow": MessageLookupByLibrary.simpleMessage("Not Now"),
+    "notNow": MessageLookupByLibrary.simpleMessage("Not now"),
     "notSentAssignmentMissing": MessageLookupByLibrary.simpleMessage(
       "This record was not sent: its place is not on the phone. Sync, then send it; if it keeps happening, tell your system admin.",
     ),
@@ -555,7 +555,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "optionSets": MessageLookupByLibrary.simpleMessage("Option Sets"),
     "orgUnits": MessageLookupByLibrary.simpleMessage("Places"),
-    "orgunitFieldHint": MessageLookupByLibrary.simpleMessage("Select a place"),
+    "orgunitFieldHint": MessageLookupByLibrary.simpleMessage("Choose a place"),
     "otherActivitiesNotSent": MessageLookupByLibrary.simpleMessage(
       "Records not sent in another activity",
     ),
@@ -634,10 +634,10 @@ class MessageLookup extends MessageLookupByLibrary {
       "enter a valid email address.",
     ),
     "pleaseEnterAtLeastFourNameParts": MessageLookupByLibrary.simpleMessage(
-      "please enter at least four name parts",
+      "Enter at least four parts of the name.",
     ),
     "pleaseUseLettersOnly": MessageLookupByLibrary.simpleMessage(
-      "please use letters only",
+      "Use letters only.",
     ),
     "positiveIntegerFieldHint": MessageLookupByLibrary.simpleMessage(
       "Enter a positive integer",
@@ -671,15 +671,15 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "records": MessageLookupByLibrary.simpleMessage("Records"),
     "recordsSelected": m34,
-    "referenceAddAnyway": MessageLookupByLibrary.simpleMessage("Add anyway"),
+    "referenceAddAnyway": MessageLookupByLibrary.simpleMessage("Add new entry"),
     "referenceAlreadySelected": MessageLookupByLibrary.simpleMessage(
-      "This reference is already selected",
+      "This entry is already chosen in this record.",
     ),
     "referenceClearChoice": MessageLookupByLibrary.simpleMessage(
       "Remove the choice",
     ),
     "referenceConfigurationUnavailable": MessageLookupByLibrary.simpleMessage(
-      "Reference configuration is unavailable",
+      "The list cannot be shown. Sync; if it keeps happening, tell your system admin.",
     ),
     "referenceEntries": MessageLookupByLibrary.simpleMessage("Place lists"),
     "referenceExistsMessage": m35,
@@ -688,7 +688,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Already in the list",
     ),
     "referenceFieldHint": MessageLookupByLibrary.simpleMessage(
-      "Select a reference",
+      "Choose from the list",
     ),
     "referenceNameUnavailable": MessageLookupByLibrary.simpleMessage(
       "Name unavailable offline",
@@ -702,7 +702,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "referenceRecordedOn": m38,
     "referenceUidInvalid": MessageLookupByLibrary.simpleMessage(
-      "The selected reference is invalid",
+      "The chosen entry is not valid. Choose from the list again.",
     ),
     "referenceUseExisting": MessageLookupByLibrary.simpleMessage(
       "Use existing",
@@ -731,10 +731,10 @@ class MessageLookup extends MessageLookupByLibrary {
     "reset": MessageLookupByLibrary.simpleMessage("Reset"),
     "restartToUpdate": MessageLookupByLibrary.simpleMessage("Restart"),
     "retry": MessageLookupByLibrary.simpleMessage("Try again"),
-    "reviewFormData": MessageLookupByLibrary.simpleMessage("Review"),
+    "reviewFormData": MessageLookupByLibrary.simpleMessage("Review errors"),
     "rowsAPage": m43,
     "save": MessageLookupByLibrary.simpleMessage("Save"),
-    "saveAndCheck": MessageLookupByLibrary.simpleMessage("Save and Check"),
+    "saveAndCheck": MessageLookupByLibrary.simpleMessage("Save and check"),
     "saveAndClose": MessageLookupByLibrary.simpleMessage("Save"),
     "scanAdd": MessageLookupByLibrary.simpleMessage("Add"),
     "scanAdded": m44,
@@ -901,13 +901,13 @@ class MessageLookup extends MessageLookupByLibrary {
     "selectColorTheme": MessageLookupByLibrary.simpleMessage(
       "Select Color Theme",
     ),
-    "selectForm": MessageLookupByLibrary.simpleMessage("Select Form"),
+    "selectForm": MessageLookupByLibrary.simpleMessage("Choose a form"),
     "selectMonth": MessageLookupByLibrary.simpleMessage("Select Month"),
     "selectMultiFieldHint": MessageLookupByLibrary.simpleMessage(
-      "fieldHintText",
+      "Choose one or more",
     ),
-    "selectOneFieldHint": MessageLookupByLibrary.simpleMessage("Select One"),
-    "selectWeek": MessageLookupByLibrary.simpleMessage("Select Week"),
+    "selectOneFieldHint": MessageLookupByLibrary.simpleMessage("Choose one"),
+    "selectWeek": MessageLookupByLibrary.simpleMessage("Choose the week"),
     "selectYear": MessageLookupByLibrary.simpleMessage("Select Year"),
     "send": MessageLookupByLibrary.simpleMessage("Send"),
     "sent": MessageLookupByLibrary.simpleMessage("Sent"),
@@ -1129,7 +1129,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Unsupported field",
     ),
     "unsupportedFieldDetail": MessageLookupByLibrary.simpleMessage(
-      "This version of the app cannot show this field; its value is kept. Update the app to show it.",
+      "This field\'s value is kept, but showing it needs a newer version. Update the app.",
     ),
     "updateNow": MessageLookupByLibrary.simpleMessage("Update"),
     "updatePlayNoAnswer": MessageLookupByLibrary.simpleMessage(
@@ -1142,7 +1142,9 @@ class MessageLookup extends MessageLookupByLibrary {
       "Update the app to keep working. Your records stay as they are.",
     ),
     "uploading": MessageLookupByLibrary.simpleMessage("Sending"),
-    "urlFieldHint": MessageLookupByLibrary.simpleMessage("Enter a URL"),
+    "urlFieldHint": MessageLookupByLibrary.simpleMessage(
+      "A link starting with https://",
+    ),
     "userSettings": MessageLookupByLibrary.simpleMessage("Account"),
     "username": MessageLookupByLibrary.simpleMessage("Username"),
     "usernameFieldHint": MessageLookupByLibrary.simpleMessage(
@@ -1159,8 +1161,6 @@ class MessageLookup extends MessageLookupByLibrary {
     "week": m93,
     "years": MessageLookupByLibrary.simpleMessage("Years"),
     "yes": MessageLookupByLibrary.simpleMessage("Yes"),
-    "yesOrNoFieldHint": MessageLookupByLibrary.simpleMessage(
-      "Select Yes or No",
-    ),
+    "yesOrNoFieldHint": MessageLookupByLibrary.simpleMessage("Yes or no"),
   };
 }

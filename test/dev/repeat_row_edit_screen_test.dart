@@ -80,7 +80,7 @@ void main() {
 
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Discard'));
+    await tester.tap(find.text('Leave without saving'));
     await tester.pumpAndSettle();
 
     expect(harness.result, RepeatRowEditResult.discarded);

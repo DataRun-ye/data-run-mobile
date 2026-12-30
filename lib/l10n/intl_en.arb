@@ -50,7 +50,7 @@
   "@finalData": {
     "description": "Yes finalData button label"
   },
-  "discard": "Discard",
+  "discard": "Leave without saving",
   "@discard": {
     "description": "discard button label"
   },
@@ -58,7 +58,7 @@
   "@openNewForm": {
     "description": "initial entity dialog info submit button label"
   },
-  "notNow": "Not Now",
+  "notNow": "Not now",
   "@notNow": {
     "description": "notNow button label"
   },
@@ -88,12 +88,12 @@
   "language": "Language",
   "logoutNote": "your data will not be deleted when you login back again",
   "formContainsSomeErrors": "Form contains some errors",
-  "reviewFormData": "Review",
-  "checkFieldsLater": "Not Now",
+  "reviewFormData": "Review errors",
+  "checkFieldsLater": "Not now",
   "makeFormFinalOrSaveBody": "Make Form Final for Send to server, or save as draft!",
   "edit": "Edit",
   "noInternetAccess": "No internet access",
-  "saveAndCheck": "Save and Check",
+  "saveAndCheck": "Save and check",
   "save": "Save",
   "delete": "Delete",
   "fieldContainErrors": "field Contain Errors",
@@ -116,7 +116,7 @@
   "saveAndClose": "Save",
   "editItem": "Edit Item",
   "unsavedChangesWarning": "Unsaved changes",
-  "closeWithoutSaving": "Close without saving?",
+  "closeWithoutSaving": "Leave without saving?",
   "permissionDenied": "Permission denied",
   "genericError": "Generic Error",
   "yes": "Yes",
@@ -137,7 +137,7 @@
   "status": "Status",
   "errorOpeningForm": "Error Opening Form",
   "search": "Search...",
-  "selectForm": "Select Form",
+  "selectForm": "Choose a form",
   "lastSync": "Last sync",
   "syncRunning": "Syncing…",
   "syncStoppedByYou": "You stopped the sync",
@@ -199,7 +199,7 @@
   "teams": "Teams",
   "copiedToClipboard": "Copied: {value}",
   "copyToClipboard": "Copy",
-  "loading": "Loading ...",
+  "loading": "Loading…",
   "dateOfBirth": "DOB",
   "days": "Days",
   "textHint": "Enter a text",
@@ -214,20 +214,20 @@
   "integerOrZeroFieldHint": "Enter an integer or zero",
   "phoneNumberFieldHint": "Enter a phone number",
   "emailFieldHint": "Enter An Email",
-  "urlFieldHint": "Enter a URL",
+  "urlFieldHint": "A link starting with https://",
   "fileResourceFieldHint": "Select A file",
   "usernameFieldHint": "Select a Username",
   "ageFieldHint": "Enter an Age",
   "booleanFieldHint": "Enter a Boolean",
   "trueOnlyFieldHint": "fieldHintText",
-  "orgunitFieldHint": "Select a place",
+  "orgunitFieldHint": "Choose a place",
   "dataFieldHint": "Select a date",
   "dataTimeFieldHint": "Enter a Data time",
-  "referenceFieldHint": "Select a reference",
-  "referenceUidInvalid": "The selected reference is invalid",
-  "referenceAlreadySelected": "This reference is already selected",
+  "referenceFieldHint": "Choose from the list",
+  "referenceUidInvalid": "The chosen entry is not valid. Choose from the list again.",
+  "referenceAlreadySelected": "This entry is already chosen in this record.",
   "referenceNameUnavailable": "Name unavailable offline",
-  "referenceConfigurationUnavailable": "Reference configuration is unavailable",
+  "referenceConfigurationUnavailable": "The list cannot be shown. Sync; if it keeps happening, tell your system admin.",
   "referenceRecordedOn": "Recorded on {date}",
   "@referenceRecordedOn": {
     "placeholders": {
@@ -237,7 +237,7 @@
     }
   },
   "referenceRecordAgainTitle": "Already recorded",
-  "referenceRecordAgainMessage": "{name} was recorded on {date} in another form. Record it again?",
+  "referenceRecordAgainMessage": "{name} was recorded on {date} in another record. Record it again?",
   "@referenceRecordAgainMessage": {
     "placeholders": {
       "name": {
@@ -249,7 +249,7 @@
     }
   },
   "referenceExistsTitle": "Already in the list",
-  "referenceExistsMessage": "{name} is already in the list. Use it instead of adding a new one?",
+  "referenceExistsMessage": "{name} is already in the list. Use it instead of adding a new entry?",
   "@referenceExistsMessage": {
     "placeholders": {
       "name": {
@@ -257,7 +257,7 @@
       }
     }
   },
-  "referenceExistsSelectedMessage": "{name} is already in the list and already selected in this form. Add a new one with the same name anyway?",
+  "referenceExistsSelectedMessage": "{name} is already chosen in this record. Add a new entry with the same name?",
   "@referenceExistsSelectedMessage": {
     "placeholders": {
       "name": {
@@ -266,7 +266,7 @@
     }
   },
   "referenceUseExisting": "Use existing",
-  "referenceAddAnyway": "Add anyway",
+  "referenceAddAnyway": "Add new entry",
   "referenceRecordAgain": "Record again",
   "updateReadyToInstall": "A new version of the app is ready to install",
   "restartToUpdate": "Restart",
@@ -282,7 +282,7 @@
   "leavePracticeConfirmBody": "Everything recorded in practice is deleted and cannot be recovered. Your real work is not affected.",
   "practiceDayEnded": "Practice ends at midnight. Log in to work for real, or switch on Practice to practise again.",
   "dateAfterToday": "The date cannot be after today",
-  "formSetupErrorTitle": "This form has a setup error: some checks or conditions will not work. Report it to your system administrator.",
+  "formSetupErrorTitle": "This form has a setup error, so some checks and conditions will not work. Tell your system admin.",
   "formSetupUnknownFields": "{element} uses fields that do not exist: {names}",
   "@formSetupUnknownFields": {
     "placeholders": {
@@ -296,11 +296,11 @@
   },
   "timeFieldHint": "Select a Time",
   "teamFieldHint": "Select a Team",
-  "fullNameFieldHint": "Enter a full name",
-  "selectMultiFieldHint": "fieldHintText",
-  "selectOneFieldHint": "Select One",
-  "yesOrNoFieldHint": "Select Yes or No",
-  "coordinatesFieldHint": "Select Coordinates",
+  "fullNameFieldHint": "Full name, four parts",
+  "selectMultiFieldHint": "Choose one or more",
+  "selectOneFieldHint": "Choose one",
+  "yesOrNoFieldHint": "Yes or no",
+  "coordinatesFieldHint": "Choose the coordinates",
   "imageFieldHint": "Select an Image",
   "progressFieldHint": "fieldHintText",
   "noActivitiesYet": "No activity of yours is on this phone. Sync; if none shows, tell your system admin.",
@@ -344,7 +344,7 @@
       }
     }
   },
-  "repeatEmpty": "\"{name}\" is empty. Add a row, or go on if it really is empty.",
+  "repeatEmpty": "“{name}” is empty. Add a row, or go on if it really is empty.",
   "@repeatEmpty": {
     "placeholders": {
       "name": {
@@ -355,7 +355,7 @@
   "syncNotCompletedNext": "What is on the phone stays, and you can work with it. Tap Sync now again; if it keeps happening, tell your system admin.",
   "warning": "Warning",
   "selectMonth": "Select Month",
-  "selectWeek": "Select Week",
+  "selectWeek": "Choose the week",
   "selectYear": "Select Year",
   "week": "Week {weekNum}",
   "ofYear": "Of {year}",
@@ -388,9 +388,9 @@
   "tableAppearance": "Table Appearance",
   "tableControl": "Table Control",
   "compactTable": "Compact table",
-  "fullNameIsRequired": "A valid Full name is required.",
-  "pleaseUseLettersOnly": "please use letters only",
-  "pleaseEnterAtLeastFourNameParts": "please enter at least four name parts",
+  "fullNameIsRequired": "Enter the full name, four parts.",
+  "pleaseUseLettersOnly": "Use letters only.",
+  "pleaseEnterAtLeastFourNameParts": "Enter at least four parts of the name.",
   "place": "Place",
   "allPlaces": "All places",
   "summary": "Summary",
@@ -611,7 +611,7 @@
     }
   },
   "hiddenDropTitle": "Saving deletes hidden data",
-  "hiddenDropIntro": "An answer now hides the following, which this record holds. Saving now deletes it:",
+  "hiddenDropIntro": "An answer now hides the following; saving deletes it:",
   "hiddenDropRows": "{count, plural, =1{1 row} other{{count} rows}}",
   "@hiddenDropRows": {
     "placeholders": {
@@ -637,12 +637,12 @@
     }
   },
   "hiddenDropKeepEditing": "Keep editing",
-  "hiddenDropDeleteAndSave": "Delete them and save",
+  "hiddenDropDeleteAndSave": "Delete and save",
   "hiddenDropKeepHow": "To keep it, set the answer back as it was, then save.",
   "hiddenDropLeave": "Leave without saving",
   "hiddenDropLeaveNote": "Leaving without saving keeps the record as last saved; your unsaved edits are lost.",
   "hiddenCheckFailedTitle": "Could not check before saving",
-  "hiddenCheckFailedBody": "Nothing was saved: what saving would delete from this record could not be told. Leave without saving, then open the record again; if it happens again, tell your system administrator.",
+  "hiddenCheckFailedBody": "Nothing was saved. Leave without saving, then open the record again; if it keeps happening, tell your system admin.",
   "placementOneRecord": "Select one record to move it.",
   "recordSplit": "Move rows of the record",
   "splitChooseRows": "Choose the rows that go to a new record in another place. The rest stays in this record.",
@@ -759,7 +759,7 @@
   "otherActivitiesNotSent": "Records not sent in another activity",
   "newRecordNowhere": "There is no place to add a record of this form. Sync; if it keeps happening, tell your system admin.",
   "unsupportedField": "Unsupported field",
-  "unsupportedFieldDetail": "This version of the app cannot show this field; its value is kept. Update the app to show it.",
+  "unsupportedFieldDetail": "This field's value is kept, but showing it needs a newer version. Update the app.",
   "rowsAPage": "{count, plural, =1{1 row} other{{count} rows}}",
   "@rowsAPage": {
     "placeholders": {

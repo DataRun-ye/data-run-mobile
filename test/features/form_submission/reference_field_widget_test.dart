@@ -97,7 +97,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Select a reference'));
+    await tester.tap(find.text('Choose from the list'));
     await tester.pumpAndSettle();
     await tester.enterText(
       find.byType(TextField),
@@ -139,7 +139,7 @@ void main() {
       FloatingLabelBehavior.always,
     );
     expect(find.text('Catalog entry *'), findsOneWidget);
-    expect(find.text('Select a reference'), findsOneWidget);
+    expect(find.text('Choose from the list'), findsOneWidget);
   });
 
   testWidgets('keeps the create action above the keyboard', (tester) async {
@@ -149,7 +149,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Select a reference'));
+    await tester.tap(find.text('Choose from the list'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField), 'New Person Name Here');
     await tester.pumpAndSettle();
@@ -186,7 +186,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Select a reference'));
+    await tester.tap(find.text('Choose from the list'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Existing Person Name Here'));
     await tester.pumpAndSettle();
@@ -217,7 +217,7 @@ void main() {
       QReferenceDropDownSearchField(element: referenceField),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Select a reference'));
+    await tester.tap(find.text('Choose from the list'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField), 'Existing');
     await tester.pumpAndSettle();
@@ -260,7 +260,7 @@ void main() {
       QReferenceDropDownSearchField(element: referenceField),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Select a reference'));
+    await tester.tap(find.text('Choose from the list'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Existing Person Name Here'));
     await tester.pumpAndSettle();

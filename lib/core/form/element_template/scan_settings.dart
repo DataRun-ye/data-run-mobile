@@ -90,7 +90,7 @@ final class ScanSettings {
     return ScanSettings(
       accepts: _texts(json['accepts']),
       levelLabels: {
-        if (json['levelLabels'] case final Map labels)
+        if (json['levelLabels'] case final Map<Object?, Object?> labels)
           for (final MapEntry(:key, :value) in labels.entries)
             if (key is String && value is Map)
               key: {

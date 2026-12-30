@@ -285,17 +285,26 @@ beyond that; no other check has to run in both languages.
     two files the open scan branches change, and on output it cannot read.
     Once those branches merge, the four are fixed, and the flag and the
     check go;
-  - `flutter test --no-pub --concurrency=$(nproc)`: every test under
-    `test/`.
+  - the tests in three parts that run at once, each a job of its own:
+    `flutter test --no-pub --concurrency=$(nproc) --total-shards=3
+    --shard-index=N`. Each part loads every file under `test/` and runs one
+    unbroken third of each file's tests, by position
+    ([test_core 0.6.17, `_shardSuite`](https://github.com/dart-lang/test/blob/021d056da4a63592371e84eb279f65881f42156c/pkgs/test_core/lib/src/runner.dart#L488-L511)),
+    so a test that leans on an earlier test's state fails there;
+  - `analyze and test`, the check `develop` and `main` require: it passes
+    only when the analysis and every part passed. It runs even when a part
+    failed or was cancelled, and then fails, because a required check that
+    was skipped counts as passed
+    ([GitHub, "Handling skipped but required checks"](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/troubleshooting-required-status-checks#handling-skipped-but-required-checks)).
 - Tests tagged `probe` or `flaky` stay out of the gate. The first pull
   request that tags a test declares its tags in `dart_test.yaml`, since the
   runner warns about a tag it does not know
   ([package:test 1.31.0, "Configuring Tags"](https://github.com/dart-lang/test/blob/021d056da4a63592371e84eb279f65881f42156c/pkgs/test/doc/configuration.md#configuring-tags)),
   and adds `--exclude-tags=probe,flaky` to the test step.
-- **Budget: 10 minutes of the job's wall time**, from its start to its end,
-  set-up and cache save included
+- **Budget: 10 minutes of a run's wall time**, from its first job's start
+  to its last job's end, set-up and cache save included
   ([Fowler, "Keep the Build Fast"](https://martinfowler.com/articles/continuousIntegration.html#build-fast)).
-  The job's timeout, 15 minutes, only stops a hung run. No single file
+  Each job's timeout, 15 minutes, only stops a hung run. No single file
   takes over 60 s, and a test over 1 s is tagged `slow` and justified. The
   gate's runner is the reference machine for all three, not a laptop.
 - The gate is a required check on `develop` and `main`: a red run blocks a
@@ -374,8 +383,8 @@ Times (measured unless marked; the runner is GitHub's `ubuntu-24.04`, at
 - Projection (reasoned): at 1.76 times the laptop's time, `f7a121f4`'s
   tests take about 12.5 minutes on the runner, and the job, with the
   first run's 2 minutes outside the tests, about 14.5: past the 10-minute
-  budget and near the 15-minute timeout. So §13's rework lands before the
-  scan branches merge, or the gate's run is sharded.
+  budget and near the 15-minute timeout. So the gate runs the tests in
+  three parts (§10).
 
 ## 13. The continuous scan screen's tests: the planned rework
 

@@ -1,7 +1,7 @@
 # Summary grouping
 
 Status: DRAFT, designed 2026-12-29, revised the same day after an
-[independent review](research/2026-12-29-design-review.md), and revised again after a check of that revision; not tried
+[independent review](research/2026-12-29-design-review.md), and revised again after [a check of that revision](research/2026-12-29-design-check.md); not tried
 out. It designs a form's summary grouped by up to
 two keys, in a way that stays usable on a phone. It also adds a generic setting that keeps a number from being added
 across a field where its sum means nothing, such as a stock count added across days. It has been through context and
@@ -32,6 +32,7 @@ live forms that split a repeat number with `summaryBy` show exactly what they sh
 | [design.md](design.md) | The design: screen copy; what the summary does today, `summaryBy`'s live use included; tasks and targets; the concepts compared, with the fit measured at 360 dp portrait and 640 and 740 dp landscape, and the recommendation; the model (grain, keys and levels, `summaryBy` extended, `summaryNotAddedAcross`†, the fail safe, older versions, the notice lines, the known limit, what was rejected, what the configuration pass checks); flows and states, the overflow cues included; the common patterns each control follows and the departures; defaults (`summaryGroupBy`† on the form version), keeping and reset; scope of the data; volumes and the test plan; the visual rule sheet; the two parts, with what the form-level list costs; the names to confirm; the cross-tab, designed and deferred. |
 | [research/2026-12-29-grouping-patterns.md](research/2026-12-29-grouping-patterns.md) | How spreadsheets on phones, database apps, Power BI on phones, data-warehouse practice, Material and WCAG group, total, fold, sort, drill and show a scroll, with sources. |
 | [research/2026-12-29-design-review.md](research/2026-12-29-design-review.md) | The independent review of the first draft, whose findings the first revision applied. |
+| [research/2026-12-29-design-check.md](research/2026-12-29-design-check.md) | The independent check of the first revision, whose findings the second revision applied. |
 | [prototype/index.html](prototype/index.html) | A clickable prototype of the recommended concept: 360 dp, Arabic right to left, invented values, no network. See below. |
 
 ## The prototype

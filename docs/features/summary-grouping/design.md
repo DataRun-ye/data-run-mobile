@@ -1,14 +1,14 @@
 # Summary grouping: design
 
 Status: DRAFT, revised 2026-12-29 after an [independent review](research/2026-12-29-design-review.md), and again the same
-day after a check of that revision. The owner tried the prototype on 2026-12-29: "it looks great", though quick use
+day after an [independent check](research/2026-12-29-design-check.md) of that revision. The owner tried the prototype on 2026-12-29: "it looks great", though quick use
 cannot confirm a judgement; it is judged in use, across forms, by the owner and the users.
 Nothing here is built. The owner decided on 2026-12-29 to design once for a record's own fields and for the rows of a
 repeat. Part 1 (a record's own fields) is built in the app release after the continuous scan flow. Part 2 (rows) is
 built with row-model step 3, once the phone has row tables.
 
 > **Origin:** written by an agent on 2026-12-29 and revised twice the same day by agents applying the coordinator's
-> decisions on [the review's findings](research/2026-12-29-design-review.md#important-findings) and on a check of the first revision, and the owner's later decisions as the
+> decisions on [the review's findings](research/2026-12-29-design-review.md#important-findings) and on [a check of the first revision](research/2026-12-29-design-check.md), and the owner's later decisions as the
 > coordinator relayed them ([section 13](#13-decisions-and-where-they-came-from)). The code was read at app
 > [`b9a1b292`](https://github.com/DataRun-ye/data-run-mobile/commit/b9a1b292922d4d1b733c3ef1bcf94929f5da738f) (develop).
 > The summary's code is unchanged from there to this branch. The volumes come from the summary's [volume test](https://github.com/DataRun-ye/data-run-mobile/blob/b9a1b292922d4d1b733c3ef1bcf94929f5da738f/test/features/form_summary/summary_volume_test.dart) and the
@@ -17,8 +17,8 @@ built with row-model step 3, once the phone has row tables.
 > The server was read, not run, at data-run-api `main`
 > [`292f379d`](https://github.com/DataRun-ye/data-run-api/commit/292f379dfb55a0f7deff582be3af9eeb52443920), whose form
 > template code is the same as the deployed [v6.5.13](https://github.com/DataRun-ye/data-run-api/releases/tag/v6.5.13). The one production measurement (`summaryBy`'s use, [1.1](#11-what-the-summary-does-today-m)) is the
-> coordinator's. No device was used. The words quoted in [1.2](#12-the-need) come from the owner's notes of 2026-12-28; they state the
-> need, not the design.
+> coordinator's. No device was used. The words quoted in [1.2](#12-the-need) are the owner's own, from the chat of 2026-12-28, which no
+> repository holds; they state the need, not the design.
 
 Labels: **[S]** a source says it, and the [pattern research](research/2026-12-29-grouping-patterns.md) holds the source;
 **[M]** measured, read in the code, or rendered in the [prototype](prototype/index.html) at 360 dp (640 and 740 dp in
@@ -121,8 +121,11 @@ The cross-tab's copy is in [section 12](#12-the-cross-tab-designed-deferred).
 
 ### 1.2 The need
 
-The owner, 2026-12-28: "the summary only groups by first-level fields"; patterns for summarizing what repeats hold
-"without flattening forms"; a "multi-key group-by (pivot-like) that stays intuitive on a phone".
+In the owner's words (owner, chat, 2026-12-28), the summary "touches first level elements". To summarize what a repeat
+holds, the owner would have to "remove the repeats and make each repeat's elements inside the root parent forms, and
+each repeat become a single submission", and then "it becomes hard ux for user to submit multiple rows having to select
+other sibling elements"; the owner asks for ideas "even across repeats". On grouping: "it groups by single element at a
+time"; the owner asks whether it can "group by multiple elements like a pivot" and stay "easy to use for a user".
 
 The case today is a supervisor's warehouse movement form. Each record is one movement: opening, IN, OUT or closing, with
 its day and its quantity. Grouped by day, the summary adds every movement type into one number [M: one key, no split
@@ -1059,26 +1062,26 @@ states. The cells show one measure, picked from the chip «القيمة: {measur
 
 | Decision | Origin |
 | --- | --- |
-| Design once for records and rows; part 1 after the continuous scan flow, part 2 with row-model step 3 | the owner, 2026-12-29, relayed in the coordinator's brief |
-| Option (A): the generic "not added across" setting; no stock rules in the summary; counts in a field of their own | the owner, 2026-12-29, relayed by the coordinator |
-| Spend the effort saved on common patterns and UX | the owner, 2026-12-29, relayed by the coordinator |
+| Design once for records and rows; part 1 after the continuous scan flow, part 2 with row-model step 3 | the owner, 2026-12-29, choosing the coordinator's option 2 (design now for both, build part 1 right after the continuous flow, rows plug in with step 3): "if 2 will be done as you stated then 2" (owner, chat, 2026-12-29) |
+| Option (A): the generic "not added across" setting; no stock rules in the summary; counts in a field of their own | the owner, 2026-12-29, on the coordinator's recommendation of (A) without stock rules: "yes i agree" (owner, chat, 2026-12-29) |
+| Spend the effort saved on common patterns and UX | the owner, in the same reply: "it would reserve effort to make grouping design and ux (the common part) perfectly common" (owner, chat, 2026-12-29) |
 | A′ for part 1; the cross-tab deferred with its trigger | the coordinator, on [review finding 1](research/2026-12-29-design-review.md#important-findings); confirmed by the comparison ([2.4](#24-recommendation-a-for-part-1-r)) |
 | Declarations from the latest version; records lacking a named field not counted, and counted in the older-versions notice | the coordinator, on [finding 2](research/2026-12-29-design-review.md#important-findings) |
 | Per-place entities, missing places and first/last out of scope; [finding 4](research/2026-12-29-design-review.md#important-findings) kept as a known limit | the coordinator, 2026-12-29 |
 | `summaryBy` means only "not added across"; two keys at most; today's chip order; the notice line; the split in [`summary_pass.dart`](https://github.com/DataRun-ye/data-run-mobile/blob/b9a1b292922d4d1b733c3ef1bcf94929f5da738f/lib/features/form_summary/application/summary_pass.dart) only | the coordinator, on [findings 5, 7, 8, 9 and 10](research/2026-12-29-design-review.md#important-findings) |
-| The thumb at rest when a table overflows; a column always cut at the edge; landscape named for [T1](#14-tasks-and-targets); no column chooser and no cards in part 1, cards only if [T1](#14-tasks-and-targets) fails at text 1.3 or above | the coordinator, on the check's finding 1 (the coordinator measured the landscape fit) |
+| The thumb at rest when a table overflows; a column always cut at the edge; landscape named for [T1](#14-tasks-and-targets); no column chooser and no cards in part 1, cards only if [T1](#14-tasks-and-targets) fails at text 1.3 or above | the coordinator, on the check's [finding 1](research/2026-12-29-design-check.md#finding-1) and its [fit on a phone](research/2026-12-29-design-check.md#2-fit-on-a-phone), where the check measured the landscape fit |
 | The edge cut at 16 dp to half a column, not "the next column"; the thumb coloured `outline` | the designer [R], from the prototype ([4.5](#45-empty-cells-and-large-numbers)): a cut near a column's end hid a number's leading digits |
 | The edge cut raised to 48 dp, clear of the fade; the fading edges, the pinned edge's line and shadow, and a scroll resting on a column's edge, in `LazyTable` for every table; export headings without direction marks | the coordinator, 2026-12-29, from the build's renders and its review ([4.5, rule 3](#45-empty-cells-and-large-numbers)): a cut number read as a value, and «لا يُجمع» read «يُجمع» |
-| The hold-back named as this design's own rule; departures 11-13 | the coordinator, on the check's finding 2 |
-| The form's default as an ordered key list on the form version, the built-in keys included; the per-field level rejected | the coordinator, on the check's finding 3; the server and phone measured by the designer ([10](#10-the-two-parts)) |
+| The hold-back named as this design's own rule; departures 11-13 | the coordinator, on the check's [finding 2](research/2026-12-29-design-check.md#finding-2) |
+| The form's default as an ordered key list on the form version, the built-in keys included; the per-field level rejected | the coordinator, on the check's [finding 3](research/2026-12-29-design-check.md#finding-3); the server and phone measured by the designer ([10](#10-the-two-parts)) |
 | `summaryGrain`† moved to the form version, as one value | the designer [R], to match the default's place and drop the two-repeats rule |
-| `summaryNotAddedAcross`† proposed first | the coordinator, on the check's finding 4 |
+| `summaryNotAddedAcross`† proposed first | the coordinator, on the check's [finding 4](research/2026-12-29-design-check.md#finding-4) |
 | `summaryNotAddedAcross`, `summaryGroupBy` and `summaryGrain` confirmed | the owner, 2026-12-29 |
 | `summaryBy` kept, no rename | the coordinator, 2026-12-29, after measuring it on the latest versions of 9 live forms |
 | What those 9 forms show does not change in part 1; their shapes are fixtures | the coordinator, 2026-12-29 |
 | A repeat number split by a choice of its record held back in part 1 | the designer [R]: today's read finds no such choice, and part 2 reaches it through inherited keys |
-| One word per idea (not counted, held back; view as the person's settings) | the coordinator, on the check's finding 5 |
-| A declaration the summary cannot apply fails safe; the configuration pass's checklist | the coordinator, on the check's findings 6 and 9 |
-| The doubled count named as the known limit's other side | the coordinator, on the check's finding 7 |
-| The prototype's phone bar, page scroll and zoom note | the coordinator, on the check's finding 8 |
+| One word per idea (not counted, held back; view as the person's settings) | the coordinator, on the check's [finding 5](research/2026-12-29-design-check.md#finding-5) |
+| A declaration the summary cannot apply fails safe; the configuration pass's checklist | the coordinator, on the check's [finding 6](research/2026-12-29-design-check.md#finding-6) and its [nit](research/2026-12-29-design-check.md#nits) on records typed before the form change |
+| The doubled count named as the known limit's other side | the coordinator, on the check's [finding 7](research/2026-12-29-design-check.md#finding-7) |
+| The prototype's phone bar, page scroll and zoom note | the coordinator, on the check's [finding 8](research/2026-12-29-design-check.md#finding-8) |
 | Everything marked [R] | the designer's reasoning, open to review |

@@ -35,6 +35,14 @@ const en = Locale('en');
 /// A 360 x 640 dp phone less its bars.
 const smallWindow = Size(360, 568);
 
+/// A 360 x 640 dp phone, its bars included ([threeButtonBars]).
+const phoneWindow = Size(360, 640);
+
+/// A phone's status bar, 24 dp, and its 3-button navigation bar, 48 dp, in
+/// dp: the view's padding that the app draws under but must not put a
+/// control in.
+const threeButtonBars = EdgeInsets.only(top: 24, bottom: 48);
+
 /// A window shorter than a phone's: a split screen, a desktop window.
 const shortWindow = Size(360, 200);
 
@@ -105,9 +113,10 @@ void setUpRowSheets() {
 }
 
 /// Opens [row]'s sheet in [locale] at [scaler], or at the text size
-/// [scaling] gives, on [window], with a keyboard [keyboard] dp high
-/// already up. Returns once it has opened, or, where [settle] is false,
-/// as soon as the row is tapped.
+/// [scaling] gives, on [window], under the system [bars], with a keyboard
+/// [keyboard] dp high already up, measured from the window's foot (over
+/// the navigation bar, as Android's keyboard is). Returns once it has
+/// opened, or, where [settle] is false, as soon as the row is tapped.
 Future<Finder> openRowSheet(
   WidgetTester tester,
   SheetRow row, {
@@ -115,12 +124,20 @@ Future<Finder> openRowSheet(
   TextScaler scaler = TextScaler.noScaling,
   ValueListenable<TextScaler>? scaling,
   Size window = smallWindow,
+  EdgeInsets bars = EdgeInsets.zero,
   double keyboard = 0,
   bool settle = true,
 }) async {
   tester.view.devicePixelRatio = 3;
   tester.view.physicalSize = window * 3;
   tester.view.viewInsets = FakeViewPadding(bottom: keyboard * 3);
+  // The bars as the engine reports them: the view padding whole, and the
+  // padding less what the keyboard covers (MediaQueryData's documentation,
+  // media_query.dart L157-L162).
+  tester.view.viewPadding =
+      FakeViewPadding(top: bars.top * 3, bottom: bars.bottom * 3);
+  tester.view.padding = FakeViewPadding(
+      top: bars.top * 3, bottom: math.max(0, bars.bottom - keyboard) * 3);
   addTearDown(tester.view.reset);
   if (locale != ar) {
     Intl.defaultLocale = locale.languageCode;

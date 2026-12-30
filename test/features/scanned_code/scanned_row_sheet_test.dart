@@ -400,4 +400,62 @@ void main() {
       }
     }
   });
+
+  // The actions stand above the phone's navigation bar, which the sheet's
+  // surface runs under: the sheet pads its foot by the bar's height where
+  // no keyboard covers the bar, and by the keyboard's alone where one does
+  // (the keyboard's height measured from the window's foot, over the bar).
+  // On a 360 x 640 dp phone under a 24 dp status bar and a 48 dp 3-button
+  // navigation bar, from 592 dp, in ar at text 1.0: a bale's sheet and a
+  // net's without a keyboard, and a bale's under a 280 dp keyboard, either
+  // side of the bar's height.
+  group('a sheet on a 640 dp phone over a 3-button navigation bar', () {
+    for (final (row, keyboard, expected) in [
+      (
+        bale,
+        0.0,
+        const {
+          '«حذف الصف»': (top: 541.0, bottom: 563.0),
+          '«حفظ»': (top: 542.0, bottom: 562.0),
+        },
+      ),
+      (
+        net,
+        0.0,
+        const {'«حذف الصف»': (top: 541.0, bottom: 563.0)},
+      ),
+      (
+        bale,
+        280.0,
+        const {
+          '«حذف الصف»': (top: 309.0, bottom: 331.0),
+          '«حفظ»': (top: 310.0, bottom: 330.0),
+        },
+      ),
+    ]) {
+      testWidgets(
+          '${row.name}${keyboard == 0 ? ' without a keyboard' : ' under a '
+              '${keyboard.toInt()} dp keyboard'}: '
+          '${expected.keys.join(' and ')} above the '
+          '${keyboard == 0 ? 'bar' : 'keyboard'}', (tester) async {
+        await openRowSheet(tester, row,
+            window: phoneWindow, bars: threeButtonBars, keyboard: keyboard);
+        final parts = rowSheetParts(row, ar);
+        ({double top, double bottom}) heightOf(Finder part) {
+          final Rect(:top, :bottom) = tester.getRect(part);
+          return (top: top, bottom: bottom);
+        }
+
+        expect(
+            {
+              '«حذف الصف»': heightOf(parts.delete),
+              if (row == bale) '«حفظ»': heightOf(parts.save),
+            },
+            expected,
+            reason: 'where each action stands, in dp from the window\'s top; '
+                '${keyboard == 0 ? 'the bar from 592' : 'the keyboard from '
+                    '${(phoneWindow.height - keyboard).toInt()}'}');
+      });
+    }
+  });
 }

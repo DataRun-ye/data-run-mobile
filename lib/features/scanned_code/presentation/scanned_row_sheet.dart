@@ -359,34 +359,43 @@ class _ScannedRowSheetState extends State<ScannedRowSheet> {
               ),
             ),
           );
+    // Above the keyboard, and above the navigation bar where no keyboard
+    // covers it: a modal sheet runs under the bar, its content left to keep
+    // clear of it (ModalBottomSheetRoute.useSafeArea, bottom_sheet.dart
+    // L1020-L1035). The padding left is the bar's less what the keyboard
+    // covers (MediaQueryData, media_query.dart L157-L162), so the two make
+    // the larger of the keyboard and the bar.
     return Padding(
       padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
-      child: Scrollbar(
-        controller: _details,
-        thumbVisibility: true,
-        child: Scrollable(
+      child: SafeArea(
+        top: false,
+        child: Scrollbar(
           controller: _details,
-          // A page of the keyboard's keys is 0.8 of what the view shows
-          // between the parts that stay, as ScrollAction's is 0.8 of a
-          // scroll view's own height (scrollable_helpers.dart L435-L438):
-          // the view's dimension is the sheet's, for the scrollbar's track.
-          incrementCalculator: (details) => switch (details.type) {
-            ScrollIncrementType.line => 50,
-            ScrollIncrementType.page => 0.8 *
-                (_viewport.currentContext!.findRenderObject()!
-                        as _RenderSheetViewport)
-                    ._view
-                    .height,
-          },
-          viewportBuilder: (context, offset) => _SheetViewport(
-            key: _viewport,
-            offset: offset,
-            header: header,
-            details: details,
-            count: count,
-            // The details' last 16 dp, under the count where there is one.
-            foot: const SizedBox(height: 16),
-            actions: actions,
+          thumbVisibility: true,
+          child: Scrollable(
+            controller: _details,
+            // A page of the keyboard's keys is 0.8 of what the view shows
+            // between the parts that stay, as ScrollAction's is 0.8 of a
+            // scroll view's own height (scrollable_helpers.dart L435-L438):
+            // the view's dimension is the sheet's, for the scrollbar's track.
+            incrementCalculator: (details) => switch (details.type) {
+              ScrollIncrementType.line => 50,
+              ScrollIncrementType.page => 0.8 *
+                  (_viewport.currentContext!.findRenderObject()!
+                          as _RenderSheetViewport)
+                      ._view
+                      .height,
+            },
+            viewportBuilder: (context, offset) => _SheetViewport(
+              key: _viewport,
+              offset: offset,
+              header: header,
+              details: details,
+              count: count,
+              // The details' last 16 dp, under the count where there is one.
+              foot: const SizedBox(height: 16),
+              actions: actions,
+            ),
           ),
         ),
       ),

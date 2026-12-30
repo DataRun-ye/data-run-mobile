@@ -799,51 +799,61 @@ class _ContinuousScanScreenState extends State<ContinuousScanScreen>
     final theme = Theme.of(context);
     // The counter first, where it scrolls with the rows.
     final first = _countScrolls ? 1 : 0;
+    // The list's items, as a screen reader counts them: the counter, where
+    // it is in the list, and the rows (or the words that there are none).
     if (rows.isEmpty) {
-      return ListView(
+      return CustomScrollView(
         controller: _list,
-        children: [
-          if (_countScrolls) _counter(),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
-            child: Text(
-              S.of(context).scanNothingAdded,
-              textAlign: TextAlign.center,
-              style: theme.textTheme.bodyMedium
-                  ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+        semanticChildCount: first + 1,
+        slivers: [
+          SliverList.list(children: [
+            if (_countScrolls) _counter(),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
+              child: Text(
+                S.of(context).scanNothingAdded,
+                textAlign: TextAlign.center,
+                style: theme.textTheme.bodyMedium
+                    ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+              ),
             ),
-          ),
+          ]),
         ],
       );
     }
-    return ListView.builder(
+    return CustomScrollView(
       controller: _list,
       scrollCacheExtent: _layingOutEvery ? _everyRow : null,
-      itemCount: first + rows.length + 1,
       semanticChildCount: first + rows.length,
-      itemBuilder: (context, at) {
-        if (at < first) return _counter();
-        // The list's foot: its margin, and the room still to come.
-        if (at == first + rows.length) {
-          return ListenableBuilder(
+      slivers: [
+        SliverList.builder(
+          itemCount: first + rows.length,
+          itemBuilder: (context, at) {
+            if (at < first) return _counter();
+            final index = at - first;
+            final row = rows[rows.length - 1 - index];
+            final tinted = identical(row, _tinted);
+            return _RowTile(
+              key: _RowKey(row),
+              rows: _rows,
+              row: row,
+              number: rows.length - index,
+              headline: _headlineOf(row),
+              texts: _texts,
+              tint: tinted ? _tint : null,
+              onTap: () => _open(row),
+            );
+          },
+        ),
+        // The list's foot, under the items: its margin, and the room still
+        // to come. No item: it says nothing to a screen reader.
+        SliverToBoxAdapter(
+          child: ListenableBuilder(
             listenable: _room,
             builder: (context, _) => SizedBox(height: 8 + _roomToCome),
-          );
-        }
-        final index = at - first;
-        final row = rows[rows.length - 1 - index];
-        final tinted = identical(row, _tinted);
-        return _RowTile(
-          key: _RowKey(row),
-          rows: _rows,
-          row: row,
-          number: rows.length - index,
-          headline: _headlineOf(row),
-          texts: _texts,
-          tint: tinted ? _tint : null,
-          onTap: () => _open(row),
-        );
-      },
+          ),
+        ),
+      ],
     );
   }
 

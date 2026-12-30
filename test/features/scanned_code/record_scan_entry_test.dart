@@ -260,7 +260,8 @@ void main() {
     List<(String, String)> listed() => [
           for (final tile in find
               .descendant(
-                  of: find.byType(ListView), matching: find.byType(InkWell))
+                  of: find.byType(CustomScrollView),
+                  matching: find.byType(InkWell))
               .evaluate())
             switch ([
               for (final text in find

@@ -367,7 +367,7 @@ void main() {
     await tester.pump();
     final tile = rowTile(baleHead(4));
     expect(tile, findsOneWidget);
-    final list = tester.getRect(find.byType(ListView));
+    final list = tester.getRect(find.byType(CustomScrollView));
     final shown = tester.getRect(tile);
     expect(list.contains(shown.center), isTrue, reason: 'row 4 in view');
 
@@ -394,7 +394,7 @@ void main() {
     await tester.pump();
     final tile = rowTile(baleHead(4));
     expect(tile, findsOneWidget);
-    final list = tester.getRect(find.byType(ListView));
+    final list = tester.getRect(find.byType(CustomScrollView));
     final shown = tester.getRect(tile);
     expect(list.contains(shown.center), isTrue,
         reason: 'row 4 in view: $shown in $list');
@@ -533,7 +533,7 @@ void main() {
       for (var i = 1; i <= 3; i++) receiptRow('b$i', baleWith(sscc(i)), 50),
     ]);
     List<Rect> places() => [
-          for (final part in [LabelScannerView, ScanCounter, ListView])
+          for (final part in [LabelScannerView, ScanCounter, CustomScrollView])
             tester.getRect(find.descendant(
                 of: find.byType(ContinuousScanScreen),
                 matching: find.byType(part))),
@@ -790,7 +790,7 @@ void main() {
           final counter = find.byType(ScanCounter);
           (Rect, double) places() => (
                 tester.getRect(counter),
-                tester.getRect(find.byType(ListView)).top
+                tester.getRect(find.byType(CustomScrollView)).top
               );
           final heights = <int, double>{};
           var nets = 0;
@@ -913,7 +913,8 @@ void main() {
           await openIn(tester, locale, textScale: scale, stored: pair);
 
           final list = tester.state<ScrollableState>(find.descendant(
-              of: find.byType(ListView), matching: find.byType(Scrollable)));
+              of: find.byType(CustomScrollView),
+              matching: find.byType(Scrollable)));
           // Newest first: the second row, then the first, scrolled to.
           for (final row in pair.reversed) {
             final code = row['barcode']! as String;
@@ -923,7 +924,7 @@ void main() {
                 : code.substring(code.indexOf('(21)') + 4);
             final shown = ltr(tail);
             RenderParagraph? shownIn() =>
-                paragraphsOf(tester, find.byType(ListView))
+                paragraphsOf(tester, find.byType(CustomScrollView))
                     .where((paragraph) =>
                         paragraph.text.toPlainText().contains(shown))
                     .singleOrNull;
@@ -984,21 +985,21 @@ void main() {
         for (final (index, value) in values.indexed)
           receiptRow('r$index', value, 50),
       ]);
-      final size = Theme.of(tester.element(find.byType(ListView)))
+      final size = Theme.of(tester.element(find.byType(CustomScrollView)))
           .textTheme
           .titleMedium!
           .fontSize;
       final list = tester.state<ScrollableState>(find.descendant(
-          of: find.byType(ListView), matching: find.byType(Scrollable)));
+          of: find.byType(CustomScrollView),
+          matching: find.byType(Scrollable)));
 
       for (final value in values) {
         // As CodeTexts shows a value as stored: its separators as marks.
         final shown = value.replaceAll(gs, '\u241D');
-        RenderParagraph? shownIn() =>
-            paragraphsOf(tester, find.byType(ListView))
-                .where((paragraph) =>
-                    paragraph.text.toPlainText().contains(shown))
-                .singleOrNull;
+        RenderParagraph? shownIn() => paragraphsOf(
+                tester, find.byType(CustomScrollView))
+            .where((paragraph) => paragraph.text.toPlainText().contains(shown))
+            .singleOrNull;
         // Newest first: scrolled to it, at a large text.
         for (var at = 0.0;
             shownIn() == null && at < list.position.maxScrollExtent;
@@ -1099,7 +1100,7 @@ void main() {
     /// Where the counter and the list stand.
     (double, double) places(WidgetTester tester) => (
           tester.getRect(find.byType(ScanCounter)).top,
-          tester.getRect(find.byType(ListView)).top,
+          tester.getRect(find.byType(CustomScrollView)).top,
         );
 
     /// A frame of [symbols], read, then the frame clear.
@@ -1359,7 +1360,7 @@ void main() {
               ContinuousScanScreen.bandHeight);
           expect(tester.widget<MobileScanner>(find.byType(MobileScanner))
               .scanWindow, frame);
-          final list = find.byType(ListView);
+          final list = find.byType(CustomScrollView);
           final counter =
               find.descendant(of: list, matching: find.byType(ScanCounter));
           expect(counter, inList ? findsOneWidget : findsNothing);
@@ -1438,7 +1439,7 @@ void main() {
                     of: find.text(head(3), skipOffstage: false),
                     matching: find.byType(InkWell, skipOffstage: false)))
                 .height;
-            final list = find.byType(ListView);
+            final list = find.byType(CustomScrollView);
 
             Future<void> check(String what, {int? shows}) async {
               await tester.pump();
@@ -1484,7 +1485,7 @@ void main() {
     /// second's frames, the test fails.
     Future<void> hintAtRest(WidgetTester tester, Duration duration) async {
       await wait(tester, duration);
-      final list = find.byType(ListView);
+      final list = find.byType(CustomScrollView);
       final counter = find.byType(ScanCounter);
       // The room: from the band's foot to the counter where it stands over
       // the list, else to the list.
@@ -1532,7 +1533,7 @@ void main() {
     /// The row headed [head], whole in the list, top and bottom, and no
     /// strip nor hint over any of it: [what] at that moment.
     void expectWholeInView(WidgetTester tester, String head, String what) {
-      final list = tester.getRect(find.byType(ListView));
+      final list = tester.getRect(find.byType(CustomScrollView));
       final row = tester.getRect(rowTile(head));
       final shown = shownOf(tester);
       expect(row.top, greaterThanOrEqualTo(list.top - 0.01),
@@ -1542,6 +1543,104 @@ void main() {
       expect(shown.bottom <= row.top + 0.01 || shown.top >= row.bottom - 0.01,
           isTrue,
           reason: '$what: the strip $shown over the row $row');
+    }
+
+    // What the person sees of the list, and the waits that poll for it:
+    // the tests below check the rows' rects on the screen and TalkBack's
+    // nodes, and wait for a condition, frame by frame, never for a count
+    // of frames.
+
+    /// The rect on the screen of [element]'s render box.
+    Rect rectOf(Element element) {
+      final box = element.renderObject! as RenderBox;
+      return box.localToGlobal(Offset.zero) & box.size;
+    }
+
+    /// The list's rect, then the rects of what it shows: the counter where
+    /// it is in the list, and the rows.
+    List<Rect> seen(WidgetTester tester) {
+      final list = find.byType(CustomScrollView);
+      return [
+        tester.getRect(list),
+        for (final part in [ScanCounter, InkWell])
+          for (final shown in find
+              .descendant(of: list, matching: find.byType(part))
+              .evaluate())
+            rectOf(shown),
+      ];
+    }
+
+    /// Frames of 16 ms, the screen's clock with them, until the list rests:
+    /// nothing of it moved since the frame before, and no frame to come.
+    /// [each] is checked every frame. Not at rest within 300 frames, the
+    /// test fails, saying [what].
+    Future<void> untilStill(WidgetTester tester, String what,
+        {void Function(int frame)? each}) async {
+      var last = seen(tester);
+      for (var frame = 1;; frame++) {
+        await wait(tester, const Duration(milliseconds: 16));
+        each?.call(frame);
+        final next = seen(tester);
+        final moved = next.length != last.length ||
+            [for (var i = 0; i < next.length; i++) next[i] != last[i]]
+                .contains(true);
+        if (!moved && !tester.binding.hasScheduledFrame) return;
+        if (frame >= 300) fail('$what: the list not at rest in 300 frames');
+        last = next;
+      }
+    }
+
+    /// Steps of 100 ms, the screen's clock with them, until the strip has
+    /// given way to the hint; then until the list rests. No hint within
+    /// 10 s, the test fails, saying [what].
+    Future<void> untilHint(WidgetTester tester, String what) async {
+      final hint = find.descendant(
+          of: strip(), matching: find.text(S.current.scanHintAim));
+      for (var step = 1; hint.evaluate().isEmpty; step++) {
+        if (step > 100) fail('$what: no hint within 10 s');
+        await wait(tester, const Duration(milliseconds: 100));
+      }
+      await untilStill(tester, '$what, the hint back');
+    }
+
+    /// The person flings the list to its [end], or to its top, as often as
+    /// it still moves, and lets it come to rest.
+    Future<void> flingTo(WidgetTester tester, {required bool end}) async {
+      final list = find.byType(CustomScrollView);
+      for (var fling = 1; fling <= 5; fling++) {
+        final before = seen(tester);
+        await tester.fling(list, Offset(0, end ? -1500 : 1500), 3000);
+        await untilStill(tester, 'flung');
+        final after = seen(tester);
+        if (after.length == before.length &&
+            ![for (var i = 0; i < after.length; i++) after[i] != before[i]]
+                .contains(true)) {
+          return;
+        }
+      }
+      fail('the list still moving after 5 flings');
+    }
+
+    /// TalkBack's node of the list: the one with the count of its items.
+    SemanticsNode listNode() {
+      final nodes = find.semantics
+          .byPredicate(
+              (node) => node.getSemanticsData().scrollChildCount != null)
+          .evaluate();
+      expect(nodes, hasLength(1),
+          reason: 'TalkBack\'s node of the list, with the count of its items');
+      return nodes.single;
+    }
+
+    /// The nodes the list holds for TalkBack: those it shows, and those
+    /// laid out past its edges, hidden.
+    List<SemanticsNode> nodesOf(SemanticsNode node) {
+      final nodes = <SemanticsNode>[];
+      node.visitChildren((child) {
+        nodes.add(child);
+        return true;
+      });
+      return nodes;
     }
 
     // The allowance of the strip over the counter's words holds where the
@@ -1574,14 +1673,15 @@ void main() {
             String head(int i) =>
                 '$level ${ltr('…\u2060${sscc(i).substring(14)}')}';
             Finder inList() => find.descendant(
-                of: find.byType(ListView), matching: find.byType(ScanCounter));
+                of: find.byType(CustomScrollView),
+                matching: find.byType(ScanCounter));
             final listed = inList().evaluate().isNotEmpty;
 
             // Where the counter is in the list, the strip or the hint ends
             // over the list's top at the lowest.
             void expectOverNothing(String what) {
               if (!listed) return;
-              final list = tester.getRect(find.byType(ListView));
+              final list = tester.getRect(find.byType(CustomScrollView));
               final shown = shownOf(tester);
               expect(shown.bottom, lessThanOrEqualTo(list.top + 0.01),
                   reason: '$what: the strip $shown over the list $list');
@@ -1646,11 +1746,12 @@ void main() {
                   isA<HintMessage>(),
                   reason: '$what: the hint shows');
               final hint = shownOf(tester);
-              final list = tester.getRect(find.byType(ListView));
+              final list = tester.getRect(find.byType(CustomScrollView));
               // The counter in the list scrolls with the rows, out of it.
               final listed = counter.evaluate().isEmpty ||
                   find
-                      .descendant(of: find.byType(ListView), matching: counter)
+                      .descendant(
+                          of: find.byType(CustomScrollView), matching: counter)
                       .evaluate()
                       .isNotEmpty;
               final over = listed ? list.top : tester.getRect(counter).top;
@@ -1723,7 +1824,7 @@ void main() {
                   if (oldest.evaluate().isEmpty) continue;
                   if (++built < 2) continue;
                   final row = tester.getRect(oldest);
-                  final list = tester.getRect(find.byType(ListView));
+                  final list = tester.getRect(find.byType(CustomScrollView));
                   final shown = shownOf(tester);
                   final where = '$what at $at ms: the row $row';
                   expect(row.top, greaterThanOrEqualTo(list.top - 0.01),
@@ -1802,7 +1903,7 @@ void main() {
                     for (var i = 1; i <= 20; i++)
                       receiptRow('b$i', oneLineBale(i), 50),
                   ]);
-              final list = find.byType(ListView);
+              final list = find.byType(CustomScrollView);
               ScrollPosition position() => tester
                   .state<ScrollableState>(find.descendant(
                       of: list, matching: find.byType(Scrollable)))
@@ -2097,7 +2198,7 @@ void main() {
                     for (var i = 1; i <= 20; i++)
                       receiptRow('b$i', oneLineBale(i), 50),
                   ]);
-              final list = find.byType(ListView);
+              final list = find.byType(CustomScrollView);
               ScrollPosition position() => tester
                   .state<ScrollableState>(find.descendant(
                       of: list, matching: find.byType(Scrollable)))
@@ -2262,7 +2363,8 @@ void main() {
               ]);
           final position = tester
               .state<ScrollableState>(find.descendant(
-                  of: find.byType(ListView), matching: find.byType(Scrollable)))
+                  of: find.byType(CustomScrollView),
+                  matching: find.byType(Scrollable)))
               .position;
           final level = locale.languageCode == 'ar' ? 'بندل' : 'Bale';
           final oldest = '$level ${ltr('…\u2060${sscc(1).substring(14)}')}';
@@ -2290,6 +2392,68 @@ void main() {
           expect(tester.takeException(), isNull);
         });
       }
+    }
+
+    // TalkBack says where it is in the list, «… to 8 of 20», from the
+    // list's node: the items it counts, the first one shown, and the nodes
+    // shown after it (Android's AccessibilityBridge). It counts the rows,
+    // and the counter where it is first in the list, and nothing else: the
+    // margin and the room the list keeps under its last row are no item.
+    // At the list's end, the last node shown is the last of the count: the
+    // person's fling there, and a duplicate's jump to the oldest row, the
+    // room under the band moving, then back. On the default window at text
+    // 1.0, the counter over the list, and on the small one at text 2.0,
+    // the counter in it: either side of the count's one threshold.
+    for (final (window, name, scaler, items) in const [
+      (Size(360, 640), 'text 1.0', TextScaler.noScaling, 20),
+      (small, 'text 2.0', TextScaler.linear(2), 21),
+    ]) {
+      testWidgets(
+          'at $name on a ${window.height.toInt()} dp window, of 20 rows, '
+          'TalkBack counts $items items, the rows and the counter where it '
+          'is in the list, and nothing more: at the list\'s top, at its end, '
+          'and as a duplicate brings the oldest row into view', (tester) async {
+        final semantics = tester.ensureSemantics();
+        await openIn(tester, const Locale('ar'),
+            textScale: 1,
+            scaler: scaler,
+            expected: 607,
+            screen: window,
+            stored: [
+              for (var i = 1; i <= 20; i++)
+                receiptRow('b$i', oneLineBale(i), 50),
+            ]);
+
+        void expectCounted(String what) {
+          final node = listNode();
+          final data = node.getSemanticsData();
+          expect(data.scrollChildCount, items,
+              reason: '$what: the items TalkBack counts');
+          final nodes = nodesOf(node);
+          final shown = nodes.where((node) => !node.flagsCollection.isHidden);
+          final first = data.scrollIndex! + 1;
+          expect(first - 1 + shown.length, lessThanOrEqualTo(items),
+              reason: '$what: TalkBack\'s «from $first to '
+                  '${first - 1 + shown.length} of $items»');
+          for (final node in nodes) {
+            expect(node.indexInParent, inInclusiveRange(0, items - 1),
+                reason: '$what: the node «${node.label}» at ${node.rect}, '
+                    'one of the $items items');
+          }
+        }
+
+        expectCounted('opened');
+        await flingTo(tester, end: true);
+        expectCounted('flung to the list\'s end');
+        await flingTo(tester, end: false);
+        await read(tester, oneLineStrips(1));
+        await untilStill(tester, 'a duplicate of the oldest');
+        expectCounted('a duplicate\'s jump to the oldest row');
+        await untilHint(tester, 'a duplicate of the oldest');
+        expectCounted('then the hint');
+        expect(tester.takeException(), isNull);
+        semantics.dispose();
+      });
     }
 
     // A probe of the window in which the screen, bringing an accept's row
@@ -2324,7 +2488,7 @@ void main() {
                     for (var i = 1; i <= 20; i++)
                       receiptRow('b$i', oneLineBale(i), 50),
                   ]);
-              final list = find.byType(ListView);
+              final list = find.byType(CustomScrollView);
               ScrollPosition position() => tester
                   .state<ScrollableState>(find.descendant(
                       of: list, matching: find.byType(Scrollable)))
@@ -2495,7 +2659,7 @@ void main() {
                   for (var i = 1; i <= 20; i++)
                     receiptRow('b$i', oneLineBale(i), 50),
                 ]);
-            final list = find.byType(ListView);
+            final list = find.byType(CustomScrollView);
             ScrollPosition position() => tester
                 .state<ScrollableState>(find.descendant(
                     of: list, matching: find.byType(Scrollable)))
@@ -2573,7 +2737,7 @@ void main() {
               for (var i = 1; i <= 600; i++)
                 receiptRow('b$i', oneLineBale(i), 50),
             ]);
-        final list = find.byType(ListView);
+        final list = find.byType(CustomScrollView);
         final position = tester
             .state<ScrollableState>(
                 find.descendant(of: list, matching: find.byType(Scrollable)))
@@ -2621,7 +2785,8 @@ void main() {
               receiptRow('b$i', baleWith(sscc(i)), 50),
           ]);
       Finder inList() => find.descendant(
-          of: find.byType(ListView), matching: find.byType(ScanCounter));
+          of: find.byType(CustomScrollView),
+          matching: find.byType(ScanCounter));
       expect(inList(), findsNothing);
 
       for (final (window, scrolls) in [(small, true), (tall, false)]) {
@@ -2659,7 +2824,7 @@ void main() {
       final window = platform().scanWindows.last!;
       expect(window.width, moreOrLessEquals(whole.width));
       expect(window.height, moreOrLessEquals(whole.height));
-      final listed = find.byType(ListView);
+      final listed = find.byType(CustomScrollView);
       final counter =
           find.descendant(of: listed, matching: find.byType(ScanCounter));
       expect(counter, findsOneWidget);
@@ -3380,7 +3545,8 @@ void main() {
     await openScreen(tester, stored: [
       receiptRow('b1', baleWith(sscc(1)), 50),
     ]);
-    final colors = Theme.of(tester.element(find.byType(ListView))).colorScheme;
+    final colors =
+        Theme.of(tester.element(find.byType(CustomScrollView))).colorScheme;
     Color background(int bale) {
       final tile = find.ancestor(
           of: find.text(baleHead(bale)),
@@ -3519,7 +3685,7 @@ void main() {
     final counter = tester.getRect(find.text('المجموع'));
     final band = tester.getRect(find.byType(LabelScannerView));
     final finish = tester.getRect(find.widgetWithText(FilledButton, 'إنهاء'));
-    await tester.drag(find.byType(ListView), const Offset(0, -600));
+    await tester.drag(find.byType(CustomScrollView), const Offset(0, -600));
     await tester.pumpAndSettle();
     expect(tester.getRect(find.text('المجموع')), counter);
     expect(tester.getRect(find.byType(LabelScannerView)), band);

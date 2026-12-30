@@ -161,12 +161,13 @@ both languages goes beyond that and is not required.
 - One golden suite per screen, under `test/goldens/`, tagged `golden`. Each
   image shows one named state at one configuration, and its file name says
   both (for example `scan_duplicate_ar_568_t2.0_dark.png`).
-- Real fonts are vendored in the repository (Noto Naskh Arabic under the OFL;
-  Roboto and the Material icons come with the Flutter SDK). At `396cda6f` the
-  Arabic font is read from the machine, `/usr/share/fonts/truetype/noto`
-  ([`real_fonts.dart`](../../test/support/real_fonts.dart)), which ties the
-  result to one machine. (read)
-- Goldens are made and compared on Linux with the pinned Flutter (3.44.8).
+- Real fonts: Noto Naskh Arabic 2.004 is vendored in
+  [`test/support/fonts/`](../../test/support/fonts/OFL.txt), under the SIL
+  Open Font License 1.1, and
+  [`real_fonts.dart`](../../test/support/real_fonts.dart) loads it from
+  there; Roboto and the Material icons come with the Flutter SDK. (read)
+- Goldens are made and compared on Linux with the pinned Flutter
+  ([`.fvmrc`](../../.fvmrc), 3.44.8), the version the gate runs.
   When Flutter is upgraded, all goldens are made again in one commit and
   reviewed as images.
 - The same run writes the screenshots the UI checklist asks a report to
@@ -227,27 +228,48 @@ both languages goes beyond that and is not required.
   tagged `probe` and kept out of the gate. They print nothing into the suite.
   At `396cda6f`, 14 test files print measurements. (measured)
 
-## 9. The CI gate (pending)
+## 9. The CI gate
 
-- On every PR and on every push to `develop` and `main` (GitHub Actions,
-  Linux): `flutter analyze`, then `flutter test` without the `probe` and
-  `flaky` tags, goldens included. **Budget: 10 minutes of wall time**
+- [`test.yml`](../../.github/workflows/test.yml) runs on every pull request,
+  whatever its base, and on every push to `develop` and `main` (GitHub
+  Actions, `ubuntu-24.04`, the Flutter version in [`.fvmrc`](../../.fvmrc)). Its
+  steps (read):
+  - `flutter pub get --enforce-lockfile`;
+  - `flutter analyze --no-pub --no-fatal-infos`, then a check of its output.
+    Errors and warnings fail the step through the analyzer's exit code. The
+    check fails it on any info but four `sort_constructors_first` infos in
+    two files the open scan branches change, and on output it cannot read.
+    Once those branches merge, the four are fixed, and the flag and the
+    check go;
+  - `flutter test --no-pub --concurrency=$(nproc)`: every test under
+    `test/`, goldens included once they exist.
+- **Budget: 10 minutes of wall time**
   ([Fowler, "Keep the Build Fast"](https://martinfowler.com/articles/continuousIntegration.html#build-fast)).
-  No single file over 60 s; a test over 1 s is tagged `slow` and justified.
+  The job's timeout, 15 minutes, only stops a hung run.
+- **Pending, not enforced by the gate:** no single file over 60 s, and a
+  test over 1 s tagged `slow` and justified. The gate's runner is the
+  reference machine for both, not a laptop. On the development laptop, on
+  `develop` at [`cf68e508`](https://github.com/DataRun-ye/data-run-mobile/commit/cf68e508565f364077da2121ad66ca443c3c9530) plus the gate, `--concurrency=4`: 205 files, 1,869
+  tests, 178 s of wall time, 549 s of test time summed; 157 tests take over
+  1 s, and none is tagged; the longest file,
+  [`summary_state_column_test.dart`](../../test/features/form_summary/summary_state_column_test.dart),
+  takes 46 s. (measured) A runner's cores can be slower than the laptop's, so
+  that file can pass 60 s there. (reasoned)
 - Nightly: the emulator's integration tests, the Linux desktop input run,
   mutation on the changed pure files, and the randomized order.
-- At `396cda6f` no workflow runs the app's tests: the only workflow is
-  [`documentation.yml`](../../.github/workflows/documentation.yml). (read)
-- Measured at `396cda6f` on the development laptop, `--concurrency=4`:
+- Measured at `396cda6f` (the scan branch) on the development laptop,
+  `--concurrency=4`:
   - the full suite: 213 files, 2,545 tests, 300 s of wall time, 692 s of
     test time summed;
   - `test/features/scanned_code`: 811 tests, 161 s;
   - `continuous_scan_screen_test.dart`: 306 tests, 159 s. It is the longest
     file and sets the folder's wall time: 12 % of the tests and 23 % of the
     test time.
-- The suite fits the gate. The scan file's growth (155 s to 289 s in one day,
-  on the local O2 work) is the trend to reverse. (measured; the 289 s read
-  from a run log)
+- On the laptop, the suite fits the budget: 300 s at `396cda6f`, 178 s on
+  the gate's branch. (measured, laptop) On the gate's runner, the pull
+  request's first run took **[runner time: to be filled from the first
+  run]**. The scan file's growth (155 s to 289 s in one day, on the local O2
+  work) is the trend to reverse. (measured; the 289 s read from a run log)
 
 ## 10. Would a professional engineer or test engineer accept this test?
 

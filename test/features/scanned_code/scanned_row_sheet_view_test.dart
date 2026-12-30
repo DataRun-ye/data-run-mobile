@@ -313,11 +313,10 @@ void main() {
       ),
     ]) {
       testWidgets('in ar at $name: $expected', (tester) async {
-        await openRowSheet(tester, bale, scaler: scaler, keyboard: keyboard);
-        final scrollbar = find.descendant(
-            of: find.byType(ScannedRowSheet), matching: find.byType(Scrollbar));
+        final sheet =
+            await openRowSheet(tester, bale, scaler: scaler, keyboard: keyboard);
         String thumb() {
-          final Rect(:top, :bottom) = scrollbarThumb(tester, scrollbar);
+          final Rect(:top, :bottom) = scrollbarThumb(tester, sheet);
           return '${top.toStringAsFixed(1)} to ${bottom.toStringAsFixed(1)}';
         }
 

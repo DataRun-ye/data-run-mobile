@@ -35,23 +35,32 @@ void main() {
         tester.binding.addPostFrameCallback((_) => controller.jumpTo(500)));
     final tops = <double>[];
     for (var frame = 0; frame < 3; frame++) {
+      // Each frame asked for, as an animation asks for its own.
+      tester.binding.scheduleFrame();
       await pumpFrame(
           tester, () => tops.add(tester.getTopLeft(find.byKey(top)).dy));
     }
     expect(tops, [0.0, 0.0, -500.0]);
   });
 
-  testWidgets('a frame is drawn and checked where none was scheduled',
-      (tester) async {
+  testWidgets(
+      'where no frame was scheduled, none is drawn or checked, and the step '
+      'fails', (tester) async {
     await showList(tester);
-    expect(tester.binding.hasScheduledFrame, isFalse);
     var checks = 0;
-    await pumpFrame(tester, () => checks++);
-    expect(checks, 1);
+    Object? failed;
+    try {
+      await pumpFrame(tester, () => checks++);
+    } on TestFailure catch (failure) {
+      failed = failure.message;
+    }
+    expect((checks: checks, failed: failed),
+        (checks: 0, failed: 'no frame was drawn'));
   });
 
   testWidgets('a check that fails fails the frame', (tester) async {
     await showList(tester);
+    tester.binding.scheduleFrame();
     Object? failed;
     try {
       await pumpFrame(tester, () => fail('cut'));

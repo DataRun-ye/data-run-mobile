@@ -14,8 +14,9 @@ bool _hooked = false;
 /// is drawn, after its layout and paint and before every callback asked
 /// for after it, those of the frames before among them (a scroll such a
 /// callback makes moves what the tree reports at once, but what the
-/// screen shows in the next frame only). The frame is drawn whether or
-/// not one was scheduled.
+/// screen shows in the next frame only). A frame is drawn only where one
+/// was scheduled, as on a phone: where none was, nothing is checked and
+/// the test fails, saying no frame was drawn.
 Future<void> pumpFrame(WidgetTester tester, void Function() painted) async {
   if (!_hooked) {
     _hooked = true;
@@ -32,7 +33,6 @@ Future<void> pumpFrame(WidgetTester tester, void Function() painted) async {
     }
   };
   try {
-    tester.binding.scheduleFrame();
     await tester.pump(const Duration(milliseconds: 16));
   } finally {
     _check = null;

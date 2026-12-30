@@ -135,13 +135,13 @@ void main() {
             child: Column(children: [
               ScannedCodeField(
                 element: root.element('code') as FieldInstance<String>,
-                openScanner: (_, __) async {
+                openScanner: (_, __, {duplicateRow}) async {
                   opened++;
                   return scanned == null
                       ? null
                       : EnteredCode(scanned, EntryMethod.scanned);
                 },
-                openTypedEntry: (_, __, level) async {
+                openTypedEntry: (_, __, level, {duplicateRow}) async {
                   typingFrom = level;
                   return typed;
                 },

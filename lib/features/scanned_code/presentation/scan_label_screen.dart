@@ -20,7 +20,7 @@ class ScanLabelScreen extends StatefulWidget {
   const ScanLabelScreen({
     super.key,
     required this.settings,
-    this.duplicateRow,
+    required this.duplicateRow,
     this.reader,
     this.camera,
     this.signals = const ScanSignals(),
@@ -28,6 +28,9 @@ class ScanLabelScreen extends StatefulWidget {
   });
 
   final ScanSettings settings;
+
+  /// The record's check of a code another row holds (R6), which the camera
+  /// and typed entry refuse; null outside a repeat.
   final DuplicateRow? duplicateRow;
 
   /// For tests: a reader, a camera and a clock other than the phone's.
@@ -41,7 +44,7 @@ class ScanLabelScreen extends StatefulWidget {
   static Future<EnteredCode?> open(
     BuildContext context, {
     required ScanSettings settings,
-    DuplicateRow? duplicateRow,
+    required DuplicateRow? duplicateRow,
   }) =>
       Navigator.of(context).push<EnteredCode>(
         MaterialPageRoute(

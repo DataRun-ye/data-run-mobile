@@ -32,7 +32,7 @@ class TypedEntryDialog extends StatefulWidget {
     required this.action,
     this.startLevel,
     this.scannedBaleNumber,
-    this.duplicateRow,
+    required this.duplicateRow,
     this.reader,
     this.signals = const ScanSignals(),
   });
@@ -48,7 +48,8 @@ class TypedEntryDialog extends StatefulWidget {
   /// box starts with it, and the code stays scanned while it is kept.
   final NormalizedCode? scannedBaleNumber;
 
-  /// The row of the open record that holds a code already (R6).
+  /// The row of the open record that holds a code already (R6); null
+  /// outside a repeat.
   final DuplicateRow? duplicateRow;
 
   /// For tests: a reader other than this isolate's.
@@ -63,7 +64,7 @@ class TypedEntryDialog extends StatefulWidget {
     required TypedEntryAction action,
     CodeLevel? startLevel,
     NormalizedCode? scannedBaleNumber,
-    DuplicateRow? duplicateRow,
+    required DuplicateRow? duplicateRow,
     ScanSignals signals = const ScanSignals(),
   }) =>
       Navigator.of(context).push<EnteredCode>(

@@ -39,6 +39,7 @@ void main() {
             MaterialPageRoute(
               builder: (_) => const ScanLabelScreen(
                 settings: ScanSettings(fills: ScanFills(count: 'nets')),
+                duplicateRow: null,
                 signals: _Silent(),
               ),
             ),

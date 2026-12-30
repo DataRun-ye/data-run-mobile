@@ -155,6 +155,10 @@ class _ScannedRowSheetState extends State<ScannedRowSheet> {
   String? _error;
   final _details = ScrollController();
 
+  /// The view of the details, whose height a page of the keyboard's keys
+  /// moves them by.
+  final _viewport = GlobalKey();
+
   NormalizedCode? get _code => widget.rows.codeOf(widget.row);
 
   bool get _counts =>
@@ -358,7 +362,20 @@ class _ScannedRowSheetState extends State<ScannedRowSheet> {
         thumbVisibility: true,
         child: Scrollable(
           controller: _details,
+          // A page of the keyboard's keys is 0.8 of what the view shows
+          // between the parts that stay, as ScrollAction's is 0.8 of a
+          // scroll view's own height (scrollable_helpers.dart L435-L438):
+          // the view's dimension is the sheet's, for the scrollbar's track.
+          incrementCalculator: (details) => switch (details.type) {
+            ScrollIncrementType.line => 50,
+            ScrollIncrementType.page => 0.8 *
+                (_viewport.currentContext!.findRenderObject()!
+                        as _RenderSheetViewport)
+                    ._view
+                    .height,
+          },
           viewportBuilder: (context, offset) => _SheetViewport(
+            key: _viewport,
             offset: offset,
             header: header,
             details: details,
@@ -404,6 +421,7 @@ enum _Part { header, details, count, foot, actions }
 class _SheetViewport
     extends SlottedMultiChildRenderObjectWidget<_Part, RenderBox> {
   const _SheetViewport({
+    super.key,
     required this.offset,
     required this.header,
     required this.details,
@@ -659,8 +677,8 @@ class _RenderSheetViewport extends RenderBox
     }
     // The sheet's own extent, the parts that stay with it, as RenderViewport
     // reports its own with pinned slivers: the scrollbar's track runs from
-    // the top of its box for it, beside the parts that stay, and a page of
-    // the keyboard's keys is 0.8 of it.
+    // the top of its box for it, beside the parts that stay. A page of the
+    // keyboard's keys is the sheet's to set, from the view's height.
     offset.applyViewportDimension(size.height);
     offset.applyContentDimensions(0, _maxScroll);
   }

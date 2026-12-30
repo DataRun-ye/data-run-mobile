@@ -332,18 +332,20 @@ void main() {
     }
   });
 
-  // The keyboard's page keys scroll the details by 0.8 of the sheet's
-  // height, as they scroll any scroll view by 0.8 of its own
-  // (ScrollAction): a page down from the top, another to the end, a page
-  // up. The focus on «إغلاق», reached from the count with Shift and Tab
-  // (in the count, the page keys move its caret). Under a 330 dp keyboard
-  // the headline scrolls with the details: a page is 152 dp, the details
-  // scroll 256; under a 280 dp keyboard both stay: a page is 192 dp, the
-  // details scroll 206.
+  // The keyboard's page keys scroll the details by 0.8 of what the view
+  // shows between the parts that stay, as they scroll any scroll view by
+  // 0.8 of its own (ScrollAction), so that no page passes over a part of
+  // the details unseen: a page down from the top, another, a page up. The
+  // focus on «إغلاق», reached from the count with Shift and Tab (in the
+  // count, the page keys move its caret). Under a 330 dp keyboard the
+  // headline scrolls with the details and the actions stay: the view is
+  // 118 dp high (48 to 166), a page 94.4 dp, the details scroll 256; under
+  // a 280 dp keyboard both stay: the view is 120 dp high (96 to 216), a
+  // page 96 dp, the details scroll 206.
   group('the keyboard\'s page keys in ar at text 1.0', () {
     for (final (name, keyboard, moves) in const [
-      ('under a 330 dp keyboard', 330.0, [-152.0, -104.0, 152.0]),
-      ('under a 280 dp keyboard', 280.0, [-192.0, -14.0, 192.0]),
+      ('under a 330 dp keyboard', 330.0, [-94.4, -94.4, 94.4]),
+      ('under a 280 dp keyboard', 280.0, [-96.0, -96.0, 96.0]),
     ]) {
       testWidgets(
           '$name, a page down, another and a page up move the '

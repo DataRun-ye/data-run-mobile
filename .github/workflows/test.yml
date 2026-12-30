@@ -47,13 +47,42 @@ jobs:
 
       - run: flutter pub get --enforce-lockfile
 
-      # Errors and warnings fail the run; infos do not, for now. Four
-      # sort_constructors_first infos remain, in field_template.entity.dart
-      # and scanned_code_properties.dart, which the open scan branches
-      # change or delete: fixing them now would make those branches
-      # conflict. Once they have merged, fix the infos and drop
-      # --no-fatal-infos.
-      - run: flutter analyze --no-pub --no-fatal-infos
+      # Errors and warnings fail this step, and so does every info but four:
+      # the sort_constructors_first infos in field_template.entity.dart and
+      # scanned_code_properties.dart, which the open scan branches change or
+      # delete, so fixing them now would make those branches conflict.
+      # --no-fatal-infos lets the four through, and the lines after the
+      # analyze fail the step on any other issue. Once the scan branches
+      # have merged, fix the four, then drop --no-fatal-infos and those lines.
+      - name: flutter analyze
+        # bash runs with -eo pipefail, so an analyze that fails (an error or
+        # a warning, or no analysis at all) fails the step through tee.
+        shell: bash
+        run: |
+          report="$RUNNER_TEMP/analyze.txt"
+          # The issues go to stdout and the summary line to stderr.
+          flutter analyze --no-pub --no-fatal-infos 2>&1 | tee "$report"
+          issue='^ *(error|warning|info) • '
+          known='^ *info • .* • lib/(core/form/element_template/field_template\.entity|database/shared/scanned_code_properties)\.dart:[0-9]+:[0-9]+ • sort_constructors_first$'
+          # The summary's count must equal the issue lines read, so a change
+          # in the output's format fails the step instead of passing it.
+          if grep -q '^No issues found!' "$report"; then
+            total=0
+          else
+            total=$(sed -nE 's/^([0-9]+) issues? found\..*/\1/p' "$report")
+          fi
+          listed=$(grep -cE "$issue" "$report" || true)
+          if [ "${total:-none}" != "$listed" ]; then
+            echo "::error::flutter analyze's summary gives ${total:-no count}, but $listed issue lines were read: its output format has changed."
+            exit 1
+          fi
+          others=$(grep -E "$issue" "$report" | grep -vE "$known" || true)
+          allowed=$(grep -cE "$known" "$report" || true)
+          if [ -n "$others" ] || [ "$allowed" -gt 4 ]; then
+            echo "::error::flutter analyze reported issues beyond the four known infos: $allowed sort_constructors_first infos in the two files, and these others:"
+            printf '%s\n' "${others:-(none)}"
+            exit 1
+          fi
 
       # package:test runs half the processors' worth of files at once by
       # default; the runner's tests are CPU-bound, so use every processor.

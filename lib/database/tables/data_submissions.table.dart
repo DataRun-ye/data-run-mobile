@@ -12,15 +12,15 @@ class DataInstances extends Table with BaseTableMixin {
   DateTimeColumn get deletedAt => dateTime().nullable()();
 
   /// analogous to program
-  @ReferenceName("templateDataInstances")
+  @ReferenceName('templateDataInstances')
   TextColumn get formTemplate => text().references(FormTemplates, #id)();
 
-  @ReferenceName("VersionDataInstances")
+  @ReferenceName('VersionDataInstances')
   TextColumn get templateVersion =>
       text().references(FormTemplateVersions, #id)();
 
   /// analogous to enrollment
-  @ReferenceName("assignmentDataInstances")
+  @ReferenceName('assignmentDataInstances')
   TextColumn get assignment => text().references(Assignments, #id).nullable()();
 
   // /// who

@@ -3,9 +3,9 @@ import 'package:expressions/src/expressions.dart';
 
 class CalculatedExpression
     implements ExpressionProvider, EvaluationEngine<dynamic> {
-  final String expression;
-
   const CalculatedExpression({required this.expression});
+
+  final String expression;
 
   @override
   Expression getExpression() {

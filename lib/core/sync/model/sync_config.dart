@@ -8,6 +8,13 @@ enum ConflictStrategy {
 }
 
 class SyncConfig {
+  SyncConfig(
+      {this.conflictStrategy,
+      this.deltaOnly = false,
+      this.lastSync,
+      this.params,
+      this.readLog});
+
   final ConflictStrategy? conflictStrategy;
   final bool deltaOnly;
   final DateTime? lastSync;
@@ -16,11 +23,4 @@ class SyncConfig {
   /// The run's record of what the readers dropped, reported once at the
   /// run's end. Without one, a resource reports its own at its end.
   final ReadLog? readLog;
-
-  SyncConfig(
-      {this.conflictStrategy,
-      this.deltaOnly = false,
-      this.lastSync,
-      this.params,
-      this.readLog});
 }

@@ -21,7 +21,7 @@ class InternalServerError extends NetworkException {
       String? message,
       Exception? cause,
       StackTrace? stackTrace})
-      : super(message ?? "Internal Server Error.",
+      : super(message ?? 'Internal Server Error.',
             url: url,
             errorCode: DRunErrorCode.apiError,
             httpErrorCode: httpErrorCode,

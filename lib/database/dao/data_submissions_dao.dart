@@ -647,6 +647,14 @@ class DataInstancesDao extends DatabaseAccessor<AppDatabase>
 
 // small helper DTO so we don't accidentally carry an `id` Value into the write companion
 class _PerRowUpdate {
+  _PerRowUpdate({
+    required this.id,
+    required this.syncState,
+    required this.lastSyncMessage,
+    required this.lastSyncDate,
+    required this.serverHoldsIt,
+  });
+
   final String id;
   final InstanceSyncStatus syncState;
   final String? lastSyncMessage;
@@ -655,12 +663,4 @@ class _PerRowUpdate {
   /// The answer says the server holds the record; false leaves unchanged
   /// what the phone knows.
   final bool serverHoldsIt;
-
-  _PerRowUpdate({
-    required this.id,
-    required this.syncState,
-    required this.lastSyncMessage,
-    required this.lastSyncDate,
-    required this.serverHoldsIt,
-  });
 }

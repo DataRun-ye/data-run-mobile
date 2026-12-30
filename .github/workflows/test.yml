@@ -1,0 +1,92 @@
+name: test
+
+# The test gate: on every pull request, whatever its base, and on every
+# push to develop and main, flutter analyze, then flutter test.
+# Budget: 10 minutes of wall time.
+
+on:
+  pull_request:
+  push:
+    branches: [develop, main]
+
+permissions:
+  contents: read
+
+concurrency:
+  # A new push to a pull request cancels that pull request's older run.
+  # A push is grouped by its branch and its commit, and runs to the end:
+  # the same commit pushed to develop and to main runs on each.
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || format('{0}-{1}', github.ref, github.sha) }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  analyze-and-test:
+    name: analyze and test
+    runs-on: ubuntu-24.04
+    # Fails a hung run; the budget itself is 10 minutes.
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
+        with:
+          channel: stable
+          # The repository's one statement of the Flutter version, which fvm
+          # reads too. The action exits if flutter-version is also set.
+          flutter-version-file: .fvmrc
+          cache: true
+
+      # The database tests open SQLite through package:sqlite3, which on Linux
+      # loads the system's libsqlite3.so (from libsqlite3-dev). The
+      # ubuntu-24.04 image ships it; this installs it if an image does not.
+      - name: Check the system SQLite
+        run: |
+          dpkg -s libsqlite3-dev > /dev/null 2>&1 || {
+            sudo apt-get update
+            sudo apt-get install --yes libsqlite3-dev
+          }
+
+      - run: flutter pub get --enforce-lockfile
+
+      # Errors and warnings fail this step, and so does every info but four:
+      # the sort_constructors_first infos in field_template.entity.dart and
+      # scanned_code_properties.dart, which the open scan branches change or
+      # delete, so fixing them now would make those branches conflict.
+      # --no-fatal-infos lets the four through, and the lines after the
+      # analyze fail the step on any other issue. Once the scan branches
+      # have merged, fix the four, then drop --no-fatal-infos and those lines.
+      - name: flutter analyze
+        # bash runs with -eo pipefail, so an analyze that fails (an error or
+        # a warning, or no analysis at all) fails the step through tee.
+        shell: bash
+        run: |
+          report="$RUNNER_TEMP/analyze.txt"
+          # The issues go to stdout and the summary line to stderr.
+          flutter analyze --no-pub --no-fatal-infos 2>&1 | tee "$report"
+          issue='^ *(error|warning|info) • '
+          known='^ *info • .* • lib/(core/form/element_template/field_template\.entity|database/shared/scanned_code_properties)\.dart:[0-9]+:[0-9]+ • sort_constructors_first$'
+          # The summary's count must equal the issue lines read, so a change
+          # in the output's format fails the step instead of passing it.
+          if grep -q '^No issues found!' "$report"; then
+            total=0
+          else
+            total=$(sed -nE 's/^([0-9]+) issues? found\..*/\1/p' "$report")
+          fi
+          listed=$(grep -cE "$issue" "$report" || true)
+          if [ "${total:-none}" != "$listed" ]; then
+            echo "::error::flutter analyze's summary gives ${total:-no count}, but $listed issue lines were read: its output format has changed."
+            exit 1
+          fi
+          others=$(grep -E "$issue" "$report" | grep -vE "$known" || true)
+          allowed=$(grep -cE "$known" "$report" || true)
+          if [ -n "$others" ] || [ "$allowed" -gt 4 ]; then
+            echo "::error::flutter analyze reported issues beyond the four known infos: $allowed sort_constructors_first infos in the two files, and these others:"
+            printf '%s\n' "${others:-(none)}"
+            exit 1
+          fi
+
+      # package:test runs half the processors' worth of files at once by
+      # default; the runner's tests are CPU-bound, so use every processor.
+      - run: flutter test --no-pub --concurrency="$(nproc)"

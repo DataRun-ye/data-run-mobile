@@ -5,7 +5,7 @@ import 'package:expressions/src/expressions.dart';
 class ChoiceFilter
     implements
         DependenciesProvider,
-        ExpressionProvider<List<FormOption>>,
+        ExpressionProvider,
         EvaluationEngine<List<FormOption>> {
   const ChoiceFilter({required this.expression, this.options = const []});
 

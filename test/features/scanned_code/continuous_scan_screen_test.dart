@@ -3462,6 +3462,11 @@ void main() {
                       '«${read[node.id]}»');
               read[node.id] = label;
             }
+            // The count field a node of its own, apart from every detail.
+            final field = tester.getSemantics(find.byType(TextField));
+            expect(read, isNot(contains(field.id)),
+                reason: 'the count field read with the detail '
+                    '«${read[field.id]}»');
             // The count, focused as the sheet opens: whole, its helper line
             // with it, before any keyboard.
             final opened = tester.getRect(find

@@ -4,6 +4,8 @@ Validated: 2026-07-27
 
 Scope: smallest practical executable baseline for behavior-preserving cleanup and ownership work. Rerun commands before relying on these results.
 
+How the app is tested, and what the CI gate runs: [14-test-strategy.md](14-test-strategy.md).
+
 ## Current Baseline
 
 | Area | Command | Status | Evidence / notes |

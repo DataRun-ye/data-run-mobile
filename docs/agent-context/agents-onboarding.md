@@ -35,6 +35,7 @@ Then read only the focused map for the boundary being changed:
 - `07-repeat-uid-contract.md`: implemented repeat identity and metadata
   contract.
 - `08-validation-baseline.md`: current executable checks and limits.
+- [`14-test-strategy.md`](14-test-strategy.md): how the app is tested: levels, configurations, determinism, and the CI gate.
 
 Focused maps own technical detail. Do not duplicate their tables into `09`; update the owner document when evidence changes.
 

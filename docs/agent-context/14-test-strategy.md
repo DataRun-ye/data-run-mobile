@@ -49,8 +49,8 @@ Each claim lives at the lowest level that can show it failing.
 | Accessibility | tap targets, labels, contrast, semantics merging | `meetsGuideline(...)`, `getSemantics` | every PR, inside the widget tests | — |
 | Device / integration | the real camera and ML Kit decode, tones and vibration, the keyboard, the system text scale, TalkBack; frame times | [`integration_test`](https://docs.flutter.dev/testing/integration-tests) on an Android emulator ([Gradle Managed Devices](https://developer.android.com/studio/test/gradle-managed-devices)); the Linux desktop build under Xvfb for pointer input; frame times in profile mode on a team test device, by hand | nightly and before a release; frame times by hand | minutes |
 
-- Tests never run on the owner's own devices. They run on emulators, a team
-  test device, or a device farm.
+- No test runs on a personal or production device. Tests run on emulators,
+  a team test device, or a device farm.
 - An emulator stands in properly for the platform plumbing: channels, the
   keyboard and its insets, the system font scale through `SystemTextScaler`,
   TalkBack traversal (a manual pass plus
@@ -198,10 +198,10 @@ both languages goes beyond that and is not required.
   reviewed as images.
 - The same run writes the screenshots the UI checklist asks a report to
   attach: 360 dp, light and dark, text 2.0.
-- A golden is the oracle for "looks right". A person approves it once, when
-  it is first made or changed; after that it guards against regressions. It
-  replaces geometry checks on glyph boxes, span font sizes and clip
-  rectangles.
+- A golden is the oracle for "looks right". The person who approves a pull
+  request approves the images it adds or changes, each seen next to the one
+  it replaces; after that the image guards against regressions. It replaces
+  geometry checks on glyph boxes, span font sizes and clip rectangles.
 
 ## 7. Determinism
 
@@ -226,6 +226,9 @@ both languages goes beyond that and is not required.
   it is seen, and fixed at its root cause
   ([SWE at Google ch. 11](https://abseil.io/resources/swe-book/html/ch11.html#flaky_tests_are_expensive);
   [Fowler, "Eradicating Non-Determinism in Tests"](https://martinfowler.com/articles/nonDeterminism.html)).
+  Whoever tags it opens an issue for it in the work tracker. The open issues
+  are the quarantine, and the repository's maintainer owns it: a quarantined
+  test is fixed or deleted, never left out of the gate for good.
 
 ## 8. Mutation checks
 
@@ -283,6 +286,15 @@ both languages goes beyond that and is not required.
 - **Budget: 10 minutes of wall time**
   ([Fowler, "Keep the Build Fast"](https://martinfowler.com/articles/continuousIntegration.html#build-fast)).
   The job's timeout, 15 minutes, only stops a hung run.
+- **Pending:** the gate as a required check, a repository setting. `develop`
+  and `main` have no branch protection, and the repository's one ruleset
+  only stops the default branch being deleted, so a red run does not yet
+  block a merge. (read, GitHub API, 2026-12-30)
+- Coverage is a signal, not a target: a report of the lines no test runs
+  points a review at untested code, and no threshold fails the gate, since
+  a target rewards tests that run lines without checking them
+  ([SWE at Google ch. 11, "A Note on Code Coverage"](https://abseil.io/resources/swe-book/html/ch11.html#a_note_on_code_coverage)).
+  **Pending:** the gate makes no coverage report yet.
 - **Pending, not enforced by the gate:** no single file over 60 s, and a
   test over 1 s tagged `slow` and justified. The gate's runner is the
   reference machine for both, not a laptop. On the development laptop, on

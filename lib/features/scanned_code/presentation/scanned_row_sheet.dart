@@ -374,6 +374,13 @@ class _ScannedRowSheetState extends State<ScannedRowSheet> {
           thumbVisibility: true,
           child: Scrollable(
             controller: _details,
+            // The sheet's scrollbar alone: on a desktop the scroll behaviour
+            // adds one of its own (MaterialScrollBehavior.buildScrollbar),
+            // which a scroll view that draws its own turns off, as PageView
+            // and NestedScrollView do (page_view.dart L1025,
+            // nested_scroll_view.dart L503-L504).
+            scrollBehavior:
+                ScrollConfiguration.of(context).copyWith(scrollbars: false),
             // A page of the keyboard's keys is 0.8 of what the view shows
             // between the parts that stay, as ScrollAction's is 0.8 of a
             // scroll view's own height (scrollable_helpers.dart L435-L438):

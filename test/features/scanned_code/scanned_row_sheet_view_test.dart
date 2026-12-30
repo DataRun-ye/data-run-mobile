@@ -434,4 +434,26 @@ void main() {
     ));
     expect(tester.takeException(), isNull);
   });
+
+  // On a desktop, Material's scroll behaviour wraps each vertical scroll
+  // view in a scrollbar of its own (MaterialScrollBehavior.buildScrollbar,
+  // material/app.dart L857-L867); the sheet draws its own, whose track runs
+  // the sheet's height beside the parts that stay, and asks the behaviour
+  // for none. A bale's sheet in ar at text 2.0 without a keyboard, where
+  // the details overflow, the details turned back 60 dp by a mouse's
+  // wheel, so that a scrollbar that shows on a scroll shows. The thumbs'
+  // tops and feet, in dp to a tenth.
+  testWidgets(
+      'on Linux, in ar at text 2.0, the details turned by a wheel: one '
+      'scrollbar thumb, the sheet\'s',
+      variant: TargetPlatformVariant.only(TargetPlatform.linux),
+      (tester) async {
+    final sheet =
+        await openRowSheet(tester, bale, scaler: const TextScaler.linear(2));
+    await wheel(tester, const Offset(180, 150), -60);
+    expect([
+      for (final Rect(:top, :bottom) in scrollbarThumbs(tester, sheet))
+        '${top.toStringAsFixed(1)} to ${bottom.toStringAsFixed(1)}',
+    ], ['233.3 to 525.3']);
+  });
 }

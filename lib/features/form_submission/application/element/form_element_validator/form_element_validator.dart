@@ -111,12 +111,24 @@ Map<String, ValidationMessageFunction> validationMessages() => {
       'required': (error) => S.current.thisFieldIsRequired,
       'email': (error) => S.current.pleaseEnterAValidEmailAddress,
       'number': (error) => S.current.enterAValidNumber,
-      'min': (error) => S.current.valueMustBeGreaterThanOrEqualToError(error),
-      'max': (error) => S.current.valueMustBeLessThanOrEqualToError(error),
-      'maxLength': (error) => S.current.maximumAllowedLengthIsError(error),
+      'min': (error) =>
+          S.current.valueMustBeGreaterThanOrEqualToError(_bound(error, 'min')),
+      'max': (error) =>
+          S.current.valueMustBeLessThanOrEqualToError(_bound(error, 'max')),
+      'maxLength': (error) => S.current
+          .maximumAllowedLengthIsError(_bound(error, 'requiredLength')),
       ReferenceValidationMessage.invalidUid: (error) =>
           S.current.referenceUidInvalid,
       ReferenceValidationMessage.duplicate: (error) =>
           S.current.referenceAlreadySelected,
       FutureDatePolicy.errorKey: (error) => S.current.dateAfterToday,
     };
+
+/// The bound a min, max or maxLength error holds the value to.
+/// reactive_forms reports these errors as maps: `{'min': 1, 'actual': 0}`,
+/// `{'max': -1, 'actual': 5}`, `{'requiredLength': 3, 'actualLength': 4}`.
+/// An error without the bound under [key] is shown as it is.
+Object _bound(Object error, String key) {
+  if (error is Map && error[key] != null) return error[key] as Object;
+  return error;
+}

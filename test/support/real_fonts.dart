@@ -9,8 +9,10 @@ import 'package:flutter/services.dart';
 ///
 /// - Roboto, Android's interface font, and the Material icons, from the
 ///   Flutter SDK that runs the test;
-/// - Noto Naskh Arabic, Android's Arabic interface font, from this machine
-///   (the Debian and Ubuntu package `fonts-noto-core`).
+/// - Noto Naskh Arabic, Android's Arabic interface font, from
+///   `test/support/fonts/`: version 2.004, the files the Debian and Ubuntu
+///   package `fonts-noto-core` (20201225) installs, under the SIL Open Font
+///   License 1.1 in `test/support/fonts/OFL.txt`.
 ///
 /// The app names Rubik, which it does not bundle, so a phone draws its text
 /// in Roboto, and its Arabic in Noto Naskh Arabic. [withRealFonts] does the
@@ -24,7 +26,8 @@ bool _loaded = false;
 Future<void> loadRealFonts() async {
   if (_loaded) return;
   final sdkFonts = '${_flutterRoot()}/bin/cache/artifacts/material_fonts';
-  const arabicFonts = '/usr/share/fonts/truetype/noto';
+  // Relative to the package root, where `flutter test` runs.
+  const arabicFonts = 'test/support/fonts';
   await _load(robotoFamily, [
     '$sdkFonts/Roboto-Regular.ttf',
     '$sdkFonts/Roboto-Medium.ttf',
@@ -76,7 +79,8 @@ Future<void> _load(String family, List<String> paths) async {
     final file = File(path);
     if (!file.existsSync()) {
       throw StateError('$family: $path is missing. Roboto and the icons come '
-          'with the Flutter SDK; Noto Naskh Arabic with fonts-noto-core.');
+          'with the Flutter SDK; Noto Naskh Arabic is in test/support/fonts, '
+          'read from the package root.');
     }
     loader.addFont(Future.value(ByteData.sublistView(file.readAsBytesSync())));
   }

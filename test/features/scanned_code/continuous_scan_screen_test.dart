@@ -2849,15 +2849,13 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    // A probe of the window in which the screen, bringing an accept's row
-    // into view, could undo a person's scroll: from the list's middle, the
-    // hint showing, an accept; at frame k after it (0: as it comes, after
-    // the screen has it and before its frame; then each 16 ms frame on, to
+    // The window in which the screen, bringing an accept's row into view,
+    // could undo a person's scroll: from the list's middle, the hint
+    // showing, an accept; at frame k after it (0: as it comes, after the
+    // screen has it and before its frame; then each 16 ms frame on, to
     // 20), the person's drag, held, or Page Down, a row focused. The list
     // ends where the person takes it, and stays there once the room and
-    // the hint are back; else the person's scroll was undone. The frame
-    // the screen brought the row into view, where it did so before the
-    // person's scroll, is printed with each k.
+    // the hint are back; else the person's scroll was undone.
     for (final window in [small, const Size(360, 640)]) {
       for (final locale in const [Locale('ar'), Locale('en')]) {
         for (final (name, scaler) in const [
@@ -2867,7 +2865,7 @@ void main() {
         ]) {
           for (final input in const ['a drag', 'Page Down']) {
             testWidgets(
-                'probe: in ${locale.languageCode} at $name on a '
+                'in ${locale.languageCode} at $name on a '
                 '${window.height.toInt()} dp window, of 20 rows, $input '
                 'started at any frame from 0 to 20 after an accept goes '
                 'where the person takes the list, never undone',
@@ -2906,7 +2904,6 @@ void main() {
 
               var newest = 20;
               final undone = <String>[];
-              final table = <String>[];
               for (var k = 0; k <= 20; k++) {
                 // The list from its middle, a row's top at the list's top.
                 position()
@@ -2933,8 +2930,6 @@ void main() {
                   expect(focus.hasPrimaryFocus, isTrue,
                       reason: 'k=$k: a row focused');
                 }
-                final start = position().pixels;
-                int? brought;
                 TestGesture? finger;
                 late double to;
                 late double from;
@@ -2975,11 +2970,6 @@ void main() {
                     now = now.add(const Duration(milliseconds: 250));
                     platform().frame(const []);
                   }
-                  if (k > 0 &&
-                      brought == null &&
-                      position().pixels != start) {
-                    brought = frame;
-                  }
                 }
                 if (k > 0) await scroll();
                 // The person's scroll: held 25 frames, or Page Down's motion.
@@ -3009,14 +2999,8 @@ void main() {
                   lost = 'the hint back: the list ${position().pixels}, the '
                       'person taking it to $to';
                 }
-                table.add('k=$k from=${from.toStringAsFixed(1)} '
-                    'to=${to.toStringAsFixed(1)} '
-                    'brought=${brought ?? '-'} '
-                    '${lost == null ? 'kept' : 'UNDONE: $lost'}');
                 if (lost != null) undone.add('k=$k: $lost');
               }
-              debugPrint('PROBE ${locale.languageCode} $name '
-                  '${window.height.toInt()} $input\n  ${table.join('\n  ')}');
               expect(undone, isEmpty, reason: undone.join('\n'));
               expect(tester.takeException(), isNull);
             });
@@ -3025,11 +3009,9 @@ void main() {
       }
     }
 
-    // With no person on the list, the frames from an event to rest: an
-    // accept from the list's middle, a duplicate of the oldest row from
-    // its top. Printed: the frame the list first moved and the last frame
-    // anything moved (the list's offset, its rect, the counter's), of 40;
-    // the row whole in the list at rest.
+    // With no person on the list, an accept from the list's middle and a
+    // duplicate of the oldest row from its top: the row each brings into
+    // view is whole in the list once it rests.
     for (final window in [small, const Size(360, 640), tall]) {
       for (final locale in const [Locale('ar'), Locale('en')]) {
         for (final (name, scaler) in const [
@@ -3039,10 +3021,10 @@ void main() {
           ('Android 14\'s 200 %', Android14At200()),
         ]) {
           testWidgets(
-              'probe: in ${locale.languageCode} at $name on a '
-              '${window.height.toInt()} dp window, of 20 rows, the frames '
-              'from an accept or a duplicate to rest; the row whole at rest',
-              (tester) async {
+              'in ${locale.languageCode} at $name on a '
+              '${window.height.toInt()} dp window, of 20 rows, the row an '
+              'accept or a duplicate brings into view is whole once the list '
+              'rests', (tester) async {
             await openIn(tester, locale,
                 textScale: 1,
                 scaler: scaler,
@@ -3060,50 +3042,17 @@ void main() {
             final level = locale.languageCode == 'ar' ? 'بندل' : 'Bale';
             String head(int i) =>
                 '$level ${ltr('…\u2060${sscc(i).substring(14)}')}';
-            final report = <String>[];
             for (final accept in const [true, false]) {
+              final what = accept ? 'the accept' : 'the duplicate';
               position().jumpTo(accept
                   ? (position().maxScrollExtent / 2).roundToDouble()
                   : 0);
               await tester.pump();
-              // The counter's top where it stands over the list.
-              final counter = find.byType(ScanCounter);
-              (double, Rect, double?) state() => (
-                    position().pixels,
-                    tester.getRect(list),
-                    counter.evaluate().isNotEmpty &&
-                            find
-                                .descendant(of: list, matching: counter)
-                                .evaluate()
-                                .isEmpty
-                        ? tester.getRect(counter).top
-                        : null,
-                  );
-              var last = state();
-              final start = last.$1;
-              int? moved;
-              var rest = 0;
-              now = now.add(const Duration(milliseconds: 250));
-              platform().frame(oneLineStrips(accept ? 21 : 1));
-              for (var frame = 0; frame < 40; frame++) {
-                await tester.pump(const Duration(milliseconds: 16));
-                if (frame == 0) {
-                  now = now.add(const Duration(milliseconds: 250));
-                  platform().frame(const []);
-                }
-                final next = state();
-                if (moved == null && next.$1 != start) moved = frame;
-                if (next != last) rest = frame;
-                last = next;
-              }
-              expectWholeInView(tester, head(accept ? 21 : 1),
-                  '${accept ? 'the accept' : 'the duplicate'} at rest');
-              report.add('${accept ? 'accept' : 'duplicate'}: list moved at '
-                  'frame ${moved ?? '-'}, rest at frame $rest');
+              await read(tester, oneLineStrips(accept ? 21 : 1));
+              await untilStill(tester, what);
+              expectWholeInView(tester, head(accept ? 21 : 1), '$what at rest');
               await hintAtRest(tester, const Duration(seconds: 6));
             }
-            debugPrint('PROBE-REST ${locale.languageCode} $name '
-                '${window.height.toInt()}: ${report.join('; ')}');
             expect(tester.takeException(), isNull);
           });
         }
@@ -3111,8 +3060,7 @@ void main() {
     }
 
     // A record of 600 rows: a duplicate of the oldest, from the list's top,
-    // brings it into view, whole once the room has stopped. Printed: each
-    // frame's time in the test (rough: the test machine's, not a phone's).
+    // brings it into view, whole once the room has stopped.
     for (final (name, scaler, window) in const [
       ('text 1.0', TextScaler.noScaling, Size(360, 640)),
       ('text 2.0', TextScaler.linear(2), Size(360, 568)),
@@ -3131,36 +3079,18 @@ void main() {
                 receiptRow('b$i', oneLineBale(i), 50),
             ]);
         final list = find.byType(CustomScrollView);
-        final position = tester
+        tester
             .state<ScrollableState>(
                 find.descendant(of: list, matching: find.byType(Scrollable)))
-            .position;
-        position.jumpTo(0);
+            .position
+            .jumpTo(0);
         await tester.pump();
-        final times = <String>[];
-        final watch = Stopwatch();
-        int? moved;
-        now = now.add(const Duration(milliseconds: 250));
-        platform().frame(oneLineStrips(1));
-        for (var frame = 0; frame < 30; frame++) {
-          watch
-            ..reset()
-            ..start();
-          await tester.pump(const Duration(milliseconds: 16));
-          watch.stop();
-          times.add('${watch.elapsedMicroseconds ~/ 100 / 10}');
-          if (frame == 0) {
-            now = now.add(const Duration(milliseconds: 250));
-            platform().frame(const []);
-          }
-          if (moved == null && position.pixels != 0) moved = frame;
-        }
+        await read(tester, oneLineStrips(1));
+        await untilStill(tester, 'a duplicate of the oldest of 600');
         expectWholeInView(
             tester,
             'بندل ${ltr('…\u2060${sscc(1).substring(14)}')}',
             'the oldest of 600, the room stopped');
-        debugPrint('PROBE-600 $name ${window.height.toInt()}: the list moved '
-            'at frame ${moved ?? '-'}; frame ms: ${times.join(' ')}');
         expect(tester.takeException(), isNull);
       });
     }

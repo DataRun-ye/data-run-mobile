@@ -95,6 +95,9 @@ class ContinuousScanScreen extends StatefulWidget {
 /// What a tinted row was tinted for.
 enum _Tint { added, duplicate }
 
+/// The row tinted, and what for.
+typedef _Tinted = ({RepeatItemInstance row, _Tint tint});
+
 class _ContinuousScanScreenState extends State<ContinuousScanScreen>
     with SingleTickerProviderStateMixin {
   ScannedRows get _rows => widget.rows;
@@ -138,8 +141,9 @@ class _ContinuousScanScreenState extends State<ContinuousScanScreen>
   /// The row the accepted strip names, which its «تراجع» removes.
   RepeatItemInstance? _accepted;
 
-  RepeatItemInstance? _tinted;
-  _Tint _tint = _Tint.added;
+  /// The row tinted, for [ContinuousScanScreen.tintFor]; none after. Only
+  /// that row shows it, and is built again for it ([_TintScope]).
+  final _tinted = ValueNotifier<_Tinted?>(null);
   Timer? _tintTimer;
 
   ScanMessage? _shown;
@@ -201,6 +205,7 @@ class _ContinuousScanScreenState extends State<ContinuousScanScreen>
     _controller.removeListener(_messageChanged);
     _controller.dispose();
     _tintTimer?.cancel();
+    _tinted.dispose();
     _list.dispose();
     _reach.dispose();
     _room.dispose();
@@ -257,11 +262,11 @@ class _ContinuousScanScreenState extends State<ContinuousScanScreen>
     });
   }
 
+  /// The rows changed: their headlines anew. The parts that show the rows
+  /// listen to them ([_counter], [_listOfRows], [_strip]); nothing else is
+  /// built again.
   void _rowsChanged() {
-    if (!mounted) return;
-    setState(() {
-      _headlines = _texts.headlines(_rows.rows.map(_rows.valueOf));
-    });
+    _headlines = _texts.headlines(_rows.rows.map(_rows.valueOf));
   }
 
   /// A new strip: it replaces the snackbar (one at a time); a duplicate
@@ -312,12 +317,9 @@ class _ContinuousScanScreenState extends State<ContinuousScanScreen>
   /// then the row shows tinted where it is in view, and nothing moves.
   void _show(RepeatItemInstance row, _Tint tint) {
     _tintTimer?.cancel();
-    setState(() {
-      _tinted = row;
-      _tint = tint;
-    });
+    _tinted.value = (row: row, tint: tint);
     _tintTimer = Timer(ContinuousScanScreen.tintFor, () {
-      if (mounted) setState(() => _tinted = null);
+      if (mounted) _tinted.value = null;
     });
     _toBring = _rows.numberOf(row) == null || _personHasList ? null : row;
     if (_toBring != null) _bringAfterLayout();
@@ -612,6 +614,40 @@ class _ContinuousScanScreenState extends State<ContinuousScanScreen>
   Widget build(BuildContext context) {
     final s = S.of(context);
     final theme = Theme.of(context);
+    // The parts that show nothing of the controller: the shapes measured,
+    // and the counter and the list, which show the rows.
+    final accept = switch (_acceptShape(context)) {
+      final shape? => LayoutId(id: _Part.accept, child: _Unseen(child: shape)),
+      null => null,
+    };
+    // The hint the frame shows while the camera reads; the band keeps room
+    // for it under the frame.
+    final hint = LayoutId(
+      id: _Part.hint,
+      child: _Unseen(
+          child: ScanStrip(
+              message: const HintMessage(ScanHint.aim), words: _words)),
+    );
+    final row =
+        LayoutId(id: _Part.row, child: _Unseen(child: _rowShape(context)));
+    // First in the list where the counter scrolls with the rows; measured
+    // here all the same.
+    final counter = LayoutId(
+      id: _Part.counter,
+      child: _countScrolls ? _Unseen(child: _counter()) : _counter(),
+    );
+    final list = LayoutId(
+      id: _Part.list,
+      child: Listener(
+        onPointerDown: _held,
+        onPointerUp: _letGo,
+        onPointerCancel: _letGo,
+        child: NotificationListener<ScrollNotification>(
+          onNotification: _scrolled,
+          child: _listOfRows(context),
+        ),
+      ),
+    );
     return PopScope(
       canPop: false,
       onPopInvokedWithResult: (didPop, _) {
@@ -628,6 +664,11 @@ class _ContinuousScanScreenState extends State<ContinuousScanScreen>
             title: Text(_rows.repeat.template.displayName),
             actions: [ScanTorchButton(controller: _controller)],
           ),
+          // Each part listens to what it shows: the controller's news to
+          // the band, the strip, the hint and the layout; the rows, built
+          // here, to the rows ([_counter], [_listOfRows]), the tint to the
+          // row tinted. The controller's builder passes the parts built
+          // here on as they are, and builds none of them again.
           body: ListenableBuilder(
             listenable: _controller,
             builder: (context, _) => CustomMultiChildLayout(
@@ -649,40 +690,11 @@ class _ContinuousScanScreenState extends State<ContinuousScanScreen>
               ),
               children: [
                 LayoutId(id: _Part.band, child: _band(context)),
-                if (_acceptShape(context) case final accept?)
-                  LayoutId(id: _Part.accept, child: _Unseen(child: accept)),
-                // The hint the frame shows while the camera reads; the
-                // band keeps room for it under the frame.
-                if (_controller.failure == null)
-                  LayoutId(
-                    id: _Part.hint,
-                    child: _Unseen(
-                        child: ScanStrip(
-                            message: const HintMessage(ScanHint.aim),
-                            words: _words)),
-                  ),
-                LayoutId(
-                    id: _Part.row, child: _Unseen(child: _rowShape(context))),
-                // First in the list where the counter scrolls with the rows;
-                // measured here all the same.
-                LayoutId(
-                  id: _Part.counter,
-                  child: _countScrolls
-                      ? _Unseen(child: _counter())
-                      : _counter(),
-                ),
-                LayoutId(
-                  id: _Part.list,
-                  child: Listener(
-                    onPointerDown: _held,
-                    onPointerUp: _letGo,
-                    onPointerCancel: _letGo,
-                    child: NotificationListener<ScrollNotification>(
-                      onNotification: _scrolled,
-                      child: _listOfRows(context),
-                    ),
-                  ),
-                ),
+                if (accept != null) accept,
+                if (_controller.failure == null) hint,
+                row,
+                counter,
+                list,
                 if (_stripShows)
                   LayoutId(
                     id: _Part.least,
@@ -697,7 +709,12 @@ class _ContinuousScanScreenState extends State<ContinuousScanScreen>
               ],
             ),
           ),
-          bottomNavigationBar: _bottomBar(context, s, theme),
+          // «كتابة الرمز» goes where nothing can read a typed code: the
+          // controller's news.
+          bottomNavigationBar: ListenableBuilder(
+            listenable: _controller,
+            builder: (context, _) => _bottomBar(context, s, theme),
+          ),
         ),
       ),
     );
@@ -705,7 +722,12 @@ class _ContinuousScanScreenState extends State<ContinuousScanScreen>
 
   bool get _resting => _controller.pauses.contains(ScanPause.rest);
 
-  Widget _counter() => ScanCounter(totals: _rows.totals, words: _words);
+  /// The counter, which shows the rows' totals: built again as they change.
+  Widget _counter() => ListenableBuilder(
+        listenable: _rows,
+        builder: (context, _) =>
+            ScanCounter(totals: _rows.totals, words: _words),
+      );
 
   /// A row of one headline line and one supporting line, in the field's
   /// words at the text size: the list keeps room for one at least. The
@@ -759,8 +781,16 @@ class _ContinuousScanScreenState extends State<ContinuousScanScreen>
       (_controller.camera.value.isRunning ||
           _controller.message is! HintMessage);
 
-  /// The strip of the screen's news; [least], its least height alone.
-  Widget _strip(BuildContext context, {bool least = false}) {
+  /// The strip of the screen's news; [least], its least height alone. Its
+  /// words name the row an accept added, its headline and its count, as the
+  /// rows hold them now: built again as they change.
+  Widget _strip(BuildContext context, {bool least = false}) =>
+      ListenableBuilder(
+        listenable: _rows,
+        builder: (context, _) => _stripOf(context, least: least),
+      );
+
+  Widget _stripOf(BuildContext context, {required bool least}) {
     final message = _controller.message;
     final s = S.of(context);
     return ScanStrip(
@@ -815,11 +845,18 @@ class _ContinuousScanScreenState extends State<ContinuousScanScreen>
   }
 
   /// The list: the counter, where it scrolls with the rows, and the rows,
-  /// newest first, or the words that there are none. Its items are built
-  /// here, its reach ([_reach]) apart: the reach's builder takes the items
-  /// as they are, so that a change of the reach alone lays the rows out
-  /// further, or less far, and builds none of them again.
-  Widget _listOfRows(BuildContext context) {
+  /// newest first, or the words that there are none; built again as the
+  /// rows change. Its items are built there, its reach ([_reach]) and the
+  /// tint ([_tinted]) apart: their builders take the items as they are, so
+  /// that a change of the reach alone lays the rows out further, or less
+  /// far, and builds none of them again, and a change of the tint builds
+  /// again the rows it changes alone ([_TintScope]).
+  Widget _listOfRows(BuildContext context) => ListenableBuilder(
+        listenable: _rows,
+        builder: (context, _) => _listOf(context),
+      );
+
+  Widget _listOf(BuildContext context) {
     final rows = _rows.rows;
     final theme = Theme.of(context);
     // The counter first, where it scrolls with the rows.
@@ -845,7 +882,6 @@ class _ContinuousScanScreenState extends State<ContinuousScanScreen>
           if (at < first) return _counter();
           final index = at - first;
           final row = rows[rows.length - 1 - index];
-          final tinted = identical(row, _tinted);
           return _RowTile(
             key: _RowKey(row),
             rows: _rows,
@@ -853,7 +889,6 @@ class _ContinuousScanScreenState extends State<ContinuousScanScreen>
             number: rows.length - index,
             headline: _headlineOf(row),
             texts: _texts,
-            tint: tinted ? _tint : null,
             onTap: () => _open(row),
           );
         },
@@ -861,7 +896,12 @@ class _ContinuousScanScreenState extends State<ContinuousScanScreen>
     }
     return ValueListenableBuilder(
       valueListenable: _reach,
-      child: items,
+      child: ValueListenableBuilder(
+        valueListenable: _tinted,
+        child: items,
+        builder: (context, tinted, items) =>
+            _TintScope(tinted: tinted, child: items!),
+      ),
       builder: (context, reach, items) => CustomScrollView(
         controller: _list,
         scrollCacheExtent:
@@ -922,6 +962,31 @@ class _ContinuousScanScreenState extends State<ContinuousScanScreen>
       ),
     );
   }
+}
+
+/// The row tinted, for the rows of the list under it: each row depends on
+/// its own tint alone, so that a change of the tint builds again the row
+/// that loses it and the row that takes it, and no other.
+class _TintScope extends InheritedModel<RepeatItemInstance> {
+  const _TintScope({required this.tinted, required super.child});
+
+  final _Tinted? tinted;
+
+  /// What [row] is tinted for, or null.
+  static _Tint? tintOf(BuildContext context, RepeatItemInstance row) {
+    final tinted =
+        InheritedModel.inheritFrom<_TintScope>(context, aspect: row)?.tinted;
+    return tinted != null && identical(tinted.row, row) ? tinted.tint : null;
+  }
+
+  @override
+  bool updateShouldNotify(_TintScope oldWidget) => oldWidget.tinted != tinted;
+
+  @override
+  bool updateShouldNotifyDependent(
+          _TintScope oldWidget, Set<RepeatItemInstance> dependencies) =>
+      dependencies.contains(oldWidget.tinted?.row) ||
+      dependencies.contains(tinted?.row);
 }
 
 /// A row's tile's key: the same while the row lives, so that its tint
@@ -1189,7 +1254,6 @@ class _RowTile extends StatelessWidget {
     required this.number,
     required this.headline,
     required this.texts,
-    required this.tint,
     required this.onTap,
   });
 
@@ -1198,7 +1262,6 @@ class _RowTile extends StatelessWidget {
   final int number;
   final String headline;
   final CodeTexts texts;
-  final _Tint? tint;
   final VoidCallback onTap;
 
   static String _isolated(Object text) => '\u2066$text\u2069';
@@ -1208,6 +1271,7 @@ class _RowTile extends StatelessWidget {
     final s = S.of(context);
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
+    final tint = _TintScope.tintOf(context, row);
     final code = rows.codeOf(row);
     final count = rows.countOf(row);
     final method = rows.methodOf(row);

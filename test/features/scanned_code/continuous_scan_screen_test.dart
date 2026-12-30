@@ -7,6 +7,7 @@ import 'package:datarunmobile/core/form/ui/factories/hint_provider.dart';
 import 'package:datarunmobile/core/form/ui/factories/hint_provider_impl.dart';
 import 'package:datarunmobile/data/form_template_repository.dart';
 import 'package:datarunmobile/database/app_database.dart';
+import 'package:datarunmobile/features/form_submission/application/element/form_element.dart';
 import 'package:datarunmobile/features/form_submission/application/element/form_instance.dart';
 import 'package:datarunmobile/features/form_submission/presentation/section/edit_row_screen.dart';
 import 'package:datarunmobile/features/scanned_code/application/scanned_rows.dart';
@@ -3095,54 +3096,137 @@ void main() {
       });
     }
 
-    // Reaching a row it has not laid out, the list builds each row it lays
-    // out on the way once, and builds none again as it lets them go, the
-    // row in view (a performance budget: a second build of every row laid
-    // out took a third of a far jump's time, measured). Of 600 rows, from
-    // the list's top, a duplicate of the oldest, not laid out: from the
-    // duplicate until the list rests, no row is built twice. The builds
-    // are counted with Flutter's rebuild hook, as DevTools counts them;
-    // a row's tile is told by its key, which holds the row.
-    testWidgets(
-        'of 600 rows, a duplicate of the oldest brought into view from the '
-        'list\'s top builds no row twice', (tester) async {
-      await openIn(tester, const Locale('ar'),
-          textScale: 1,
-          expected: 607,
-          stored: [
-            for (var i = 1; i <= 600; i++)
-              receiptRow('b$i', oneLineBale(i), 50),
-          ]);
-      expect(find.text(baleHead(1), skipOffstage: false), findsNothing,
-          reason: 'the oldest row not laid out');
-      // Each row's number, by the row.
-      final numbers = Map<Object, int>.identity();
-      for (final (index, row) in rows.rows.indexed) {
-        numbers[row] = index + 1;
-      }
+    // A performance budget: each row of the list is built for what it
+    // shows, and only then. A row's builds are counted with Flutter's
+    // rebuild hook, as DevTools counts them, from the event until the list
+    // rests (the window each test names); a row's tile is told by its key,
+    // which holds the row. The budget does not depend on the count of
+    // rows: 60, enough that the list has not laid out the far ones. ar on
+    // the 568 dp window at text 1.0: the claim does not depend on layout.
+
+    /// Each row's builds, by its number, while [window] runs; the rebuild
+    /// hook as it was before, after.
+    Future<Map<int, int>> rowBuilds(
+        WidgetTester tester, Future<void> Function() window) async {
       final builds = <int, int>{};
-      debugOnRebuildDirtyWidget = (element, _) {
+      final before = debugOnRebuildDirtyWidget;
+      debugOnRebuildDirtyWidget = (element, builtOnce) {
+        before?.call(element, builtOnce);
         if (element.widget.key case GlobalObjectKey(:final value)) {
-          if (numbers[value] case final number?) {
-            builds[number] = (builds[number] ?? 0) + 1;
+          if (value is RepeatItemInstance) {
+            if (rows.numberOf(value) case final number?) {
+              builds[number] = (builds[number] ?? 0) + 1;
+            }
           }
         }
       };
-      addTearDown(() => debugOnRebuildDirtyWidget = null);
-      await read(tester, oneLineStrips(1));
-      await untilStill(tester, 'a duplicate of the oldest');
-      debugOnRebuildDirtyWidget = null;
-      expect(builds[1], isNotNull,
-          reason: 'the oldest row\'s build, as it is brought into view, '
-              'counted');
-      final twice = [
-        for (final MapEntry(key: number, value: count) in builds.entries)
-          if (count > 1) number,
-      ]..sort();
-      expect(twice.length, 0,
-          reason: 'the rows built more than once, of the ${builds.length} '
-              'built: rows ${twice.take(5).join(', ')}'
-              '${twice.length > 5 ? '…' : ''}');
+      try {
+        await window();
+      } finally {
+        debugOnRebuildDirtyWidget = before;
+      }
+      return builds;
+    }
+
+    /// The rows built more than once in [builds], with their counts.
+    Map<int, int> twice(Map<int, int> builds) => {
+          for (final MapEntry(key: number, value: count) in builds.entries)
+            if (count > 1) number: count,
+        };
+
+    Future<void> openSixty(WidgetTester tester) =>
+        openIn(tester, const Locale('ar'),
+            textScale: 1,
+            expected: 607,
+            screen: small,
+            stored: [
+              for (var i = 1; i <= 60; i++)
+                receiptRow('b$i', oneLineBale(i), 50),
+            ]);
+
+    // Reaching a row it has not laid out, the list builds each row it lays
+    // out on the way once, and builds none again as it lets them go, the
+    // row in view (a second build of every row laid out took a third of a
+    // far jump's time, measured). Each way: from the list's top, a
+    // duplicate of the oldest row; from its end, an accept, whose row is
+    // the newest. Neither row is laid out before.
+    for (final accept in const [false, true]) {
+      testWidgets(
+          'of 60 rows, ${accept ? 'an accept from the list\'s end' : 'a '
+              'duplicate of the oldest from the list\'s top'} brings its row '
+          'into view building each row once, from the label read until the '
+          'list rests', (tester) async {
+        await openSixty(tester);
+        if (accept) await flingTo(tester, end: true);
+        final brought = accept ? 61 : 1;
+        expect(find.text(baleHead(accept ? 60 : 1), skipOffstage: false),
+            findsNothing,
+            reason: 'the row ${accept ? 'before the accept\'s' : 'brought'} '
+                'not laid out');
+        final builds = await rowBuilds(tester, () async {
+          await read(tester, oneLineStrips(brought));
+          await untilStill(tester, accept ? 'an accept' : 'a duplicate');
+        });
+        expect(builds[brought], isNotNull,
+            reason: 'row $brought\'s build, as it is brought into view, '
+                'counted');
+        expect(twice(builds), isEmpty,
+            reason: 'the rows built more than once (row: builds), of the '
+                '${builds.length} built');
+        expect(tester.takeException(), isNull);
+      });
+    }
+
+    // At rest, the scanner's own news, which shows in the band and the bar
+    // over the list, never in a row: the light turned on. From the tap on
+    // «الإضاءة» until the light shows on and the list rests, no row is
+    // built.
+    testWidgets(
+        'of 60 rows at rest, the light turned on rebuilds no row of the list',
+        (tester) async {
+      await openSixty(tester);
+      final light = find.byTooltip(S.current.scanLight);
+      final builds = await rowBuilds(tester, () async {
+        await tester.tap(light);
+        for (var frame = 1;
+            find.byIcon(Icons.flash_on).evaluate().isEmpty;
+            frame++) {
+          if (frame > 30) fail('the light not shown on within 30 frames');
+          await wait(tester, const Duration(milliseconds: 16));
+        }
+        await untilStill(tester, 'the light turned on');
+      });
+      expect(builds, isEmpty, reason: 'the rows built (row: builds)');
+      // The count's own check: a rebuild of the whole tree, as a hot reload
+      // makes, builds each row the list holds once, and the hook sees it.
+      final all = await rowBuilds(tester, () async {
+        tester.binding.buildOwner!.reassemble(tester.binding.rootElement!);
+        await tester.pump();
+      });
+      expect(all, {60: 1, 59: 1, 58: 1, 57: 1, 56: 1, 55: 1},
+          reason: 'the rows a whole rebuild builds (row: builds)');
+      expect(tester.takeException(), isNull);
+    });
+
+    // A row's tint, for a second (design 2.4), shows in that row alone. An
+    // accept at rest, the list at its top: its row, the newest, comes into
+    // view tinted. From the list at rest until the tint has gone and the
+    // list rests again, the accept's own news ending meanwhile (the frame's
+    // flash), the tinted row is built once, for its tint's end, and no
+    // other row is built.
+    testWidgets(
+        'of 60 rows at rest, an accept\'s tint, as it ends, rebuilds its row '
+        'alone', (tester) async {
+      await openSixty(tester);
+      await read(tester, oneLineStrips(61));
+      await untilStill(tester, 'an accept');
+      expect(rowTile(baleHead(61)), findsOneWidget,
+          reason: 'the accept\'s row in view');
+      final builds = await rowBuilds(tester, () async {
+        await wait(tester, ContinuousScanScreen.tintFor);
+        await untilStill(tester, 'the tint gone');
+      });
+      expect(builds, {61: 1}, reason: 'the rows built (row: builds)');
       expect(tester.takeException(), isNull);
     });
 

@@ -141,9 +141,11 @@ with the production formula
 ([Software Engineering at Google, ch. 12, "Don't put logic in tests"](https://abseil.io/resources/swe-book/html/ch12.html#donapostrophet_put_logic_in_tests)).
 
 Widgets are found by `Key`, semantics or visible text, never by layout widget
-type. When the scan screen's `ListView` became a `CustomScrollView` on the
-local branch `try/scan-scroll-o2`, 25 test lines had to change. (measured,
-from the diff)
+type. When the scan screen's `ListView` became a `CustomScrollView`
+([`5036bdf0`](https://github.com/DataRun-ye/data-run-mobile/commit/5036bdf027de9e30144ce7c1d0458facbf950b01), on
+`feat/scan-continuous`), the 30 test lines that found the list by its type
+had to change: 29 in `continuous_scan_screen_test.dart` and 1 in
+`record_scan_entry_test.dart`. (measured, from the commit's diff)
 
 Sources:
 [SWE at Google ch. 12, "Test via public APIs"](https://abseil.io/resources/swe-book/html/ch12.html#test_via_public_apis);
@@ -207,15 +209,19 @@ both languages goes beyond that and is not required.
   parameter (as `ContinuousScanScreen` and `FormSummaryScreen` take), or
   [`package:clock`](https://pub.dev/packages/clock) with `withClock` in
   tests. At `396cda6f`, `lib/` reads `DateTime.now()` directly 59 times in 26
-  files. (measured)
+  files outside generated code. (measured)
 - **No real waits:** `runAsync` only around real I/O (drift), awaiting the
   real future rather than a sleep. Fakes finish in fake time.
 - **A condition, not a number of frames:** a shared `pumpUntil(condition,
   max:)` that fails with what it saw. A fixed frame loop is used only where
   "nothing moved in this frame" is itself the requirement.
-- **Order independence:** a weekly run with
-  `--test-randomize-ordering-seed=random`. Tests restore any global state
-  they change (`S.load`, `Intl.defaultLocale`, `DExceptionReporter.instance`).
+- **Order independence:** the suite also runs in random order
+  (`--test-randomize-ordering-seed=random`, §10), and a test restores any
+  global state it changes (`S.load`, `Intl.defaultLocale`,
+  `DExceptionReporter.instance`). **Pending:** the restoring. On `develop` at
+  [`cf68e508`](https://github.com/DataRun-ye/data-run-mobile/commit/cf68e508565f364077da2121ad66ca443c3c9530), 36
+  test files call `S.load(` or set `Intl.defaultLocale`, and 2 of them
+  restore it in a tear-down. (measured)
 - A flaky test is quarantined (tagged `flaky`, kept out of the gate) the day
   it is seen, and fixed at its root cause
   ([SWE at Google ch. 11](https://abseil.io/resources/swe-book/html/ch11.html#flaky_tests_are_expensive);
@@ -279,8 +285,8 @@ both languages goes beyond that and is not required.
   [`summary_state_column_test.dart`](../../test/features/form_summary/summary_state_column_test.dart),
   takes 46 s. (measured) A runner's cores can be slower than the laptop's, so
   that file can pass 60 s there. (reasoned)
-- Nightly: the emulator's integration tests, the Linux desktop input run,
-  mutation on the changed pure files, and the randomized order.
+- **Pending:** a nightly run: the emulator's integration tests, the Linux
+  desktop input run, and the suite in random order (§7).
 - Measured at `396cda6f` (the scan branch) on the development laptop,
   `--concurrency=4`:
   - the full suite: 213 files, 2,545 tests, 300 s of wall time, 692 s of
@@ -324,7 +330,7 @@ expand to 271 tests and take 135.8 s.
 | Now | Becomes |
 | --- | --- |
 | The flows (S0–S11, T1–T7), signals, double taps, leaving, failures | kept, in their own file, on the shared harness, with `meetsGuideline` checks added |
-| Band and room arithmetic, checked through rects at 8–24 configurations per claim ([L1098-L1682](https://github.com/DataRun-ye/data-run-mobile/blob/396cda6f5b0279db9d70b7e29c1d87e70c47497e/test/features/scanned_code/continuous_scan_screen_test.dart#L1098-L1682)) | the band's plan taken out of [`_BandLayout.performLayout`](https://github.com/DataRun-ye/data-run-mobile/blob/396cda6f5b0279db9d70b7e29c1d87e70c47497e/lib/features/scanned_code/presentation/continuous_scan_screen.dart#L1013-L1078) as a pure function, table-tested; 2–4 wiring tests; goldens |
+| Band and room arithmetic, checked through rects at 8–24 configurations per claim ([L1098-L1270](https://github.com/DataRun-ye/data-run-mobile/blob/396cda6f5b0279db9d70b7e29c1d87e70c47497e/test/features/scanned_code/continuous_scan_screen_test.dart#L1098-L1270) and [L1321-L1682](https://github.com/DataRun-ye/data-run-mobile/blob/396cda6f5b0279db9d70b7e29c1d87e70c47497e/test/features/scanned_code/continuous_scan_screen_test.dart#L1321-L1682), the group around the motion test below) | the band's plan taken out of [`_BandLayout.performLayout`](https://github.com/DataRun-ye/data-run-mobile/blob/396cda6f5b0279db9d70b7e29c1d87e70c47497e/lib/features/scanned_code/presentation/continuous_scan_screen.dart#L1013-L1078) as a pure function, table-tested; 2–4 wiring tests; goldens |
 | Strip, counter and headline typography: glyph boxes, span sizes, `TextPainter` oracles ([L697-L1034](https://github.com/DataRun-ye/data-run-mobile/blob/396cda6f5b0279db9d70b7e29c1d87e70c47497e/test/features/scanned_code/continuous_scan_screen_test.dart#L697-L1034)) | the `WholeWordsText` and `CodeTexts` component tests at boundary widths; goldens |
 | The 200 ms motion's frame windows ([L1272-L1319](https://github.com/DataRun-ye/data-run-mobile/blob/396cda6f5b0279db9d70b7e29c1d87e70c47497e/test/features/scanned_code/continuous_scan_screen_test.dart#L1272-L1319)) | one "no jump" test: where it was on the first frame, where it goes on the last, monotone in between |
 | Goal-physics tests ([L1759-L1897](https://github.com/DataRun-ye/data-run-mobile/blob/396cda6f5b0279db9d70b7e29c1d87e70c47497e/test/features/scanned_code/continuous_scan_screen_test.dart#L1759-L1897)) | removed with the physics they test |

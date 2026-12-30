@@ -10,7 +10,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
-import 'package:scanned_code/scanned_code.dart';
 
 import 'support/fake_scanner_platform.dart';
 import 'support/itn_labels.dart';

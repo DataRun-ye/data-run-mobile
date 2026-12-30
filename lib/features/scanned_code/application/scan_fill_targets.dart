@@ -80,14 +80,14 @@ sealed class ScanFillTargets {
     final problems = <String>[];
     final count = target('count', fills.count, problems, (found) {
       if (_countTypes.contains(found.type)) return null;
-      return 'whose type is ${found.type?.name}: count needs a number field '
+      return 'whose type is ${found.type.name}: count needs a number field '
           'that can hold a count (${_countTypes.map((t) => t.name).join(', ')})';
     });
     final entryMethod =
         target('entryMethod', fills.entryMethod, problems, (found) {
       if (found.type == ValueType.Text) return null;
       if (found.type != ValueType.SelectOne) {
-        return 'whose type is ${found.type?.name}: entryMethod needs a Text '
+        return 'whose type is ${found.type.name}: entryMethod needs a Text '
             'field, or a SelectOne whose options are coded SCANNED and TYPED';
       }
       final optionSet = found.optionSet;

@@ -255,9 +255,6 @@ class MessageLookup extends MessageLookupByLibrary {
     "aboutTapToCopy": MessageLookupByLibrary.simpleMessage(
       "Tap the email or the number to copy it",
     ),
-    "accountDisabled": MessageLookupByLibrary.simpleMessage(
-      "This account is disabled. Contact your system administrator for details.",
-    ),
     "accountInformation": MessageLookupByLibrary.simpleMessage(
       "Account Information",
     ),
@@ -321,12 +318,6 @@ class MessageLookup extends MessageLookupByLibrary {
     "dataFieldHint": MessageLookupByLibrary.simpleMessage("Select a date"),
     "dataTimeFieldHint": MessageLookupByLibrary.simpleMessage(
       "Enter a Data time",
-    ),
-    "databaseConnectionFailed": MessageLookupByLibrary.simpleMessage(
-      "Failed to connect to the database.",
-    ),
-    "databaseQueryFailed": MessageLookupByLibrary.simpleMessage(
-      "Error occurred while querying the database.",
     ),
     "dateAfterToday": MessageLookupByLibrary.simpleMessage(
       "The date cannot be after today",
@@ -984,14 +975,8 @@ class MessageLookup extends MessageLookupByLibrary {
     "submissionDeleteNotAllowed": MessageLookupByLibrary.simpleMessage(
       "You may not delete this record on the server. Tell your supervisor.",
     ),
-    "submissionFormMissing": MessageLookupByLibrary.simpleMessage(
-      "This record is missing its form or form version. Open the record and save it again.",
-    ),
     "submissionFormNotAllowed": MessageLookupByLibrary.simpleMessage(
       "You may not send this form in this place. Sync the settings; if it keeps happening, tell your supervisor.",
-    ),
-    "submissionFormVersionConflict": MessageLookupByLibrary.simpleMessage(
-      "This record was made with another version of the form and cannot be updated. Tell your system administrator.",
     ),
     "submissionFormVersionNotOnServer": MessageLookupByLibrary.simpleMessage(
       "The server did not accept this record: the form version it was entered on is not on the server, so sending it again will not help. Tell your system administrator.",
@@ -1008,9 +993,6 @@ class MessageLookup extends MessageLookupByLibrary {
     "submissionMadeByOtherUser": MessageLookupByLibrary.simpleMessage(
       "You may not change this record: another user entered it. Tell your supervisor.",
     ),
-    "submissionNotFound": MessageLookupByLibrary.simpleMessage(
-      "This record no longer exists on the server. Tell your system administrator.",
-    ),
     "submissionOutOfScope": MessageLookupByLibrary.simpleMessage(
       "You may not change this record: it is no longer in a place and form you may send. Tell your supervisor.",
     ),
@@ -1022,9 +1004,6 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "submissionTeamAccessDenied": MessageLookupByLibrary.simpleMessage(
       "You no longer have access to this record\'s team. Sync the settings; if it keeps happening, tell your supervisor.",
-    ),
-    "submissionTeamMissing": MessageLookupByLibrary.simpleMessage(
-      "This record is missing its team. Open the record and save it again.",
     ),
     "submissionTeamUnavailable": MessageLookupByLibrary.simpleMessage(
       "The team of this record is no longer available. Sync the settings; if it keeps happening, tell your supervisor.",

@@ -144,15 +144,15 @@ void main() {
         statusCode: 400,
         data: const {
           'error': {
-            'error_code': 'E4112',
-            'message': 'Submission abc form and formVersionId must be present',
+            'error_code': 'E4122',
+            'message': 'You may not submit form abc for assignment def',
           },
         },
       ),
     );
 
-    expect(error.serverFailure?.code, 'E4112');
-    expect(ErrorMessage.getMessage(error), S.current.submissionFormMissing);
+    expect(error.serverFailure?.code, 'E4122');
+    expect(ErrorMessage.getMessage(error), S.current.submissionFormNotAllowed);
     expect(ErrorMessage.getMessage(error), isNot(contains('abc')));
   });
 
@@ -166,12 +166,7 @@ void main() {
       'E3005': S.current.permissionDenied,
       'E3006': S.current.submissionTeamUnavailable,
       'E4110': S.current.submissionRejected,
-      'E4111': S.current.submissionRejected,
-      'E4112': S.current.submissionFormMissing,
-      'E4113': S.current.submissionTeamMissing,
       'E4114': S.current.submissionTeamAccessDenied,
-      'E4115': S.current.submissionFormVersionConflict,
-      'E4116': S.current.submissionNotFound,
     };
 
     for (final entry in expectedMessages.entries) {
@@ -259,15 +254,15 @@ void main() {
   test('stored server codes retain domain localization', () {
     final failure = FailureSnapshot.fromServerResponse(
       const {
-        'error_code': 'E4112',
-        'message': 'Submission abc is missing its form version',
+        'error_code': 'E4122',
+        'message': 'You may not submit form abc for assignment def',
       },
       errorCode: DRunErrorCode.badRequest,
     );
 
     expect(
       submissionSyncFailureMessage(failure.encode()),
-      S.current.submissionFormMissing,
+      S.current.submissionFormNotAllowed,
     );
   });
 

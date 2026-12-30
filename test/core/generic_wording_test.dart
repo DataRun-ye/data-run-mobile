@@ -72,12 +72,8 @@ void main() {
         as Map<String, dynamic>);
     const aboutARecord = [
       'submissionRejected',
-      'submissionFormMissing',
-      'submissionTeamMissing',
       'submissionTeamUnavailable',
       'submissionTeamAccessDenied',
-      'submissionFormVersionConflict',
-      'submissionNotFound',
     ];
     expect({
       for (final key in aboutARecord)

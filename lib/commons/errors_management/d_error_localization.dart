@@ -54,13 +54,8 @@ class ErrorMessage {
       DRunErrorCode.networkConnectionFailed =>
         S.current.networkConnectionFailed,
       DRunErrorCode.invalidCredentials => S.current.authInvalidCredentials,
-      DRunErrorCode.accountDisabled => S.current.accountDisabled,
-      DRunErrorCode.databaseConnectionFailed =>
-        S.current.databaseConnectionFailed,
-      DRunErrorCode.databaseQueryFailed => S.current.databaseQueryFailed,
       DRunErrorCode.databaseInternalError => S.current.generalErrorTitle,
       DRunErrorCode.apiError => S.current.generalErrorTitle,
-      DRunErrorCode.syncError => S.current.syncFailed,
       DRunErrorCode.badResponse => S.current.generalErrorTitle,
       DRunErrorCode.badRequest ||
       DRunErrorCode.invalidData =>
@@ -71,11 +66,8 @@ class ErrorMessage {
       DRunErrorCode.forbidden => domainMessage ?? S.current.generalErrorTitle,
       DRunErrorCode.badCertificate => S.current.generalErrorTitle,
       DRunErrorCode.sessionExpired => S.current.authSessionExpired,
-      DRunErrorCode.noLoggedInUser => S.current.noAuthenticatedUser,
       DRunErrorCode.noUserDetailsFetchedFromServer =>
         S.current.noAuthenticatedUser,
-      DRunErrorCode.noActiveDatabaseInstance =>
-        S.current.databaseConnectionFailed,
       DRunErrorCode.systemFileError => S.current.generalErrorTitle,
       DRunErrorCode.unexpected => S.current.generalErrorTitle,
       DRunErrorCode.uploadFormVersionMissing =>
@@ -93,8 +85,8 @@ class ErrorMessage {
   /// text ([ServerFailure.serverCode]); every code the server can answer for
   /// one item has its own message here, so the server's English text, which
   /// names uids, is never shown for it. E4111 to E4113, E4115 and E4116 are
-  /// no longer raised (reserved in data-run-api's `ErrorCode.java`) and keep
-  /// their texts for older answers.
+  /// reserved in data-run-api's `ErrorCode.java`: no answer carries them,
+  /// so they have no message.
   static String? _serverFailureMessage(ServerFailure? failure,
       {FieldLabel? fieldLabel}) {
     final code = failure?.serverCode;
@@ -108,12 +100,8 @@ class ErrorMessage {
       'E3005' =>
         S.current.permissionDenied,
       'E3006' => S.current.submissionTeamUnavailable,
-      'E4110' || 'E4111' => S.current.submissionRejected,
-      'E4112' => S.current.submissionFormMissing,
-      'E4113' => S.current.submissionTeamMissing,
+      'E4110' => S.current.submissionRejected,
       'E4114' => S.current.submissionTeamAccessDenied,
-      'E4115' => S.current.submissionFormVersionConflict,
-      'E4116' => S.current.submissionNotFound,
       'E4117' => S.current.refusedInvalidHousehold,
       'E4118' => S.current.refusedHouseholdRepeated,
       'E4119' => S.current.submissionHouseholdNotInVillage,

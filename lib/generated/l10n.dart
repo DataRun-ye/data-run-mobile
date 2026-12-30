@@ -105,36 +105,6 @@ class S {
     );
   }
 
-  /// `This account is disabled. Contact your system administrator for details.`
-  String get accountDisabled {
-    return Intl.message(
-      'This account is disabled. Contact your system administrator for details.',
-      name: 'accountDisabled',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Failed to connect to the database.`
-  String get databaseConnectionFailed {
-    return Intl.message(
-      'Failed to connect to the database.',
-      name: 'databaseConnectionFailed',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Error occurred while querying the database.`
-  String get databaseQueryFailed {
-    return Intl.message(
-      'Error occurred while querying the database.',
-      name: 'databaseQueryFailed',
-      desc: '',
-      args: [],
-    );
-  }
-
   /// `Please correct the errors in the form.`
   String get validationError {
     return Intl.message(
@@ -155,26 +125,6 @@ class S {
     );
   }
 
-  /// `This record is missing its form or form version. Open the record and save it again.`
-  String get submissionFormMissing {
-    return Intl.message(
-      'This record is missing its form or form version. Open the record and save it again.',
-      name: 'submissionFormMissing',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `This record is missing its team. Open the record and save it again.`
-  String get submissionTeamMissing {
-    return Intl.message(
-      'This record is missing its team. Open the record and save it again.',
-      name: 'submissionTeamMissing',
-      desc: '',
-      args: [],
-    );
-  }
-
   /// `The team of this record is no longer available. Sync the settings; if it keeps happening, tell your supervisor.`
   String get submissionTeamUnavailable {
     return Intl.message(
@@ -190,26 +140,6 @@ class S {
     return Intl.message(
       'You no longer have access to this record\'s team. Sync the settings; if it keeps happening, tell your supervisor.',
       name: 'submissionTeamAccessDenied',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `This record was made with another version of the form and cannot be updated. Tell your system administrator.`
-  String get submissionFormVersionConflict {
-    return Intl.message(
-      'This record was made with another version of the form and cannot be updated. Tell your system administrator.',
-      name: 'submissionFormVersionConflict',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `This record no longer exists on the server. Tell your system administrator.`
-  String get submissionNotFound {
-    return Intl.message(
-      'This record no longer exists on the server. Tell your system administrator.',
-      name: 'submissionNotFound',
       desc: '',
       args: [],
     );

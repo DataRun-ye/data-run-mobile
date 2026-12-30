@@ -248,9 +248,6 @@ class MessageLookup extends MessageLookupByLibrary {
     "aboutTapToCopy": MessageLookupByLibrary.simpleMessage(
       "اضغط على البريد أو الرقم لنسخه",
     ),
-    "accountDisabled": MessageLookupByLibrary.simpleMessage(
-      "تم تعطيل هذا الحساب. يرجى الاتصال بمسؤول النظام للمساعدة.",
-    ),
     "accountInformation": MessageLookupByLibrary.simpleMessage(
       "معلومات الحساب",
     ),
@@ -314,12 +311,6 @@ class MessageLookup extends MessageLookupByLibrary {
     "dataFieldHint": MessageLookupByLibrary.simpleMessage("اختر تاريخًا"),
     "dataTimeFieldHint": MessageLookupByLibrary.simpleMessage(
       "أدخل تاريخًا ووقتًا",
-    ),
-    "databaseConnectionFailed": MessageLookupByLibrary.simpleMessage(
-      "فشل في الاتصال بقاعدة البيانات. يرجى المحاولة مرة أخرى أو الاتصال بمسؤول النظام.",
-    ),
-    "databaseQueryFailed": MessageLookupByLibrary.simpleMessage(
-      "حدث خطأ أثناء معالجة طلب قاعدة البيانات. يرجى المحاولة مرة أخرى.",
     ),
     "dateAfterToday": MessageLookupByLibrary.simpleMessage(
       "لا يمكن أن يكون التاريخ بعد اليوم",
@@ -951,14 +942,8 @@ class MessageLookup extends MessageLookupByLibrary {
     "submissionDeleteNotAllowed": MessageLookupByLibrary.simpleMessage(
       "لا يمكنك حذف هذا السجل من السيرفر. أبلغ مشرفك.",
     ),
-    "submissionFormMissing": MessageLookupByLibrary.simpleMessage(
-      "لا يحمل هذا السجل استمارته أو نسخة استمارته. افتح السجل واحفظه مرة أخرى.",
-    ),
     "submissionFormNotAllowed": MessageLookupByLibrary.simpleMessage(
       "لا تملك صلاحية إرسال هذه الاستمارة في هذا المكان. زامن الإعدادات، وإن تكرر فأبلغ مشرفك.",
-    ),
-    "submissionFormVersionConflict": MessageLookupByLibrary.simpleMessage(
-      "أُنشئ هذا السجل بنسخة أخرى من الاستمارة، ولا يمكن تحديثه. أبلغ مسؤول النظام.",
     ),
     "submissionFormVersionNotOnServer": MessageLookupByLibrary.simpleMessage(
       "لم يقبل السيرفر هذا السجل: نسخة الاستمارة التي أُدخل بها غير موجودة على السيرفر، فلن يفيد إرساله من جديد. أخبر مسؤول النظام.",
@@ -975,9 +960,6 @@ class MessageLookup extends MessageLookupByLibrary {
     "submissionMadeByOtherUser": MessageLookupByLibrary.simpleMessage(
       "لا يمكنك تعديل هذا السجل: أدخله مستخدم آخر. أبلغ مشرفك.",
     ),
-    "submissionNotFound": MessageLookupByLibrary.simpleMessage(
-      "لم يعد هذا السجل موجودًا على السيرفر. أبلغ مسؤول النظام.",
-    ),
     "submissionOutOfScope": MessageLookupByLibrary.simpleMessage(
       "لا يمكنك تعديل هذا السجل: لم يعد ضمن مكان واستمارة مسموح لك بهما. أبلغ مشرفك.",
     ),
@@ -989,9 +971,6 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "submissionTeamAccessDenied": MessageLookupByLibrary.simpleMessage(
       "لم تعد لك صلاحية على فريق هذا السجل. زامن الإعدادات، وإن تكرر فأبلغ مشرفك.",
-    ),
-    "submissionTeamMissing": MessageLookupByLibrary.simpleMessage(
-      "لا يحمل هذا السجل فريقه. افتح السجل واحفظه مرة أخرى.",
     ),
     "submissionTeamUnavailable": MessageLookupByLibrary.simpleMessage(
       "لم يعد فريق هذا السجل متاحًا. زامن الإعدادات، وإن تكرر فأبلغ مشرفك.",

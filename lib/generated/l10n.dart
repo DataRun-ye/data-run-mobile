@@ -105,26 +105,6 @@ class S {
     );
   }
 
-  /// `The user hasn't been previously authenticated. Cannot login offline.`
-  String get noAuthenticatedUserOffline {
-    return Intl.message(
-      'The user hasn\'t been previously authenticated. Cannot login offline.',
-      name: 'noAuthenticatedUserOffline',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Different authenticated user offline`
-  String get differentOfflineUser {
-    return Intl.message(
-      'Different authenticated user offline',
-      name: 'differentOfflineUser',
-      desc: '',
-      args: [],
-    );
-  }
-
   /// `This account is disabled. Contact your system administrator for details.`
   String get accountDisabled {
     return Intl.message(
@@ -152,36 +132,6 @@ class S {
       name: 'databaseQueryFailed',
       desc: '',
       args: [],
-    );
-  }
-
-  /// `Database returned an Error {error}.`
-  String databaseInternalError(Object error) {
-    return Intl.message(
-      'Database returned an Error $error.',
-      name: 'databaseInternalError',
-      desc: '',
-      args: [error],
-    );
-  }
-
-  /// `Error While Trying to Sync data {error}.`
-  String syncError(Object error) {
-    return Intl.message(
-      'Error While Trying to Sync data $error.',
-      name: 'syncError',
-      desc: '',
-      args: [error],
-    );
-  }
-
-  /// `Error: {error}.`
-  String unexpected(Object error) {
-    return Intl.message(
-      'Error: $error.',
-      name: 'unexpected',
-      desc: '',
-      args: [error],
     );
   }
 
@@ -355,51 +305,6 @@ class S {
     );
   }
 
-  /// `An error occurred while interacting with the API {error}.`
-  String apiError(Object error) {
-    return Intl.message(
-      'An error occurred while interacting with the API $error.',
-      name: 'apiError',
-      desc: '',
-      args: [error],
-    );
-  }
-
-  /// `Datarun`
-  String get appName {
-    return Intl.message('Datarun', name: 'appName', desc: '', args: []);
-  }
-
-  /// `Show Password`
-  String get showPassword {
-    return Intl.message(
-      'Show Password',
-      name: 'showPassword',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Hide Password`
-  String get hidePassword {
-    return Intl.message(
-      'Hide Password',
-      name: 'hidePassword',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Syncing Configuration`
-  String get syncingConfiguration {
-    return Intl.message(
-      'Syncing Configuration',
-      name: 'syncingConfiguration',
-      desc: '',
-      args: [],
-    );
-  }
-
   /// `Login`
   String get login {
     return Intl.message('Login', name: 'login', desc: '', args: []);
@@ -415,44 +320,14 @@ class S {
     );
   }
 
-  /// `Syncing Data`
-  String get syncingData {
-    return Intl.message(
-      'Syncing Data',
-      name: 'syncingData',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Syncing Events`
-  String get syncingEvents {
-    return Intl.message(
-      'Syncing Events',
-      name: 'syncingEvents',
-      desc: '',
-      args: [],
-    );
-  }
-
   /// `Password`
   String get password {
     return Intl.message('Password', name: 'password', desc: '', args: []);
   }
 
-  /// `user`
-  String get user {
-    return Intl.message('user', name: 'user', desc: '', args: []);
-  }
-
   /// `Username`
   String get username {
     return Intl.message('Username', name: 'username', desc: '', args: []);
-  }
-
-  /// `View List`
-  String get viewList {
-    return Intl.message('View List', name: 'viewList', desc: '', args: []);
   }
 
   /// `Add New`
@@ -471,51 +346,6 @@ class S {
       name: 'form',
       desc: 'A plural message',
       args: [count],
-    );
-  }
-
-  /// `Expand to View Available Forms`
-  String get viewAvailableForms {
-    return Intl.message(
-      'Expand to View Available Forms',
-      name: 'viewAvailableForms',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Dashboard`
-  String get dashboard {
-    return Intl.message('Dashboard', name: 'dashboard', desc: '', args: []);
-  }
-
-  /// `Enter Your Username`
-  String get enterYourUsername {
-    return Intl.message(
-      'Enter Your Username',
-      name: 'enterYourUsername',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Sync Form Data`
-  String get syncFormData {
-    return Intl.message(
-      'Sync Form Data',
-      name: 'syncFormData',
-      desc: 'Cancel button label',
-      args: [],
-    );
-  }
-
-  /// `Are you sure you want to sync the selected entities?`
-  String get confirmSyncFormData {
-    return Intl.message(
-      'Are you sure you want to sync the selected entities?',
-      name: 'confirmSyncFormData',
-      desc: 'Cancel button label',
-      args: [],
     );
   }
 
@@ -569,32 +399,12 @@ class S {
     );
   }
 
-  /// `Open`
-  String get open {
-    return Intl.message(
-      'Open',
-      name: 'open',
-      desc: 'open button label',
-      args: [],
-    );
-  }
-
   /// `New`
   String get openNewForm {
     return Intl.message(
       'New',
       name: 'openNewForm',
       desc: 'initial entity dialog info submit button label',
-      args: [],
-    );
-  }
-
-  /// `Error Opening New Form`
-  String get errorOpeningNewForm {
-    return Intl.message(
-      'Error Opening New Form',
-      name: 'errorOpeningNewForm',
-      desc: 'Error message when opening new form',
       args: [],
     );
   }
@@ -634,36 +444,6 @@ class S {
     return Intl.message('NMCP Yemen', name: 'nmcpYemen', desc: '', args: []);
   }
 
-  /// `objectAccessDenied`
-  String get objectAccessDenied {
-    return Intl.message(
-      'objectAccessDenied',
-      name: 'objectAccessDenied',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `objectAccessClosed`
-  String get objectAccessClosed {
-    return Intl.message(
-      'objectAccessClosed',
-      name: 'objectAccessClosed',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `No forms available`
-  String get noFormsAvailable {
-    return Intl.message(
-      'No forms available',
-      name: 'noFormsAvailable',
-      desc: '',
-      args: [],
-    );
-  }
-
   /// `Months`
   String get months {
     return Intl.message('Months', name: 'months', desc: '', args: []);
@@ -674,154 +454,14 @@ class S {
     return Intl.message('Years', name: 'years', desc: '', args: []);
   }
 
-  /// `And`
-  String get and {
-    return Intl.message('And', name: 'and', desc: '', args: []);
-  }
-
-  /// `{count, plural, =0{ } =1{1 Year} =2{2 Years} few{{count} Years} other{{count} Years}}`
-  String year(num count) {
-    return Intl.plural(
-      count,
-      zero: ' ',
-      one: '1 Year',
-      two: '2 Years',
-      few: '$count Years',
-      other: '$count Years',
-      name: 'year',
-      desc: 'A plural message',
-      args: [count],
-    );
-  }
-
-  /// `{count, plural, =0{ } =1{1 Month} =2{2 Months} few{{count} Years} other{{count} Months}}`
-  String month(num count) {
-    return Intl.plural(
-      count,
-      zero: ' ',
-      one: '1 Month',
-      two: '2 Months',
-      few: '$count Years',
-      other: '$count Months',
-      name: 'month',
-      desc: 'A plural message',
-      args: [count],
-    );
-  }
-
-  /// `Version`
-  String get version {
-    return Intl.message('Version', name: 'version', desc: '', args: []);
-  }
-
-  /// `Level`
-  String get level {
-    return Intl.message('Level', name: 'level', desc: '', args: []);
-  }
-
-  /// `Select Org Unit`
-  String get orgUnitHelpText {
-    return Intl.message(
-      'Select Org Unit',
-      name: 'orgUnitHelpText',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Select Org Unit`
-  String get orgUnitInputLabel {
-    return Intl.message(
-      'Select Org Unit',
-      name: 'orgUnitInputLabel',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Search for and Select OrgUnit`
-  String get orgUnitDialogTitle {
-    return Intl.message(
-      'Search for and Select OrgUnit',
-      name: 'orgUnitDialogTitle',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Search Org Units...`
-  String get searchOrgUnitsHelpText {
-    return Intl.message(
-      'Search Org Units...',
-      name: 'searchOrgUnitsHelpText',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Notifications`
-  String get notifications {
-    return Intl.message(
-      'Notifications',
-      name: 'notifications',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Full Name`
-  String get fullName {
-    return Intl.message('Full Name', name: 'fullName', desc: '', args: []);
-  }
-
-  /// `First Name`
-  String get firstName {
-    return Intl.message('First Name', name: 'firstName', desc: '', args: []);
-  }
-
-  /// `Middle Name`
-  String get middleName {
-    return Intl.message('Middle Name', name: 'middleName', desc: '', args: []);
-  }
-
-  /// `Last Name`
-  String get lastName {
-    return Intl.message('Last Name', name: 'lastName', desc: '', args: []);
-  }
-
   /// `Home`
   String get home {
     return Intl.message('Home', name: 'home', desc: '', args: []);
   }
 
-  /// `Item Removed`
-  String get itemRemoved {
-    return Intl.message(
-      'Item Removed',
-      name: 'itemRemoved',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Are you sure you want to remove this section?`
-  String get conformDeleteMsg {
-    return Intl.message(
-      'Are you sure you want to remove this section?',
-      name: 'conformDeleteMsg',
-      desc: '',
-      args: [],
-    );
-  }
-
   /// `Undo`
   String get undo {
     return Intl.message('Undo', name: 'undo', desc: '', args: []);
-  }
-
-  /// `selected`
-  String get selected {
-    return Intl.message('selected', name: 'selected', desc: '', args: []);
   }
 
   /// `This field is required.`
@@ -894,16 +534,6 @@ class S {
     return Intl.message('Settings', name: 'settings', desc: '', args: []);
   }
 
-  /// `Sync Configuration`
-  String get fetchUpdates {
-    return Intl.message(
-      'Sync Configuration',
-      name: 'fetchUpdates',
-      desc: '',
-      args: [],
-    );
-  }
-
   /// `Appearance`
   String get appearance {
     return Intl.message('Appearance', name: 'appearance', desc: '', args: []);
@@ -934,51 +564,11 @@ class S {
     );
   }
 
-  /// `Select Image for Color Extraction`
-  String get selectImageForColorExtraction {
-    return Intl.message(
-      'Select Image for Color Extraction',
-      name: 'selectImageForColorExtraction',
-      desc: '',
-      args: [],
-    );
-  }
-
   /// `Select a seed color`
   String get selectASeedColor {
     return Intl.message(
       'Select a seed color',
       name: 'selectASeedColor',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Select a color extraction image`
-  String get selectAColorExtractionImage {
-    return Intl.message(
-      'Select a color extraction image',
-      name: 'selectAColorExtractionImage',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Organization`
-  String get organization {
-    return Intl.message(
-      'Organization',
-      name: 'organization',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Current username`
-  String get currentUsername {
-    return Intl.message(
-      'Current username',
-      name: 'currentUsername',
       desc: '',
       args: [],
     );
@@ -1019,11 +609,6 @@ class S {
     );
   }
 
-  /// `Dismiss`
-  String get dismiss {
-    return Intl.message('Dismiss', name: 'dismiss', desc: '', args: []);
-  }
-
   /// `Fields with Error`
   String get fieldsWithErrorInfo {
     return Intl.message(
@@ -1059,26 +644,6 @@ class S {
     );
   }
 
-  /// `Are you sure you want to delete this item?`
-  String get deleteConfirmationMessage {
-    return Intl.message(
-      'Are you sure you want to delete this item?',
-      name: 'deleteConfirmationMessage',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Form Summary View`
-  String get formSummaryView {
-    return Intl.message(
-      'Form Summary View',
-      name: 'formSummaryView',
-      desc: '',
-      args: [],
-    );
-  }
-
   /// `Edit`
   String get edit {
     return Intl.message('Edit', name: 'edit', desc: '', args: []);
@@ -1092,16 +657,6 @@ class S {
       desc: '',
       args: [],
     );
-  }
-
-  /// `online!`
-  String get online {
-    return Intl.message('online!', name: 'online', desc: '', args: []);
-  }
-
-  /// `Empty`
-  String get empty {
-    return Intl.message('Empty', name: 'empty', desc: '', args: []);
   }
 
   /// `Save and Check`
@@ -1134,21 +689,6 @@ class S {
     );
   }
 
-  /// `Starting sync...`
-  String get startingSync {
-    return Intl.message(
-      'Starting sync...',
-      name: 'startingSync',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Server URL`
-  String get serverUrl {
-    return Intl.message('Server URL', name: 'serverUrl', desc: '', args: []);
-  }
-
   /// `App Version`
   String get appVersion {
     return Intl.message('App Version', name: 'appVersion', desc: '', args: []);
@@ -1177,16 +717,6 @@ class S {
   /// `Done`
   String get done {
     return Intl.message('Done', name: 'done', desc: '', args: []);
-  }
-
-  /// `Sync Time`
-  String get lastConfigurationSyncTime {
-    return Intl.message(
-      'Sync Time',
-      name: 'lastConfigurationSyncTime',
-      desc: '',
-      args: [],
-    );
   }
 
   /// `About`
@@ -1244,16 +774,6 @@ class S {
     );
   }
 
-  /// `internet Is Connected`
-  String get internetIsConnected {
-    return Intl.message(
-      'internet Is Connected',
-      name: 'internetIsConnected',
-      desc: '',
-      args: [],
-    );
-  }
-
   /// `No sync yet`
   String get noSyncYet {
     return Intl.message('No sync yet', name: 'noSyncYet', desc: '', args: []);
@@ -1274,34 +794,9 @@ class S {
     return Intl.message('Sync', name: 'syncSettings', desc: '', args: []);
   }
 
-  /// `Save and Edit Next`
-  String get saveAndEditNext {
-    return Intl.message(
-      'Save and Edit Next',
-      name: 'saveAndEditNext',
-      desc: '',
-      args: [],
-    );
-  }
-
   /// `Save`
   String get saveAndClose {
     return Intl.message('Save', name: 'saveAndClose', desc: '', args: []);
-  }
-
-  /// `Add Another`
-  String get saveAndAddAnother {
-    return Intl.message(
-      'Add Another',
-      name: 'saveAndAddAnother',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `New Item`
-  String get newItem {
-    return Intl.message('New Item', name: 'newItem', desc: '', args: []);
   }
 
   /// `Edit Item`
@@ -1324,26 +819,6 @@ class S {
     return Intl.message(
       'Close without saving?',
       name: 'closeWithoutSaving',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Scan your code`
-  String get scanYourCode {
-    return Intl.message(
-      'Scan your code',
-      name: 'scanYourCode',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Barcode/QR Code`
-  String get barcodeQrScan {
-    return Intl.message(
-      'Barcode/QR Code',
-      name: 'barcodeQrScan',
       desc: '',
       args: [],
     );
@@ -1379,34 +854,9 @@ class S {
     return Intl.message('No', name: 'no', desc: '', args: []);
   }
 
-  /// `dueDate`
-  String get dueDate {
-    return Intl.message('dueDate', name: 'dueDate', desc: '', args: []);
-  }
-
-  /// `dueDay`
-  String get dueDay {
-    return Intl.message('dueDay', name: 'dueDay', desc: '', args: []);
-  }
-
-  /// `Scope`
-  String get scope {
-    return Intl.message('Scope', name: 'scope', desc: '', args: []);
-  }
-
-  /// `Forms`
-  String get formsAssigned {
-    return Intl.message('Forms', name: 'formsAssigned', desc: '', args: []);
-  }
-
   /// `Details`
   String get viewDetails {
     return Intl.message('Details', name: 'viewDetails', desc: '', args: []);
-  }
-
-  /// `Resources`
-  String get resources {
-    return Intl.message('Resources', name: 'resources', desc: '', args: []);
   }
 
   /// `Team`
@@ -1459,16 +909,6 @@ class S {
     return Intl.message('Reassigned', name: 'reassigned', desc: '', args: []);
   }
 
-  /// `Managed`
-  String get managed {
-    return Intl.message('Managed', name: 'managed', desc: '', args: []);
-  }
-
-  /// `Forms`
-  String get forms {
-    return Intl.message('Forms', name: 'forms', desc: '', args: []);
-  }
-
   /// `Place details`
   String get assignmentDetail {
     return Intl.message(
@@ -1489,26 +929,6 @@ class S {
     return Intl.message('Status', name: 'status', desc: '', args: []);
   }
 
-  /// `Allocated Resources`
-  String get allocatedResources {
-    return Intl.message(
-      'Allocated Resources',
-      name: 'allocatedResources',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Reported Resources`
-  String get reportedResources {
-    return Intl.message(
-      'Reported Resources',
-      name: 'reportedResources',
-      desc: '',
-      args: [],
-    );
-  }
-
   /// `Error Opening Form`
   String get errorOpeningForm {
     return Intl.message(
@@ -1519,117 +939,14 @@ class S {
     );
   }
 
-  /// `No Submissions`
-  String get noSubmissions {
-    return Intl.message(
-      'No Submissions',
-      name: 'noSubmissions',
-      desc: '',
-      args: [],
-    );
-  }
-
   /// `Search...`
   String get search {
     return Intl.message('Search...', name: 'search', desc: '', args: []);
   }
 
-  /// `Day`
-  String get day {
-    return Intl.message('Day', name: 'day', desc: '', args: []);
-  }
-
-  /// `Toggle List/Table View`
-  String get toggleListTableView {
-    return Intl.message(
-      'Toggle List/Table View',
-      name: 'toggleListTableView',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Clear Filters`
-  String get clearFilters {
-    return Intl.message(
-      'Clear Filters',
-      name: 'clearFilters',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `{count, plural, =0{No Syncable submissions} =1{1 submission} =2{2 submissions} other{{count} submissions}}`
-  String syncSubmissions(num count) {
-    return Intl.plural(
-      count,
-      zero: 'No Syncable submissions',
-      one: '1 submission',
-      two: '2 submissions',
-      other: '$count submissions',
-      name: 'syncSubmissions',
-      desc: 'A plural message',
-      args: [count],
-    );
-  }
-
-  /// `{count, plural, =0{No Elements selected} =1{1 Delete} =2{2 Delete} other{{count} Delete}}`
-  String deleteSelected(num count) {
-    return Intl.plural(
-      count,
-      zero: 'No Elements selected',
-      one: '1 Delete',
-      two: '2 Delete',
-      other: '$count Delete',
-      name: 'deleteSelected',
-      desc: 'A plural message',
-      args: [count],
-    );
-  }
-
-  /// `All Submissions`
-  String get allSubmissions {
-    return Intl.message(
-      'All Submissions',
-      name: 'allSubmissions',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Created Date`
-  String get createdDate {
-    return Intl.message(
-      'Created Date',
-      name: 'createdDate',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `LastModified Date`
-  String get lastmodifiedDate {
-    return Intl.message(
-      'LastModified Date',
-      name: 'lastmodifiedDate',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Population`
-  String get population {
-    return Intl.message('Population', name: 'population', desc: '', args: []);
-  }
-
   /// `Select Form`
   String get selectForm {
     return Intl.message('Select Form', name: 'selectForm', desc: '', args: []);
-  }
-
-  /// `Reported`
-  String get reported {
-    return Intl.message('Reported', name: 'reported', desc: '', args: []);
   }
 
   /// `Last sync time`
@@ -1771,16 +1088,6 @@ class S {
     );
   }
 
-  /// `Last Sync`
-  String get to_post {
-    return Intl.message('Last Sync', name: 'to_post', desc: '', args: []);
-  }
-
-  /// `Last Sync`
-  String get to_update {
-    return Intl.message('Last Sync', name: 'to_update', desc: '', args: []);
-  }
-
   /// `Sync`
   String get synced {
     return Intl.message('Sync', name: 'synced', desc: '', args: []);
@@ -1826,61 +1133,6 @@ class S {
     );
   }
 
-  /// `Changing response might result clearing data from dependent elements`
-  String get confirmationWarning {
-    return Intl.message(
-      'Changing response might result clearing data from dependent elements',
-      name: 'confirmationWarning',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Restore Item`
-  String get restoreItem {
-    return Intl.message(
-      'Restore Item',
-      name: 'restoreItem',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Delete / Restore`
-  String get deleteRestore {
-    return Intl.message(
-      'Delete / Restore',
-      name: 'deleteRestore',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Field Is Mandatory`
-  String get fieldIsMandatory {
-    return Intl.message(
-      'Field Is Mandatory',
-      name: 'fieldIsMandatory',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Validation Error Message`
-  String get validationErrorMessage {
-    return Intl.message(
-      'Validation Error Message',
-      name: 'validationErrorMessage',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Delete Item`
-  String get deleteItem {
-    return Intl.message('Delete Item', name: 'deleteItem', desc: '', args: []);
-  }
-
   /// `Copy To Clipboard`
   String get copyToClipboard {
     return Intl.message(
@@ -1896,29 +1148,9 @@ class S {
     return Intl.message('Loading ...', name: 'loading', desc: '', args: []);
   }
 
-  /// `Load More`
-  String get loadMore {
-    return Intl.message('Load More', name: 'loadMore', desc: '', args: []);
-  }
-
-  /// `No more items.`
-  String get noMoreItems {
-    return Intl.message(
-      'No more items.',
-      name: 'noMoreItems',
-      desc: '',
-      args: [],
-    );
-  }
-
   /// `DOB`
   String get dateOfBirth {
     return Intl.message('DOB', name: 'dateOfBirth', desc: '', args: []);
-  }
-
-  /// `Y/M`
-  String get yearsMonths {
-    return Intl.message('Y/M', name: 'yearsMonths', desc: '', args: []);
   }
 
   /// `Days`
@@ -2506,136 +1738,6 @@ class S {
     );
   }
 
-  /// `Unknown Value Type`
-  String get unknownValueType {
-    return Intl.message(
-      'Unknown Value Type',
-      name: 'unknownValueType',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Unsupported value type`
-  String get unsupportedValueType {
-    return Intl.message(
-      'Unsupported value type',
-      name: 'unsupportedValueType',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `No active database found: {error}.`
-  String noActiveDatabaseFound(Object error) {
-    return Intl.message(
-      'No active database found: $error.',
-      name: 'noActiveDatabaseFound',
-      desc: '',
-      args: [error],
-    );
-  }
-
-  /// `Session expired: {error}.`
-  String sessionExpired(Object error) {
-    return Intl.message(
-      'Session expired: $error.',
-      name: 'sessionExpired',
-      desc: '',
-      args: [error],
-    );
-  }
-
-  /// `Bad certificate: {error}`
-  String badCertificate(Object error) {
-    return Intl.message(
-      'Bad certificate: $error',
-      name: 'badCertificate',
-      desc: '',
-      args: [error],
-    );
-  }
-
-  /// `Invalid data: {error}.`
-  String invalidData(Object error) {
-    return Intl.message(
-      'Invalid data: $error.',
-      name: 'invalidData',
-      desc: '',
-      args: [error],
-    );
-  }
-
-  /// `Bad http request: {error}.`
-  String badHttpRequest(Object error) {
-    return Intl.message(
-      'Bad http request: $error.',
-      name: 'badHttpRequest',
-      desc: '',
-      args: [error],
-    );
-  }
-
-  /// `Bad request to end point: {error}.`
-  String badRequestToEndPoint(Object error) {
-    return Intl.message(
-      'Bad request to end point: $error.',
-      name: 'badRequestToEndPoint',
-      desc: '',
-      args: [error],
-    );
-  }
-
-  /// `end point Not found: {error}.`
-  String endPointNotFound(Object error) {
-    return Intl.message(
-      'end point Not found: $error.',
-      name: 'endPointNotFound',
-      desc: '',
-      args: [error],
-    );
-  }
-
-  /// `Server error: {error}. Try again in a while.`
-  String serverError(Object error) {
-    return Intl.message(
-      'Server error: $error. Try again in a while.',
-      name: 'serverError',
-      desc: '',
-      args: [error],
-    );
-  }
-
-  /// `Unauthorized Access to end point: {error}.`
-  String unauthorizedAccessToEndPoint(Object error) {
-    return Intl.message(
-      'Unauthorized Access to end point: $error.',
-      name: 'unauthorizedAccessToEndPoint',
-      desc: '',
-      args: [error],
-    );
-  }
-
-  /// `Forbidden: {error}.`
-  String forbidden(Object error) {
-    return Intl.message(
-      'Forbidden: $error.',
-      name: 'forbidden',
-      desc: '',
-      args: [error],
-    );
-  }
-
-  /// `user details not fetched from server: {error}.`
-  String noUserDetailsFetchedFromServer(Object error) {
-    return Intl.message(
-      'user details not fetched from server: $error.',
-      name: 'noUserDetailsFetchedFromServer',
-      desc: '',
-      args: [error],
-    );
-  }
-
   /// `No activity of yours is on this phone. Sync the settings; if none shows, tell your supervisor.`
   String get noActivitiesYet {
     return Intl.message(
@@ -2646,99 +1748,9 @@ class S {
     );
   }
 
-  /// `Material Version`
-  String get materialVersion {
-    return Intl.message(
-      'Material Version',
-      name: 'materialVersion',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Sync Summary Load Error`
-  String get syncSummaryLoadError {
-    return Intl.message(
-      'Sync Summary Load Error',
-      name: 'syncSummaryLoadError',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `No Syncs Yet`
-  String get noSyncsYet {
-    return Intl.message('No Syncs Yet', name: 'noSyncsYet', desc: '', args: []);
-  }
-
-  /// `Perform First Sync`
-  String get performFirstSync {
-    return Intl.message(
-      'Perform First Sync',
-      name: 'performFirstSync',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Success Count`
-  String get successCount {
-    return Intl.message(
-      'Success Count',
-      name: 'successCount',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Failure Count`
-  String get failureCount {
-    return Intl.message(
-      'Failure Count',
-      name: 'failureCount',
-      desc: '',
-      args: [],
-    );
-  }
-
   /// `Close`
   String get close {
     return Intl.message('Close', name: 'close', desc: '', args: []);
-  }
-
-  /// `Copy All`
-  String get copyAll {
-    return Intl.message('Copy All', name: 'copyAll', desc: '', args: []);
-  }
-
-  /// `Error Summary`
-  String get errorSummary {
-    return Intl.message(
-      'Error Summary',
-      name: 'errorSummary',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Sync Errors`
-  String get syncErrors {
-    return Intl.message('Sync Errors', name: 'syncErrors', desc: '', args: []);
-  }
-
-  /// `View Errors`
-  String get viewErrors {
-    return Intl.message('View Errors', name: 'viewErrors', desc: '', args: []);
-  }
-
-  /// `Sync Summary Title`
-  String get syncSummaryTitle {
-    return Intl.message(
-      'Sync Summary Title',
-      name: 'syncSummaryTitle',
-      desc: '',
-      args: [],
-    );
   }
 
   /// `Activities`
@@ -2751,26 +1763,6 @@ class S {
     return Intl.message('Forms', name: 'formTemplates', desc: '', args: []);
   }
 
-  /// `Data Submissions`
-  String get dataSubmissions {
-    return Intl.message(
-      'Data Submissions',
-      name: 'dataSubmissions',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Data Submission`
-  String get dataSubmission {
-    return Intl.message(
-      'Data Submission',
-      name: 'dataSubmission',
-      desc: '',
-      args: [],
-    );
-  }
-
   /// `Work places`
   String get assignments {
     return Intl.message('Work places', name: 'assignments', desc: '', args: []);
@@ -2779,21 +1771,6 @@ class S {
   /// `Option Sets`
   String get optionSets {
     return Intl.message('Option Sets', name: 'optionSets', desc: '', args: []);
-  }
-
-  /// `Options`
-  String get options {
-    return Intl.message('Options', name: 'options', desc: '', args: []);
-  }
-
-  /// `Data Elements`
-  String get dataElements {
-    return Intl.message(
-      'Data Elements',
-      name: 'dataElements',
-      desc: '',
-      args: [],
-    );
   }
 
   /// `Places`
@@ -2811,21 +1788,6 @@ class S {
     );
   }
 
-  /// `Downloaded`
-  String get downloaded {
-    return Intl.message('Downloaded', name: 'downloaded', desc: '', args: []);
-  }
-
-  /// `Current Operations:`
-  String get currentOperations {
-    return Intl.message(
-      'Current Operations:',
-      name: 'currentOperations',
-      desc: '',
-      args: [],
-    );
-  }
-
   /// `Show less`
   String get showLess {
     return Intl.message('Show less', name: 'showLess', desc: '', args: []);
@@ -2834,16 +1796,6 @@ class S {
   /// `Show more`
   String get showMore {
     return Intl.message('Show more', name: 'showMore', desc: '', args: []);
-  }
-
-  /// `Sync Progress Dashboard`
-  String get syncProgressDashboard {
-    return Intl.message(
-      'Sync Progress Dashboard',
-      name: 'syncProgressDashboard',
-      desc: '',
-      args: [],
-    );
   }
 
   /// `Checking session...`
@@ -2874,86 +1826,6 @@ class S {
   /// `Log out?`
   String get logOut {
     return Intl.message('Log out?', name: 'logOut', desc: '', args: []);
-  }
-
-  /// `System Files Access Error: {error}`
-  String systemFilesAccessError(Object error) {
-    return Intl.message(
-      'System Files Access Error: $error',
-      name: 'systemFilesAccessError',
-      desc: '',
-      args: [error],
-    );
-  }
-
-  /// `Connection timeout: {error}`
-  String connectionTimeout(Object error) {
-    return Intl.message(
-      'Connection timeout: $error',
-      name: 'connectionTimeout',
-      desc: '',
-      args: [error],
-    );
-  }
-
-  /// `send timeout: {error}`
-  String sendTimeout(Object error) {
-    return Intl.message(
-      'send timeout: $error',
-      name: 'sendTimeout',
-      desc: '',
-      args: [error],
-    );
-  }
-
-  /// `receive timeout: {error}`
-  String receiveTimeout(Object error) {
-    return Intl.message(
-      'receive timeout: $error',
-      name: 'receiveTimeout',
-      desc: '',
-      args: [error],
-    );
-  }
-
-  /// `bad response: {error}`
-  String badResponse(Object error) {
-    return Intl.message(
-      'bad response: $error',
-      name: 'badResponse',
-      desc: '',
-      args: [error],
-    );
-  }
-
-  /// `connection error: {error}`
-  String connectionError(Object error) {
-    return Intl.message(
-      'connection error: $error',
-      name: 'connectionError',
-      desc: '',
-      args: [error],
-    );
-  }
-
-  /// `request cancelled`
-  String get requestCancelled {
-    return Intl.message(
-      'request cancelled',
-      name: 'requestCancelled',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `confirm before proceed`
-  String get actionNeedsConfirmation {
-    return Intl.message(
-      'confirm before proceed',
-      name: 'actionNeedsConfirmation',
-      desc: '',
-      args: [],
-    );
   }
 
   /// `No connection`
@@ -2991,26 +1863,6 @@ class S {
     return Intl.message(
       'Something went wrong',
       name: 'generalErrorTitle',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `An Error Was Encountered during for submission:\n {error}`
-  String submissionError(Object error) {
-    return Intl.message(
-      'An Error Was Encountered during for submission:\n $error',
-      name: 'submissionError',
-      desc: '',
-      args: [error],
-    );
-  }
-
-  /// `Error Submitting form`
-  String get errorSubmittingForm {
-    return Intl.message(
-      'Error Submitting form',
-      name: 'errorSubmittingForm',
       desc: '',
       args: [],
     );
@@ -3231,11 +2083,6 @@ class S {
     return Intl.message('All', name: 'all', desc: '', args: []);
   }
 
-  /// `Add an Item`
-  String get addAnItem {
-    return Intl.message('Add an Item', name: 'addAnItem', desc: '', args: []);
-  }
-
   /// `Include deleted`
   String get includeDeleted {
     return Intl.message(
@@ -3379,16 +2226,6 @@ class S {
     );
   }
 
-  /// `Hide synced rows`
-  String get hideSyncedRows {
-    return Intl.message(
-      'Hide synced rows',
-      name: 'hideSyncedRows',
-      desc: '',
-      args: [],
-    );
-  }
-
   /// `A valid Full name is required.`
   String get fullNameIsRequired {
     return Intl.message(
@@ -3447,11 +2284,6 @@ class S {
   /// `Records`
   String get records {
     return Intl.message('Records', name: 'records', desc: '', args: []);
-  }
-
-  /// `Not sent`
-  String get notSent {
-    return Intl.message('Not sent', name: 'notSent', desc: '', args: []);
   }
 
   /// `Sent`

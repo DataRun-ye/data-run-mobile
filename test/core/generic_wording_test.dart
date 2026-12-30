@@ -109,7 +109,6 @@ void main() {
     const entering = {
       'pleaseEnterAValidEmailAddress',
       'enterAValidNumber',
-      'atLeastErrorItemMustBeProvided',
       'fullNameIsRequired',
       'pleaseUseLettersOnly',
       'entryDay',

@@ -8,6 +8,6 @@ class Teams extends Table with BaseTableMixin {
 
   BoolColumn get disabled => boolean().nullable()();
 
-  @ReferenceName("assignedTeams")
+  @ReferenceName('assignedTeams')
   TextColumn get activity => text().references(Activities, #id)();
 }

@@ -15,7 +15,7 @@ class DataOptions extends Table with BaseTableMixin {
 
   TextColumn get code => text()();
 
-  @ReferenceName("options")
+  @ReferenceName('options')
   TextColumn get optionSet => text().references(DataOptionSets, #id,
       onDelete: KeyAction.cascade, onUpdate: KeyAction.cascade)();
 

@@ -1,6 +1,6 @@
 import 'package:expressions/expressions.dart';
 
-abstract class ExpressionProvider<T> {
+abstract class ExpressionProvider {
   Expression getExpression();
 }
 

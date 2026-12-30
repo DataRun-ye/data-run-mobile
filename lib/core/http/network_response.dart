@@ -19,49 +19,49 @@ sealed class NetworkResponse<Model> {
 }
 
 class Ok<Model> extends NetworkResponse<Model> {
-  final Model data;
-
   Ok(this.data) : super._();
+
+  final Model data;
 }
 
 class InvalidParameters<Model> extends NetworkResponse<Model> {
-  final String message;
-
   InvalidParameters(this.message) : super._();
+
+  final String message;
 }
 
 class NoAuth<Model> extends NetworkResponse<Model> {
-  final String message;
-
   NoAuth(this.message) : super._();
+
+  final String message;
 }
 
 class NoAccess<Model> extends NetworkResponse<Model> {
-  final String message;
-
   NoAccess(this.message) : super._();
+
+  final String message;
 }
 
 class BadRequest<Model> extends NetworkResponse<Model> {
-  final String message;
-
   BadRequest(this.message) : super._();
+
+  final String message;
 }
 
 class NotFound<Model> extends NetworkResponse<Model> {
-  final String message;
-
   NotFound(this.message) : super._();
+
+  final String message;
 }
 
 class Conflict<Model> extends NetworkResponse<Model> {
-  final String message;
-
   Conflict(this.message) : super._();
+
+  final String message;
 }
 
 class NoData<Model> extends NetworkResponse<Model> {
-  final String message;
-
   NoData(this.message) : super._();
+
+  final String message;
 }

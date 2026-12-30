@@ -94,7 +94,31 @@ device.
 Linux desktop runs. None exists yet. (measured: no test calls
 `matchesGoldenFile` or `meetsGuideline`, and no workflow but the gate)
 
-## 3. Behaviour, not implementation
+## 3. What a record stores and sends
+
+§1 puts what a record stores and sends in scope. Five kinds of test guard
+it, all under `test/`, so the gate runs them. (read; the test counts
+measured on the gate's branch)
+
+| What is guarded | Technique | Where |
+| --- | --- | --- |
+| A database an older app left | migration tests on schema fixtures: schema 3 as observed in production, 4 to 6 derived from it as those apps left it, 7 to 10 as the app created each, and the database app 6.1.2 wrote. Every upgrade to 11 keeps every value of the columns it keeps, runs a second time on the same file (a start killed before drift writes the new version), and leaves no free page; the 6.1.2 records are readable, and are sent or refused as the current app handles them. 42 tests | [`app_database_migration_test.dart`](../../test/dev/app_database_migration_test.dart), [`app_6_1_2_database_upgrade_test.dart`](../../test/dev/app_6_1_2_database_upgrade_test.dart), [`test/fixtures/database/`](../../test/fixtures/database/schema_v3.sql) |
+| What the app reads from the server | contract tests on one sample answer per route: an unknown key, an unknown enum value and a missing optional field are tolerated; a bad row is skipped and its stored copy kept; and the route readers store what the former readers stored in every column a feature reads. 132 tests | [`test/datasource/readers/`](../../test/datasource/readers/route_contract.dart), samples in [`test/fixtures/server_answers/`](../../test/fixtures/README.md) |
+| Forms as the server configures them | live-form fixtures, copied from a test tablet's database after a configuration sync, built and evaluated with repeat rows | [`live_form_fixture_smoke_test.dart`](../../test/dev/live_form_fixture_smoke_test.dart), [`test/fixtures/live_forms/`](../../test/fixtures/live_forms/manifest.json) |
+| What a send does to a record | a fake server's answers: rows created, updated, rejected or left out, malformed summaries, final refusals. 25 tests | [`submission_upload_service_test.dart`](../../test/dev/submission_upload_service_test.dart), [`submission_refusal_test.dart`](../../test/dev/submission_refusal_test.dart) |
+| What a move or a split never breaks | seeded scenario tests: 240 fixed seeds, each random records of every form shape and a random history against a simulated server (received, answer lost, cut off, refused, list syncs), then two to five steps, with the invariants checked after every step; one more test fails unless every risky path is reached a least number of times | [`record_placement_invariants_test.dart`](../../test/data/record_placement_invariants_test.dart) |
+
+An upgrade through Play, over the installed release, is a manual smoke:
+the signed bundle through Play's internal testing, which
+[08-validation-baseline.md](08-validation-baseline.md#current-baseline)
+records ("Release build and upgrade").
+
+**Pending:** server answers recorded from a running server. The samples were
+built from the deployed server's code (6.5.12) and its recorded goldens on
+2026-12-21, while the lab was down
+([fixtures README](../../test/fixtures/README.md)). (read)
+
+## 4. Behaviour, not implementation
 
 A test observes:
 
@@ -105,7 +129,7 @@ A test observes:
   platform boundary (the fake camera, the mocked channels);
 - user-visible geometry only through a small set of named matchers in
   `test/support/` (wholly visible in a region, not covered by, inside the
-  screen), at the boundary configurations of §4.
+  screen), at the boundary configurations of §5.
 
 A widget test does not read private render objects or their clippers,
 `LayoutBuilder` constraints, layout ancestors or the font size of a span; raw
@@ -127,7 +151,7 @@ Sources:
 [Test behavior, not implementation](https://testing.googleblog.com/2013/08/testing-on-toilet-test-behavior-not.html);
 [Change-detector tests considered harmful](https://testing.googleblog.com/2015/01/testing-on-toilet-change-detector-tests.html).
 
-## 4. Choosing configurations
+## 5. Choosing configurations
 
 The envelope's full product for one portrait screen is 3 heights x 2
 languages x 4 text sizes x 2 themes x 3 keyboard states = 144
@@ -138,7 +162,7 @@ claim depends on:
 | --- | --- | --- |
 | Decision logic (room priority, scroll target, which part gives way) | every boundary, as table rows in a unit test | boundary values, equivalence partitions |
 | Behaviour that does not depend on layout (accept, undo, refusal, save, signals) | one default: `ar`, 360 x 640, text 1.0, light | risk-based selection |
-| Nothing overflows, everything is reachable | the worst case on each axis: the narrowest window (360 dp) and the shortest (a landscape phone, 360 dp less its system bars, about 300 dp (reasoned); a split screen can be shorter, and §11's short-window sheet is checked at 200 dp), linear text 2.0, the 330 dp keyboard where a field takes focus, in `ar` and in `en` (the English strings are wider) | worst-case dominance, per axis: a claim that gets harder as a factor grows (text size, the keyboard) or shrinks (the window's width or height) is checked at that factor's extreme. Linear 2.0 is at least as large as Android 14's 200 % at every font size ([`android_text_scale.dart`](https://github.com/DataRun-ye/data-run-mobile/blob/396cda6f5b0279db9d70b7e29c1d87e70c47497e/test/features/scanned_code/support/android_text_scale.dart#L11-L12), on the scan branch). It holds only for such claims, and only while the arrangement stays the same along the axis: where a width threshold switches the arrangement (an arrangement by window size, §1), the worst case of one arrangement says nothing about the other, and the pair either side of the threshold applies (next row) |
+| Nothing overflows, everything is reachable | the worst case on each axis: the narrowest window (360 dp) and the shortest (a landscape phone, 360 dp less its system bars, about 300 dp (reasoned); a split screen can be shorter, and §12's short-window sheet is checked at 200 dp), linear text 2.0, the 330 dp keyboard where a field takes focus, in `ar` and in `en` (the English strings are wider) | worst-case dominance, per axis: a claim that gets harder as a factor grows (text size, the keyboard) or shrinks (the window's width or height) is checked at that factor's extreme. Linear 2.0 is at least as large as Android 14's 200 % at every font size ([`android_text_scale.dart`](https://github.com/DataRun-ye/data-run-mobile/blob/396cda6f5b0279db9d70b7e29c1d87e70c47497e/test/features/scanned_code/support/android_text_scale.dart#L11-L12), on the scan branch). It holds only for such claims, and only while the arrangement stays the same along the axis: where a width threshold switches the arrangement (an arrangement by window size, §1), the worst case of one arrangement says nothing about the other, and the pair either side of the threshold applies (next row) |
 | A layout decision that flips at a threshold (the counter moves into the list; the sheet's actions scroll) | the two configurations either side of the threshold, the threshold taken from the unit table and asserted as a concrete outcome | boundary values |
 | Visual layout | goldens, pairwise over screen state x window x language x text size x theme. With 9 states, 3 heights, 2 languages, 3 or 4 text sizes and 2 themes, 27 or 36 images cover every pair, against 324 or 432 for the full product (a greedy generator, measured) | 2-way combinatorial testing ([NIST SP 800-142](https://csrc.nist.gov/pubs/sp/800/142/final); [NIST ACTS](https://csrc.nist.gov/projects/automated-combinatorial-testing-for-software)) |
 | Input kinds (finger, trackpad, wheel, keys, screen-reader scroll) | every kind, at one layout; `TargetPlatformVariant` only where the platform changes the behaviour | equivalence partitions |
@@ -156,7 +180,7 @@ The repository's UI checklist asks for "right to left plus one left-to-right
 check" ([AGENTS.md](../../AGENTS.md), "UI changes"). Running every check in
 both languages goes beyond that and is not required.
 
-## 5. Goldens (pending)
+## 6. Goldens (pending)
 
 - One golden suite per screen, under `test/goldens/`, tagged `golden`. Each
   image shows one named state at one configuration, and its file name says
@@ -177,7 +201,7 @@ both languages goes beyond that and is not required.
   replaces geometry checks on glyph boxes, span font sizes and clip
   rectangles.
 
-## 6. Determinism
+## 7. Determinism
 
 - **Time:** production code reads time through an injected clock: a `now`
   parameter (as `ContinuousScanScreen` and `FormSummaryScreen` take), or
@@ -197,7 +221,7 @@ both languages goes beyond that and is not required.
   ([SWE at Google ch. 11](https://abseil.io/resources/swe-book/html/ch11.html#flaky_tests_are_expensive);
   [Fowler, "Eradicating Non-Determinism in Tests"](https://martinfowler.com/articles/nonDeterminism.html)).
 
-## 7. Mutation checks
+## 8. Mutation checks
 
 - Mutation testing measures whether tests catch faults
   ([State of Mutation Testing at Google](https://research.google/pubs/state-of-mutation-testing-at-google/)).
@@ -212,7 +236,7 @@ both languages goes beyond that and is not required.
 - Widgets are not mutated. A fix carries its red test, quoted in the commit,
   as the repository's [AGENTS.md](../../AGENTS.md) ("Tests") already asks.
 
-## 8. File structure
+## 9. File structure
 
 - One file per behaviour area, a few hundred lines. A file past about 800
   lines is split. Group names follow the user-facing behaviour.
@@ -228,7 +252,7 @@ both languages goes beyond that and is not required.
   tagged `probe` and kept out of the gate. They print nothing into the suite.
   At `396cda6f`, 14 test files print measurements. (measured)
 
-## 9. The CI gate
+## 10. The CI gate
 
 - [`test.yml`](../../.github/workflows/test.yml) runs on every pull request,
   whatever its base, and on every push to `develop` and `main` (GitHub
@@ -271,7 +295,7 @@ both languages goes beyond that and is not required.
   run]**. The scan file's growth (155 s to 289 s in one day, on the local O2
   work) is the trend to reverse. (measured; the 289 s read from a run log)
 
-## 10. Would a professional engineer or test engineer accept this test?
+## 11. Would a professional engineer or test engineer accept this test?
 
 A test is accepted when every answer is yes:
 
@@ -283,13 +307,13 @@ A test is accepted when every answer is yes:
 4. Its expected values are literals or come from the spec; none is
    recomputed with the production formula.
 5. It sits at the lowest level that can show the fault (§2), and its
-   configurations follow §4.
-6. It is deterministic (§6) and within the budget (§9).
+   configurations follow §5.
+6. It is deterministic (§7) and within the budget (§10).
 7. It was seen failing for the right reason.
 8. It is not a probe and not a duplicate: no other test fails for the same
    fault in the same way.
 
-## 11. The continuous scan screen's tests (pending)
+## 12. The continuous scan screen's tests (pending)
 
 Measured at `396cda6f`:
 [`continuous_scan_screen_test.dart`](https://github.com/DataRun-ye/data-run-mobile/blob/396cda6f5b0279db9d70b7e29c1d87e70c47497e/test/features/scanned_code/continuous_scan_screen_test.dart)

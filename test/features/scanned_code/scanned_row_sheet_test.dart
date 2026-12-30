@@ -331,11 +331,12 @@ void main() {
   // The count's message is shown whole at a large text, on as many lines as
   // it takes, up to three, as the scan field's and the typed entry's are:
   // the refusal of 0 (the field takes a positive whole number), the
-  // longest message the count shows. A bale's sheet on the 568 dp window
-  // at text 2.0 under a 280 dp keyboard, where «حفظ» stays, in ar and en.
+  // longest message the count shows, which names the bound, 1, not the
+  // validator's data. A bale's sheet on the 568 dp window at text 2.0
+  // under a 280 dp keyboard, where «حفظ» stays, in ar and en.
   for (final (locale, message) in const [
-    (ar, 'يجب أن تكون القيمة أكبر من أو تساوي'),
-    (en, 'The value must be greater than or equal to'),
+    (ar, 'يجب أن تكون القيمة أكبر من أو تساوي 1.'),
+    (en, 'The value must be greater than or equal to 1.'),
   ]) {
     testWidgets(
         'in ${locale.languageCode} at text 2.0, the count refused at 0: its '
@@ -348,7 +349,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(
           tester
-              .renderObject<RenderParagraph>(find.textContaining(message))
+              .renderObject<RenderParagraph>(find.text(message))
               .didExceedMaxLines,
           isFalse,
           reason: 'the message cut');

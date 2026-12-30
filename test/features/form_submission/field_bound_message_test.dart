@@ -18,6 +18,7 @@ import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:intl/intl.dart';
 import 'package:reactive_forms/reactive_forms.dart';
 
 import '../../dev/support/form_template_fixture.dart';
@@ -29,8 +30,17 @@ void main() {
   late AppDatabase db;
   late FormInstance instance;
   late Section root;
+  late String? language;
+
+  // Arabic, the app's default, is the file's language: what a test that
+  // sets none reads in. The language S and every label read in is the
+  // process's (Intl.defaultLocale), which S.load and the app's
+  // localizations both set: each test puts back the one it found, so a
+  // test in English never leaves the next one in English.
+  setUpAll(() => S.load(const Locale('ar')));
 
   setUp(() async {
+    language = Intl.defaultLocale;
     await appLocator.reset();
     db = AppDatabase(
       executor: NativeDatabase.memory(),
@@ -96,6 +106,7 @@ void main() {
     instance.dispose();
     await db.close();
     await appLocator.reset();
+    Intl.defaultLocale = language;
   });
 
   Future<void> pumpLocalized(
@@ -258,5 +269,15 @@ void main() {
         messages['min']!(1), 'The value must be greater than or equal to 1.');
     expect(messages['max']!(-1), 'The value must be less than or equal to -1.');
     expect(messages['maxLength']!(3), 'The maximum allowed length is 3.');
+  });
+
+  // Follows the test above, in English, on purpose: it sets no language,
+  // so it reads in the file's.
+  test(
+      'the test after one in English reads its messages and labels in '
+      'Arabic, the file\'s language', () {
+    expect(validationMessages()['min']!(1),
+        'يجب أن تكون القيمة أكبر من أو تساوي 1.');
+    expect(root.element('children').label, 'الأطفال');
   });
 }

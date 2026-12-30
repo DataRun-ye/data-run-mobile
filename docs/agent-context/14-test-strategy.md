@@ -138,15 +138,15 @@ claim depends on:
 | --- | --- | --- |
 | Decision logic (room priority, scroll target, which part gives way) | every boundary, as table rows in a unit test | boundary values, equivalence partitions |
 | Behaviour that does not depend on layout (accept, undo, refusal, save, signals) | one default: `ar`, 360 x 640, text 1.0, light | risk-based selection |
-| Nothing overflows, everything is reachable | the worst case: 360 x 568, linear text 2.0, the 330 dp keyboard where a field takes focus, in `ar` and in `en` (the English strings are wider) | worst-case dominance: linear 2.0 is at least as large as Android 14's 200 % at every font size ([`android_text_scale.dart`](https://github.com/DataRun-ye/data-run-mobile/blob/396cda6f5b0279db9d70b7e29c1d87e70c47497e/test/features/scanned_code/support/android_text_scale.dart#L11-L12), on the scan branch). It holds only for claims that grow with text size, such as overflow |
+| Nothing overflows, everything is reachable | the worst case on each axis: the narrowest window (360 dp) and the shortest (a landscape phone, 360 dp less its system bars, about 300 dp (reasoned); a split screen can be shorter, and §11's short-window sheet is checked at 200 dp), linear text 2.0, the 330 dp keyboard where a field takes focus, in `ar` and in `en` (the English strings are wider) | worst-case dominance, per axis: a claim that gets harder as a factor grows (text size, the keyboard) or shrinks (the window's width or height) is checked at that factor's extreme. Linear 2.0 is at least as large as Android 14's 200 % at every font size ([`android_text_scale.dart`](https://github.com/DataRun-ye/data-run-mobile/blob/396cda6f5b0279db9d70b7e29c1d87e70c47497e/test/features/scanned_code/support/android_text_scale.dart#L11-L12), on the scan branch). It holds only for such claims, and only while the arrangement stays the same along the axis: where a width threshold switches the arrangement (an arrangement by window size, §1), the worst case of one arrangement says nothing about the other, and the pair either side of the threshold applies (next row) |
 | A layout decision that flips at a threshold (the counter moves into the list; the sheet's actions scroll) | the two configurations either side of the threshold, the threshold taken from the unit table and asserted as a concrete outcome | boundary values |
 | Visual layout | goldens, pairwise over screen state x window x language x text size x theme. With 9 states, 3 heights, 2 languages, 3 or 4 text sizes and 2 themes, 27 or 36 images cover every pair, against 324 or 432 for the full product (a greedy generator, measured) | 2-way combinatorial testing ([NIST SP 800-142](https://csrc.nist.gov/pubs/sp/800/142/final); [NIST ACTS](https://csrc.nist.gov/projects/automated-combinatorial-testing-for-software)) |
 | Input kinds (finger, trackpad, wheel, keys, screen-reader scroll) | every kind, at one layout; `TargetPlatformVariant` only where the platform changes the behaviour | equivalence partitions |
 
 NIST's empirical finding is that failures are triggered by the interaction of
 only a few parameters, most often one or two. Pairwise coverage, plus the
-worst case for claims that grow with size, is the established middle ground
-between one configuration and all of them.
+worst case on each axis for claims that grow along it, is the established
+middle ground between one configuration and all of them.
 
 When a screen has an arrangement by window size, its threshold is a boundary
 like any other: one window either side of it, plus a landscape phone and a

@@ -245,6 +245,34 @@ void main() {
       find.ancestor(of: find.text(text), matching: find.byType(InkWell));
 
   testWidgets(
+      'while the screen is open it asks the phone to stay upright, and '
+      'gives every orientation back when it closes', (tester) async {
+    final asked = <Object?>[];
+    tester.binding.defaultBinaryMessenger
+        .setMockMethodCallHandler(SystemChannels.platform, (call) async {
+      if (call.method == 'SystemChrome.setPreferredOrientations') {
+        asked.add(call.arguments);
+      }
+      return null;
+    });
+    addTearDown(() => tester.binding.defaultBinaryMessenger
+        .setMockMethodCallHandler(SystemChannels.platform, null));
+
+    await openScreen(tester);
+    expect(asked, [
+      ['DeviceOrientation.portraitUp'],
+    ]);
+
+    tester.state<NavigatorState>(find.byType(Navigator)).pop();
+    await tester.pumpAndSettle();
+    expect(find.byType(ContinuousScanScreen), findsNothing);
+    expect(asked, [
+      ['DeviceOrientation.portraitUp'],
+      <Object?>[],
+    ]);
+  });
+
+  testWidgets(
       'S0, S1: the band says the camera is starting while the counter and '
       'the empty list are live; then the frame, the hint, one camera start',
       (tester) async {

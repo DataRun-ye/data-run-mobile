@@ -25,6 +25,7 @@ import 'package:datarunmobile/generated/l10n.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/scheduler.dart';
+import 'package:flutter/services.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:scanned_code/scanned_code.dart';
 
@@ -180,9 +181,18 @@ class _ContinuousScanScreenState extends State<ContinuousScanScreen>
   bool _countScrolls = false;
   bool? _countScrollsNext;
 
+  /// The screen has one arrangement, the camera's band over the list, made
+  /// for a tall window. So while it is open it asks the phone to stay
+  /// upright. Phones honour that; Android 16 ignores it on screens 600 dp
+  /// wide and more
+  /// (https://developer.android.com/about/versions/16/behavior-changes-16),
+  /// which keep the same arrangement in a window tall enough for it.
+  static const _upright = [DeviceOrientation.portraitUp];
+
   @override
   void initState() {
     super.initState();
+    SystemChrome.setPreferredOrientations(_upright);
     _rows.addListener(_rowsChanged);
     _rows.onSaveError = _report;
     _controller.addListener(_messageChanged);
@@ -199,6 +209,8 @@ class _ContinuousScanScreenState extends State<ContinuousScanScreen>
 
   @override
   void dispose() {
+    // Every orientation again, as the rest of the app has.
+    SystemChrome.setPreferredOrientations(const []);
     _rows.removeListener(_rowsChanged);
     // The rows outlive the screen, with the record's table.
     if (_rows.onSaveError == _report) _rows.onSaveError = null;

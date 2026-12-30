@@ -7,6 +7,7 @@ import 'package:datarunmobile/features/scanned_code/application/scan_fills.dart'
 import 'package:datarunmobile/features/scanned_code/application/scanned_rows.dart';
 import 'package:datarunmobile/features/scanned_code/presentation/code_text.dart';
 import 'package:datarunmobile/features/scanned_code/presentation/label_date.dart';
+import 'package:datarunmobile/features/scanned_code/presentation/row_sheet_room.dart';
 import 'package:datarunmobile/generated/l10n.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
@@ -67,6 +68,9 @@ class ScannedRowSheet extends StatefulWidget {
 
   /// The row's headline, as the list shows it.
   final String headline;
+
+  /// The count's field.
+  static const countKey = ValueKey('ScannedRowSheet.count');
 
   /// Opens the sheet for [row] over [context]'s screen, as
   /// `showModalBottomSheet` does, but for its barrier's first moment
@@ -146,19 +150,14 @@ class _ScannedRowSheetState extends State<ScannedRowSheet> {
   String? _error;
   final _details = ScrollController();
   final _countKey = GlobalKey();
-  final _actionsKey = GlobalKey();
-  final _headerKey = GlobalKey();
 
-  /// The heights of the count (none for a row without one), of the
-  /// actions and of the headline with «إغلاق», as last laid out; null
-  /// until they are ([_place]).
-  ({double count, double actions, double header})? _heights;
-
-  /// The keyboard's height as last seen; as the sheet opens, as the
-  /// keyboard rises, and as a part's size changes, the count is brought
-  /// into view whole ([_revealCount]).
+  /// The heights the count was last brought into view for: as the sheet
+  /// opens, and as a part's height changes, it is brought into view whole
+  /// once the frame is laid out ([_laidOut]); as the keyboard rises, too
+  /// ([didChangeDependencies]).
+  ({double count, double actions, double header})? _revealedFor;
   double _keyboard = 0;
-  bool _revealCount = true;
+  bool _revealing = false;
 
   NormalizedCode? get _code => widget.rows.codeOf(widget.row);
 
@@ -166,11 +165,13 @@ class _ScannedRowSheetState extends State<ScannedRowSheet> {
       _code?.level == CodeLevel.logisticUnit &&
       widget.rows.countsIn(widget.row);
 
+  /// The keyboard rising: the count into view whole, once the frame has
+  /// laid the sheet out in its new room.
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     final keyboard = MediaQuery.viewInsetsOf(context).bottom;
-    if (keyboard > _keyboard) _revealCount = true;
+    if (keyboard > _keyboard) _revealAfterLayout();
     _keyboard = keyboard;
   }
 
@@ -182,55 +183,31 @@ class _ScannedRowSheetState extends State<ScannedRowSheet> {
     super.dispose();
   }
 
-  /// What scrolls with the details in the sheet's [height], the keyboard
-  /// up or not: the count keeps its room first, then the actions, then the
-  /// headline. The actions follow the count, a scroll away, where the two
-  /// are too tall together for the sheet; the headline and «إغلاق» scroll
-  /// with the details where the three are. Until they are laid out, both
-  /// scroll, where nothing can overflow.
-  ({bool actions, bool header}) _scrolling(double height) {
-    final heights = _heights;
-    if (heights == null) return (actions: true, header: true);
-    final (:count, :actions, :header) = heights;
-    return (
-      actions: count + actions > height,
-      header: count + actions + header > height,
-    );
+  /// The sheet laid out, its parts as high as [heights]: where they are not
+  /// the heights the count was last brought into view for (the sheet
+  /// opened, the text's size or the count's message changed), the count
+  /// into view once the frame is laid out.
+  void _laidOut(({double count, double actions, double header}) heights) {
+    if (heights == _revealedFor) return;
+    _revealedFor = heights;
+    _revealAfterLayout();
   }
 
-  /// A part's size changed as it was laid out: the text's size, its
-  /// weight, its words, the count's message under it. The count, the
-  /// actions and the headline are measured again once the frame is laid
-  /// out, and the room decided again from their new heights ([_place]), as
-  /// a keyboard raised makes it; the count then brought into view whole.
-  /// The frame the size changed in keeps the room as decided before: the
-  /// details, the sheet's one flexible part, give way; it would overflow
-  /// only where the headline and the actions alone outgrew the sheet.
-  bool _resized(SizeChangedLayoutNotification notification) {
-    _revealCount = true;
-    WidgetsBinding.instance.addPostFrameCallback((_) => _place());
-    return true;
+  void _revealAfterLayout() {
+    if (_revealing) return;
+    _revealing = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _revealing = false;
+      _revealCount();
+    });
   }
 
-  /// The count, the actions and the headline measured as laid out; then,
-  /// the sheet opened, the keyboard risen or a part's size changed, the
-  /// count into view.
-  void _place() {
+  /// The count into view in the details: whole where their room holds it,
+  /// else from its top.
+  void _revealCount() {
     if (!mounted) return;
-    final count = _countKey.currentContext?.size?.height ?? 0;
-    final actions = _actionsKey.currentContext?.size?.height;
-    final header = _headerKey.currentContext?.size?.height;
-    if (actions == null || header == null) return;
-    final heights = (count: count, actions: actions, header: header);
-    if (heights != _heights) {
-      setState(() => _heights = heights);
-      return;
-    }
-    if (!_revealCount) return;
-    _revealCount = false;
     final shown = _countKey.currentContext?.findRenderObject();
     if (shown == null || !_details.hasClients) return;
-    // Whole where the details' room holds it, else from its top.
     final viewport = RenderAbstractViewport.of(shown);
     final position = _details.position;
     final foot = viewport.getOffsetToReveal(shown, 1).offset;
@@ -302,50 +279,43 @@ class _ScannedRowSheetState extends State<ScannedRowSheet> {
     final value =
         theme.textTheme.titleMedium?.copyWith(color: colors.onSurface);
     final actions = Padding(
-      key: _actionsKey,
       padding: const EdgeInsetsDirectional.fromSTEB(24, 8, 24, 16),
-      child: SizeChangedLayoutNotifier(
-        child: Row(
-          children: [
-            TextButton.icon(
-              style: TextButton.styleFrom(foregroundColor: colors.error),
-              onPressed: () => Navigator.of(context).pop(const RowDeleted()),
-              icon: const Icon(Icons.delete_outline),
-              label: Text(s.scanDeleteRow),
-            ),
-            const Spacer(),
-            if (_counts) FilledButton(onPressed: _save, child: Text(s.save)),
-          ],
-        ),
+      child: Row(
+        children: [
+          TextButton.icon(
+            style: TextButton.styleFrom(foregroundColor: colors.error),
+            onPressed: () => Navigator.of(context).pop(const RowDeleted()),
+            icon: const Icon(Icons.delete_outline),
+            label: Text(s.scanDeleteRow),
+          ),
+          const Spacer(),
+          if (_counts) FilledButton(onPressed: _save, child: Text(s.save)),
+        ],
       ),
     );
     final header = Padding(
-      key: _headerKey,
       padding: const EdgeInsets.symmetric(horizontal: 24),
-      child: SizeChangedLayoutNotifier(
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Expanded(
-              child: Padding(
-                padding: const EdgeInsets.only(top: 8),
-                child: Text(widget.headline, style: theme.textTheme.titleLarge),
-              ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(
+            child: Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Text(widget.headline, style: theme.textTheme.titleLarge),
             ),
-            IconButton(
-              onPressed: () => Navigator.of(context).pop(),
-              tooltip: s.close,
-              icon: const Icon(Icons.close),
-            ),
-          ],
-        ),
+          ),
+          IconButton(
+            onPressed: () => Navigator.of(context).pop(),
+            tooltip: s.close,
+            icon: const Icon(Icons.close),
+          ),
+        ],
       ),
     );
     // Each detail's label and value one node for a screen reader, so that
     // the label is read with its value, a detail cut at the edge too.
     final details = Padding(
-      key: const ValueKey('details'),
-      padding: const EdgeInsetsDirectional.fromSTEB(24, 16, 24, 16),
+      padding: const EdgeInsetsDirectional.fromSTEB(24, 16, 24, 0),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -390,11 +360,18 @@ class _ScannedRowSheetState extends State<ScannedRowSheet> {
               ),
             ),
           ],
-          if (_counts) ...[
-            const SizedBox(height: 24),
-            SizeChangedLayoutNotifier(
+          if (_counts) const SizedBox(height: 24),
+        ],
+      ),
+    );
+    final count = !_counts
+        ? null
+        : Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 24),
+            child: KeyedSubtree(
+              key: _countKey,
               child: TextField(
-                key: _countKey,
+                key: ScannedRowSheet.countKey,
                 controller: _count,
                 focusNode: _focus,
                 autofocus: true,
@@ -416,49 +393,452 @@ class _ScannedRowSheetState extends State<ScannedRowSheet> {
                 ),
               ),
             ),
-          ],
-        ],
-      ),
-    );
+          );
     return Padding(
       padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
-      child: NotificationListener<SizeChangedLayoutNotification>(
-        onNotification: _resized,
-        child: LayoutBuilder(builder: (context, constraints) {
-          WidgetsBinding.instance.addPostFrameCallback((_) => _place());
-          // Decided as the sheet's room is laid out, so that a room made
-          // shorter, by a keyboard or the window, overflows in no frame.
-          final scrolling = _scrolling(constraints.maxHeight);
-          return Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              if (!scrolling.header) header,
-              // Keyed, as the details are: they and their scroll stay as they
-              // are, where they stood, as the headline moves in or out.
-              Flexible(
-                key: const ValueKey('scroll'),
-                child: Scrollbar(
-                  controller: _details,
-                  thumbVisibility: true,
-                  child: SingleChildScrollView(
-                    controller: _details,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        if (scrolling.header) header,
-                        details,
-                        if (scrolling.actions) actions,
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-              if (!scrolling.actions) actions,
-            ],
-          );
-        }),
+      child: Scrollbar(
+        controller: _details,
+        thumbVisibility: true,
+        child: Scrollable(
+          controller: _details,
+          viewportBuilder: (context, offset) => _SheetViewport(
+            offset: offset,
+            onLaidOut: _laidOut,
+            header: header,
+            details: details,
+            count: count,
+            // The details' last 16 dp, under the count where there is one.
+            foot: const SizedBox(height: 16),
+            actions: actions,
+          ),
+        ),
       ),
     );
+  }
+}
+
+/// The sheet's parts in the order they stand, each in one place of
+/// [_SheetViewport] for as long as the sheet is open: the header, the
+/// details, the count (a bale's whose count the scan fills), the details'
+/// foot and the actions.
+enum _Part { header, details, count, foot, actions }
+
+/// The sheet's headline with «إغلاق» (the header), its details with the
+/// count and their foot, and its actions, in one view that scrolls
+/// ([offset], from its [Scrollable]).
+///
+/// What scrolls is decided as the view is laid out, from the room it is
+/// given and the heights its parts take in it ([rowSheetScrolling]): a
+/// part that stays is painted over or under the details, which scroll
+/// between; a part that does not scrolls with them. The decision moves no
+/// part from where it stands in the tree: each keeps its elements, its
+/// focus and its screen reader's node. [onLaidOut] follows each layout,
+/// with the heights it was decided from.
+class _SheetViewport
+    extends SlottedMultiChildRenderObjectWidget<_Part, RenderBox> {
+  const _SheetViewport({
+    required this.offset,
+    required this.onLaidOut,
+    required this.header,
+    required this.details,
+    required this.count,
+    required this.foot,
+    required this.actions,
+  });
+
+  final ViewportOffset offset;
+  final ValueChanged<({double count, double actions, double header})> onLaidOut;
+  final Widget header;
+  final Widget details;
+
+  /// The count's field, whose height the decision of what scrolls keeps
+  /// room for first; none on a row without a count.
+  final Widget? count;
+  final Widget foot;
+  final Widget actions;
+
+  @override
+  Iterable<_Part> get slots => _Part.values;
+
+  @override
+  Widget? childForSlot(_Part slot) => switch (slot) {
+        _Part.header =>
+          _Stays(child: Semantics(container: true, child: header)),
+        _Part.details => details,
+        _Part.count => count,
+        _Part.foot => foot,
+        _Part.actions =>
+          _Stays(child: Semantics(container: true, child: actions)),
+      };
+
+  @override
+  _RenderSheetViewport createRenderObject(BuildContext context) =>
+      _RenderSheetViewport(offset: offset, onLaidOut: onLaidOut);
+
+  @override
+  void updateRenderObject(
+          BuildContext context, _RenderSheetViewport renderObject) =>
+      renderObject
+        ..offset = offset
+        ..onLaidOut = onLaidOut;
+
+  @override
+  SlottedRenderObjectElement<_Part, RenderBox> createElement() =>
+      _SheetViewportElement(this);
+}
+
+/// As every viewport's element: a scroll notification from a scroll view
+/// inside it (the count's own text) counts one level deeper as it passes,
+/// so that the sheet's scrollbar takes no other view's scroll for its own.
+class _SheetViewportElement extends SlottedRenderObjectElement<_Part, RenderBox>
+    with NotifiableElementMixin, ViewportElementMixin {
+  _SheetViewportElement(_SheetViewport super.widget);
+}
+
+/// The header or the actions: where it stays over or under the details,
+/// its screen reader's node stands apart from those that scroll, as a
+/// pinned header's does ([RenderViewport.excludeFromScrolling]). Each is
+/// one container node under the tag, as an app bar is (app_bar.dart
+/// L1227-L1228): a screen reader orders the nodes beside the one that
+/// scrolls, which is as high as the sheet, by where they stand, so the
+/// header's node is read before it and the actions' after it.
+class _Stays extends SingleChildRenderObjectWidget {
+  const _Stays({required super.child});
+
+  @override
+  _RenderStays createRenderObject(BuildContext context) => _RenderStays();
+}
+
+class _RenderStays extends RenderProxyBox {
+  bool _stays = false;
+  set stays(bool value) {
+    if (value == _stays) return;
+    _stays = value;
+    markNeedsSemanticsUpdate();
+  }
+
+  @override
+  void describeSemanticsConfiguration(SemanticsConfiguration config) {
+    super.describeSemanticsConfiguration(config);
+    if (_stays) config.addTagForChildren(RenderViewport.excludeFromScrolling);
+  }
+}
+
+class _RenderSheetViewport extends RenderBox
+    with SlottedContainerRenderObjectMixin<_Part, RenderBox>
+    implements RenderAbstractViewport {
+  _RenderSheetViewport({
+    required ViewportOffset offset,
+    required this.onLaidOut,
+  }) : _offset = offset;
+
+  ViewportOffset get offset => _offset;
+  ViewportOffset _offset;
+  set offset(ViewportOffset value) {
+    if (value == _offset) return;
+    if (attached) _offset.removeListener(_scrolled);
+    _offset = value;
+    if (attached) _offset.addListener(_scrolled);
+    markNeedsLayout();
+  }
+
+  ValueChanged<({double count, double actions, double header})> onLaidOut;
+
+  RenderBox get _header => childForSlot(_Part.header)!;
+  RenderBox get _actions => childForSlot(_Part.actions)!;
+
+  /// The parts in the order they stand, from the header to the actions.
+  List<RenderBox> get _parts => [
+        for (final slot in _Part.values)
+          if (childForSlot(slot) case final part?) part,
+      ];
+
+  /// What scrolls with the details, as last laid out.
+  ({bool actions, bool header}) _scrolling = (actions: false, header: false);
+
+  /// How far the details scroll.
+  double _maxScroll = 0;
+
+  /// Where the parts that scroll are shown: between the header and the
+  /// actions, where they stay.
+  Rect _view = Rect.zero;
+
+  /// A scroll moves what is painted; the screen reader's nodes follow it
+  /// from the Scrollable's own, which marks itself at every scroll
+  /// (scrollable.dart L1657, L1669).
+  void _scrolled() => markNeedsPaint();
+
+  @override
+  void attach(PipelineOwner owner) {
+    super.attach(owner);
+    _offset.addListener(_scrolled);
+  }
+
+  @override
+  void detach() {
+    _offset.removeListener(_scrolled);
+    super.detach();
+  }
+
+  @override
+  bool get isRepaintBoundary => true;
+
+  @override
+  void setupParentData(RenderObject child) {
+    // A part's place follows the scroll; it is worked out where it is used.
+    if (child.parentData is! ParentData) child.parentData = ParentData();
+  }
+
+  bool _scrolls(RenderBox child) => switch (child) {
+        _ when child == _header => _scrolling.header,
+        _ when child == _actions => _scrolling.actions,
+        _ => true,
+      };
+
+  /// Where [child] is painted, at the scroll's [pixels]: a part that stays
+  /// at its edge of the view, the others where the scroll takes them.
+  Offset _placeOf(RenderBox child, [double? pixels]) {
+    if (!_scrolls(child)) {
+      return Offset(0, child == _header ? 0 : size.height - child.size.height);
+    }
+    return Offset(0, _startOf(child) - (pixels ?? offset.pixels));
+  }
+
+  /// Where [child] starts in what scrolls, the header's top at 0: the
+  /// parts before it, one after another.
+  double _startOf(RenderBox child) {
+    var start = 0.0;
+    for (final part in _parts) {
+      if (part == child) break;
+      start += part.size.height;
+    }
+    return start;
+  }
+
+  @override
+  void performLayout() {
+    final width = BoxConstraints.tightFor(width: constraints.maxWidth);
+    final parts = _parts;
+    for (final part in parts) {
+      part.layout(width, parentUsesSize: true);
+    }
+    final heights = (
+      count: childForSlot(_Part.count)?.size.height ?? 0,
+      actions: _actions.size.height,
+      header: _header.size.height,
+    );
+    _scrolling = rowSheetScrolling(constraints.maxHeight,
+        count: heights.count, actions: heights.actions, header: heights.header);
+    (_header as _RenderStays).stays = !_scrolling.header;
+    (_actions as _RenderStays).stays = !_scrolling.actions;
+
+    final whole = parts.fold(0.0, (whole, part) => whole + part.size.height);
+    size = constraints.constrain(Size(constraints.maxWidth, whole));
+    _view = Rect.fromLTRB(
+      0,
+      _scrolling.header ? 0 : heights.header,
+      size.width,
+      size.height - (_scrolling.actions ? 0 : heights.actions),
+    );
+    _maxScroll = math.max(0, whole - size.height);
+    if (offset.hasPixels) {
+      if (offset.pixels > _maxScroll) {
+        offset.correctBy(_maxScroll - offset.pixels);
+      } else if (offset.pixels < 0) {
+        offset.correctBy(-offset.pixels);
+      }
+    }
+    // The sheet's own extent, the parts that stay with it, as RenderViewport
+    // reports its own with pinned slivers: the scrollbar's track runs from
+    // the top of its box for it, beside the parts that stay, and a page of
+    // the keyboard's keys is 0.8 of it.
+    offset.applyViewportDimension(size.height);
+    offset.applyContentDimensions(0, _maxScroll);
+    onLaidOut(heights);
+  }
+
+  /// Whether what scrolls is cut at the view's edges.
+  bool get _clips => _maxScroll > 0 || offset.pixels != 0;
+
+  @override
+  void paint(PaintingContext context, Offset offset) {
+    void scrolling(PaintingContext context, Offset offset) {
+      for (final child in _parts) {
+        if (_scrolls(child)) {
+          context.paintChild(child, offset + _placeOf(child));
+        }
+      }
+    }
+
+    if (_clips) {
+      _clip.layer = context.pushClipRect(
+          needsCompositing, offset, _view, scrolling,
+          oldLayer: _clip.layer);
+    } else {
+      _clip.layer = null;
+      scrolling(context, offset);
+    }
+    // The parts that stay, over what scrolls.
+    for (final child in [_header, _actions]) {
+      if (!_scrolls(child)) {
+        context.paintChild(child, offset + _placeOf(child));
+      }
+    }
+  }
+
+  final _clip = LayerHandle<ClipRectLayer>();
+
+  @override
+  void dispose() {
+    _clip.layer = null;
+    super.dispose();
+  }
+
+  @override
+  void applyPaintTransform(RenderBox child, Matrix4 transform) {
+    final place = _placeOf(child);
+    transform.translateByDouble(place.dx, place.dy, 0, 1);
+  }
+
+  @override
+  bool hitTestChildren(BoxHitTestResult result, {required Offset position}) {
+    bool hit(RenderBox child) => result.addWithPaintOffset(
+          offset: _placeOf(child),
+          position: position,
+          hitTest: (result, transformed) =>
+              child.hitTest(result, position: transformed),
+        );
+    // Over what scrolls, the parts that stay; what scrolls, only in view.
+    for (final child in [_actions, _header]) {
+      if (!_scrolls(child) && hit(child)) return true;
+    }
+    if (!_view.contains(position)) return false;
+    for (final child in _parts.reversed) {
+      if (_scrolls(child) && hit(child)) return true;
+    }
+    return false;
+  }
+
+  @override
+  Rect? describeApproximatePaintClip(RenderObject child) =>
+      _clips && _scrolls(child as RenderBox) ? _view : null;
+
+  /// What scrolls, in the tree a screen reader reads as far as it scrolls,
+  /// out of view or not ([SingleChildScrollView]'s, from its view).
+  @override
+  Rect? describeSemanticsClip(RenderObject child) {
+    if (!_scrolls(child as RenderBox)) return null;
+    return Rect.fromLTRB(_view.left, _view.top - offset.pixels, _view.right,
+        _view.bottom + _maxScroll - offset.pixels);
+  }
+
+  @override
+  void describeSemanticsConfiguration(SemanticsConfiguration config) {
+    super.describeSemanticsConfiguration(config);
+    // The parts that stay apart from those that scroll ([_Stays]).
+    config.addTagForChildren(RenderViewport.useTwoPaneSemantics);
+  }
+
+  @override
+  void visitChildrenForSemantics(RenderObjectVisitor visitor) {
+    // In paint order: what scrolls, then the parts that stay over it.
+    for (final child in _parts) {
+      if (_scrolls(child)) visitor(child);
+    }
+    for (final child in [_header, _actions]) {
+      if (!_scrolls(child)) visitor(child);
+    }
+  }
+
+  /// The scroll that shows [target] at [alignment] of the view where it
+  /// scrolls, between the parts that stay; where it stays, or where it is
+  /// the view itself, the scroll as it is.
+  @override
+  RevealedOffset getOffsetToReveal(RenderObject target, double alignment,
+      {Rect? rect, Axis? axis}) {
+    rect ??= target.paintBounds;
+    if (target == this) {
+      return RevealedOffset(offset: offset.pixels, rect: rect);
+    }
+    var part = target;
+    while (part.parent != this) {
+      part = part.parent!;
+    }
+    final child = part as RenderBox;
+    final bounds =
+        MatrixUtils.transformRect(target.getTransformTo(child), rect);
+    if (!_scrolls(child)) {
+      return RevealedOffset(
+          offset: offset.pixels, rect: bounds.shift(_placeOf(child)));
+    }
+    final to = _startOf(child) +
+        bounds.top -
+        _view.top -
+        (_view.height - bounds.height) * alignment;
+    return RevealedOffset(offset: to, rect: bounds.shift(_placeOf(child, to)));
+  }
+
+  @override
+  void showOnScreen({
+    RenderObject? descendant,
+    Rect? rect,
+    Duration duration = Duration.zero,
+    Curve curve = Curves.ease,
+  }) {
+    if (!offset.allowImplicitScrolling) {
+      return super.showOnScreen(
+          descendant: descendant, rect: rect, duration: duration, curve: curve);
+    }
+    final shown = RenderViewportBase.showInViewport(
+      descendant: descendant,
+      viewport: this,
+      offset: offset,
+      rect: rect,
+      duration: duration,
+      curve: curve,
+    );
+    super.showOnScreen(rect: shown, duration: duration, curve: curve);
+  }
+
+  // As a scroll view: as wide as its widest part, as high as its parts
+  // together; no baseline, which would move as it scrolls.
+  @override
+  double computeMinIntrinsicWidth(double height) => children.fold(
+      0, (width, child) => math.max(width, child.getMinIntrinsicWidth(height)));
+
+  @override
+  double computeMaxIntrinsicWidth(double height) => children.fold(
+      0, (width, child) => math.max(width, child.getMaxIntrinsicWidth(height)));
+
+  @override
+  double computeMinIntrinsicHeight(double width) => children.fold(
+      0, (height, child) => height + child.getMinIntrinsicHeight(width));
+
+  @override
+  double computeMaxIntrinsicHeight(double width) => children.fold(
+      0, (height, child) => height + child.getMaxIntrinsicHeight(width));
+
+  @override
+  Size computeDryLayout(BoxConstraints constraints) {
+    final parts = BoxConstraints.tightFor(width: constraints.maxWidth);
+    final whole = children.fold(
+        0.0, (height, child) => height + child.getDryLayout(parts).height);
+    return constraints.constrain(Size(constraints.maxWidth, whole));
+  }
+
+  @override
+  double? computeDryBaseline(
+          BoxConstraints constraints, TextBaseline baseline) =>
+      null;
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties
+      ..add(FlagProperty('header',
+          value: _scrolling.header, ifTrue: 'header scrolls'))
+      ..add(FlagProperty('actions',
+          value: _scrolling.actions, ifTrue: 'actions scroll'))
+      ..add(DoubleProperty('maxScroll', _maxScroll));
   }
 }

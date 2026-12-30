@@ -204,12 +204,16 @@ class _ScannedRowSheetState extends State<ScannedRowSheet> {
   void _save() {
     final count = _checked();
     if (count == null) {
-      _focus.requestFocus();
+      final field = _focus.context;
+      // The focus in the count and its keyboard up, as a tap on the field
+      // brings them: a keyboard the person hid keeps the field's focus, so
+      // only the field's own request shows it again (TextField.focusNode).
+      field?.findAncestorStateOfType<EditableTextState>()?.requestKeyboard();
       // The count into view with its message, wherever the person scrolled
       // the details: any of the count shows it whole ([_SheetViewport]),
       // and the message's own height is the view's to follow as it lays
       // the message out.
-      _focus.context?.findRenderObject()?.showOnScreen();
+      field?.findRenderObject()?.showOnScreen();
       return;
     }
     Navigator.of(context).pop(RowCounted(count));

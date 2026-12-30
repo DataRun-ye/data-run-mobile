@@ -308,6 +308,26 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  // A save that fails brings back the keyboard the person hid, as a tap on
+  // the count does: on Android the back key hides it and the count keeps
+  // the focus, so the person can type the count at once. A bale's sheet in
+  // ar at text 1.0 on the 568 dp window, the count emptied, the keyboard
+  // hidden (its room gone with it), then «حفظ».
+  testWidgets(
+      'in ar, the keyboard hidden and the count emptied, a failed save '
+      'brings the keyboard back', (tester) async {
+    await openRowSheet(tester, bale, keyboard: 280);
+    final parts = rowSheetParts(bale, ar);
+    await tester.enterText(parts.count, '');
+    await tester.pumpAndSettle();
+    tester.testTextInput.hide();
+    tester.view.viewInsets = FakeViewPadding.zero;
+    await tester.pumpAndSettle();
+    await tester.tap(parts.save);
+    await tester.pumpAndSettle();
+    expect(tester.testTextInput.isVisible, isTrue);
+  });
+
   // The count's message is shown whole at a large text, on as many lines as
   // it takes, up to three, as the scan field's and the typed entry's are:
   // the refusal of 0 (the field takes a positive whole number), the

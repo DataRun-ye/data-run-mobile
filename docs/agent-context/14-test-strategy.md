@@ -47,7 +47,7 @@ Each claim lives at the lowest level that can show it failing.
 | Widget | behaviour through the public surface: what is shown, what a tap does, what is saved, what reaches a platform channel | `flutter_test`, fakes at the platform boundary, a fake clock, in-memory drift | every PR | < 1 s |
 | Golden | visual layout across the envelope: wrapping, clipping, covering, colour in both themes | `matchesGoldenFile`, real fonts vendored in the repo, Linux only, tagged `golden` | every PR (Linux) | < 0.5 s |
 | Accessibility | tap targets, labels, contrast, semantics merging | `meetsGuideline(...)`, `getSemantics` | every PR, inside the widget tests | — |
-| Device / integration | the real camera and ML Kit decode, tones and vibration, the keyboard, the system text scale, TalkBack, frame-time budgets | [`integration_test`](https://docs.flutter.dev/testing/integration-tests) on an Android emulator ([Gradle Managed Devices](https://developer.android.com/studio/test/gradle-managed-devices)); the Linux desktop build under Xvfb for pointer input | nightly and before a release | minutes |
+| Device / integration | the real camera and ML Kit decode, tones and vibration, the keyboard, the system text scale, TalkBack; frame times | [`integration_test`](https://docs.flutter.dev/testing/integration-tests) on an Android emulator ([Gradle Managed Devices](https://developer.android.com/studio/test/gradle-managed-devices)); the Linux desktop build under Xvfb for pointer input; frame times in profile mode on a team test device, by hand | nightly and before a release; frame times by hand | minutes |
 
 - Tests never run on the owner's own devices. They run on emulators, a team
   test device, or a device farm.
@@ -69,8 +69,30 @@ Each claim lives at the lowest level that can show it failing.
   mouse, wheel, trackpad and key input, never for Android-only behaviour.
   (reasoned)
 
-**Pending:** goldens, the accessibility checks and the device level. None
-exists yet. (measured at `396cda6f`)
+The device level has one test so far:
+[`integration_test/summary_scroll_perf_test.dart`](../../integration_test/summary_scroll_perf_test.dart),
+driven by [`test_driver/perf_driver.dart`](../../test_driver/perf_driver.dart).
+It records each frame's build and raster times while the form summary
+scrolls, in profile mode, on a real phone.
+[`integration_test/table_scroll_perf_app.dart`](../../integration_test/table_scroll_perf_app.dart)
+is an app of the same kind for the records table and a repeat's table,
+measured with fixed `adb` swipes. (read) The gate never runs either:
+`flutter test` without paths reads only `test/` (Flutter 3.44.8,
+`flutter_tools/lib/src/commands/test.dart`). (read)
+
+They stay manual measurements on a team test device. They are not part of
+the nightly emulator run, because frame times on an emulator say nothing
+about a phone, and they never run on a personal or production device. The
+test's header gives the reason in its DANGER note: when `flutter drive`
+ends, it uninstalls the package it resolved before building, which in a
+tree with no APK built yet is the production app's id, and the app's data
+goes with it. It also gives the one safe way to run it: a distinct
+application id, checked in the built APK before anything touches the
+device.
+
+**Pending:** goldens, the accessibility checks, and the nightly emulator and
+Linux desktop runs. None exists yet. (measured: no test calls
+`matchesGoldenFile` or `meetsGuideline`, and no workflow but the gate)
 
 ## 3. Behaviour, not implementation
 

@@ -154,9 +154,9 @@ class _ScannedRowSheetState extends State<ScannedRowSheet> {
   /// until they are ([_place]).
   ({double count, double actions, double header})? _heights;
 
-  /// The keyboard's height as last seen; as the sheet opens, and as the
-  /// keyboard rises, the count is brought into view whole
-  /// ([_revealCount]).
+  /// The keyboard's height as last seen; as the sheet opens, as the
+  /// keyboard rises, and as a part's size changes, the count is brought
+  /// into view whole ([_revealCount]).
   double _keyboard = 0;
   bool _revealCount = true;
 
@@ -198,8 +198,23 @@ class _ScannedRowSheetState extends State<ScannedRowSheet> {
     );
   }
 
+  /// A part's size changed as it was laid out: the text's size, its
+  /// weight, its words, the count's message under it. The count, the
+  /// actions and the headline are measured again once the frame is laid
+  /// out, and the room decided again from their new heights ([_place]), as
+  /// a keyboard raised makes it; the count then brought into view whole.
+  /// The frame the size changed in keeps the room as decided before: the
+  /// details, the sheet's one flexible part, give way; it would overflow
+  /// only where the headline and the actions alone outgrew the sheet.
+  bool _resized(SizeChangedLayoutNotification notification) {
+    _revealCount = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) => _place());
+    return true;
+  }
+
   /// The count, the actions and the headline measured as laid out; then,
-  /// the sheet opened or the keyboard risen, the count into view.
+  /// the sheet opened, the keyboard risen or a part's size changed, the
+  /// count into view.
   void _place() {
     if (!mounted) return;
     final count = _countKey.currentContext?.size?.height ?? 0;
@@ -289,37 +304,41 @@ class _ScannedRowSheetState extends State<ScannedRowSheet> {
     final actions = Padding(
       key: _actionsKey,
       padding: const EdgeInsetsDirectional.fromSTEB(24, 8, 24, 16),
-      child: Row(
-        children: [
-          TextButton.icon(
-            style: TextButton.styleFrom(foregroundColor: colors.error),
-            onPressed: () => Navigator.of(context).pop(const RowDeleted()),
-            icon: const Icon(Icons.delete_outline),
-            label: Text(s.scanDeleteRow),
-          ),
-          const Spacer(),
-          if (_counts) FilledButton(onPressed: _save, child: Text(s.save)),
-        ],
+      child: SizeChangedLayoutNotifier(
+        child: Row(
+          children: [
+            TextButton.icon(
+              style: TextButton.styleFrom(foregroundColor: colors.error),
+              onPressed: () => Navigator.of(context).pop(const RowDeleted()),
+              icon: const Icon(Icons.delete_outline),
+              label: Text(s.scanDeleteRow),
+            ),
+            const Spacer(),
+            if (_counts) FilledButton(onPressed: _save, child: Text(s.save)),
+          ],
+        ),
       ),
     );
     final header = Padding(
       key: _headerKey,
       padding: const EdgeInsets.symmetric(horizontal: 24),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Expanded(
-            child: Padding(
-              padding: const EdgeInsets.only(top: 8),
-              child: Text(widget.headline, style: theme.textTheme.titleLarge),
+      child: SizeChangedLayoutNotifier(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: Text(widget.headline, style: theme.textTheme.titleLarge),
+              ),
             ),
-          ),
-          IconButton(
-            onPressed: () => Navigator.of(context).pop(),
-            tooltip: s.close,
-            icon: const Icon(Icons.close),
-          ),
-        ],
+            IconButton(
+              onPressed: () => Navigator.of(context).pop(),
+              tooltip: s.close,
+              icon: const Icon(Icons.close),
+            ),
+          ],
+        ),
       ),
     );
     // Each detail's label and value one node for a screen reader, so that
@@ -373,26 +392,28 @@ class _ScannedRowSheetState extends State<ScannedRowSheet> {
           ],
           if (_counts) ...[
             const SizedBox(height: 24),
-            TextField(
-              key: _countKey,
-              controller: _count,
-              focusNode: _focus,
-              autofocus: true,
-              keyboardType: TextInputType.number,
-              inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-              textDirection: TextDirection.ltr,
-              textInputAction: TextInputAction.done,
-              onSubmitted: (_) => _save(),
-              onChanged: (_) {
-                if (_error != null) setState(() => _error = null);
-              },
-              decoration: InputDecoration(
-                labelText: s.scanCountFound,
-                helperText: s.scanCountOnLabel(labelCount == null
-                    ? s.scanNotRead
-                    : isolated('$labelCount')),
-                errorText: _error,
-                border: const OutlineInputBorder(),
+            SizeChangedLayoutNotifier(
+              child: TextField(
+                key: _countKey,
+                controller: _count,
+                focusNode: _focus,
+                autofocus: true,
+                keyboardType: TextInputType.number,
+                inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                textDirection: TextDirection.ltr,
+                textInputAction: TextInputAction.done,
+                onSubmitted: (_) => _save(),
+                onChanged: (_) {
+                  if (_error != null) setState(() => _error = null);
+                },
+                decoration: InputDecoration(
+                  labelText: s.scanCountFound,
+                  helperText: s.scanCountOnLabel(labelCount == null
+                      ? s.scanNotRead
+                      : isolated('$labelCount')),
+                  errorText: _error,
+                  border: const OutlineInputBorder(),
+                ),
               ),
             ),
           ],
@@ -401,40 +422,43 @@ class _ScannedRowSheetState extends State<ScannedRowSheet> {
     );
     return Padding(
       padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
-      child: LayoutBuilder(builder: (context, constraints) {
-        WidgetsBinding.instance.addPostFrameCallback((_) => _place());
-        // Decided as the sheet's room is laid out, so that a room made
-        // shorter, by a keyboard or the window, overflows in no frame.
-        final scrolling = _scrolling(constraints.maxHeight);
-        return Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            if (!scrolling.header) header,
-            // Keyed, as the details are: they and their scroll stay as they
-            // are, where they stood, as the headline moves in or out.
-            Flexible(
-              key: const ValueKey('scroll'),
-              child: Scrollbar(
-                controller: _details,
-                thumbVisibility: true,
-                child: SingleChildScrollView(
+      child: NotificationListener<SizeChangedLayoutNotification>(
+        onNotification: _resized,
+        child: LayoutBuilder(builder: (context, constraints) {
+          WidgetsBinding.instance.addPostFrameCallback((_) => _place());
+          // Decided as the sheet's room is laid out, so that a room made
+          // shorter, by a keyboard or the window, overflows in no frame.
+          final scrolling = _scrolling(constraints.maxHeight);
+          return Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (!scrolling.header) header,
+              // Keyed, as the details are: they and their scroll stay as they
+              // are, where they stood, as the headline moves in or out.
+              Flexible(
+                key: const ValueKey('scroll'),
+                child: Scrollbar(
                   controller: _details,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      if (scrolling.header) header,
-                      details,
-                      if (scrolling.actions) actions,
-                    ],
+                  thumbVisibility: true,
+                  child: SingleChildScrollView(
+                    controller: _details,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        if (scrolling.header) header,
+                        details,
+                        if (scrolling.actions) actions,
+                      ],
+                    ),
                   ),
                 ),
               ),
-            ),
-            if (!scrolling.actions) actions,
-          ],
-        );
-      }),
+              if (!scrolling.actions) actions,
+            ],
+          );
+        }),
+      ),
     );
   }
 }

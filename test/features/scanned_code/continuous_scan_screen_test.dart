@@ -21,6 +21,7 @@ import 'package:datarunmobile/features/scanned_code/presentation/scanned_row_she
 import 'package:datarunmobile/features/scanned_code/presentation/typed_entry_dialog.dart';
 import 'package:datarunmobile/generated/l10n.dart';
 import 'package:drift/native.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
@@ -156,6 +157,7 @@ void main() {
     Size screen = const Size(360, 640),
     double textScale = 1,
     TextScaler? scaler,
+    ValueListenable<TextScaler>? scaling,
     bool settleTheCamera = true,
     ScannedCodeReader? reader,
     bool realFonts = false,
@@ -182,11 +184,19 @@ void main() {
         GlobalCupertinoLocalizations.delegate,
       ],
       supportedLocales: S.delegate.supportedLocales,
-      builder: (context, child) => MediaQuery(
-        data: MediaQuery.of(context)
-            .copyWith(textScaler: scaler ?? TextScaler.linear(textScale)),
-        child: child!,
-      ),
+      builder: (context, child) {
+        Widget scaled(TextScaler textScaler) => MediaQuery(
+              data: MediaQuery.of(context).copyWith(textScaler: textScaler),
+              child: child!,
+            );
+        // A text size the test changes, as the phone's settings do.
+        if (scaling != null) {
+          return ValueListenableBuilder(
+              valueListenable: scaling,
+              builder: (context, textScaler, _) => scaled(textScaler));
+        }
+        return scaled(scaler ?? TextScaler.linear(textScale));
+      },
       home: Builder(
         builder: (context) => Scaffold(
           body: Center(
@@ -666,6 +676,7 @@ void main() {
   Future<void> openIn(WidgetTester tester, Locale locale,
       {required double textScale,
       TextScaler? scaler,
+      ValueListenable<TextScaler>? scaling,
       int? expected,
       Size screen = const Size(360, 640),
       List<Map<String, Object?>> stored = const []}) async {
@@ -679,6 +690,7 @@ void main() {
     await openScreen(tester,
         textScale: textScale,
         scaler: scaler,
+        scaling: scaling,
         realFonts: true,
         locale: locale,
         expected: expected,
@@ -3562,6 +3574,83 @@ void main() {
         }
       }
     }
+
+    // The text's size changed while a sheet is open, the keyboard up, as a
+    // person may change it in the phone's settings: the sheet decides its
+    // room again from its parts' new sizes, as a keyboard raised makes it.
+    // Nothing overflows in any frame; the count is whole in view above the
+    // keyboard at either size; back at text 1.0, each of the count, the
+    // actions, the headline and «إغلاق» is whole in view, or not, as it was
+    // before. A bale's sheet on a 568 dp window, under a 330 dp keyboard.
+    testWidgets(
+        'on a 568 dp window, under a keyboard of 330 dp, the text\'s size '
+        'changed from 1.0 to 2.0 and back while the sheet is open: nothing '
+        'overflows, the count whole in view, and back at 1.0 the sheet as it '
+        'was', (tester) async {
+      final scaling = ValueNotifier(TextScaler.noScaling);
+      addTearDown(scaling.dispose);
+      await openIn(tester, const Locale('ar'),
+          textScale: 1,
+          scaling: scaling,
+          expected: 607,
+          screen: small,
+          stored: [
+            for (var i = 1; i <= 3; i++)
+              receiptRow('b$i', baleWith(sscc(i)), 50),
+          ]);
+      await tester.tap(rowTile(baleHead(3)));
+      await tester.pumpAndSettle();
+      final sheet = find.byType(ScannedRowSheet);
+      expect(sheet, findsOneWidget);
+      const keyboard = 330.0;
+      tester.view.viewInsets = const FakeViewPadding(bottom: keyboard * 3);
+      await tester.pumpAndSettle();
+      final words = S.of(tester.element(sheet));
+      final parts = {
+        'the count': find.byType(TextField),
+        '«${words.save}»':
+            find.descendant(of: sheet, matching: find.text(words.save)),
+        '«${words.scanDeleteRow}»': find.descendant(
+            of: sheet, matching: find.text(words.scanDeleteRow)),
+        'the headline':
+            find.descendant(of: sheet, matching: find.text(baleHead(3))),
+        '«${words.close}»': find.byTooltip(words.close),
+      };
+
+      // Whole where the person sees it: in the sheet, above the keyboard,
+      // and in the details' view where it scrolls with them.
+      bool inView(Finder part) {
+        var view = Rect.fromLTRB(
+            0, tester.getRect(sheet).top, small.width, small.height - keyboard);
+        final scroll =
+            find.ancestor(of: part, matching: find.byType(Scrollable));
+        if (scroll.evaluate().isNotEmpty) {
+          view = view.intersect(tester.getRect(scroll.first));
+        }
+        final rect = tester.getRect(part);
+        return rect.top >= view.top - 0.01 && rect.bottom <= view.bottom + 0.01;
+      }
+
+      Map<String, bool> shown() => {
+            for (final MapEntry(:key, :value) in parts.entries)
+              key: inView(value)
+          };
+
+      final before = shown();
+      expect(before['the count'], isTrue, reason: 'text 1.0: the count');
+      scaling.value = const TextScaler.linear(2);
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull,
+          reason: 'text 2.0: an overflow in a frame');
+      expect(inView(parts['the count']!), isTrue,
+          reason:
+              'text 2.0: the count, ${tester.getRect(parts['the count']!)}');
+      scaling.value = TextScaler.noScaling;
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull,
+          reason: 'back at text 1.0: an overflow in a frame');
+      expect(shown(), before, reason: 'back at text 1.0: each part in view');
+    });
 
     // A window shorter than a phone's, without a keyboard (a split screen,
     // a desktop window): the sheet gives up its room in the order it does

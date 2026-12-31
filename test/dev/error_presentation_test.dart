@@ -283,7 +283,8 @@ void main() {
     const legacy =
         'DioException [receive timeout]: receiveTimeout after 100 seconds';
 
-    expect(submissionSyncFailureMessage(legacy), S.current.syncFailed);
+    expect(
+        submissionSyncFailureMessage(legacy), S.current.submissionServerError);
     expect(
         submissionSyncFailureMessage(legacy), isNot(contains('DioException')));
   });

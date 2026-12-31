@@ -396,6 +396,18 @@ void main() {
       expect(find.text('E4117'), findsOneWidget);
     });
 
+    testWidgets(
+        'a failure that cannot be read says «فشل الإرسال» once, as the '
+        'title, and under it the record\'s own message', (tester) async {
+      await open(tester,
+          storedFailure:
+              'DioException [receive timeout]: receiveTimeout after 100 s');
+
+      expect(find.text(S.current.syncFailed), findsOneWidget);
+      expect(find.text(S.current.submissionServerError), findsOneWidget);
+      expect(find.textContaining('DioException'), findsNothing);
+    });
+
     testWidgets('a failed request shows no code', (tester) async {
       await open(
         tester,

@@ -116,6 +116,9 @@ class QTextTypeFieldState<T> extends ConsumerState<QTextTypeField<T>> {
             }
           : null,
       formControl: control,
+      // A value the form records itself, the person never
+      // (FormElementState.readOnly): shown, not typed into.
+      readOnly: widget.element.elementState.readOnly,
       maxLength: widget.element.maxLength,
       maxLines: widget.element.maxLines,
       textInputAction: formInstance.fieldInputAction(elementPath),

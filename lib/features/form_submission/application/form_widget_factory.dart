@@ -7,6 +7,7 @@ import 'package:datarunmobile/features/form_submission/presentation/field/q_drop
 import 'package:datarunmobile/features/form_submission/presentation/field/q_reactive_date_time_field.widget.dart';
 import 'package:datarunmobile/features/form_submission/presentation/field/q_reactive_multi_select_field.widget.dart';
 import 'package:datarunmobile/features/form_submission/presentation/field/q_reactive_single_select_field.widget.dart';
+import 'package:datarunmobile/features/form_submission/presentation/field/q_read_only_choice_field.widget.dart';
 import 'package:datarunmobile/features/form_submission/presentation/field/q_switch_field.widget.dart';
 import 'package:datarunmobile/features/form_submission/presentation/field/q_text_type_field.widget.dart';
 import 'package:datarunmobile/features/form_submission/presentation/field/reactive_progress_select_chip.widget.dart';
@@ -81,6 +82,11 @@ class FieldFactory {
         return QReactiveTeamSelectChip(
             element: element as FieldInstance<String>);
       case ValueType.SelectOne:
+        // A choice the form records itself shows its option, offering none.
+        if (element.elementState.readOnly) {
+          return QReadOnlyChoiceField(
+              element: element as FieldInstance<String>);
+        }
         if ((element.choiceFilter?.options ?? element.visibleOption).length <=
             8) {
           return QReactiveSingleSelectField(

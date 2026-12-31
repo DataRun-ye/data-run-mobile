@@ -187,6 +187,17 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  /// Typed entry closed with ✕, what was typed in it not given: ✕ asks
+  /// first, and «خروج دون حفظ» closes it.
+  Future<void> leaveTypedEntry(WidgetTester tester) async {
+    await tester.tap(find.byTooltip('إغلاق'));
+    await tester.pumpAndSettle();
+    expect(find.text('هل تريد الخروج دون حفظ؟'), findsOneWidget);
+    await tester.tap(find.widgetWithText(TextButton, 'خروج دون حفظ'));
+    await tester.pumpAndSettle();
+    expect(find.byType(TypedEntryDialog), findsNothing);
+  }
+
   /// «كتابة الرمز» under the field, then [number] and [count] typed.
   Future<void> typeBale(WidgetTester tester, String number, String count) async {
     await tester.tap(find.widgetWithText(TextButton, 'كتابة الرمز'));
@@ -301,8 +312,7 @@ void main() {
           findsOneWidget);
       expect(find.byType(TypedEntryDialog), findsOneWidget,
           reason: 'refused, it stays open');
-      await tester.tap(find.byTooltip('إغلاق'));
-      await tester.pumpAndSettle();
+      await leaveTypedEntry(tester);
       expect(added.element('code').value, isNull);
       expect(added.element('nets').value, isNull);
     });
@@ -325,8 +335,7 @@ void main() {
       await typeBale(tester, '069733253918768274', '50');
       expect(find.text('مكرر: هذا الملصق مُضاف من قبل في الصف 2.'),
           findsOneWidget);
-      await tester.tap(find.byTooltip('إغلاق'));
-      await tester.pumpAndSettle();
+      await leaveTypedEntry(tester);
 
       expect(row.element('code').value, '(00)069733253918768281');
       expect(row.element('nets').value, 30);
@@ -395,8 +404,7 @@ void main() {
       expect(find.text(atLeastOne), findsOneWidget);
       expect(find.byType(TypedEntryDialog), findsOneWidget,
           reason: 'refused, it stays open');
-      await tester.tap(find.byTooltip('إغلاق'));
-      await tester.pumpAndSettle();
+      await leaveTypedEntry(tester);
       expect(added.element('code').value, isNull);
       expect(added.element('nets').value, isNull);
     });
@@ -414,8 +422,7 @@ void main() {
       expect(find.text(atLeastOne), findsOneWidget);
       expect(find.byType(TypedEntryDialog), findsOneWidget,
           reason: 'refused, it stays open');
-      await tester.tap(find.byTooltip('إغلاق'));
-      await tester.pumpAndSettle();
+      await leaveTypedEntry(tester);
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
       expect(find.byType(ScannedCodeField), findsOneWidget,

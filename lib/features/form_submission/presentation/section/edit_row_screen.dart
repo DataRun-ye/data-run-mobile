@@ -1,5 +1,5 @@
 import 'package:datarunmobile/app/di/injection.dart';
-import 'package:datarunmobile/core/common/confirmation_service.dart';
+import 'package:datarunmobile/core/common/unsaved_input.dart';
 import 'package:datarunmobile/features/form_submission/application/element/form_element.dart';
 import 'package:datarunmobile/features/form_submission/application/field_context_registry.dart';
 import 'package:datarunmobile/features/form_submission/application/repeat_row_edit_session.dart';
@@ -171,57 +171,20 @@ class _EditRowScreenState extends State<EditRowScreen> {
         _requestPop(RepeatRowEditResult.discarded);
         return;
       case RepeatRowBackAction.confirm:
-        final action = await _showCloseDecisionDialog(context);
-        if (!mounted || action == null) {
+        final answer = await askToLeaveUnsaved(context,
+            canSave: widget.session.canSave);
+        if (!mounted) {
           return;
         }
-        if (action == RepeatRowEditResult.saved) {
-          await _saveAndClose(action);
-        } else if (action == RepeatRowEditResult.discarded) {
-          _requestPop(action);
+        switch (answer) {
+          case LeaveUnsavedAnswer.keepEditing:
+            return;
+          case LeaveUnsavedAnswer.save:
+            await _saveAndClose(RepeatRowEditResult.saved);
+          case LeaveUnsavedAnswer.leave:
+            _requestPop(RepeatRowEditResult.discarded);
         }
     }
-  }
-
-  Future<RepeatRowEditResult?> _showCloseDecisionDialog(
-    BuildContext context,
-  ) async {
-    final navigator = Navigator.of(context, rootNavigator: true);
-    final route = DialogRoute<RepeatRowEditResult>(
-      context: context,
-      themes: InheritedTheme.capture(
-        from: context,
-        to: navigator.context,
-      ),
-      builder: (dialogContext) => AlertDialog(
-        title: Text(S.of(dialogContext).unsavedChangesWarning),
-        content: Text(S.of(dialogContext).closeWithoutSaving),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext),
-            child: Text(S.of(dialogContext).keepEditing),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(
-              dialogContext,
-              RepeatRowEditResult.discarded,
-            ),
-            child: Text(S.of(dialogContext).discard),
-          ),
-          if (widget.session.canSave)
-            FilledButton(
-              onPressed: () => Navigator.pop(
-                dialogContext,
-                RepeatRowEditResult.saved,
-              ),
-              child: Text(S.of(dialogContext).saveAndClose),
-            ),
-        ],
-      ),
-    );
-    final action = await navigator.push(route);
-    await route.completed;
-    return action;
   }
 
   Future<void> _saveAndClose(RepeatRowEditResult action) async {
@@ -253,25 +216,11 @@ class _EditRowScreenState extends State<EditRowScreen> {
     )) {
       RepeatRowDeleteAction.now => true,
       RepeatRowDeleteAction.openerConfirm => await confirmDelete!(),
-      RepeatRowDeleteAction.confirmDiscard => await _confirmDiscardAndDelete(),
+      RepeatRowDeleteAction.confirmDiscard => await askToDeleteUnsaved(context),
     };
     if (confirmed && mounted) {
       _requestPop(RepeatRowEditResult.deleted);
     }
-  }
-
-  /// «تغييرات غير محفوظة»: whether to delete the row without saving its
-  /// edit, over the editor; true once «حذف». «متابعة التعديل» goes back to
-  /// the edit, as back's question does.
-  Future<bool> _confirmDiscardAndDelete() {
-    final s = S.of(context);
-    return askToConfirm(
-      context: context,
-      title: s.unsavedChangesWarning,
-      body: s.deleteRowWithoutSaving,
-      confirmLabel: s.delete,
-      cancelLabel: s.keepEditing,
-    );
   }
 
   void _requestPop([RepeatRowEditResult? result]) {

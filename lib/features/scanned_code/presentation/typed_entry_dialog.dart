@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:datarunmobile/core/common/unsaved_input.dart';
 import 'package:datarunmobile/core/form/element_template/field_template.entity.dart';
 import 'package:datarunmobile/core/form/element_template/scan_settings.dart';
 import 'package:datarunmobile/core/util/latin_digits_input_formatter.dart';
@@ -7,6 +8,7 @@ import 'package:datarunmobile/features/scanned_code/application/entered_code.dar
 import 'package:datarunmobile/features/scanned_code/application/scan_fill_targets.dart';
 import 'package:datarunmobile/features/scanned_code/application/scan_session.dart';
 import 'package:datarunmobile/features/scanned_code/application/typed_count.dart';
+import 'package:datarunmobile/features/scanned_code/application/unsaved_scan_input.dart';
 import 'package:datarunmobile/features/scanned_code/presentation/label_date.dart';
 import 'package:datarunmobile/features/scanned_code/presentation/scan_signals.dart';
 import 'package:datarunmobile/features/scanned_code/presentation/scan_words.dart';
@@ -29,6 +31,10 @@ enum TypedEntryAction { useCode, add }
 /// the row is added or not. A typed bale is `(00)` alone, its count typed
 /// beside it when the field fills a count, and checked by that count
 /// field's rules, as the row sheet checks it ([typedCountProblem]).
+///
+/// What is typed and not given ([boxesUnsaved]) never goes without a
+/// question: ✕ and back ask [askToLeaveUnsaved] first; with nothing typed,
+/// or the bale number the camera read as it opened, they close at once.
 class TypedEntryDialog extends StatefulWidget {
   const TypedEntryDialog({
     super.key,
@@ -147,6 +153,18 @@ class _TypedEntryDialogState extends State<TypedEntryDialog> {
       : const [_Box.gtin, _Box.serial, _Box.batch, _Box.date];
 
   String? get _prefilled => widget.scannedBaleNumber?.data('00');
+
+  /// What each box opened with: the bale number the camera read; every
+  /// other box empty.
+  late final Map<_Box, String> _opened = {
+    if (_prefilled case final number?) _Box.baleNumber: number,
+  };
+
+  /// Whether a box holds what typed entry has not given.
+  bool get _unsaved => boxesUnsaved(opened: _opened, typed: {
+        for (final MapEntry(key: box, value: text) in _text.entries)
+          box: text.text,
+      });
 
   @override
   void initState() {
@@ -361,14 +379,15 @@ class _TypedEntryDialogState extends State<TypedEntryDialog> {
     final s = _s;
     final add = widget.action == TypedEntryAction.add;
     final words = _words;
-    return Scaffold(
+    final page = Scaffold(
       appBar: AppBar(
         leading: IconButton(
           icon: const Icon(Icons.close),
           tooltip: add
               ? s.scanCloseWithoutAdding
               : MaterialLocalizations.of(context).closeButtonTooltip,
-          onPressed: () => Navigator.of(context).pop(),
+          // As back: it asks first where something typed is not given.
+          onPressed: () => Navigator.of(context).maybePop(),
         ),
         title:
             Text(s.scanTypeCode, maxLines: 1, overflow: TextOverflow.ellipsis),
@@ -415,6 +434,7 @@ class _TypedEntryDialogState extends State<TypedEntryDialog> {
         ],
       ),
     );
+    return UnsavedInputGuard(unsaved: _unsaved, child: page);
   }
 
   /// The most an app bar scales its title (Flutter's AppBar,

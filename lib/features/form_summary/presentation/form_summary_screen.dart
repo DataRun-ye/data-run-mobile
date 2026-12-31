@@ -27,7 +27,7 @@ import 'package:datarunmobile/database/shared/form_template_model.dart';
 import 'package:datarunmobile/database/shared/submission_status.dart';
 import 'package:datarunmobile/features/data_instance/application/submission_table_service.dart';
 import 'package:datarunmobile/features/data_instance/application/table.providers.dart';
-import 'package:datarunmobile/features/data_instance/presentation/cell_widgets/table_header_label.dart';
+import 'package:datarunmobile/commons/custom_widgets/table_heading.dart';
 import 'package:datarunmobile/features/data_instance/presentation/table_screen.dart';
 import 'package:datarunmobile/core/settings/app_settings.dart';
 import 'package:datarunmobile/features/activity_forms/application/activities.dart';
@@ -1554,7 +1554,7 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
         columns: [
           for (final (index, column) in columns.indexed)
             LazyTableColumn(
-              label: TableHeaderLabel(label: column.label, maxLines: 2),
+              label: TableHeaderLabel(label: column.label),
               tooltip: column.label,
               // Its whole width: the first and the last column with the
               // margin at the table's edge.

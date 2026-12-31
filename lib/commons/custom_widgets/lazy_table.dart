@@ -76,28 +76,77 @@ typedef LazyTableShare = ({double? fixed, double weight});
 /// added to the first and the last, half of it to the first after a
 /// [LazyTableSelection]'s column ([selectable]), whose width is the
 /// table's own.
+///
+/// [least] gives each column its least width, its padding but not the
+/// margins included: its heading's ([TableHeadings.widthOf] and the column
+/// spacing). A column it would share narrower takes that width, and the
+/// others share what is left, in proportion; columns that need more than
+/// the room together are wider than it, and the table scrolls sideways.
+/// [most] gives a column, when not null, the most it takes, the margins
+/// not included: the room it scrolls in, beside the pinned columns, so
+/// that its heading can show whole; the others share what it leaves, and
+/// the table is narrower than [minWidth] when every column is at its most.
+/// A column's least wins over its most.
 List<double> lazyTableWidthsFilling({
   required double room,
   double? minWidth,
   required List<LazyTableShare> shares,
   required double horizontalMargin,
   bool selectable = false,
+  List<double>? least,
+  List<double?>? most,
 }) {
   if (shares.isEmpty) return const [];
+  assert(least == null || least.length == shares.length);
+  assert(most == null || most.length == shares.length);
   final margin = horizontalMargin;
   final selection = selectable ? LazyTable.selectionWidth(margin) : 0.0;
   final firstMargin = selectable ? margin / 2 : margin;
   final fixed = shares.fold<double>(0, (sum, s) => sum + (s.fixed ?? 0));
   final free = math.max(0.0,
       math.max(room, minWidth ?? 0) - selection - margin - firstMargin - fixed);
-  final each = free / shares.length;
-  final shared = shares.fold<double>(
-      0, (sum, s) => s.fixed == null ? sum + each * s.weight : sum);
-  final ratio = shared == 0 ? 0.0 : free / shared;
-  final widths = [
-    for (final share in shares)
-      math.max(_minColumnWidth, share.fixed ?? each * share.weight * ratio),
+  final widths = [for (final share in shares) share.fixed ?? 0.0];
+  // The shared columns take what is free in proportion to their weights;
+  // one narrower than its least takes its least, and the others share the
+  // rest again; then one wider than its most takes its most, and the
+  // others share the rest again.
+  final open = [
+    for (final (index, share) in shares.indexed)
+      if (share.fixed == null) index,
   ];
+  double leastOf(int i) => least?[i] ?? 0;
+  double mostOf(int i) =>
+      math.max(most?[i] ?? double.infinity, leastOf(i));
+  var left = free;
+  while (open.isNotEmpty) {
+    final weights = open.fold<double>(0, (sum, i) => sum + shares[i].weight);
+    double shareOf(int i) =>
+        weights == 0 ? 0 : left * shares[i].weight / weights;
+    final short = [
+      for (final i in open)
+        if (shareOf(i) < leastOf(i)) i,
+    ];
+    final long = short.isNotEmpty
+        ? const <int>[]
+        : [
+            for (final i in open)
+              if (shareOf(i) > mostOf(i)) i,
+          ];
+    if (short.isEmpty && long.isEmpty) {
+      for (final i in open) {
+        widths[i] = shareOf(i);
+      }
+      break;
+    }
+    for (final i in short.isNotEmpty ? short : long) {
+      widths[i] = short.isNotEmpty ? leastOf(i) : mostOf(i);
+      left = math.max(0, left - widths[i]);
+      open.remove(i);
+    }
+  }
+  for (var i = 0; i < widths.length; i++) {
+    widths[i] = math.max(_minColumnWidth, widths[i]);
+  }
   if (widths.length == 1) {
     widths[0] += margin + firstMargin;
   } else {
@@ -106,6 +155,18 @@ List<double> lazyTableWidthsFilling({
   }
   return widths;
 }
+
+/// The margin [lazyTableWidthsFilling] adds to column [index] of [count]:
+/// at the table's start edge to the first ([selectable]: half of it, after
+/// the checkboxes), at its end edge to the last, none to the others. A
+/// column's heading has the room it scrolls in less this and its [least]'s
+/// column spacing.
+double lazyTableEdgeOf(int index,
+        {required int count,
+        required double horizontalMargin,
+        bool selectable = false}) =>
+    (index == 0 ? (selectable ? horizontalMargin / 2 : horizontalMargin) : 0) +
+    (index == count - 1 ? horizontalMargin : 0);
 
 /// The narrowest a column of [lazyTableWidthsFilling] is.
 const _minColumnWidth = 50.0;
@@ -258,6 +319,25 @@ class LazyTable extends StatefulWidget {
 
   final ScrollController? verticalController;
   final ScrollController? horizontalController;
+
+  /// The padding of [column] (0 is the first of the given columns, after
+  /// a [selection]'s while the table is [selectable]): the
+  /// [horizontalMargin] at the table's two outer edges, half of it after
+  /// the selection's column, and half the [columnSpacing] between columns.
+  /// A column's content, its heading's included, has its width less this.
+  static EdgeInsetsDirectional paddingOf(
+    int column, {
+    required int columnCount,
+    required bool selectable,
+    required double horizontalMargin,
+    required double columnSpacing,
+  }) =>
+      EdgeInsetsDirectional.only(
+        start: column == 0
+            ? (selectable ? horizontalMargin / 2 : horizontalMargin)
+            : columnSpacing / 2,
+        end: column == columnCount - 1 ? horizontalMargin : columnSpacing / 2,
+      );
 
   /// The width of a [selection]'s column, its padding included: as
   /// Material's data table gives it.
@@ -451,7 +531,6 @@ class _LazyTableState extends State<LazyTable> {
     // first; the given columns follow it.
     final selection = widget.rowCount > 0 ? widget.selection : null;
     final first = selection == null ? 0 : 1;
-    final last = first + columns.length - 1;
     final pinnedColumns =
         widget.pinnedColumnCount == 0 ? 0 : first + widget.pinnedColumnCount;
     final divider = Divider.createBorderSide(context,
@@ -468,13 +547,12 @@ class _LazyTableState extends State<LazyTable> {
     final lastRow = widget.rowCount;
     final margin = widget.horizontalMargin;
 
-    EdgeInsetsDirectional paddingOf(int column) => EdgeInsetsDirectional.only(
-          start: column == 0
-              ? margin
-              : column == 1 && selection != null
-                  ? margin / 2
-                  : widget.columnSpacing / 2,
-          end: column == last ? margin : widget.columnSpacing / 2,
+    EdgeInsetsDirectional paddingOf(int column) => LazyTable.paddingOf(
+          column - first,
+          columnCount: columns.length,
+          selectable: selection != null,
+          horizontalMargin: margin,
+          columnSpacing: widget.columnSpacing,
         );
     // A number's column at the right edge, in either direction.
     AlignmentGeometry alignmentOf(int column) =>

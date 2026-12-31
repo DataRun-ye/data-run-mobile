@@ -1,8 +1,8 @@
 import 'package:datarunmobile/commons/custom_widgets/lazy_table.dart';
+import 'package:datarunmobile/commons/custom_widgets/table_heading.dart';
 import 'package:datarunmobile/core/form/element_template/get_item_local_string.dart';
 import 'package:datarunmobile/database/shared/form_template_model.dart';
 import 'package:datarunmobile/features/data_instance/application/models.dart';
-import 'package:datarunmobile/features/data_instance/presentation/cell_widgets/table_header_label.dart';
 import 'package:datarunmobile/generated/l10n.dart';
 import 'package:flutter/material.dart';
 
@@ -33,7 +33,7 @@ mixin TableColumnsBuildExtension {
       if (showOrgUnit)
         (
           tooltip: S.current.place,
-          label: TableHeaderLabel(label: S.current.place, maxLines: 2),
+          label: TableHeaderLabel(label: S.current.place),
           share: (fixed: null, weight: _medium),
           numeric: false,
         ),
@@ -48,7 +48,7 @@ mixin TableColumnsBuildExtension {
       final label = getItemLocalString(f.label.unlock, defaultString: f.name);
       return (
         tooltip: label,
-        label: TableHeaderLabel(label: label, maxLines: 2),
+        label: TableHeaderLabel(label: label),
         share: (
           fixed: null,
           weight: appAppearance.compact ? _small : _medium,
@@ -96,13 +96,13 @@ mixin TableColumnsBuildExtension {
     return [
       (
         tooltip: S.current.created,
-        label: TableHeaderLabel(label: S.current.created, maxLines: 2),
+        label: TableHeaderLabel(label: S.current.created),
         share: (fixed: null, weight: weight),
         numeric: false,
       ),
       (
         tooltip: S.current.modified,
-        label: TableHeaderLabel(label: S.current.modified, maxLines: 2),
+        label: TableHeaderLabel(label: S.current.modified),
         share: (fixed: null, weight: weight),
         numeric: false,
       ),

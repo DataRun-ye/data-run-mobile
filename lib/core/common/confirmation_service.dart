@@ -24,8 +24,9 @@ class ConfirmationService {
 }
 
 /// Shows a confirmation dialog: true once confirmed, false on «إلغاء» or
-/// when it is dismissed. Its buttons close it from its own context, so it
-/// closes wherever it was pushed.
+/// when it is dismissed. It reads its words and its room from its own
+/// context, and its buttons close it from there, so it closes wherever it
+/// was pushed and follows its window as that changes.
 Future<bool> askToConfirm({
   required BuildContext context,
   required String title,
@@ -38,7 +39,7 @@ Future<bool> askToConfirm({
         title: Text(title),
         content: ConstrainedBox(
           constraints: BoxConstraints(
-              maxHeight: MediaQuery.of(context).size.height * 0.5),
+              maxHeight: MediaQuery.sizeOf(dialogContext).height * 0.5),
           child: SingleChildScrollView(
             child: ExpandableText(text: body, trimLines: 3),
           ),
@@ -46,7 +47,7 @@ Future<bool> askToConfirm({
         actions: [
           TextButton(
               onPressed: () => Navigator.of(dialogContext).pop(false),
-              child: Text(S.of(context).cancel)),
+              child: Text(S.of(dialogContext).cancel)),
           ElevatedButton(
               onPressed: () => Navigator.of(dialogContext).pop(true),
               child: Text(confirmLabel)),

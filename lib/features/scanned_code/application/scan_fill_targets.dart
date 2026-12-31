@@ -31,6 +31,25 @@ sealed class ScanFillTargets {
     return refused;
   }
 
+  static final _entryMethodIds = Expando<Set<String>>();
+
+  /// Whether [field] is where a scanned-code field of [form] records how its
+  /// code was entered: the field its `fills.entryMethod` names, its fills
+  /// taken here ([FillTargets]). A scan and typed entry write it, the
+  /// person never does: the scanned-code spec's D4 records it "in a
+  /// read-only field", so the form builds it read-only. Fills refused
+  /// ([FillsRefused]) fill nothing, and make nothing read-only.
+  static bool recordsEntryMethod(
+          FormTemplateRepository form, FieldTemplate field) =>
+      (_entryMethodIds[form] ??= {
+        for (final template in form.rootsFlatLookupMap().values)
+          if (template is FieldTemplate &&
+              template.type == ValueType.ScannedCode)
+            if (of(form, template) case FillTargets(:final entryMethodId?))
+              entryMethodId,
+      })
+          .contains(field.id);
+
   /// Resolves [field]'s fills as data-run-api's publish check judges them
   /// (`ScanSettingsValidator`): each names a field of the form in the
   /// scanned field's repeat scope (its row, a plain group inside the row

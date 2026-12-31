@@ -140,7 +140,9 @@ FormTemplateRepository receiptForm({
           'name': 'entry_method',
           'type': 'SelectOne',
           'optionSet': 'os-entry',
-          'readOnly': true,
+          // As data-run-api sends every field: it has no read-only setting
+          // (FormDataElementConf.getReadOnlyLegacy).
+          'readOnly': false,
           'path': 'transactions.entry_method',
           'parent': 'transactions-section',
           'order': 3,

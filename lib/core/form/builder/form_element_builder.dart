@@ -129,6 +129,10 @@ class FormElementBuilder {
       elementTemplate,
       initialFormValue,
     );
+    // Where a scan records how its code was entered is shown, never edited
+    // (ScanFillTargets.recordsEntryMethod).
+    final readOnly = elementTemplate.readOnly ||
+        ScanFillTargets.recordsEntryMethod(formFlatTemplate, elementTemplate);
     switch (elementTemplate.type) {
       case ValueType.Text:
       case ValueType.LongText:
@@ -142,8 +146,7 @@ class FormElementBuilder {
             form: rootFormControl,
             initialValue: retainedValue,
             elementProperties: FieldElementState<String>(
-                readOnly: elementTemplate.readOnly,
-                mandatory: elementTemplate.mandatory),
+                readOnly: readOnly, mandatory: elementTemplate.mandatory),
             template: elementTemplate);
       case ValueType.Date:
       case ValueType.Time:
@@ -152,8 +155,7 @@ class FormElementBuilder {
             form: rootFormControl,
             initialValue: retainedValue,
             elementProperties: FieldElementState<String>(
-                readOnly: elementTemplate.readOnly,
-                mandatory: elementTemplate.mandatory),
+                readOnly: readOnly, mandatory: elementTemplate.mandatory),
             template: elementTemplate);
 
       case ValueType.Calculated:
@@ -173,8 +175,7 @@ class FormElementBuilder {
             form: rootFormControl,
             initialValue: retainedValue,
             elementProperties: FieldElementState<int>(
-                readOnly: elementTemplate.readOnly,
-                mandatory: elementTemplate.mandatory),
+                readOnly: readOnly, mandatory: elementTemplate.mandatory),
             template: elementTemplate);
 
       case ValueType.Number:
@@ -184,8 +185,7 @@ class FormElementBuilder {
           form: rootFormControl,
           initialValue: retainedValue,
           elementProperties: FieldElementState<double>(
-              readOnly: elementTemplate.readOnly,
-              mandatory: elementTemplate.mandatory),
+              readOnly: readOnly, mandatory: elementTemplate.mandatory),
           template: elementTemplate,
         );
       case ValueType.Boolean:
@@ -195,8 +195,7 @@ class FormElementBuilder {
           form: rootFormControl,
           initialValue: retainedValue,
           elementProperties: FieldElementState<bool>(
-              readOnly: elementTemplate.readOnly,
-              mandatory: elementTemplate.mandatory),
+              readOnly: readOnly, mandatory: elementTemplate.mandatory),
           template: elementTemplate,
         );
       case ValueType.SelectOne:
@@ -212,7 +211,7 @@ class FormElementBuilder {
                       [])
               : null,
           elementProperties: FieldElementState<String>(
-              readOnly: elementTemplate.readOnly,
+              readOnly: readOnly,
               mandatory: elementTemplate.mandatory,
               visibleOptions: formFlatTemplate
                       .optionMap[elementTemplate.optionSet!]
@@ -233,7 +232,7 @@ class FormElementBuilder {
                         [])
                 : null,
             elementProperties: FieldElementState<List<String>>(
-                readOnly: elementTemplate.readOnly,
+                readOnly: readOnly,
                 mandatory: elementTemplate.mandatory,
                 visibleOptions: formFlatTemplate
                         .optionMap[elementTemplate.optionSet!]
@@ -245,8 +244,7 @@ class FormElementBuilder {
           form: rootFormControl,
           initialValue: retainedValue,
           elementProperties: FieldElementState<String>(
-              readOnly: elementTemplate.readOnly,
-              mandatory: elementTemplate.mandatory),
+              readOnly: readOnly, mandatory: elementTemplate.mandatory),
           template: elementTemplate,
         );
       case ValueType.ScannedCode:
@@ -254,8 +252,7 @@ class FormElementBuilder {
           form: rootFormControl,
           initialValue: retainedValue,
           elementProperties: FieldElementState<String>(
-              readOnly: elementTemplate.readOnly,
-              mandatory: elementTemplate.mandatory),
+              readOnly: readOnly, mandatory: elementTemplate.mandatory),
           template: elementTemplate,
           sentCodes: sent,
           scanSettingsRefused:

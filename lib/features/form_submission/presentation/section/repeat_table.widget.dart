@@ -373,7 +373,7 @@ class RepeatTableState extends ConsumerState<RepeatTable> {
                   foregroundColor: theme.colorScheme.error),
               onPressed: () => _confirmAndDelete(_dataSource.selectedItems),
               icon: const Icon(Icons.delete_sweep),
-              label: Text('${s.delete} ($selected)'),
+              label: Text(s.deleteCount(selected)),
             ),
           if (_scan case final scan?)
             FilledButton.icon(

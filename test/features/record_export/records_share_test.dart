@@ -160,7 +160,7 @@ void main() {
     ];
     expect(lines[0], [s.shareForm, 'Distribution']);
     expect(lines[1], [s.activity, 'نشاط تجريبي']);
-    expect(lines[2], [s.teams, 'الفريق 7']);
+    expect(lines[2], [s.teams, 'الفريق \u20667\u2069']);
     expect(lines[3], [s.summaryFilter, s.all]);
     expect(lines[4].first, s.sharedAt);
     expect(lines[5], ['سجلات هذا الهاتف فقط']);

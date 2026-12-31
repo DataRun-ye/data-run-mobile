@@ -514,6 +514,27 @@ class S {
     );
   }
 
+  /// `{seed, select, baseColor{Default} indigo{Indigo} blue{Blue} teal{Teal} green{Green} yellow{Yellow} orange{Orange} deepOrange{Deep orange} other{{seed}}}`
+  String colorSeedName(String seed) {
+    return Intl.select(
+      seed,
+      {
+        'baseColor': 'Default',
+        'indigo': 'Indigo',
+        'blue': 'Blue',
+        'teal': 'Teal',
+        'green': 'Green',
+        'yellow': 'Yellow',
+        'orange': 'Orange',
+        'deepOrange': 'Deep orange',
+        'other': '$seed',
+      },
+      name: 'colorSeedName',
+      desc: '',
+      args: [seed],
+    );
+  }
+
   /// `Change Password`
   String get changePassword {
     return Intl.message(
@@ -614,6 +635,16 @@ class S {
     return Intl.message('Delete', name: 'delete', desc: '', args: []);
   }
 
+  /// `Delete ({count})`
+  String deleteCount(int count) {
+    return Intl.message(
+      'Delete ($count)',
+      name: 'deleteCount',
+      desc: '',
+      args: [count],
+    );
+  }
+
   /// `field Contain Errors`
   String get fieldContainErrors {
     return Intl.message(
@@ -624,9 +655,29 @@ class S {
     );
   }
 
+  /// `{value} · Has an error`
+  String cellError(String value) {
+    return Intl.message(
+      '$value · Has an error',
+      name: 'cellError',
+      desc: '',
+      args: [value],
+    );
+  }
+
   /// `App Version`
   String get appVersion {
     return Intl.message('App Version', name: 'appVersion', desc: '', args: []);
+  }
+
+  /// `{version} ({build})`
+  String appVersionLine(String version, String build) {
+    return Intl.message(
+      '$version ($build)',
+      name: 'appVersionLine',
+      desc: '',
+      args: [version, build],
+    );
   }
 
   /// `Person Information`
@@ -724,9 +775,24 @@ class S {
     return Intl.message('Save', name: 'saveAndClose', desc: '', args: []);
   }
 
-  /// `Edit Item`
-  String get editItem {
-    return Intl.message('Edit Item', name: 'editItem', desc: '', args: []);
+  /// `Edit: {row}`
+  String editRowTitle(String row) {
+    return Intl.message(
+      'Edit: $row',
+      name: 'editRowTitle',
+      desc: '',
+      args: [row],
+    );
+  }
+
+  /// `v{number}`
+  String formVersionBadge(String number) {
+    return Intl.message(
+      'v$number',
+      name: 'formVersionBadge',
+      desc: '',
+      args: [number],
+    );
   }
 
   /// `Unsaved changes`
@@ -787,6 +853,16 @@ class S {
   /// `Team`
   String get team {
     return Intl.message('Team', name: 'team', desc: '', args: []);
+  }
+
+  /// `Team {code}`
+  String teamWithCode(String code) {
+    return Intl.message(
+      'Team $code',
+      name: 'teamWithCode',
+      desc: '',
+      args: [code],
+    );
   }
 
   /// `Not Started`
@@ -1083,9 +1159,14 @@ class S {
     return Intl.message('Loading…', name: 'loading', desc: '', args: []);
   }
 
-  /// `DOB`
-  String get dateOfBirth {
-    return Intl.message('DOB', name: 'dateOfBirth', desc: '', args: []);
+  /// `Date of birth: {date}`
+  String dateOfBirthIs(String date) {
+    return Intl.message(
+      'Date of birth: $date',
+      name: 'dateOfBirthIs',
+      desc: '',
+      args: [date],
+    );
   }
 
   /// `Days`
@@ -1953,9 +2034,14 @@ class S {
     );
   }
 
-  /// `Warning`
-  String get warning {
-    return Intl.message('Warning', name: 'warning', desc: '', args: []);
+  /// `Warning: {text}`
+  String fieldWarning(String text) {
+    return Intl.message(
+      'Warning: $text',
+      name: 'fieldWarning',
+      desc: '',
+      args: [text],
+    );
   }
 
   /// `Select Month`
@@ -1983,19 +2069,24 @@ class S {
     return Intl.message('Select Year', name: 'selectYear', desc: '', args: []);
   }
 
-  /// `Week {weekNum}`
-  String week(Object weekNum) {
+  /// `{year}, week {week}`
+  String weekOfYear(String year, String week) {
     return Intl.message(
-      'Week $weekNum',
-      name: 'week',
+      '$year, week $week',
+      name: 'weekOfYear',
       desc: '',
-      args: [weekNum],
+      args: [year, week],
     );
   }
 
-  /// `Of {year}`
-  String ofYear(Object year) {
-    return Intl.message('Of $year', name: 'ofYear', desc: '', args: [year]);
+  /// `Week {week} of {year}`
+  String weekOfYearPicker(String week, String year) {
+    return Intl.message(
+      'Week $week of $year',
+      name: 'weekOfYearPicker',
+      desc: '',
+      args: [week, year],
+    );
   }
 
   /// `Created`

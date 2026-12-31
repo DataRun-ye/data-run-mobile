@@ -3,8 +3,8 @@ import 'package:datarunmobile/app/di/injection.dart';
 import 'package:datarunmobile/core/util/string_extension.dart';
 import 'package:datarunmobile/database/app_database.dart';
 import 'package:datarunmobile/database/shared/d_identifiable_model.dart';
+import 'package:datarunmobile/data/record_placement.dart' show teamLabelOf;
 import 'package:drift/drift.dart' show BooleanExpressionOperators;
-import 'package:intl/intl.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 part 'teams.provider.g.dart';
@@ -69,7 +69,7 @@ Future<List<IdentifiableModel>> teams(Ref ref, {String? activity}) async {
   return query
       .map((t) => IdentifiableModel(
           id: t.id,
-          name: '${Intl.message('team')} ${t.code}',
+          name: teamLabelOf(t.code),
           code: t.code,
           properties: {'activity': t.activity}))
       .get();
@@ -113,7 +113,7 @@ Future<List<IdentifiableModel>> managedTeams(
   return query
       .map((t) => IdentifiableModel(
           id: t.id,
-          name: '${Intl.message('team')} ${t.code}',
+          name: teamLabelOf(t.code),
           code: t.code,
           properties: {'activity': t.activity}))
       .get();

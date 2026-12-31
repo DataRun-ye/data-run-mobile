@@ -1,5 +1,6 @@
 import 'package:datarunmobile/commons/custom_widgets/async_value.widget.dart';
 import 'package:datarunmobile/features/form/application/form_provider.dart';
+import 'package:datarunmobile/generated/l10n.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -42,7 +43,8 @@ class FormPrefixVersionBadge extends ConsumerWidget {
                 color: cs.surfaceContainer,
                 borderRadius: BorderRadius.circular(5),
               ),
-              child: Text('v${template.versionNumber}', style: metadataStyle),
+              child: Text(S.of(context).formVersionBadge('${template.versionNumber}'),
+                  style: metadataStyle),
             )
           ],
         );

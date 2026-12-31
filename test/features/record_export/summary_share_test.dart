@@ -160,7 +160,10 @@ void main() {
     final lines = _parse(utf8.decode(file.bytes));
     expect(lines[0], [s.shareForm, 'Distribution']);
     expect(lines[1], [s.activity, 'نشاط تجريبي']);
-    expect(lines[2], [s.teams, 'الفريق 7'], reason: 'a code, never a person');
+    // A header line, read as a sentence: the code isolated, as the screen
+    // writes it.
+    expect(lines[2], [s.teams, 'الفريق \u20667\u2069'],
+        reason: 'a code, never a person');
     expect(lines[3], [s.groupBy, s.place]);
     expect(lines[4],
         [s.summaryFilter, '${s.status}: ${s.summaryAllBut(s.refused)}']);

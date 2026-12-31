@@ -89,6 +89,14 @@
   "toggleBrightness": "Light theme",
   "selectColorTheme": "Select Color Theme",
   "selectASeedColor": "Choose the main color",
+  "colorSeedName": "{seed, select, baseColor{Default} indigo{Indigo} blue{Blue} teal{Teal} green{Green} yellow{Yellow} orange{Orange} deepOrange{Deep orange} other{{seed}}}",
+  "@colorSeedName": {
+    "placeholders": {
+      "seed": {
+        "type": "String"
+      }
+    }
+  },
   "changePassword": "Change Password",
   "language": "Language",
   "logoutNote": "your data will not be deleted when you login back again",
@@ -101,8 +109,35 @@
   "saveAndCheck": "Save and check",
   "save": "Save",
   "delete": "Delete",
+  "deleteCount": "Delete ({count})",
+  "@deleteCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "fieldContainErrors": "field Contain Errors",
+  "cellError": "{value} · Has an error",
+  "@cellError": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
   "appVersion": "App Version",
+  "appVersionLine": "{version} ({build})",
+  "@appVersionLine": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      },
+      "build": {
+        "type": "String"
+      }
+    }
+  },
   "personInformation": "Person Information",
   "done": "Done",
   "about": "About",
@@ -118,7 +153,22 @@
   "syncNow": "Sync now",
   "syncSettings": "Sync",
   "saveAndClose": "Save",
-  "editItem": "Edit Item",
+  "editRowTitle": "Edit: {row}",
+  "@editRowTitle": {
+    "placeholders": {
+      "row": {
+        "type": "String"
+      }
+    }
+  },
+  "formVersionBadge": "v{number}",
+  "@formVersionBadge": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
   "unsavedChangesWarning": "Unsaved changes",
   "closeWithoutSaving": "Leave without saving?",
   "permissionDenied": "Permission denied",
@@ -127,6 +177,14 @@
   "no": "No",
   "viewDetails": "Details",
   "team": "Team",
+  "teamWithCode": "Team {code}",
+  "@teamWithCode": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
   "not_started": "Not Started",
   "planned": "Not started",
   "expired": "Expired",
@@ -219,7 +277,14 @@
   "copiedToClipboard": "Copied: {value}",
   "copyToClipboard": "Copy",
   "loading": "Loading…",
-  "dateOfBirth": "DOB",
+  "dateOfBirthIs": "Date of birth: {date}",
+  "@dateOfBirthIs": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
   "days": "Days",
   "textHint": "Enter a text",
   "longTextHint": "Enter a text",
@@ -372,12 +437,39 @@
     }
   },
   "syncNotCompletedNext": "What is on the phone stays, and you can work with it. Tap Sync now again; if it keeps happening, tell your system admin.",
-  "warning": "Warning",
+  "fieldWarning": "Warning: {text}",
+  "@fieldWarning": {
+    "placeholders": {
+      "text": {
+        "type": "String"
+      }
+    }
+  },
   "selectMonth": "Select Month",
   "selectWeek": "Choose the week",
   "selectYear": "Select Year",
-  "week": "Week {weekNum}",
-  "ofYear": "Of {year}",
+  "weekOfYear": "{year}, week {week}",
+  "@weekOfYear": {
+    "placeholders": {
+      "year": {
+        "type": "String"
+      },
+      "week": {
+        "type": "String"
+      }
+    }
+  },
+  "weekOfYearPicker": "Week {week} of {year}",
+  "@weekOfYearPicker": {
+    "placeholders": {
+      "week": {
+        "type": "String"
+      },
+      "year": {
+        "type": "String"
+      }
+    }
+  },
   "created": "Created",
   "modified": "Modified",
   "demoLogin": "Demo login",

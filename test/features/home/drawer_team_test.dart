@@ -75,7 +75,7 @@ void main() {
       }
 
       final header = find.byType(Drawer);
-      final ownTeam = '${S.current.team} 7';
+      final ownTeam = S.current.teamWithCode('7');
       expect(
           find.descendant(
               of: header, matching: find.textContaining('مستخدم تجريبي')),

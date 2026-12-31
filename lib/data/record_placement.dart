@@ -1782,6 +1782,12 @@ Future<List<AddTarget>> readAddTargets(
   ];
 }
 
-/// A team as the app names it: «الفريق» and its code.
-String teamLabelOf(String? code) =>
-    '${Intl.message('team')} ${code ?? ''}'.trim();
+/// A team as the app names it: «الفريق» and its code, isolated (teamWithCode);
+/// «الفريق» alone when it has none. Looked up by name, as `team` is, so that
+/// it reads the same wherever the messages are loaded.
+String teamLabelOf(String? code) {
+  final shown = code?.trim() ?? '';
+  return shown.isEmpty
+      ? Intl.message('team')
+      : Intl.message('Team $shown', name: 'teamWithCode', args: [shown]);
+}

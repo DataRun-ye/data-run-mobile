@@ -190,10 +190,10 @@ void main() {
     ]);
     await pumpCell(tester, 0, 'code');
 
-    expect(find.text('${ltr(']C100069733253918768274')}! يحوي أخطاء'),
+    expect(find.text('${ltr(']C100069733253918768274')} · فيه خطأ'),
         findsOneWidget);
     expect(source.spokenLabelOf(0),
-        contains('الملصق: ]C100069733253918768274! يحوي أخطاء'));
+        contains('الملصق: ]C100069733253918768274 · فيه خطأ'));
   });
 
   testWidgets(
@@ -205,7 +205,7 @@ void main() {
     await pumpCell(tester, 0, 'code');
 
     expect(find.text(ltr(']C100069733253918768274')), findsOneWidget);
-    expect(find.textContaining('يحوي أخطاء'), findsNothing);
+    expect(find.textContaining('فيه خطأ'), findsNothing);
     expect(fieldOf(0, 'code').hasErrors, isFalse);
     expect(
         source.spokenLabelOf(0), contains('الملصق: ]C100069733253918768274, '));

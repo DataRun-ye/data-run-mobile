@@ -16,6 +16,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../support/app_theme.dart';
 import '../../support/place_finders.dart';
 import '../../support/placement_forms.dart';
+import '../../support/real_fonts.dart';
 import '../../support/records_harness.dart';
 import '../../support/sheet_heading.dart';
 
@@ -608,6 +609,9 @@ void main() {
         '(${screen.width.toInt()} dp, text $scale, ${brightness.name})',
         (tester) async {
       await tester.runAsync(store);
+      // Whether «رجوع» is on the screen is measured in a phone's fonts:
+      // the test font draws each glyph an em wide.
+      await tester.runAsync(loadRealFonts);
       tester.platformDispatcher.textScaleFactorTestValue = scale;
       addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
       await pumpRecordsScreen(
@@ -626,7 +630,7 @@ void main() {
         ),
         locale: const Locale('ar'),
         screen: screen,
-        theme: appTheme(brightness: brightness),
+        theme: withRealFonts(appTheme(brightness: brightness)),
         settle: false,
       );
       await tester.tap(find.text('open'));

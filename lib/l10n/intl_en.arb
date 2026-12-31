@@ -217,6 +217,7 @@
   "editItem": "Edit Item",
   "unsavedChangesWarning": "Unsaved changes",
   "closeWithoutSaving": "Close without saving?",
+  "deleteRowWithoutSaving": "Delete the row without saving the changes?",
   "scanYourCode": "Scan your code",
   "barcodeQrScan": "Barcode/QR Code",
   "permissionDenied": "Permission denied",

@@ -20,10 +20,10 @@ import '../scanned_code/support/receipt_form.dart';
 
 /// The row editor's «حذف الصف», opened from the record's table: the remedy
 /// a row's error names («… أو احذف الصف»), where it is named. The table's
-/// confirm asks over the editor: «إلغاء» leaves the editor open as it was,
-/// «حذف» deletes the row as the record holds it, as the table's own delete
-/// does; a row just added has none, back takes it away. Every code here is
-/// invented.
+/// confirm asks over the editor, the one question, an edit in the row or
+/// not: «إلغاء» leaves the editor open as it was, «حذف» deletes the row as
+/// the record holds it, as the table's own delete does; a row just added
+/// has none, back takes it away. Every code here is invented.
 void main() {
   setUpAll(() => S.load(const Locale('ar')));
 
@@ -146,6 +146,8 @@ void main() {
     await tester.tap(deleteRow);
     await tester.pumpAndSettle();
     expect(confirm, findsOneWidget);
+    expect(find.byType(AlertDialog), findsOneWidget,
+        reason: 'one question, the table\'s: it covers the edit too');
     expect(editor, findsOneWidget, reason: 'it asks over the editor');
   }
 
@@ -179,7 +181,8 @@ void main() {
     await tester.tap(find.widgetWithText(ElevatedButton, 'حذف'));
     await tester.pumpAndSettle();
 
-    expect(confirm, findsNothing);
+    expect(find.byType(AlertDialog), findsNothing,
+        reason: 'nothing asked a second time');
     expect(editor, findsNothing);
     expect(heldRows(), [(bale1, 'p1')]);
     expect(find.text('p9'), findsNothing);

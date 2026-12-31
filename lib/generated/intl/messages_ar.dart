@@ -439,6 +439,9 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "deleteItem": MessageLookupByLibrary.simpleMessage("حذف العنصر"),
     "deleteRestore": MessageLookupByLibrary.simpleMessage("حذف/استعادة"),
+    "deleteRowWithoutSaving": MessageLookupByLibrary.simpleMessage(
+      "هل تريد حذف الصف دون حفظ التغييرات؟",
+    ),
     "deleteSelected": m12,
     "demoLogin": MessageLookupByLibrary.simpleMessage("Demo Login"),
     "developerName": MessageLookupByLibrary.simpleMessage("حمزة السادة"),

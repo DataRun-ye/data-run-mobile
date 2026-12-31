@@ -21,13 +21,15 @@ import 'package:reactive_forms/reactive_forms.dart';
 /// editor's close. Returns how it was closed.
 ///
 /// With [onDelete], the editor offers «حذف الصف» for a row the record holds
-/// already (a row just added, [isNew], goes with back). The opener's
-/// [confirmDelete], if it asks, asks while the editor is still open: a no
-/// leaves the editor as it was, its edit in it. Once yes, or at once
-/// without one, the editor closes, an edit not saved goes as a discard
-/// takes it ([RepeatRowEditSession.discard]), and [onDelete] deletes the
-/// row as the record holds it, as its opener's own delete does: the scan
-/// screen's at once, with «تراجع»; the table's once its confirm said yes.
+/// already (a row just added, [isNew], goes with back). What it asks first
+/// is the session's ([RepeatRowEditSession.deleteAction]): the opener's
+/// [confirmDelete], if it has one, else, with an edit not saved, whether
+/// to delete without saving it; each asks while the editor is still open,
+/// and a no leaves the editor as it was, its edit in it. Once yes, or at
+/// once with nothing to ask, the editor closes and [onDelete] deletes the
+/// row as the record holds it ([RepeatRowEditSession.rowToDelete]), as its
+/// opener's own delete does: the scan screen's at once, with «تراجع»; the
+/// table's once its confirm said yes.
 Future<RepeatRowEditResult?> editRepeatRow(
   BuildContext context,
   FormInstance formInstance,
@@ -97,11 +99,7 @@ Future<RepeatRowEditResult?> editRepeatRow(
       case RepeatRowEditResult.discarded:
         session.discard();
       case RepeatRowEditResult.deleted:
-        // The row as the record holds it goes, and an undo puts it back
-        // so: an edit not saved is discarded first.
-        final stored = session.hasChanges ? session.discard() : null;
-        if (stored == null) formInstance.dematerializeRepeatItem(row);
-        await onDelete!(stored ?? row);
+        await onDelete!(session.rowToDelete());
       case RepeatRowEditResult.saved ||
             RepeatRowEditResult.savedAndAddAnother ||
             null:

@@ -9,6 +9,28 @@ enum RepeatRowBackAction {
   confirm,
 }
 
+/// What the row editor asks before its «حذف الصف» closes it
+/// ([RepeatRowEditSession.deleteAction]).
+enum RepeatRowDeleteAction {
+  /// Nothing: no edit is unsaved, and the opener deletes at once, its undo
+  /// putting back all that went.
+  now,
+
+  /// The opener's own confirm of its delete, the one question: asked while
+  /// the editor is open, before anything is discarded; its yes takes the
+  /// row and any edit in it.
+  openerConfirm,
+
+  /// Whether to delete the row without saving its edit: the opener's undo
+  /// puts back the row as the record holds it, never the edit.
+  confirmDiscard,
+}
+
+/// A row open in the row editor, and what each way out of it does to an
+/// edit not saved. That edit never goes without a question, whichever way
+/// the person leaves and whatever opened the editor: back asks
+/// ([backAction]), and so does «حذف الصف» ([deleteAction]); a save keeps
+/// it. The editor and its openers show what the session decides.
 class RepeatRowEditSession {
   RepeatRowEditSession({
     required this.formInstance,
@@ -46,6 +68,32 @@ class RepeatRowEditSession {
       return RepeatRowBackAction.confirm;
     }
     return isNew ? RepeatRowBackAction.discard : RepeatRowBackAction.close;
+  }
+
+  /// What «حذف الصف» asks first, for an opener that confirms its delete
+  /// itself ([openerConfirms]: its confirm is the one question, and covers
+  /// the edit too), or deletes at once and offers an undo, which puts back
+  /// the row as the record holds it: enough only when nothing is unsaved.
+  RepeatRowDeleteAction deleteAction({required bool openerConfirms}) {
+    if (openerConfirms) return RepeatRowDeleteAction.openerConfirm;
+    return hasChanges
+        ? RepeatRowDeleteAction.confirmDiscard
+        : RepeatRowDeleteAction.now;
+  }
+
+  /// The row «حذف الصف» deletes, once [deleteAction]'s question, if any,
+  /// said yes and the editor closed: the row as the record holds it, put
+  /// away as the editor leaves it. An edit not saved is discarded first
+  /// ([discard]), so that the opener's delete takes, and its undo puts
+  /// back, the row as stored. A row just added has no «حذف الصف»: back
+  /// takes it away.
+  RepeatItemInstance rowToDelete() {
+    if (isNew) {
+      throw StateError('A row just added has no delete: back takes it away');
+    }
+    if (hasChanges) return discard()!;
+    formInstance.dematerializeRepeatItem(item);
+    return item;
   }
 
   /// Saves the record, unless the row is a row of a row ([enclosingSession]),

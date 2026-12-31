@@ -440,6 +440,9 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "deleteItem": MessageLookupByLibrary.simpleMessage("Delete Item"),
     "deleteRestore": MessageLookupByLibrary.simpleMessage("Delete / Restore"),
+    "deleteRowWithoutSaving": MessageLookupByLibrary.simpleMessage(
+      "Delete the row without saving the changes?",
+    ),
     "deleteSelected": m12,
     "demoLogin": MessageLookupByLibrary.simpleMessage("Demo Login"),
     "developerName": MessageLookupByLibrary.simpleMessage("Hamza Assada"),

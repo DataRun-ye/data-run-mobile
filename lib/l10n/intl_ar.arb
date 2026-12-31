@@ -178,6 +178,7 @@
   "editItem": "تعديل",
   "unsavedChangesWarning": "تغييرات غير محفوظة",
   "closeWithoutSaving": "إغلاق وحذف؟",
+  "deleteRowWithoutSaving": "هل تريد حذف الصف دون حفظ التغييرات؟",
   "atLeastErrorItemMustBeProvided": "يجب إدخال {error} عنصر على الأقل",
   "scanYourCode": "مسح كود",
   "barcodeQrScan": "Barcode/QR Code",

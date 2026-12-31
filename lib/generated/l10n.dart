@@ -1329,6 +1329,16 @@ class S {
     );
   }
 
+  /// `Delete the row without saving the changes?`
+  String get deleteRowWithoutSaving {
+    return Intl.message(
+      'Delete the row without saving the changes?',
+      name: 'deleteRowWithoutSaving',
+      desc: '',
+      args: [],
+    );
+  }
+
   /// `Scan your code`
   String get scanYourCode {
     return Intl.message(

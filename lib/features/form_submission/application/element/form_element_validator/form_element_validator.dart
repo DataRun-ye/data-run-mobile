@@ -3,6 +3,7 @@ import 'package:datarunmobile/database/shared/value_type.dart';
 import 'package:datarunmobile/data/reference_uid.dart';
 import 'package:datarunmobile/features/form_submission/application/element/form_element_validator/full_name_validator.dart';
 import 'package:datarunmobile/features/form_submission/application/element/form_element_validator/future_date_policy.dart';
+import 'package:datarunmobile/features/scanned_code/application/duplicate_code_validator.dart';
 import 'package:datarunmobile/features/scanned_code/application/sent_codes.dart';
 import 'package:datarunmobile/features/scanned_code/application/stored_code_validator.dart';
 import 'package:datarunmobile/generated/l10n.dart';
@@ -136,6 +137,8 @@ Map<String, ValidationMessageFunction> validationMessages() => {
           S.current.referenceAlreadySelected,
       FutureDatePolicy.errorKey: (error) => S.current.dateAfterToday,
       StoredCodeValidator.errorKey: (error) => S.current.scanStoredCodeRefused,
+      DuplicateCodeValidator.errorKey: (error) =>
+          S.current.scanDuplicateInRow('$error'),
     };
 
 /// The bound a min, max or maxLength error holds the value to.

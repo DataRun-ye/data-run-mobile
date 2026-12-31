@@ -7,9 +7,11 @@ import 'package:datarunmobile/core/form/ui/factories/hint_provider.dart';
 import 'package:datarunmobile/core/form/ui/factories/hint_provider_impl.dart';
 import 'package:datarunmobile/data/form_template_repository.dart';
 import 'package:datarunmobile/database/app_database.dart';
+import 'package:datarunmobile/features/form_submission/application/configure_form_completion_dialog.dart';
 import 'package:datarunmobile/features/form_submission/application/element/form_element.dart';
 import 'package:datarunmobile/features/form_submission/application/element/form_instance.dart';
 import 'package:datarunmobile/features/form_submission/presentation/section/edit_row_screen.dart';
+import 'package:datarunmobile/features/form_submission/presentation/widgets/form_completion_dialog.dart';
 import 'package:datarunmobile/features/scanned_code/application/scanned_rows.dart';
 import 'package:datarunmobile/features/scanned_code/presentation/continuous_scan_screen.dart';
 import 'package:datarunmobile/features/scanned_code/presentation/label_scanner_controller.dart';
@@ -34,6 +36,7 @@ import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:scanned_code/scanned_code.dart';
 
 import '../../support/app_theme.dart';
+import '../../support/pump_until.dart';
 import '../../support/real_fonts.dart';
 import 'support/android_text_scale.dart';
 import 'support/fake_scanner_platform.dart';
@@ -680,6 +683,291 @@ void main() {
     expect(rows.numberOf(rows.rows[1]), 2);
     expect(rows.valueOf(rows.rows[1]), baleWith(sscc(2)));
     expect((await tester.runAsync(() => storedRows(db))), hasLength(3));
+  });
+
+  /// The row editor's text field of the row's pallet.
+  Finder palletBox() => find.ancestor(
+      of: find.textContaining('الحقل pallet'), matching: find.byType(TextField));
+
+  /// The row numbered [row] in the screen's list.
+  Finder rowNumber(int row) => find.descendant(
+      of: find.byType(CustomScrollView), matching: find.text('$row'));
+
+  /// The review's path to one bale in two rows (R6): bale 1's row (pallet
+  /// p1) deleted on its sheet, bale 1 typed into bale 2's row in the row
+  /// editor (pallet p2) and saved, then «تراجع». Row 1 is bale 1's, put
+  /// back; row 2 holds bale 1 typed; both saved.
+  Future<void> holdBaleOneTwice(WidgetTester tester) async {
+    await openScreen(tester, rowFields: {
+      'pallet': 'Text'
+    }, stored: [
+      {...receiptRow('b1', baleWith(sscc(1)), 50), 'pallet': 'p1'},
+      receiptRow('b2', baleWith(sscc(2)), 50),
+    ]);
+    await tester.tap(rowTile(baleHead(1)));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('حذف الصف'));
+    await tester.pumpAndSettle();
+    await tester.runAsync(() => rows.saved);
+    expect(rows.rows, hasLength(1));
+
+    // Bale 2's row needs its pallet: it opens in the row editor, where
+    // bale 1 is typed, which no row holds now.
+    await tester.tap(find.textContaining('ناقص: الحقل pallet'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(TextButton, 'كتابة الرمز'));
+    await tester.pumpAndSettle();
+    final boxes = find.descendant(
+        of: find.byType(TypedEntryDialog), matching: find.byType(TextField));
+    await tester.enterText(boxes.at(0), sscc(1));
+    await tester.enterText(boxes.at(1), '50');
+    await tester.tap(find.widgetWithText(FilledButton, 'استخدام الرمز'));
+    await tester.pumpAndSettle();
+    expect(find.byType(TypedEntryDialog), findsNothing);
+    await tester.enterText(palletBox(), 'p2');
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip(S.current.saveAndClose));
+    await pumpUntil(
+        tester,
+        () => find.byType(EditRowScreen).evaluate().isEmpty,
+        'the row editor saved and closed');
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.widgetWithText(SnackBarAction, 'تراجع'));
+    await tester.pumpAndSettle();
+    await tester.runAsync(() => rows.saved);
+  }
+
+  /// R6's message in a row's editor, [other] the row that holds its bale.
+  String duplicateIn(int other) =>
+      'هذا الملصق مُضاف أيضًا في الصف $other. امسح الملصق الصحيح، أو احذف '
+      'الصف.';
+
+  testWidgets(
+      'R6, the undo of a delete: bale 1\'s row deleted, bale 1 typed into '
+      'row 2 in the row editor, then «تراجع»: both rows say they have '
+      'errors, each names the other in the row editor, and the record is '
+      'not offered as final', (tester) async {
+    await holdBaleOneTwice(tester);
+
+    expect([for (final row in rows.rows) rows.codeOf(row)!.identity],
+        ['(00)${sscc(1)}', '(00)${sscc(1)}']);
+    expect(find.textContaining('يحوي أخطاء'), findsNWidgets(2));
+    final gate = const ConfigureFormCompletionDialog()(rows.form.formSection);
+    expect(gate.mainButton.action, FormBottomDialogActionType.CheckFields);
+
+    for (final (row, other) in [(1, 2), (2, 1)]) {
+      final number = find.descendant(
+          of: find.byType(CustomScrollView), matching: find.text('$row'));
+      expect(number, findsOneWidget);
+      await tester.tap(number);
+      await tester.pumpAndSettle();
+      expect(find.byType(EditRowScreen), findsOneWidget);
+      expect(find.text(duplicateIn(other)), findsOneWidget);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.byType(EditRowScreen), findsNothing);
+    }
+  });
+
+  /// The pallet of each row of the record as stored.
+  Future<List<Object?>> storedPallets(WidgetTester tester) async => [
+        for (final row in await tester.runAsync(() => storedRows(db)) ?? [])
+          row['pallet'],
+      ];
+
+  /// The row editor's question before its «حذف الصف» takes an edit not
+  /// saved, which «تراجع» would not put back.
+  Finder deleteUnsavedQuestion() => find.descendant(
+      of: find.byType(AlertDialog),
+      matching: find.text('هل تريد حذف الصف دون حفظ التغييرات؟'));
+
+  /// Row 2 of [holdBaleOneTwice] open in the row editor, its pallet edited
+  /// to p9 and not saved, then «حذف الصف»: the question, over the editor.
+  Future<void> deleteRowTwoEdited(WidgetTester tester) async {
+    await holdBaleOneTwice(tester);
+    await tester.tap(rowNumber(2));
+    await tester.pumpAndSettle();
+    expect(find.text(duplicateIn(1)), findsOneWidget);
+    await tester.enterText(palletBox(), 'p9');
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('حذف الصف'));
+    await tester.pumpAndSettle();
+    expect(
+        find.descendant(
+            of: find.byType(AlertDialog),
+            matching: find.text('تغييرات غير محفوظة')),
+        findsOneWidget);
+    expect(deleteUnsavedQuestion(), findsOneWidget);
+    expect(find.byType(EditRowScreen), findsOneWidget,
+        reason: 'it asks over the editor');
+  }
+
+  testWidgets(
+      'R6\'s remedy, an edit not saved: the row editor\'s «حذف الصف» asks '
+      'first; «متابعة التعديل» leaves the editor as it was, the edit in it, '
+      'and nothing deleted', (tester) async {
+    await deleteRowTwoEdited(tester);
+    expect(find.widgetWithText(TextButton, 'إلغاء'), findsNothing,
+        reason: 'a question about an edit not saved stays with «متابعة '
+            'التعديل», as back\'s does');
+    await tester.tap(find.widgetWithText(TextButton, 'متابعة التعديل'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(AlertDialog), findsNothing);
+    expect(find.byType(EditRowScreen), findsOneWidget);
+    expect(find.descendant(of: palletBox(), matching: find.text('p9')),
+        findsOneWidget);
+    expect(find.text(duplicateIn(1)), findsOneWidget);
+    expect(rows.rows, hasLength(2));
+    expect(rows.rows[1].element('pallet').value, 'p9');
+    expect(await storedPallets(tester), ['p1', 'p2']);
+  });
+
+  testWidgets(
+      'R6\'s remedy where it is named, an edit not saved: «حذف الصف», then '
+      '«حذف» in its question, takes row 2 away, its edit with it, and both '
+      'rows clear; «تراجع» puts it back as the record held it, R6 with it',
+      (tester) async {
+    await deleteRowTwoEdited(tester);
+    await tester.tap(find.widgetWithText(ElevatedButton, 'حذف'));
+    await tester.pumpAndSettle();
+    await tester.runAsync(() => rows.saved);
+
+    expect(find.byType(AlertDialog), findsNothing);
+    expect(find.byType(EditRowScreen), findsNothing);
+    expect([for (final row in rows.rows) rows.valueOf(row)],
+        [baleWith(sscc(1))]);
+    expect(find.textContaining('يحوي أخطاء'), findsNothing);
+    expect(
+        const ConfigureFormCompletionDialog()(rows.form.formSection)
+            .mainButton
+            .action,
+        FormBottomDialogActionType.MarkAsFinal);
+    expect(await tester.runAsync(() => storedRows(db)), [
+      {
+        'barcode': baleWith(sscc(1)),
+        'count': 50,
+        'entry_method': 'SCANNED',
+        'pallet': 'p1',
+      },
+    ]);
+    expect(find.textContaining('حُذف '), findsOneWidget);
+
+    await tester.tap(find.widgetWithText(SnackBarAction, 'تراجع'));
+    await tester.pumpAndSettle();
+    await tester.runAsync(() => rows.saved);
+
+    expect([for (final row in rows.rows) rows.codeOf(row)!.identity],
+        ['(00)${sscc(1)}', '(00)${sscc(1)}']);
+    expect(await storedPallets(tester), ['p1', 'p2'],
+        reason: 'put back as the record held it: the edit went with the yes '
+            'its question asked for');
+    expect(find.textContaining('يحوي أخطاء'), findsNWidgets(2));
+  });
+
+  testWidgets(
+      'R6\'s remedy, nothing changed: the row editor\'s «حذف الصف» asks '
+      'nothing, as the sheet\'s does (S7); the row goes at once, and '
+      '«تراجع» puts back all that went', (tester) async {
+    await holdBaleOneTwice(tester);
+    await tester.tap(rowNumber(2));
+    await tester.pumpAndSettle();
+    expect(find.text(duplicateIn(1)), findsOneWidget);
+    await tester.tap(find.text('حذف الصف'));
+    await tester.pumpAndSettle();
+    await tester.runAsync(() => rows.saved);
+
+    expect(find.byType(AlertDialog), findsNothing);
+    expect(find.byType(EditRowScreen), findsNothing);
+    expect([for (final row in rows.rows) rows.valueOf(row)],
+        [baleWith(sscc(1))]);
+    expect(await storedPallets(tester), ['p1']);
+    expect(find.textContaining('حُذف '), findsOneWidget);
+
+    await tester.tap(find.widgetWithText(SnackBarAction, 'تراجع'));
+    await tester.pumpAndSettle();
+    await tester.runAsync(() => rows.saved);
+
+    expect(rows.rows, hasLength(2));
+    expect(await storedPallets(tester), ['p1', 'p2']);
+  });
+
+  testWidgets(
+      'back from the row editor with an edit not saved asks too: «متابعة '
+      'التعديل» keeps the edit open; «خروج دون حفظ» closes it, the row as '
+      'the record holds it, nothing deleted', (tester) async {
+    await holdBaleOneTwice(tester);
+    await tester.tap(rowNumber(2));
+    await tester.pumpAndSettle();
+    await tester.enterText(palletBox(), 'p9');
+    await tester.pumpAndSettle();
+    final question = find.descendant(
+        of: find.byType(AlertDialog),
+        matching: find.text(S.current.unsavedChangesWarning));
+
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(question, findsOneWidget);
+    expect(find.byType(EditRowScreen), findsOneWidget);
+    await tester.tap(find.widgetWithText(TextButton, S.current.keepEditing));
+    await tester.pumpAndSettle();
+    expect(find.byType(EditRowScreen), findsOneWidget);
+    expect(find.descendant(of: palletBox(), matching: find.text('p9')),
+        findsOneWidget);
+
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(TextButton, S.current.discard));
+    await tester.pumpAndSettle();
+    await tester.runAsync(() => rows.saved);
+
+    expect(find.byType(EditRowScreen), findsNothing);
+    expect(rows.rows, hasLength(2));
+    expect(rows.rows[1].element('pallet').value, 'p2');
+    expect(await storedPallets(tester), ['p1', 'p2']);
+  });
+
+  testWidgets(
+      'S7: a row deleted\'s «تراجع» stays until it is taken or dismissed, '
+      'however long: a minute on, the camera resting, it is there; the next '
+      'label accepted takes it away; a second delete\'s goes with a swipe',
+      (tester) async {
+    await openScreen(tester, stored: [
+      for (var i = 1; i <= 3; i++) receiptRow('b$i', baleWith(sscc(i)), 50),
+    ]);
+    Future<void> delete(int bale) async {
+      await tester.tap(rowTile(baleHead(bale)));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('حذف الصف'));
+      await tester.pumpAndSettle();
+    }
+
+    final undo = find.widgetWithText(SnackBarAction, 'تراجع');
+    await delete(3);
+    await settleCamera(tester); // it paused under the row's sheet
+    await wait(tester, const Duration(minutes: 1));
+    await tester.pumpAndSettle();
+    expect(find.text('متابعة المسح'), findsOneWidget, reason: 'resting (S8)');
+    expect(undo, findsOneWidget);
+
+    await tester.tap(find.text('متابعة المسح'));
+    await settleCamera(tester);
+    expect(undo, findsOneWidget);
+    await show(tester, bale(4));
+    await tester.pumpAndSettle();
+    expect(rows.rows, hasLength(3));
+    expect(undo, findsNothing);
+    expect(find.text('حُذف ${baleHead(3)}'), findsNothing);
+
+    await delete(2);
+    expect(undo, findsOneWidget);
+    await tester.fling(find.byType(SnackBar), const Offset(0, 300), 1000);
+    await tester.pumpAndSettle();
+    expect(undo, findsNothing);
+    await settle(tester);
+    expect([for (final row in rows.rows) rows.valueOf(row)],
+        [baleWith(sscc(1)), baleWith(sscc(4))]);
   });
 
   for (final leave in ['«إنهاء»', 'back']) {

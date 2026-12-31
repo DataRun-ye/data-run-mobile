@@ -17,6 +17,8 @@ import 'package:datarunmobile/features/form_submission/application/field_context
 import 'package:datarunmobile/features/form_submission/application/form_reference_check.dart';
 import 'package:datarunmobile/features/form_submission/application/hidden_stored_content.dart';
 import 'package:datarunmobile/features/scanned_code/application/row_codes.dart';
+import 'package:datarunmobile/features/scanned_code/application/scan_fills.dart';
+import 'package:datarunmobile/features/scanned_code/application/scan_session.dart';
 import 'package:datarunmobile/features/scanned_code/application/sent_codes.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -46,7 +48,7 @@ class FormInstance {
       this.sentCodes = SentCodes.none,
       bool neverSaved = false})
       : _formSection = rootSection {
-    _bindReferenceFields(_formSection);
+    _bindRules(_formSection);
     if (!enabled) {
       form.markAsDisabled();
     }
@@ -65,6 +67,13 @@ class FormInstance {
   // final Object _formDataUid;
   final FormGroup form;
   final FormTemplateRepository formFlatTemplate;
+
+  /// Whether the record may be changed: false for one open only to view
+  /// (canEditSubmission: a sent record its team may not edit, or one whose
+  /// form its team no longer has). Such a record is never written, whatever
+  /// asks: [saveFormData] and [markSubmissionAsFinal] refuse it, and
+  /// [discardIfNothingEntered] keeps it. The screens follow it, never a
+  /// copy of their own.
   final bool enabled;
 
   /// The record's codes as the form opened it that the server holds
@@ -114,10 +123,10 @@ class FormInstance {
   /// dirty) and the form's value is still the one it opened with. The delete
   /// itself takes only a draft that holds no form data and was never sent
   /// ([DataInstancesDao.deleteNeverSavedDraft]), so a record saved even once
-  /// is never deleted here.
+  /// is never deleted here, nor one open only to view ([enabled]).
   Future<bool> discardIfNothingEntered() async {
     final opening = _valueAtOpening;
-    if (opening == null || form.dirty) return false;
+    if (!enabled || opening == null || form.dirty) return false;
     if (!const DeepCollectionEquality().equals(opening, formSection.value)) {
       return false;
     }
@@ -150,9 +159,11 @@ class FormInstance {
   /// Saves what shows over the record as stored: [stored], when the caller
   /// read it just before ([readStored]), else read here. With [within] (the
   /// row editor's save of that row), what a rule hides outside the row is
-  /// kept as stored ([HiddenStoredContent.keepHiddenOutside]).
+  /// kept as stored ([HiddenStoredContent.keepHiddenOutside]). A record open
+  /// only to view ([enabled]) is refused: a [StateError], nothing written.
   Future<void> saveFormData(
       {DataInstance? stored, RepeatItemInstance? within}) async {
+    _refuseIfViewOnly('saved');
     final totalWatch = Stopwatch()..start();
     final loadWatch = Stopwatch()..start();
     final formSubmission =
@@ -231,9 +242,7 @@ class FormInstance {
       repeat.add(itemInstance);
       told = true;
       _debugStep(AppendRowStep.joined);
-      _bindReferenceFields(itemInstance);
-      itemInstance.bindControlReferences();
-      _invalidateReferenceValidation();
+      _adoptRow(repeat, itemInstance);
       _debugStep(AppendRowStep.bound);
       itemInstance.resolveDependencies();
       _debugStep(AppendRowStep.resolved);
@@ -243,7 +252,6 @@ class FormInstance {
         field.updateValue(value);
         _debugStep(AppendRowStep.valueGiven);
       }
-      _trackCodes(repeat, itemInstance);
     } catch (_) {
       _withdrawRow(repeat, itemInstance, control, told: told);
       rethrow;
@@ -286,20 +294,89 @@ class FormInstance {
     }());
   }
 
-  /// The codes of each repeat's scanned-code fields asked for so far
-  /// ([rowCodes]), by the repeat, then the field's id.
+  /// The codes of each repeat's scanned-code fields, by the repeat, then
+  /// the field's id: those the record judges by R6, made as it opens
+  /// ([_bindScannedCodeFields]); any other, once asked for ([rowCodes]).
   final _rowCodes = Expando<Map<String, RowCodes>>();
 
+  /// For tests: how the record's codes read a stored value, the engine's
+  /// when null; read as each repeat's codes are made.
+  @visibleForTesting
+  static IdentityOf? debugIdentityOf;
+
   /// The instance codes the rows of [repeat] hold at the scanned-code field
-  /// of id [fieldId] (scan-flow design 2.5, R6): its rows read once, now,
-  /// then kept current as rows are added ([appendRow]), removed
+  /// of id [fieldId] (scan-flow design 2.5, R6): its rows read once, then
+  /// kept current as rows are added ([appendRow]), removed
   /// ([removeRepeatedItems]), put back ([restoreRemovedRow]), rebuilt
-  /// ([restoreRepeatedItem]) or changed. [identityOf], read on the first
-  /// call only, is for tests.
-  RowCodes rowCodes(RepeatSection repeat, String fieldId,
-          {IdentityOf? identityOf}) =>
+  /// ([restoreRepeatedItem]) or changed.
+  RowCodes rowCodes(RepeatSection repeat, String fieldId) =>
       (_rowCodes[repeat] ??= {})[fieldId] ??=
-          RowCodes(repeat, fieldId, identityOf: identityOf);
+          RowCodes(repeat, fieldId, identityOf: debugIdentityOf);
+
+  /// Has the record judge by R6 each scanned-code field in [root] that it
+  /// judges ([RowCodes.judges]) and that is in a repeat's row: the codes of
+  /// its repeat made now when they are not yet, reading the repeat's rows
+  /// once, so that a record stored with one label in two rows shows it as
+  /// it opens.
+  void _bindScannedCodeFields(FormElementInstance<dynamic> root) {
+    for (final field
+        in getFormElementIterator<ScannedCodeFieldInstance>(root)) {
+      if (!RowCodes.judges(field)) continue;
+      if (_codesOf(field) case (final codes, final row)?) {
+        field.judgeDuplicates(
+            (value) => codes.rowHoldingValue(value, except: row));
+      }
+    }
+  }
+
+  /// The early R6 check that the entry dialogs of [field], the camera and
+  /// typed entry, make (scan-flow design 2.5): the row, by its number,
+  /// other than [field]'s own, that holds a code already, as the record's
+  /// codes of [field]'s repeat find it. It says at once what the record
+  /// judges once the code is written ([ScannedCodeFieldInstance]), and
+  /// where the record judges it: null for a field it does not judge
+  /// ([RowCodes.judges]), or one in no repeat's row.
+  DuplicateRow? duplicateRowOf(FieldInstance<String> field) {
+    if (!RowCodes.judges(field)) return null;
+    return switch (_codesOf(field)) {
+      (final codes, final row)? => (code) =>
+          codes.rowHolding(code, except: row),
+      null => null,
+    };
+  }
+
+  /// The codes of the repeat whose row [field] is in, at [field], and that
+  /// row: the rows R6 compares, and the one that is [field]'s own; null
+  /// for a field in no repeat's row.
+  (RowCodes, RepeatItemInstance)? _codesOf(FieldInstance<String> field) {
+    final row = ScanFillScope.of(field);
+    if (row is! RepeatItemInstance) return null;
+    final repeat = row.parentSection;
+    if (repeat is! RepeatSection) return null;
+    return (rowCodes(repeat, field.template.id), row);
+  }
+
+  /// Has the record judge the fields in [root] by its rules over its rows:
+  /// a reference's duplicate ([_bindReferenceFields]) and R6
+  /// ([_bindScannedCodeFields]).
+  void _bindRules(FormElementInstance<dynamic> root) {
+    _bindReferenceFields(root);
+    _bindScannedCodeFields(root);
+  }
+
+  /// Makes [row], just put in [repeat], one of the record's rows, in one
+  /// step: its fields judged by the record's rules over its rows
+  /// ([_bindRules]), its controls bound, the references judged again, and
+  /// its codes followed from then on ([_trackCodes]). Each path that puts a
+  /// row in a repeat calls it as the row joins ([appendRow],
+  /// [restoreRepeatedItem], [restoreRemovedRow]): a row cannot join the
+  /// record without its rules.
+  void _adoptRow(RepeatSection repeat, RepeatItemInstance row) {
+    _bindRules(row);
+    row.bindControlReferences();
+    _invalidateReferenceValidation();
+    _trackCodes(repeat, row);
+  }
 
   void _trackCodes(RepeatSection repeat, RepeatItemInstance row) {
     for (final codes in _rowCodes[repeat]?.values ?? const <RowCodes>[]) {
@@ -564,13 +641,10 @@ class FormInstance {
       updateParent: true,
     );
 
-    _bindReferenceFields(restoredItem);
-    restoredItem.bindControlReferences();
-    _invalidateReferenceValidation();
+    _adoptRow(parent, restoredItem);
     _formSection.resolveDependencies();
     _formSection.evaluate(emitEvent: true);
     parent.elementControl.updateValueAndValidity();
-    _trackCodes(parent, restoredItem);
     return restoredItem;
   }
 
@@ -598,13 +672,10 @@ class FormInstance {
       emitEvent: false,
     );
     parent.insert(index, item);
-    _bindReferenceFields(item);
-    item.bindControlReferences();
-    _invalidateReferenceValidation();
+    _adoptRow(parent, item);
     item.resolveDependencies();
     item.evaluate(emitEvent: false);
     parent.elementControl.markAsDirty();
-    _trackCodes(parent, item);
     return item;
   }
 
@@ -671,8 +742,20 @@ class FormInstance {
     }
   }
 
-  Future<void> markSubmissionAsFinal() {
+  /// Marks the record final. A record open only to view ([enabled]) is
+  /// refused: a [StateError], nothing written.
+  Future<void> markSubmissionAsFinal() async {
+    _refuseIfViewOnly('made final');
     return _db.dataInstancesDao.markFinal(submissionId);
+  }
+
+  /// A [StateError] for a record open only to view ([enabled]), which is
+  /// never [what] (saved, made final): nothing is written then.
+  void _refuseIfViewOnly(String what) {
+    if (!enabled) {
+      throw StateError(
+          'Record $submissionId is open only to view: it is never $what');
+    }
   }
 
   TextInputAction fieldInputAction(String elementPath) {

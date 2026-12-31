@@ -250,7 +250,7 @@ class FormElementBuilder {
           template: elementTemplate,
         );
       case ValueType.ScannedCode:
-        return FieldInstance<String>(
+        return ScannedCodeFieldInstance(
           form: rootFormControl,
           initialValue: retainedValue,
           elementProperties: FieldElementState<String>(

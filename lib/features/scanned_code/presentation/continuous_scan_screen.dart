@@ -80,9 +80,6 @@ class ContinuousScanScreen extends StatefulWidget {
   /// How long a row added, or found again as a duplicate, stays tinted.
   static const tintFor = Duration(seconds: 1);
 
-  /// How long the snackbar of a row deleted, and its undo, stays.
-  static const deletedShownFor = Duration(seconds: 6);
-
   /// Opens the screen over [context]'s, for [rows]; done once it is closed.
   static Future<void> open(BuildContext context, ScannedRows rows) =>
       Navigator.of(context).push<void>(MaterialPageRoute(
@@ -509,8 +506,11 @@ class _ContinuousScanScreenState extends State<ContinuousScanScreen>
   }
 
   /// A row tapped: the row editor for a row that needs more than the scan
-  /// gave, else its sheet (S7). The camera pauses meanwhile. Nothing
-  /// opens once the screen is leaving, as for [_type].
+  /// gave, else its sheet (S7). Either's «حذف الصف» deletes it, with
+  /// «تراجع» ([_delete]); the row editor's asks first where an edit not
+  /// saved would go with it, which «تراجع» does not put back
+  /// ([RepeatRowEditSession.deleteAction]). The camera pauses meanwhile.
+  /// Nothing opens once the screen is leaving, as for [_type].
   Future<void> _open(RepeatItemInstance row) async {
     if (_overCamera || _leaving) return;
     _overCamera = true;
@@ -519,7 +519,7 @@ class _ContinuousScanScreenState extends State<ContinuousScanScreen>
     try {
       if (_rows.missingIn(row) != null || row.hasErrors) {
         await editRepeatRow(context, _rows.form, _rows.repeat, row,
-            isNew: false, onRowsChanged: _rows.refresh);
+            isNew: false, onRowsChanged: _rows.refresh, onDelete: _delete);
         return;
       }
       final result = await ScannedRowSheet.open(
@@ -547,7 +547,12 @@ class _ContinuousScanScreenState extends State<ContinuousScanScreen>
     }
   }
 
-  /// Removes [row], with the snackbar's «تراجع» to put it back (S7).
+  /// Removes [row], with the snackbar's «تراجع» to put it back (S7). The
+  /// snackbar stays until the person takes its action or dismisses it (a
+  /// swipe, or a screen reader's dismiss), or the next label is accepted
+  /// or refused ([_messageChanged]), or the screen closes: a snackbar with
+  /// an action does not time out (Material's guidance; Flutter's default
+  /// since flutter/flutter#173084, for people who need longer to reach it).
   void _delete(RepeatItemInstance row) {
     final headline = _headlineOf(row);
     final removed = _rows.remove(row);
@@ -556,7 +561,7 @@ class _ContinuousScanScreenState extends State<ContinuousScanScreen>
       ..hideCurrentSnackBar()
       ..showSnackBar(SnackBar(
         content: Text(s.scanRowDeleted(headline)),
-        duration: ContinuousScanScreen.deletedShownFor,
+        persist: true,
         action: SnackBarAction(
           label: s.undo,
           onPressed: () {

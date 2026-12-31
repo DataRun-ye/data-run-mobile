@@ -169,6 +169,7 @@
   },
   "unsavedChangesWarning": "Unsaved changes",
   "closeWithoutSaving": "Leave without saving?",
+  "deleteRowWithoutSaving": "Delete the row without saving the changes?",
   "permissionDenied": "Permission denied",
   "yes": "Yes",
   "no": "No",
@@ -1008,6 +1009,14 @@
   "scanSettingsRefused": "This field's scan setup is wrong. Tell your system admin.",
   "scanStoredCodeRefused": "This label's code is not accepted. Scan the label again, or type the code.",
   "scanStoredCodeRefusedInRow": "This label's code is not accepted. Scan it again, type the code, or delete the row.",
+  "scanDuplicateInRow": "This label is also in row {row}. Scan the right label, or delete the row.",
+  "@scanDuplicateInRow": {
+    "placeholders": {
+      "row": {
+        "type": "String"
+      }
+    }
+  },
   "refusedScannedCode": "A label's code in this record was refused. Scan the right label, then tap Final data.",
   "refusedScannedCodeIn": "The label's code in “{field}” was refused. Scan the right label, then tap Final data.",
   "@refusedScannedCodeIn": {

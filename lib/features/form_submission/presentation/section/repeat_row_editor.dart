@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:datarunmobile/commons/errors_management/d_exception_reporter.dart';
 import 'package:datarunmobile/features/form_submission/application/element/form_element.dart';
 import 'package:datarunmobile/features/form_submission/application/element/form_instance.dart';
@@ -17,6 +19,17 @@ import 'package:reactive_forms/reactive_forms.dart';
 /// Its save asks first about what a rule would delete inside the row
 /// ([saveRowAskingFirst]); [onRowsChanged] follows each save and the
 /// editor's close. Returns how it was closed.
+///
+/// With [onDelete], the editor offers «حذف الصف» for a row the record holds
+/// already (a row just added, [isNew], goes with back). What it asks first
+/// is the session's ([RepeatRowEditSession.deleteAction]): the opener's
+/// [confirmDelete], if it has one, else, with an edit not saved, whether
+/// to delete without saving it; each asks while the editor is still open,
+/// and a no leaves the editor as it was, its edit in it. Once yes, or at
+/// once with nothing to ask, the editor closes and [onDelete] deletes the
+/// row as the record holds it ([RepeatRowEditSession.rowToDelete]), as its
+/// opener's own delete does: the scan screen's at once, with «تراجع»; the
+/// table's once its confirm said yes.
 Future<RepeatRowEditResult?> editRepeatRow(
   BuildContext context,
   FormInstance formInstance,
@@ -26,6 +39,8 @@ Future<RepeatRowEditResult?> editRepeatRow(
   bool? formWasDirtyBeforeEdit,
   bool? formWasTouchedBeforeEdit,
   VoidCallback? onRowsChanged,
+  Future<bool> Function()? confirmDelete,
+  FutureOr<void> Function(RepeatItemInstance row)? onDelete,
 }) async {
   final enclosingSession = RepeatRowEditSessionScope.maybeOf(context);
   formInstance.materializeRepeatItem(row);
@@ -53,6 +68,8 @@ Future<RepeatRowEditResult?> editRepeatRow(
             title: title,
             item: row,
             session: session,
+            canDelete: onDelete != null && !isNew,
+            confirmDelete: confirmDelete,
             onSave: () async {
               // A save of the record deletes what a rule hides; asked
               // first. A row of a row saves with its row, later.
@@ -79,10 +96,15 @@ Future<RepeatRowEditResult?> editRepeatRow(
     action = await navigator.push(route);
     await route.completed;
   } finally {
-    if (action == RepeatRowEditResult.discarded) {
-      session.discard();
-    } else {
-      formInstance.dematerializeRepeatItem(row);
+    switch (action) {
+      case RepeatRowEditResult.discarded:
+        session.discard();
+      case RepeatRowEditResult.deleted:
+        await onDelete!(session.rowToDelete());
+      case RepeatRowEditResult.saved ||
+            RepeatRowEditResult.savedAndAddAnother ||
+            null:
+        formInstance.dematerializeRepeatItem(row);
     }
     onRowsChanged?.call();
   }

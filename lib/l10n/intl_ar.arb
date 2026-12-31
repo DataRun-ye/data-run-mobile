@@ -97,6 +97,7 @@
   "formVersionBadge": "نسخة {number}",
   "unsavedChangesWarning": "تغييرات غير محفوظة",
   "closeWithoutSaving": "هل تريد الخروج دون حفظ؟",
+  "deleteRowWithoutSaving": "هل تريد حذف الصف دون حفظ التغييرات؟",
   "permissionDenied": "تم رفض الإذن",
   "yes": "نعم",
   "no": "لا",
@@ -813,6 +814,14 @@
   "scanSettingsRefused": "إعداد المسح في هذا الحقل غير صحيح. أبلغ مسؤول النظام.",
   "scanStoredCodeRefused": "رمز هذا الملصق غير مقبول. امسح الملصق مرة أخرى، أو اكتب الرمز.",
   "scanStoredCodeRefusedInRow": "رمز هذا الملصق غير مقبول. امسحه مرة أخرى، أو اكتب الرمز، أو احذف الصف.",
+  "scanDuplicateInRow": "هذا الملصق مُضاف أيضًا في الصف {row}. امسح الملصق الصحيح، أو احذف الصف.",
+  "@scanDuplicateInRow": {
+    "placeholders": {
+      "row": {
+        "type": "String"
+      }
+    }
+  },
   "refusedScannedCode": "رُفض رمز ملصق في هذا السجل. امسح الملصق الصحيح، ثم اضغط «بيانات نهائية».",
   "refusedScannedCodeIn": "رُفض رمز الملصق في «{field}». امسح الملصق الصحيح، ثم اضغط «بيانات نهائية».",
   "@refusedScannedCodeIn": {

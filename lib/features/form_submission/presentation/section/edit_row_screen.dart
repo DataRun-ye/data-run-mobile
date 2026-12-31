@@ -1,4 +1,5 @@
 import 'package:datarunmobile/app/di/injection.dart';
+import 'package:datarunmobile/core/common/confirmation_service.dart';
 import 'package:datarunmobile/features/form_submission/application/element/form_element.dart';
 import 'package:datarunmobile/features/form_submission/application/field_context_registry.dart';
 import 'package:datarunmobile/features/form_submission/application/repeat_row_edit_session.dart';
@@ -19,9 +20,25 @@ class EditRowScreen extends StatefulWidget {
     this.title,
     required this.onSave,
     required this.onSaveError,
+    this.canDelete = false,
+    this.confirmDelete,
   });
 
   final String? title;
+
+  /// Whether it offers «حذف الصف», for a row the record holds already: it
+  /// then closes with [RepeatRowEditResult.deleted], once the question
+  /// its session decides on ([RepeatRowEditSession.deleteAction]) said
+  /// yes, and its opener deletes the row as its own delete does. It
+  /// deletes nothing itself.
+  final bool canDelete;
+
+  /// The opener's confirm of «حذف الصف», asked while the screen is still
+  /// open, the one question: on no it stays as it was, its edit in it.
+  /// Null, for an opener whose delete is undone instead: it closes at
+  /// once, or, with an edit not saved, which the undo would not put back,
+  /// asks first.
+  final Future<bool> Function()? confirmDelete;
 
   /// Saves the row; returns whether it saved. The screen closes only
   /// then: a save the person stopped leaves the row open, as it was.
@@ -90,6 +107,20 @@ class _EditRowScreenState extends State<EditRowScreen> {
           ),
         ),
       ),
+      // «حذف الصف» in the error colour, apart from the saves, in view
+      // whatever the row holds: the remedy a row's error names («… أو احذف
+      // الصف»), as the scan screen's row sheet holds it.
+      persistentFooterAlignment: AlignmentDirectional.centerStart,
+      persistentFooterButtons: widget.canDelete
+          ? [
+              TextButton.icon(
+                style: TextButton.styleFrom(foregroundColor: cs.error),
+                onPressed: _isSaving ? null : _delete,
+                icon: const Icon(Icons.delete_outline),
+                label: Text(S.of(context).scanDeleteRow),
+              ),
+            ]
+          : null,
       floatingActionButton: widget.session.canSave
           ? Padding(
               padding: const EdgeInsets.only(bottom: 16.0),
@@ -210,6 +241,37 @@ class _EditRowScreenState extends State<EditRowScreen> {
         setState(() => _isSaving = false);
       }
     }
+  }
+
+  Future<void> _delete() async {
+    if (_isSaving || _isClosing) {
+      return;
+    }
+    final confirmDelete = widget.confirmDelete;
+    final confirmed = switch (widget.session.deleteAction(
+      openerConfirms: confirmDelete != null,
+    )) {
+      RepeatRowDeleteAction.now => true,
+      RepeatRowDeleteAction.openerConfirm => await confirmDelete!(),
+      RepeatRowDeleteAction.confirmDiscard => await _confirmDiscardAndDelete(),
+    };
+    if (confirmed && mounted) {
+      _requestPop(RepeatRowEditResult.deleted);
+    }
+  }
+
+  /// «تغييرات غير محفوظة»: whether to delete the row without saving its
+  /// edit, over the editor; true once «حذف». «متابعة التعديل» goes back to
+  /// the edit, as back's question does.
+  Future<bool> _confirmDiscardAndDelete() {
+    final s = S.of(context);
+    return askToConfirm(
+      context: context,
+      title: s.unsavedChangesWarning,
+      body: s.deleteRowWithoutSaving,
+      confirmLabel: s.delete,
+      cancelLabel: s.keepEditing,
+    );
   }
 
   void _requestPop([RepeatRowEditResult? result]) {

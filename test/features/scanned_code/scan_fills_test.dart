@@ -299,6 +299,22 @@ void main() {
   });
 
   test(
+      'the count field a typed bale\'s count goes to: the one the fills '
+      'name; none when they name none, or are refused', () {
+    for (final (fills, count) in [
+      (<String, Object?>{'count': 'bale_nets'}, 'bale-nets-field'),
+      (<String, Object?>{'entryMethod': 'bale_how'}, null),
+      (<String, Object?>{'count': 'nets'}, null),
+    ]) {
+      final (:root, :form) = build(rowFills: fills);
+      final field = row(root).element('bale_code') as FieldInstance<String>;
+      expect(ScanFillTargets.resolve(form, field.template).countField?.id,
+          count,
+          reason: '$fills');
+    }
+  });
+
+  test(
       'two fields of one name: a fill names the first, as the server\'s '
       'publish check reads it', () {
     final (:root, :form) = build(moreFields: [

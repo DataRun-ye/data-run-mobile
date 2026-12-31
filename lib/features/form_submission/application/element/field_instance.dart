@@ -440,6 +440,95 @@ class _ReferenceDuplicateValidator extends Validator<String> {
   }
 }
 
+/// A scanned-code field. In a repeat's row, the record judges its code by
+/// R6 ([judgeDuplicates], scan-flow design 2.5): a code another row holds
+/// is an error of both rows' fields ([DuplicateCodeValidator]), in a row
+/// open for editing (its control's validator) as in a row not open, and
+/// the record cannot be made final while one remains. Whatever wrote the
+/// code: a scan, typed entry, an undo, a discarded edit, a draft stored
+/// with it.
+class ScannedCodeFieldInstance extends FieldInstance<String> {
+  ScannedCodeFieldInstance({
+    required super.elementProperties,
+    required super.form,
+    required super.template,
+    super.initialValue,
+    super.sentCodes,
+    super.scanSettingsRefused,
+  });
+
+  /// The row, by its number, other than this field's, that holds the label
+  /// of a value; null when none does, or the record judges none here.
+  int? Function(String value)? _rowHolding;
+
+  /// The control the duplicate validator was given to, while the row is
+  /// open.
+  FormControl<String>? _judgedControl;
+
+  late final Validator<dynamic> _duplicateValidator =
+      DuplicateCodeValidator((value) => _rowHolding?.call(value));
+
+  /// The row, by its number, other than this field's, that holds this
+  /// field's label (R6); null for none, for a field a rule hides, or where
+  /// the record judges none.
+  int? get duplicateRow {
+    final rowHolding = _rowHolding;
+    final value = _judgedControl?.value ?? _retainedValue;
+    if (rowHolding == null || hidden || value == null || value.isEmpty) {
+      return null;
+    }
+    return rowHolding(value);
+  }
+
+  /// The record judges this field's codes by R6, as [rowHolding] finds the
+  /// other row that holds a label. Its control, once its row is open, is
+  /// given the validator ([bindControlReferences]).
+  void judgeDuplicates(int? Function(String value) rowHolding) {
+    _rowHolding = rowHolding;
+  }
+
+  /// The rows that hold this field's label changed: its open control is
+  /// validated again. A row not open is judged as its errors are read.
+  void judgeDuplicateAgain() => _judgedControl?.updateValueAndValidity();
+
+  @override
+  Map<String, dynamic> _collectErrors(_FormValidationPass validationPass) {
+    final errors = super._collectErrors(validationPass);
+    final row = duplicateRow;
+    if (row == null && !errors.containsKey(DuplicateCodeValidator.errorKey)) {
+      return errors;
+    }
+    // As the rows hold the codes now, whatever the control last judged.
+    return {
+      for (final MapEntry(:key, :value) in errors.entries)
+        if (key != DuplicateCodeValidator.errorKey) key: value,
+      if (row != null) DuplicateCodeValidator.errorKey: row,
+    };
+  }
+
+  @override
+  void bindControlReferences() {
+    super.bindControlReferences();
+    if (_rowHolding == null) return;
+    final control = mountedControl;
+    if (control != null && !identical(control, _judgedControl)) {
+      _judgedControl = control;
+      control.setValidators(
+        [...control.validators, _duplicateValidator],
+        autoValidate: true,
+        updateParent: false,
+        emitEvent: false,
+      );
+    }
+  }
+
+  @override
+  void releaseControlReferences() {
+    _judgedControl = null;
+    super.releaseControlReferences();
+  }
+}
+
 class CalculatedFieldInstance<T> extends FieldInstance<T> {
   CalculatedFieldInstance({
     required super.elementProperties,

@@ -20,6 +20,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../support/pump_until.dart';
 import '../support/records_harness.dart';
 import '../support/summary_controls.dart';
 import '../support/summary_forms.dart';
@@ -126,18 +127,6 @@ void main() {
     return form;
   }
 
-  /// Lets the database, the isolates and the frames run until [shown]
-  /// shows.
-  Future<void> pumpUntil(WidgetTester tester, Finder shown) async {
-    for (var frame = 0; frame < 3000; frame++) {
-      if (shown.evaluate().isNotEmpty) return;
-      await tester.runAsync(
-          () => Future<void>.delayed(const Duration(milliseconds: 2)));
-      await tester.pump(const Duration(milliseconds: 16));
-    }
-    fail('$shown did not show');
-  }
-
   /// A few frames with real time between them, for streams to settle.
   Future<void> settle(WidgetTester tester, {int frames = 10}) async {
     for (var frame = 0; frame < frames; frame++) {
@@ -241,7 +230,7 @@ void main() {
       screen: const Size(360, 640),
       settle: false,
     );
-    await pumpUntil(tester, villageCells);
+    await pumpUntilShown(tester, villageCells, frames: 3000);
     open.stop();
     final table = counter.take('list-table', open,
         rowsBuilt: villageCells.evaluate().length);
@@ -266,7 +255,8 @@ void main() {
     counter.reset();
     final toCards = Stopwatch()..start();
     await tester.tap(find.byTooltip(S.current.toggleBetweenListAndCardView));
-    await pumpUntil(tester, find.byType(AssignmentOverviewItem));
+    await pumpUntilShown(tester, find.byType(AssignmentOverviewItem),
+        frames: 3000);
     await settle(tester, frames: 3);
     toCards.stop();
     final cards = counter.take('list-cards', toCards,
@@ -309,7 +299,7 @@ void main() {
     );
     // Five villages hold the nine records.
     final totals = find.textContaining(S.current.summaryTotal(5));
-    await pumpUntil(tester, totals);
+    await pumpUntilShown(tester, totals, frames: 3000);
     open.stop();
     final opened = counter.take('summary-open', open,
         rowsBuilt: villageCells.evaluate().length);

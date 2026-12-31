@@ -795,6 +795,16 @@ class S {
     );
   }
 
+  /// `Delete the row without saving the changes?`
+  String get deleteRowWithoutSaving {
+    return Intl.message(
+      'Delete the row without saving the changes?',
+      name: 'deleteRowWithoutSaving',
+      desc: '',
+      args: [],
+    );
+  }
+
   /// `Permission denied`
   String get permissionDenied {
     return Intl.message(
@@ -4072,6 +4082,16 @@ class S {
       name: 'scanStoredCodeRefusedInRow',
       desc: '',
       args: [],
+    );
+  }
+
+  /// `This label is also in row {row}. Scan the right label, or delete the row.`
+  String scanDuplicateInRow(String row) {
+    return Intl.message(
+      'This label is also in row $row. Scan the right label, or delete the row.',
+      name: 'scanDuplicateInRow',
+      desc: '',
+      args: [row],
     );
   }
 

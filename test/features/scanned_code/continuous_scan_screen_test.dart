@@ -110,6 +110,18 @@ void main() {
     }
   }
 
+  /// Frames, the database's futures running between them, until [done]
+  /// holds; not within 500 frames, the test fails, saying [what].
+  Future<void> pumpUntil(
+      WidgetTester tester, bool Function() done, String what) async {
+    for (var frame = 0; !done(); frame++) {
+      if (frame >= 500) fail('$what: not within 500 frames');
+      await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 2)));
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+  }
+
   /// A frame of [symbols], then the frame clear: the label taken away.
   Future<void> show(WidgetTester tester, List<String> symbols) async {
     now = now.add(const Duration(milliseconds: 250));
@@ -684,11 +696,19 @@ void main() {
     expect((await tester.runAsync(() => storedRows(db))), hasLength(3));
   });
 
-  testWidgets(
-      'R6, the undo of a delete: bale 1\'s row deleted, bale 1 typed into '
-      'row 2 in the row editor, then «تراجع»: both rows say they have '
-      'errors, each names the other in the row editor, and the record is '
-      'not offered as final', (tester) async {
+  /// The row editor's text field of the row's pallet.
+  Finder palletBox() => find.ancestor(
+      of: find.textContaining('الحقل pallet'), matching: find.byType(TextField));
+
+  /// The row numbered [row] in the screen's list.
+  Finder rowNumber(int row) => find.descendant(
+      of: find.byType(CustomScrollView), matching: find.text('$row'));
+
+  /// The review's path to one bale in two rows (R6): bale 1's row (pallet
+  /// p1) deleted on its sheet, bale 1 typed into bale 2's row in the row
+  /// editor (pallet p2) and saved, then «تراجع». Row 1 is bale 1's, put
+  /// back; row 2 holds bale 1 typed; both saved.
+  Future<void> holdBaleOneTwice(WidgetTester tester) async {
     await openScreen(tester, rowFields: {
       'pallet': 'Text'
     }, stored: [
@@ -699,7 +719,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('حذف الصف'));
     await tester.pumpAndSettle();
-    await settle(tester);
+    await tester.runAsync(() => rows.saved);
     expect(rows.rows, hasLength(1));
 
     // Bale 2's row needs its pallet: it opens in the row editor, where
@@ -715,20 +735,31 @@ void main() {
     await tester.tap(find.widgetWithText(FilledButton, 'استخدام الرمز'));
     await tester.pumpAndSettle();
     expect(find.byType(TypedEntryDialog), findsNothing);
-    await tester.enterText(
-        find.ancestor(
-            of: find.textContaining('الحقل pallet'),
-            matching: find.byType(TextField)),
-        'p2');
+    await tester.enterText(palletBox(), 'p2');
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip(S.current.saveAndClose));
+    await pumpUntil(
+        tester,
+        () => find.byType(EditRowScreen).evaluate().isEmpty,
+        'the row editor saved and closed');
     await tester.pumpAndSettle();
-    await settle(tester);
-    expect(find.byType(EditRowScreen), findsNothing);
 
     await tester.tap(find.widgetWithText(SnackBarAction, 'تراجع'));
     await tester.pumpAndSettle();
-    await settle(tester);
+    await tester.runAsync(() => rows.saved);
+  }
+
+  /// R6's message in a row's editor, [other] the row that holds its bale.
+  String duplicateIn(int other) =>
+      'هذا الملصق مُضاف أيضًا في الصف $other. امسح الملصق الصحيح، أو احذف '
+      'الصف.';
+
+  testWidgets(
+      'R6, the undo of a delete: bale 1\'s row deleted, bale 1 typed into '
+      'row 2 in the row editor, then «تراجع»: both rows say they have '
+      'errors, each names the other in the row editor, and the record is '
+      'not offered as final', (tester) async {
+    await holdBaleOneTwice(tester);
 
     expect([for (final row in rows.rows) rows.codeOf(row)!.identity],
         ['(00)${sscc(1)}', '(00)${sscc(1)}']);
@@ -743,14 +774,60 @@ void main() {
       await tester.tap(number);
       await tester.pumpAndSettle();
       expect(find.byType(EditRowScreen), findsOneWidget);
-      expect(
-          find.text('هذا الملصق مُضاف أيضًا في الصف $other. امسح الملصق '
-              'الصحيح، أو احذف الصف.'),
-          findsOneWidget);
+      expect(find.text(duplicateIn(other)), findsOneWidget);
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
       expect(find.byType(EditRowScreen), findsNothing);
     }
+  });
+
+  testWidgets(
+      'R6\'s remedy where it is named: the row editor\'s «حذف الصف» takes '
+      'row 2 away, its edit not saved with it, and both rows clear; '
+      '«تراجع» puts it back as the record held it, R6 with it',
+      (tester) async {
+    await holdBaleOneTwice(tester);
+    await tester.tap(rowNumber(2));
+    await tester.pumpAndSettle();
+    expect(find.text(duplicateIn(1)), findsOneWidget);
+    // An edit not saved, then «حذف الصف».
+    await tester.enterText(palletBox(), 'p9');
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('حذف الصف'));
+    await tester.pumpAndSettle();
+    await tester.runAsync(() => rows.saved);
+
+    expect(find.byType(EditRowScreen), findsNothing);
+    expect([for (final row in rows.rows) rows.valueOf(row)],
+        [baleWith(sscc(1))]);
+    expect(find.textContaining('يحوي أخطاء'), findsNothing);
+    expect(
+        const ConfigureFormCompletionDialog()(rows.form.formSection)
+            .mainButton
+            .action,
+        FormBottomDialogActionType.MarkAsFinal);
+    expect(await tester.runAsync(() => storedRows(db)), [
+      {
+        'barcode': baleWith(sscc(1)),
+        'count': 50,
+        'entry_method': 'SCANNED',
+        'pallet': 'p1',
+      },
+    ]);
+    expect(find.textContaining('حُذف '), findsOneWidget);
+
+    await tester.tap(find.widgetWithText(SnackBarAction, 'تراجع'));
+    await tester.pumpAndSettle();
+    await tester.runAsync(() => rows.saved);
+
+    expect([for (final row in rows.rows) rows.codeOf(row)!.identity],
+        ['(00)${sscc(1)}', '(00)${sscc(1)}']);
+    expect(
+        [for (final row in await tester.runAsync(() => storedRows(db)) ?? [])
+          row['pallet']],
+        ['p1', 'p2'],
+        reason: 'put back as the record held it, not as edited');
+    expect(find.textContaining('يحوي أخطاء'), findsNWidgets(2));
   });
 
   testWidgets(

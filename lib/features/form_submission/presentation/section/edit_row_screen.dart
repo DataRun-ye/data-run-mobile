@@ -19,9 +19,15 @@ class EditRowScreen extends StatefulWidget {
     this.title,
     required this.onSave,
     required this.onSaveError,
+    this.canDelete = false,
   });
 
   final String? title;
+
+  /// Whether it offers «حذف الصف», for a row the record holds already: it
+  /// then closes with [RepeatRowEditResult.deleted], and its opener deletes
+  /// the row as its own delete does. It deletes nothing itself.
+  final bool canDelete;
 
   /// Saves the row; returns whether it saved. The screen closes only
   /// then: a save the person stopped leaves the row open, as it was.
@@ -90,6 +96,22 @@ class _EditRowScreenState extends State<EditRowScreen> {
           ),
         ),
       ),
+      // «حذف الصف» in the error colour, apart from the saves, in view
+      // whatever the row holds: the remedy a row's error names («… أو احذف
+      // الصف»), as the scan screen's row sheet holds it.
+      persistentFooterAlignment: AlignmentDirectional.centerStart,
+      persistentFooterButtons: widget.canDelete
+          ? [
+              TextButton.icon(
+                style: TextButton.styleFrom(foregroundColor: cs.error),
+                onPressed: _isSaving
+                    ? null
+                    : () => _requestPop(RepeatRowEditResult.deleted),
+                icon: const Icon(Icons.delete_outline),
+                label: Text(S.of(context).scanDeleteRow),
+              ),
+            ]
+          : null,
       floatingActionButton: widget.session.canSave
           ? Padding(
               padding: const EdgeInsets.only(bottom: 16.0),

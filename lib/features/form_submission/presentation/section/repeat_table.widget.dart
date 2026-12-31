@@ -582,6 +582,9 @@ class RepeatTableState extends ConsumerState<RepeatTable> {
         formWasDirtyBeforeEdit: formWasDirtyBeforeEdit,
         formWasTouchedBeforeEdit: formWasTouchedBeforeEdit,
         onRowsChanged: () => _dataSource.replaceItems(_repeatInstance.elements),
+        // The editor's «حذف الصف» deletes as the table's delete does, once
+        // confirmed.
+        onDelete: (row) => _confirmAndDelete([row]),
       );
 }
 

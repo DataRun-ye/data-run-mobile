@@ -73,8 +73,8 @@ class FormSubmissionScreenState extends ConsumerState<FormSubmissionScreen> {
 }
 
 /// The record's form. A record open only to view
-/// ([FormInstance.enabled] false) is never written: its button and back
-/// both leave it as stored.
+/// ([FormInstance.enabled] false) is never written: its button, «رجوع»,
+/// and back both leave it as stored.
 class FormTabScreen extends StatefulHookConsumerWidget {
   const FormTabScreen({
     super.key,
@@ -157,7 +157,10 @@ class _SubmissionTabScreenState extends ConsumerState<FormTabScreen> {
                 child: ScaleTransition(
                   scale: hideFabAnimController,
                   child: FloatingActionButton(
-                    tooltip: S.of(context).saveAndCheck,
+                    // What it does, on a long press and to a screen reader.
+                    tooltip: formInstance.enabled
+                        ? S.of(context).saveAndCheck
+                        : S.of(context).goBack,
                     child: getFloatIcon(formInstance),
                     onPressed: () async {
                       if (formInstance.enabled) {

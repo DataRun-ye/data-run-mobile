@@ -3,7 +3,7 @@ enum RepeatRowEditResult {
   savedAndAddAnother,
   discarded,
 
-  /// «حذف الصف»: the opener deletes the row, as its own delete does
-  /// ([editRepeatRow]'s `onDelete`).
+  /// «حذف الصف», its opener's confirm, if any, said yes: the opener deletes
+  /// the row, as its own delete does ([editRepeatRow]'s `onDelete`).
   deleted,
 }

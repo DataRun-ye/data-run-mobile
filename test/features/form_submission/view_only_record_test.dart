@@ -69,14 +69,15 @@ void main() {
   /// count, and each row's pallet mandatory: given, but in the first row
   /// when [firstPallet] is false. Stored as [state] (a sent record when
   /// synced) in a place whose team has the form, [granted], without the
-  /// right to edit a sent record; then opened as the form flow opens it,
-  /// [FormInstance.enabled] as canEditSubmission says. [neverSaved], a
-  /// draft that holds no data yet.
+  /// right to edit a sent record unless [teamMayEdit]; then opened as the
+  /// form flow opens it, [FormInstance.enabled] as canEditSubmission says.
+  /// [neverSaved], a draft that holds no data yet.
   Future<void> store({
     List<String> codes = const [],
     bool firstPallet = true,
     InstanceSyncStatus state = InstanceSyncStatus.synced,
     bool granted = true,
+    bool teamMayEdit = false,
     bool neverSaved = false,
   }) async {
     final data = <String, dynamic>{
@@ -106,7 +107,9 @@ void main() {
     ]);
     repository = FormTemplateRepository.inMemory(formTemplateModel: form);
     await storeTestAssignment(db, assignment: 'a-1', orgUnit: 'ou-1');
-    if (granted) await grantTestForm(db, formId, ['a-1']);
+    if (granted) {
+      await grantTestForm(db, formId, ['a-1'], canEditSubmissions: teamMayEdit);
+    }
     await db.into(db.dataInstances).insert(DataInstancesCompanion.insert(
           id: recordId,
           formTemplate: formId,
@@ -315,6 +318,18 @@ void main() {
 
     final screen = find.byType(FormSubmissionScreen);
     final sheet = find.byType(BottomSheet);
+    final button = find.byType(FloatingActionButton);
+
+    /// What the form screen's button says on a long press, its tooltip,
+    /// and to a screen reader, its node's tooltip: [words].
+    void buttonSays(WidgetTester tester, String words) {
+      final semantics = tester.ensureSemantics();
+      expect(find.descendant(of: button, matching: find.byTooltip(words)),
+          findsOneWidget);
+      expect(tester.getSemantics(button),
+          isSemantics(tooltip: words, isButton: true));
+      semantics.dispose();
+    }
 
     final cases = <({
       String name,
@@ -363,6 +378,7 @@ void main() {
                 matching: find.byIcon(Icons.arrow_back)),
             findsOneWidget,
             reason: 'its button leaves');
+        buttonSays(tester, 'رجوع');
 
         await c.leave(tester);
         await pumpUntil(
@@ -376,5 +392,30 @@ void main() {
         expect(await tester.runAsync(storedRecord), before);
       });
     }
+
+    testWidgets(
+        'the other side: a sent record its team may edit is open to change; '
+        'its button saves, «حفظ وتحقق», and back with an edit saves it and '
+        'shows the sheet', (tester) async {
+      await tester
+          .runAsync(() => store(codes: [bale1, bale2], teamMayEdit: true));
+      expect(instance.enabled, isTrue, reason: 'open to change');
+      await openForm(tester);
+      expect(find.descendant(of: button, matching: find.byIcon(Icons.save)),
+          findsOneWidget);
+      buttonSays(tester, 'حفظ وتحقق');
+
+      await tester.enterText(find.widgetWithText(TextField, 'Note'), 'day 4');
+      await tester.pumpAndSettle();
+      await tester.binding.handlePopRoute();
+      await pumpUntil(
+          tester, () => sheet.evaluate().isNotEmpty, 'the completion sheet');
+      await tester.pumpAndSettle();
+
+      expect(screen, findsOneWidget);
+      expect(
+          ((await tester.runAsync(storedRecord))!['formData'] as Map)['main'],
+          {'note': 'day 4'});
+    });
   });
 }

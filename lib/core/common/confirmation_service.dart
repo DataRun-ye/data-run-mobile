@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:datarunmobile/commons/custom_widgets/expandable_text.dart';
 import 'package:datarunmobile/generated/l10n.dart';
 import 'package:flutter/material.dart';
 import 'package:injectable/injectable.dart';
@@ -26,7 +25,8 @@ class ConfirmationService {
 /// Shows a confirmation dialog: true once confirmed, false on its cancel
 /// or when it is dismissed. Its cancel says [cancelLabel], or «إلغاء» when
 /// none is given: a question about an edit not saved names the way back to
-/// it, «متابعة التعديل». It reads its words and its room from its own
+/// it, «متابعة التعديل». Its body is whole, scrolling within half the
+/// window where it is longer. It reads its words and its room from its own
 /// context, and its buttons close it from there, so it closes wherever it
 /// was pushed and follows its window as that changes.
 Future<bool> askToConfirm({
@@ -43,9 +43,9 @@ Future<bool> askToConfirm({
         content: ConstrainedBox(
           constraints: BoxConstraints(
               maxHeight: MediaQuery.sizeOf(dialogContext).height * 0.5),
-          child: SingleChildScrollView(
-            child: ExpandableText(text: body, trimLines: 3),
-          ),
+          // The body whole, in the dialog's words: where it is longer than
+          // its room, it scrolls, never cut at a number of lines.
+          child: SingleChildScrollView(child: Text(body)),
         ),
         actions: [
           TextButton(

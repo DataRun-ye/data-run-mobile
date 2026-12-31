@@ -29,7 +29,7 @@ class ErrorMessage {
         ),
       final DError error => _handleDError(error),
       final DException dException => _handleDException(dException),
-      _ => S.current.generalErrorTitle,
+      _ => S.current.generalErrorMessage,
     };
   }
 
@@ -54,29 +54,29 @@ class ErrorMessage {
       DRunErrorCode.networkConnectionFailed =>
         S.current.networkConnectionFailed,
       DRunErrorCode.invalidCredentials => S.current.authInvalidCredentials,
-      DRunErrorCode.databaseInternalError => S.current.generalErrorTitle,
-      DRunErrorCode.apiError => S.current.generalErrorTitle,
-      DRunErrorCode.badResponse => S.current.generalErrorTitle,
+      DRunErrorCode.databaseInternalError => S.current.generalErrorMessage,
+      DRunErrorCode.apiError => S.current.generalErrorMessage,
+      DRunErrorCode.badResponse => S.current.generalErrorMessage,
       DRunErrorCode.badRequest ||
       DRunErrorCode.invalidData =>
         domainMessage ?? serverMessage ?? S.current.validationError,
-      DRunErrorCode.notFound => domainMessage ?? S.current.generalErrorTitle,
-      DRunErrorCode.serverError => S.current.generalErrorTitle,
+      DRunErrorCode.notFound => domainMessage ?? S.current.generalErrorMessage,
+      DRunErrorCode.serverError => S.current.generalErrorMessage,
       DRunErrorCode.unauthorized => S.current.authSessionExpired,
-      DRunErrorCode.forbidden => domainMessage ?? S.current.generalErrorTitle,
-      DRunErrorCode.badCertificate => S.current.generalErrorTitle,
+      DRunErrorCode.forbidden => domainMessage ?? S.current.generalErrorMessage,
+      DRunErrorCode.badCertificate => S.current.generalErrorMessage,
       DRunErrorCode.sessionExpired => S.current.authSessionExpired,
       DRunErrorCode.noUserDetailsFetchedFromServer =>
         S.current.noAuthenticatedUser,
-      DRunErrorCode.systemFileError => S.current.generalErrorTitle,
-      DRunErrorCode.unexpected => S.current.generalErrorTitle,
+      DRunErrorCode.systemFileError => S.current.generalErrorMessage,
+      DRunErrorCode.unexpected => S.current.generalErrorMessage,
       DRunErrorCode.uploadFormVersionMissing =>
         S.current.notSentFormVersionMissing,
       DRunErrorCode.uploadInvalidHousehold => S.current.notSentInvalidHousehold,
       DRunErrorCode.uploadAssignmentMissing =>
         S.current.notSentAssignmentMissing,
       DRunErrorCode.uploadNoAssignment => S.current.notSentNoAssignment,
-      null => S.current.generalErrorTitle,
+      null => S.current.generalErrorMessage,
     };
   }
 
@@ -187,6 +187,6 @@ class ErrorMessage {
     if (cause != null && !identical(cause, dException)) {
       return getMessage(cause);
     }
-    return S.current.generalErrorTitle;
+    return S.current.generalErrorMessage;
   }
 }

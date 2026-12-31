@@ -74,7 +74,7 @@ void main() {
     );
 
     expect(error.errorCode, DRunErrorCode.serverError);
-    expect(ErrorMessage.getMessage(error), S.current.generalErrorTitle);
+    expect(ErrorMessage.getMessage(error), S.current.generalErrorMessage);
     expect(
       ErrorMessage.getMessage(error),
       isNot(contains('NullPointerException')),
@@ -299,7 +299,9 @@ void main() {
     );
     await tester.pump();
 
-    expect(find.text(S.current.generalErrorTitle), findsOne);
+    // Under «تعذّر فتح الاستمارة», what to do, in words: no internals.
+    expect(find.text(S.current.openingFormFailed), findsOne);
+    expect(find.text(S.current.generalErrorMessage), findsOne);
     expect(find.textContaining('pass form id'), findsNothing);
   });
 

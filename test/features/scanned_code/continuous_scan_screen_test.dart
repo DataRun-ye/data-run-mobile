@@ -928,6 +928,230 @@ void main() {
     expect(await storedPallets(tester), ['p1', 'p2']);
   });
 
+  /// The question a way out asks before it drops input not applied, the
+  /// row editor's (#55): «تغييرات غير محفوظة», «هل تريد الخروج دون حفظ؟»,
+  /// «متابعة التعديل» · «خروج دون حفظ».
+  Finder leaveQuestion() => find.descendant(
+      of: find.byType(AlertDialog),
+      matching: find.text('هل تريد الخروج دون حفظ؟'));
+  Finder keepEditing() => find.widgetWithText(TextButton, 'متابعة التعديل');
+  Finder leaveUnsaved() => find.widgetWithText(TextButton, 'خروج دون حفظ');
+
+  /// The count in the row sheet's box.
+  String countTyped(WidgetTester tester) => tester
+      .widget<TextField>(find.byKey(ScannedRowSheet.countKey))
+      .controller!
+      .text;
+
+  /// The record's count of its one row, in memory and as stored.
+  Future<(int?, Object?)> countHeld(WidgetTester tester) async {
+    await tester.runAsync(() => rows.saved);
+    return (
+      rows.countOf(rows.rows.single),
+      (await tester.runAsync(() => storedRows(db)))!.single['count'],
+    );
+  }
+
+  // Every way out of a bale's sheet (S7). On the 360 x 640 window at text
+  // 1.0 without a keyboard its details do not overflow, so that a drag on
+  // them drags the sheet, as a drag on its handle does. The screen reader's
+  // tap is TalkBack's double tap on the handle's node, «رفض».
+  final sheetWays = <String, Future<void> Function(WidgetTester)>{
+    '«إغلاق»': (tester) => tester.tap(find.byTooltip('إغلاق')),
+    'back': (tester) => tester.binding.handlePopRoute(),
+    'a tap on the scrim': (tester) async {
+      // Once a double tap's time has passed since it opened (S7).
+      await tester.pump(kDoubleTapTimeout);
+      await tester.tapAt(const Offset(180, 20));
+    },
+    'Escape': (tester) => tester.sendKeyEvent(LogicalKeyboardKey.escape),
+    'a drag down on its handle': (tester) => tester.flingFrom(
+        tester.getRect(find.byType(BottomSheet)).topCenter +
+            const Offset(0, 24),
+        const Offset(0, 300),
+        1000),
+    'a drag down on its details': (tester) =>
+        tester.fling(find.text('التشغيلة'), const Offset(0, 300), 1000),
+    'a screen reader\'s tap on its handle': (tester) async =>
+        tester.semantics.tap(find.semantics.byLabel('رفض')),
+  };
+
+  for (final MapEntry(key: way, value: leave) in sheetWays.entries) {
+    testWidgets(
+        'S7, $way: with nothing changed the sheet closes at once; with 46 '
+        'typed over the record\'s 50 it asks first, «متابعة التعديل» keeps '
+        '46 in the box, and «خروج دون حفظ» closes it, the record\'s 50 kept',
+        (tester) async {
+      // A screen reader's nodes, for the way that takes one.
+      final semantics = tester.ensureSemantics();
+      await openScreen(tester, stored: [
+        receiptRow('b1', baleWith(sscc(1)), 50),
+      ]);
+      final sheet = find.byType(ScannedRowSheet);
+      Future<void> open() async {
+        await tester.tap(rowTile(baleHead(1)));
+        await tester.pumpAndSettle();
+        expect(sheet, findsOneWidget);
+      }
+
+      await open();
+      await leave(tester);
+      await tester.pumpAndSettle();
+      expect(find.byType(AlertDialog), findsNothing,
+          reason: 'nothing changed: no question');
+      expect(sheet, findsNothing, reason: 'nothing changed: closed at once');
+      await settleCamera(tester);
+
+      await open();
+      final up = tester.getRect(find.byType(BottomSheet));
+      await tester.enterText(find.byKey(ScannedRowSheet.countKey), '46');
+      await tester.pump();
+      await leave(tester);
+      await tester.pumpAndSettle();
+      expect(leaveQuestion(), findsOneWidget);
+      expect(
+          find.descendant(
+              of: find.byType(AlertDialog),
+              matching: find.text('تغييرات غير محفوظة')),
+          findsOneWidget);
+      expect(sheet, findsOneWidget, reason: 'it asks over the sheet');
+      expect(tester.getRect(find.byType(BottomSheet)), up,
+          reason: 'the sheet whole in view under the question');
+
+      await tester.tap(keepEditing());
+      await tester.pumpAndSettle();
+      expect(find.byType(AlertDialog), findsNothing);
+      expect(sheet, findsOneWidget);
+      expect(tester.getRect(find.byType(BottomSheet)), up);
+      expect(countTyped(tester), '46');
+      expect(await countHeld(tester), (50, 50), reason: 'nothing saved');
+
+      await leave(tester);
+      await tester.pumpAndSettle();
+      expect(leaveQuestion(), findsOneWidget);
+      await tester.tap(leaveUnsaved());
+      await tester.pumpAndSettle();
+      expect(find.byType(AlertDialog), findsNothing);
+      expect(sheet, findsNothing);
+      expect(await countHeld(tester), (50, 50));
+      await settleCamera(tester);
+      expect(tester.takeException(), isNull);
+      semantics.dispose();
+    });
+  }
+
+  testWidgets(
+      'S7: the count cleared from the box is a change too: back asks; '
+      '«خروج دون حفظ» leaves the record\'s 50', (tester) async {
+    await openScreen(tester, stored: [
+      receiptRow('b1', baleWith(sscc(1)), 50),
+    ]);
+    await tester.tap(rowTile(baleHead(1)));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(ScannedRowSheet.countKey), '');
+    await tester.pump();
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(leaveQuestion(), findsOneWidget);
+    await tester.tap(leaveUnsaved());
+    await tester.pumpAndSettle();
+    expect(find.byType(ScannedRowSheet), findsNothing);
+    expect(await countHeld(tester), (50, 50));
+  });
+
+  testWidgets(
+      'S7, T7: «حذف الصف» with nothing changed takes the row at once; with '
+      '46 typed over the record\'s 50 it asks first: «متابعة التعديل» keeps '
+      'the row and 46 in the box; «حذف» takes the row, and «تراجع» puts it '
+      'back with 50', (tester) async {
+    await openScreen(tester, stored: [
+      receiptRow('b1', baleWith(sscc(1)), 50),
+    ]);
+    final sheet = find.byType(ScannedRowSheet);
+    final undo = find.widgetWithText(SnackBarAction, 'تراجع');
+    final question = find.descendant(
+        of: find.byType(AlertDialog),
+        matching: find.text('هل تريد حذف الصف دون حفظ التغييرات؟'));
+
+    await tester.tap(rowTile(baleHead(1)));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('حذف الصف'));
+    await tester.pumpAndSettle();
+    await tester.runAsync(() => rows.saved);
+    expect(find.byType(AlertDialog), findsNothing);
+    expect(sheet, findsNothing);
+    expect(rows.rows, isEmpty);
+    await tester.tap(undo);
+    await tester.pumpAndSettle();
+    await settleCamera(tester);
+    expect(await countHeld(tester), (50, 50));
+
+    await tester.tap(rowTile(baleHead(1)));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(ScannedRowSheet.countKey), '46');
+    await tester.pump();
+    await tester.tap(find.text('حذف الصف'));
+    await tester.pumpAndSettle();
+    expect(question, findsOneWidget);
+    expect(
+        find.descendant(
+            of: find.byType(AlertDialog),
+            matching: find.text('تغييرات غير محفوظة')),
+        findsOneWidget);
+    expect(sheet, findsOneWidget, reason: 'it asks over the sheet');
+
+    await tester.tap(keepEditing());
+    await tester.pumpAndSettle();
+    expect(find.byType(AlertDialog), findsNothing);
+    expect(sheet, findsOneWidget);
+    expect(countTyped(tester), '46');
+    expect(await countHeld(tester), (50, 50));
+
+    await tester.tap(find.text('حذف الصف'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(ElevatedButton, 'حذف'));
+    await tester.pumpAndSettle();
+    await tester.runAsync(() => rows.saved);
+    expect(sheet, findsNothing);
+    expect(rows.rows, isEmpty);
+    expect(await tester.runAsync(() => storedRows(db)), isEmpty);
+    await tester.tap(undo);
+    await tester.pumpAndSettle();
+    expect(await countHeld(tester), (50, 50),
+        reason: 'put back as the record held it: 46 went with the yes');
+  });
+
+  testWidgets(
+      'at text 2.0 on 360 dp, the question over the row sheet is whole: its '
+      'title, its body and both answers in the window', (tester) async {
+    await openScreen(tester, textScale: 2, realFonts: true, stored: [
+      receiptRow('b1', baleWith(sscc(1)), 50),
+    ]);
+    await tester.tap(rowTile(baleHead(1)));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(ScannedRowSheet.countKey), '46');
+    await tester.pump();
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(leaveQuestion(), findsOneWidget);
+    final window = Offset.zero & const Size(360, 640);
+    for (final part in [
+      find.text('تغييرات غير محفوظة'),
+      leaveQuestion(),
+      keepEditing(),
+      leaveUnsaved(),
+    ]) {
+      final rect = tester.getRect(part);
+      expect(window.contains(rect.topLeft) && window.contains(rect.bottomRight),
+          isTrue,
+          reason: '$part at $rect');
+    }
+    await tester.tap(keepEditing());
+    await tester.pumpAndSettle();
+    expect(countTyped(tester), '46');
+  });
+
   testWidgets(
       'S7: a row deleted\'s «تراجع» stays until it is taken or dismissed, '
       'however long: a minute on, the camera resting, it is there; the next '

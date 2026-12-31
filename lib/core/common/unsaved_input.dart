@@ -1,9 +1,19 @@
-/// The questions an edit surface asks before a way out drops input not
-/// yet applied, one for every surface: before it closes
-/// ([askToLeaveUnsaved]), and before «حذف الصف» takes the row with it
-/// ([askToDeleteUnsaved]). Material's full-screen dialogs ask so before a
+/// One rule for every edit surface (the row editor, the scan screen's row
+/// sheet): input not yet applied never goes without a
+/// question, whichever way the person leaves; with nothing changed, every
+/// way out closes at once. Material's full-screen dialogs ask so before a
 /// discard, and Apple's sheets before a swipe takes changes away.
+///
+/// Each surface decides what it holds unapplied, apart from its widgets,
+/// and asks [askToLeaveUnsaved], or, before «حذف الصف» takes it,
+/// [askToDeleteUnsaved]. A surface whose ways out are its route's (back,
+/// the scrim, a close button) wraps its content in an [UnsavedInputGuard]
+/// with what it decided; a bottom sheet's route also mixes in
+/// [GuardsSheetClose]. The row editor, whose back also offers «حفظ»,
+/// keeps its own PopScope and asks the same question.
 library;
+
+import 'dart:async';
 
 import 'package:datarunmobile/core/common/confirmation_service.dart';
 import 'package:datarunmobile/generated/l10n.dart';
@@ -75,4 +85,107 @@ Future<bool> askToDeleteUnsaved(BuildContext context) {
     confirmLabel: s.delete,
     cancelLabel: s.keepEditing,
   );
+}
+
+/// An edit surface's ways out while it holds input not applied
+/// ([unsaved]): back, a tap on the scrim, Escape and a close button that
+/// calls [Navigator.maybePop] ask [askToLeaveUnsaved] instead of closing;
+/// «خروج دون حفظ» then closes the surface with no result. With nothing
+/// unsaved, each closes at once, as without the guard. The surface's own
+/// actions that apply its input close it with their result, as ever.
+///
+/// A close button calls [Navigator.maybePop]: [Navigator.pop] closes past
+/// the guard. A bottom sheet's drag closes past it too, unless the sheet's
+/// route is a [GuardsSheetClose], which asks for every pop without a
+/// result; in a debug build, a guard in a sheet whose route is not fails
+/// at once.
+class UnsavedInputGuard extends StatefulWidget {
+  const UnsavedInputGuard(
+      {super.key, required this.unsaved, required this.child});
+
+  /// Whether the surface holds input not applied, as the surface decides.
+  final bool unsaved;
+  final Widget child;
+
+  @override
+  State<UnsavedInputGuard> createState() => _UnsavedInputGuardState();
+}
+
+class _UnsavedInputGuardState extends State<UnsavedInputGuard> {
+  /// «خروج دون حفظ» said: the route may go.
+  bool _leaving = false;
+  bool _asking = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    assert(() {
+      final route = ModalRoute.of(context);
+      if (route is ModalBottomSheetRoute && route is! GuardsSheetClose) {
+        throw FlutterError.fromParts([
+          ErrorSummary('An UnsavedInputGuard is in a bottom sheet whose drag '
+              'closes it without asking.'),
+          ErrorDescription('A modal bottom sheet closes on a drag down with '
+              'Navigator.pop, past the guard.'),
+          ErrorHint('Open the sheet with a route that mixes in '
+              'GuardsSheetClose.'),
+        ]);
+      }
+      return true;
+    }());
+  }
+
+  @override
+  Widget build(BuildContext context) => PopScope<Object?>(
+        canPop: _leaving || !widget.unsaved,
+        onPopInvokedWithResult: (didPop, _) {
+          if (!didPop) unawaited(_ask());
+        },
+        child: widget.child,
+      );
+
+  Future<void> _ask() async {
+    if (_asking || _leaving) return;
+    _asking = true;
+    final answer = await askToLeaveUnsaved(context);
+    _asking = false;
+    if (!mounted || answer != LeaveUnsavedAnswer.leave) return;
+    setState(() => _leaving = true);
+    // Once the PopScope, built again, lets the route go.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) Navigator.of(context).pop();
+    });
+  }
+}
+
+/// A modal bottom sheet's route whose drag down asks first, as back does,
+/// where an [UnsavedInputGuard] in it holds input not applied. Flutter's
+/// sheet closes on a drag down, and on its drag handle's tap by a screen
+/// reader, with [Navigator.pop] (Flutter 3.44.8, material/bottom_sheet.dart
+/// L367-L368, L769-L771), and no PopScope is asked. While the route would
+/// not go on back ([popDisposition] is [RoutePopDisposition.doNotPop]),
+/// it refuses such a pop, as a [LocalHistoryRoute] refuses one it handles
+/// itself ([Route.didPop]), brings the sheet back up, and asks as back
+/// does, once the pop is over. A pop with a result (the sheet's own
+/// actions) goes as ever; so does a second pop while the first one's
+/// question is still to come, so that a pop of several routes at once
+/// ([NavigatorState.popUntil]) never stops at the sheet.
+mixin GuardsSheetClose<T> on ModalBottomSheetRoute<T> {
+  bool _refused = false;
+
+  @override
+  bool didPop(T? result) {
+    if (result == null &&
+        !_refused &&
+        popDisposition == RoutePopDisposition.doNotPop) {
+      _refused = true;
+      controller?.forward();
+      scheduleMicrotask(() {
+        _refused = false;
+        if (isActive) onPopInvokedWithResult(false, result);
+      });
+      return false;
+    }
+    return super.didPop(result);
+  }
 }

@@ -1,10 +1,12 @@
 import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:datarunmobile/core/common/unsaved_input.dart';
 import 'package:datarunmobile/features/form_submission/application/element/form_element.dart';
 import 'package:datarunmobile/features/scanned_code/application/scan_fills.dart';
 import 'package:datarunmobile/features/scanned_code/application/scanned_rows.dart';
 import 'package:datarunmobile/features/scanned_code/application/typed_count.dart';
+import 'package:datarunmobile/features/scanned_code/application/unsaved_scan_input.dart';
 import 'package:datarunmobile/features/scanned_code/presentation/code_text.dart';
 import 'package:datarunmobile/features/scanned_code/presentation/label_date.dart';
 import 'package:datarunmobile/features/scanned_code/presentation/reveal_whole.dart';
@@ -43,6 +45,12 @@ final class RowDeleted extends RowSheetResult {
 /// it: an opened bale's count is the row's tap, the digits and «حفظ»
 /// (design T2). It changes nothing itself: it closes with what the person
 /// chose ([RowSheetResult]).
+///
+/// A count typed and not saved ([countUnsaved]) never goes without a
+/// question: every way out («إغلاق», back, the scrim, Escape, a drag down,
+/// a screen reader's tap on the drag handle) asks [askToLeaveUnsaved]
+/// first, and «حذف الصف» asks [askToDeleteUnsaved]; with nothing changed,
+/// each closes at once.
 ///
 /// The headline and «إغلاق» stay in view over the details, the actions
 /// under them, and the details scroll between, with a scrollbar, where the
@@ -109,8 +117,10 @@ class ScannedRowSheet extends StatefulWidget {
 /// ([kDoubleTapTimeout]) has passed since it opened. A row opens its sheet
 /// once the camera stops, which may be at once, so a double tap's second
 /// tap can land on the barrier of the sheet the first opened: it must not
-/// close it. A drag down and back close it as ever.
-class _RowSheetRoute extends ModalBottomSheetRoute<RowSheetResult> {
+/// close it. A drag down and back close it as ever, asking first where a
+/// count typed is not saved ([GuardsSheetClose]).
+class _RowSheetRoute extends ModalBottomSheetRoute<RowSheetResult>
+    with GuardsSheetClose<RowSheetResult> {
   _RowSheetRoute({
     required super.builder,
     required super.capturedThemes,
@@ -164,6 +174,11 @@ class _ScannedRowSheetState extends State<ScannedRowSheet> {
       _code?.level == CodeLevel.logisticUnit &&
       widget.rows.countsIn(widget.row);
 
+  /// Whether the box holds a count «حفظ» has not applied to the row.
+  bool get _unsaved =>
+      _counts &&
+      countUnsaved(stored: widget.rows.countOf(widget.row), typed: _count.text);
+
   /// The record's count field, whose rules the box keeps: its formatters
   /// as the person types (Arabic digits become 0-9, as in every number box
   /// of the form) and its validators at «حفظ».
@@ -208,6 +223,14 @@ class _ScannedRowSheetState extends State<ScannedRowSheet> {
     Navigator.of(context).pop(RowCounted(count));
   }
 
+  /// «حذف الصف»: the row goes, with «تراجع» to put it back as the record
+  /// holds it; a count typed and not saved, which «تراجع» would not put
+  /// back, asks first.
+  Future<void> _delete() async {
+    if (_unsaved && !await askToDeleteUnsaved(context)) return;
+    if (mounted) Navigator.of(context).pop(const RowDeleted());
+  }
+
   @override
   Widget build(BuildContext context) {
     final s = S.of(context);
@@ -238,7 +261,7 @@ class _ScannedRowSheetState extends State<ScannedRowSheet> {
         children: [
           TextButton.icon(
             style: TextButton.styleFrom(foregroundColor: colors.error),
-            onPressed: () => Navigator.of(context).pop(const RowDeleted()),
+            onPressed: _delete,
             icon: const Icon(Icons.delete_outline),
             label: Text(s.scanDeleteRow),
           ),
@@ -259,7 +282,8 @@ class _ScannedRowSheetState extends State<ScannedRowSheet> {
             ),
           ),
           IconButton(
-            onPressed: () => Navigator.of(context).pop(),
+            // As back: it asks first where a count is not saved.
+            onPressed: () => Navigator.of(context).maybePop(),
             tooltip: s.close,
             icon: const Icon(Icons.close),
           ),
@@ -354,7 +378,7 @@ class _ScannedRowSheetState extends State<ScannedRowSheet> {
     // L1020-L1035). The padding left is the bar's less what the keyboard
     // covers (MediaQueryData, media_query.dart L157-L162), so the two make
     // the larger of the keyboard and the bar.
-    return Padding(
+    final sheet = Padding(
       padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
       child: SafeArea(
         top: false,
@@ -395,6 +419,14 @@ class _ScannedRowSheetState extends State<ScannedRowSheet> {
           ),
         ),
       ),
+    );
+    // The guard follows the box as it is typed in; the sheet is not built
+    // again for it.
+    return ValueListenableBuilder(
+      valueListenable: _count,
+      builder: (context, _, sheet) =>
+          UnsavedInputGuard(unsaved: _unsaved, child: sheet!),
+      child: sheet,
     );
   }
 }

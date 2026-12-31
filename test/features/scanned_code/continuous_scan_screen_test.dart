@@ -36,6 +36,7 @@ import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:scanned_code/scanned_code.dart';
 
 import '../../support/app_theme.dart';
+import '../../support/pump_until.dart';
 import '../../support/real_fonts.dart';
 import 'support/android_text_scale.dart';
 import 'support/fake_scanner_platform.dart';
@@ -107,18 +108,6 @@ void main() {
       await tester.runAsync(
           () => Future<void>.delayed(const Duration(milliseconds: 20)));
       await tester.pump();
-    }
-  }
-
-  /// Frames, the database's futures running between them, until [done]
-  /// holds; not within 500 frames, the test fails, saying [what].
-  Future<void> pumpUntil(
-      WidgetTester tester, bool Function() done, String what) async {
-    for (var frame = 0; !done(); frame++) {
-      if (frame >= 500) fail('$what: not within 500 frames');
-      await tester.runAsync(
-          () => Future<void>.delayed(const Duration(milliseconds: 2)));
-      await tester.pump(const Duration(milliseconds: 16));
     }
   }
 

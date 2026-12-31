@@ -30,6 +30,7 @@ import 'package:reactive_forms/reactive_forms.dart';
 import 'package:scanned_code/scanned_code.dart';
 
 import '../../support/app_theme.dart';
+import '../../support/pump_until.dart';
 import '../../support/records_harness.dart';
 import '../scanned_code/support/receipt_form.dart' show baleWith, sscc;
 
@@ -252,18 +253,6 @@ void main() {
   });
 
   group('the form screen leaves a record open only to view as stored', () {
-    /// Frames, the database's futures running between them, until [done]
-    /// holds; not within 500 frames, the test fails, saying [what].
-    Future<void> pumpUntil(
-        WidgetTester tester, bool Function() done, String what) async {
-      for (var frame = 0; !done(); frame++) {
-        if (frame >= 500) fail('$what: not within 500 frames');
-        await tester.runAsync(
-            () => Future<void>.delayed(const Duration(milliseconds: 2)));
-        await tester.pump(const Duration(milliseconds: 16));
-      }
-    }
-
     /// The records screen's button, then the form screen opened over it.
     /// [listSaysEditable]: the records list read the record as one to
     /// edit, as it does for a draft, and still holds that answer.

@@ -108,7 +108,7 @@
   "preferences": "Preferences",
   "accountInformation": "Account Information",
   "mobile": "Phone number",
-  "openSettings": "Open settings",
+  "openSettings": "Open phone settings",
   "noSyncYet": "No sync yet",
   "syncedJustNow": "Just now",
   "syncNow": "Sync now",
@@ -801,7 +801,7 @@
   "splitChooseAllIsWhole": "If you choose them all, the whole record moves.",
   "splitRowFromList": "From the place's list: stays in this record",
   "scanLabelTitle": "Scan the label",
-  "scanLight": "Light",
+  "scanLight": "Torch",
   "scanTapToScan": "Tap to scan the label",
   "scanHintAim": "Point the camera at the label",
   "scanHintBothBarcodes": "Get both barcodes inside the frame",
@@ -877,11 +877,11 @@
     }
   },
   "scanReaderFailedTitle": "The reader could not start",
-  "scanReaderFailedBody": "Scanning and typing a code are unavailable on this phone. Tell your supervisor.",
+  "scanReaderFailedBody": "Scanning and typed codes do not work on this phone. Tell your system admin.",
   "scanCameraNotAllowedTitle": "Camera not allowed",
-  "scanCameraNotAllowedBody": "Allow the app to use the camera in Settings, or type the code.",
+  "scanCameraNotAllowedBody": "Allow the app to use the camera in the phone's settings, or type the code.",
   "scanCameraUnavailableTitle": "Camera unavailable",
-  "scanCameraUnavailableBody": "Close any app using it and try again, or type the code.",
+  "scanCameraUnavailableBody": "Close any app using it, then try again, or type the code.",
   "scanLogisticUnit": "Shipping unit",
   "scanTradeItem": "Item",
   "scanCountFromLabel": "From the label: {count}",
@@ -900,9 +900,9 @@
       }
     }
   },
-  "scanSettingsRefused": "Scanning does not work in this field: its settings in the form are wrong. Tell your supervisor.",
+  "scanSettingsRefused": "This field's scan setup is wrong. Tell your system admin.",
   "scanStoredCodeRefused": "This label's code is not accepted. Scan the label again, or type the code.",
-  "scanStoredCodeRefusedInRow": "This label's code is not accepted. Scan the label again, type the code, or delete the row.",
+  "scanStoredCodeRefusedInRow": "This label's code is not accepted. Scan it again, type the code, or delete the row.",
   "refusedScannedCode": "A label's code in this record was refused. Scan the right label, then tap Final data.",
   "refusedScannedCodeIn": "The label's code in “{field}” was refused. Scan the right label, then tap Final data.",
   "@refusedScannedCodeIn": {
@@ -1099,7 +1099,7 @@
   },
   "scanOnLabel": "On the label",
   "scanNotRead": "Not read",
-  "scanEntryMethod": "Entry",
+  "scanEntryMethod": "Entry method",
   "scanCode": "Code",
   "scanAlreadyInRow": "Duplicate: already added in row {row}",
   "@scanAlreadyInRow": {

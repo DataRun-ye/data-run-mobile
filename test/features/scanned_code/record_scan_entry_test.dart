@@ -137,7 +137,7 @@ void main() {
         find.descendant(of: scan, matching: find.byIcon(Icons.qr_code_scanner)),
         findsOneWidget);
     expect(
-        find.text('بندل: ${ltr(12)} · ناموسية: ${ltr(7)} · المجموع: '
+        find.text('بندل: ${ltr(12)} · ناموسية: ${ltr(7)} · الإجمالي: '
             '${ltr(603)} من\u00A0${ltr(607)} · ينقص\u00A0${ltr(4)}'),
         findsOneWidget);
     expect(tester.getRect(totals).bottom,
@@ -149,13 +149,13 @@ void main() {
     expectedField.updateValue(600);
     await tester.pumpAndSettle();
     expect(
-        find.text('بندل: ${ltr(12)} · ناموسية: ${ltr(7)} · المجموع: '
+        find.text('بندل: ${ltr(12)} · ناموسية: ${ltr(7)} · الإجمالي: '
             '${ltr(603)} من\u00A0${ltr(600)} · يزيد\u00A0${ltr(3)}'),
         findsOneWidget);
     expectedField.updateValue(null);
     await tester.pumpAndSettle();
     expect(
-        find.text('بندل: ${ltr(12)} · ناموسية: ${ltr(7)} · المجموع: '
+        find.text('بندل: ${ltr(12)} · ناموسية: ${ltr(7)} · الإجمالي: '
             '${ltr(603)}'),
         findsOneWidget,
         reason: 'no expected count: the totals alone');
@@ -223,7 +223,7 @@ void main() {
     expect(find.byType(ContinuousScanScreen), findsNothing);
     expect(receipt.transactions.elements, hasLength(1));
     expect(
-        find.text('بندل: ${ltr(1)} · ناموسية: ${ltr(0)} · المجموع: '
+        find.text('بندل: ${ltr(1)} · ناموسية: ${ltr(0)} · الإجمالي: '
             '${ltr(50)} من\u00A0${ltr(100)} · ينقص\u00A0${ltr(50)}'),
         findsOneWidget);
   });

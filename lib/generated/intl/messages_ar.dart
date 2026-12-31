@@ -531,7 +531,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "أدخل حرفًا واحدًا",
     ),
     "openNewForm": MessageLookupByLibrary.simpleMessage("إضافة سجل"),
-    "openSettings": MessageLookupByLibrary.simpleMessage("فتح الإعدادات"),
+    "openSettings": MessageLookupByLibrary.simpleMessage("فتح إعدادات الهاتف"),
     "openingForm": MessageLookupByLibrary.simpleMessage("جارٍ فتح الاستمارة…"),
     "openingFormFailed": MessageLookupByLibrary.simpleMessage(
       "تعذّر فتح الاستمارة. ارجع، ثم حاول مرة أخرى.",
@@ -718,12 +718,14 @@ class MessageLookup extends MessageLookupByLibrary {
     "scanAlreadyInRow": m45,
     "scanBaleNumber": m46,
     "scanBaleNumberHelp": MessageLookupByLibrary.simpleMessage(
-      "الأرقام بعد (00)، 18 رقمًا",
+      "الأرقام بعد ⁦(00)⁩، 18 رقمًا",
     ),
     "scanBatch": MessageLookupByLibrary.simpleMessage("التشغيلة"),
-    "scanBatchHelp": MessageLookupByLibrary.simpleMessage("بعد (10)، اختياري"),
+    "scanBatchHelp": MessageLookupByLibrary.simpleMessage(
+      "بعد ⁦(10)⁩، اختياري",
+    ),
     "scanCameraNotAllowedBody": MessageLookupByLibrary.simpleMessage(
-      "اسمح للتطبيق باستخدام الكاميرا من الإعدادات، أو اكتب الرمز.",
+      "اسمح للتطبيق باستخدام الكاميرا من إعدادات الهاتف، أو اكتب الرمز.",
     ),
     "scanCameraNotAllowedTitle": MessageLookupByLibrary.simpleMessage(
       "لم يُسمح بالكاميرا",
@@ -732,7 +734,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "جارٍ تشغيل الكاميرا…",
     ),
     "scanCameraUnavailableBody": MessageLookupByLibrary.simpleMessage(
-      "أغلق أي تطبيق يستخدمها ثم أعد المحاولة، أو اكتب الرمز.",
+      "أغلق أي تطبيق يستخدمها، ثم حاول مرة أخرى، أو اكتب الرمز.",
     ),
     "scanCameraUnavailableTitle": MessageLookupByLibrary.simpleMessage(
       "الكاميرا غير متاحة",
@@ -745,7 +747,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "scanCountFound": MessageLookupByLibrary.simpleMessage("العدد الموجود"),
     "scanCountFromLabel": m47,
     "scanCountHelp": MessageLookupByLibrary.simpleMessage(
-      "المطبوع بعد (37)، أو ما عددته",
+      "المطبوع بعد ⁦(37)⁩، أو ما عددته",
     ),
     "scanCountMissingBody": MessageLookupByLibrary.simpleMessage(
       "اجعل الباركودين معًا داخل الإطار، أو اكتب العدد.",
@@ -768,11 +770,11 @@ class MessageLookup extends MessageLookupByLibrary {
     "scanDigitsShort": m55,
     "scanDuplicateBody": m56,
     "scanDuplicateTitle": MessageLookupByLibrary.simpleMessage("مكرر"),
-    "scanEntryMethod": MessageLookupByLibrary.simpleMessage("الإدخال"),
+    "scanEntryMethod": MessageLookupByLibrary.simpleMessage("طريقة الإدخال"),
     "scanFinish": MessageLookupByLibrary.simpleMessage("إنهاء"),
     "scanGtin": MessageLookupByLibrary.simpleMessage("رقم الصنف"),
     "scanGtinHelp": MessageLookupByLibrary.simpleMessage(
-      "الأرقام بعد (01)، 14 رقمًا",
+      "الأرقام بعد ⁦(01)⁩، 14 رقمًا",
     ),
     "scanHintAim": MessageLookupByLibrary.simpleMessage(
       "وجّه الكاميرا إلى الملصق",
@@ -817,10 +819,10 @@ class MessageLookup extends MessageLookupByLibrary {
     "scanPair": m65,
     "scanProductionDate": MessageLookupByLibrary.simpleMessage("تاريخ الإنتاج"),
     "scanProductionDateHelp": MessageLookupByLibrary.simpleMessage(
-      "بعد (11)، 6 أرقام، اختياري",
+      "بعد ⁦(11)⁩، 6 أرقام، اختياري",
     ),
     "scanReaderFailedBody": MessageLookupByLibrary.simpleMessage(
-      "المسح وكتابة الرمز غير متاحين على هذا الهاتف. أبلغ مشرفك.",
+      "لا يعمل المسح ولا كتابة الرمز على هذا الهاتف. أبلغ مسؤول النظام.",
     ),
     "scanReaderFailedTitle": MessageLookupByLibrary.simpleMessage(
       "تعذّر تشغيل القارئ",
@@ -834,26 +836,26 @@ class MessageLookup extends MessageLookupByLibrary {
     "scanRows": MessageLookupByLibrary.simpleMessage("مسح الباركود"),
     "scanScanned": MessageLookupByLibrary.simpleMessage("ممسوح"),
     "scanSerial": MessageLookupByLibrary.simpleMessage("الرقم التسلسلي"),
-    "scanSerialHelp": MessageLookupByLibrary.simpleMessage("بعد (21)"),
+    "scanSerialHelp": MessageLookupByLibrary.simpleMessage("بعد ⁦(21)⁩"),
     "scanSettingsRefused": MessageLookupByLibrary.simpleMessage(
-      "لا يعمل المسح في هذا الحقل: إعداداته في الاستمارة غير صحيحة. أبلغ مشرفك.",
+      "إعداد المسح في هذا الحقل غير صحيح. أبلغ مسؤول النظام.",
     ),
     "scanShortBy": m67,
     "scanSpokenTail": m68,
     "scanStoredCodeRefused": MessageLookupByLibrary.simpleMessage(
-      "رمز هذا الملصق غير مقبول. امسح الملصق من جديد، أو اكتب الرمز.",
+      "رمز هذا الملصق غير مقبول. امسح الملصق مرة أخرى، أو اكتب الرمز.",
     ),
     "scanStoredCodeRefusedInRow": MessageLookupByLibrary.simpleMessage(
-      "رمز هذا الملصق غير مقبول. امسح الملصق من جديد، أو اكتب الرمز، أو احذف الصف.",
+      "رمز هذا الملصق غير مقبول. امسحه مرة أخرى، أو اكتب الرمز، أو احذف الصف.",
     ),
     "scanTapToScan": MessageLookupByLibrary.simpleMessage("اضغط لمسح الملصق"),
-    "scanTotal": MessageLookupByLibrary.simpleMessage("المجموع"),
+    "scanTotal": MessageLookupByLibrary.simpleMessage("الإجمالي"),
     "scanTradeItem": MessageLookupByLibrary.simpleMessage("قطعة"),
     "scanTypeCode": MessageLookupByLibrary.simpleMessage("كتابة الرمز"),
     "scanTypeCount": MessageLookupByLibrary.simpleMessage("كتابة العدد"),
     "scanTyped": MessageLookupByLibrary.simpleMessage("مكتوب"),
     "scanUnreadableBody": MessageLookupByLibrary.simpleMessage(
-      "جرّب مرة أخرى، أو اكتب الرمز.",
+      "حاول مرة أخرى، أو اكتب الرمز.",
     ),
     "scanUnreadableTitle": MessageLookupByLibrary.simpleMessage(
       "تعذّرت قراءة الملصق",

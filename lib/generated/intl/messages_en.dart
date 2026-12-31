@@ -548,7 +548,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Enter a Letter",
     ),
     "openNewForm": MessageLookupByLibrary.simpleMessage("Add record"),
-    "openSettings": MessageLookupByLibrary.simpleMessage("Open settings"),
+    "openSettings": MessageLookupByLibrary.simpleMessage("Open phone settings"),
     "openingForm": MessageLookupByLibrary.simpleMessage("Opening the form…"),
     "openingFormFailed": MessageLookupByLibrary.simpleMessage(
       "The form could not be opened. Go back, then try again.",
@@ -748,7 +748,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "After (10), optional",
     ),
     "scanCameraNotAllowedBody": MessageLookupByLibrary.simpleMessage(
-      "Allow the app to use the camera in Settings, or type the code.",
+      "Allow the app to use the camera in the phone\'s settings, or type the code.",
     ),
     "scanCameraNotAllowedTitle": MessageLookupByLibrary.simpleMessage(
       "Camera not allowed",
@@ -757,7 +757,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Starting the camera…",
     ),
     "scanCameraUnavailableBody": MessageLookupByLibrary.simpleMessage(
-      "Close any app using it and try again, or type the code.",
+      "Close any app using it, then try again, or type the code.",
     ),
     "scanCameraUnavailableTitle": MessageLookupByLibrary.simpleMessage(
       "Camera unavailable",
@@ -795,7 +795,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "scanDigitsShort": m55,
     "scanDuplicateBody": m56,
     "scanDuplicateTitle": MessageLookupByLibrary.simpleMessage("Duplicate"),
-    "scanEntryMethod": MessageLookupByLibrary.simpleMessage("Entry"),
+    "scanEntryMethod": MessageLookupByLibrary.simpleMessage("Entry method"),
     "scanFinish": MessageLookupByLibrary.simpleMessage("Finish"),
     "scanGtin": MessageLookupByLibrary.simpleMessage("Product number"),
     "scanGtinHelp": MessageLookupByLibrary.simpleMessage(
@@ -815,7 +815,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "scanLabelKind": MessageLookupByLibrary.simpleMessage("Label kind"),
     "scanLabelTitle": MessageLookupByLibrary.simpleMessage("Scan the label"),
-    "scanLight": MessageLookupByLibrary.simpleMessage("Light"),
+    "scanLight": MessageLookupByLibrary.simpleMessage("Torch"),
     "scanLogisticUnit": MessageLookupByLibrary.simpleMessage("Shipping unit"),
     "scanMissing": m57,
     "scanNotALabelBody": m58,
@@ -853,7 +853,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "After (11), 6 digits, optional",
     ),
     "scanReaderFailedBody": MessageLookupByLibrary.simpleMessage(
-      "Scanning and typing a code are unavailable on this phone. Tell your supervisor.",
+      "Scanning and typed codes do not work on this phone. Tell your system admin.",
     ),
     "scanReaderFailedTitle": MessageLookupByLibrary.simpleMessage(
       "The reader could not start",
@@ -869,7 +869,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "scanSerial": MessageLookupByLibrary.simpleMessage("Serial number"),
     "scanSerialHelp": MessageLookupByLibrary.simpleMessage("After (21)"),
     "scanSettingsRefused": MessageLookupByLibrary.simpleMessage(
-      "Scanning does not work in this field: its settings in the form are wrong. Tell your supervisor.",
+      "This field\'s scan setup is wrong. Tell your system admin.",
     ),
     "scanShortBy": m67,
     "scanSpokenTail": m68,
@@ -877,7 +877,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "This label\'s code is not accepted. Scan the label again, or type the code.",
     ),
     "scanStoredCodeRefusedInRow": MessageLookupByLibrary.simpleMessage(
-      "This label\'s code is not accepted. Scan the label again, type the code, or delete the row.",
+      "This label\'s code is not accepted. Scan it again, type the code, or delete the row.",
     ),
     "scanTapToScan": MessageLookupByLibrary.simpleMessage(
       "Tap to scan the label",

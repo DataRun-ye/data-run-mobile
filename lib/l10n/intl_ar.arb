@@ -84,7 +84,7 @@
   "preferences": "التفضيلات",
   "accountInformation": "معلومات الحساب",
   "mobile": "رقم الهاتف",
-  "openSettings": "فتح الإعدادات",
+  "openSettings": "فتح إعدادات الهاتف",
   "noSyncYet": "لم يحدث بعد",
   "syncedJustNow": "الآن",
   "syncNow": "مزامنة الآن",
@@ -756,7 +756,7 @@
     }
   },
   "scanUnreadableTitle": "تعذّرت قراءة الملصق",
-  "scanUnreadableBody": "جرّب مرة أخرى، أو اكتب الرمز.",
+  "scanUnreadableBody": "حاول مرة أخرى، أو اكتب الرمز.",
   "scanNumberMissingTitle": "لم يُقرأ رقم {bale}",
   "@scanNumberMissingTitle": {
     "placeholders": {
@@ -785,11 +785,11 @@
     }
   },
   "scanReaderFailedTitle": "تعذّر تشغيل القارئ",
-  "scanReaderFailedBody": "المسح وكتابة الرمز غير متاحين على هذا الهاتف. أبلغ مشرفك.",
+  "scanReaderFailedBody": "لا يعمل المسح ولا كتابة الرمز على هذا الهاتف. أبلغ مسؤول النظام.",
   "scanCameraNotAllowedTitle": "لم يُسمح بالكاميرا",
-  "scanCameraNotAllowedBody": "اسمح للتطبيق باستخدام الكاميرا من الإعدادات، أو اكتب الرمز.",
+  "scanCameraNotAllowedBody": "اسمح للتطبيق باستخدام الكاميرا من إعدادات الهاتف، أو اكتب الرمز.",
   "scanCameraUnavailableTitle": "الكاميرا غير متاحة",
-  "scanCameraUnavailableBody": "أغلق أي تطبيق يستخدمها ثم أعد المحاولة، أو اكتب الرمز.",
+  "scanCameraUnavailableBody": "أغلق أي تطبيق يستخدمها، ثم حاول مرة أخرى، أو اكتب الرمز.",
   "scanLogisticUnit": "وحدة شحن",
   "scanTradeItem": "قطعة",
   "scanCountFromLabel": "من الملصق: {count}",
@@ -808,9 +808,9 @@
       }
     }
   },
-  "scanSettingsRefused": "لا يعمل المسح في هذا الحقل: إعداداته في الاستمارة غير صحيحة. أبلغ مشرفك.",
-  "scanStoredCodeRefused": "رمز هذا الملصق غير مقبول. امسح الملصق من جديد، أو اكتب الرمز.",
-  "scanStoredCodeRefusedInRow": "رمز هذا الملصق غير مقبول. امسح الملصق من جديد، أو اكتب الرمز، أو احذف الصف.",
+  "scanSettingsRefused": "إعداد المسح في هذا الحقل غير صحيح. أبلغ مسؤول النظام.",
+  "scanStoredCodeRefused": "رمز هذا الملصق غير مقبول. امسح الملصق مرة أخرى، أو اكتب الرمز.",
+  "scanStoredCodeRefusedInRow": "رمز هذا الملصق غير مقبول. امسحه مرة أخرى، أو اكتب الرمز، أو احذف الصف.",
   "refusedScannedCode": "رُفض رمز ملصق في هذا السجل. امسح الملصق الصحيح، ثم اضغط «بيانات نهائية».",
   "refusedScannedCodeIn": "رُفض رمز الملصق في «{field}». امسح الملصق الصحيح، ثم اضغط «بيانات نهائية».",
   "@refusedScannedCodeIn": {
@@ -853,17 +853,17 @@
       }
     }
   },
-  "scanBaleNumberHelp": "الأرقام بعد (00)، 18 رقمًا",
+  "scanBaleNumberHelp": "الأرقام بعد \u2066(00)\u2069، 18 رقمًا",
   "scanCount": "العدد",
-  "scanCountHelp": "المطبوع بعد (37)، أو ما عددته",
+  "scanCountHelp": "المطبوع بعد \u2066(37)\u2069، أو ما عددته",
   "scanGtin": "رقم الصنف",
-  "scanGtinHelp": "الأرقام بعد (01)، 14 رقمًا",
+  "scanGtinHelp": "الأرقام بعد \u2066(01)\u2069، 14 رقمًا",
   "scanSerial": "الرقم التسلسلي",
-  "scanSerialHelp": "بعد (21)",
+  "scanSerialHelp": "بعد \u2066(21)\u2069",
   "scanBatch": "التشغيلة",
-  "scanBatchHelp": "بعد (10)، اختياري",
+  "scanBatchHelp": "بعد \u2066(10)\u2069، اختياري",
   "scanProductionDate": "تاريخ الإنتاج",
-  "scanProductionDateHelp": "بعد (11)، 6 أرقام، اختياري",
+  "scanProductionDateHelp": "بعد \u2066(11)\u2069، 6 أرقام، اختياري",
   "scanDigitsOf": "{typed} من {max}",
   "@scanDigitsOf": {
     "placeholders": {
@@ -969,7 +969,7 @@
       }
     }
   },
-  "scanTotal": "المجموع",
+  "scanTotal": "الإجمالي",
   "scanOfExpected": "من {expected}",
   "@scanOfExpected": {
     "placeholders": {
@@ -1007,7 +1007,7 @@
   },
   "scanOnLabel": "على الملصق",
   "scanNotRead": "لم يُقرأ",
-  "scanEntryMethod": "الإدخال",
+  "scanEntryMethod": "طريقة الإدخال",
   "scanCode": "الرمز",
   "scanAlreadyInRow": "مكرر: مُضاف من قبل في الصف {row}",
   "@scanAlreadyInRow": {

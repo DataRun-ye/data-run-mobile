@@ -281,7 +281,7 @@ void main() {
     await pumpField(tester, code(baleCode));
 
     expect(
-      find.text('لا يعمل المسح في هذا الحقل: إعداداته في الاستمارة غير صحيحة. أبلغ مشرفك.'),
+      find.text('إعداد المسح في هذا الحقل غير صحيح. أبلغ مسؤول النظام.'),
       findsOneWidget,
     );
     await tester.tap(field, warnIfMissed: false);
@@ -301,7 +301,7 @@ void main() {
     await pumpField(tester, code(baleCode));
 
     expect(
-      find.text('لا يعمل المسح في هذا الحقل: إعداداته في الاستمارة غير صحيحة. أبلغ مشرفك.'),
+      find.text('إعداد المسح في هذا الحقل غير صحيح. أبلغ مسؤول النظام.'),
       findsOneWidget,
     );
     expect(find.textContaining('غير مقبول'), findsNothing);
@@ -319,7 +319,7 @@ void main() {
     await pumpField(tester, code(baleCode));
 
     expect(
-      find.text('رمز هذا الملصق غير مقبول. امسح الملصق من جديد، أو اكتب الرمز.'),
+      find.text('رمز هذا الملصق غير مقبول. امسح الملصق مرة أخرى، أو اكتب الرمز.'),
       findsOneWidget,
       reason: 'shown at once, not only once the field is touched',
     );

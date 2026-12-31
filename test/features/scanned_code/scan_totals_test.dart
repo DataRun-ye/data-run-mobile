@@ -141,7 +141,7 @@ void main() {
         expect(spokenIn(tester).map(heard).toSet(), {
           ar ? 'بندل 3' : 'Bale 3',
           ar ? 'ناموسية 1' : 'Net 1',
-          ar ? 'المجموع $counted من $expected' : 'Total $counted of $expected',
+          ar ? 'الإجمالي $counted من $expected' : 'Total $counted of $expected',
         });
         expect(tester.takeException(), isNull);
         semantics.dispose();

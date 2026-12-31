@@ -188,7 +188,7 @@ void main() {
 
     expect(find.byType(ScannedCodeField), findsOneWidget);
     expect(
-      find.text('رمز هذا الملصق غير مقبول. امسح الملصق من جديد، أو اكتب '
+      find.text('رمز هذا الملصق غير مقبول. امسحه مرة أخرى، أو اكتب '
           'الرمز، أو احذف الصف.'),
       findsOneWidget,
     );

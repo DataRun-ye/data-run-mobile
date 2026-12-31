@@ -173,7 +173,7 @@ void main() {
     expect(find.text('لم يُسمح بالكاميرا'), findsOneWidget);
     expect(
         find.text(
-            'اسمح للتطبيق باستخدام الكاميرا من الإعدادات، أو اكتب الرمز.'),
+            'اسمح للتطبيق باستخدام الكاميرا من إعدادات الهاتف، أو اكتب الرمز.'),
         findsOneWidget);
     expect(find.textContaining(internalDetails), findsNothing);
     expect(find.textContaining('permissionDenied'), findsNothing);

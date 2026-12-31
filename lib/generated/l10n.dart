@@ -679,10 +679,10 @@ class S {
     return Intl.message('Phone number', name: 'mobile', desc: '', args: []);
   }
 
-  /// `Open settings`
+  /// `Open phone settings`
   String get openSettings {
     return Intl.message(
-      'Open settings',
+      'Open phone settings',
       name: 'openSettings',
       desc: '',
       args: [],
@@ -3689,9 +3689,9 @@ class S {
     );
   }
 
-  /// `Light`
+  /// `Torch`
   String get scanLight {
-    return Intl.message('Light', name: 'scanLight', desc: '', args: []);
+    return Intl.message('Torch', name: 'scanLight', desc: '', args: []);
   }
 
   /// `Tap to scan the label`
@@ -3894,10 +3894,10 @@ class S {
     );
   }
 
-  /// `Scanning and typing a code are unavailable on this phone. Tell your supervisor.`
+  /// `Scanning and typed codes do not work on this phone. Tell your system admin.`
   String get scanReaderFailedBody {
     return Intl.message(
-      'Scanning and typing a code are unavailable on this phone. Tell your supervisor.',
+      'Scanning and typed codes do not work on this phone. Tell your system admin.',
       name: 'scanReaderFailedBody',
       desc: '',
       args: [],
@@ -3914,10 +3914,10 @@ class S {
     );
   }
 
-  /// `Allow the app to use the camera in Settings, or type the code.`
+  /// `Allow the app to use the camera in the phone's settings, or type the code.`
   String get scanCameraNotAllowedBody {
     return Intl.message(
-      'Allow the app to use the camera in Settings, or type the code.',
+      'Allow the app to use the camera in the phone\'s settings, or type the code.',
       name: 'scanCameraNotAllowedBody',
       desc: '',
       args: [],
@@ -3934,10 +3934,10 @@ class S {
     );
   }
 
-  /// `Close any app using it and try again, or type the code.`
+  /// `Close any app using it, then try again, or type the code.`
   String get scanCameraUnavailableBody {
     return Intl.message(
-      'Close any app using it and try again, or type the code.',
+      'Close any app using it, then try again, or type the code.',
       name: 'scanCameraUnavailableBody',
       desc: '',
       args: [],
@@ -3979,10 +3979,10 @@ class S {
     );
   }
 
-  /// `Scanning does not work in this field: its settings in the form are wrong. Tell your supervisor.`
+  /// `This field's scan setup is wrong. Tell your system admin.`
   String get scanSettingsRefused {
     return Intl.message(
-      'Scanning does not work in this field: its settings in the form are wrong. Tell your supervisor.',
+      'This field\'s scan setup is wrong. Tell your system admin.',
       name: 'scanSettingsRefused',
       desc: '',
       args: [],
@@ -3999,10 +3999,10 @@ class S {
     );
   }
 
-  /// `This label's code is not accepted. Scan the label again, type the code, or delete the row.`
+  /// `This label's code is not accepted. Scan it again, type the code, or delete the row.`
   String get scanStoredCodeRefusedInRow {
     return Intl.message(
-      'This label\'s code is not accepted. Scan the label again, type the code, or delete the row.',
+      'This label\'s code is not accepted. Scan it again, type the code, or delete the row.',
       name: 'scanStoredCodeRefusedInRow',
       desc: '',
       args: [],
@@ -4509,9 +4509,14 @@ class S {
     return Intl.message('Not read', name: 'scanNotRead', desc: '', args: []);
   }
 
-  /// `Entry`
+  /// `Entry method`
   String get scanEntryMethod {
-    return Intl.message('Entry', name: 'scanEntryMethod', desc: '', args: []);
+    return Intl.message(
+      'Entry method',
+      name: 'scanEntryMethod',
+      desc: '',
+      args: [],
+    );
   }
 
   /// `Code`

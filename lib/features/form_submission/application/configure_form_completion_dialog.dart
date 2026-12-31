@@ -18,8 +18,9 @@ class ConfigureFormCompletionDialog {
     final FormCompletionButton secondaryButton = _getSecondaryButton(hasErrors);
 
     final DialogContentModel bottomSheetDialogUiModel = DialogContentModel(
-        title:
-            hasErrors ? S.current.formContainsSomeErrors : S.current.finalData,
+        title: hasErrors
+            ? S.current.formContainsSomeErrors
+            : S.current.finalDataSheetTitle,
         icon: hasErrors ? Icons.error : Icons.check_circle,
         body: _getBody(rootSection, hasErrors));
 

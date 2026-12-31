@@ -10,7 +10,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// An activity's forms, one card each ([readActivityFormCards]): a tap, or
-/// its «الملخص», opens the form's summary; its «جديد» starts a new record
+/// its «الملخص», opens the form's summary; its «إضافة سجل» starts a new record
 /// ([startNewRecord]).
 class ActivityFormsView extends StatelessWidget {
   const ActivityFormsView({
@@ -136,7 +136,7 @@ class _FormCard extends StatelessWidget {
               ],
               const SizedBox(height: 4),
               // Two labelled actions at the card's end: the summary, which
-              // a tap anywhere on the card also opens, and «جديد», the
+              // a tap anywhere on the card also opens, and «إضافة سجل», the
               // card's main one. They stack when they do not fit side by
               // side (a large text size).
               OverflowBar(
@@ -158,7 +158,7 @@ class _FormCard extends StatelessWidget {
                           formId: card.formId,
                           formLabel: label),
                       icon: const Icon(Icons.add),
-                      label: Text(s.addNew),
+                      label: Text(s.newRecord),
                     ),
                 ],
               ),
@@ -221,7 +221,7 @@ class _MissingFormsCard extends StatelessWidget {
 /// Behind the home it says so in a snack bar, «بدأت المزامنة», or
 /// «المزامنة جارية» when it joins a run on, with «التفاصيل», which opens
 /// the sync's details: the button itself does not change. [tonal] on a
-/// card, as the card's «جديد».
+/// card, as the card's «إضافة سجل».
 ///
 /// It asks whether the phone reaches the server when it shows, and again
 /// at a tap when it did not then ([isOnlineNowProvider]): never every 3 s

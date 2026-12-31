@@ -292,7 +292,7 @@ void main() {
     expect(listed(), [('2', head(3)), ('1', head(1))]);
     await finish();
 
-    // The table's «جديد» adds a row so.
+    // The table's «إضافة صف» adds a row so.
     receipt.instance.appendRow(transactions,
         values: {'barcode-field': baleWith(sscc(4)), 'count-field': 50});
     await tester.pumpAndSettle();

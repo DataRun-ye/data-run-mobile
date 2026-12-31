@@ -208,7 +208,7 @@ class HiddenContentSaveDialog extends StatelessWidget {
           autofocus: true,
           onPressed: () =>
               Navigator.of(context).pop(HiddenContentAnswer.keepEditing),
-          child: Text(s.hiddenDropKeepEditing),
+          child: Text(s.keepEditing),
         ),
       ],
     );
@@ -247,7 +247,7 @@ class HiddenContentCheckFailedDialog extends StatelessWidget {
           autofocus: true,
           onPressed: () =>
               Navigator.of(context).pop(HiddenContentAnswer.keepEditing),
-          child: Text(s.hiddenDropKeepEditing),
+          child: Text(s.keepEditing),
         ),
       ],
     );

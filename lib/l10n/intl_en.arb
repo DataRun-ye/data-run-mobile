@@ -22,7 +22,8 @@
   "configurationReady": "Configuration Ready",
   "password": "Password",
   "username": "Username",
-  "addNew": "Add New",
+  "addRow": "Add row",
+  "saveAndAddRow": "Save and add row",
   "form": "{count, plural, =0{no forms available} =1{1 form available} =2{2 forms available} other{{count} forms available}}",
   "@form": {
     "description": "A plural message",
@@ -46,9 +47,13 @@
   "@ok": {
     "description": "ok button label"
   },
-  "finalData": "Finalize the Data",
+  "finalData": "Final data",
   "@finalData": {
-    "description": "Yes finalData button label"
+    "description": "The completion sheet's button that makes the record final"
+  },
+  "finalDataSheetTitle": "Finalize the Data",
+  "@finalDataSheetTitle": {
+    "description": "The completion sheet's title"
   },
   "discard": "Leave without saving",
   "@discard": {
@@ -99,7 +104,6 @@
   "fieldContainErrors": "field Contain Errors",
   "appVersion": "App Version",
   "personInformation": "Person Information",
-  "loginUsername": "Login Username",
   "done": "Done",
   "about": "About",
   "contact": "Contact",
@@ -135,10 +139,25 @@
   "assignmentDetail": "Place details",
   "activity": "Activity",
   "status": "Status",
-  "errorOpeningForm": "Error Opening Form",
+  "errorOpeningForm": "The form could not be opened: {reason}",
+  "@errorOpeningForm": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
   "search": "Search...",
   "selectForm": "Choose a form",
   "lastSync": "Last sync",
+  "lastSyncAt": "Last sync: {time}",
+  "@lastSyncAt": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
   "syncRunning": "Syncing…",
   "syncStoppedByYou": "You stopped the sync",
   "syncInBackground": "Continue in the background",
@@ -266,7 +285,7 @@
     }
   },
   "referenceUseExisting": "Use existing",
-  "referenceAddAnyway": "Add new entry",
+  "referenceAddNew": "Add new entry",
   "referenceRecordAgain": "Record again",
   "updateReadyToInstall": "A new version of the app is ready to install",
   "restartToUpdate": "Restart",
@@ -636,7 +655,7 @@
       }
     }
   },
-  "hiddenDropKeepEditing": "Keep editing",
+  "keepEditing": "Keep editing",
   "hiddenDropDeleteAndSave": "Delete and save",
   "hiddenDropKeepHow": "To keep it, set the answer back as it was, then save.",
   "hiddenDropLeave": "Leave without saving",

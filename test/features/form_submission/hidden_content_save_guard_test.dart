@@ -261,7 +261,7 @@ void main() {
               of: dialog, matching: find.byType(Scrollable)));
       expect(find.text(line), findsOneWidget);
       expect(tester.widget(find.ancestor(
-              of: find.text(s.hiddenDropKeepEditing),
+              of: find.text(s.keepEditing),
               matching: find.byType(FilledButton))),
           isA<FilledButton>().having((b) => b.autofocus, 'default', isTrue));
 
@@ -420,7 +420,7 @@ void main() {
           reason: 'it says what leaving keeps and loses');
       expect(
           tester.widget<FilledButton>(find.ancestor(
-              of: find.text(s.hiddenDropKeepEditing),
+              of: find.text(s.keepEditing),
               matching: find.byType(FilledButton))),
           isA<FilledButton>().having((b) => b.autofocus, 'default', isTrue),
           reason: 'the one primary answer, the default');

@@ -260,9 +260,19 @@ class S {
     return Intl.message('Username', name: 'username', desc: '', args: []);
   }
 
-  /// `Add New`
-  String get addNew {
-    return Intl.message('Add New', name: 'addNew', desc: '', args: []);
+  /// `Add row`
+  String get addRow {
+    return Intl.message('Add row', name: 'addRow', desc: '', args: []);
+  }
+
+  /// `Save and add row`
+  String get saveAndAddRow {
+    return Intl.message(
+      'Save and add row',
+      name: 'saveAndAddRow',
+      desc: '',
+      args: [],
+    );
   }
 
   /// `{count, plural, =0{no forms available} =1{1 form available} =2{2 forms available} other{{count} forms available}}`
@@ -309,12 +319,22 @@ class S {
     return Intl.message('OK', name: 'ok', desc: 'ok button label', args: []);
   }
 
-  /// `Finalize the Data`
+  /// `Final data`
   String get finalData {
     return Intl.message(
-      'Finalize the Data',
+      'Final data',
       name: 'finalData',
-      desc: 'Yes finalData button label',
+      desc: 'The completion sheet\'s button that makes the record final',
+      args: [],
+    );
+  }
+
+  /// `Finalize the Data`
+  String get finalDataSheetTitle {
+    return Intl.message(
+      'Finalize the Data',
+      name: 'finalDataSheetTitle',
+      desc: 'The completion sheet\'s title',
       args: [],
     );
   }
@@ -619,16 +639,6 @@ class S {
     );
   }
 
-  /// `Login Username`
-  String get loginUsername {
-    return Intl.message(
-      'Login Username',
-      name: 'loginUsername',
-      desc: '',
-      args: [],
-    );
-  }
-
   /// `Done`
   String get done {
     return Intl.message('Done', name: 'done', desc: '', args: []);
@@ -844,13 +854,13 @@ class S {
     return Intl.message('Status', name: 'status', desc: '', args: []);
   }
 
-  /// `Error Opening Form`
-  String get errorOpeningForm {
+  /// `The form could not be opened: {reason}`
+  String errorOpeningForm(String reason) {
     return Intl.message(
-      'Error Opening Form',
+      'The form could not be opened: $reason',
       name: 'errorOpeningForm',
       desc: '',
-      args: [],
+      args: [reason],
     );
   }
 
@@ -872,6 +882,16 @@ class S {
   /// `Last sync`
   String get lastSync {
     return Intl.message('Last sync', name: 'lastSync', desc: '', args: []);
+  }
+
+  /// `Last sync: {time}`
+  String lastSyncAt(String time) {
+    return Intl.message(
+      'Last sync: $time',
+      name: 'lastSyncAt',
+      desc: '',
+      args: [time],
+    );
   }
 
   /// `Syncing…`
@@ -1399,10 +1419,10 @@ class S {
   }
 
   /// `Add new entry`
-  String get referenceAddAnyway {
+  String get referenceAddNew {
     return Intl.message(
       'Add new entry',
-      name: 'referenceAddAnyway',
+      name: 'referenceAddNew',
       desc: '',
       args: [],
     );
@@ -3132,10 +3152,10 @@ class S {
   }
 
   /// `Keep editing`
-  String get hiddenDropKeepEditing {
+  String get keepEditing {
     return Intl.message(
       'Keep editing',
-      name: 'hiddenDropKeepEditing',
+      name: 'keepEditing',
       desc: '',
       args: [],
     );

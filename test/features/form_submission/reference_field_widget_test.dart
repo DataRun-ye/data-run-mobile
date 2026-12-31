@@ -105,7 +105,7 @@ void main() {
     );
     await tester.pump(const Duration(milliseconds: 300));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Add New'));
+    await tester.tap(find.text('Add new entry'));
     await tester.pumpAndSettle();
 
     final uid = referenceField.retainedValue;
@@ -159,13 +159,13 @@ void main() {
     await tester.pumpAndSettle();
 
     final keyboardInset =
-        MediaQuery.viewInsetsOf(tester.element(find.text('Add New'))).bottom;
+        MediaQuery.viewInsetsOf(tester.element(find.text('Add new entry'))).bottom;
     expect(keyboardInset, greaterThan(0));
     final keyboardTop =
         tester.view.physicalSize.height / tester.view.devicePixelRatio -
             keyboardInset;
     expect(
-      tester.getBottomRight(find.text('Add New')).dy,
+      tester.getBottomRight(find.text('Add new entry')).dy,
       lessThan(keyboardTop),
     );
   });

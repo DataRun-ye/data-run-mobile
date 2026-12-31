@@ -319,7 +319,7 @@ class _ReferencePickerSheetState extends State<_ReferencePickerSheet> {
           TextButton(
             onPressed: () =>
                 Navigator.pop(dialogContext, _ExistingChoice.addAnyway),
-            child: Text(S.of(dialogContext).referenceAddAnyway),
+            child: Text(S.of(dialogContext).referenceAddNew),
           ),
           if (!alreadySelected)
             FilledButton(
@@ -490,7 +490,7 @@ class _ReferencePickerSheetState extends State<_ReferencePickerSheet> {
                         child: CircularProgressIndicator(strokeWidth: 2),
                       )
                     : const Icon(Icons.add_link),
-                title: Text(S.of(context).addNew),
+                title: Text(S.of(context).referenceAddNew),
                 subtitle: Text(
                   query,
                   maxLines: 1,

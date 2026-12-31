@@ -408,7 +408,7 @@ class RepeatTableState extends ConsumerState<RepeatTable> {
                   }
                 : null,
             icon: const Icon(Icons.add),
-            label: Text(s.addNew),
+            label: Text(s.addRow),
           ),
         ],
       ),

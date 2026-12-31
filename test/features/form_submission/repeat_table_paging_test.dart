@@ -328,7 +328,7 @@ void main() {
     final field = find.byWidgetPredicate((widget) => widget is EditableText);
     await tester.enterText(field.last, '1010');
     await settle(tester);
-    await tester.tap(find.byTooltip(S.current.addNew));
+    await tester.tap(find.byTooltip(S.current.saveAndAddRow));
     await settle(tester);
     await saveRow(tester, 1011);
     expect(count(tester), l.pageRowsInfoTitle(11, 11, 11, false));

@@ -98,7 +98,8 @@ class DrawerSyncItem extends ConsumerWidget {
                               style: theme.textTheme.bodyMedium
                                   ?.copyWith(color: cs.error))
                           : Text(
-                              '${s.lastSync}: ${lastSyncText(context, metadata.latestResourceSync)}',
+                              s.lastSyncAt(lastSyncText(
+                                  context, metadata.latestResourceSync)),
                               style: quiet),
               subtitle: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -110,7 +111,8 @@ class DrawerSyncItem extends ConsumerWidget {
                         style: quiet),
                   if (running || stopped || notCompleted)
                     Text(
-                        '${s.lastSync}: ${lastSyncText(context, metadata.latestResourceSync)}',
+                        s.lastSyncAt(
+                            lastSyncText(context, metadata.latestResourceSync)),
                         style: quiet),
                   if (connected == false)
                     Text(s.noInternetAccess, style: quiet),

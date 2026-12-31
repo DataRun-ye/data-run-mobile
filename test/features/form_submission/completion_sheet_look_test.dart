@@ -20,8 +20,9 @@ void main() {
 
   FormCompletionDialog sheet({required bool errors}) => FormCompletionDialog(
         bottomSheetContentModel: DialogContentModel(
-          title:
-              errors ? S.current.formContainsSomeErrors : S.current.finalData,
+          title: errors
+              ? S.current.formContainsSomeErrors
+              : S.current.finalDataSheetTitle,
           icon: errors ? Icons.error : Icons.check_circle,
           body: BottomSheetBodyModel.messageBody(message: 'Message'),
         ),

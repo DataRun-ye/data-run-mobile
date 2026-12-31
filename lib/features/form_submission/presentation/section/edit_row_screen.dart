@@ -122,7 +122,7 @@ class _EditRowScreenState extends State<EditRowScreen> {
                             ),
                     heroTag: '${identityHashCode(widget.item)}_addNew',
                     child: const Icon(Icons.add),
-                    tooltip: S.of(context).addNew,
+                    tooltip: S.of(context).saveAndAddRow,
                   ),
                 ],
               ),
@@ -168,7 +168,7 @@ class _EditRowScreenState extends State<EditRowScreen> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogContext),
-            child: Text(S.of(dialogContext).cancel),
+            child: Text(S.of(dialogContext).keepEditing),
           ),
           TextButton(
             onPressed: () => Navigator.pop(

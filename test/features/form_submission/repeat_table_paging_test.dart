@@ -1,5 +1,6 @@
 import 'package:datarunmobile/app/di/injection.dart';
 import 'package:datarunmobile/commons/custom_widgets/lazy_table.dart';
+import 'package:datarunmobile/commons/custom_widgets/table_heading.dart';
 import 'package:datarunmobile/commons/custom_widgets/table_pager.dart';
 import 'package:datarunmobile/core/form/builder/form_element_builder.dart';
 import 'package:datarunmobile/core/form/builder/form_element_control_builder.dart';
@@ -294,8 +295,10 @@ void main() {
     final s = S.current;
 
     final table = tester.widget<LazyTable>(find.byType(LazyTable));
-    expect([for (final column in table.columns) (column.label as Text).data],
-        [s.edit, s.delete, '#', 'Age', 'Note 1']);
+    expect([
+      for (final column in table.columns)
+        (column.label as TableHeaderLabel).label
+    ], [s.edit, s.delete, '#', 'Age', 'Note 1']);
     expect(table.pinnedColumnCount, 0);
     expect(table.pinnedColumnsColor, isNull);
     expect(table.cornerColor, isNull);

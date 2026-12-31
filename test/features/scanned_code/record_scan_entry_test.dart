@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:datarunmobile/app/di/injection.dart';
 import 'package:datarunmobile/commons/custom_widgets/lazy_table.dart';
+import 'package:datarunmobile/commons/custom_widgets/table_heading.dart';
 import 'package:datarunmobile/core/form/ui/factories/hint_provider.dart';
 import 'package:datarunmobile/core/form/ui/factories/hint_provider_impl.dart';
 import 'package:datarunmobile/data/form_template_repository.dart';
@@ -369,7 +370,7 @@ void main() {
         final lazyTable = tester.widget<LazyTable>(table);
         final columns = lazyTable.columns;
         expect([
-          for (final column in columns) (column.label as Text).data
+          for (final column in columns) (column.label as TableHeaderLabel).label
         ], [
           heading,
           s.edit,
@@ -457,7 +458,7 @@ void main() {
                 tester.getRect(header(s.edit)) != editAt,
             isTrue,
             reason: 'the edit column scrolled');
-        final last = (columns.last.label as Text).data!;
+        final last = (columns.last.label as TableHeaderLabel).label;
         expect(header(last), findsOneWidget,
             reason: 'the last column scrolled into view');
         expect(screen.overlaps(tester.getRect(header(last))), isTrue);

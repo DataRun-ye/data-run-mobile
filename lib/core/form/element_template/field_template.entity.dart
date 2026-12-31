@@ -16,44 +16,6 @@ import 'package:fast_immutable_collections/fast_immutable_collections.dart';
 /// Consumer Contract"); what else the server sends is ignored, and not
 /// stored.
 class FieldTemplate extends Template {
-  final String id;
-  final String? path;
-  final String? parent;
-
-  final String? name;
-  final int order;
-
-  final ValueType type;
-
-  final String? optionSet;
-  final bool mandatory;
-  final bool readOnly;
-
-  /// Shown as a column of the form's records table.
-  final bool showInSummary;
-  final String? choiceFilter;
-  final dynamic defaultValue;
-
-  final IMap<String, dynamic> label;
-
-  final IMap<String, dynamic> properties;
-
-  final IList<Rule> rules;
-  final ValidationRule? validationRule;
-
-  final String? calculation;
-
-  final IList<String> appearance;
-  final Aggregation? aggregation;
-
-  /// A scanned-code field's settings, `scan`; null when the version sends
-  /// none, and the field then accepts both levels and any product and fills
-  /// nothing ([ScanSettings.none]).
-  final ScanSettings? scan;
-
-  @override
-  bool get repeatable => false;
-
   FieldTemplate({
     required this.id,
     this.path,
@@ -78,47 +40,6 @@ class FieldTemplate extends Template {
   })  : this.rules = IList.orNull(rules) ?? const IList<Rule>.empty(),
         this.appearance =
             IList.orNull(appearance) ?? const IList<String>.empty();
-
-  @override
-  List<Object?> get props => [
-        optionSet,
-        parent,
-        readOnly,
-        calculation,
-        choiceFilter,
-        defaultValue,
-        appearance,
-        aggregation
-      ];
-
-  /// The field property that sets how the records table aggregates the
-  /// field's value over a repeat's rows, and whether the form summary adds
-  /// it up: the name of an [Aggregation] value, in any case. `none` keeps a
-  /// number that names something (a voucher number) out of every sum.
-  /// Without it, or naming no aggregation, the field's type decides
-  /// ([Template.getDefaultAggregation]).
-  static const aggregationProperty = 'aggregation';
-
-  static Aggregation? _aggregationNamed(Object? name) => name is String
-      ? Aggregation.values.firstOrNullWhere(
-          (value) => value.name.toLowerCase() == name.trim().toLowerCase())
-      : null;
-
-  /// The texts of [value]: a list's text items, a JSON text of a list
-  /// read the same way, or one text (a single appearance, such as
-  /// `month`). Anything else is none, never thrown: a value of another
-  /// type no longer skips the field's version.
-  static List<String> _texts(Object? value) {
-    if (value is List) return value.whereType<String>().toList();
-    if (value is! String || value.trim().isEmpty) return const [];
-    final Object? decoded;
-    try {
-      decoded = jsonDecode(value);
-    } on FormatException {
-      return [value];
-    }
-    return decoded is List ? _texts(decoded) : [value];
-  }
 
   factory FieldTemplate.fromJson(Map<String, dynamic> json) {
     // A type this app does not know: the field is shown as unsupported and
@@ -187,6 +108,85 @@ class FieldTemplate extends Template {
       scan: ScanSettings.fromJson(json['scan']),
     );
   }
+
+  final String id;
+  final String? path;
+  final String? parent;
+
+  final String? name;
+  final int order;
+
+  final ValueType type;
+
+  final String? optionSet;
+  final bool mandatory;
+  final bool readOnly;
+
+  /// Shown as a column of the form's records table.
+  final bool showInSummary;
+  final String? choiceFilter;
+  final dynamic defaultValue;
+
+  final IMap<String, dynamic> label;
+
+  final IMap<String, dynamic> properties;
+
+  final IList<Rule> rules;
+  final ValidationRule? validationRule;
+
+  final String? calculation;
+
+  final IList<String> appearance;
+  final Aggregation? aggregation;
+
+  /// A scanned-code field's settings, `scan`; null when the version sends
+  /// none, and the field then accepts both levels and any product and fills
+  /// nothing ([ScanSettings.none]).
+  final ScanSettings? scan;
+
+  @override
+  List<Object?> get props => [
+        optionSet,
+        parent,
+        readOnly,
+        calculation,
+        choiceFilter,
+        defaultValue,
+        appearance,
+        aggregation
+      ];
+
+  /// The field property that sets how the records table aggregates the
+  /// field's value over a repeat's rows, and whether the form summary adds
+  /// it up: the name of an [Aggregation] value, in any case. `none` keeps a
+  /// number that names something (a voucher number) out of every sum.
+  /// Without it, or naming no aggregation, the field's type decides
+  /// ([Template.getDefaultAggregation]).
+  static const aggregationProperty = 'aggregation';
+
+  static Aggregation? _aggregationNamed(Object? name) => name is String
+      ? Aggregation.values.firstOrNullWhere(
+          (value) => value.name.toLowerCase() == name.trim().toLowerCase())
+      : null;
+
+  /// The texts of [value]: a list's text items, a JSON text of a list
+  /// read the same way, or one text (a single appearance, such as
+  /// `month`). Anything else is none, never thrown: a value of another
+  /// type no longer skips the field's version.
+  static List<String> _texts(Object? value) {
+    if (value is List) return value.whereType<String>().toList();
+    if (value is! String || value.trim().isEmpty) return const [];
+    final Object? decoded;
+    try {
+      decoded = jsonDecode(value);
+    } on FormatException {
+      return [value];
+    }
+    return decoded is List ? _texts(decoded) : [value];
+  }
+
+  @override
+  bool get repeatable => false;
 
   Map<String, dynamic> toJson() {
     return {

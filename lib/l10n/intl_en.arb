@@ -610,7 +610,21 @@
   "nothingMatches": "Nothing matches",
   "summaryCannotAddHere": "You cannot add a new record of this form in this place",
   "summaryRowNoMatch": "No record here matches the filter or the search. To add a record, tap +.",
+  "summaryNoRecordMatches": "No record matches the filter or the search.",
   "summarySearchTotals": "Searched: the totals add up the rows found only",
+  "summaryNotAddedUp": "Not added up",
+  "summaryNotAddedUpAcross": "Not added up across “\u2068{field}\u2069”: {numbers}",
+  "summaryClauseSeparator": "; ",
+  "summarySettingIncomplete": "The form's setting is incomplete, so these are not added up: {numbers}",
+  "summaryFold": "Fold \u2068{group}\u2069",
+  "summaryUnfold": "Unfold \u2068{group}\u2069",
+  "summaryAddLevel": "Add a level",
+  "summaryThenBy": "Then by",
+  "summaryThenByKey": "Then by: \u2068{key}\u2069",
+  "summaryLevelOne": "Level 1",
+  "summaryViewChip": "Group by: \u2068{first}\u2069, then \u2068{second}\u2069",
+  "summaryKeysPath": "\u2068{first}\u2069, then \u2068{second}\u2069",
+  "summarySubtotalLine": "{group} · Total",
   "recordId": "Record id",
   "lastSendAttempt": "Last send attempt",
   "share": "Share",
@@ -1206,6 +1220,86 @@
   "@scanDetailDate": {
     "placeholders": {
       "date": {
+        "type": "String"
+      }
+    }
+  },
+  "scanRows": "Scan barcodes",
+  "scanAdded": "Added: {row}",
+  "@scanAdded": {
+    "placeholders": {
+      "row": {
+        "type": "String"
+      }
+    }
+  },
+  "scanNothingAdded": "Nothing added yet.",
+  "scanCameraStarting": "Starting the camera…",
+  "scanResting": "Scanning paused to save battery.",
+  "scanResume": "Resume scanning",
+  "scanFinish": "Finish",
+  "scanCountFound": "Count found",
+  "scanDeleteRow": "Delete row",
+  "scanRowDeleted": "Deleted {row}",
+  "@scanRowDeleted": {
+    "placeholders": {
+      "row": {
+        "type": "String"
+      }
+    }
+  },
+  "scanMissing": "Missing: {field}",
+  "@scanMissing": {
+    "placeholders": {
+      "field": {
+        "type": "String"
+      }
+    }
+  },
+  "scanTotal": "Total",
+  "scanOfExpected": "of {expected}",
+  "@scanOfExpected": {
+    "placeholders": {
+      "expected": {
+        "type": "String"
+      }
+    }
+  },
+  "scanShortBy": "{count} short",
+  "@scanShortBy": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "scanOverBy": "{count} over",
+  "@scanOverBy": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "scanPair": "{label}: {value}",
+  "@scanPair": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      },
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "scanOnLabel": "On the label",
+  "scanNotRead": "Not read",
+  "scanEntryMethod": "Entry",
+  "scanCode": "Code",
+  "scanAlreadyInRow": "Duplicate: already added in row {row}",
+  "@scanAlreadyInRow": {
+    "placeholders": {
+      "row": {
         "type": "String"
       }
     }

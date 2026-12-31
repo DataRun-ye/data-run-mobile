@@ -1,3 +1,4 @@
+import 'package:datarunmobile/core/form/element_template/field_template.entity.dart';
 import 'package:datarunmobile/core/form/element_template/scan_settings.dart';
 import 'package:datarunmobile/features/scanned_code/application/entered_code.dart';
 import 'package:datarunmobile/features/scanned_code/presentation/scan_signals.dart';
@@ -11,6 +12,7 @@ import 'package:scanned_code/scanned_code.dart';
 
 import '../../support/app_theme.dart';
 import '../../support/real_fonts.dart';
+import 'support/count_field.dart';
 import 'support/itn_labels.dart';
 
 /// Typed entry (scan-flow design 1.5) on a 360 dp phone in Arabic, right to
@@ -46,6 +48,7 @@ void main() {
     CodeLevel? startLevel,
     NormalizedCode? scannedBaleNumber,
     int? Function(NormalizedCode)? duplicateRow,
+    FieldTemplate? count,
   }) async {
     signals = _Signals();
     tester.view.devicePixelRatio = 3;
@@ -77,6 +80,11 @@ void main() {
                 startLevel: startLevel,
                 scannedBaleNumber: scannedBaleNumber,
                 duplicateRow: duplicateRow,
+                // The field the settings' fills.count names, as the form
+                // resolves it.
+                countField: settings.fills.count == null
+                    ? null
+                    : count ?? countField(),
                 signals: signals,
               ),
             ),
@@ -121,6 +129,7 @@ void main() {
     expect(entered.method, EntryMethod.typed);
     expect(signals.accepts, 1);
     expect(find.text('كتابة الرمز'), findsNothing);
+    expect(signals.releases, 1, reason: 'closed, it lets go of its tones');
   });
 
   testWidgets(
@@ -307,6 +316,19 @@ void main() {
     expect(entered.count, 50);
   });
 
+  testWidgets(
+      '«إضافة»: it closes with the code and plays no accept: the screen '
+      'that adds the row plays it, once the row is added', (tester) async {
+    await open(tester, action: TypedEntryAction.add);
+    await type(tester, 'رقم بندل', baleNumber);
+    await type(tester, 'العدد', '46');
+    await press(tester, 'إضافة');
+
+    expect((await result)!.code.value, '(00)$baleNumber');
+    expect(signals.accepts, 0);
+    expect(signals.releases, 1, reason: 'closed, it lets go of its tones');
+  });
+
   testWidgets('closed with ✕, it gives nothing', (tester) async {
     await open(tester, action: TypedEntryAction.add);
     await tester.tap(find.byTooltip('إغلاق دون إضافة'));
@@ -367,6 +389,10 @@ void main() {
 
 class _Signals extends ScanSignals {
   int accepts = 0;
+  int releases = 0;
+
+  @override
+  Future<void> release() async => releases++;
 
   @override
   Future<void> accepted() async => accepts++;

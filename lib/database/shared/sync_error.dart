@@ -9,6 +9,17 @@ enum SyncStage {
 }
 
 class SyncError {
+  factory SyncError.fromJson(Map<String, dynamic> map) {
+    final type = SyncStage.values
+            .firstOrNullWhere((type) => type.name == map['type']) ??
+        SyncStage.unexpected;
+    return SyncError(
+      type: type,
+      message: map['message'] as String,
+      extra: map['extra'],
+    );
+  }
+
   SyncError({required this.type, required this.message, this.extra});
 
   final SyncStage type;
@@ -33,16 +44,5 @@ class SyncError {
       'message': this.message,
       'extra': this.extra,
     };
-  }
-
-  factory SyncError.fromJson(Map<String, dynamic> map) {
-    final type = SyncStage.values
-            .firstOrNullWhere((type) => type.name == map['type']) ??
-        SyncStage.unexpected;
-    return SyncError(
-      type: type,
-      message: map['message'] as String,
-      extra: map['extra'],
-    );
   }
 }

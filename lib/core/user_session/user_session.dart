@@ -3,6 +3,38 @@ import 'dart:convert';
 typedef TokenPair = ({String accessToken, String refreshToken});
 
 class UserSession {
+  const UserSession({
+    required this.id,
+    required this.username,
+    this.firstName,
+    this.mobile,
+    required this.userTeamsUIDs,
+    this.practice = false,
+    this.practiceStartedAt,
+  });
+
+  /// The session as stored on the phone (toJson). A session stored by an
+  /// earlier version carries more keys, which are ignored.
+  factory UserSession.fromJson(Map<String, dynamic> json) {
+    return UserSession(
+      id: json['id'] as String,
+      username: json['username'] as String,
+      firstName: json['firstName'] as String?,
+      mobile: json['mobile'] as String?,
+      userTeamsUIDs: List<String>.from(json['userTeamsUIDs'] ?? const []),
+      practice: json['practice'] == true,
+      practiceStartedAt: json['practiceStartedAt'] is String
+          ? DateTime.tryParse(json['practiceStartedAt'] as String)
+          : null,
+    );
+  }
+
+  factory UserSession.fromJsonString(String jsonString) =>
+      UserSession.fromJson(json.decode(jsonString));
+
+  factory UserSession.fromUser(String jsonString) =>
+      UserSession.fromJson(json.decode(jsonString));
+
   static const String activeSessionScope = 'activeSessionContext';
 
   /// Appended to the username to key a practice session's local data.
@@ -39,16 +71,6 @@ class UserSession {
         started.day != today.day;
   }
 
-  const UserSession({
-    required this.id,
-    required this.username,
-    this.firstName,
-    this.mobile,
-    required this.userTeamsUIDs,
-    this.practice = false,
-    this.practiceStartedAt,
-  });
-
   /// This account as a practice session beginning at [startedAt] (now when
   /// omitted).
   UserSession asPractice([DateTime? startedAt]) => UserSession(
@@ -60,22 +82,6 @@ class UserSession {
         practice: true,
         practiceStartedAt: (startedAt ?? DateTime.now()).toUtc(),
       );
-
-  /// The session as stored on the phone (toJson). A session stored by an
-  /// earlier version carries more keys, which are ignored.
-  factory UserSession.fromJson(Map<String, dynamic> json) {
-    return UserSession(
-      id: json['id'] as String,
-      username: json['username'] as String,
-      firstName: json['firstName'] as String?,
-      mobile: json['mobile'] as String?,
-      userTeamsUIDs: List<String>.from(json['userTeamsUIDs'] ?? const []),
-      practice: json['practice'] == true,
-      practiceStartedAt: json['practiceStartedAt'] is String
-          ? DateTime.tryParse(json['practiceStartedAt'] as String)
-          : null,
-    );
-  }
 
   /// `activated` is written for a rollback to 6.1.2, whose session reader
   /// requires it.
@@ -91,10 +97,4 @@ class UserSession {
       };
 
   String toJsonString() => json.encode(toJson());
-
-  factory UserSession.fromJsonString(String jsonString) =>
-      UserSession.fromJson(json.decode(jsonString));
-
-  factory UserSession.fromUser(String jsonString) =>
-      UserSession.fromJson(json.decode(jsonString));
 }

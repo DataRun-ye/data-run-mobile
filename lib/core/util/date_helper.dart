@@ -4,7 +4,7 @@ import 'package:intl/intl.dart';
 class DateHelper {
   static const String DATABASE_FORMAT_EXPRESSION =
       "yyyy-MM-dd'T'HH:mm:ss.SSS'Z'";
-  static const String DATE_TIME_FORMAT_EXPRESSION = "yyyy-MM-dd HH:mm";
+  static const String DATE_TIME_FORMAT_EXPRESSION = 'yyyy-MM-dd HH:mm';
 
   static const String UI_DATE_FORMAT = 'yyyy-MM-dd';
 

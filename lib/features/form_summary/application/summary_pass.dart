@@ -3,13 +3,17 @@ import 'dart:isolate';
 
 import 'package:datarunmobile/core/data_instance/form_data_aggregator.dart';
 import 'package:datarunmobile/core/data_instance/form_data_util.dart';
+import 'package:datarunmobile/core/data_instance/record_rows.dart';
 import 'package:datarunmobile/core/form/element_template/template.dart';
 import 'package:datarunmobile/core/form/template_util/element_tree_service.dart';
+import 'package:datarunmobile/core/util/date_helper.dart';
 import 'package:datarunmobile/core/util/string_extension.dart';
 import 'package:datarunmobile/database/converters/template_list.converter.dart';
 import 'package:datarunmobile/database/shared/submission_status.dart';
+import 'package:datarunmobile/database/shared/value_type.dart';
 import 'package:datarunmobile/features/form_submission/presentation/field/custom_reactive_widget/age/age_value.dart';
 import 'package:datarunmobile/features/form_summary/application/summary_layout.dart';
+import 'package:equatable/equatable.dart';
 
 /// One stored record as the summary reads it, before anything is decoded.
 class StoredRecord {
@@ -79,11 +83,16 @@ class RecordFacts {
   final bool unreadable;
 
   /// The record's version holds no field at the path of one of the
-  /// summary's columns, so the record adds nothing there.
+  /// summary's columns, or lacks a field one of them is declared not added
+  /// across, or holds it as another type (the record is not counted for
+  /// that number), so the record adds nothing there.
   final bool lacksColumns;
 
   /// The record's value of each summary column, by the field's path: a sum
-  /// ([num]), an age or date range ([ValueRange]) or yes rows ([TrueOfRows]).
+  /// ([num], or [SplitSums] for a number split by a choice), with the
+  /// record's values of the fields it is not added across for a number that
+  /// declares them ([NotAddedAcrossSum]); an age or date range
+  /// ([ValueRange]) or yes rows ([TrueOfRows]).
   final Map<String, Object?> values;
 
   /// The number of rows of each counted repeat, by the section's path.
@@ -92,6 +101,33 @@ class RecordFacts {
   /// The record's value of each field that can group records, by the
   /// field's path, as stored.
   final Map<String, Object?> keys;
+}
+
+/// A record's sum of a number declared not added across fields, with the
+/// record's value of each of them.
+class NotAddedAcrossSum with EquatableMixin {
+  const NotAddedAcrossSum(this.sum, this.across);
+
+  /// The record's sum: a [num], or a [SplitSums].
+  final Object sum;
+
+  /// The record's value of each field the number is not added across, by
+  /// the field's path, as [acrossValueOf] compares it.
+  final Map<String, String> across;
+
+  @override
+  List<Object?> get props => [sum, across];
+}
+
+/// A field's value as two records' values of it are compared: a choice by
+/// its option code, a date or a date-time by its day on the phone, as
+/// grouping names it; empty when the record holds none, one more value.
+String acrossValueOf(ValueType type, Object? raw) {
+  final text = raw?.toString() ?? '';
+  if (text.isEmpty) return '';
+  if (type != ValueType.Date && type != ValueType.DateTime) return text;
+  final date = DateTime.tryParse(text) ?? text.toDate();
+  return date == null ? text : DateHelper.uiDateFormat().format(date.toLocal());
 }
 
 /// Runs [summaryPass] on another isolate, so the decoding of every record
@@ -134,6 +170,9 @@ RecordFacts _factsOf(
         record.formData == null ? const {} : jsonDecode(record.formData!);
     if (decoded is! Map) return unreadable();
     final data = Map<String, dynamic>.from(decoded);
+    List<RecordRow>? read;
+    List<RecordRow> rowsOf() => read ??= RecordRows.of(data,
+        fields: version.rowFields, sections: version.allSections);
 
     var lacksColumns = false;
     final values = <String, Object?>{};
@@ -143,9 +182,40 @@ RecordFacts _factsOf(
         lacksColumns = true;
         continue;
       }
-      final value = _valueOf(column.kind, data, field, record.createdDate,
-          splitBy: version.splits[column.path], inRepeat: column.inRepeat);
-      if (value != null) values[column.path] = value;
+      // The latest declarations apply to a record whose version holds
+      // each field they name at the same path, with the same type; any
+      // other record is not counted for the number.
+      final across = <String, String>{};
+      for (final named in column.notAddedAcross) {
+        final own = version.fields[named.path];
+        if (own == null || own.type != named.type) break;
+        across[named.path] = acrossValueOf(named.type, _raw(data, own));
+      }
+      final choice = switch (column.splitField) {
+        final split? => version.fields[split.path],
+        null => null,
+      };
+      if (across.length < column.notAddedAcross.length ||
+          (column.splitField != null &&
+              choice?.type != column.splitField!.type)) {
+        lacksColumns = true;
+        continue;
+      }
+      var value = _valueOf(column.kind, data, field, record.createdDate,
+          splitBy: version.splits[column.path],
+          inRepeat: column.inRepeat,
+          rows: rowsOf);
+      if (value == null) continue;
+      // A number outside every repeat adds to the option its record holds:
+      // the record-level split, done here only.
+      if (choice != null && value is num) {
+        value = SplitSums(
+          sums: {acrossValueOf(choice.type!, _raw(data, choice)): value},
+          optionSet: choice.optionSet,
+        );
+      }
+      values[column.path] =
+          across.isEmpty ? value : NotAddedAcrossSum(value, across);
     }
 
     final keys = <String, Object?>{};
@@ -159,9 +229,8 @@ RecordFacts _factsOf(
     for (final repeat in layout.repeats) {
       final section = version.sections[repeat.path];
       if (section == null) continue;
-      final raw = FormDataUtil.getRawByPath(
-          data, ElementTreeService.getNamePath(section)!);
-      rows[repeat.path] = raw is List ? raw.length : 0;
+      final at = ElementTreeService.getNamePath(section);
+      rows[repeat.path] = rowsOf().where((row) => row.sectionPath == at).length;
     }
 
     return RecordFacts(
@@ -186,12 +255,16 @@ Object? _valueOf(
   DateTime? createdDate, {
   Template? splitBy,
   bool inRepeat = false,
+  required List<RecordRow> Function() rows,
 }) {
   switch (kind) {
     case SummaryValueKind.sum:
       // The records table's own value: the sum of the record's rows, or
       // of each choice's rows apart when the field is split by a choice.
-      final value = FormDataUtil.valueOf(data, field, splitBy: splitBy);
+      final value = (splitBy == null
+              ? null
+              : FormDataUtil.splitSums(rows(), field, splitBy)) ??
+          FormDataUtil.valueOf(data, field);
       return value is num || value is SplitSums ? value : null;
     case SummaryValueKind.yesShare:
       final raw = _raw(data, field);
@@ -241,7 +314,8 @@ List<DateTime> _dates(Object? raw) {
 /// A version's fields at the summary's paths, and its sections at the
 /// counted repeats' paths, decoded once for all the version's records.
 class _VersionFields {
-  const _VersionFields(this.fields, this.sections, this.splits);
+  const _VersionFields(this.fields, this.sections, this.splits,
+      this.rowFields, this.allSections);
 
   final Map<String, Template> fields;
   final Map<String, Template> sections;
@@ -249,6 +323,13 @@ class _VersionFields {
   /// The choice each split column's field names in this version, by the
   /// field's path.
   final Map<String, Template> splits;
+
+  /// The fields the summary reads on rows: each split column's field and
+  /// its choice.
+  final List<Template> rowFields;
+
+  /// Every section of the version: what a record's rows are read with.
+  final List<Template> allSections;
 
   static _VersionFields? read(StoredVersion? stored, SummaryLayout layout) {
     if (stored == null) return null;
@@ -263,19 +344,29 @@ class _VersionFields {
       };
       final splits = <String, Template>{};
       for (final column in layout.values) {
-        if (column.splitBy == null) continue;
+        // A number outside every repeat is split in the pass, by the
+        // latest version's choice.
+        if (column.splitBy == null || column.splitField != null) continue;
         final field = fields[column.path];
         final splitBy =
             field == null ? null : FormDataUtil.splitByOf(field, all);
         if (splitBy != null) splits[column.path] = splitBy;
       }
+      final allSections = converter.fromSql(stored.sections);
       return _VersionFields(
         fields,
         {
-          for (final section in converter.fromSql(stored.sections))
+          for (final section in allSections)
             if (repeats.contains(section.path)) section.path!: section,
         },
         splits,
+        [
+          for (final MapEntry(key: path, value: splitBy) in splits.entries) ...[
+            fields[path]!,
+            splitBy,
+          ],
+        ],
+        allSections,
       );
     } catch (_) {
       return null;

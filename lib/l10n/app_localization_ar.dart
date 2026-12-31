@@ -1540,7 +1540,65 @@ class AppLocalizationsAr extends AppLocalizations {
       'لا سجل هنا يطابق التصفية أو البحث. لسجل جديد اضغط +.';
 
   @override
+  String get summaryNoRecordMatches => 'لا سجل يطابق التصفية أو البحث.';
+
+  @override
   String get summarySearchTotals => 'بحث: الإجمالي يجمع الصفوف المطابقة فقط';
+
+  @override
+  String get summaryNotAddedUp => 'لا يُجمع';
+
+  @override
+  String summaryNotAddedUpAcross(Object field, Object numbers) {
+    return 'لا يُجمع عبر «⁨$field⁩»: $numbers';
+  }
+
+  @override
+  String get summaryClauseSeparator => '؛ ';
+
+  @override
+  String summarySettingIncomplete(Object numbers) {
+    return 'إعداد الاستمارة ناقص، فلا يُجمع: $numbers';
+  }
+
+  @override
+  String summaryFold(Object group) {
+    return 'طيّ ⁨$group⁩';
+  }
+
+  @override
+  String summaryUnfold(Object group) {
+    return 'فتح ⁨$group⁩';
+  }
+
+  @override
+  String get summaryAddLevel => 'إضافة مستوى';
+
+  @override
+  String get summaryThenBy => 'ثم حسب';
+
+  @override
+  String summaryThenByKey(Object key) {
+    return 'ثم حسب: ⁨$key⁩';
+  }
+
+  @override
+  String get summaryLevelOne => 'المستوى 1';
+
+  @override
+  String summaryViewChip(Object first, Object second) {
+    return 'تجميع: ⁨$first⁩ ثم ⁨$second⁩';
+  }
+
+  @override
+  String summaryKeysPath(Object first, Object second) {
+    return '⁨$first⁩ ثم ⁨$second⁩';
+  }
+
+  @override
+  String summarySubtotalLine(Object group) {
+    return '$group · الإجمالي';
+  }
 
   @override
   String get recordId => 'رقم السجل';
@@ -2350,5 +2408,84 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String scanDetailDate(String date) {
     return 'إنتاج $date';
+  }
+
+  @override
+  String get scanRows => 'مسح الباركود';
+
+  @override
+  String scanAdded(String row) {
+    return 'أُضيف: $row';
+  }
+
+  @override
+  String get scanNothingAdded => 'لم يُضف شيء بعد.';
+
+  @override
+  String get scanCameraStarting => 'جارٍ تشغيل الكاميرا…';
+
+  @override
+  String get scanResting => 'المسح متوقف لتوفير البطارية.';
+
+  @override
+  String get scanResume => 'متابعة المسح';
+
+  @override
+  String get scanFinish => 'إنهاء';
+
+  @override
+  String get scanCountFound => 'العدد الموجود';
+
+  @override
+  String get scanDeleteRow => 'حذف الصف';
+
+  @override
+  String scanRowDeleted(String row) {
+    return 'حُذف $row';
+  }
+
+  @override
+  String scanMissing(String field) {
+    return 'ناقص: $field';
+  }
+
+  @override
+  String get scanTotal => 'المجموع';
+
+  @override
+  String scanOfExpected(String expected) {
+    return 'من $expected';
+  }
+
+  @override
+  String scanShortBy(String count) {
+    return 'ينقص $count';
+  }
+
+  @override
+  String scanOverBy(String count) {
+    return 'يزيد $count';
+  }
+
+  @override
+  String scanPair(String label, String value) {
+    return '$label: $value';
+  }
+
+  @override
+  String get scanOnLabel => 'على الملصق';
+
+  @override
+  String get scanNotRead => 'لم يُقرأ';
+
+  @override
+  String get scanEntryMethod => 'الإدخال';
+
+  @override
+  String get scanCode => 'الرمز';
+
+  @override
+  String scanAlreadyInRow(String row) {
+    return 'مكرر: مُضاف من قبل في الصف $row';
   }
 }

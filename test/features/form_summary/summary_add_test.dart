@@ -193,8 +193,8 @@ void main() {
       '0419 التل',
       '0419 التل',
     ]);
-    await tester.tap(
-        find.descendant(of: sheet, matching: findShown('0418 الغرب')));
+    await tester
+        .tap(find.descendant(of: sheet, matching: findShown('0418 الغرب')));
     await settle(tester, rounds: 3);
     await tester.pumpAndSettle();
     expect(navigation.opened, [(householdForm, 'a-west')]);
@@ -257,8 +257,7 @@ void main() {
     final form = (await tester.runAsync(() async {
       final form = await store();
       await db.update(db.assignmentForms).write(const AssignmentFormsCompanion(
-          canAddSubmissions: Value(false),
-          canViewSubmissions: Value(true)));
+          canAddSubmissions: Value(false), canViewSubmissions: Value(true)));
       return form;
     }))!;
     await openSummary(tester, form);
@@ -336,6 +335,47 @@ void main() {
   });
 
   testWidgets(
+      'filters or a search that keep no record say so above the table, '
+      'which keeps its headers and totals line; none set, or one keeping a '
+      'record, says nothing', (tester) async {
+    final form = (await tester.runAsync(storeWithEmptyPlaces))!;
+    await openSummary(tester, form);
+    final empty = find.byKey(const ValueKey('summary-no-record-matches'));
+    expect(empty, findsNothing, reason: 'nothing narrows the summary');
+
+    // Every record here is sent: with «تم الإرسال» left out none is kept.
+    await openSummaryControls(tester);
+    await toggleSummaryState(tester, InstanceSyncStatus.synced);
+    await closeSummaryControls(tester);
+    expect(empty, findsOneWidget);
+    expect(
+        find.descendant(
+            of: empty, matching: find.text(S.current.summaryNoRecordMatches)),
+        findsOneWidget);
+    expect(find.byKey(const ValueKey('summary-totals')), findsOneWidget,
+        reason: 'the table keeps its totals line, at 0');
+
+    // A search alone, the states all kept again: one that keeps only an
+    // empty place keeps no record; one that keeps North keeps its record.
+    await openSummaryControls(tester);
+    await tester.tap(find.byKey(const ValueKey('summary-sheet-reset')));
+    await summaryFrames(tester);
+    expect(empty, findsNothing, reason: 'reset');
+    await tapSummaryBarAction(tester, 'summary-search-open');
+    await tester.enterText(
+        find.byKey(const ValueKey('summary-search')), 'الغرب');
+    await summaryFrames(tester);
+    expect(empty, findsOneWidget, reason: 'a search keeping an empty place');
+    await tester.enterText(
+        find.byKey(const ValueKey('summary-search')), 'الشمال');
+    await summaryFrames(tester);
+    expect(empty, findsNothing, reason: 'a search keeping a record');
+
+    expect(tester.takeException(), isNull);
+    await unmountRecordsScreen(tester);
+  });
+
+  testWidgets(
       'a double tap on the summary\'s "+", on an empty row or on a records '
       'table\'s "+" opens one place picker, none left behind it',
       (tester) async {
@@ -357,8 +397,7 @@ void main() {
           reason: '$target: no second picker behind the first');
     }
 
-    await twice(find.byKey(const ValueKey('summary-add')),
-        pick: '0418 الغرب');
+    await twice(find.byKey(const ValueKey('summary-add')), pick: '0418 الغرب');
     expect(navigation.opened, [(householdForm, 'a-west')]);
     // Hill: an empty row two teams hold.
     await twice(findShown('0419 التل'), pick: '0419 التل');
@@ -424,14 +463,14 @@ void main() {
     await openSummary(tester, form);
     await openRow(tester, '0412 الشمال');
     Future<int> shown() async {
-      final container = ProviderScope.containerOf(
-          tester.element(find.byType(TableScreen)));
+      final container =
+          ProviderScope.containerOf(tester.element(find.byType(TableScreen)));
       final screen = tester.widget<TableScreen>(find.byType(TableScreen));
       final filter = container.read(dataInstanceFilterProvider(
           formId: householdForm, recordIds: screen.recordIds));
-      final page = (await tester.runAsync(() => appLocator<
-              SubmissionTableService>()
-          .fetchByFilter(filter, page: 0, pageSize: 50)))!;
+      final page = (await tester.runAsync(() =>
+          appLocator<SubmissionTableService>()
+              .fetchByFilter(filter, page: 0, pageSize: 50)))!;
       return page.totalCount;
     }
 
@@ -447,8 +486,8 @@ void main() {
         formId: householdForm,
         assignment: 'a-north',
         createdDate: DateTime.now().toUtc(),
-        data: householdRecord(
-            households: [household(population: 77, nets: 3)])));
+        data:
+            householdRecord(households: [household(population: 77, nets: 3)])));
     await settle(tester);
     expect(await shown(), 2);
     await scrollRecordsToColumn(tester, 'Population');
@@ -523,8 +562,8 @@ void main() {
     await groupByEntryDay(tester);
     // The first day holds North's and East's records only.
     await openRow(tester, '2026-05-01');
-    expect(tester.widget<TableScreen>(find.byType(TableScreen)).titlePlace,
-        isNull,
+    expect(
+        tester.widget<TableScreen>(find.byType(TableScreen)).titlePlace, isNull,
         reason: 'a day names no place');
 
     await tester.tap(addFinder());
@@ -582,9 +621,7 @@ void main() {
     ];
     expect(lines, ['0413 الجنوب', '0412 الشمال', '0415 الشرق', '0415 الشرق'],
         reason: 'South, worked today, first; then by code and team');
-    expect(
-        find.descendant(
-            of: sheet, matching: find.text(S.current.today)),
+    expect(find.descendant(of: sheet, matching: find.text(S.current.today)),
         findsOneWidget,
         reason: 'South\'s line only');
     await unmountRecordsScreen(tester);
@@ -616,7 +653,8 @@ void main() {
             of: sheet, matching: find.textContaining(teamLabelOf('7'))),
         findsOneWidget);
     expect(navigation.opened, isEmpty);
-    await tester.tap(find.descendant(of: sheet, matching: findShown('0413 الجنوب')));
+    await tester
+        .tap(find.descendant(of: sheet, matching: findShown('0413 الجنوب')));
     await tester.pumpAndSettle();
     expect(navigation.opened, [(householdForm, 'a-south')]);
     await unmountRecordsScreen(tester);

@@ -10,8 +10,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
-import 'package:scanned_code/scanned_code.dart';
 
+import 'support/count_field.dart';
 import 'support/fake_scanner_platform.dart';
 import 'support/itn_labels.dart';
 
@@ -38,9 +38,11 @@ void main() {
         builder: (context) => TextButton(
           onPressed: () => result = Navigator.of(context).push(
             MaterialPageRoute(
-              builder: (_) => const ScanLabelScreen(
-                settings: ScanSettings(fills: ScanFills(count: 'nets')),
-                signals: _Silent(),
+              builder: (_) => ScanLabelScreen(
+                settings: const ScanSettings(fills: ScanFills(count: 'nets')),
+                duplicateRow: null,
+                countField: countField(),
+                signals: const _Silent(),
               ),
             ),
           ),

@@ -14,6 +14,9 @@ class FakeScannerPlatform extends MobileScannerPlatform {
   MobileScannerException? startError;
   TorchState torch;
 
+  /// How long a stop takes, as a phone's camera takes a moment to let go.
+  Duration stopTakes = Duration.zero;
+
   int starts = 0;
   int stops = 0;
   int torchToggles = 0;
@@ -73,6 +76,7 @@ class FakeScannerPlatform extends MobileScannerPlatform {
   @override
   Future<void> stop() async {
     stops++;
+    if (stopTakes > Duration.zero) await Future<void>.delayed(stopTakes);
     if (torch == TorchState.on) torch = TorchState.off;
   }
 

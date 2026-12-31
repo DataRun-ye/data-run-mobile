@@ -9,24 +9,6 @@ import 'package:fast_immutable_collections/fast_immutable_collections.dart';
 /// A section of a form version, or a repeat, as the form engine reads it:
 /// only what a feature uses is parsed (03, "The Consumer Contract").
 class SectionTemplate extends Template {
-  final String id;
-  final String path;
-
-  final String? name;
-  final int order;
-
-  final String? parent;
-
-  final List<Template> children;
-  final IMap<String, dynamic> label;
-
-  final IMap<String, dynamic> properties;
-
-  final IList<Rule> rules;
-
-  final String? itemTitle;
-  final bool repeatable;
-
   SectionTemplate({
     required this.id,
     required this.path,
@@ -41,13 +23,6 @@ class SectionTemplate extends Template {
     this.properties = const IMapConst({}),
   })  : this.children = children?.toList() ?? [],
         this.rules = IList.orNull(rules) ?? const IList<Rule>.empty();
-
-  @override
-  List<Object?> get props => [parent, itemTitle];
-
-  @override
-  String get displayName =>
-      getItemLocalString(label.unlockView, defaultString: name);
 
   factory SectionTemplate.fromJson(Map<String, dynamic> json) {
     final rules = json['rules'] != null
@@ -88,6 +63,31 @@ class SectionTemplate extends Template {
       properties: properties.lock,
     );
   }
+
+  final String id;
+  final String path;
+
+  final String? name;
+  final int order;
+
+  final String? parent;
+
+  final List<Template> children;
+  final IMap<String, dynamic> label;
+
+  final IMap<String, dynamic> properties;
+
+  final IList<Rule> rules;
+
+  final String? itemTitle;
+  final bool repeatable;
+
+  @override
+  List<Object?> get props => [parent, itemTitle];
+
+  @override
+  String get displayName =>
+      getItemLocalString(label.unlockView, defaultString: name);
 
   Map<String, dynamic> toJson() {
     return {

@@ -1531,8 +1531,67 @@ class AppLocalizationsEn extends AppLocalizations {
       'No record here matches the filter or the search. To add a record, tap +.';
 
   @override
+  String get summaryNoRecordMatches =>
+      'No record matches the filter or the search.';
+
+  @override
   String get summarySearchTotals =>
       'Searched: the totals add up the rows found only';
+
+  @override
+  String get summaryNotAddedUp => 'Not added up';
+
+  @override
+  String summaryNotAddedUpAcross(Object field, Object numbers) {
+    return 'Not added up across “⁨$field⁩”: $numbers';
+  }
+
+  @override
+  String get summaryClauseSeparator => '; ';
+
+  @override
+  String summarySettingIncomplete(Object numbers) {
+    return 'The form\'s setting is incomplete, so these are not added up: $numbers';
+  }
+
+  @override
+  String summaryFold(Object group) {
+    return 'Fold ⁨$group⁩';
+  }
+
+  @override
+  String summaryUnfold(Object group) {
+    return 'Unfold ⁨$group⁩';
+  }
+
+  @override
+  String get summaryAddLevel => 'Add a level';
+
+  @override
+  String get summaryThenBy => 'Then by';
+
+  @override
+  String summaryThenByKey(Object key) {
+    return 'Then by: ⁨$key⁩';
+  }
+
+  @override
+  String get summaryLevelOne => 'Level 1';
+
+  @override
+  String summaryViewChip(Object first, Object second) {
+    return 'Group by: ⁨$first⁩, then ⁨$second⁩';
+  }
+
+  @override
+  String summaryKeysPath(Object first, Object second) {
+    return '⁨$first⁩, then ⁨$second⁩';
+  }
+
+  @override
+  String summarySubtotalLine(Object group) {
+    return '$group · Total';
+  }
 
   @override
   String get recordId => 'Record id';
@@ -2319,5 +2378,84 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String scanDetailDate(String date) {
     return 'Made $date';
+  }
+
+  @override
+  String get scanRows => 'Scan barcodes';
+
+  @override
+  String scanAdded(String row) {
+    return 'Added: $row';
+  }
+
+  @override
+  String get scanNothingAdded => 'Nothing added yet.';
+
+  @override
+  String get scanCameraStarting => 'Starting the camera…';
+
+  @override
+  String get scanResting => 'Scanning paused to save battery.';
+
+  @override
+  String get scanResume => 'Resume scanning';
+
+  @override
+  String get scanFinish => 'Finish';
+
+  @override
+  String get scanCountFound => 'Count found';
+
+  @override
+  String get scanDeleteRow => 'Delete row';
+
+  @override
+  String scanRowDeleted(String row) {
+    return 'Deleted $row';
+  }
+
+  @override
+  String scanMissing(String field) {
+    return 'Missing: $field';
+  }
+
+  @override
+  String get scanTotal => 'Total';
+
+  @override
+  String scanOfExpected(String expected) {
+    return 'of $expected';
+  }
+
+  @override
+  String scanShortBy(String count) {
+    return '$count short';
+  }
+
+  @override
+  String scanOverBy(String count) {
+    return '$count over';
+  }
+
+  @override
+  String scanPair(String label, String value) {
+    return '$label: $value';
+  }
+
+  @override
+  String get scanOnLabel => 'On the label';
+
+  @override
+  String get scanNotRead => 'Not read';
+
+  @override
+  String get scanEntryMethod => 'Entry';
+
+  @override
+  String get scanCode => 'Code';
+
+  @override
+  String scanAlreadyInRow(String row) {
+    return 'Duplicate: already added in row $row';
   }
 }

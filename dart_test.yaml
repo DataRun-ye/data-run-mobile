@@ -1,0 +1,5 @@
+# The tags tests may carry, as docs/agent-context/14-test-strategy.md sets
+# them. package:test warns about a tag it does not know.
+tags:
+  # Over 1 s on the gate's runner, each with its reason beside it.
+  slow:

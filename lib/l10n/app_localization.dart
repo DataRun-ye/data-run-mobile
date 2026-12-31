@@ -2648,11 +2648,95 @@ abstract class AppLocalizations {
   /// **'No record here matches the filter or the search. To add a record, tap +.'**
   String get summaryRowNoMatch;
 
+  /// No description provided for @summaryNoRecordMatches.
+  ///
+  /// In en, this message translates to:
+  /// **'No record matches the filter or the search.'**
+  String get summaryNoRecordMatches;
+
   /// No description provided for @summarySearchTotals.
   ///
   /// In en, this message translates to:
   /// **'Searched: the totals add up the rows found only'**
   String get summarySearchTotals;
+
+  /// No description provided for @summaryNotAddedUp.
+  ///
+  /// In en, this message translates to:
+  /// **'Not added up'**
+  String get summaryNotAddedUp;
+
+  /// No description provided for @summaryNotAddedUpAcross.
+  ///
+  /// In en, this message translates to:
+  /// **'Not added up across “⁨{field}⁩”: {numbers}'**
+  String summaryNotAddedUpAcross(Object field, Object numbers);
+
+  /// No description provided for @summaryClauseSeparator.
+  ///
+  /// In en, this message translates to:
+  /// **'; '**
+  String get summaryClauseSeparator;
+
+  /// No description provided for @summarySettingIncomplete.
+  ///
+  /// In en, this message translates to:
+  /// **'The form\'s setting is incomplete, so these are not added up: {numbers}'**
+  String summarySettingIncomplete(Object numbers);
+
+  /// No description provided for @summaryFold.
+  ///
+  /// In en, this message translates to:
+  /// **'Fold ⁨{group}⁩'**
+  String summaryFold(Object group);
+
+  /// No description provided for @summaryUnfold.
+  ///
+  /// In en, this message translates to:
+  /// **'Unfold ⁨{group}⁩'**
+  String summaryUnfold(Object group);
+
+  /// No description provided for @summaryAddLevel.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a level'**
+  String get summaryAddLevel;
+
+  /// No description provided for @summaryThenBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Then by'**
+  String get summaryThenBy;
+
+  /// No description provided for @summaryThenByKey.
+  ///
+  /// In en, this message translates to:
+  /// **'Then by: ⁨{key}⁩'**
+  String summaryThenByKey(Object key);
+
+  /// No description provided for @summaryLevelOne.
+  ///
+  /// In en, this message translates to:
+  /// **'Level 1'**
+  String get summaryLevelOne;
+
+  /// No description provided for @summaryViewChip.
+  ///
+  /// In en, this message translates to:
+  /// **'Group by: ⁨{first}⁩, then ⁨{second}⁩'**
+  String summaryViewChip(Object first, Object second);
+
+  /// No description provided for @summaryKeysPath.
+  ///
+  /// In en, this message translates to:
+  /// **'⁨{first}⁩, then ⁨{second}⁩'**
+  String summaryKeysPath(Object first, Object second);
+
+  /// No description provided for @summarySubtotalLine.
+  ///
+  /// In en, this message translates to:
+  /// **'{group} · Total'**
+  String summarySubtotalLine(Object group);
 
   /// No description provided for @recordId.
   ///
@@ -3835,6 +3919,132 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Made {date}'**
   String scanDetailDate(String date);
+
+  /// No description provided for @scanRows.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan barcodes'**
+  String get scanRows;
+
+  /// No description provided for @scanAdded.
+  ///
+  /// In en, this message translates to:
+  /// **'Added: {row}'**
+  String scanAdded(String row);
+
+  /// No description provided for @scanNothingAdded.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing added yet.'**
+  String get scanNothingAdded;
+
+  /// No description provided for @scanCameraStarting.
+  ///
+  /// In en, this message translates to:
+  /// **'Starting the camera…'**
+  String get scanCameraStarting;
+
+  /// No description provided for @scanResting.
+  ///
+  /// In en, this message translates to:
+  /// **'Scanning paused to save battery.'**
+  String get scanResting;
+
+  /// No description provided for @scanResume.
+  ///
+  /// In en, this message translates to:
+  /// **'Resume scanning'**
+  String get scanResume;
+
+  /// No description provided for @scanFinish.
+  ///
+  /// In en, this message translates to:
+  /// **'Finish'**
+  String get scanFinish;
+
+  /// No description provided for @scanCountFound.
+  ///
+  /// In en, this message translates to:
+  /// **'Count found'**
+  String get scanCountFound;
+
+  /// No description provided for @scanDeleteRow.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete row'**
+  String get scanDeleteRow;
+
+  /// No description provided for @scanRowDeleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Deleted {row}'**
+  String scanRowDeleted(String row);
+
+  /// No description provided for @scanMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'Missing: {field}'**
+  String scanMissing(String field);
+
+  /// No description provided for @scanTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'Total'**
+  String get scanTotal;
+
+  /// No description provided for @scanOfExpected.
+  ///
+  /// In en, this message translates to:
+  /// **'of {expected}'**
+  String scanOfExpected(String expected);
+
+  /// No description provided for @scanShortBy.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} short'**
+  String scanShortBy(String count);
+
+  /// No description provided for @scanOverBy.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} over'**
+  String scanOverBy(String count);
+
+  /// No description provided for @scanPair.
+  ///
+  /// In en, this message translates to:
+  /// **'{label}: {value}'**
+  String scanPair(String label, String value);
+
+  /// No description provided for @scanOnLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'On the label'**
+  String get scanOnLabel;
+
+  /// No description provided for @scanNotRead.
+  ///
+  /// In en, this message translates to:
+  /// **'Not read'**
+  String get scanNotRead;
+
+  /// No description provided for @scanEntryMethod.
+  ///
+  /// In en, this message translates to:
+  /// **'Entry'**
+  String get scanEntryMethod;
+
+  /// No description provided for @scanCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Code'**
+  String get scanCode;
+
+  /// No description provided for @scanAlreadyInRow.
+  ///
+  /// In en, this message translates to:
+  /// **'Duplicate: already added in row {row}'**
+  String scanAlreadyInRow(String row);
 }
 
 class _AppLocalizationsDelegate

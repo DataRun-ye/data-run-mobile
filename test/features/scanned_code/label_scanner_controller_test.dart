@@ -5,10 +5,12 @@ import 'package:datarunmobile/core/logging/new_app_logging.dart';
 import 'package:datarunmobile/features/scanned_code/application/scan_session.dart';
 import 'package:datarunmobile/features/scanned_code/presentation/label_scanner_controller.dart';
 import 'package:datarunmobile/features/scanned_code/presentation/label_scanner_view.dart';
+import 'package:datarunmobile/features/scanned_code/presentation/scan_platform.dart';
 import 'package:datarunmobile/features/scanned_code/presentation/scan_signals.dart';
 import 'package:datarunmobile/features/scanned_code/presentation/scan_words.dart';
 import 'package:datarunmobile/generated/l10n.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
@@ -29,10 +31,15 @@ void main() {
   late _Signals signals;
   late List<String> accepted;
 
+  /// Whether the screen takes each code accepted: a record that cannot add
+  /// its row does not.
+  late bool taking;
+
   setUp(() {
     now = DateTime(2026, 12, 29, 9);
     signals = _Signals();
     accepted = [];
+    taking = true;
   });
 
   const baleWords = ScanSettings(
@@ -51,6 +58,13 @@ void main() {
     if (disposed.add(controller)) controller.dispose();
   }
 
+  /// The screen's side of an accept: the code handed over, and whether it
+  /// was taken.
+  bool take(NormalizedCode code) {
+    accepted.add(code.value);
+    return taking;
+  }
+
   Future<LabelScannerController> pumpScanner(
     WidgetTester tester, {
     ScanSettings settings = baleWords,
@@ -58,14 +72,18 @@ void main() {
     DuplicateRow? duplicateRow,
     OpenTypedEntry? onType,
     bool settle = true,
+    Duration? restAfter,
+    Duration? acceptedShownFor,
   }) async {
     final controller = LabelScannerController(
       settings: settings,
-      onAccepted: (code) => accepted.add(code.value),
+      onAccepted: take,
       reader: reader,
       duplicateRow: duplicateRow,
       signals: signals,
       now: () => now,
+      restAfter: restAfter,
+      acceptedShownFor: acceptedShownFor,
     );
     addTearDown(() => disposeOnce(controller));
     await tester.pumpWidget(MaterialApp(
@@ -181,7 +199,89 @@ void main() {
     await frame(tester, [netSymbol]);
     expect(accepted, [baleCode, netCode]);
     expect(platform().stops, 0);
+    expect(controller.message, const HintMessage(ScanHint.aim),
+        reason: 'no accepted strip without acceptedShownFor');
     await close(tester, controller);
+  });
+
+  testWidgets(
+      'a code its screen cannot take: handed over, then the refusal\'s '
+      'signal, and neither the flash nor the accepted strip', (tester) async {
+    final controller =
+        await pumpScanner(tester, acceptedShownFor: const Duration(seconds: 5));
+    taking = false;
+
+    await frame(tester, [baleNumberStrip, baleContentStrip]);
+
+    expect(accepted, [baleCode]);
+    expect(signals.played, ['refused']);
+    expect(controller.flashing, isFalse);
+    expect(controller.message, const HintMessage(ScanHint.aim));
+    await close(tester, controller);
+  });
+
+  group('the accepted strip (scan-flow design S3)', () {
+    const shown = Duration(seconds: 5);
+
+    testWidgets(
+        'an accept shows its strip for 5 s while the label stays in view, '
+        'then the resting hint', (tester) async {
+      final controller = await pumpScanner(tester, acceptedShownFor: shown);
+
+      await frame(tester, [netSymbol]);
+      final message = controller.message as AcceptedMessage;
+      expect(message.code.value, netCode);
+      expect(message.method, EntryMethod.scanned);
+
+      await hold(tester, [netSymbol], const Duration(seconds: 4));
+      expect(controller.message, same(message),
+          reason: 'the label just accepted, still in view, is no event');
+      await wait(tester, const Duration(seconds: 1));
+      expect(controller.message, const HintMessage(ScanHint.aim));
+      await close(tester, controller);
+    });
+
+    testWidgets('the next event replaces it before its 5 s are up',
+        (tester) async {
+      final controller = await pumpScanner(tester,
+          acceptedShownFor: shown,
+          settings: const ScanSettings(gtins: ['06973325391877']));
+
+      await frame(tester, [netSymbol]);
+      expect(controller.message, isA<AcceptedMessage>());
+      await wait(tester, const Duration(seconds: 4));
+      await frame(tester, [baleNumberStrip]);
+      expect(controller.message, const HintMessage(ScanHint.bothBarcodes));
+
+      await frame(tester, [baleNumberStrip, baleContentStrip]);
+      expect((controller.message as AcceptedMessage).code.value, baleCode);
+      await frame(tester, [']C100069733253918768275']);
+      expect(controller.message, isA<RefusalMessage>());
+      await close(tester, controller);
+    });
+
+    testWidgets(
+        'a code typed shows the same strip, marked typed; cleared, the '
+        'resting hint at once', (tester) async {
+      final controller = await pumpScanner(tester, acceptedShownFor: shown);
+      final typed =
+          (ScannedCodeReader().readTyped('(00)069733253918768274') as CodeRead)
+              .code;
+
+      controller.showAccepted(typed, EntryMethod.typed);
+      await tester.pump();
+      final message = controller.message as AcceptedMessage;
+      expect(message.code, typed);
+      expect(message.method, EntryMethod.typed);
+      expect(signals.played, isEmpty,
+          reason: 'the screen that added the row plays its signal');
+
+      controller.clearMessage();
+      expect(controller.message, const HintMessage(ScanHint.aim));
+      await wait(tester, const Duration(seconds: 6));
+      expect(controller.message, const HintMessage(ScanHint.aim));
+      await close(tester, controller);
+    });
   });
 
   testWidgets(
@@ -384,6 +484,76 @@ void main() {
     await close(tester, controller);
   });
 
+  group('the rest (scan-flow design S8)', () {
+    const rest = Duration(seconds: 30);
+
+    testWidgets(
+        '30 s without a read: the camera rests, stopped, and reads nothing '
+        'until resumed from the rest; then H3 waits its 8 s again',
+        (tester) async {
+      final controller = await pumpScanner(tester, restAfter: rest);
+
+      await wait(tester, const Duration(seconds: 29));
+      expect(controller.paused, isFalse);
+      await wait(tester, const Duration(seconds: 1));
+      expect(controller.pauses, {ScanPause.rest});
+      expect(platform().stops, 1);
+      expect(controller.message, const HintMessage(ScanHint.aim));
+      await frame(tester, [netSymbol]);
+      expect(accepted, isEmpty);
+
+      unawaited(controller.resume(ScanPause.rest));
+      await settleCamera(tester);
+      expect(controller.paused, isFalse);
+      expect(platform().starts, 2);
+      await wait(tester, const Duration(seconds: 7));
+      expect(controller.message, const HintMessage(ScanHint.aim));
+      await frame(tester, [netSymbol]);
+      expect(accepted, [netCode]);
+      await close(tester, controller);
+    });
+
+    testWidgets('each read starts the wait again', (tester) async {
+      final controller = await pumpScanner(tester, restAfter: rest);
+
+      await wait(tester, const Duration(seconds: 20));
+      await frame(tester, [baleNumberStrip]);
+      await wait(tester, const Duration(seconds: 20));
+      expect(controller.paused, isFalse);
+      await wait(tester, const Duration(seconds: 10));
+      expect(controller.pauses, {ScanPause.rest});
+      await close(tester, controller);
+    });
+
+    testWidgets(
+        'without a rest set, as on the single-field screen, the camera '
+        'never rests', (tester) async {
+      final controller = await pumpScanner(tester);
+
+      await wait(tester, const Duration(minutes: 2));
+      expect(controller.paused, isFalse);
+      expect(platform().stops, 0);
+      await close(tester, controller);
+    });
+
+    testWidgets(
+        'paused for typed entry, it does not rest; back from it, the wait '
+        'starts again', (tester) async {
+      final controller = await pumpScanner(tester, restAfter: rest);
+      await controller.pause(ScanPause.typedEntry);
+      await wait(tester, const Duration(minutes: 1));
+      expect(controller.pauses, {ScanPause.typedEntry});
+
+      unawaited(controller.resume(ScanPause.typedEntry));
+      await settleCamera(tester);
+      await wait(tester, const Duration(seconds: 29));
+      expect(controller.paused, isFalse);
+      await wait(tester, const Duration(seconds: 1));
+      expect(controller.pauses, {ScanPause.rest});
+      await close(tester, controller);
+    });
+  });
+
   /// The errors logged meanwhile, such as a camera call that threw.
   List<String> loggedErrors() {
     final errors = <String>[];
@@ -517,6 +687,44 @@ void main() {
       await close(tester, controller);
     });
 
+    testWidgets(
+        'with a rest set: back from the background, the camera rests until '
+        'resumed from the rest', (tester) async {
+      final controller =
+          await pumpScanner(tester, restAfter: const Duration(seconds: 30));
+      await lifecycle(tester, back: false);
+      expect(controller.pauses, {ScanPause.background});
+
+      await lifecycle(tester, back: true);
+      await settleCamera(tester);
+      expect(controller.pauses, {ScanPause.rest});
+      expect(platform().starts, 1, reason: 'not started on the way back');
+      expect(controller.camera.value.isRunning, isFalse);
+
+      unawaited(controller.resume(ScanPause.rest));
+      await settleCamera(tester);
+      expect(platform().starts, 2);
+      await frame(tester, [netSymbol]);
+      expect(accepted, [netCode]);
+      await close(tester, controller);
+    });
+
+    testWidgets(
+        'with a rest set: a dialog over the app (inactive, then resumed) '
+        'is no return from the background, and it reads on',
+        (tester) async {
+      final controller =
+          await pumpScanner(tester, restAfter: const Duration(seconds: 30));
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pump();
+
+      expect(controller.paused, isFalse);
+      await frame(tester, [netSymbol]);
+      expect(accepted, [netCode]);
+      await close(tester, controller);
+    });
+
     testWidgets('back from the background, H3 waits its 8 s again',
         (tester) async {
       final controller = await pumpScanner(tester);
@@ -634,6 +842,108 @@ void main() {
     await close(tester, controller);
   });
 
+  group('the camera not allowed, and no longer asked for (R7b)', () {
+    /// The app's channel, as Android's MainActivity answers it: the
+    /// camera's permission is [permission].
+    List<MethodCall> phone(WidgetTester tester, String Function() permission) {
+      final calls = <MethodCall>[];
+      tester.binding.defaultBinaryMessenger
+          .setMockMethodCallHandler(ScanPlatform.channel, (call) async {
+        calls.add(call);
+        return call.method == 'cameraPermission' ? permission() : null;
+      });
+      addTearDown(() => tester.binding.defaultBinaryMessenger
+          .setMockMethodCallHandler(ScanPlatform.channel, null));
+      return calls;
+    }
+
+    testWidgets(
+        'its panel offers «فتح الإعدادات» in place of «إعادة المحاولة», '
+        'which opens the app\'s settings page; back with the camera '
+        'allowed there, it starts, without a rest', (tester) async {
+      var permission = 'blocked';
+      final calls = phone(tester, () => permission);
+      platform().startError = const MobileScannerException(
+          errorCode: MobileScannerErrorCode.permissionDenied);
+      final controller = await pumpScanner(tester,
+          onType: ({baleNumber}) {}, restAfter: const Duration(seconds: 30));
+
+      expect(find.widgetWithText(FilledButton, 'كتابة الرمز'), findsOneWidget);
+      expect(find.text('إعادة المحاولة'), findsNothing,
+          reason: 'trying again asks nothing of a phone that no longer asks');
+      await tester.tap(find.widgetWithText(OutlinedButton, 'فتح الإعدادات'));
+      await tester.pump();
+      expect(calls.map((call) => call.method).last, 'openAppSettings');
+
+      await lifecycle(tester, back: false);
+      permission = 'allowed';
+      platform().startError = null;
+      await lifecycle(tester, back: true);
+      await settleCamera(tester);
+
+      expect(platform().starts, 2);
+      expect(controller.failure, isNull);
+      expect(controller.paused, isFalse,
+          reason: 'the person allowed it just now: no rest to resume');
+      expect(find.text('وجّه الكاميرا إلى الملصق'), findsOneWidget);
+      await close(tester, controller);
+    });
+
+    testWidgets(
+        'back from the settings with the camera still not allowed: it is '
+        'not started, its panel stays', (tester) async {
+      phone(tester, () => 'blocked');
+      platform().startError = const MobileScannerException(
+          errorCode: MobileScannerErrorCode.permissionDenied);
+      final controller = await pumpScanner(tester);
+
+      await lifecycle(tester, back: false);
+      await lifecycle(tester, back: true);
+      await settleCamera(tester);
+
+      expect(platform().starts, 1);
+      expect(find.text('فتح الإعدادات'), findsOneWidget);
+      await close(tester, controller);
+    });
+
+    testWidgets(
+        'a camera the phone may still ask for keeps «إعادة المحاولة», which '
+        'asks again', (tester) async {
+      final calls = phone(tester, () => 'askable');
+      platform().startError = const MobileScannerException(
+          errorCode: MobileScannerErrorCode.permissionDenied);
+      final controller = await pumpScanner(tester);
+
+      expect(calls.map((call) => call.method), ['cameraPermission']);
+      expect(find.text('فتح الإعدادات'), findsNothing);
+      expect(find.text('إعادة المحاولة'), findsOneWidget);
+      await close(tester, controller);
+    });
+
+    testWidgets(
+        'off Android the app asks nothing of the phone: «إعادة المحاولة»',
+        (tester) async {
+      final calls = phone(tester, () => 'blocked');
+      platform().startError = const MobileScannerException(
+          errorCode: MobileScannerErrorCode.permissionDenied);
+      final controller = await pumpScanner(tester);
+
+      expect(calls, isEmpty);
+      expect(find.text('فتح الإعدادات'), findsNothing);
+      expect(find.text('إعادة المحاولة'), findsOneWidget);
+      await close(tester, controller);
+    }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
+  });
+
+  testWidgets('closed, the screen lets go of its tones', (tester) async {
+    final controller = await pumpScanner(tester);
+    await frame(tester, [netSymbol]);
+    expect(signals.played, ['accepted']);
+
+    await close(tester, controller);
+    expect(signals.played, ['accepted', 'released']);
+  });
+
   testWidgets(
       'the camera failing otherwise: its panel, and trying again starts it',
       (tester) async {
@@ -680,4 +990,7 @@ class _Signals extends ScanSignals {
 
   @override
   Future<void> duplicate() async => played.add('duplicate');
+
+  @override
+  Future<void> release() async => played.add('released');
 }

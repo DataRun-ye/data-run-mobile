@@ -1,3 +1,4 @@
+import 'package:datarunmobile/core/form/element_template/field_template.entity.dart';
 import 'package:datarunmobile/core/form/element_template/scan_settings.dart';
 import 'package:datarunmobile/features/scanned_code/application/entered_code.dart';
 import 'package:datarunmobile/features/scanned_code/application/scan_session.dart';
@@ -20,7 +21,8 @@ class ScanLabelScreen extends StatefulWidget {
   const ScanLabelScreen({
     super.key,
     required this.settings,
-    this.duplicateRow,
+    required this.duplicateRow,
+    required this.countField,
     this.reader,
     this.camera,
     this.signals = const ScanSignals(),
@@ -28,7 +30,14 @@ class ScanLabelScreen extends StatefulWidget {
   });
 
   final ScanSettings settings;
+
+  /// The record's check of a code another row holds (R6), which the camera
+  /// and typed entry refuse; null outside a repeat.
   final DuplicateRow? duplicateRow;
+
+  /// The field a bale's count typed here goes to, as for
+  /// [TypedEntryDialog.countField].
+  final FieldTemplate? countField;
 
   /// For tests: a reader, a camera and a clock other than the phone's.
   final ScannedCodeReader? reader;
@@ -41,13 +50,15 @@ class ScanLabelScreen extends StatefulWidget {
   static Future<EnteredCode?> open(
     BuildContext context, {
     required ScanSettings settings,
-    DuplicateRow? duplicateRow,
+    required DuplicateRow? duplicateRow,
+    required FieldTemplate? countField,
   }) =>
       Navigator.of(context).push<EnteredCode>(
         MaterialPageRoute(
           builder: (_) => ScanLabelScreen(
             settings: settings,
             duplicateRow: duplicateRow,
+            countField: countField,
           ),
         ),
       );
@@ -74,15 +85,18 @@ class _ScanLabelScreenState extends State<ScanLabelScreen> {
   /// label read again in that time is ignored as just accepted. Closed
   /// meanwhile (back), it closes nothing more: the screen leaving is still
   /// mounted while it animates out, and a pop then would close the screen
-  /// below it.
-  void _accepted(NormalizedCode code) {
-    if (_closing) return;
+  /// below it. It says the code was taken, the screen closing with it; a
+  /// second code accepted while it closes, the camera still running, is
+  /// dropped though signalled.
+  bool _accepted(NormalizedCode code) {
+    if (_closing) return true;
     _closing = true;
     Future<void>.delayed(_controller.flashFor, () {
       if (mounted && (ModalRoute.of(context)?.isCurrent ?? false)) {
         Navigator.of(context).pop(EnteredCode(code, EntryMethod.scanned));
       }
     });
+    return true;
   }
 
   /// Typed entry over the camera, which pauses meanwhile; a code given
@@ -99,6 +113,7 @@ class _ScanLabelScreenState extends State<ScanLabelScreen> {
           action: TypedEntryAction.useCode,
           scannedBaleNumber: baleNumber,
           duplicateRow: widget.duplicateRow,
+          countField: widget.countField,
           reader: widget.reader,
           signals: widget.signals,
         ),

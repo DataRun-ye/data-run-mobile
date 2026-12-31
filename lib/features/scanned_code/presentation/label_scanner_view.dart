@@ -25,21 +25,35 @@ typedef OpenTypedEntry = void Function({NormalizedCode? baleNumber});
 /// With [onType], the refusals the design gives a way out (R3, R4 and R5:
 /// «كتابة الرمز»; R4b: «كتابة العدد», or «كتابة الرمز» for a field that
 /// fills no count) and the camera's failures (R7b, R7c) open typed entry.
+///
+/// In the continuous scan screen's camera band (design 2.3), the frame sits
+/// [frameTop] from the band's top, and the screen draws the strip itself
+/// ([showStrip] false), under the band's frame and over what follows it.
 class LabelScannerView extends StatelessWidget {
   const LabelScannerView({
     super.key,
     required this.controller,
     required this.words,
     this.onType,
+    this.frameTop,
+    this.showStrip = true,
   });
 
   final LabelScannerController controller;
   final ScanWords words;
   final OpenTypedEntry? onType;
 
-  /// The action of [message]'s strip, or null for none.
-  StripAction? _actionOf(RefusalMessage message, S s) {
-    final onType = this.onType;
+  /// The frame's distance from the view's top; null to centre it at 40 %
+  /// (30 % at a large text size).
+  final double? frameTop;
+
+  /// Whether the strip shows under the frame, in the view.
+  final bool showStrip;
+
+  /// The action of [message]'s strip, or null for none: the way out
+  /// [onType] gives, as [words] name it.
+  static StripAction? actionOf(RefusalMessage message, ScanWords words, S s,
+      OpenTypedEntry? onType) {
     if (onType == null) return null;
     final refused = message.refused;
     return switch (refused.refusal) {
@@ -59,12 +73,17 @@ class LabelScannerView extends StatelessWidget {
   static const _margin = 16.0;
 
   /// The frame in a view of [size], higher with [largeText]
-  /// ([ScanStrip.actionBelow]).
-  static Rect frameIn(Size size, {bool largeText = false}) => Rect.fromCenter(
-        center: Offset(size.width / 2, size.height * (largeText ? 0.3 : 0.4)),
-        width: size.width - 2 * _margin,
-        height: frameHeight,
-      );
+  /// ([ScanStrip.actionBelow]); [top] from the view's top when given.
+  static Rect frameIn(Size size, {bool largeText = false, double? top}) =>
+      top != null
+          ? Rect.fromLTWH(
+              _margin, top, size.width - 2 * _margin, frameHeight)
+          : Rect.fromCenter(
+              center:
+                  Offset(size.width / 2, size.height * (largeText ? 0.3 : 0.4)),
+              width: size.width - 2 * _margin,
+              height: frameHeight,
+            );
 
   @override
   Widget build(BuildContext context) {
@@ -77,8 +96,8 @@ class LabelScannerView extends StatelessWidget {
         }
         return LayoutBuilder(builder: (context, constraints) {
           final size = constraints.biggest;
-          final frame =
-              frameIn(size, largeText: ScanStrip.actionBelow(context));
+          final frame = frameIn(size,
+              largeText: ScanStrip.actionBelow(context), top: frameTop);
           final stripTop = frame.bottom + 8;
           final message = controller.message;
           return Stack(
@@ -93,6 +112,9 @@ class LabelScannerView extends StatelessWidget {
                         ? ScannerFailure.cameraNotAllowed
                         : ScannerFailure.cameraUnavailable,
                     onRetry: controller.retry,
+                    onOpenSettings: controller.cameraBlocked
+                        ? controller.openSettings
+                        : null,
                     onType: onType == null ? null : () => onType!(),
                   ),
                 ),
@@ -108,22 +130,23 @@ class LabelScannerView extends StatelessWidget {
                     ),
                   ),
                 ),
-                Positioned(
-                  top: stripTop,
-                  left: _margin,
-                  right: _margin,
-                  bottom: stripTop < size.height - 8 ? 8 : null,
-                  child: Align(
-                    alignment: Alignment.topCenter,
-                    child: ScanStrip(
-                      message: message,
-                      words: words,
-                      action: message is RefusalMessage
-                          ? _actionOf(message, S.of(context))
-                          : null,
+                if (showStrip)
+                  Positioned(
+                    top: stripTop,
+                    left: _margin,
+                    right: _margin,
+                    bottom: stripTop < size.height - 8 ? 8 : null,
+                    child: Align(
+                      alignment: Alignment.topCenter,
+                      child: ScanStrip(
+                        message: message,
+                        words: words,
+                        action: message is RefusalMessage
+                            ? actionOf(message, words, S.of(context), onType)
+                            : null,
+                      ),
                     ),
                   ),
-                ),
               ],
             ],
           );
@@ -197,12 +220,14 @@ class _FramePainter extends CustomPainter {
 /// typing the code is the primary way out, and trying again the other: for
 /// a camera not allowed (R7b), once the person has allowed it in the
 /// settings. When the reader fails, typing cannot run either, so it offers
-/// none.
-class ScanFailurePanel extends StatelessWidget {
+/// none. Given less height than it needs, as in the continuous screen's
+/// band at large text, it scrolls, its scrollbar showing that more is below.
+class ScanFailurePanel extends StatefulWidget {
   const ScanFailurePanel({
     super.key,
     required this.failure,
     this.onRetry,
+    this.onOpenSettings,
     this.onType,
   });
 
@@ -211,12 +236,30 @@ class ScanFailurePanel extends StatelessWidget {
   /// Starts the camera again (R7b, R7c).
   final VoidCallback? onRetry;
 
+  /// Opens the app's settings page, a camera no longer asked for (R7b): in
+  /// place of [onRetry], which would ask nothing.
+  final VoidCallback? onOpenSettings;
+
   /// Opens typed entry (R7b, R7c).
   final VoidCallback? onType;
 
   @override
+  State<ScanFailurePanel> createState() => _ScanFailurePanelState();
+}
+
+class _ScanFailurePanelState extends State<ScanFailurePanel> {
+  final _scroll = ScrollController();
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     final s = S.of(context);
+    final failure = widget.failure;
     final (icon, title, body) = switch (failure) {
       ScannerFailure.readerUnavailable => (
           Icons.error_outline,
@@ -235,49 +278,63 @@ class ScanFailurePanel extends StatelessWidget {
         ),
     };
     final theme = Theme.of(context);
-    final onRetry = this.onRetry;
+    final onRetry = widget.onRetry;
     final onType =
-        failure == ScannerFailure.readerUnavailable ? null : this.onType;
-    final retry =
-        failure != ScannerFailure.readerUnavailable && onRetry != null;
+        failure == ScannerFailure.readerUnavailable ? null : widget.onType;
+    final onOpenSettings = failure == ScannerFailure.cameraNotAllowed
+        ? widget.onOpenSettings
+        : null;
+    final (againLabel, onAgain) = onOpenSettings != null
+        ? (s.openSettings, onOpenSettings)
+        : (
+            s.retry,
+            failure == ScannerFailure.readerUnavailable ? null : onRetry
+          );
     return ColoredBox(
       color: theme.colorScheme.surface,
-      child: Center(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(icon, size: 48, color: theme.colorScheme.onSurfaceVariant),
-              const SizedBox(height: 16),
-              Text(title,
-                  textAlign: TextAlign.center,
-                  style: theme.textTheme.titleMedium),
-              const SizedBox(height: 8),
-              Text(body,
-                  textAlign: TextAlign.center,
-                  style: theme.textTheme.bodyMedium
-                      ?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
-              if (onType != null || retry) const SizedBox(height: 24),
-              Wrap(
-                alignment: WrapAlignment.center,
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  if (onType != null)
-                    FilledButton.icon(
-                      onPressed: onType,
-                      icon: const Icon(Icons.keyboard),
-                      label: Text(s.scanTypeCode),
-                    ),
-                  if (retry)
-                    onType == null
-                        ? FilledButton(onPressed: onRetry, child: Text(s.retry))
-                        : OutlinedButton(
-                            onPressed: onRetry, child: Text(s.retry)),
-                ],
-              ),
-            ],
+      child: Scrollbar(
+        controller: _scroll,
+        thumbVisibility: true,
+        child: Center(
+          child: SingleChildScrollView(
+            controller: _scroll,
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(icon, size: 48, color: theme.colorScheme.onSurfaceVariant),
+                const SizedBox(height: 16),
+                Text(title,
+                    textAlign: TextAlign.center,
+                    style: theme.textTheme.titleMedium),
+                const SizedBox(height: 8),
+                Text(body,
+                    textAlign: TextAlign.center,
+                    style: theme.textTheme.bodyMedium
+                        ?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+                if (onType != null || onAgain != null)
+                  const SizedBox(height: 24),
+                Wrap(
+                  alignment: WrapAlignment.center,
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    if (onType != null)
+                      FilledButton.icon(
+                        onPressed: onType,
+                        icon: const Icon(Icons.keyboard),
+                        label: Text(s.scanTypeCode),
+                      ),
+                    if (onAgain != null)
+                      onType == null
+                          ? FilledButton(
+                              onPressed: onAgain, child: Text(againLabel))
+                          : OutlinedButton(
+                              onPressed: onAgain, child: Text(againLabel)),
+                  ],
+                ),
+              ],
+            ),
           ),
         ),
       ),

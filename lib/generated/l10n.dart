@@ -3614,6 +3614,16 @@ class S {
     );
   }
 
+  /// `No record matches the filter or the search.`
+  String get summaryNoRecordMatches {
+    return Intl.message(
+      'No record matches the filter or the search.',
+      name: 'summaryNoRecordMatches',
+      desc: '',
+      args: [],
+    );
+  }
+
   /// `Searched: the totals add up the rows found only`
   String get summarySearchTotals {
     return Intl.message(
@@ -3621,6 +3631,126 @@ class S {
       name: 'summarySearchTotals',
       desc: '',
       args: [],
+    );
+  }
+
+  /// `Not added up`
+  String get summaryNotAddedUp {
+    return Intl.message(
+      'Not added up',
+      name: 'summaryNotAddedUp',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Not added up across “⁨{field}⁩”: {numbers}`
+  String summaryNotAddedUpAcross(Object field, Object numbers) {
+    return Intl.message(
+      'Not added up across “⁨$field⁩”: $numbers',
+      name: 'summaryNotAddedUpAcross',
+      desc: '',
+      args: [field, numbers],
+    );
+  }
+
+  /// `; `
+  String get summaryClauseSeparator {
+    return Intl.message(
+      '; ',
+      name: 'summaryClauseSeparator',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `The form's setting is incomplete, so these are not added up: {numbers}`
+  String summarySettingIncomplete(Object numbers) {
+    return Intl.message(
+      'The form\'s setting is incomplete, so these are not added up: $numbers',
+      name: 'summarySettingIncomplete',
+      desc: '',
+      args: [numbers],
+    );
+  }
+
+  /// `Fold ⁨{group}⁩`
+  String summaryFold(Object group) {
+    return Intl.message(
+      'Fold ⁨$group⁩',
+      name: 'summaryFold',
+      desc: '',
+      args: [group],
+    );
+  }
+
+  /// `Unfold ⁨{group}⁩`
+  String summaryUnfold(Object group) {
+    return Intl.message(
+      'Unfold ⁨$group⁩',
+      name: 'summaryUnfold',
+      desc: '',
+      args: [group],
+    );
+  }
+
+  /// `Add a level`
+  String get summaryAddLevel {
+    return Intl.message(
+      'Add a level',
+      name: 'summaryAddLevel',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Then by`
+  String get summaryThenBy {
+    return Intl.message('Then by', name: 'summaryThenBy', desc: '', args: []);
+  }
+
+  /// `Then by: ⁨{key}⁩`
+  String summaryThenByKey(Object key) {
+    return Intl.message(
+      'Then by: ⁨$key⁩',
+      name: 'summaryThenByKey',
+      desc: '',
+      args: [key],
+    );
+  }
+
+  /// `Level 1`
+  String get summaryLevelOne {
+    return Intl.message('Level 1', name: 'summaryLevelOne', desc: '', args: []);
+  }
+
+  /// `Group by: ⁨{first}⁩, then ⁨{second}⁩`
+  String summaryViewChip(Object first, Object second) {
+    return Intl.message(
+      'Group by: ⁨$first⁩, then ⁨$second⁩',
+      name: 'summaryViewChip',
+      desc: '',
+      args: [first, second],
+    );
+  }
+
+  /// `⁨{first}⁩, then ⁨{second}⁩`
+  String summaryKeysPath(Object first, Object second) {
+    return Intl.message(
+      '⁨$first⁩, then ⁨$second⁩',
+      name: 'summaryKeysPath',
+      desc: '',
+      args: [first, second],
+    );
+  }
+
+  /// `{group} · Total`
+  String summarySubtotalLine(Object group) {
+    return Intl.message(
+      '$group · Total',
+      name: 'summarySubtotalLine',
+      desc: '',
+      args: [group],
     );
   }
 
@@ -5464,6 +5594,186 @@ class S {
       name: 'scanDetailDate',
       desc: '',
       args: [date],
+    );
+  }
+
+  /// `Scan barcodes`
+  String get scanRows {
+    return Intl.message('Scan barcodes', name: 'scanRows', desc: '', args: []);
+  }
+
+  /// `Added: {row}`
+  String scanAdded(String row) {
+    return Intl.message(
+      'Added: $row',
+      name: 'scanAdded',
+      desc: '',
+      args: [row],
+    );
+  }
+
+  /// `Nothing added yet.`
+  String get scanNothingAdded {
+    return Intl.message(
+      'Nothing added yet.',
+      name: 'scanNothingAdded',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Starting the camera…`
+  String get scanCameraStarting {
+    return Intl.message(
+      'Starting the camera…',
+      name: 'scanCameraStarting',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Scanning paused to save battery.`
+  String get scanResting {
+    return Intl.message(
+      'Scanning paused to save battery.',
+      name: 'scanResting',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Resume scanning`
+  String get scanResume {
+    return Intl.message(
+      'Resume scanning',
+      name: 'scanResume',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Finish`
+  String get scanFinish {
+    return Intl.message('Finish', name: 'scanFinish', desc: '', args: []);
+  }
+
+  /// `Count found`
+  String get scanCountFound {
+    return Intl.message(
+      'Count found',
+      name: 'scanCountFound',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Delete row`
+  String get scanDeleteRow {
+    return Intl.message(
+      'Delete row',
+      name: 'scanDeleteRow',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Deleted {row}`
+  String scanRowDeleted(String row) {
+    return Intl.message(
+      'Deleted $row',
+      name: 'scanRowDeleted',
+      desc: '',
+      args: [row],
+    );
+  }
+
+  /// `Missing: {field}`
+  String scanMissing(String field) {
+    return Intl.message(
+      'Missing: $field',
+      name: 'scanMissing',
+      desc: '',
+      args: [field],
+    );
+  }
+
+  /// `Total`
+  String get scanTotal {
+    return Intl.message('Total', name: 'scanTotal', desc: '', args: []);
+  }
+
+  /// `of {expected}`
+  String scanOfExpected(String expected) {
+    return Intl.message(
+      'of $expected',
+      name: 'scanOfExpected',
+      desc: '',
+      args: [expected],
+    );
+  }
+
+  /// `{count} short`
+  String scanShortBy(String count) {
+    return Intl.message(
+      '$count short',
+      name: 'scanShortBy',
+      desc: '',
+      args: [count],
+    );
+  }
+
+  /// `{count} over`
+  String scanOverBy(String count) {
+    return Intl.message(
+      '$count over',
+      name: 'scanOverBy',
+      desc: '',
+      args: [count],
+    );
+  }
+
+  /// `{label}: {value}`
+  String scanPair(String label, String value) {
+    return Intl.message(
+      '$label: $value',
+      name: 'scanPair',
+      desc: '',
+      args: [label, value],
+    );
+  }
+
+  /// `On the label`
+  String get scanOnLabel {
+    return Intl.message(
+      'On the label',
+      name: 'scanOnLabel',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Not read`
+  String get scanNotRead {
+    return Intl.message('Not read', name: 'scanNotRead', desc: '', args: []);
+  }
+
+  /// `Entry`
+  String get scanEntryMethod {
+    return Intl.message('Entry', name: 'scanEntryMethod', desc: '', args: []);
+  }
+
+  /// `Code`
+  String get scanCode {
+    return Intl.message('Code', name: 'scanCode', desc: '', args: []);
+  }
+
+  /// `Duplicate: already added in row {row}`
+  String scanAlreadyInRow(String row) {
+    return Intl.message(
+      'Duplicate: already added in row $row',
+      name: 'scanAlreadyInRow',
+      desc: '',
+      args: [row],
     );
   }
 }

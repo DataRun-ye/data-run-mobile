@@ -6,21 +6,20 @@ import 'package:datarunmobile/core/form/element_template/field_template.entity.d
 import 'package:datarunmobile/core/form/element_template/get_item_local_string.dart';
 import 'package:datarunmobile/core/common/confirmation_service.dart';
 import 'package:datarunmobile/app/di/injection.dart';
-import 'package:datarunmobile/commons/errors_management/d_exception_reporter.dart';
+import 'package:datarunmobile/database/shared/value_type.dart';
 import 'package:datarunmobile/features/form_submission/application/element/form_element.dart';
 import 'package:datarunmobile/features/form_submission/application/element/form_instance.dart';
-import 'package:datarunmobile/features/form_submission/application/repeat_row_edit_session.dart';
-import 'package:datarunmobile/features/form_submission/presentation/section/edit_row_screen.dart';
+import 'package:datarunmobile/features/form_submission/presentation/section/repeat_row_editor.dart';
 import 'package:datarunmobile/features/form_submission/presentation/section/repeat_table_rows_source.dart';
 import 'package:datarunmobile/features/form_submission/presentation/section/repeat_row_edit_result.dart';
-import 'package:datarunmobile/features/form_submission/presentation/section/repeat_row_edit_session_scope.dart';
-import 'package:datarunmobile/features/form_submission/presentation/widgets/form_metadata_inherit_widget.dart';
-import 'package:datarunmobile/features/form_submission/presentation/widgets/hidden_content_save_guard.dart';
+import 'package:datarunmobile/features/scanned_code/application/scanned_rows.dart';
+import 'package:datarunmobile/features/scanned_code/presentation/continuous_scan_screen.dart';
+import 'package:datarunmobile/features/scanned_code/presentation/scan_totals.dart';
+import 'package:datarunmobile/features/scanned_code/presentation/scan_words.dart';
 import 'package:datarunmobile/generated/l10n.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
-import 'package:reactive_forms/reactive_forms.dart';
 
 class RepeatTable extends StatefulHookConsumerWidget {
   const RepeatTable({
@@ -57,6 +56,16 @@ class RepeatTableState extends ConsumerState<RepeatTable> {
   int _rowsPerPage = _rowsPerPageChoices.first;
 
   static const _rowsPerPageChoices = [5, 10, 25, 50];
+
+  /// The rows a continuous scan adds here (scan-flow design 2.2); null
+  /// when the repeat holds no scanned-code field set for scanning.
+  ScannedRows? _scan;
+
+  /// The id of the repeat's scan field, a scanned-code field with scan
+  /// settings, whose codes name the rows: its column is the table's first,
+  /// and stays in view as the table scrolls sideways while each other
+  /// column fits whole beside it. Null when the repeat has none.
+  String? _identityFieldId;
 
   Future<void> onEdit(RepeatItemInstance itemInstance) async {
     final formInstance = appLocator<FormInstance>();
@@ -128,6 +137,11 @@ class RepeatTableState extends ConsumerState<RepeatTable> {
       referenceAssignmentUid:
           appLocator<FormInstance>().formMetadata.assignmentId,
       form: appLocator<FormInstance>().formFlatTemplate,
+      // The record's codes at each scanned-code column follow every change
+      // to them: the column is gathered again only then.
+      codeChanges: (fieldId) => appLocator<FormInstance>()
+          .rowCodes(widget.repeatInstance, fieldId)
+          .changes,
       onEdit: onEdit,
       onDelete: onDelete,
       onSelectionChanged: () {
@@ -140,6 +154,11 @@ class RepeatTableState extends ConsumerState<RepeatTable> {
     // The rows, their ticks and the names their spoken values look up, as
     // they change.
     _dataSource.addListener(_rebuild);
+    _scan = ScannedRows.of(appLocator<FormInstance>(), _repeatInstance);
+    _identityFieldId = ScannedRows.codeFieldOf(
+            appLocator<FormInstance>().formFlatTemplate,
+            _repeatInstance.template)
+        ?.id;
   }
 
   void _rebuild() {
@@ -148,6 +167,7 @@ class RepeatTableState extends ConsumerState<RepeatTable> {
 
   @override
   void dispose() {
+    _scan?.dispose();
     _dataSource.dispose();
     super.dispose();
   }
@@ -190,13 +210,19 @@ class RepeatTableState extends ConsumerState<RepeatTable> {
         .toDouble();
     const horizontalMargin = 16.0;
     const columnSpacing = 12.0;
-    double widthOf(String text, TextStyle style) => (TextPainter(
-          text: TextSpan(text: text, style: style),
-          textDirection: Directionality.of(context),
-          textScaler: scaler,
-          maxLines: 1,
-        )..layout())
-            .width;
+    final direction = Directionality.of(context);
+    double widthOf(String text, TextStyle style) {
+      final painter = TextPainter(
+        text: TextSpan(text: text, style: style),
+        textDirection: direction,
+        textScaler: scaler,
+        maxLines: 1,
+      )..layout();
+      final width = painter.width;
+      painter.dispose();
+      return width;
+    }
+
     // The row's number and the two buttons take what their heading and
     // content need; a value's column 96 dp, wider with the text, and wider
     // still when the screen has room. A narrow phone scrolls the table
@@ -208,20 +234,57 @@ class RepeatTableState extends ConsumerState<RepeatTable> {
     double buttonWidth(String heading) =>
         math.max(kMinInteractiveDimension, widthOf(heading, headingStyle)) +
         columnSpacing;
+    // A scanned code's column takes what its heading and its widest cell
+    // need, the cell's icon included: the tail that tells its rows apart
+    // is never cut (scan-flow design 1.7). Its cells' words are gathered
+    // again only when the rows or their codes change, the same set
+    // meanwhile, and measured again only then.
+    final codeTexts = {
+      for (final field in tableColumns)
+        if (field.type == ValueType.ScannedCode)
+          field.id: _dataSource.codeCellTextsOf(field.id),
+    };
+    final widestCodes = useMemoized(
+        () => {
+              for (final MapEntry(:key, :value) in codeTexts.entries)
+                key: value.fold(
+                    0.0,
+                    (widest, text) =>
+                        math.max(widest, widthOf(text, dataStyle))),
+            },
+        [
+          for (final MapEntry(:key, :value) in codeTexts.entries) ...[
+            key,
+            value,
+          ],
+          scaler,
+          dataStyle,
+          direction,
+        ]);
+    final iconWidth = IconTheme.of(context).size ?? 24;
+    // Whole pixels: a fraction lost in the layout would cut the tail.
+    double codeWidth(FieldTemplate field) =>
+        math
+            .max(widthOf(_headingOf(field), headingStyle),
+                iconWidth + 4 + (widestCodes[field.id] ?? 0))
+            .ceilToDouble() +
+        columnSpacing;
     final columns = _buildColumns(tableColumns, context,
         editMode: _dataSource.editable,
         numberWidth: numberWidth,
-        buttonWidth: buttonWidth);
+        buttonWidth: buttonWidth,
+        codeWidth: codeWidth);
+    final codeFirst = tableColumns.any((field) => field.id == _identityFieldId);
     final fixedWidth = columns.fold<double>(
         0, (sum, column) => sum + (column.share.fixed ?? 0));
     // The checkbox column and the table's margins, as DataTable2 counted
     // them.
     const checkboxAndMargins =
         2 * horizontalMargin + Checkbox.width + horizontalMargin;
-    final minWidth = checkboxAndMargins +
-        fixedWidth +
-        tableColumns.length * 96 * textScale +
-        1;
+    final sharedColumns =
+        columns.where((column) => column.share.fixed == null).length;
+    final minWidth =
+        checkboxAndMargins + fixedWidth + sharedColumns * 96 * textScale + 1;
 
     // The page's rows; the table's row n is the page's. A page with fewer
     // rows keeps its height as empty space, not as blank rows with
@@ -238,6 +301,19 @@ class RepeatTableState extends ConsumerState<RepeatTable> {
         horizontalMargin: horizontalMargin,
         selectable: selectable,
       );
+      // The scan field's codes stay at the table's start edge as it
+      // scrolls sideways, as a summary's labels do: each row's name in
+      // view whatever column shows beside it. Only while each column that
+      // scrolls beside them fits there whole, as laid out at this text
+      // size: past that (a narrow phone at a large text) a column could
+      // never be read whole, and the whole table scrolls instead, the code
+      // column still first.
+      final codeAndCheckbox =
+          (selectable ? LazyTable.selectionWidth(horizontalMargin) : 0) +
+              widths.first;
+      final widestBeside = widths.skip(1).fold<double>(0, math.max);
+      final pinned =
+          codeFirst && room - codeAndCheckbox >= widestBeside ? 1 : 0;
       return LazyTable(
         columns: [
           for (final (index, column) in columns.indexed)
@@ -265,8 +341,14 @@ class RepeatTableState extends ConsumerState<RepeatTable> {
                     _dataSource.setSelectedRange(first, _rowsPerPage, selected),
               )
             : null,
+        pinnedColumnCount: pinned,
+        pinnedColumnsColor:
+            pinned > 0 ? theme.colorScheme.surfaceContainer : null,
+        cornerColor: pinned > 0
+            ? theme.colorScheme.primaryContainer.withValues(alpha: 0.7)
+            : null,
         cellBuilder: (_, row, column) =>
-            _dataSource.cellOf(first + row, column),
+            _dataSource.cellOf(first + row, columns[column].cell),
         rowSemanticsLabel: (row) => _dataSource.spokenLabelOf(first + row),
         rowSemanticsActions: (row) => _dataSource.actionsOf(first + row),
       );
@@ -293,6 +375,18 @@ class RepeatTableState extends ConsumerState<RepeatTable> {
               icon: const Icon(Icons.delete_sweep),
               label: Text('${s.delete} ($selected)'),
             ),
+          if (_scan case final scan?)
+            FilledButton.icon(
+              key: const ValueKey('repeat-scan'),
+              onPressed: _dataSource.editable
+                  ? () async {
+                      await ContinuousScanScreen.open(context, scan);
+                      _dataSource.replaceItems(_repeatInstance.elements);
+                    }
+                  : null,
+              icon: const Icon(Icons.qr_code_scanner),
+              label: Text(s.scanRows),
+            ),
           ElevatedButton.icon(
             key: const ValueKey('repeat-add'),
             onPressed: _dataSource.editable
@@ -300,7 +394,7 @@ class RepeatTableState extends ConsumerState<RepeatTable> {
                     final formWasDirty = formInstance.form.dirty;
                     final formWasTouched = formInstance.form.touched;
                     final repeatItem =
-                        formInstance.onAddRepeatedItem(_repeatInstance);
+                        formInstance.appendRow(_repeatInstance);
                     _dataSource.replaceItems(_repeatInstance.elements);
 
                     await _showEditPanel(
@@ -329,6 +423,11 @@ class RepeatTableState extends ConsumerState<RepeatTable> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               actions,
+              if (_scan case final scan? when _dataSource.rowCount > 0)
+                Padding(
+                  padding: const EdgeInsetsDirectional.fromSTEB(16, 0, 16, 8),
+                  child: _ScanTotals(scan: scan),
+                ),
               // A page's rows show whole: the headings, the rows a page and
               // the bottom border.
               SizedBox(
@@ -366,12 +465,32 @@ class RepeatTableState extends ConsumerState<RepeatTable> {
     bool editMode = true,
     required double numberWidth,
     required double Function(String heading) buttonWidth,
+    required double Function(FieldTemplate field) codeWidth,
   }) {
     // A row's edit and delete at its start, after its checkbox: on a
     // narrow phone they show without scrolling sideways, whatever the
-    // number of values ([RepeatTableDataSource.cellOf] lays the cells out
-    // in this order).
+    // number of values; then its number and its values, in the order
+    // [RepeatTableDataSource.cellOf] lays the cells out. In a repeat with a
+    // scan field, that field's codes come first, before even the edit:
+    // they name the rows ([_identityFieldId]).
+    final actions = editMode ? 2 : 0;
+    final values = [
+      for (final (index, field) in tableColumns.indexed)
+        (
+          share: (
+            fixed:
+                field.type == ValueType.ScannedCode ? codeWidth(field) : null,
+            weight: 1.0
+          ),
+          label: Text(_headingOf(field)),
+          numeric: field.type.isNumeric,
+          cell: actions + 1 + index,
+        ),
+    ];
+    final identity =
+        tableColumns.indexWhere((field) => field.id == _identityFieldId);
     return [
+      if (identity >= 0) values[identity],
       if (editMode)
         (
           share: (fixed: buttonWidth(S.of(context).edit), weight: 1.0),
@@ -380,6 +499,7 @@ class RepeatTableState extends ConsumerState<RepeatTable> {
             softWrap: true,
           ),
           numeric: false,
+          cell: 0,
         ),
       if (editMode)
         (
@@ -389,19 +509,16 @@ class RepeatTableState extends ConsumerState<RepeatTable> {
             softWrap: true,
           ),
           numeric: false,
+          cell: 1,
         ),
       (
         share: (fixed: numberWidth, weight: 1.0),
         label: const Text('#'),
         numeric: false,
+        cell: actions,
       ),
-      for (final field in tableColumns)
-        (
-          share: (fixed: null, weight: 1.0),
-          label: Text(
-              '${getItemLocalString(field.label.unlock, defaultString: field.name)}'),
-          numeric: field.type.isNumeric,
-        ),
+      for (final (index, column) in values.indexed)
+        if (index != identity) column,
     ];
   }
 
@@ -442,7 +559,7 @@ class RepeatTableState extends ConsumerState<RepeatTable> {
 
       wasDirtyBeforeEdit = formInstance.form.dirty;
       wasTouchedBeforeEdit = formInstance.form.touched;
-      currentItem = formInstance.onAddRepeatedItem(_repeatInstance);
+      currentItem = formInstance.appendRow(_repeatInstance);
       currentIsNew = true;
       _dataSource.replaceItems(_repeatInstance.elements);
     }
@@ -455,70 +572,53 @@ class RepeatTableState extends ConsumerState<RepeatTable> {
     required bool isNew,
     bool? formWasDirtyBeforeEdit,
     bool? formWasTouchedBeforeEdit,
-  }) async {
-    final enclosingSession = RepeatRowEditSessionScope.maybeOf(context);
-    formInstance.materializeRepeatItem(repeatItem);
-    final session = RepeatRowEditSession(
-      formInstance: formInstance,
-      parent: _repeatInstance,
-      item: repeatItem,
-      isNew: isNew,
-      formWasDirtyBeforeEdit: formWasDirtyBeforeEdit,
-      formWasTouchedBeforeEdit: formWasTouchedBeforeEdit,
-    );
-    RepeatRowEditResult? action;
-    final navigator = Navigator.of(context);
-    final route = MaterialPageRoute<RepeatRowEditResult>(
-      builder: (_) => FormMetadataWidget(
-        formMetadata: formInstance.formMetadata,
-        child: ReactiveForm(
-          formGroup: repeatItem.elementControl,
-          child: Builder(builder: (context) {
-            final title =
-                '${S.of(context).editItem}: ${_repeatInstance.template.itemTitle ?? _repeatInstance.label}';
+  }) =>
+      editRepeatRow(
+        context,
+        formInstance,
+        _repeatInstance,
+        repeatItem,
+        isNew: isNew,
+        formWasDirtyBeforeEdit: formWasDirtyBeforeEdit,
+        formWasTouchedBeforeEdit: formWasTouchedBeforeEdit,
+        onRowsChanged: () => _dataSource.replaceItems(_repeatInstance.elements),
+      );
+}
 
-            return EditRowScreen(
-              title: title,
-              item: repeatItem,
-              session: session,
-              onSave: () async {
-                // A save of the record deletes what a rule hides; asked
-                // first. A row of a row saves with its row, later.
-                if (!await saveRowAskingFirst(context, session,
-                    enclosingSession: enclosingSession)) {
-                  return false;
-                }
-                _dataSource.replaceItems(_repeatInstance.elements);
-                return true;
-              },
-              onSaveError: (error, stackTrace) {
-                DExceptionReporter.instance.report(
-                  error,
-                  stackTrace: stackTrace,
-                  showToUser: true,
-                );
-              },
-            );
-          }),
-        ),
-      ),
+/// The record's totals of [scan]'s rows (scan-flow design S11), kept
+/// current with the expected count its header holds.
+class _ScanTotals extends StatelessWidget {
+  const _ScanTotals({required this.scan});
+
+  final ScannedRows scan;
+
+  @override
+  Widget build(BuildContext context) {
+    final words = ScanWords(scan.settings,
+        Localizations.localeOf(context).languageCode, S.of(context));
+    Widget line() => ScanTotalsLine(
+        key: const ValueKey('repeat-scan-totals'),
+        totals: scan.totals,
+        words: words);
+    final expected = scan.expectedField?.mountedControl;
+    if (expected == null) return line();
+    return StreamBuilder<Object?>(
+      stream: expected.valueChanges,
+      builder: (context, _) => line(),
     );
-    try {
-      action = await navigator.push(route);
-      await route.completed;
-    } finally {
-      if (action == RepeatRowEditResult.discarded) {
-        session.discard();
-      } else {
-        formInstance.dematerializeRepeatItem(repeatItem);
-      }
-      _dataSource.replaceItems(_repeatInstance.elements);
-    }
-    return action;
   }
 }
 
+/// A value column's heading: its field's label.
+String _headingOf(FieldTemplate field) =>
+    '${getItemLocalString(field.label.unlock, defaultString: field.name)}';
+
 /// A column of a repeat's table before its width: its share of the
-/// table's room ([lazyTableWidthsFilling]), its header, and whether it
-/// holds numbers.
-typedef _RepeatColumn = ({LazyTableShare share, Widget label, bool numeric});
+/// table's room ([lazyTableWidthsFilling]), its header, whether it holds
+/// numbers, and the column of [RepeatTableDataSource.cellOf] it shows.
+typedef _RepeatColumn = ({
+  LazyTableShare share,
+  Widget label,
+  bool numeric,
+  int cell,
+});

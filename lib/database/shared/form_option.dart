@@ -6,16 +6,6 @@ import 'package:equatable/equatable.dart';
 
 /// One choice of an option set, as the select fields show and filter it.
 class FormOption with EquatableMixin {
-  final String id;
-  final String optionSet;
-  final String code;
-  final String name;
-  final bool deleted;
-  final Map<String, dynamic> label;
-  final int order;
-
-  String get displayName => getItemLocalString(label, defaultString: name);
-
   FormOption({
     required this.id,
     required this.optionSet,
@@ -31,7 +21,7 @@ class FormOption with EquatableMixin {
     final label = json['label'] != null
         ? Map<String, dynamic>.from(
             json['label'] is String ? jsonDecode(json['label']) : json['label'])
-        : <String, dynamic>{"ar": json['name']};
+        : <String, dynamic>{'ar': json['name']};
     return FormOption(
       id: json['uid'] ?? json['id'],
       optionSet: json['optionSetUid'] ?? json['optionSet'],
@@ -54,6 +44,16 @@ class FormOption with EquatableMixin {
       order: dataOption.order,
     );
   }
+
+  final String id;
+  final String optionSet;
+  final String code;
+  final String name;
+  final bool deleted;
+  final Map<String, dynamic> label;
+  final int order;
+
+  String get displayName => getItemLocalString(label, defaultString: name);
 
   /// The option's values a field's choice filter reads.
   Map<String, dynamic> toContext() {

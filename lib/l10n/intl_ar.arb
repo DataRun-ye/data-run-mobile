@@ -521,7 +521,21 @@
   "nothingMatches": "لا شيء يطابق البحث",
   "summaryCannotAddHere": "لا يمكنك إضافة سجل جديد من هذه الاستمارة في هذا المكان",
   "summaryRowNoMatch": "لا سجل هنا يطابق التصفية أو البحث. لسجل جديد اضغط +.",
+  "summaryNoRecordMatches": "لا سجل يطابق التصفية أو البحث.",
   "summarySearchTotals": "بحث: الإجمالي يجمع الصفوف المطابقة فقط",
+  "summaryNotAddedUp": "لا يُجمع",
+  "summaryNotAddedUpAcross": "لا يُجمع عبر «\u2068{field}\u2069»: {numbers}",
+  "summaryClauseSeparator": "؛ ",
+  "summarySettingIncomplete": "إعداد الاستمارة ناقص، فلا يُجمع: {numbers}",
+  "summaryFold": "طيّ \u2068{group}\u2069",
+  "summaryUnfold": "فتح \u2068{group}\u2069",
+  "summaryAddLevel": "إضافة مستوى",
+  "summaryThenBy": "ثم حسب",
+  "summaryThenByKey": "ثم حسب: \u2068{key}\u2069",
+  "summaryLevelOne": "المستوى 1",
+  "summaryViewChip": "تجميع: \u2068{first}\u2069 ثم \u2068{second}\u2069",
+  "summaryKeysPath": "\u2068{first}\u2069 ثم \u2068{second}\u2069",
+  "summarySubtotalLine": "{group} · الإجمالي",
   "recordId": "رقم السجل",
   "lastSendAttempt": "آخر محاولة إرسال",
   "share": "مشاركة",
@@ -1100,6 +1114,86 @@
   "@scanDetailDate": {
     "placeholders": {
       "date": {
+        "type": "String"
+      }
+    }
+  },
+  "scanRows": "مسح الباركود",
+  "scanAdded": "أُضيف: {row}",
+  "@scanAdded": {
+    "placeholders": {
+      "row": {
+        "type": "String"
+      }
+    }
+  },
+  "scanNothingAdded": "لم يُضف شيء بعد.",
+  "scanCameraStarting": "جارٍ تشغيل الكاميرا…",
+  "scanResting": "المسح متوقف لتوفير البطارية.",
+  "scanResume": "متابعة المسح",
+  "scanFinish": "إنهاء",
+  "scanCountFound": "العدد الموجود",
+  "scanDeleteRow": "حذف الصف",
+  "scanRowDeleted": "حُذف {row}",
+  "@scanRowDeleted": {
+    "placeholders": {
+      "row": {
+        "type": "String"
+      }
+    }
+  },
+  "scanMissing": "ناقص: {field}",
+  "@scanMissing": {
+    "placeholders": {
+      "field": {
+        "type": "String"
+      }
+    }
+  },
+  "scanTotal": "المجموع",
+  "scanOfExpected": "من {expected}",
+  "@scanOfExpected": {
+    "placeholders": {
+      "expected": {
+        "type": "String"
+      }
+    }
+  },
+  "scanShortBy": "ينقص {count}",
+  "@scanShortBy": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "scanOverBy": "يزيد {count}",
+  "@scanOverBy": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "scanPair": "{label}: {value}",
+  "@scanPair": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      },
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "scanOnLabel": "على الملصق",
+  "scanNotRead": "لم يُقرأ",
+  "scanEntryMethod": "الإدخال",
+  "scanCode": "الرمز",
+  "scanAlreadyInRow": "مكرر: مُضاف من قبل في الصف {row}",
+  "@scanAlreadyInRow": {
+    "placeholders": {
+      "row": {
         "type": "String"
       }
     }

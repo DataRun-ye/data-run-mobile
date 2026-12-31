@@ -15,7 +15,7 @@ import 'package:datarunmobile/features/form/application/map_value_to_display.dar
 import 'package:datarunmobile/features/form/presentation/widgets/value_type_value_display.dart';
 import 'package:datarunmobile/features/form_submission/application/element/form_element.dart';
 import 'package:datarunmobile/features/form_submission/presentation/field/reference_search/reference_value_display.dart';
-import 'package:datarunmobile/features/scanned_code/application/codes_in_repeat.dart';
+import 'package:datarunmobile/features/scanned_code/application/row_codes.dart';
 import 'package:datarunmobile/features/scanned_code/application/scan_fill_targets.dart';
 import 'package:datarunmobile/features/scanned_code/application/scan_fills.dart';
 import 'package:datarunmobile/features/scanned_code/presentation/code_text.dart';
@@ -35,6 +35,7 @@ class RepeatTableDataSource extends ChangeNotifier {
       this.onSelectionChanged,
       this.referenceAssignmentUid,
       this.form,
+      this.codeChanges,
       this.editable = true,
       // required this.activityModel,
       List<RepeatItemInstance> elements = const []}) {
@@ -48,6 +49,7 @@ class RepeatTableDataSource extends ChangeNotifier {
       ..clear()
       ..addAll(items);
     _rowFields.clear();
+    _rowsGiven++;
     _selectedItems.removeWhere(
       (selected) => !_elements.any((item) => identical(item, selected)),
     );
@@ -65,6 +67,11 @@ class RepeatTableDataSource extends ChangeNotifier {
   /// The form version the rows are of: what a scanned code's settings fill
   /// beside it.
   final FormTemplateRepository? form;
+
+  /// How many times the codes the rows hold at a scanned-code field have
+  /// changed ([RowCodes.changes]), by the field's id; null when only
+  /// [replaceItems] tells of a change.
+  final int Function(String fieldId)? codeChanges;
   final List<RepeatItemInstance> _elements = [];
   final Set<RepeatItemInstance> _selectedItems = HashSet.identity();
   List<RepeatItemInstance> get elements => List.unmodifiable(_elements);
@@ -180,9 +187,11 @@ class RepeatTableDataSource extends ChangeNotifier {
   /// A scanned-code field's words, by the field.
   final _codeTexts = <String, CodeTexts>{};
 
-  /// A repeat's headlines for a field, kept while its codes stay the same.
-  final _headlines =
-      <String, ({List<String?> codes, Map<String, String> headlines})>{};
+  /// How many times [replaceItems] gave the rows.
+  var _rowsGiven = 0;
+
+  /// Each scanned-code column's words as last gathered, by the field's id.
+  final _codeColumns = <String, _CodeColumn>{};
 
   CodeTexts _textsOf(FieldInstance<dynamic> field) => _codeTexts.putIfAbsent(
         field.template.id,
@@ -190,31 +199,73 @@ class RepeatTableDataSource extends ChangeNotifier {
             Intl.shortLocale(Intl.getCurrentLocale()))),
       );
 
-  /// [field]'s code as its cell reads it (design 1.7): its headline, the
-  /// tail lengthened where another row's is the same.
-  String _headlineOf(FieldInstance<dynamic> field, String value) {
-    final texts = _textsOf(field);
-    final repeat = field.parentSection is RepeatItemInstance
-        ? field.parentSection!.parentSection
-        : null;
-    if (repeat is! RepeatSection) return texts.headline(value);
-    final id = field.template.id;
-    final codes = codesInRepeat(repeat, id);
-    var kept = _headlines[id];
-    if (kept == null || !_sameCodes(kept.codes, codes)) {
-      kept = (codes: codes, headlines: texts.headlines(codes));
-      _headlines[id] = kept;
+  /// The words of the column of the scanned-code field [fieldId], gathered
+  /// from the rows, each row's code read once; gathered again only when the
+  /// rows are given again or a code changes ([codeChanges]), not on each
+  /// build of the table or of a cell.
+  _CodeColumn _codeColumnOf(String fieldId) {
+    final changes = codeChanges?.call(fieldId) ?? 0;
+    final kept = _codeColumns[fieldId];
+    if (kept != null &&
+        kept.rowsGiven == _rowsGiven &&
+        kept.changes == changes) {
+      return kept;
     }
-    return kept.headlines[value] ?? texts.headline(value);
+    final coded = <(FieldInstance<dynamic>, String)>[];
+    final codes = <String?>[];
+    for (final row in _elements) {
+      final field = _fieldsOf(row)
+          .where((field) => field.template.id == fieldId)
+          .firstOrNull;
+      final code = field?.value?.toString();
+      if (field != null && code != null && code.isNotEmpty) {
+        coded.add((field, code));
+        codes.add(code);
+      } else {
+        codes.add(null);
+      }
+    }
+    final headlines = coded.isEmpty
+        ? const <String, String>{}
+        : _textsOf(coded.first.$1).headlines(codes);
+    return _codeColumns[fieldId] = (
+      rowsGiven: _rowsGiven,
+      changes: changes,
+      headlines: headlines,
+      cells: Set.unmodifiable({
+        for (final (field, code) in coded)
+          _codeCellText(field, code, headlines[code]),
+      }),
+    );
   }
 
-  static bool _sameCodes(List<String?> a, List<String?> b) {
-    if (a.length != b.length) return false;
-    for (var i = 0; i < a.length; i++) {
-      if (a[i] != b[i]) return false;
-    }
-    return true;
+  /// [field]'s code as its cell reads it (design 1.7): its headline, the
+  /// tail lengthened where another row's is the same.
+  String _headlineOf(FieldInstance<dynamic> field, String value) =>
+      _codeColumnOf(field.template.id).headlines[value] ??
+      _textsOf(field).headline(value);
+
+  /// The words of [field]'s cell, after its icon (design 1.7): its
+  /// [headline], and the label's count when the row has no count field of
+  /// its own.
+  String _codeCellText(
+      FieldInstance<dynamic> field, String code, String? headline) {
+    final form = this.form;
+    final targets =
+        form == null ? null : ScanFillTargets.of(form, field.template);
+    final ownCount = targets is FillTargets && targets.countId != null;
+    final count = ownCount ? null : _textsOf(field).codeOf(code)?.data('37');
+    return [
+      headline ?? _textsOf(field).headline(code),
+      if (count != null) S.current.scanDetailCount('\u2066$count\u2069'),
+    ].join(' · ');
   }
+
+  /// The words of the cells of the scanned-code field [fieldId], each
+  /// different one once, a row without a code left out: what the table
+  /// measures the column by, so that no cell is cut. The same set while
+  /// the rows and their codes stay the same.
+  Set<String> codeCellTextsOf(String fieldId) => _codeColumnOf(fieldId).cells;
 
   /// For a Text field a scan fills with how its code was entered: the
   /// method's word, «ممسوح» or «مكتوب»; else null.
@@ -338,14 +389,6 @@ class RepeatTableDataSource extends ChangeNotifier {
         final typed = form != null &&
             field is FieldInstance<String> &&
             entryMethodOf(field, form) == EntryMethod.typed;
-        // The label's count joins the code when the row has no count field
-        // of its own (design 1.7).
-        final targets =
-            form == null ? null : ScanFillTargets.of(form, field.template);
-        final ownCount = targets is FillTargets && targets.countId != null;
-        final count = ownCount
-            ? null
-            : _textsOf(field).codeOf(code)?.data('37');
         cellContent = Semantics(
           label: typed ? S.current.scanTyped : null,
           child: Row(
@@ -354,11 +397,7 @@ class RepeatTableDataSource extends ChangeNotifier {
               const SizedBox(width: 4),
               Flexible(
                 child: Text(
-                  [
-                    _headlineOf(field, code),
-                    if (count != null)
-                      S.current.scanDetailCount('\u2066$count\u2069'),
-                  ].join(' · '),
+                  _codeCellText(field, code, _headlineOf(field, code)),
                   overflow: TextOverflow.ellipsis,
                 ),
               ),
@@ -468,3 +507,14 @@ class RepeatTableDataSource extends ChangeNotifier {
     super.dispose();
   }
 }
+
+/// A scanned-code column's words as gathered from the rows: each code's
+/// headline (design 1.7), and each different cell's words; with the
+/// rows given ([RepeatTableDataSource.replaceItems]) and the codes'
+/// changes ([RepeatTableDataSource.codeChanges]) it was gathered at.
+typedef _CodeColumn = ({
+  int rowsGiven,
+  int changes,
+  Map<String, String> headlines,
+  Set<String> cells,
+});

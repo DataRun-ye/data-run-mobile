@@ -23,14 +23,17 @@ import 'package:reactive_forms/reactive_forms.dart';
 
 import '../../dev/support/form_template_fixture.dart';
 import '../../support/app_theme.dart';
+import 'support/fake_scanner_platform.dart';
 import 'support/itn_labels.dart';
 
 /// A scanned-code field in a repeat's row editor, as the form shows it: the
-/// row's own count and entry fields are the ones a code fills, and a raw
-/// scan an app up to 6.1.x stored in the row keeps the row from being saved
-/// until it is mended. Every code here is invented.
+/// row's own count and entry fields are the ones a code fills; a raw scan
+/// an app up to 6.1.x stored in the row keeps the row from being saved
+/// until it is mended; and a code another row holds is refused, scanned or
+/// typed (R6), as the scan screen refuses it. Every code here is invented.
 void main() {
   setUpAll(() => S.load(const Locale('ar')));
+  final platform = useFakeScanner();
 
   late AppDatabase database;
   late FormInstance instance;
@@ -127,15 +130,19 @@ void main() {
   });
 
   late RepeatRowEditSession session;
-  Future<void> pumpEditor(WidgetTester tester) async {
-    final item = bales.elements.first;
+
+  /// The row editor on [row], the first when null; [isNew] for a row
+  /// «إضافة» added.
+  Future<void> pumpEditor(WidgetTester tester,
+      {RepeatItemInstance? row, bool isNew = false}) async {
+    final item = row ?? bales.elements.first;
     // As the repeat table opens a row: its controls made first.
     instance.materializeRepeatItem(item);
     session = RepeatRowEditSession(
       formInstance: instance,
       parent: bales,
       item: item,
-      isNew: false,
+      isNew: isNew,
     );
     await tester.pumpWidget(ProviderScope(
       child: MaterialApp(
@@ -165,9 +172,9 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  Future<void> typeBale(WidgetTester tester, String number, String count) async {
-    await tester.tap(find.widgetWithText(TextButton, 'كتابة الرمز'));
-    await tester.pumpAndSettle();
+  /// [number] and [count] typed into the typed entry open, then
+  /// «استخدام الرمز».
+  Future<void> typeInto(WidgetTester tester, String number, String count) async {
     final boxes = find.descendant(
         of: find.byType(TypedEntryDialog), matching: find.byType(TextField));
     await tester.enterText(boxes.at(0), number);
@@ -176,6 +183,36 @@ void main() {
     await tester.tap(find.widgetWithText(FilledButton, 'استخدام الرمز'));
     await tester.pumpAndSettle();
   }
+
+  /// «كتابة الرمز» under the field, then [number] and [count] typed.
+  Future<void> typeBale(WidgetTester tester, String number, String count) async {
+    await tester.tap(find.widgetWithText(TextButton, 'كتابة الرمز'));
+    await tester.pumpAndSettle();
+    await typeInto(tester, number, count);
+  }
+
+  /// A tap on the field, and the camera started.
+  Future<void> openCamera(WidgetTester tester) async {
+    await tester.tap(find.descendant(
+        of: find.byType(ScannedCodeField),
+        matching: find.byType(InputDecorator)));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    await settleCamera(tester);
+  }
+
+  /// A tap on the field, the camera started, and the bale of [baleCode]
+  /// shown to it whole.
+  Future<void> scanBale(WidgetTester tester) async {
+    await openCamera(tester);
+    platform().frame([baleNumberStrip, baleContentStrip]);
+    await tester.pump();
+    await tester.pump();
+  }
+
+  /// The row «إضافة» adds under the rows [build] made, as the repeat table
+  /// adds it before its editor opens.
+  RepeatItemInstance addRow() => instance.appendRow(bales);
 
   testWidgets(
       'a raw scan stored in the row: the field says scan, type or delete the '
@@ -220,5 +257,116 @@ void main() {
     expect(bales.elements[0].element('nets').value, 12);
     expect(bales.elements[1].element('code').value, '(00)069733253918768281');
     expect(bales.elements[1].element('nets').value, 30);
+  });
+
+  group('a code another row of the record holds is refused (R6)', () {
+    testWidgets(
+        'a bale already in row 1, scanned into a row «إضافة» added: «مكرر» '
+        'with the row, the camera stays open, and the field stays empty',
+        (tester) async {
+      build([
+        {'code': baleCode, 'nets': 50, 'how': 'SCANNED'},
+      ]);
+      final added = addRow();
+      await pumpEditor(tester, row: added, isNew: true);
+
+      await scanBale(tester);
+
+      expect(find.text('مكرر'), findsOneWidget);
+      expect(find.text('هذا الملصق مُضاف من قبل في الصف 1.'), findsOneWidget);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.byType(ScannedCodeField), findsOneWidget,
+          reason: 'back on the row editor');
+      expect(added.element('code').value, isNull);
+      expect(added.element('nets').value, isNull);
+      expect(added.element('how').value, isNull);
+    });
+
+    testWidgets(
+        'the same bale typed into that row: «مكرر» under the number, typed '
+        'entry stays open, and the field stays empty', (tester) async {
+      build([
+        {'code': baleCode, 'nets': 50, 'how': 'SCANNED'},
+      ]);
+      final added = addRow();
+      await pumpEditor(tester, row: added, isNew: true);
+
+      await typeBale(tester, '069733253918768274', '50');
+
+      expect(find.text('مكرر: هذا الملصق مُضاف من قبل في الصف 1.'),
+          findsOneWidget);
+      expect(find.byType(TypedEntryDialog), findsOneWidget,
+          reason: 'refused, it stays open');
+      await tester.tap(find.byTooltip('إغلاق'));
+      await tester.pumpAndSettle();
+      expect(added.element('code').value, isNull);
+      expect(added.element('nets').value, isNull);
+    });
+
+    testWidgets(
+        'a typed bale scanned again in its own row: accepted, the label\'s '
+        'code, count and SCANNED in that row', (tester) async {
+      build([
+        {'code': '(00)069733253918768274', 'nets': 46, 'how': 'TYPED'},
+        {'code': '(00)069733253918768281', 'nets': 30, 'how': 'TYPED'},
+      ]);
+      await pumpEditor(tester);
+
+      await scanBale(tester);
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.pumpAndSettle();
+
+      expect(find.text('مكرر'), findsNothing);
+      final row = bales.elements.first;
+      expect(row.element('code').value, baleCode);
+      expect(row.element('nets').value, 50);
+      expect(row.element('how').value, 'SCANNED');
+    });
+  });
+
+  group(
+      'a typed bale\'s count of 0, which the row\'s count field refuses: '
+      'its message under the count, and the field stays empty', () {
+    const atLeastOne = 'يجب أن تكون القيمة أكبر من أو تساوي 1.';
+
+    testWidgets('typed from «كتابة الرمز» under the field', (tester) async {
+      build(const []);
+      final added = addRow();
+      await pumpEditor(tester, row: added, isNew: true);
+
+      await typeBale(tester, '069733253918768274', '0');
+
+      expect(find.text(atLeastOne), findsOneWidget);
+      expect(find.byType(TypedEntryDialog), findsOneWidget,
+          reason: 'refused, it stays open');
+      await tester.tap(find.byTooltip('إغلاق'));
+      await tester.pumpAndSettle();
+      expect(added.element('code').value, isNull);
+      expect(added.element('nets').value, isNull);
+    });
+
+    testWidgets('typed from the camera\'s «كتابة الرمز»', (tester) async {
+      build(const []);
+      final added = addRow();
+      await pumpEditor(tester, row: added, isNew: true);
+      await openCamera(tester);
+      await tester.tap(find.widgetWithText(OutlinedButton, 'كتابة الرمز'));
+      await tester.pumpAndSettle();
+
+      await typeInto(tester, '069733253918768274', '0');
+
+      expect(find.text(atLeastOne), findsOneWidget);
+      expect(find.byType(TypedEntryDialog), findsOneWidget,
+          reason: 'refused, it stays open');
+      await tester.tap(find.byTooltip('إغلاق'));
+      await tester.pumpAndSettle();
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.byType(ScannedCodeField), findsOneWidget,
+          reason: 'back on the row editor');
+      expect(added.element('code').value, isNull);
+      expect(added.element('nets').value, isNull);
+    });
   });
 }

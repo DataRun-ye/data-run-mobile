@@ -91,6 +91,18 @@ Future<bool> saveRowAskingFirst(
   return true;
 }
 
+/// A change to [row] saved apart from its editor (the scan screen's count,
+/// its row never open for editing): asks first about what lies inside the
+/// row ([_ask]), then saves on [HiddenContentAnswer.save], keeping all else
+/// as stored. Returns whether it saved.
+Future<bool> saveRowChangeAskingFirst(BuildContext context,
+    FormInstance formInstance, RepeatItemInstance row) async {
+  final (:answer, :stored) = await _ask(context, formInstance, within: row);
+  if (answer != HiddenContentAnswer.save) return false;
+  await formInstance.saveFormData(stored: stored, within: row);
+  return true;
+}
+
 /// The form screen's save (its save button, and back with errors or edits,
 /// [leaving]): asks first ([_ask]), then saves on
 /// [HiddenContentAnswer.save]. Returns the answer; the form stays open,

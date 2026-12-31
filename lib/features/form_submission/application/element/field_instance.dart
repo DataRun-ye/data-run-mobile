@@ -64,6 +64,11 @@ class FieldInstance<T> extends FormElementInstance<T> {
   Object? _lastNotifiedControlValue = _uninitializedControlValue;
   static final Object _uninitializedControlValue = Object();
 
+  /// Called after each new value this field takes, by an entry, a rule or
+  /// a fill: the record's codes of a repeat (RowCodes) follow a scanned-code
+  /// field in a row so. One listener at a time.
+  VoidCallback? valueListener;
+
   @override
   T? reduceValue() => mountedControl?.value ?? _retainedValue;
 
@@ -94,6 +99,10 @@ class FieldInstance<T> extends FormElementInstance<T> {
   FormControl<T> get elementControl =>
       mountedControl ?? (throw FormControlNotFoundException());
 
+  /// Whether [value] is one [updateValue] takes: none, or one of the
+  /// field's own type.
+  bool canHold(Object? value) => value == null || value is T;
+
   @override
   void updateValue(T? value,
       {bool updateParent = true, bool emitEvent = true}) {
@@ -123,6 +132,7 @@ class FieldInstance<T> extends FormElementInstance<T> {
     }
 
     _lastNotifiedControlValue = value is List ? List.of(value) : value;
+    valueListener?.call();
     notifySubscribers(emitEvent: emitEvent);
   }
 
@@ -491,6 +501,28 @@ extension FormFieldModelExtensions<T> on FieldInstance<T> {
       _ => TextInputType.text
     };
   }
+
+  /// What the box keeps as the person types or pastes; Arabic digits become
+  /// 0-9. The keyboard alone lets other characters through, so an integer's
+  /// box keeps digits only, and a leading minus when signed, as the
+  /// platform's number field does; and refuses a number too large to hold.
+  /// A decimal's box keeps one decimal point too, which the Arabic decimal
+  /// separator or a typed comma becomes; and refuses a number past the
+  /// largest decimal, or a 16th digit, past what a decimal holds as typed.
+  /// In a paste, spaces, line breaks, invisible formatting characters, a
+  /// comma and the Arabic thousands separator are dropped, and a paste the
+  /// box would have to change otherwise is refused whole
+  /// (NumberFieldInputFormatter). Any other box keeps all.
+  List<TextInputFormatter> get inputFormatters => switch (type) {
+        ValueType.IntegerPositive || ValueType.IntegerZeroOrPositive => [
+            NumberFieldInputFormatter.unsigned
+          ],
+        ValueType.Integer || ValueType.IntegerNegative => [
+            NumberFieldInputFormatter.signed
+          ],
+        ValueType.Number => [NumberFieldInputFormatter.decimal],
+        _ => const [LatinDigitsInputFormatter()],
+      };
 
   TextInputAction? get inputAction {
     return TextInputAction.none;

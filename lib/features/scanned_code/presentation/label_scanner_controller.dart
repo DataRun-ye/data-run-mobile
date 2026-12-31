@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:datarunmobile/core/form/element_template/scan_settings.dart';
 import 'package:datarunmobile/core/logging/new_app_logging.dart';
 import 'package:datarunmobile/features/scanned_code/application/scan_session.dart';
+import 'package:datarunmobile/features/scanned_code/presentation/scan_platform.dart';
 import 'package:datarunmobile/features/scanned_code/presentation/scan_signals.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
@@ -28,6 +29,18 @@ final class HintMessage extends ScanMessage {
 
   @override
   String toString() => 'HintMessage($hint)';
+}
+
+/// A label just added, scanned or typed, in the accepted strip with its
+/// undo (scan-flow design S3), on a screen that keeps scanning.
+final class AcceptedMessage extends ScanMessage {
+  const AcceptedMessage(this.code, this.method);
+
+  final NormalizedCode code;
+  final EntryMethod method;
+
+  @override
+  String toString() => 'AcceptedMessage($code, ${method.stableName})';
 }
 
 /// A refusal, R1-R6, in its strip.
@@ -59,6 +72,15 @@ enum ScanPause {
   /// Typed entry is open over the camera.
   typedEntry,
 
+  /// A row of the record is open over the camera, in its sheet or its
+  /// editor (scan-flow design S7).
+  rowOpen,
+
+  /// The camera rests (scan-flow design S8): nothing was read for a while
+  /// ([LabelScannerController.restAfter]), or the app came back from the
+  /// background. The screen offers «متابعة المسح», which resumes it.
+  rest,
+
   /// The app is in the background: hidden or paused.
   background,
 }
@@ -67,8 +89,9 @@ enum ScanPause {
 /// camera's settings, the [ScanSession] that turns its frames into labels,
 /// the strip's message and how long it stays, the accept flash, and the
 /// signals. It does not close anything on an accept: it gives each
-/// accepted code to [onAccepted] and goes on reading. A screen that closes
-/// on an accept [pause]s it there; one that keeps scanning does nothing.
+/// accepted code to [onAccepted], signals what the screen did with it, and
+/// goes on reading. A screen that closes on an accept [pause]s it there;
+/// one that keeps scanning does nothing.
 ///
 /// The camera is started and stopped by the `MobileScanner` widget that
 /// shows it (`autoStart`). This controller starts it itself only on
@@ -79,7 +102,8 @@ enum ScanPause {
 /// its caller owns (`MobileScanner` follows it only for one it owns): in
 /// the background, hidden or paused, it pauses for [ScanPause.background],
 /// and back, resumed, it resumes from it; a camera not allowed is never
-/// started so.
+/// started so. With [restAfter] set, the camera rests instead on the way
+/// back ([ScanPause.rest]), and after that long without a read.
 class LabelScannerController extends ChangeNotifier
     with WidgetsBindingObserver {
   LabelScannerController({
@@ -88,11 +112,14 @@ class LabelScannerController extends ChangeNotifier
     ScannedCodeReader? reader,
     DuplicateRow? duplicateRow,
     this.signals = const ScanSignals(),
+    this.platform = const ScanPlatform(),
     MobileScannerController? camera,
     DateTime Function()? now,
     this.refusalShownFor = const Duration(seconds: 3),
     this.notReadingAfter = const Duration(seconds: 8),
     this.flashFor = const Duration(milliseconds: 300),
+    this.restAfter,
+    this.acceptedShownFor,
     Duration tick = const Duration(milliseconds: 250),
   })  : camera = camera ?? newCamera(),
         _now = now ?? DateTime.now {
@@ -122,10 +149,16 @@ class LabelScannerController extends ChangeNotifier
 
   final ScanSettings settings;
 
-  /// Called with each label that passed every check.
-  final ValueChanged<NormalizedCode> onAccepted;
+  /// Called with each label that passed every check; it says whether the
+  /// screen took it (a record that cannot add its row does not). The
+  /// accept's flash, strip and signal follow only once it has: a signal
+  /// tells what happened, and a code not taken gets the refusal's.
+  final bool Function(NormalizedCode code) onAccepted;
 
   final ScanSignals signals;
+
+  /// The camera's permission, and the app's settings page (R7b).
+  final ScanPlatform platform;
   final MobileScannerController camera;
 
   /// How long a refusal's strip stays, unless a new event replaces it. An
@@ -139,12 +172,25 @@ class LabelScannerController extends ChangeNotifier
   /// How long the frame shows the accept colour.
   final Duration flashFor;
 
+  /// How long without a read, the camera running, before it rests
+  /// ([ScanPause.rest]): the continuous screen's 30 s (scan-flow design S8,
+  /// a starting value to tune on the phones in use, Q6). Null for a screen
+  /// that never rests, as the single-field one, which closes on an accept.
+  final Duration? restAfter;
+
+  /// How long an accept's strip stays ([AcceptedMessage]), unless a new
+  /// event replaces it: the continuous screen's 5 s, its undo's time
+  /// (scan-flow design S3). Null for a screen that closes on an accept: the
+  /// strip shows the resting hint then.
+  final Duration? acceptedShownFor;
+
   final DateTime Function() _now;
   late final ScanSession _session;
   late final StreamSubscription<BarcodeCapture> _captures;
   late final Timer _ticker;
 
   bool _readerUnavailable = false;
+  bool _cameraBlocked = false;
   final _pauses = <ScanPause>{};
 
   /// Whether the light was on when the camera paused: a stopped camera's
@@ -182,6 +228,16 @@ class LabelScannerController extends ChangeNotifier
         : ScannerFailure.cameraUnavailable;
   }
 
+  /// Whether the camera, not allowed, is no longer asked for (R7b): only
+  /// the app's settings page allows it now ([openSettings]); trying again
+  /// would ask nothing.
+  bool get cameraBlocked =>
+      _cameraBlocked && failure == ScannerFailure.cameraNotAllowed;
+
+  /// Opens the app's settings page, where the camera is allowed (R7b).
+  /// Back from it, the camera allowed there starts ([resume]).
+  Future<void> openSettings() => platform.openAppSettings();
+
   /// Stops reading, and the camera, for [reason], until it is resumed
   /// ([resume]). A camera still starting cannot be stopped yet (its stop
   /// does nothing until it runs): it is stopped once it runs ([_onCamera]).
@@ -196,15 +252,32 @@ class LabelScannerController extends ChangeNotifier
   }
 
   /// Ends [reason]'s pause; once nothing else holds it, the camera reads
-  /// again, H3's wait counted from now. A camera not allowed, or a reader
-  /// that did not load, is not started: its panel stays.
+  /// again, H3's wait counted from now. A reader that did not load is not
+  /// started, nor a camera not allowed, unless the phone says it is
+  /// allowed now (in its settings, R7b): a panel stays.
   Future<void> resume(ScanPause reason) async {
     if (!_pauses.remove(reason) || paused || _disposed) return;
     _lastRead = _now();
-    if (_readerUnavailable || failure == ScannerFailure.cameraNotAllowed) {
-      return;
+    if (_readerUnavailable) return;
+    if (failure == ScannerFailure.cameraNotAllowed) {
+      return _askPermission(startIfAllowed: true);
     }
     await _start();
+  }
+
+  /// Asks the phone, the camera not allowed, whether it is blocked
+  /// ([cameraBlocked]); with [startIfAllowed], starts it once allowed.
+  Future<void> _askPermission({bool startIfAllowed = false}) async {
+    final permission = await platform.cameraPermission();
+    if (_disposed || failure != ScannerFailure.cameraNotAllowed) return;
+    final blocked = permission == CameraPermission.blocked;
+    if (blocked != _cameraBlocked) {
+      _cameraBlocked = blocked;
+      notifyListeners();
+    }
+    if (startIfAllowed && permission == CameraPermission.allowed && !paused) {
+      await _start();
+    }
   }
 
   /// Starts the camera again after it failed or was not allowed (R7b,
@@ -221,6 +294,18 @@ class LabelScannerController extends ChangeNotifier
   /// Turns the light on or off.
   Future<void> toggleTorch() => _guarded(camera.toggleTorch);
 
+  /// Shows the accepted strip for [code], added another way than by this
+  /// camera (typed entry: the screen that added its row plays the accept
+  /// signal), for [acceptedShownFor] or until the next event.
+  void showAccepted(NormalizedCode code, EntryMethod method) {
+    final shown = acceptedShownFor;
+    if (shown == null || _disposed) return;
+    _setMessage(AcceptedMessage(code, method), until: _now().add(shown));
+  }
+
+  /// Back to the resting hint: the accept undone.
+  void clearMessage() => _setMessage(const HintMessage(ScanHint.aim));
+
   /// Pauses in the background and resumes back from it ([ScanPause]).
   /// `inactive` passes: a permission dialog or the notification shade
   /// leaves the camera's picture in view.
@@ -230,6 +315,16 @@ class LabelScannerController extends ChangeNotifier
       case AppLifecycleState.hidden || AppLifecycleState.paused:
         unawaited(pause(ScanPause.background));
       case AppLifecycleState.resumed:
+        // Back from the background, a screen that rests rests (S8): the
+        // person may have put the phone away. Not a camera not allowed:
+        // back from its settings page, it starts as soon as allowed.
+        if (restAfter != null &&
+            !_disposed &&
+            failure != ScannerFailure.cameraNotAllowed &&
+            _pauses.contains(ScanPause.background) &&
+            _pauses.add(ScanPause.rest)) {
+          notifyListeners();
+        }
         unawaited(resume(ScanPause.background));
       case AppLifecycleState.inactive || AppLifecycleState.detached:
         break;
@@ -269,6 +364,13 @@ class LabelScannerController extends ChangeNotifier
         changed = true;
       }
     }
+    if (restAfter case final rest?
+        when failure == null &&
+            camera.value.isRunning &&
+            now.difference(_lastRead) >= rest) {
+      unawaited(pause(ScanPause.rest));
+      return;
+    }
     if (_message == const HintMessage(ScanHint.aim) &&
         failure == null &&
         camera.value.isRunning &&
@@ -282,10 +384,21 @@ class LabelScannerController extends ChangeNotifier
   void _onEvent(ScanEvent event, DateTime now) {
     switch (event) {
       case LabelAccepted(:final code):
+        // The screen takes the code first, at once (a row's save comes
+        // after, unwaited): then the signal tells what it did.
+        if (!onAccepted(code)) {
+          _setMessage(const HintMessage(ScanHint.aim));
+          unawaited(signals.refused());
+          return;
+        }
         _flashUntil = now.add(flashFor);
-        _setMessage(const HintMessage(ScanHint.aim));
+        if (acceptedShownFor case final shown?) {
+          _setMessage(AcceptedMessage(code, EntryMethod.scanned),
+              until: now.add(shown));
+        } else {
+          _setMessage(const HintMessage(ScanHint.aim));
+        }
         unawaited(signals.accepted());
-        onAccepted(code);
       case LabelRefused():
         if (event.refusal == Refusal.duplicate) {
           unawaited(signals.duplicate());
@@ -340,6 +453,10 @@ class LabelScannerController extends ChangeNotifier
     final shown =
         (failure, camera.value.isRunning, camera.value.torchState);
     if (shown == _cameraShown) return;
+    if (shown.$1 == ScannerFailure.cameraNotAllowed &&
+        _cameraShown?.$1 != ScannerFailure.cameraNotAllowed) {
+      unawaited(_askPermission());
+    }
     _cameraShown = shown;
     if (SchedulerBinding.instance.schedulerPhase ==
         SchedulerPhase.persistentCallbacks) {
@@ -382,6 +499,7 @@ class LabelScannerController extends ChangeNotifier
     unawaited(_captures.cancel());
     camera.removeListener(_onCamera);
     unawaited(camera.dispose());
+    unawaited(signals.release());
     super.dispose();
   }
 }

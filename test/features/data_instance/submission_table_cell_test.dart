@@ -225,7 +225,7 @@ void main() {
           ),
           width: 200);
 
-      expect(find.text('Bale \u2066…8274\u2069'), findsOneWidget);
+      expect(find.text('Bale \u2066…\u20608274\u2069'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
 

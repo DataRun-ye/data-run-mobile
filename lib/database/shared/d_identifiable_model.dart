@@ -4,6 +4,17 @@ import 'package:meta/meta.dart';
 
 @immutable
 class IdentifiableModel extends DRunBaseModel {
+  factory IdentifiableModel.fromMap(Map<String, dynamic> map) {
+    return IdentifiableModel(
+      id: map['id'] as String,
+      code: map['code'] as String,
+      description: map['description'],
+      name: map['name'],
+      label: {map['label'] ?? {}} as Map<String, dynamic>,
+      properties: (map['properties'] ?? {}) as Map<String, dynamic>,
+    );
+  }
+
   IdentifiableModel({
     required this.id,
     this.code,
@@ -56,16 +67,5 @@ class IdentifiableModel extends DRunBaseModel {
       'label': this.label,
       'properties': this.properties,
     };
-  }
-
-  factory IdentifiableModel.fromMap(Map<String, dynamic> map) {
-    return IdentifiableModel(
-      id: map['id'] as String,
-      code: map['code'] as String,
-      description: map['description'],
-      name: map['name'],
-      label: {map['label'] ?? {}} as Map<String, dynamic>,
-      properties: (map['properties'] ?? {}) as Map<String, dynamic>,
-    );
   }
 }

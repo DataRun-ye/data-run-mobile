@@ -7,7 +7,8 @@ import 'package:scanned_code/scanned_code.dart';
 /// How a stored code reads on the screens (scan-flow design 1.6 and 1.7):
 /// the level's word, then the tail of what names the thing, a bale's
 /// number or a net's serial, as a left-to-right run with «…» at its left:
-/// «بندل …8274», «ناموسية …61AD7». A value that does not read as a code (a
+/// «بندل …8274», «ناموسية …61AD7», a word joiner holding «…» to the tail
+/// so a line never ends on it. A value that does not read as a code (a
 /// raw scan an older app stored) shows as stored, whole.
 class CodeTexts {
   CodeTexts(this.words, [ScannedCodeReader? reader])
@@ -55,6 +56,13 @@ class CodeTexts {
 
   static final _control = RegExp('[\u0000-\u001F\u007F]');
 
+  /// Whether [value]'s headline is [value] as stored, no code's words: one
+  /// run with no place a line may break, to wrap where its line ends.
+  bool shownAsStored(String value) {
+    final code = codeOf(value);
+    return code == null || _named(code) == null;
+  }
+
   /// [value]'s headline, its tail [tail] characters long, or the level's
   /// own length; a value that is no code as stored, its control characters
   /// shown as marks.
@@ -65,9 +73,14 @@ class CodeTexts {
     final length = tail ?? _tailOf(code.level!);
     final shown = length >= named.length
         ? named
-        : '…${named.substring(named.length - length)}';
+        : '…\u2060${named.substring(named.length - length)}';
     return '${words.level(code.level!)} ${_isolated(shown)}';
   }
+
+  /// A headline of [level]'s shape, its tail of the level's length in
+  /// zeros: for a screen to measure the words of a row of that level.
+  String headlineShapeOf(CodeLevel level) =>
+      '${words.level(level)} ${_isolated('…\u2060${'0' * _tailOf(level)}')}';
 
   /// The headlines of a repeat's codes, by value: where two rows' tails are
   /// the same, both show more characters until they differ (design 1.7).

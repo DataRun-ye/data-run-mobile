@@ -7,6 +7,7 @@ import 'package:datarunmobile/features/scanned_code/presentation/scan_strip.dart
 import 'package:datarunmobile/features/scanned_code/presentation/scan_words.dart';
 import 'package:datarunmobile/generated/l10n.dart';
 import 'package:flutter/material.dart';
+import 'package:scanned_code/scanned_code.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -15,6 +16,7 @@ import '../../support/app_theme.dart';
 import '../../support/real_fonts.dart';
 import 'support/fake_scanner_platform.dart';
 import 'support/itn_labels.dart';
+import 'support/whole_numbers.dart';
 
 /// The strip under the frame (scan-flow design 1.2, 1.3 and 1.8), on a
 /// 360 dp phone in Arabic, right to left, in real fonts and the app's
@@ -58,7 +60,9 @@ void main() {
       );
 
   Future<void> pumpStrip(WidgetTester tester, ScanMessage message,
-      {double textScale = 1, StripAction? action}) async {
+      {double textScale = 1,
+      StripAction? action,
+      TextSpan Function(AcceptedMessage)? accepted}) async {
     tester.view.devicePixelRatio = 3;
     tester.view.physicalSize = phone * 3;
     addTearDown(tester.view.reset);
@@ -68,7 +72,11 @@ void main() {
           padding: const EdgeInsets.symmetric(horizontal: 16),
           child: Align(
             alignment: Alignment.topCenter,
-            child: ScanStrip(message: message, words: words, action: action),
+            child: ScanStrip(
+                message: message,
+                words: words,
+                action: action,
+                accepted: accepted),
           ),
         ),
       ),
@@ -100,6 +108,105 @@ void main() {
       });
     }
   }
+  for (final textScale in [1.0, 1.3, 2.0]) {
+    testWidgets(
+        'an accepted strip names the row added, with its undo, and fits '
+        '360 dp at text $textScale', (tester) async {
+      var undone = 0;
+      final code = (ScannedCodeReader().readStored(baleCode) as CodeRead).code;
+      await pumpStrip(
+        tester,
+        AcceptedMessage(code, EntryMethod.scanned),
+        textScale: textScale,
+        action: (label: 'تراجع', onPressed: () => undone++),
+        accepted: (message) => const TextSpan(text: 'أُضيف: بندل …8274 · 50'),
+      );
+
+      expect(tester.takeException(), isNull);
+      expect(find.byIcon(Icons.check), findsOneWidget);
+      expect(find.text('أُضيف: بندل …8274 · 50'), findsOneWidget);
+      final strip = tester.getRect(find.byType(ScanStrip));
+      final button = tester.getRect(find.byType(TextButton));
+      expect(strip.contains(button.center), isTrue);
+      expect(button.height, greaterThanOrEqualTo(48));
+      await tester.tap(find.text('تراجع'));
+      expect(undone, 1);
+    });
+  }
+
+
+  testWidgets(
+      'at text 2.0, a code\'s tail wider than the strip\'s line is drawn '
+      'smaller, whole on its line; the other words as they were (design 2.4)',
+      (tester) async {
+    final code = (ScannedCodeReader().readStored(baleCode) as CodeRead).code;
+    // A tail as long as two bales' numbers alike to their third digit
+    // make it (design 1.7).
+    const tail = '\u2066…\u2060733253918768274\u2069';
+    const title = 'أُضيف: بندل $tail ·\u00A0\u206650\u2069';
+    await pumpStrip(
+      tester,
+      AcceptedMessage(code, EntryMethod.scanned),
+      textScale: 2,
+      action: (label: 'تراجع', onPressed: () {}),
+      accepted: (message) => const TextSpan(text: title),
+    );
+
+    expect(tester.takeException(), isNull);
+    final paragraph = tester.renderObject<RenderParagraph>(find.text(title));
+    expect(partedIn(paragraph), isEmpty);
+    final sizes = <String, double?>{};
+    paragraph.text.visitChildren((span) {
+      if (span case TextSpan(:final text?, :final style)) {
+        sizes[text] = style?.fontSize;
+      }
+      return true;
+    });
+    expect(sizes[tail], lessThan(14), reason: '$sizes');
+    expect(sizes['بندل'], 14, reason: '$sizes');
+    expect(sizes['·\u00A0\u206650\u2069'], 14, reason: '$sizes');
+  });
+
+  testWidgets(
+      'an action beside one line of words adds no height: the strip is 48 '
+      'dp, inside the 54 dp the continuous screen leaves under the frame',
+      (tester) async {
+    final code = (ScannedCodeReader().readStored(baleCode) as CodeRead).code;
+    await pumpStrip(
+      tester,
+      AcceptedMessage(code, EntryMethod.scanned),
+      action: (label: 'تراجع', onPressed: () {}),
+      accepted: (message) => const TextSpan(text: 'أُضيف: بندل …8274 · 50'),
+    );
+
+    final strip = tester.getRect(find.byType(ScanStrip));
+    final title = tester.getRect(find.text('أُضيف: بندل …8274 · 50'));
+    final button = tester.getRect(find.byType(TextButton));
+    expect(strip.height, 48);
+    expect(button.height, 48);
+    expect(title.center.dy, closeTo(button.center.dy, 3),
+        reason: 'the action reads on the line of the words');
+  });
+
+  testWidgets(
+      'a strip without a body keeps its action beside its words at text '
+      '2.0: under them it would add a line, beside them it costs none',
+      (tester) async {
+    final code = (ScannedCodeReader().readStored(baleCode) as CodeRead).code;
+    await pumpStrip(
+      tester,
+      AcceptedMessage(code, EntryMethod.scanned),
+      textScale: 2,
+      action: (label: 'تراجع', onPressed: () {}),
+      accepted: (message) => const TextSpan(text: 'أُضيف: بندل …8274 · 50'),
+    );
+
+    final title = tester.getRect(find.text('أُضيف: بندل …8274 · 50'));
+    final button = tester.getRect(find.byType(TextButton));
+    expect(button.top, lessThan(title.bottom), reason: 'beside: $button');
+    expect(button.right, lessThanOrEqualTo(title.left));
+    expect(button.height, greaterThanOrEqualTo(48));
+  });
 
   testWidgets('right to left, the icon leads at the right', (tester) async {
     await pumpStrip(tester,
@@ -177,7 +284,11 @@ void main() {
             .copyWith(textScaler: TextScaler.linear(textScale)),
         child: child!,
       ),
-      home: ScanLabelScreen(settings: settings, now: () => now),
+      home: ScanLabelScreen(
+          settings: settings,
+          duplicateRow: null,
+          countField: null,
+          now: () => now),
     ));
     await settleCamera(tester);
   }
@@ -289,7 +400,11 @@ void main() {
             .copyWith(textScaler: const TextScaler.linear(2)),
         child: child!,
       ),
-      home: ScanLabelScreen(settings: settings, now: () => now),
+      home: ScanLabelScreen(
+          settings: settings,
+          duplicateRow: null,
+          countField: null,
+          now: () => now),
     ));
     await settleCamera(tester);
     await hold(tester, [baleContentStrip], const Duration(seconds: 3));
@@ -307,6 +422,132 @@ void main() {
     expect(body.position.maxScrollExtent, greaterThan(0),
         reason: 'the body is cut, and scrolls');
     expect(find.byType(Scrollbar), findsOneWidget);
+  });
+
+  testWidgets(
+      'at text 2.0, a strip with a body and its action under them, given '
+      'less height than its title and its action take, scrolls its title '
+      'with its body, its action whole in view: nothing overflows',
+      (tester) async {
+    tester.view.devicePixelRatio = 3;
+    tester.view.physicalSize = phone * 3;
+    addTearDown(tester.view.reset);
+    final s = S.current;
+    const refused = LabelRefused(Refusal.countMissing);
+    final title = words.refusal(refused).title;
+    Future<void> pumpIn(double height) async {
+      await tester.pumpWidget(app(
+        Scaffold(
+          body: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: Align(
+              alignment: Alignment.topCenter,
+              child: SizedBox(
+                height: height,
+                child: ScanStrip(
+                  message: const RefusalMessage(refused),
+                  words: words,
+                  action: (label: s.scanTypeCount, onPressed: () {}),
+                ),
+              ),
+            ),
+          ),
+        ),
+        2,
+      ));
+    }
+
+    // Its title and its action alone, its body given none: what it takes
+    // at the least where its title cannot scroll.
+    await pumpIn(400);
+    final natural = tester.getSize(find.byType(ScanStrip)).height;
+    final button = find.widgetWithText(TextButton, s.scanTypeCount);
+    final least = 24 +
+        tester.getSize(find.text(title)).height +
+        2 +
+        tester.getSize(button).height;
+    expect(natural, greaterThan(least));
+
+    final room = least - 20;
+    await pumpIn(room);
+    expect(tester.takeException(), isNull, reason: 'given $room of $least');
+    final strip = tester.getRect(find.byType(ScanStrip));
+    final action = tester.getRect(button);
+    expect(action.top >= strip.top && action.bottom <= strip.bottom, isTrue,
+        reason: 'the action $action whole in the strip $strip');
+    expect(action.height, greaterThanOrEqualTo(48));
+    final scroll =
+        find.ancestor(of: find.text(title), matching: find.byType(Scrollable));
+    expect(scroll, findsOneWidget, reason: 'the title scrolls');
+    final position = tester.state<ScrollableState>(scroll).position;
+    expect(position.maxScrollExtent, greaterThan(0));
+    final view = tester.getRect(scroll);
+    expect(view.bottom, lessThanOrEqualTo(action.top));
+    position.jumpTo(position.maxScrollExtent);
+    await tester.pump();
+    final body = tester.getRect(find.text(words.refusal(refused).body));
+    expect(body.bottom, moreOrLessEquals(view.bottom),
+        reason: 'the body\'s end, scrolled to, above the action');
+  });
+
+  testWidgets(
+      'a hint given less height than its words take scrolls them, its '
+      'scrollbar shown, as a strip\'s words do: the pill keeps to its room, '
+      'its words neither cut nor drawn past it', (tester) async {
+    tester.view.devicePixelRatio = 3;
+    tester.view.physicalSize = phone * 3;
+    addTearDown(tester.view.reset);
+    // «وجّه الكاميرا إلى الملصق» at text 2.0 takes a 60 dp pill: given 40.
+    await tester.pumpWidget(app(
+      Scaffold(
+        body: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: Align(
+            alignment: Alignment.topCenter,
+            child: SizedBox(
+              height: 40,
+              child: ScanStrip(
+                  message: const HintMessage(ScanHint.aim), words: words),
+            ),
+          ),
+        ),
+      ),
+      2,
+    ));
+
+    expect(tester.takeException(), isNull);
+    final pill = tester.getRect(find.descendant(
+        of: find.byType(ScanStrip), matching: find.byType(DecoratedBox)).first);
+    expect(pill.height, lessThanOrEqualTo(40), reason: 'the pill $pill');
+    final hint = find.text(S.current.scanHintAim);
+    final scroll = find.ancestor(of: hint, matching: find.byType(Scrollable));
+    expect(scroll, findsOneWidget, reason: 'the words scroll');
+    final position = tester.state<ScrollableState>(scroll).position;
+    expect(position.maxScrollExtent, greaterThan(0));
+    expect(
+        find.ancestor(of: hint, matching: find.byType(Scrollbar)), findsOneWidget);
+    final view = tester.getRect(scroll);
+    expect(view.top, greaterThanOrEqualTo(pill.top));
+    expect(view.bottom, lessThanOrEqualTo(pill.bottom));
+    position.jumpTo(position.maxScrollExtent);
+    await tester.pump();
+    expect(tester.getRect(hint).bottom, moreOrLessEquals(view.bottom),
+        reason: 'the words\' end, scrolled to, in the pill $pill');
+  });
+
+  testWidgets(
+      'a hint given the height its words take takes no more, and scrolls '
+      'nothing', (tester) async {
+    await pumpStrip(tester, const HintMessage(ScanHint.aim), textScale: 2);
+
+    final hint = find.text(S.current.scanHintAim);
+    final pill = tester.getRect(find.descendant(
+        of: find.byType(ScanStrip), matching: find.byType(DecoratedBox)).first);
+    expect(pill.height, moreOrLessEquals(tester.getSize(hint).height + 16));
+    final scroll = find.ancestor(of: hint, matching: find.byType(Scrollable));
+    for (final state in tester.stateList<ScrollableState>(scroll)) {
+      expect(state.position.maxScrollExtent, 0);
+    }
   });
 
   /// The texts under [of], each with its contrast against the colour drawn
@@ -395,5 +636,4 @@ void main() {
     expect(ScanWords(settings, 'en').bale, 'وحدة شحن',
         reason: 'the form gives no English word; S is loaded in Arabic');
   });
-
 }

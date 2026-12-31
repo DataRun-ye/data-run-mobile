@@ -35,12 +35,23 @@ import '../support/records_harness.dart';
 void main() {
   const scenarios = 240;
 
-  for (var seed = 0; seed < scenarios; seed++) {
-    test('scenario $seed', () => _scenario(seed));
-  }
-
-  test('the scenarios reach every risky path, each a least number of times',
-      () {
+  // One property over fixed seeds, its reach checked over its own run, as
+  // QuickCheck's checkCoverage does. A check that read what other tests
+  // left would see only some of them wherever a run takes part of a file.
+  // Slow: 240 histories, each on a database of its own (about 20 s).
+  test(
+      'over $scenarios random histories every invariant holds, and every '
+      'risky path is reached a least number of times', () async {
+    _paths.clear();
+    for (var seed = 0; seed < scenarios; seed++) {
+      try {
+        await _scenario(seed);
+      } on TestFailure catch (failure) {
+        fail('scenario $seed: ${failure.message}');
+      } catch (error, stack) {
+        Error.throwWithStackTrace(StateError('scenario $seed: $error'), stack);
+      }
+    }
     final sorted = _paths.entries.toList()
       ..sort((a, b) => a.key.compareTo(b.key));
     // ignore: avoid_print
@@ -58,7 +69,7 @@ void main() {
       expect(_paths['blocked: ${kind.name}'] ?? 0, greaterThanOrEqualTo(3),
           reason: kind.name);
     }
-  });
+  }, tags: 'slow', timeout: const Timeout(Duration(minutes: 3)));
 
   test('the records table and the summary hear every move and split',
       () async {
@@ -141,7 +152,7 @@ const _least = {
 
 const _forms = [listForm, listForm, stockForm, singleForm];
 
-/// How often each path came up over the scenarios.
+/// How often each path came up over the scenarios of one run.
 final _paths = <String, int>{};
 
 void _count(String path) =>
@@ -288,9 +299,16 @@ Future<_Snapshot> _snapshot(AppDatabase db) async => (
 /// history, then two to five random steps, the invariants checked after
 /// each.
 Future<void> _scenario(int seed) async {
-  final random = Random(seed);
   final db = AppDatabase(executor: NativeDatabase.memory(), userId: 'u$seed');
-  addTearDown(db.close);
+  try {
+    await _scenarioOn(db, seed);
+  } finally {
+    await db.close();
+  }
+}
+
+Future<void> _scenarioOn(AppDatabase db, int seed) async {
+  final random = Random(seed);
   final placement = RecordPlacement(db);
   final server = _Server();
   await _storePlaces(db);
@@ -621,7 +639,8 @@ Future<void> _leaveAndPick(AppDatabase db, RecordPlacement placement,
   final (sender, carried) = senders[random.nextInt(senders.length)];
   final dao = db.dataInstancesDao;
   if (!sender.isToUpdate && random.nextBool()) {
-    expect(await dao.deleteById(sender.id), 1);
+    expect(await recordsTableOf(db).deleteLocalOnly([sender.id]),
+        LocalSubmissionDeletionResult.deleted);
     expect(await dao.getById(sender.id), isNull, reason: 'deleted for good');
     _count('route: a sent record the phone does not know held, deleted');
   } else {

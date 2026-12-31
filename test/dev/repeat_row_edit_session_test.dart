@@ -97,7 +97,7 @@ void main() {
 
     patientName.updateValue('Changed name', emitEvent: false);
     graph.instance.onRemoveRepeatedItem(0, investigations);
-    graph.instance.onAddRepeatedItem(investigations);
+    graph.instance.appendRow(investigations);
 
     final restored = session.discard()!;
     final restoredInvestigations =
@@ -231,7 +231,7 @@ void main() {
       isNew: false,
     );
     final investigations = patient.element('investigations') as RepeatSection;
-    final newInvestigation = graph.instance.onAddRepeatedItem(investigations);
+    final newInvestigation = graph.instance.appendRow(investigations);
     graph.instance.materializeRepeatItem(newInvestigation);
     final newSession = RepeatRowEditSession(
       formInstance: graph.instance,
@@ -268,7 +268,7 @@ void main() {
     final patients = graph.root.element('patients') as RepeatSection;
     final formWasDirty = graph.instance.form.dirty;
     final formWasTouched = graph.instance.form.touched;
-    final provisional = graph.instance.onAddRepeatedItem(patients);
+    final provisional = graph.instance.appendRow(patients);
     graph.instance.materializeRepeatItem(provisional);
     final session = RepeatRowEditSession(
       formInstance: graph.instance,
@@ -278,7 +278,7 @@ void main() {
       formWasDirtyBeforeEdit: formWasDirty,
       formWasTouchedBeforeEdit: formWasTouched,
     );
-    final laterRow = graph.instance.onAddRepeatedItem(patients);
+    final laterRow = graph.instance.appendRow(patients);
 
     expect(session.isNew, isTrue);
     expect(session.hasChanges, isFalse);
@@ -379,7 +379,7 @@ void main() {
     await Future<void>.delayed(Duration.zero);
     expect(collectionEvents, 1);
 
-    final newRow = graph.instance.onAddRepeatedItem(patients);
+    final newRow = graph.instance.appendRow(patients);
     final normalized = RepeatMetadataNormalizer.normalizeFormData(
       Map<String, dynamic>.from(graph.root.value),
       submissionUid: 'submission-1',

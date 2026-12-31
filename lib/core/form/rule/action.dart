@@ -13,20 +13,12 @@ class RuleAction
         DependenciesProvider,
         ExpressionProvider,
         EvaluationEngine<bool> {
-  final String expression;
-  final RuleActionType action;
-  final IMap<String, String> message;
-  final dynamic assignedValue;
-
   RuleAction({
     required this.action,
     this.assignedValue,
     this.message = const IMapConst({}),
     required this.expression,
   });
-
-  @override
-  List<Object?> get props => [expression, action, assignedValue, message];
 
   factory RuleAction.fromJson(Map<String, dynamic> json) {
     final message = json['message'] != null
@@ -41,6 +33,14 @@ class RuleAction
         assignedValue: json['assignedValue'],
         message: IMap(message));
   }
+
+  final String expression;
+  final RuleActionType action;
+  final IMap<String, String> message;
+  final dynamic assignedValue;
+
+  @override
+  List<Object?> get props => [expression, action, assignedValue, message];
 
   Map<String, dynamic> toJson() {
     return {

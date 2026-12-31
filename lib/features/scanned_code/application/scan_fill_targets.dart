@@ -80,14 +80,14 @@ sealed class ScanFillTargets {
     final problems = <String>[];
     final count = target('count', fills.count, problems, (found) {
       if (_countTypes.contains(found.type)) return null;
-      return 'whose type is ${found.type?.name}: count needs a number field '
+      return 'whose type is ${found.type.name}: count needs a number field '
           'that can hold a count (${_countTypes.map((t) => t.name).join(', ')})';
     });
     final entryMethod =
         target('entryMethod', fills.entryMethod, problems, (found) {
       if (found.type == ValueType.Text) return null;
       if (found.type != ValueType.SelectOne) {
-        return 'whose type is ${found.type?.name}: entryMethod needs a Text '
+        return 'whose type is ${found.type.name}: entryMethod needs a Text '
             'field, or a SelectOne whose options are coded SCANNED and TYPED';
       }
       final optionSet = found.optionSet;
@@ -105,7 +105,7 @@ sealed class ScanFillTargets {
           '${missing.join(' and ')}';
     });
     if (problems.isNotEmpty) return FillsRefused(problems);
-    return FillTargets(countId: count?.id, entryMethodId: entryMethod?.id);
+    return FillTargets(countField: count, entryMethodId: entryMethod?.id);
   }
 
   /// The types a counted quantity fits, as data-run-api's publish check
@@ -133,11 +133,15 @@ sealed class ScanFillTargets {
       : 'in the rows of `$scope`';
 }
 
-/// The fills' target fields, by id; null for a fill not set.
+/// The fills' target fields; null for a fill not set.
 final class FillTargets extends ScanFillTargets {
-  const FillTargets({this.countId, this.entryMethodId});
+  const FillTargets({this.countField, this.entryMethodId});
 
-  final String? countId;
+  /// The field the count goes to, whose rules a count typed for it keeps
+  /// (typedCountProblem).
+  final FieldTemplate? countField;
+
+  String? get countId => countField?.id;
   final String? entryMethodId;
 }
 

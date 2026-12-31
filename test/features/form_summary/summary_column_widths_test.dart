@@ -180,6 +180,8 @@ void main() {
         ['الشعب', 'السهل', 'الجرف', 'الوادي'],
         population: 123456789)))!;
     await open(tester, form);
+    // The population's sums into view.
+    await scrollSummaryToColumn(tester, 'Population');
 
     final numbers = find.descendant(
         of: summaryTableFinder,

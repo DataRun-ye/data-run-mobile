@@ -319,7 +319,6 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "colorSeedName": m4,
     "compactTable": MessageLookupByLibrary.simpleMessage("جدول مضموم"),
-    "completed": MessageLookupByLibrary.simpleMessage("مكتمل"),
     "confirm": MessageLookupByLibrary.simpleMessage("تأكيد"),
     "confirmDeleteItemsSelected": m5,
     "contact": MessageLookupByLibrary.simpleMessage("للتواصل"),
@@ -397,7 +396,6 @@ class MessageLookup extends MessageLookupByLibrary {
       "تعذّر إكمال العملية. حاول مرة أخرى، وإن تكرر، فأبلغ مسؤول النظام.",
     ),
     "generalErrorTitle": MessageLookupByLibrary.simpleMessage("حدث خطأ ما"),
-    "genericError": MessageLookupByLibrary.simpleMessage("خطأ غير محدد"),
     "goBack": MessageLookupByLibrary.simpleMessage("رجوع"),
     "groupBy": MessageLookupByLibrary.simpleMessage("تجميع حسب"),
     "hiddenCheckFailedBody": MessageLookupByLibrary.simpleMessage(
@@ -923,8 +921,6 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "sharedAt": MessageLookupByLibrary.simpleMessage("وقت المشاركة"),
     "sheetDone": MessageLookupByLibrary.simpleMessage("تم"),
-    "showLess": MessageLookupByLibrary.simpleMessage("عرض أقل"),
-    "showMore": MessageLookupByLibrary.simpleMessage("عرض المزيد"),
     "signingOutWarning": MessageLookupByLibrary.simpleMessage(
       "يبقى عملك على الهاتف، حتى ما لم يُرسل.",
     ),

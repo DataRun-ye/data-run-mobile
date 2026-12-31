@@ -324,7 +324,6 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "colorSeedName": m4,
     "compactTable": MessageLookupByLibrary.simpleMessage("Compact table"),
-    "completed": MessageLookupByLibrary.simpleMessage("Completed"),
     "confirm": MessageLookupByLibrary.simpleMessage("Confirm"),
     "confirmDeleteItemsSelected": m5,
     "contact": MessageLookupByLibrary.simpleMessage("Contact"),
@@ -408,7 +407,6 @@ class MessageLookup extends MessageLookupByLibrary {
     "generalErrorTitle": MessageLookupByLibrary.simpleMessage(
       "Something went wrong",
     ),
-    "genericError": MessageLookupByLibrary.simpleMessage("Generic Error"),
     "goBack": MessageLookupByLibrary.simpleMessage("Back"),
     "groupBy": MessageLookupByLibrary.simpleMessage("Group by"),
     "hiddenCheckFailedBody": MessageLookupByLibrary.simpleMessage(
@@ -960,8 +958,6 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "sharedAt": MessageLookupByLibrary.simpleMessage("Shared at"),
     "sheetDone": MessageLookupByLibrary.simpleMessage("Done"),
-    "showLess": MessageLookupByLibrary.simpleMessage("Show less"),
-    "showMore": MessageLookupByLibrary.simpleMessage("Show more"),
     "signingOutWarning": MessageLookupByLibrary.simpleMessage(
       "Your work stays on the phone, even what is not sent.",
     ),

@@ -805,16 +805,6 @@ class S {
     );
   }
 
-  /// `Generic Error`
-  String get genericError {
-    return Intl.message(
-      'Generic Error',
-      name: 'genericError',
-      desc: '',
-      args: [],
-    );
-  }
-
   /// `Yes`
   String get yes {
     return Intl.message('Yes', name: 'yes', desc: '', args: []);
@@ -868,11 +858,6 @@ class S {
   /// `Cancelled`
   String get cancelled {
     return Intl.message('Cancelled', name: 'cancelled', desc: '', args: []);
-  }
-
-  /// `Completed`
-  String get completed {
-    return Intl.message('Completed', name: 'completed', desc: '', args: []);
   }
 
   /// `Rescheduled`
@@ -1782,16 +1767,6 @@ class S {
       desc: '',
       args: [],
     );
-  }
-
-  /// `Show less`
-  String get showLess {
-    return Intl.message('Show less', name: 'showLess', desc: '', args: []);
-  }
-
-  /// `Show more`
-  String get showMore {
-    return Intl.message('Show more', name: 'showMore', desc: '', args: []);
   }
 
   /// `Opening…`

@@ -189,9 +189,12 @@ void main() {
           settle: false,
         );
         await frames(tester);
-        final button = tester.widget<IconButton>(find.ancestor(
-            of: find.byIcon(Icons.document_scanner).first,
-            matching: find.byType(IconButton)));
+        // The row's button; the table's heading shows the same sign.
+        final button = tester.widget<IconButton>(find
+            .ancestor(
+                of: find.byIcon(Icons.document_scanner),
+                matching: find.byType(IconButton))
+            .first);
         expect(button.onPressed != null, canAdd,
             reason: cards ? 'cards' : 'table');
         expect(tester.takeException(), isNull);

@@ -154,8 +154,14 @@ void main() {
         Directionality.of(tester.element(find.byType(AssignmentTableView))),
         TextDirection.rtl,
       );
+      // The add button's column is headed by the button's sign, named
+      // «إضافة سجل».
+      expectOnScreen(
+          tester,
+          find.byWidgetPredicate((widget) =>
+              widget is Icon && widget.semanticLabel == 'إضافة سجل'),
+          phone);
       for (final header in [
-        S.current.openNewForm,
         S.current.synced,
         S.current.place,
         S.current.team,

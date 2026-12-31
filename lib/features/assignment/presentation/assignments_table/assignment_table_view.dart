@@ -85,7 +85,19 @@ class _AssignmentTableViewState extends ConsumerState<AssignmentTableView> {
         controller: _paginator,
         source: _rows,
         columns: [
-          DataColumn2(label: Text(S.current.openNewForm), fixedWidth: 64),
+          // The add button's column, as narrow as its button: headed by the
+          // button's sign, its words «إضافة سجل» on a long press and to a
+          // screen reader, as each button carries them. Words in 64 dp are
+          // cut at a large text size.
+          DataColumn2(
+            label: Tooltip(
+              message: S.current.openNewForm,
+              excludeFromSemantics: true,
+              child: Icon(Icons.document_scanner,
+                  semanticLabel: S.current.openNewForm),
+            ),
+            fixedWidth: 64,
+          ),
           DataColumn2(label: Text(S.current.synced), size: ColumnSize.M),
           DataColumn2(label: Text(S.current.place), size: ColumnSize.L),
           DataColumn2(label: Text(S.current.team), size: ColumnSize.S),
@@ -168,6 +180,8 @@ class _OpenFormButton extends StatelessWidget {
     final cs = Theme.of(context).colorScheme;
     return IconButton(
       visualDensity: VisualDensity.comfortable,
+      // Its words, as the cards' and the assignment page's button.
+      tooltip: S.of(context).openNewForm,
       onPressed: assignment.addableFormCount > 0
           ? () => showFormSelectionBottomSheet(context, assignment.id)
           : null,

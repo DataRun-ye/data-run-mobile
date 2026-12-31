@@ -191,7 +191,7 @@ class _SubmissionTabScreenState extends ConsumerState<FormTabScreen> {
 
   /// Saves, then shows the completion sheet. A save deletes what a rule
   /// hides, so it asks first: «متابعة التعديل» leaves the form open,
-  /// unsaved; on back ([leaving]) «اخرج دون حفظ» leaves it, the record as
+  /// unsaved; on back ([leaving]) «خروج دون حفظ» leaves it, the record as
   /// last saved.
   Future<void> _saveAndShowBottomSheet(FormInstance formInstance,
       {bool leaving = false}) async {

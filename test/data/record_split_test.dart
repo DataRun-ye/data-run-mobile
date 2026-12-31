@@ -602,7 +602,7 @@ void main() {
     expect(plan.blocks.single.kind, PlacementBlockKind.sharedEntries);
     expect(plan.blocks.single.names, ['Name of pEast000001']);
     final text = placementBlockText(plan.blocks.single);
-    expect(text, contains('a row staying in this record'));
+    expect(text, contains('A row staying here uses'));
     expect(text, contains('take the rows that use it along'));
     expect(text, contains('remove it from one of them'));
   });
@@ -639,7 +639,7 @@ void main() {
     );
     expect(plan.blocks.single.kind, PlacementBlockKind.sharedEntries);
     final text = placementBlockText(plan.blocks.single);
-    expect(text, contains('another record uses too'));
+    expect(text, contains('Another record also uses'));
     expect(text, isNot(contains('along')));
   });
 

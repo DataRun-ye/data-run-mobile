@@ -4,7 +4,6 @@ import 'package:datarunmobile/core/util/string_extension.dart';
 import 'package:datarunmobile/database/app_database.dart';
 import 'package:datarunmobile/database/shared/d_identifiable_model.dart';
 import 'package:drift/drift.dart' show BooleanExpressionOperators;
-import 'package:intl/intl.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 part 'teams.provider.g.dart';
@@ -66,10 +65,12 @@ Future<List<IdentifiableModel>> teams(Ref ref, {String? activity}) async {
     query = query..filter((f) => f.activity.id(activity));
   }
 
+  // A team is named by its code, as the assignments name it
+  // (AssignmentsDao.allAssignments); a screen shows it with teamLabelOf.
   return query
       .map((t) => IdentifiableModel(
           id: t.id,
-          name: '${Intl.message('team')} ${t.code}',
+          name: t.code ?? '',
           code: t.code,
           properties: {'activity': t.activity}))
       .get();
@@ -113,7 +114,7 @@ Future<List<IdentifiableModel>> managedTeams(
   return query
       .map((t) => IdentifiableModel(
           id: t.id,
-          name: '${Intl.message('team')} ${t.code}',
+          name: t.code ?? '',
           code: t.code,
           properties: {'activity': t.activity}))
       .get();

@@ -7,6 +7,7 @@ import 'package:datarunmobile/commons/custom_widgets/day_band_label.dart';
 import 'package:datarunmobile/commons/custom_widgets/screen_title.dart';
 import 'package:datarunmobile/commons/custom_widgets/status_badge.dart';
 import 'package:datarunmobile/core/settings/app_settings.dart';
+import 'package:datarunmobile/core/util/bidi_isolate.dart';
 import 'package:datarunmobile/core/util/contrast.dart';
 import 'package:datarunmobile/core/util/one_at_a_time.dart';
 import 'package:datarunmobile/core/util/place_label.dart';
@@ -115,16 +116,20 @@ class TableScreen extends HookConsumerWidget {
       recordIds: recordIds,
     ));
     // What the records shown are: their place, or every place; the summary
-    // row's group when not a place; the day and the states filtered.
+    // row's group when not a place; the day and the states filtered. The
+    // place stays as written at its start, where the title finds it to draw
+    // it as a place; each item after it is isolated, so that a Latin group
+    // in Arabic, or an Arabic one in English, keeps its place in the line.
     final about = [
       if (assignment == null && (shownPlaces?.length ?? 0) > 1)
         S.of(context).allPlaces
       else if (place != null)
         placeShownOf(name: place.name, code: place.code),
-      if (title != null && titlePlace == null) title!,
-      if (filter.dateFilterBand case final band?) dayBandLabel(band),
+      if (title != null && titlePlace == null) isolated(title!),
+      if (filter.dateFilterBand case final band?) isolated(dayBandLabel(band)),
       for (final state in InstanceSyncStatus.displayOrder)
-        if (filter.syncStates.contains(state)) recordStateWord(state),
+        if (filter.syncStates.contains(state))
+          isolated(recordStateWord(state)),
     ].join(' · ');
     void clearSelection() => ref
         .read(tableControllerProvider(
@@ -500,17 +505,20 @@ Future<RecordExport?> _exportRecords(
     for (final state in InstanceSyncStatus.displayOrder)
       state: records.where((record) => record.syncStatus == state).length,
   };
+  // The header's filters line, read as a sentence: each label and each
+  // value isolated, as the summary's is.
   final filters = [
-    if (title != null) title,
+    if (title != null) isolated(title),
     if (filter.syncStates.isNotEmpty)
-      '${s.status}: ${[
+      '${isolated(s.status)}: ${[
         for (final state in InstanceSyncStatus.displayOrder)
-          if (filter.syncStates.contains(state)) recordStateWord(state),
+          if (filter.syncStates.contains(state))
+            isolated(recordStateWord(state)),
       ].join(' · ')}',
     if (filter.dateFilterBand case final band?)
-      '${s.entryDay}: ${dayBandLabel(band)}',
+      '${isolated(s.entryDay)}: ${isolated(dayBandLabel(band))}',
     if (filter.searchTerm case final search? when search.isNotEmpty)
-      '${localizations.searchFieldLabel}: $search',
+      '${isolated(localizations.searchFieldLabel)}: ${isolated(search)}',
   ];
   final at = DateTime.now();
   final activity = scope.activities.join(s.listSeparator);

@@ -3,7 +3,7 @@ import 'package:datarunmobile/database/app_database.dart';
 import 'package:datarunmobile/database/shared/form_template_model.dart';
 import 'package:datarunmobile/database/shared/submission_status.dart';
 import 'package:datarunmobile/di/injection.dart';
-import 'package:datarunmobile/features/data_instance/presentation/cell_widgets/table_header_label.dart';
+import 'package:datarunmobile/commons/custom_widgets/table_heading.dart';
 import 'package:datarunmobile/features/form/application/form_provider.dart';
 import 'package:datarunmobile/features/form_summary/application/form_summary.dart';
 import 'package:datarunmobile/features/form_summary/application/summary_preferences.dart';

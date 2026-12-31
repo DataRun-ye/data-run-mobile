@@ -26,65 +26,64 @@ class ErrorMessage {
           failure.errorCode,
           failure.serverFailure,
           fieldLabel: fieldLabel,
+          unknown: S.current.submissionServerError,
         ),
       final DError error => _handleDError(error),
       final DException dException => _handleDException(dException),
-      _ => S.current.generalErrorTitle,
+      _ => S.current.generalErrorMessage,
     };
   }
 
   static String _handleDError(DError error) {
     final serverFailure =
         error is NetworkHttpError ? error.serverFailure : null;
-    return _handleFailure(error.errorCode, serverFailure);
+    return _handleFailure(error.errorCode, serverFailure,
+        unknown: S.current.generalErrorMessage);
   }
 
+  /// [errorCode]'s message, or the server's code's ([serverFailure]); for
+  /// an answer that names neither, [unknown]: a record's own message
+  /// (submissionServerError, the record is sent again) or a request's
+  /// (generalErrorMessage). The server's own text is English, names uids
+  /// and is never shown: a record's code shows small beside its message
+  /// for support (submissionFailureCode).
   static String _handleFailure(
     DRunErrorCode? errorCode,
     ServerFailure? serverFailure, {
     FieldLabel? fieldLabel,
+    required String unknown,
   }) {
     final domainMessage =
         _serverFailureMessage(serverFailure, fieldLabel: fieldLabel);
-    final serverMessage = serverFailure?.detail;
     return switch (errorCode) {
-      DRunErrorCode.validationError =>
-        domainMessage ?? S.current.validationError,
+      DRunErrorCode.validationError => domainMessage ?? unknown,
       DRunErrorCode.networkTimeout => S.current.networkTimeout,
       DRunErrorCode.networkConnectionFailed =>
         S.current.networkConnectionFailed,
       DRunErrorCode.invalidCredentials => S.current.authInvalidCredentials,
-      DRunErrorCode.accountDisabled => S.current.accountDisabled,
-      DRunErrorCode.databaseConnectionFailed =>
-        S.current.databaseConnectionFailed,
-      DRunErrorCode.databaseQueryFailed => S.current.databaseQueryFailed,
-      DRunErrorCode.databaseInternalError => S.current.generalErrorTitle,
-      DRunErrorCode.apiError => S.current.generalErrorTitle,
-      DRunErrorCode.syncError => S.current.syncFailed,
-      DRunErrorCode.badResponse => S.current.generalErrorTitle,
+      DRunErrorCode.databaseInternalError => S.current.generalErrorMessage,
+      DRunErrorCode.apiError => S.current.generalErrorMessage,
+      DRunErrorCode.badResponse => S.current.generalErrorMessage,
       DRunErrorCode.badRequest ||
       DRunErrorCode.invalidData =>
-        domainMessage ?? serverMessage ?? S.current.validationError,
-      DRunErrorCode.notFound => domainMessage ?? S.current.generalErrorTitle,
-      DRunErrorCode.serverError => S.current.generalErrorTitle,
+        domainMessage ?? unknown,
+      DRunErrorCode.notFound => domainMessage ?? S.current.generalErrorMessage,
+      DRunErrorCode.serverError => S.current.generalErrorMessage,
       DRunErrorCode.unauthorized => S.current.authSessionExpired,
-      DRunErrorCode.forbidden => domainMessage ?? S.current.generalErrorTitle,
-      DRunErrorCode.badCertificate => S.current.generalErrorTitle,
+      DRunErrorCode.forbidden => domainMessage ?? S.current.generalErrorMessage,
+      DRunErrorCode.badCertificate => S.current.generalErrorMessage,
       DRunErrorCode.sessionExpired => S.current.authSessionExpired,
-      DRunErrorCode.noLoggedInUser => S.current.noAuthenticatedUser,
       DRunErrorCode.noUserDetailsFetchedFromServer =>
         S.current.noAuthenticatedUser,
-      DRunErrorCode.noActiveDatabaseInstance =>
-        S.current.databaseConnectionFailed,
-      DRunErrorCode.systemFileError => S.current.generalErrorTitle,
-      DRunErrorCode.unexpected => S.current.generalErrorTitle,
+      DRunErrorCode.systemFileError => S.current.generalErrorMessage,
+      DRunErrorCode.unexpected => S.current.generalErrorMessage,
       DRunErrorCode.uploadFormVersionMissing =>
         S.current.notSentFormVersionMissing,
       DRunErrorCode.uploadInvalidHousehold => S.current.notSentInvalidHousehold,
       DRunErrorCode.uploadAssignmentMissing =>
         S.current.notSentAssignmentMissing,
       DRunErrorCode.uploadNoAssignment => S.current.notSentNoAssignment,
-      null => S.current.generalErrorTitle,
+      null => S.current.generalErrorMessage,
     };
   }
 
@@ -93,8 +92,8 @@ class ErrorMessage {
   /// text ([ServerFailure.serverCode]); every code the server can answer for
   /// one item has its own message here, so the server's English text, which
   /// names uids, is never shown for it. E4111 to E4113, E4115 and E4116 are
-  /// no longer raised (reserved in data-run-api's `ErrorCode.java`) and keep
-  /// their texts for older answers.
+  /// reserved in data-run-api's `ErrorCode.java`: no answer carries them,
+  /// so they have no message.
   static String? _serverFailureMessage(ServerFailure? failure,
       {FieldLabel? fieldLabel}) {
     final code = failure?.serverCode;
@@ -108,12 +107,8 @@ class ErrorMessage {
       'E3005' =>
         S.current.permissionDenied,
       'E3006' => S.current.submissionTeamUnavailable,
-      'E4110' || 'E4111' => S.current.submissionRejected,
-      'E4112' => S.current.submissionFormMissing,
-      'E4113' => S.current.submissionTeamMissing,
+      'E4110' => S.current.submissionRejected,
       'E4114' => S.current.submissionTeamAccessDenied,
-      'E4115' => S.current.submissionFormVersionConflict,
-      'E4116' => S.current.submissionNotFound,
       'E4117' => S.current.refusedInvalidHousehold,
       'E4118' => S.current.refusedHouseholdRepeated,
       'E4119' => S.current.submissionHouseholdNotInVillage,
@@ -176,8 +171,7 @@ class ErrorMessage {
   /// not hold (`TemplateVersionResolver.versionNotFound`, naming the form's
   /// uid), and its text for any unexpected failure
   /// (`SubmissionUploads.UNEXPECTED_FAILURE`). From a 6.5.12 server they
-  /// are known by their text; any other text without a code is shown as it
-  /// came.
+  /// are known by their text; any other text without a code is not shown.
   static String? _codelessServerMessage(String? detail) {
     if (detail == null) return null;
     if (_versionNotOnServer.hasMatch(detail)) {
@@ -199,6 +193,6 @@ class ErrorMessage {
     if (cause != null && !identical(cause, dException)) {
       return getMessage(cause);
     }
-    return S.current.generalErrorTitle;
+    return S.current.generalErrorMessage;
   }
 }

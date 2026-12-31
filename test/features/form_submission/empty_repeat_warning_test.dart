@@ -17,7 +17,7 @@ import '../../support/app_theme.dart';
 import '../../support/real_fonts.dart';
 
 /// Before a record is marked final, the completion sheet names each repeat
-/// that shows and holds no row («"…" فارغ»): a soft warning, never a block.
+/// that shows and holds no row (««…» فارغ»): a soft warning, never a block.
 /// Temporary, until a form can declare a repeat's minimum. Every label and
 /// value is invented.
 void main() {
@@ -127,7 +127,7 @@ void main() {
 
   for (final brightness in Brightness.values) {
     testWidgets(
-        'the sheet says it in a soft line, «"Members" فارغ», with the next '
+        'the sheet says it in a soft line, ««Members» فارغ», with the next '
         'step, on the tertiary container, 4.5:1 or more in the '
         '${brightness.name} theme, and «بيانات نهائية» still marks the record '
         'final', (tester) async {
@@ -166,9 +166,9 @@ void main() {
 
       // That it is empty, and the next step.
       const next = 'أضف صفًا، أو تابع إن كان فارغًا فعلًا.';
-      expect(find.text('"Members" فارغ. $next'), findsOneWidget);
-      expect(find.text('"Visits" فارغ. $next'), findsOneWidget);
-      final line = find.text('"Members" فارغ. $next');
+      expect(find.text('«Members» فارغ. $next'), findsOneWidget);
+      expect(find.text('«Visits» فارغ. $next'), findsOneWidget);
+      final line = find.text('«Members» فارغ. $next');
       final box = tester.widget<Container>(find.ancestor(
           of: line,
           matching: find.byKey(const ValueKey('empty-repeat-Members'))));

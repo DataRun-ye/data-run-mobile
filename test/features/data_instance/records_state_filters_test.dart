@@ -32,7 +32,7 @@ void main() {
 
   testWidgets(
       'its filters name each state by its icon and its word, as the '
-      'summary does: «مرسلة», never «مزامنة»; a state kept shows so in the '
+      'summary does: «مُرسل», never «مزامنة»; a state kept shows so in the '
       'footer', (tester) async {
     final form = (await tester.runAsync(() async {
       final form = await storeHouseholdForm(db);
@@ -96,7 +96,7 @@ void main() {
         reason: 'the footer names the state kept');
     // The heading: the form's name over the place and the state kept.
     expect(find.text('Distribution'), findsOneWidget);
-    expect(find.text('الشمال · ${S.current.draft}'), findsOneWidget);
+    expect(find.text('الشمال · \u2068${S.current.draft}\u2069'), findsOneWidget);
     expect(tester.takeException(), isNull);
     await unmountRecordsScreen(tester);
   });

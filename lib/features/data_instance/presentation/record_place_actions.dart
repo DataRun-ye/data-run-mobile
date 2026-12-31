@@ -250,10 +250,10 @@ Future<bool> confirmPlacement(
 /// 3. The place ([pickAssignment]).
 /// 4. What blocks it, said plainly. When only the place's list holds the
 ///    whole record back and some rows hold none of its entries, the block
-///    offers «انقل الصفوف المضافة على الهاتف فقط»: those rows, ticked.
+///    offers «نقل الصفوف المضافة على الهاتف فقط»: those rows, ticked.
 /// 5. The list's matches, when the new place's list names an added entry.
 /// 6. One confirmation: from, to, what moves and what stays.
-/// 7. The result, with «افتحه».
+/// 7. The result, with «فتح السجل».
 /// True when something moved; nothing is written before the confirmation.
 Future<bool> moveRecordToAnotherPlace(
   BuildContext context, {
@@ -485,7 +485,7 @@ Future<bool> _moveRows(
   return true;
 }
 
-/// Says [message], with «افتحه» opening the record [id], now on
+/// Says [message], with «فتح السجل» opening the record [id], now on
 /// [assignment].
 void _saidWithOpen(BuildContext context, Widget message,
     {required DataInstance record,
@@ -544,7 +544,7 @@ Future<Set<String>?> _chooseListMatches(
 
 /// The entries added on this phone that a move or a split carries to
 /// [place], whose name its list holds: each line the added entry and the
-/// list's, and «من القائمة» or «أبقها جديدة»; «من القائمة للجميع» answers
+/// list's, and «من القائمة» or «عنصر جديد»; «من القائمة للجميع» answers
 /// them all. Continues once each has its answer, popping with the added
 /// entries to take from the list; back pops with nothing.
 class ListMatchesScreen extends StatefulWidget {

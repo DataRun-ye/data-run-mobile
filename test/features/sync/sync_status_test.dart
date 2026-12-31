@@ -262,7 +262,7 @@ void main() {
     });
   }
   testWidgets(
-      'the drawer\'s «زامن الآن» starts the run behind the home, as an '
+      'the drawer\'s «مزامنة الآن» starts the run behind the home, as an '
       'automatic one: the drawer closes, the line shows, the drawer says it '
       'runs; no sync screen', (tester) async {
     gate = Completer<void>();
@@ -384,7 +384,7 @@ void main() {
 
   testWidgets(
       'after «إيقاف», the details the drawer opens say «أوقفتَ المزامنة», '
-      'as the drawer does, with «زامن الآن» as the next step: not that the '
+      'as the drawer does, with «مزامنة الآن» as the next step: not that the '
       'sync did not complete, nor to tell the supervisor', (tester) async {
     await openHome(tester);
     await holdRun(tester);

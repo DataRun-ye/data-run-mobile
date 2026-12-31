@@ -17,7 +17,7 @@ import 'package:flutter_test/flutter_test.dart';
 /// (DomainValidationException: no or unknown assignment), E4114 and E4122
 /// (SubmissionUploads), E4117 to E4121 (Reference values), E4123 to E4126
 /// (StoredSubmissionGuard) and E4127. E4111 to E4113, E4115 and E4116 are
-/// reserved and no longer raised; their texts stay for older answers. Since
+/// reserved and never raised, so they have no message. Since
 /// 6.5.13 the two answers that had no code lead with E4128 and E4129
 /// (`ErrorCode.java` on release/6.5.13); from the scanned-code release,
 /// E4130 refuses a scanned code its field does not accept.
@@ -72,12 +72,13 @@ void main() {
         '(N7)', () async {
       // An edited record is a draft, and a draft is never sent.
       for (final code in ['E4117', 'E4118', 'E4119', 'E4120', 'E4130']) {
-        expect(submissionSyncFailureMessage(_stored(code)), contains('نهائياً'),
+        expect(submissionSyncFailureMessage(_stored(code)),
+            contains('اضغط «بيانات نهائية»'),
             reason: code);
       }
       await S.load(const Locale('en'));
       expect(submissionSyncFailureMessage(_stored('E4119')),
-          contains('make it final'));
+          contains('tap Final data'));
       await S.load(const Locale('ar'));
     });
 
@@ -149,7 +150,7 @@ void main() {
         expect(text, isNot(contains('camera')));
         expect(text, isNot(contains('bale_code')));
         expect(text, isNot(contains('waybill')));
-        expect(text, contains('نهائياً'));
+        expect(text, contains('اضغط «بيانات نهائية»'));
       }
     });
 
@@ -234,13 +235,43 @@ void main() {
           isNot(contains('Fq9aXk2LmN1')));
     });
 
-    test('any other text without a code is shown as it came', () async {
+    test(
+        'an item answered with no text at all: the record\'s own message, '
+        'which says it is sent again; never that the form has errors',
+        () async {
+      for (final locale in [const Locale('ar'), const Locale('en')]) {
+        await S.load(locale);
+        expect(
+            submissionSyncFailureMessage(
+                FailureSnapshot.fromServerResponse(null).encode()),
+            S.current.submissionServerError,
+            reason: locale.languageCode);
+      }
       await S.load(const Locale('ar'));
+    });
+
+    test(
+        'any other text, without a code or with one this app does not know '
+        'yet, is not shown: the record\'s own message, its code beside it',
+        () async {
+      for (final locale in [const Locale('ar'), const Locale('en')]) {
+        await S.load(locale);
+        for (final text in [
+          'Assignment is required',
+          'E4199: Team abc may not send form def',
+        ]) {
+          final stored = FailureSnapshot.fromServerResponse(text).encode();
+          expect(submissionSyncFailureMessage(stored),
+              S.current.submissionServerError,
+              reason: '${locale.languageCode}: $text');
+        }
+      }
       expect(
-          submissionSyncFailureMessage(
-              FailureSnapshot.fromServerResponse('Assignment is required')
+          submissionFailureCode(
+              FailureSnapshot.fromServerResponse('E4199: Team abc may not')
                   .encode()),
-          'Assignment is required');
+          'E4199');
+      await S.load(const Locale('ar'));
     });
   });
 
@@ -269,19 +300,19 @@ void main() {
       // An invalid list entry: what to do, as E4117 says it, in words
       // that fit any list, not one activity's.
       expect(messages[DRunErrorCode.uploadInvalidHousehold],
-          contains('واختره من القائمة'));
+          contains('اختره من القائمة'));
       // A record without an assignment: syncing cannot help (N2); it is a
       // technical fault, for the system administrator. One whose
       // assignment is missing: syncing can.
       expect(messages[DRunErrorCode.uploadNoAssignment],
-          allOf(isNot(contains('زامن')), contains('أخبر مسؤول النظام')));
+          allOf(isNot(contains('زامن')), contains('أبلغ مسؤول النظام')));
       expect(messages[DRunErrorCode.uploadAssignmentMissing], contains('زامن'));
       await S.load(const Locale('en'));
       expect(
           submissionSyncFailureMessage(
               FailureSnapshot(errorCode: DRunErrorCode.uploadNoAssignment)
                   .encode()),
-          allOf(isNot(contains('Sync')), contains('system administrator')));
+          allOf(isNot(contains('Sync')), contains('your system admin')));
       for (final code in localCodes) {
         expect(
             _arabic.hasMatch(submissionSyncFailureMessage(
@@ -363,6 +394,18 @@ void main() {
       expect(find.text(S.current.refused), findsOneWidget);
       expect(find.text(S.current.refusedInvalidHousehold), findsOneWidget);
       expect(find.text('E4117'), findsOneWidget);
+    });
+
+    testWidgets(
+        'a failure that cannot be read says «فشل الإرسال» once, as the '
+        'title, and under it the record\'s own message', (tester) async {
+      await open(tester,
+          storedFailure:
+              'DioException [receive timeout]: receiveTimeout after 100 s');
+
+      expect(find.text(S.current.syncFailed), findsOneWidget);
+      expect(find.text(S.current.submissionServerError), findsOneWidget);
+      expect(find.textContaining('DioException'), findsNothing);
     });
 
     testWidgets('a failed request shows no code', (tester) async {

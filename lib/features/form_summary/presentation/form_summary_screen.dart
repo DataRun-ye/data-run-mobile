@@ -14,18 +14,20 @@ import 'package:datarunmobile/commons/custom_widgets/status_badge.dart';
 import 'package:datarunmobile/commons/custom_widgets/table_pager.dart';
 import 'package:datarunmobile/core/data_instance/form_data_aggregator.dart';
 import 'package:datarunmobile/core/form/element_template/get_item_local_string.dart';
+import 'package:datarunmobile/core/util/bidi_isolate.dart';
 import 'package:datarunmobile/core/util/date_helper.dart';
 import 'package:datarunmobile/core/util/number_display.dart';
 import 'package:datarunmobile/core/util/one_at_a_time.dart';
 import 'package:datarunmobile/core/util/place_label.dart';
 import 'package:datarunmobile/core/util/search_folding.dart';
+import 'package:datarunmobile/core/util/team_label.dart';
 import 'package:datarunmobile/features/common_ui_element/common/ui_helpers.dart';
 import 'package:datarunmobile/database/app_database.dart';
 import 'package:datarunmobile/database/shared/form_template_model.dart';
 import 'package:datarunmobile/database/shared/submission_status.dart';
 import 'package:datarunmobile/features/data_instance/application/submission_table_service.dart';
 import 'package:datarunmobile/features/data_instance/application/table.providers.dart';
-import 'package:datarunmobile/features/data_instance/presentation/cell_widgets/table_header_label.dart';
+import 'package:datarunmobile/commons/custom_widgets/table_heading.dart';
 import 'package:datarunmobile/features/data_instance/presentation/table_screen.dart';
 import 'package:datarunmobile/core/settings/app_settings.dart';
 import 'package:datarunmobile/features/activity_forms/application/activities.dart';
@@ -440,13 +442,13 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
         };
     return [
       kept(SummaryKey.orgUnit) ?? s.allPlaces,
-      if (kept(SummaryKey.entryDay) case final day?) _isolated(day),
+      if (kept(SummaryKey.entryDay) case final day?) isolated(day),
       if (_choices.states.isNotEmpty) _statesLabel(_choices.states),
       for (final MapEntry(key: keyId, value: valueId) in keyValues.entries)
         if (keyId != SummaryKey.orgUnit.id && keyId != SummaryKey.entryDay.id)
           if (source.keyOf(keyId) case final key?)
-            '${_isolated(_keyLabel(key))}: '
-                '${_isolated(_shownValue(_valueOf(source, key, valueId)))}',
+            '${isolated(_keyLabel(key))}: '
+                '${isolated(_shownValue(_valueOf(source, key, valueId)))}',
     ].join(' · ');
   }
 
@@ -503,13 +505,12 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
             .firstWhereOrNull((a) => a.id == widget.activityId)
             ?.displayLabel ??
         '';
-    final teams = {
+    final teams = teamLabelsInOrder([
       for (final row in shown.rows)
         for (final assignment in row.assignments)
           if (source.labels.places[assignment] case final place?)
-            place.teamLabel,
-    }.toList()
-      ..sort();
+            place.teamCode,
+    ]);
     final localizations = MaterialLocalizations.of(context);
     // Each value filter's key and value isolated, as under the title: the
     // header joins them into one line, as its grouping line does.
@@ -519,21 +520,21 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
       for (final MapEntry(key: keyId, value: valueId)
           in _choices.keyValues.entries)
         if (source.keyOf(keyId) case final key?)
-          '${_isolated(_keyLabel(key))}: '
-              '${_isolated(_valueLabel(_valueOf(source, key, valueId)))}',
+          '${isolated(_keyLabel(key))}: '
+              '${isolated(_valueLabel(_valueOf(source, key, valueId)))}',
       if (_choices.search.isNotEmpty)
         '${localizations.searchFieldLabel}: ${_choices.search}',
     ];
     final at = (widget.now ?? DateTime.now)();
     final totals = summary.totals;
-    // Each heading is a cell of its own: no isolates. The short text joins
-    // its labels into one line and keeps them.
+    // Each heading is a cell of its own, without isolates (RecordExport's
+    // lines); the short text joins its labels into one line and keeps them.
     final headings = [
       if (thenBy != null) ...[_keyLabel(groupBy), _keyLabel(thenBy)],
       for (final (index, column) in columns.indexed)
         if (index > 0 || thenBy == null) column.label,
       for (final state in states) recordStateWord(state),
-    ].map(_unisolated).toList();
+    ];
     if (!mounted) return null;
     return RecordExport(
       name: exportName(formLabel, at),
@@ -1018,7 +1019,7 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
             child: notice(
                 Icons.warning_amber_outlined,
                 s.summarySettingIncomplete(numbers
-                    .map((v) => _isolated(v.label))
+                    .map((v) => isolated(v.label))
                     .join(s.listSeparator)),
                 color: muted),
           ),
@@ -1054,7 +1055,7 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
         s.summaryNotAddedUpAcross(
             labels[field] ?? field,
             paths
-                .map((path) => _isolated(numbers[path] ?? path))
+                .map((path) => isolated(numbers[path] ?? path))
                 .join(s.listSeparator)),
     ].join(s.summaryClauseSeparator);
   }
@@ -1091,11 +1092,11 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
             .firstWhereOrNull((v) => v.path == column.id.path)
             ?.label ??
         column.label;
-    if (marker.failsSafe) return s.summarySettingIncomplete(_isolated(number));
+    if (marker.failsSafe) return s.summarySettingIncomplete(isolated(number));
     final labels = _acrossLabels(source.layout);
     return [
       for (final field in marker.fields)
-        s.summaryNotAddedUpAcross(labels[field] ?? field, _isolated(number)),
+        s.summaryNotAddedUpAcross(labels[field] ?? field, isolated(number)),
     ].join(s.summaryClauseSeparator);
   }
 
@@ -1114,7 +1115,7 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
           SummaryColumn.group,
           keyed.length == 1
               ? _keyLabel(keyed.single)
-              : keyed.map((key) => _isolated(_keyLabel(key))).join(' / ')),
+              : keyed.map((key) => isolated(_keyLabel(key))).join(' / ')),
       _Column(SummaryColumn.records, s.records),
       for (final repeat in layout.repeats)
         _Column(SummaryColumn.rows(repeat.path), repeat.label),
@@ -1125,7 +1126,7 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
             when choices.isNotEmpty)
           for (final choice in choices)
             _Column(SummaryColumn.value(value.path, choice: choice.id),
-                '${_isolated(value.label)}: ${_isolated(_valueLabel(choice))}',
+                '${isolated(value.label)}: ${isolated(_valueLabel(choice))}',
                 kind: value.kind, option: choice)
         else
           _Column(SummaryColumn.value(value.path), value.label,
@@ -1160,6 +1161,9 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
     final headerStyle = DataTableTheme.of(context).headingTextStyle ??
         Theme.of(context).textTheme.titleSmall!;
     final headers = _headerWidths(context, headerStyle);
+    // The headings' room, by the tables' rule ([TableHeadings]).
+    final headings = _headings =
+        TableHeadings.of(context, style: headerStyle, kept: _headings);
     String titleOf(SummaryRow row, {required bool totals}) =>
         totals ? s.summaryTotal(summary.groupCount) : _valueLabel(row.group);
     final sort = _sortAmong(columns);
@@ -1403,7 +1407,7 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
           _StateCounts.measure(context, summary.totals, style: cellStyle);
       // The header's height on two lines: 8 dp around its text, at least
       // the table's 48.
-      final headerLine = headers.sizeOf('Agعـ').height;
+      final headerLine = headings.lineHeight;
       final twoLineHeading =
           math.max(_headingRowHeight, (2 * headerLine + 8).ceilToDouble());
       double besideStates(int perLine) =>
@@ -1474,16 +1478,25 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
           18;
 
       // Each data column's content minimum: its widest value, and its
-      // header on up to two lines; and the width that puts its header on
-      // one line.
+      // header on up to two lines ([TableHeadings.widthOf]), no wider than
+      // the room beside the group column, so that it shows whole when
+      // scrolled to; and the width that puts its header on one line.
       final minimums = <double>[];
       final oneLine = <double>[];
       for (final (index, column) in columns.indexed.skip(1)) {
         final values =
             column.id == SummaryColumn.notSent ? stateWidth : widthOf(column);
         final padding = headerPadding(index) + 1;
-        final minimum = math.max(values,
-            (headers.linesWidth(column.label, 2) + padding).ceilToDouble());
+        // Beside the start margin and the group column; the last column
+        // has the end margin too.
+        final cap = TableHeadings.capIn(constraints.maxWidth,
+            beside: horizontalMargin +
+                groupWidth +
+                headerPadding(index) +
+                (index == last ? horizontalMargin : 0));
+        final minimum = math.max(
+            values,
+            headings.widthOf(column.label, cap: cap) + headerPadding(index));
         minimums.add(minimum);
         oneLine.add(math.max(minimum,
             (headers.sizeOf(column.label).width + padding).ceilToDouble()));
@@ -1553,7 +1566,7 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
         columns: [
           for (final (index, column) in columns.indexed)
             LazyTableColumn(
-              label: TableHeaderLabel(label: column.label, maxLines: 2),
+              label: TableHeaderLabel(label: column.label),
               tooltip: column.label,
               // Its whole width: the first and the last column with the
               // margin at the table's edge.
@@ -1734,6 +1747,9 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
 
   _TextWidths? _headers;
 
+  /// What the headings' room measured, kept as [_headers] is.
+  TableHeadings? _headings;
+
   /// The headers' widths, kept as [_textWidths] keeps the cells'.
   _TextWidths _headerWidths(BuildContext context, TextStyle style) {
     final widths = _TextWidths(
@@ -1775,8 +1791,8 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
     final rest = [
       if (totals && option != null) title,
       for (final step in path)
-        if (step != place) _isolated(_valueLabel(step.$2)),
-      if (option != null) _isolated(option),
+        if (step != place) isolated(_valueLabel(step.$2)),
+      if (option != null) isolated(option),
     ];
     final (addRow, addKey) = _addScope(line, keys);
     Navigator.of(context).push(MaterialPageRoute(
@@ -2458,40 +2474,6 @@ class _TextWidths {
 
   double of(String text, {FontWeight? weight}) =>
       sizeOf(text, weight: weight).width;
-
-  final _wrapped = <(String, int), double>{};
-
-  /// The narrowest width at which [text] takes at most [lines] lines,
-  /// breaking only between words.
-  double linesWidth(String text, int lines) =>
-      _wrapped.putIfAbsent((text, lines), () {
-        final whole = of(text);
-        if (lines <= 1) return whole;
-        final longestWord = text
-            .split(RegExp(r'\s+'))
-            .map((word) => of(word))
-            .fold(0.0, math.max);
-        var low = math.max(longestWord, whole / lines);
-        var high = whole;
-        while (high - low > 0.5) {
-          final width = (low + high) / 2;
-          // Unlimited lines, so that it counts them.
-          final painter = TextPainter(
-            text: TextSpan(text: text, style: style),
-            textDirection: direction,
-            textScaler: scaler,
-            locale: locale,
-          )..layout(maxWidth: width);
-          final fits = painter.computeLineMetrics().length <= lines;
-          painter.dispose();
-          if (fits) {
-            high = width;
-          } else {
-            low = width;
-          }
-        }
-        return high;
-      });
 }
 
 /// The widest a data column grows on a wide screen: twice its content
@@ -2505,16 +2487,7 @@ double summaryColumnMaxWidth(double minimum) =>
 /// ([summaryColumnMaxWidth]).
 const summaryColumnWidthCap = 200.0;
 
-/// [label] isolated (FSI … PDI): inside a text built of labels, it reads
-/// in its own direction, whatever the text's.
-String _isolated(String label) => '\u2068$label\u2069';
 
-/// [text] without bidi isolates (U+2066 … U+2069): a text that stands
-/// alone, as a spreadsheet's heading in a cell of its own, has no label
-/// beside it to read in order, and a sheet finds it by its words.
-String _unisolated(String text) => text.replaceAll(_bidiIsolates, '');
-
-final _bidiIsolates = RegExp('[\u2066-\u2069]');
 
 /// The edge rule: when the scrolling columns' whole [widths] overflow the
 /// room [visible] beside the pinned column, the screen's edge, at the

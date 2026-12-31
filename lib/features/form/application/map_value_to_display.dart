@@ -71,7 +71,8 @@ class MapValueToDisplay {
           when valueType == ValueType.Date &&
               (field.properties.values.contains('week') ||
                   field.appearance.contains('week')) =>
-        '${date.year}, ${S.current.week(CustomDatePickers.getWeekNumber(date).toString().padLeft(2, '0'))}',
+        S.current.weekOfYear('${date.year}',
+            CustomDatePickers.getWeekNumber(date).toString().padLeft(2, '0')),
       //
       FieldValue(:final valueType)
           when valueType == ValueType.Date &&

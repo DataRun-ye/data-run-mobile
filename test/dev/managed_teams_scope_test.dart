@@ -137,4 +137,27 @@ void main() {
     expect(await container.read(managedTeamsProvider().future), isEmpty);
     expect(await listed('missing'), isEmpty);
   });
+
+  test(
+      'each team comes as its code alone, plain, the user\'s own and the '
+      'managed ones: a screen names it from the code', () async {
+    await userTeams([('super-1', 'activity-a')]);
+    await (db.update(db.managedTeams)..where((t) => t.id.equals('field-1')))
+        .write(const ManagedTeamsCompanion(code: Value('10')));
+
+    final managed = await container
+        .read(managedTeamsProvider(assignmentId: 'on-field-1').future);
+    expect([
+      for (final team in managed) (team.id, team.code, team.name)
+    ], [
+      ('field-1', '10', '10'),
+      ('field-2', null, ''),
+    ]);
+    final own = await container.read(teamsProvider().future);
+    expect([
+      for (final team in own) (team.id, team.code, team.name)
+    ], [
+      ('super-1', 'super-1', 'super-1'),
+    ]);
+  });
 }

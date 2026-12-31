@@ -319,7 +319,7 @@ void main() {
     });
 
     testWidgets(
-        'a double tap on «جديد» opens one place picker, none left behind it; '
+        'a double tap on «إضافة سجل» opens one place picker, none left behind it; '
         'with one place, the form once', (tester) async {
       await tester.runAsync(store);
       await openHome(tester);
@@ -668,7 +668,7 @@ void main() {
     for (final online in [true, false]) {
       testWidgets(
           'forms granted but not on the phone show as one card, «استمارتان '
-          'غير متاحتين على هذا الهاتف»; its «زامن الآن» ${online ? 'starts a sync' : 'offline says to connect, and starts none'}',
+          'غير متاحتين على هذا الهاتف»; its «مزامنة الآن» ${online ? 'starts a sync' : 'offline says to connect, and starts none'}',
           (tester) async {
         await tester.runAsync(() async {
           await store();
@@ -791,8 +791,8 @@ void main() {
     for (final scale in [1.0, 2.0]) {
       testWidgets(
           'at 360 dp and text $scale a card names its two actions, «الملخص» '
-          'and «جديد» with its "+", both on screen; «الملخص» opens the '
-          'summary, and a form granted only to view has no «جديد»',
+          'and «إضافة سجل» with its "+", both on screen; «الملخص» opens the '
+          'summary, and a form granted only to view has no «إضافة سجل»',
           (tester) async {
         await tester.runAsync(() async {
           await store();
@@ -819,7 +819,7 @@ void main() {
         expect(
             find.descendant(of: summary, matching: find.text(s.summaryAction)),
             findsOneWidget);
-        expect(find.descendant(of: add, matching: find.text(s.addNew)),
+        expect(find.descendant(of: add, matching: find.text(s.newRecord)),
             findsOneWidget);
         expect(find.descendant(of: add, matching: find.byIcon(Icons.add)),
             findsOneWidget);

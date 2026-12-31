@@ -88,7 +88,8 @@ import 'support/row_sheet.dart';
 /// a 280 dp keyboard both its headline and its actions stay: the sheet is
 /// 240 dp high (48 to 288), the header (the headline with «إغلاق») 48, the
 /// actions 72, so that the details are shown between 96 and 216 dp; its
-/// parts together are 446 dp high. Under a 330 dp keyboard the sheet is 190
+/// parts together are 503 dp high (the entry method's detail on a line
+/// of its own). Under a 330 dp keyboard the sheet is 190
 /// dp high and its headline scrolls. At text 2.0 without a keyboard both
 /// stay: the sheet is 520 dp high (48 to 568), its parts 950.
 void main() {
@@ -273,7 +274,7 @@ void main() {
             'التشغيلة',
             'تاريخ الإنتاج',
             'على الملصق',
-            'الإدخال',
+            'طريقة الإدخال',
             'الرمز',
             'العدد الموجود',
             'على الملصق: \u206650\u2069',
@@ -290,7 +291,7 @@ void main() {
             'Batch',
             'Production date',
             'On the label',
-            'Entry',
+            'Entry method',
             'Code',
             'Count found',
             'On the label: \u206650\u2069',
@@ -396,7 +397,7 @@ void main() {
             scrollable: find.semantics.scrollable(axis: Axis.vertical));
         await tester.pumpAndSettle();
         expect({'before': before, 'after': tester.getRect(count).top},
-            {'before': 139.0, 'after': 329.0});
+            {'before': 139.0, 'after': 331.0});
         semantics.dispose();
       });
     });
@@ -519,7 +520,7 @@ void main() {
     // laid-out sheet has none. Read from the view itself, the nearest
     // viewport over the headline.
     testWidgets(
-        'in ar at text 1.0 under a 280 dp keyboard, the view measures 446 '
+        'in ar at text 1.0 under a 280 dp keyboard, the view measures 503 '
         'dp high unbounded, its parts together, and 360 x 240 in its room, '
         'as laid out', (tester) async {
       await openRowSheet(tester, bale, keyboard: 280);
@@ -536,9 +537,9 @@ void main() {
       ), (
         laidOut: const Size(360, 240),
         inRoom: const Size(360, 240),
-        unbounded: const Size(360, 446),
-        minHeight: 446.0,
-        maxHeight: 446.0,
+        unbounded: const Size(360, 503),
+        minHeight: 503.0,
+        maxHeight: 503.0,
         baseline: null,
       ));
       expect(tester.takeException(), isNull);
@@ -594,7 +595,7 @@ void main() {
   // (RenderViewport reports its whole extent): its thumb stands at the
   // sheet's top at the details' start and at the sheet's foot at their
   // end, as long as the sheet's share of the parts (520 of 950 dp, 240 of
-  // 446). Both parts stay in either configuration. The thumb's top and
+  // 503). Both parts stay in either configuration. The thumb's top and
   // foot, in dp to a tenth.
   group('scrollbar metrics', () {
     for (final (name, scaler, keyboard, expected) in const [
@@ -608,7 +609,7 @@ void main() {
         'text 1.0, under a 280 dp keyboard',
         TextScaler.noScaling,
         280.0,
-        {'at the start': '48.0 to 177.1', 'at the end': '158.9 to 288.0'},
+        {'at the start': '48.0 to 162.5', 'at the end': '173.5 to 288.0'},
       ),
     ]) {
       testWidgets('in ar at $name, the thumb at the details\' start and end: '

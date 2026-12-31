@@ -73,7 +73,10 @@ void main() {
     final names = _sessionResources();
     expect(names, contains('referenceEntries'));
 
-    await open(tester, Brightness.light, _state(completed: true, names: names));
+    // Tall enough that the list builds every row: what fits at 360 dp is the
+    // fit test's below.
+    await open(tester, Brightness.light, _state(completed: true, names: names),
+        size: const Size(360, 1600));
 
     for (final name in names) {
       expect(find.text(name), findsNothing, reason: name);
@@ -83,8 +86,8 @@ void main() {
 
   testWidgets(
       'a sync that did not complete says so in plain words, names what did '
-      'not update and the next step; «زامن الآن» is the one primary, '
-      '«الرئيسة» a text button', (tester) async {
+      'not update and the next step; «مزامنة الآن» is the one primary, '
+      '«الرئيسية» a text button', (tester) async {
     await open(tester, Brightness.light, _state(completed: true));
 
     final s = S.current;
@@ -108,7 +111,7 @@ void main() {
     testWidgets(
         'at ${size.width.toInt()}x${size.height.toInt()} dp and text 2.0, '
         'every resource failed: nothing overflows; the failure\'s words, '
-        '«زامن الآن» and every row scroll together, each reachable',
+        '«مزامنة الآن» and every row scroll together, each reachable',
         (tester) async {
       await tester.runAsync(loadRealFonts);
       tester.platformDispatcher.textScaleFactorTestValue = 2.0;
@@ -190,7 +193,7 @@ void main() {
                       matching: find.text(S.current.home))),
               screen(tester)),
           greaterThanOrEqualTo(4.5),
-          reason: '«الرئيسة», a text button on the screen');
+          reason: '«الرئيسية», a text button on the screen');
       final failure = tester.widget<Icon>(find.descendant(
           of: find.byType(CircularPercentIndicator),
           matching: find.byIcon(Icons.error_outline)));

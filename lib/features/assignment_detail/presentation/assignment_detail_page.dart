@@ -165,7 +165,7 @@ Future<void> showFormSelectionBottomSheet(
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(
-          '${S.of(context).errorOpeningForm}: ${ErrorMessage.getMessage(e)}',
+          S.of(context).errorOpeningForm(ErrorMessage.getMessage(e)),
         ),
         duration: const Duration(seconds: 2),
       ),

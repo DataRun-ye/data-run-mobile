@@ -1,4 +1,5 @@
 import 'package:datarunmobile/core/form/element_template/get_item_local_string.dart';
+import 'package:datarunmobile/core/util/team_label.dart';
 import 'package:datarunmobile/data/record_placement.dart';
 import 'package:datarunmobile/database/app_database.dart';
 import 'package:datarunmobile/database/shared/submission_status.dart';
@@ -169,7 +170,8 @@ Future<PickerTargets> readNewRecordTargets(
 /// for a record of [formId] (a new record, a move, a split, another
 /// place): the places where a record of the form was made today on this
 /// phone first, then the others, each part by the place's label (its
-/// code, then its name), then by team; with those places, which the
+/// code, then its name), then by team code in natural order (7, 8, 10,
+/// 70: [compareTeamCodes]), then by team id; with those places, which the
 /// picker tags «اليوم».
 Future<PickerTargets> orderForPicking(
   AppDatabase db,
@@ -203,7 +205,9 @@ Future<PickerTargets> orderForPicking(
   };
   int byLabel(AddTarget a, AddTarget b) {
     final place = a.orgUnitLabel.compareTo(b.orgUnitLabel);
-    return place != 0 ? place : a.teamLabel.compareTo(b.teamLabel);
+    if (place != 0) return place;
+    final team = compareTeamCodes(a.teamCode, b.teamCode);
+    return team != 0 ? team : a.team.compareTo(b.team);
   }
 
   return (

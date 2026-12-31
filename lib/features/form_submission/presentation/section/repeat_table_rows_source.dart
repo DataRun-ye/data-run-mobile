@@ -282,8 +282,7 @@ class RepeatTableDataSource extends ChangeNotifier {
   /// What [field]'s cell shows ([userFriendlyValue]), as text.
   String _spokenValue(FieldInstance<dynamic> field) {
     if (field.hasErrors == true && field.type != ValueType.Reference) {
-      return '${_erringValueOf(field, spoken: true)}! '
-          '${S.current.fieldContainErrors}';
+      return S.current.cellError(_erringValueOf(field, spoken: true));
     }
     if (field.hidden) return '';
     switch (field.type) {
@@ -317,7 +316,7 @@ class RepeatTableDataSource extends ChangeNotifier {
                     referenceNameUnavailableText(uid)) ??
             '';
         return field.hasErrors
-            ? '$name! ${S.current.fieldContainErrors}'
+            ? S.current.cellError(name)
             : name;
       case ValueType.Date:
       case ValueType.DateTime:
@@ -359,7 +358,7 @@ class RepeatTableDataSource extends ChangeNotifier {
   Widget userFriendlyValue(FieldInstance<dynamic> field) {
     if (field.hasErrors == true && field.type != ValueType.Reference) {
       return Text(
-        '${_erringValueOf(field)}! ${S.current.fieldContainErrors}',
+        S.current.cellError(_erringValueOf(field)),
         style: const TextStyle(color: Colors.red, fontWeight: FontWeight.bold),
       );
     }

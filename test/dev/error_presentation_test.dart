@@ -74,14 +74,30 @@ void main() {
     );
 
     expect(error.errorCode, DRunErrorCode.serverError);
-    expect(ErrorMessage.getMessage(error), S.current.generalErrorTitle);
+    expect(ErrorMessage.getMessage(error), S.current.generalErrorMessage);
     expect(
       ErrorMessage.getMessage(error),
       isNot(contains('NullPointerException')),
     );
   });
 
-  test('actionable structured validation details remain readable', () {
+  test(
+      'a request refused with no text, a 400, 406, 409 or 422, says the '
+      'generic message, never that a form has errors', () {
+    final request = RequestOptions(path: '/api/v1/dataSubmission');
+    for (final status in [400, 406, 409, 422]) {
+      final error = NetworkHttpError.error(
+        Response<dynamic>(requestOptions: request, statusCode: status),
+      );
+      expect(ErrorMessage.getMessage(error), S.current.generalErrorMessage,
+          reason: '$status');
+    }
+  });
+
+  test(
+      'a 400 whose text names no known code keeps the text for support, '
+      'and says the generic message in the person\'s language, never the '
+      'server\'s English', () {
     final request = RequestOptions(path: '/api/v1/dataSubmission');
     final error = NetworkHttpError.error(
       Response<dynamic>(
@@ -98,10 +114,7 @@ void main() {
 
     expect(error.errorCode, DRunErrorCode.badRequest);
     expect(error.serverMessage, 'The submission contains invalid values');
-    expect(
-      ErrorMessage.getMessage(error),
-      'The submission contains invalid values',
-    );
+    expect(ErrorMessage.getMessage(error), S.current.generalErrorMessage);
   });
 
   test('current nested server failure shape retains code and fallback detail',
@@ -144,15 +157,15 @@ void main() {
         statusCode: 400,
         data: const {
           'error': {
-            'error_code': 'E4112',
-            'message': 'Submission abc form and formVersionId must be present',
+            'error_code': 'E4122',
+            'message': 'You may not submit form abc for assignment def',
           },
         },
       ),
     );
 
-    expect(error.serverFailure?.code, 'E4112');
-    expect(ErrorMessage.getMessage(error), S.current.submissionFormMissing);
+    expect(error.serverFailure?.code, 'E4122');
+    expect(ErrorMessage.getMessage(error), S.current.submissionFormNotAllowed);
     expect(ErrorMessage.getMessage(error), isNot(contains('abc')));
   });
 
@@ -166,12 +179,7 @@ void main() {
       'E3005': S.current.permissionDenied,
       'E3006': S.current.submissionTeamUnavailable,
       'E4110': S.current.submissionRejected,
-      'E4111': S.current.submissionRejected,
-      'E4112': S.current.submissionFormMissing,
-      'E4113': S.current.submissionTeamMissing,
       'E4114': S.current.submissionTeamAccessDenied,
-      'E4115': S.current.submissionFormVersionConflict,
-      'E4116': S.current.submissionNotFound,
     };
 
     for (final entry in expectedMessages.entries) {
@@ -259,15 +267,15 @@ void main() {
   test('stored server codes retain domain localization', () {
     final failure = FailureSnapshot.fromServerResponse(
       const {
-        'error_code': 'E4112',
-        'message': 'Submission abc is missing its form version',
+        'error_code': 'E4122',
+        'message': 'You may not submit form abc for assignment def',
       },
       errorCode: DRunErrorCode.badRequest,
     );
 
     expect(
       submissionSyncFailureMessage(failure.encode()),
-      S.current.submissionFormMissing,
+      S.current.submissionFormNotAllowed,
     );
   });
 
@@ -275,7 +283,8 @@ void main() {
     const legacy =
         'DioException [receive timeout]: receiveTimeout after 100 seconds';
 
-    expect(submissionSyncFailureMessage(legacy), S.current.syncFailed);
+    expect(
+        submissionSyncFailureMessage(legacy), S.current.submissionServerError);
     expect(
         submissionSyncFailureMessage(legacy), isNot(contains('DioException')));
   });
@@ -304,7 +313,9 @@ void main() {
     );
     await tester.pump();
 
-    expect(find.text(S.current.generalErrorTitle), findsOne);
+    // Under «تعذّر فتح الاستمارة», what to do, in words: no internals.
+    expect(find.text(S.current.openingFormFailed), findsOne);
+    expect(find.text(S.current.generalErrorMessage), findsOne);
     expect(find.textContaining('pass form id'), findsNothing);
   });
 

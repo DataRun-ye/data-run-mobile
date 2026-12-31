@@ -9,7 +9,7 @@ import 'package:datarunmobile/features/sync/presentation/sync_resources_view.dar
 import 'package:flutter/material.dart';
 import 'package:stacked_services/stacked_services.dart';
 
-/// A sync the person asks for («زامن الآن»), run as an automatic one is:
+/// A sync the person asks for («مزامنة الآن»), run as an automatic one is:
 /// behind the screens, the home's line and the drawer showing it, unless
 /// the server's `backgroundSync` is off, when it blocks on the sync screen
 /// as an automatic one then does. A run already on is joined. Returns

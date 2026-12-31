@@ -24,7 +24,7 @@ class UserSettingsTabView extends ConsumerWidget {
         Card(
           child: ListTile(
             leading: const Icon(Icons.account_circle),
-            title: Text(S.of(context).loginUsername),
+            title: Text(S.of(context).username),
             subtitle: Text(currentAuthUser?.username ?? '-'),
           ),
         ),

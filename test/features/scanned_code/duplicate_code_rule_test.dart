@@ -405,6 +405,43 @@ void main() {
       expect(control.valid, isTrue);
       expect(first.elementControl.valid, isTrue);
     });
+
+    test(
+        'a row open in its editor whose own code a rule hides, then shows: '
+        'hidden, neither row names the other and the record can be final; '
+        'shown, its control and the other row name each other again',
+        () async {
+      await open([
+        receiptRow('r0', bale1, 50),
+        receiptRow('r1', typed1, 50),
+      ], form: receiptForm(barcodeShownWhen: '#{count} > 1'));
+      final second = rows()[1];
+      receipt.instance.materializeRepeatItem(second);
+      final control = codeField(second).elementControl;
+      final count = second.element('count') as FieldInstance<int>;
+      // As the row editor changes the count: its control given the value,
+      // the field told by its control's stream.
+      void countIs(int value) {
+        count.elementControl.updateValue(value);
+        count.handleControlValueChanged(value);
+      }
+
+      expect(control.errors, {DuplicateCodeValidator.errorKey: 1});
+      expect(named(), [2, 1]);
+
+      countIs(1);
+      expect(codeField(second).hidden, isTrue);
+      expect(control.errors, isEmpty);
+      expect(second.elementControl.valid, isTrue);
+      expect(named(), [null, null]);
+      expect(recordHasErrors(), isFalse);
+
+      countIs(50);
+      expect(codeField(second).hidden, isFalse);
+      expect(control.errors, {DuplicateCodeValidator.errorKey: 1});
+      expect(named(), [2, 1]);
+      expectNotFinal([message(2), message(1)]);
+    });
   });
 }
 

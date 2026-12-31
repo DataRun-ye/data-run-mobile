@@ -196,6 +196,34 @@ void main() {
     });
   });
 
+  group('what the entry dialogs ask the record', () {
+    test(
+        'a row\'s field: the other row that holds a label, by its number; '
+        'never the field\'s own row', () async {
+      await open(rowsOf([bale1, bale2, net1]));
+      final check =
+          receipt.instance.duplicateRowOf(codeField(rows()[1]))!;
+
+      for (final (value, row) in [
+        (typed1, 1),
+        (bale2, null),
+        ('(00)${sscc(2)}', null),
+        (net1OtherBatch, 3),
+        (bale3, null),
+      ]) {
+        expect(check(code(value)), row, reason: value);
+      }
+    });
+
+    test('a field in no repeat\'s row: no check', () async {
+      await open(rowsOf([bale1]), form: receiptForm(headerCode: true));
+      final seal = (receipt.instance.formSection.element('main') as Section)
+          .element('seal') as FieldInstance<String>;
+
+      expect(receipt.instance.duplicateRowOf(seal), isNull);
+    });
+  });
+
   group('each writer of a code into a row meets R6', () {
     /// The record is not offered as final: its completion asks to check the
     /// fields, and names R6 at each row's code.

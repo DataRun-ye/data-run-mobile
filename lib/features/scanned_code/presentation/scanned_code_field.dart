@@ -7,7 +7,6 @@ import 'package:datarunmobile/features/form_submission/application/element/form_
 import 'package:datarunmobile/features/form_submission/application/element/form_instance.dart';
 import 'package:datarunmobile/features/scanned_code/application/duplicate_code_validator.dart';
 import 'package:datarunmobile/features/scanned_code/application/entered_code.dart';
-import 'package:datarunmobile/features/scanned_code/application/row_codes.dart';
 import 'package:datarunmobile/features/scanned_code/application/scan_fill_targets.dart';
 import 'package:datarunmobile/features/scanned_code/application/scan_fills.dart';
 import 'package:datarunmobile/features/scanned_code/application/scan_session.dart';
@@ -49,8 +48,9 @@ typedef OpenTypedEntryFor = Future<EnteredCode?> Function(
 /// تشغيلة YE522545 · إنتاج 12/2025», with «مكتوب» first and the keyboard
 /// for its icon when the code was typed. A value that does not read as a
 /// code shows as stored. In a repeat's row, both refuse a code another row
-/// of the record holds, as the scan screen does (R6, [RowCodes]); the
-/// row's own code is no duplicate of itself.
+/// of the record holds, as the record judges it once written (R6,
+/// [FormInstance.duplicateRowOf]); the row's own code is no duplicate of
+/// itself.
 class ScannedCodeField extends StatelessWidget {
   const ScannedCodeField({
     super.key,
@@ -102,18 +102,6 @@ class ScannedCodeField extends StatelessWidget {
     return false;
   }
 
-  /// The row of the record that holds [code] already, other than the
-  /// field's own (R6), as the record's codes of the field's repeat give it:
-  /// the scan screen's check. Null outside a repeat.
-  DuplicateRow? _duplicateRow(FormInstance form) {
-    final row = ScanFillScope.of(element);
-    if (row is! RepeatItemInstance) return null;
-    final repeat = row.parentSection;
-    if (repeat is! RepeatSection) return null;
-    final codes = form.rowCodes(repeat, element.template.id);
-    return (code) => codes.rowHolding(code, except: row);
-  }
-
   @override
   Widget build(BuildContext context) {
     final formInstance = appLocator<FormInstance>();
@@ -147,8 +135,7 @@ class ScannedCodeField extends StatelessWidget {
         final value = field.value;
         final empty = value == null || value.isEmpty;
         final refused = targets is FillsRefused;
-        final countField =
-            targets is FillTargets ? targets.countField : null;
+        final countField = targets.countField;
         final enabled = field.control.enabled && !refused;
         void enter(EnteredCode? entered) {
           if (entered == null || targets is! FillTargets) return;
@@ -168,7 +155,7 @@ class ScannedCodeField extends StatelessWidget {
           onTap: () async => enter(await openScanner(
             field.context,
             settings,
-            duplicateRow: _duplicateRow(formInstance),
+            duplicateRow: formInstance.duplicateRowOf(element),
             countField: countField,
           )),
           child: InputDecorator(
@@ -219,7 +206,7 @@ class ScannedCodeField extends StatelessWidget {
                     field.context,
                     settings,
                     empty ? null : texts.codeOf(value)?.level,
-                    duplicateRow: _duplicateRow(formInstance),
+                    duplicateRow: formInstance.duplicateRowOf(element),
                     countField: countField,
                   )),
                   icon: const Icon(Icons.keyboard),

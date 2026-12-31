@@ -10,6 +10,11 @@ import 'package:datarunmobile/database/shared/value_type.dart';
 sealed class ScanFillTargets {
   const ScanFillTargets();
 
+  /// The field a typed bale's count goes to, whose rules typed entry keeps
+  /// (typedCountProblem); null when the field fills none, or its fills are
+  /// refused and it is entered into no more.
+  FieldTemplate? get countField;
+
   static final _resolved = Expando<Map<String, ScanFillTargets>>();
 
   /// The targets of [field]'s fills in [form], resolved on first use; a
@@ -139,6 +144,7 @@ final class FillTargets extends ScanFillTargets {
 
   /// The field the count goes to, whose rules a count typed for it keeps
   /// (typedCountProblem).
+  @override
   final FieldTemplate? countField;
 
   String? get countId => countField?.id;
@@ -151,6 +157,9 @@ final class FillsRefused extends ScanFillTargets {
   const FillsRefused(this.problems);
 
   final List<String> problems;
+
+  @override
+  FieldTemplate? get countField => null;
 
   @override
   String toString() => 'FillsRefused(${problems.join('; ')})';

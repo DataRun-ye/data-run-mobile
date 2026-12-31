@@ -18,6 +18,7 @@ import 'package:datarunmobile/features/form_submission/application/form_referenc
 import 'package:datarunmobile/features/form_submission/application/hidden_stored_content.dart';
 import 'package:datarunmobile/features/scanned_code/application/row_codes.dart';
 import 'package:datarunmobile/features/scanned_code/application/scan_fills.dart';
+import 'package:datarunmobile/features/scanned_code/application/scan_session.dart';
 import 'package:datarunmobile/features/scanned_code/application/sent_codes.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -317,14 +318,35 @@ class FormInstance {
     for (final field
         in getFormElementIterator<ScannedCodeFieldInstance>(root)) {
       if (!RowCodes.judges(field.template)) continue;
-      final row = ScanFillScope.of(field);
-      if (row is! RepeatItemInstance) continue;
-      final repeat = row.parentSection;
-      if (repeat is! RepeatSection) continue;
-      final codes = rowCodes(repeat, field.template.id);
-      field.judgeDuplicates(
-          (value) => codes.rowHoldingValue(value, except: row));
+      if (_codesOf(field) case (final codes, final row)?) {
+        field.judgeDuplicates(
+            (value) => codes.rowHoldingValue(value, except: row));
+      }
     }
+  }
+
+  /// The early R6 check that the entry dialogs of [field], the camera and
+  /// typed entry, make (scan-flow design 2.5): the row, by its number,
+  /// other than [field]'s own, that holds a code already, as the record's
+  /// codes of [field]'s repeat find it; null outside a repeat's rows. It
+  /// says at once what the record judges once the code is written
+  /// ([ScannedCodeFieldInstance]).
+  DuplicateRow? duplicateRowOf(FieldInstance<String> field) =>
+      switch (_codesOf(field)) {
+        (final codes, final row)? => (code) =>
+            codes.rowHolding(code, except: row),
+        null => null,
+      };
+
+  /// The codes of the repeat whose row [field] is in, at [field], and that
+  /// row: the rows R6 compares, and the one that is [field]'s own; null
+  /// for a field in no repeat's row.
+  (RowCodes, RepeatItemInstance)? _codesOf(FieldInstance<String> field) {
+    final row = ScanFillScope.of(field);
+    if (row is! RepeatItemInstance) return null;
+    final repeat = row.parentSection;
+    if (repeat is! RepeatSection) return null;
+    return (rowCodes(repeat, field.template.id), row);
   }
 
   void _trackCodes(RepeatSection repeat, RepeatItemInstance row) {

@@ -305,6 +305,32 @@ void main() {
     });
 
     testWidgets(
+        'an existing row changed to the bale row 2 holds, scanned or typed: '
+        '«مكرر» with row 2, and the row keeps its own bale', (tester) async {
+      build([
+        {'code': '(00)069733253918768281', 'nets': 30, 'how': 'TYPED'},
+        {'code': baleCode, 'nets': 50, 'how': 'SCANNED'},
+      ]);
+      await pumpEditor(tester);
+      final row = bales.elements.first;
+
+      await scanBale(tester);
+      expect(find.text('هذا الملصق مُضاف من قبل في الصف 2.'), findsOneWidget);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+
+      await typeBale(tester, '069733253918768274', '50');
+      expect(find.text('مكرر: هذا الملصق مُضاف من قبل في الصف 2.'),
+          findsOneWidget);
+      await tester.tap(find.byTooltip('إغلاق'));
+      await tester.pumpAndSettle();
+
+      expect(row.element('code').value, '(00)069733253918768281');
+      expect(row.element('nets').value, 30);
+      expect(row.element('how').value, 'TYPED');
+    });
+
+    testWidgets(
         'a typed bale scanned again in its own row: accepted, the label\'s '
         'code, count and SCANNED in that row', (tester) async {
       build([

@@ -26,6 +26,8 @@ import 'itn_labels.dart';
 /// the rule's expression holds. [scanSettings] false leaves the barcode
 /// without scan settings, as the deployed receipt of version 3 has it;
 /// [barcodeShownWhen] shows the barcode while the rule's expression holds.
+/// [headerCode] adds a scanned-code field to the header, `seal`, outside
+/// the rows.
 FormTemplateRepository receiptForm({
   Map<String, String> rowFields = const {},
   bool linkExpected = true,
@@ -33,6 +35,7 @@ FormTemplateRepository receiptForm({
   String? partsShownWhen,
   bool scanSettings = true,
   String? barcodeShownWhen,
+  bool headerCode = false,
 }) =>
     formRepositoryFromJson({
       'uid': 'receipt',
@@ -77,6 +80,19 @@ FormTemplateRepository receiptForm({
           'order': 4,
           'label': {'ar': 'العدد المتوقع', 'en': 'Expected'},
         },
+        if (headerCode)
+          {
+            'id': 'seal-field',
+            'name': 'seal',
+            'type': 'ScannedCode',
+            'path': 'main.seal',
+            'parent': 'main-section',
+            'order': 5,
+            'label': {'ar': 'الختم', 'en': 'Seal'},
+            'scan': {
+              'accepts': ['LOGISTIC_UNIT'],
+            },
+          },
         {
           'id': 'barcode-field',
           'name': 'barcode',

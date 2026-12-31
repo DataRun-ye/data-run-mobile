@@ -99,7 +99,7 @@ void main() {
       .at(row - 1);
   final deleteRow = find.text('حذف الصف');
   final confirm = find.text('سيتم حذف 1 عنصر، هل أنت متأكد؟');
-  final rowHasErrors = find.textContaining('يحوي أخطاء');
+  final rowHasErrors = find.textContaining(' · فيه خطأ');
   final editor = find.byType(EditRowScreen);
 
   /// The row editor's box of the row's pallet.

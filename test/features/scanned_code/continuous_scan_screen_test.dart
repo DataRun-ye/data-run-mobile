@@ -891,9 +891,9 @@ void main() {
   });
 
   testWidgets(
-      'back from the row editor with an edit not saved asks too: «إلغاء» '
-      'keeps the edit open; «تجاهل» closes it, the row as the record holds '
-      'it, nothing deleted', (tester) async {
+      'back from the row editor with an edit not saved asks too: «متابعة '
+      'التعديل» keeps the edit open; «خروج دون حفظ» closes it, the row as '
+      'the record holds it, nothing deleted', (tester) async {
     await holdBaleOneTwice(tester);
     await tester.tap(rowNumber(2));
     await tester.pumpAndSettle();
@@ -907,7 +907,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(question, findsOneWidget);
     expect(find.byType(EditRowScreen), findsOneWidget);
-    await tester.tap(find.widgetWithText(TextButton, S.current.cancel));
+    await tester.tap(find.widgetWithText(TextButton, S.current.keepEditing));
     await tester.pumpAndSettle();
     expect(find.byType(EditRowScreen), findsOneWidget);
     expect(find.descendant(of: palletBox(), matching: find.text('p9')),

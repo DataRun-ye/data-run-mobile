@@ -284,7 +284,7 @@ void main() {
 
       for (final (row, erring) in [(0, true), (1, false), (2, true)]) {
         await pumpCell(tester, row, 'code');
-        expect(find.textContaining('! يحوي أخطاء'),
+        expect(find.textContaining(' · فيه خطأ'),
             erring ? findsOneWidget : findsNothing,
             reason: 'row ${row + 1}');
       }

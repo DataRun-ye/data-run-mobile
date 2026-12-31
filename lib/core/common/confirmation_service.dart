@@ -23,6 +23,38 @@ class ConfirmationService {
       );
 }
 
+/// Shows a confirmation dialog: true once confirmed, false on «إلغاء» or
+/// when it is dismissed. Its buttons close it from its own context, so it
+/// closes wherever it was pushed.
+Future<bool> askToConfirm({
+  required BuildContext context,
+  required String title,
+  required String body,
+  required String confirmLabel,
+}) async =>
+    await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(title),
+        content: ConstrainedBox(
+          constraints: BoxConstraints(
+              maxHeight: MediaQuery.of(context).size.height * 0.5),
+          child: SingleChildScrollView(
+            child: ExpandableText(text: body, trimLines: 3),
+          ),
+        ),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(false),
+              child: Text(S.of(context).cancel)),
+          ElevatedButton(
+              onPressed: () => Navigator.of(dialogContext).pop(true),
+              child: Text(confirmLabel)),
+        ],
+      ),
+    ) ??
+    false;
+
 /// Shows a confirmation dialog and, if confirmed, runs [onConfirmed].
 /// Returns true if the action ran, false otherwise.
 Future<bool> withConfirmation({
@@ -32,31 +64,10 @@ Future<bool> withConfirmation({
   required String confirmLabel,
   required FutureOr<void> Function() onConfirmed,
 }) async {
-  final confirmed = await showDialog<bool>(
-        context: context,
-        builder: (_) => AlertDialog(
-          title: Text(title),
-          content: ConstrainedBox(
-            constraints: BoxConstraints(maxHeight: MediaQuery.of(context).size.height * 0.5),
-            child: SingleChildScrollView(
-              child: ExpandableText(text: body, trimLines: 3),
-            ),
-          ),
-          actions: [
-            TextButton(
-                onPressed: () => Navigator.of(context).pop(false),
-                child: Text(S.of(context).cancel)),
-            ElevatedButton(
-                onPressed: () => Navigator.of(context).pop(true),
-                child: Text(confirmLabel)),
-          ],
-        ),
-      ) ??
-      false;
-
-  if (confirmed) {
-    await onConfirmed();
-    return true;
+  if (!await askToConfirm(
+      context: context, title: title, body: body, confirmLabel: confirmLabel)) {
+    return false;
   }
-  return false;
+  await onConfirmed();
+  return true;
 }

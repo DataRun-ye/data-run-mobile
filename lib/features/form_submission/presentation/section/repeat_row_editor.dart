@@ -21,11 +21,13 @@ import 'package:reactive_forms/reactive_forms.dart';
 /// editor's close. Returns how it was closed.
 ///
 /// With [onDelete], the editor offers «حذف الصف» for a row the record holds
-/// already (a row just added, [isNew], goes with back): it closes, an edit
-/// not saved goes as a discard takes it ([RepeatRowEditSession.discard]),
-/// and [onDelete] deletes the row as the record holds it, as its opener's
-/// own delete does: the scan screen's, with «تراجع»; the table's, once
-/// confirmed.
+/// already (a row just added, [isNew], goes with back). The opener's
+/// [confirmDelete], if it asks, asks while the editor is still open: a no
+/// leaves the editor as it was, its edit in it. Once yes, or at once
+/// without one, the editor closes, an edit not saved goes as a discard
+/// takes it ([RepeatRowEditSession.discard]), and [onDelete] deletes the
+/// row as the record holds it, as its opener's own delete does: the scan
+/// screen's at once, with «تراجع»; the table's once its confirm said yes.
 Future<RepeatRowEditResult?> editRepeatRow(
   BuildContext context,
   FormInstance formInstance,
@@ -35,6 +37,7 @@ Future<RepeatRowEditResult?> editRepeatRow(
   bool? formWasDirtyBeforeEdit,
   bool? formWasTouchedBeforeEdit,
   VoidCallback? onRowsChanged,
+  Future<bool> Function()? confirmDelete,
   FutureOr<void> Function(RepeatItemInstance row)? onDelete,
 }) async {
   final enclosingSession = RepeatRowEditSessionScope.maybeOf(context);
@@ -63,6 +66,7 @@ Future<RepeatRowEditResult?> editRepeatRow(
             item: row,
             session: session,
             canDelete: onDelete != null && !isNew,
+            confirmDelete: confirmDelete,
             onSave: () async {
               // A save of the record deletes what a rule hides; asked
               // first. A row of a row saves with its row, later.

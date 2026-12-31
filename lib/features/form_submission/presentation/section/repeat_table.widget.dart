@@ -83,24 +83,39 @@ class RepeatTableState extends ConsumerState<RepeatTable> {
   }
 
   Future<void> _confirmAndDelete(List<RepeatItemInstance> items) async {
-    if (items.isEmpty || !mounted) {
+    if (items.isEmpty) {
       return;
     }
 
     final confirmedItems = List<RepeatItemInstance>.of(items);
-    await withConfirmation(
+    if (await _confirmDelete(confirmedItems.length)) {
+      _delete(confirmedItems);
+    }
+  }
+
+  /// The table's confirm of a delete of [count] rows: true once confirmed.
+  /// The row editor's «حذف الصف» asks it while the editor is still open.
+  Future<bool> _confirmDelete(int count) async {
+    if (!mounted) {
+      return false;
+    }
+    return askToConfirm(
       context: context,
       title: S.of(context).confirm,
-      body: S.of(context).confirmDeleteItemsSelected(confirmedItems.length),
+      body: S.of(context).confirmDeleteItemsSelected(count),
       confirmLabel: S.of(context).delete,
-      onConfirmed: () {
-        final formInstance = appLocator<FormInstance>();
-        formInstance.removeRepeatedItems(confirmedItems, _repeatInstance);
-        _dataSource.replaceItems(_repeatInstance.elements);
-        _moveToLastAvailablePage();
-        _repeatInstance.elementControl.markAsTouched();
-      },
     );
+  }
+
+  void _delete(List<RepeatItemInstance> items) {
+    if (!mounted) {
+      return;
+    }
+    final formInstance = appLocator<FormInstance>();
+    formInstance.removeRepeatedItems(items, _repeatInstance);
+    _dataSource.replaceItems(_repeatInstance.elements);
+    _moveToLastAvailablePage();
+    _repeatInstance.elementControl.markAsTouched();
   }
 
   /// The first row of the last page.
@@ -582,9 +597,10 @@ class RepeatTableState extends ConsumerState<RepeatTable> {
         formWasDirtyBeforeEdit: formWasDirtyBeforeEdit,
         formWasTouchedBeforeEdit: formWasTouchedBeforeEdit,
         onRowsChanged: () => _dataSource.replaceItems(_repeatInstance.elements),
-        // The editor's «حذف الصف» deletes as the table's delete does, once
-        // confirmed.
-        onDelete: (row) => _confirmAndDelete([row]),
+        // The editor's «حذف الصف» asks the table's confirm while the
+        // editor is still open, then deletes as the table's delete does.
+        confirmDelete: () => _confirmDelete(1),
+        onDelete: (row) => _delete([row]),
       );
 }
 

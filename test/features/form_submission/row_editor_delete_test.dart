@@ -19,9 +19,11 @@ import '../../support/records_harness.dart';
 import '../scanned_code/support/receipt_form.dart';
 
 /// The row editor's «حذف الصف», opened from the record's table: the remedy
-/// a row's error names («… أو احذف الصف»), where it is named. The table
-/// deletes the row as its own delete does, once confirmed; a row just
-/// added has none, back takes it away. Every code here is invented.
+/// a row's error names («… أو احذف الصف»), where it is named. The table's
+/// confirm asks over the editor: «إلغاء» leaves the editor open as it was,
+/// «حذف» deletes the row as the record holds it, as the table's own delete
+/// does; a row just added has none, back takes it away. Every code here is
+/// invented.
 void main() {
   setUpAll(() => S.load(const Locale('ar')));
 
@@ -44,12 +46,25 @@ void main() {
 
   final bale1 = baleWith(sscc(1));
 
-  /// A draft receipt holding [rows], in a place whose team has the form,
-  /// open on the form screen at 360 dp, its rows' table in view.
-  Future<void> openForm(
-      WidgetTester tester, List<Map<String, Object?>> rows) async {
+  /// Frames, the database's futures running between them, until [done]
+  /// holds; not within 500 frames, the test fails, saying [what].
+  Future<void> pumpUntil(
+      WidgetTester tester, bool Function() done, String what) async {
+    for (var frame = 0; !done(); frame++) {
+      if (frame >= 500) fail('$what: not within 500 frames');
+      await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 2)));
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+  }
+
+  /// A draft receipt holding [rows], over [form] when given, in a place
+  /// whose team has the form, open on the form screen at 360 dp, its rows'
+  /// table in view.
+  Future<void> openForm(WidgetTester tester, List<Map<String, Object?>> rows,
+      {FormTemplateRepository? form}) async {
     await tester.runAsync(() async {
-      receipt = await openReceipt(db, rows: rows);
+      receipt = await openReceipt(db, form: form, rows: rows);
       await storeTestAssignment(db, assignment: 'a-1', orgUnit: 'ou-1');
       await grantTestForm(db, 'receipt', ['a-1']);
       await (db.update(db.dataInstances)..where((r) => r.id.equals(receiptId)))
@@ -77,12 +92,8 @@ void main() {
         ),
       ),
     ));
-    for (var frame = 0; find.byType(LazyTable).evaluate().isEmpty; frame++) {
-      if (frame >= 500) fail('the rows\' table: not within 500 frames');
-      await tester.runAsync(
-          () => Future<void>.delayed(const Duration(milliseconds: 2)));
-      await tester.pump(const Duration(milliseconds: 16));
-    }
+    await pumpUntil(tester, () => find.byType(LazyTable).evaluate().isNotEmpty,
+        'the rows\' table');
     await tester.pumpAndSettle();
   }
 
@@ -100,11 +111,88 @@ void main() {
   final deleteRow = find.text('حذف الصف');
   final confirm = find.text('سيتم حذف 1 عنصر، هل أنت متأكد؟');
   final rowHasErrors = find.textContaining('يحوي أخطاء');
+  final editor = find.byType(EditRowScreen);
+
+  /// The row editor's box of the row's pallet.
+  Finder palletBox() => find.ancestor(
+      of: find.textContaining('الحقل pallet'),
+      matching: find.byType(TextField));
+
+  /// Each row the record holds now: its bale and its pallet.
+  List<(Object?, Object?)> heldRows() => [
+        for (final row in receipt.transactions.elements)
+          (row.element('barcode').value, row.element('pallet').value),
+      ];
+
+  /// The pallet of each row of the record as stored.
+  Future<List<Object?>> storedPallets(WidgetTester tester) async => [
+        for (final row in await tester.runAsync(() => storedRows(db)) ?? [])
+          row['pallet'],
+      ];
+
+  final bale2 = baleWith(sscc(2));
+
+  /// A receipt of two rows, each with a pallet, row 2 open in the editor
+  /// from the table, its pallet edited to p9 and not saved, then
+  /// «حذف الصف»: the table's confirm.
+  Future<void> deleteRowTwoEdited(WidgetTester tester) async {
+    await openForm(tester, form: receiptForm(rowFields: {'pallet': 'Text'}), [
+      {...receiptRow('r0', bale1, 50), 'pallet': 'p1'},
+      {...receiptRow('r1', bale2, 50), 'pallet': 'p2'},
+    ]);
+    await tapInView(tester, editOfRow(2));
+    await tester.enterText(palletBox(), 'p9');
+    await tester.pumpAndSettle();
+    await tester.tap(deleteRow);
+    await tester.pumpAndSettle();
+    expect(confirm, findsOneWidget);
+    expect(editor, findsOneWidget, reason: 'it asks over the editor');
+  }
+
+  testWidgets(
+      'an edit not saved, then «حذف الصف» and «إلغاء»: the editor stays '
+      'open, the edit in it, and its save keeps the edit', (tester) async {
+    await deleteRowTwoEdited(tester);
+    await tester.tap(find.widgetWithText(TextButton, 'إلغاء'));
+    await tester.pumpAndSettle();
+
+    expect(confirm, findsNothing);
+    expect(editor, findsOneWidget);
+    expect(find.descendant(of: palletBox(), matching: find.text('p9')),
+        findsOneWidget);
+    expect(heldRows(), [(bale1, 'p1'), (bale2, 'p9')]);
+
+    await tester.tap(find.byTooltip(S.current.saveAndClose));
+    await pumpUntil(tester, () => editor.evaluate().isEmpty,
+        'the row editor saved and closed');
+    await tester.pumpAndSettle();
+
+    expect(heldRows(), [(bale1, 'p1'), (bale2, 'p9')]);
+    expect(await storedPallets(tester), ['p1', 'p9']);
+  });
+
+  testWidgets(
+      'an edit not saved, then «حذف الصف» and «حذف»: the row goes as the '
+      'record held it, its edit not with it; the delete waits for the '
+      'record\'s save, as the table\'s own does', (tester) async {
+    await deleteRowTwoEdited(tester);
+    await tester.tap(find.widgetWithText(ElevatedButton, 'حذف'));
+    await tester.pumpAndSettle();
+
+    expect(confirm, findsNothing);
+    expect(editor, findsNothing);
+    expect(heldRows(), [(bale1, 'p1')]);
+    expect(find.text('p9'), findsNothing);
+    expect(receipt.instance.form.dirty, isTrue,
+        reason: 'the delete waits for the record\'s save');
+    expect(await storedPallets(tester), ['p1', 'p2']);
+  });
 
   testWidgets(
       'R6 in the editor of row 2, opened from the table: «حذف الصف» asks the '
-      'table\'s confirm; «إلغاء» keeps the row, «حذف» takes it away and '
-      'both rows clear; a row then added offers none', (tester) async {
+      'table\'s confirm over the editor; «إلغاء» keeps the row, «حذف» takes '
+      'it away and both rows clear; a row then added offers none',
+      (tester) async {
     await openForm(tester, [
       receiptRow('r0', bale1, 50),
       receiptRow('r1', '(00)${sscc(1)}', 50, method: 'TYPED'),
@@ -112,16 +200,21 @@ void main() {
     expect(rowHasErrors, findsNWidgets(2));
 
     await tapInView(tester, editOfRow(2));
-    expect(
+    final duplicate =
         find.text('هذا الملصق مُضاف أيضًا في الصف 1. امسح الملصق الصحيح، أو '
-            'احذف الصف.'),
-        findsOneWidget);
+            'احذف الصف.');
+    expect(duplicate, findsOneWidget);
     await tester.tap(deleteRow);
     await tester.pumpAndSettle();
-    expect(find.byType(EditRowScreen), findsNothing);
     expect(confirm, findsOneWidget);
+    expect(editor, findsOneWidget, reason: 'it asks over the editor');
     await tester.tap(find.widgetWithText(TextButton, 'إلغاء'));
     await tester.pumpAndSettle();
+    expect(editor, findsOneWidget);
+    expect(duplicate, findsOneWidget);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(editor, findsNothing);
     expect(receipt.transactions.elements, hasLength(2));
     expect(rowHasErrors, findsNWidgets(2));
 
@@ -141,7 +234,7 @@ void main() {
     expect(receipt.instance.formSection.hasErrors, isFalse);
 
     await tapInView(tester, find.byKey(const ValueKey('repeat-add')));
-    expect(find.byType(EditRowScreen), findsOneWidget);
+    expect(editor, findsOneWidget);
     expect(deleteRow, findsNothing, reason: 'a row just added goes with back');
   });
 }

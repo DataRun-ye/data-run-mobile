@@ -20,14 +20,21 @@ class EditRowScreen extends StatefulWidget {
     required this.onSave,
     required this.onSaveError,
     this.canDelete = false,
+    this.confirmDelete,
   });
 
   final String? title;
 
   /// Whether it offers «حذف الصف», for a row the record holds already: it
-  /// then closes with [RepeatRowEditResult.deleted], and its opener deletes
-  /// the row as its own delete does. It deletes nothing itself.
+  /// then closes with [RepeatRowEditResult.deleted], once [confirmDelete]
+  /// said yes, and its opener deletes the row as its own delete does. It
+  /// deletes nothing itself.
   final bool canDelete;
+
+  /// The opener's confirm of «حذف الصف», asked while the screen is still
+  /// open: on no it stays as it was, its edit in it. Null: it closes at
+  /// once, for an opener whose delete is undone instead.
+  final Future<bool> Function()? confirmDelete;
 
   /// Saves the row; returns whether it saved. The screen closes only
   /// then: a save the person stopped leaves the row open, as it was.
@@ -104,9 +111,7 @@ class _EditRowScreenState extends State<EditRowScreen> {
           ? [
               TextButton.icon(
                 style: TextButton.styleFrom(foregroundColor: cs.error),
-                onPressed: _isSaving
-                    ? null
-                    : () => _requestPop(RepeatRowEditResult.deleted),
+                onPressed: _isSaving ? null : _delete,
                 icon: const Icon(Icons.delete_outline),
                 label: Text(S.of(context).scanDeleteRow),
               ),
@@ -231,6 +236,16 @@ class _EditRowScreenState extends State<EditRowScreen> {
       if (mounted && !_isClosing) {
         setState(() => _isSaving = false);
       }
+    }
+  }
+
+  Future<void> _delete() async {
+    if (_isSaving || _isClosing) {
+      return;
+    }
+    final confirmed = await widget.confirmDelete?.call() ?? true;
+    if (confirmed && mounted) {
+      _requestPop(RepeatRowEditResult.deleted);
     }
   }
 

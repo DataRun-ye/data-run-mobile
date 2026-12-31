@@ -306,6 +306,47 @@ void main() {
   });
 
   testWidgets(
+      'the header\'s teams line names each team of the rows once, by its '
+      'code, in the codes\' order (7, 8, 10, 70), whatever order they are '
+      'stored in', (tester) async {
+    final form = (await tester.runAsync(() async {
+      final form = await store();
+      for (final (team, code) in [
+        ('team-70', '70'),
+        ('team-8', '8'),
+        ('team-10', '10'),
+      ]) {
+        await storeTestTeam(db, team, code: code);
+        await storeTestAssignment(db,
+            assignment: 'a-$team',
+            orgUnit: 'ou-$team',
+            orgUnitName: 'قرية $code',
+            orgUnitCode: '05$code',
+            team: team);
+        await grantTestForm(db, householdForm, ['a-$team']);
+        await storeTestRecord(db,
+            id: 'rec-$team',
+            formId: householdForm,
+            assignment: 'a-$team',
+            data: householdRecord(households: [household()]));
+      }
+      return form;
+    }))!;
+    await open(tester, form);
+    final s = S.current;
+    await shareAs(tester, ExportFormat.csv);
+
+    final lines = _parse(
+        utf8.decode((await sharedFile(tester, sharer.shared.single)).bytes));
+    expect(lines[2], [
+      s.teams,
+      'الفريق \u20667\u2069، الفريق \u20668\u2069، '
+          'الفريق \u206610\u2069، الفريق \u206670\u2069',
+    ]);
+    await unmountRecordsScreen(tester);
+  });
+
+  testWidgets(
       'grouped by two keys, one column a key, as a spreadsheet\'s tabular '
       'form: each level-1 group\'s subtotal line «{group} · الإجمالي» over '
       'its lines, which name both values; the grouping names both keys; a '

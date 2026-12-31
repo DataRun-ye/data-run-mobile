@@ -1,5 +1,5 @@
 import 'package:datarunmobile/core/main_constants.dart';
-import 'package:datarunmobile/data/record_placement.dart' show teamLabelOf;
+import 'package:datarunmobile/core/util/team_label.dart';
 import 'package:datarunmobile/generated/l10n.dart';
 import 'package:flutter/widgets.dart' show Locale;
 import 'package:flutter_test/flutter_test.dart';

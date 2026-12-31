@@ -1639,7 +1639,7 @@ class AddTarget {
     required this.orgUnitLabel,
     required this.orgUnitName,
     required this.team,
-    required this.teamLabel,
+    this.teamCode,
     this.orgUnitCode,
     this.parentName,
     this.addPermission = true,
@@ -1665,7 +1665,11 @@ class AddTarget {
   /// places of one name apart.
   final String? parentName;
   final String team;
-  final String teamLabel;
+
+  /// The team's code, as the server sends it: what the targets are sorted
+  /// by (`compareTeamCodes`); a screen names the team by it
+  /// (`teamLabelOf`). Null when the phone holds none.
+  final String? teamCode;
 }
 
 /// Where a new record of [formId] can be made, in [activityId], as one
@@ -1775,19 +1779,9 @@ Future<List<AddTarget>> readAddTargets(
           orgUnitName: placeNameOf(name: row.read(orgUnits.name), id: orgUnit),
           parentName: row.read(parents.name),
           team: row.read(assignments.team)!,
-          teamLabel: teamLabelOf(row.read(teams.code) ??
-              managedCodes[row.read(assignments.team)]),
+          teamCode:
+              row.read(teams.code) ?? managedCodes[row.read(assignments.team)],
           addPermission: row.read(grants.canAddSubmissions) == true,
         ),
   ];
-}
-
-/// A team as the app names it: «الفريق» and its code, isolated (teamWithCode);
-/// «الفريق» alone when it has none. Looked up by name, as `team` is, so that
-/// it reads the same wherever the messages are loaded.
-String teamLabelOf(String? code) {
-  final shown = code?.trim() ?? '';
-  return shown.isEmpty
-      ? Intl.message('team')
-      : Intl.message('Team $shown', name: 'teamWithCode', args: [shown]);
 }

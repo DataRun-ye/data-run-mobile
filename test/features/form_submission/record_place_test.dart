@@ -246,7 +246,7 @@ void main() {
         findsOneWidget);
     expect(
         find.descendant(
-            of: sheet, matching: find.textContaining(teamLabelOf('7'))),
+            of: sheet, matching: find.textContaining('الفريق \u20667\u2069')),
         findsNothing,
         reason: 'no other line has this place: the team tells nothing');
     await tester.tap(lines.first);

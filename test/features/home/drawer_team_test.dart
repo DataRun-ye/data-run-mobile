@@ -5,7 +5,6 @@ import 'package:datarunmobile/data/app_about_info.provider.dart';
 import 'package:datarunmobile/database/app_database.dart';
 import 'package:datarunmobile/di/injection.dart';
 import 'package:datarunmobile/features/home/presentation/drawer/app_drawer.dart';
-import 'package:datarunmobile/generated/l10n.dart';
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart' show RenderParagraph;
@@ -68,14 +67,11 @@ void main() {
         ],
       );
       await tester.tap(find.byType(DrawerButton));
-      for (var i = 0; i < 6; i++) {
-        await tester.runAsync(
-            () => Future<void>.delayed(const Duration(milliseconds: 20)));
-        await tester.pump(const Duration(milliseconds: 100));
-      }
+      // The team is read from the database once the drawer opens.
+      const ownTeam = 'الفريق \u20667\u2069';
+      await pumpUntilShown(tester, find.textContaining(ownTeam));
 
       final header = find.byType(Drawer);
-      final ownTeam = S.current.teamWithCode('7');
       expect(
           find.descendant(
               of: header, matching: find.textContaining('مستخدم تجريبي')),
@@ -107,6 +103,54 @@ void main() {
     });
   }
 
+  testWidgets(
+      'a person in several teams: the account line names each by its code, '
+      'in the codes\' order (7, 8, 10, 70), whatever order they are stored in',
+      (tester) async {
+    for (final (team, code) in [
+      ('team-70', '70'),
+      ('team-8', '8'),
+      ('team-10', '10'),
+    ]) {
+      await storeTestTeam(db, team, code: code);
+    }
+    appLocator
+      ..unregister<AuthManager>()
+      ..registerSingleton<AuthManager>(_SignedIn(const UserSession(
+          id: 'user-3',
+          username: '700000003',
+          firstName: 'مستخدم تجريبي',
+          userTeamsUIDs: ['team-70', 'team-8', 'team-10', 'team-own'])));
+    await pumpRecordsScreen(
+      tester,
+      Scaffold(appBar: AppBar(), drawer: const AppDrawer()),
+      locale: const Locale('ar'),
+      screen: const Size(360, 640),
+      settle: false,
+      overrides: [
+        isOnlineProvider.overrideWith((ref) => Stream.value(true)),
+        appAboutInfoProvider.overrideWith((ref) async => AppAbout(
+            appName: 'Datarun',
+            packageName: 'org.example.datarun',
+            version: '6.1.3',
+            buildNumber: '60')),
+      ],
+    );
+    await tester.tap(find.byType(DrawerButton));
+    final line = find.byKey(const ValueKey('drawer-account-line'));
+    await pumpUntilShown(
+        tester,
+        find.descendant(
+            of: line, matching: find.textContaining('·'), matchRoot: true));
+
+    expect(
+        tester.widget<Text>(line).data,
+        '700000003 · '
+        'الفريق \u20667\u2069، الفريق \u20668\u2069، '
+        'الفريق \u206610\u2069، الفريق \u206670\u2069');
+    await unmountRecordsScreen(tester);
+  });
+
   for (final firstName in ['', '   ']) {
     testWidgets(
         'a person whose first name is ${firstName.isEmpty ? 'empty' : 'blank'}: '
@@ -135,11 +179,8 @@ void main() {
         ],
       );
       await tester.tap(find.byType(DrawerButton));
-      for (var i = 0; i < 6; i++) {
-        await tester.runAsync(
-            () => Future<void>.delayed(const Duration(milliseconds: 20)));
-        await tester.pump(const Duration(milliseconds: 100));
-      }
+      await pumpUntilShown(
+          tester, find.textContaining('700000002 · الفريق \u20667\u2069'));
 
       expect(tester.takeException(), isNull);
       expect(
@@ -167,4 +208,16 @@ class _SignedIn extends ChangeNotifier implements AuthManager {
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+/// Lets the database and the frames run until [shown] shows; fails if it
+/// never does.
+Future<void> pumpUntilShown(WidgetTester tester, Finder shown) async {
+  for (var frame = 0; frame < 500; frame++) {
+    if (shown.evaluate().isNotEmpty) return;
+    await tester
+        .runAsync(() => Future<void>.delayed(const Duration(milliseconds: 2)));
+    await tester.pump(const Duration(milliseconds: 16));
+  }
+  fail('$shown did not show');
 }

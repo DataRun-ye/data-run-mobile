@@ -178,7 +178,7 @@ Rename or remove one only with its lookup [M]:
   [`reactive_progress_select_chip.widget.dart:52`](../../lib/features/form_submission/presentation/field/reactive_progress_select_chip.widget.dart#L52), [`form_summary.dart:429`](../../lib/features/form_summary/application/form_summary.dart#L429), [`submission_table_cell.dart:48`](../../lib/features/data_instance/presentation/cell_widgets/submission_table_cell.dart#L48), [`:239`](../../lib/features/data_instance/presentation/cell_widgets/submission_table_cell.dart#L239));
 - the sync resources, `Intl.message(item.name)`: `activities`, `assignments`, `formTemplates`, `optionSets`, `orgUnits`,
   `referenceEntries`, `teams` ([`sync_resources_view.dart:60`](../../lib/features/sync/presentation/sync_resources_view.dart#L60), [`:366`](../../lib/features/sync/presentation/sync_resources_view.dart#L366));
-- by literal name: `team` and `teamWithCode` (`teamLabelOf` in [`record_placement.dart`](../../lib/data/record_placement.dart), which [`teams.provider.dart`](../../lib/data/teams.provider.dart) and [`display_value_lookup.dart`](../../lib/core/element_instance/display_value_lookup.dart) call), `yes`, `no`, `listSeparator` (
+- by literal name: `team` and `teamWithCode` (`teamLabelOf` in [`team_label.dart`](../../lib/core/util/team_label.dart), a display text only: the data keeps a team's code, and lists of teams sort by it), `yes`, `no`, `listSeparator` (
   [`form_summary.dart:438`](../../lib/features/form_summary/application/form_summary.dart#L438), [`map_value_to_display.dart:29-30`](../../lib/features/form/application/map_value_to_display.dart#L29-L30)).
 
 ## Sources

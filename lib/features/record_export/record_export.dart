@@ -7,7 +7,7 @@ import 'package:datarunmobile/app/di/injection.dart';
 import 'package:datarunmobile/core/logging/new_app_logging.dart';
 import 'package:datarunmobile/core/util/date_helper.dart';
 import 'package:datarunmobile/core/util/one_at_a_time.dart';
-import 'package:datarunmobile/data/record_placement.dart';
+import 'package:datarunmobile/core/util/team_label.dart';
 import 'package:datarunmobile/database/app_database.dart';
 import 'package:datarunmobile/features/record_export/xlsx.dart';
 import 'package:datarunmobile/generated/l10n.dart';
@@ -204,10 +204,10 @@ String exportText({
   ].join('\n');
 }
 
-/// The activities and the teams of [assignments], as an export names them:
-/// each activity by its name in the person's language (its label, else its
-/// name, as the home names it), each team by its code (never a person), in
-/// order.
+/// The activities and the teams of [assignments], as an export's header
+/// names them: each activity by its name in the person's language (its
+/// label, else its name, as the home names it), in order; each team once
+/// by its code (never a person), in the codes' order ([teamLabelsInOrder]).
 Future<({List<String> activities, List<String> teams})> readExportScope(
     AppDatabase db, Set<String> assignments) async {
   if (assignments.isEmpty) return (activities: <String>[], teams: <String>[]);
@@ -230,9 +230,10 @@ Future<({List<String> activities, List<String> teams})> readExportScope(
         in await (db.select(db.teams)..where((t) => t.id.isIn(teamIds))).get())
       team.id: team.code,
   };
-  final teams = {for (final team in teamIds) teamLabelOf(codes[team])}.toList()
-    ..sort();
-  return (activities: activities, teams: teams);
+  return (
+    activities: activities,
+    teams: teamLabelsInOrder([for (final team in teamIds) codes[team]]),
+  );
 }
 
 /// A time as the exports write it: the phone's local date and minute.

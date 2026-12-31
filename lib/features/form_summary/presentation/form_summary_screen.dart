@@ -20,6 +20,7 @@ import 'package:datarunmobile/core/util/number_display.dart';
 import 'package:datarunmobile/core/util/one_at_a_time.dart';
 import 'package:datarunmobile/core/util/place_label.dart';
 import 'package:datarunmobile/core/util/search_folding.dart';
+import 'package:datarunmobile/core/util/team_label.dart';
 import 'package:datarunmobile/features/common_ui_element/common/ui_helpers.dart';
 import 'package:datarunmobile/database/app_database.dart';
 import 'package:datarunmobile/database/shared/form_template_model.dart';
@@ -504,13 +505,12 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
             .firstWhereOrNull((a) => a.id == widget.activityId)
             ?.displayLabel ??
         '';
-    final teams = {
+    final teams = teamLabelsInOrder([
       for (final row in shown.rows)
         for (final assignment in row.assignments)
           if (source.labels.places[assignment] case final place?)
-            place.teamLabel,
-    }.toList()
-      ..sort();
+            place.teamCode,
+    ]);
     final localizations = MaterialLocalizations.of(context);
     // Each value filter's key and value isolated, as under the title: the
     // header joins them into one line, as its grouping line does.

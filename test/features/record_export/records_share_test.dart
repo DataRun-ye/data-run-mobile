@@ -123,6 +123,41 @@ void main() {
     await settle(tester, rounds: 3);
   }
 
+  test(
+      'the header\'s teams line names each team once, by its code, in the '
+      'codes\' order (7, 8, 10, 70), whatever order they are stored in',
+      () async {
+    await S.load(const Locale('ar'));
+    for (final (team, code) in [
+      ('team-70', '70'),
+      ('team-8', '8'),
+      ('team-10', '10'),
+      ('team-7', '7'),
+    ]) {
+      await storeTestTeam(db, team, code: code);
+      await storeTestAssignment(db,
+          assignment: 'a-$team', orgUnit: 'ou-$team', team: team);
+    }
+    // A second assignment of team 8: the team once.
+    await storeTestAssignment(db,
+        assignment: 'a-team-8-south', orgUnit: 'ou-south', team: 'team-8');
+
+    final scope = await readExportScope(db, {
+      'a-team-70',
+      'a-team-8',
+      'a-team-10',
+      'a-team-7',
+      'a-team-8-south',
+    });
+
+    expect(scope.teams, [
+      'الفريق \u20667\u2069',
+      'الفريق \u20668\u2069',
+      'الفريق \u206610\u2069',
+      'الفريق \u206670\u2069',
+    ]);
+  });
+
   testWidgets(
       'opened on a summary row\'s group, with a state filtered: the title\'s '
       'line and the header\'s filters line isolate the group, a Latin one '

@@ -2,7 +2,7 @@ import 'package:collection/collection.dart';
 import 'package:datarunmobile/app/di/injection.dart';
 import 'package:datarunmobile/core/form/element_template/get_item_local_string.dart';
 import 'package:datarunmobile/database/app_database.dart';
-import 'package:datarunmobile/data/record_placement.dart' show teamLabelOf;
+import 'package:datarunmobile/core/util/team_label.dart';
 import 'package:drift/drift.dart';
 import 'package:injectable/injectable.dart';
 

@@ -1,9 +1,12 @@
 import 'dart:async';
 
+import 'package:datarunmobile/core/form/element_template/field_template.entity.dart';
 import 'package:datarunmobile/core/form/element_template/scan_settings.dart';
 import 'package:datarunmobile/core/util/latin_digits_input_formatter.dart';
 import 'package:datarunmobile/features/scanned_code/application/entered_code.dart';
+import 'package:datarunmobile/features/scanned_code/application/scan_fill_targets.dart';
 import 'package:datarunmobile/features/scanned_code/application/scan_session.dart';
+import 'package:datarunmobile/features/scanned_code/application/typed_count.dart';
 import 'package:datarunmobile/features/scanned_code/presentation/label_date.dart';
 import 'package:datarunmobile/features/scanned_code/presentation/scan_signals.dart';
 import 'package:datarunmobile/features/scanned_code/presentation/scan_words.dart';
@@ -24,7 +27,8 @@ enum TypedEntryAction { useCode, add }
 /// plays the accept signal as it closes; to add a row
 /// ([TypedEntryAction.add]) the screen that adds it plays the signal, once
 /// the row is added or not. A typed bale is `(00)` alone, its count typed
-/// beside it when the field fills a count.
+/// beside it when the field fills a count, and checked by that count
+/// field's rules, as the row sheet checks it ([typedCountProblem]).
 class TypedEntryDialog extends StatefulWidget {
   const TypedEntryDialog({
     super.key,
@@ -32,13 +36,19 @@ class TypedEntryDialog extends StatefulWidget {
     required this.action,
     this.startLevel,
     this.scannedBaleNumber,
-    this.duplicateRow,
+    required this.duplicateRow,
+    required this.countField,
     this.reader,
     this.signals = const ScanSignals(),
   });
 
   final ScanSettings settings;
   final TypedEntryAction action;
+
+  /// The field a typed bale's count goes to (`scan.fills.count`,
+  /// [FillTargets.countField]), whose rules the count keeps; null when the
+  /// field fills none, and no count is asked.
+  final FieldTemplate? countField;
 
   /// The level it starts on when the field accepts both: the one last
   /// accepted in the record; a bale when null.
@@ -48,7 +58,8 @@ class TypedEntryDialog extends StatefulWidget {
   /// box starts with it, and the code stays scanned while it is kept.
   final NormalizedCode? scannedBaleNumber;
 
-  /// The row of the open record that holds a code already (R6).
+  /// The row of the open record that holds a code already (R6); null
+  /// outside a repeat.
   final DuplicateRow? duplicateRow;
 
   /// For tests: a reader other than this isolate's.
@@ -63,7 +74,8 @@ class TypedEntryDialog extends StatefulWidget {
     required TypedEntryAction action,
     CodeLevel? startLevel,
     NormalizedCode? scannedBaleNumber,
-    DuplicateRow? duplicateRow,
+    required DuplicateRow? duplicateRow,
+    required FieldTemplate? countField,
     ScanSignals signals = const ScanSignals(),
   }) =>
       Navigator.of(context).push<EnteredCode>(
@@ -75,6 +87,7 @@ class TypedEntryDialog extends StatefulWidget {
             startLevel: startLevel,
             scannedBaleNumber: scannedBaleNumber,
             duplicateRow: duplicateRow,
+            countField: countField,
             signals: signals,
           ),
         ),
@@ -127,7 +140,7 @@ class _TypedEntryDialogState extends State<TypedEntryDialog> {
 
   /// Whether a typed bale's count is asked: only when the field fills a
   /// count field with it (`scan.fills.count`); else it would go nowhere.
-  bool get _asksCount => widget.settings.fills.count != null;
+  bool get _asksCount => widget.countField != null;
 
   List<_Box> get _boxes => _level == CodeLevel.logisticUnit
       ? [_Box.baleNumber, if (_asksCount) _Box.count]
@@ -250,7 +263,10 @@ class _TypedEntryDialogState extends State<TypedEntryDialog> {
         }
         return note != null && !note.ok ? note : null;
       case _Box.count:
-        return text.isEmpty ? (text: _s.scanCountRequired, ok: false) : null;
+        return switch (typedCountProblem(widget.countField!, text)) {
+          final problem? => (text: problem, ok: false),
+          null => null,
+        };
       case _Box.serial:
         return text.isEmpty ? (text: _s.scanRequired, ok: false) : null;
       case _Box.batch:

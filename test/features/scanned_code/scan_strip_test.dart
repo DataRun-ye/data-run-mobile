@@ -284,7 +284,11 @@ void main() {
             .copyWith(textScaler: TextScaler.linear(textScale)),
         child: child!,
       ),
-      home: ScanLabelScreen(settings: settings, now: () => now),
+      home: ScanLabelScreen(
+          settings: settings,
+          duplicateRow: null,
+          countField: null,
+          now: () => now),
     ));
     await settleCamera(tester);
   }
@@ -396,7 +400,11 @@ void main() {
             .copyWith(textScaler: const TextScaler.linear(2)),
         child: child!,
       ),
-      home: ScanLabelScreen(settings: settings, now: () => now),
+      home: ScanLabelScreen(
+          settings: settings,
+          duplicateRow: null,
+          countField: null,
+          now: () => now),
     ));
     await settleCamera(tester);
     await hold(tester, [baleContentStrip], const Duration(seconds: 3));

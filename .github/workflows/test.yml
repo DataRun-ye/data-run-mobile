@@ -1,8 +1,10 @@
 name: test
 
 # The test gate: on every pull request, whatever its base, and on every
-# push to develop and main, flutter analyze, then flutter test.
-# Budget: 10 minutes of wall time.
+# push to develop and main, flutter analyze and flutter test, the tests in
+# three parts that run at once. `analyze and test`, the check the branches
+# require, passes only when the analysis and every part passed.
+# Budget: 10 minutes of wall time for a run.
 
 on:
   pull_request:
@@ -20,8 +22,8 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  analyze-and-test:
-    name: analyze and test
+  analyze:
+    name: analyze
     runs-on: ubuntu-24.04
     # Fails a hung run; the budget itself is 10 minutes.
     timeout-minutes: 15
@@ -37,16 +39,6 @@ jobs:
           # reads too. The action exits if flutter-version is also set.
           flutter-version-file: .fvmrc
           cache: true
-
-      # The database tests open SQLite through package:sqlite3, which on Linux
-      # loads the system's libsqlite3.so (from libsqlite3-dev). The
-      # ubuntu-24.04 image ships it; this installs it if an image does not.
-      - name: Check the system SQLite
-        run: |
-          dpkg -s libsqlite3-dev > /dev/null 2>&1 || {
-            sudo apt-get update
-            sudo apt-get install --yes libsqlite3-dev
-          }
 
       - run: flutter pub get --enforce-lockfile
 
@@ -87,6 +79,65 @@ jobs:
             exit 1
           fi
 
+  test:
+    name: test, part ${{ matrix.part }} of 3
+    runs-on: ubuntu-24.04
+    # Fails a hung run; the budget itself is 10 minutes.
+    timeout-minutes: 15
+    strategy:
+      # Every part runs to its end, so one run shows every failing test.
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
+        with:
+          channel: stable
+          # The repository's one statement of the Flutter version, which fvm
+          # reads too. The action exits if flutter-version is also set.
+          flutter-version-file: .fvmrc
+          cache: true
+
+      # The database tests open SQLite through package:sqlite3, which on Linux
+      # loads the system's libsqlite3.so (from libsqlite3-dev). The
+      # ubuntu-24.04 image ships it; this installs it if an image does not.
+      - name: Check the system SQLite
+        run: |
+          dpkg -s libsqlite3-dev > /dev/null 2>&1 || {
+            sudo apt-get update
+            sudo apt-get install --yes libsqlite3-dev
+          }
+
+      - run: flutter pub get --enforce-lockfile
+
       # package:test runs half the processors' worth of files at once by
       # default; the runner's tests are CPU-bound, so use every processor.
-      - run: flutter test --no-pub --concurrency="$(nproc)"
+      # Each part loads every test file and runs a third of its tests.
+      - name: flutter test, part ${{ matrix.part }} of 3
+        env:
+          PART: ${{ matrix.part }}
+        run: >-
+          flutter test --no-pub --concurrency="$(nproc)"
+          --total-shards=3 --shard-index="$((PART - 1))"
+
+  analyze-and-test:
+    # The check develop and main require. It runs even when a part failed
+    # or was cancelled, and then fails: a required check that was skipped
+    # would count as passed.
+    name: analyze and test
+    needs: [analyze, test]
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: The analysis and every part of the tests passed
+        env:
+          ANALYZE: ${{ needs.analyze.result }}
+          TEST: ${{ needs.test.result }}
+        run: |
+          echo "analyze: $ANALYZE; test, all parts: $TEST"
+          [ "$ANALYZE" = success ] && [ "$TEST" = success ]

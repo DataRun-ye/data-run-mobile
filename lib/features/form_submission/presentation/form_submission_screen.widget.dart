@@ -107,6 +107,7 @@ class _SubmissionTabScreenState extends ConsumerState<FormTabScreen> {
         useScrollControllerForAnimation(hideFabAnimController);
 
     final formInstance = appLocator<FormInstance>();
+    final button = _mainButton(formInstance);
 
     return PopScope(
       canPop: false,
@@ -158,17 +159,9 @@ class _SubmissionTabScreenState extends ConsumerState<FormTabScreen> {
                   scale: hideFabAnimController,
                   child: FloatingActionButton(
                     // What it does, on a long press and to a screen reader.
-                    tooltip: formInstance.enabled
-                        ? S.of(context).saveAndCheck
-                        : S.of(context).goBack,
-                    child: getFloatIcon(formInstance),
-                    onPressed: () async {
-                      if (formInstance.enabled) {
-                        await _saveAndShowBottomSheet(formInstance);
-                      } else {
-                        await _leaveForm();
-                      }
-                    },
+                    tooltip: button.tooltip,
+                    onPressed: button.onPressed,
+                    child: Icon(button.icon),
                   ),
                 ),
               ),
@@ -179,11 +172,22 @@ class _SubmissionTabScreenState extends ConsumerState<FormTabScreen> {
     );
   }
 
-  Widget getFloatIcon(FormInstance formInstance) {
-    return formInstance.enabled
-        ? const Icon(Icons.save)
-        : const Icon(Icons.arrow_back);
-  }
+  /// The form's button, its icon, its words and its press from one answer:
+  /// for a record open to change, «حفظ وتحقق» saves and checks it; for one
+  /// open only to view ([FormInstance.enabled] false), «رجوع» leaves it as
+  /// stored.
+  ({IconData icon, String tooltip, Future<void> Function() onPressed})
+      _mainButton(FormInstance formInstance) => formInstance.enabled
+          ? (
+              icon: Icons.save,
+              tooltip: S.of(context).saveAndCheck,
+              onPressed: () => _saveAndShowBottomSheet(formInstance),
+            )
+          : (
+              icon: Icons.arrow_back,
+              tooltip: S.of(context).goBack,
+              onPressed: _leaveForm,
+            );
 
   /// Saves, then shows the completion sheet. A save deletes what a rule
   /// hides, so it asks first: «متابعة التعديل» leaves the form open,

@@ -17,6 +17,7 @@ class SheetChoice<T> {
     this.code,
     this.suffix,
     this.icon,
+    this.enabled = true,
   });
 
   final String label;
@@ -40,8 +41,14 @@ class SheetChoice<T> {
   final bool selected;
   final String? subtitle;
 
-  /// A short word at the line's end that sets it apart (as «اليوم»).
+  /// A short word at the line's end that sets it apart (as «اليوم»); on
+  /// a line not on offer, why ([enabled]).
   final String? tag;
+
+  /// The line can be chosen. A line not on offer shows greyed, with its
+  /// [tag], and takes no tap: what is there but cannot be picked here (as
+  /// the key that already holds the summary's level 1).
+  final bool enabled;
 
   /// What a search finds the line by, as its name and code; the label, the
   /// code and the subtitle when not given.
@@ -252,6 +259,7 @@ class _ChoiceSheetState<T> extends State<ChoiceSheet<T>> {
                 final tag = choice.tag;
                 final check = choice.selected ? const Icon(Icons.check) : null;
                 return ListTile(
+                  enabled: choice.enabled,
                   leading: choice.icon == null ? null : Icon(choice.icon),
                   title: choice.code == null
                       ? Text(choice._text)
@@ -266,14 +274,19 @@ class _ChoiceSheetState<T> extends State<ChoiceSheet<T>> {
                       : Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            _Tag(text: tag, style: tagStyle),
+                            _Tag(
+                                text: tag,
+                                style: tagStyle,
+                                enabled: choice.enabled),
                             if (check != null) ...[
                               const SizedBox(width: 16),
                               check,
                             ],
                           ],
                         ),
-                  onTap: () => Navigator.of(context).pop(choice.value),
+                  onTap: choice.enabled
+                      ? () => Navigator.of(context).pop(choice.value)
+                      : null,
                 );
               },
             ),
@@ -335,24 +348,30 @@ class _ChoiceSheetState<T> extends State<ChoiceSheet<T>> {
 
 /// A line's tag: a short word in a pill, in the scheme's tonal pair (as
 /// the home card's unsent count).
+///
+/// On a line not on offer, the pill is the surface's own muted pair, as
+/// the line's greyed text: it says why, not that it can be picked.
 class _Tag extends StatelessWidget {
-  const _Tag({required this.text, required this.style});
+  const _Tag({required this.text, required this.style, this.enabled = true});
 
   final String text;
   final TextStyle? style;
+  final bool enabled;
 
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     return DecoratedBox(
       decoration: BoxDecoration(
-        color: cs.secondaryContainer,
+        color: enabled ? cs.secondaryContainer : cs.surfaceContainerHighest,
         borderRadius: BorderRadius.circular(8),
       ),
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-        child:
-            Text(text, style: style?.copyWith(color: cs.onSecondaryContainer)),
+        child: Text(text,
+            style: style?.copyWith(
+                color:
+                    enabled ? cs.onSecondaryContainer : cs.onSurfaceVariant)),
       ),
     );
   }

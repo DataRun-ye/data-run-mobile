@@ -12,6 +12,8 @@ import 'package:datarunmobile/core/form/rule/choice_filter.dart';
 import 'package:datarunmobile/core/form/rule/rule_action.dart';
 import 'package:datarunmobile/core/form/rule/rule_parse_extension.dart';
 import 'package:datarunmobile/core/logging/new_app_logging.dart';
+import 'package:datarunmobile/core/util/latin_digits_input_formatter.dart';
+import 'package:datarunmobile/core/util/number_field_input_formatter.dart';
 import 'package:datarunmobile/database/shared/form_option.dart';
 import 'package:datarunmobile/database/shared/value_type.dart';
 import 'package:datarunmobile/data/reference_uid.dart';
@@ -20,16 +22,15 @@ import 'package:datarunmobile/features/form_submission/application/element/form_
 import 'package:datarunmobile/features/form_submission/application/element/form_element_validator/form_element_validator.dart';
 import 'package:datarunmobile/features/form_submission/application/element/rule.extension.dart';
 import 'package:datarunmobile/features/form_submission/presentation/field/custom_reactive_widget/age/age_value.dart';
-import 'package:equatable/equatable.dart';
+import 'package:datarunmobile/features/scanned_code/application/sent_codes.dart';
 import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/material.dart';
-import 'package:gs1_barcode_parser/gs1_barcode_parser.dart';
+import 'package:flutter/services.dart' show TextInputFormatter;
 import 'package:reactive_forms/reactive_forms.dart';
 import 'package:rxdart/rxdart.dart';
 
 part 'element_dependency.extension.dart';
 part 'field_instance.dart';
-part 'gs1_scanned_item.dart';
 part 'repeat_section.dart';
 part 'repeat_item_instance.dart';
 part 'section_element.dart';
@@ -546,8 +547,11 @@ final class _FormValidationPass {
     FieldTemplate template,
     Object? value, {
     required bool mandatory,
+    SentCodes sent = SentCodes.none,
+    bool scanSettingsRefused = false,
   }) {
-    final validators = FieldValidators.getValidators(template)
+    final validators = FieldValidators.getValidators(template,
+            sent: sent, scanSettingsRefused: scanSettingsRefused)
         .where((validator) => validator is! RequiredValidator)
         .toList();
     if (mandatory) {

@@ -14,17 +14,6 @@ class ValidationRule
         DependenciesProvider,
         ExpressionProvider,
         EvaluationEngine<bool> {
-  final String field;
-  final String expression;
-  final IMap<String, String>? validationMessage;
-
-  @override
-  List<Object?> get props => [
-        field,
-        expression,
-        validationMessage,
-      ];
-
   ValidationRule({
     required this.field,
     required this.expression,
@@ -42,6 +31,17 @@ class ValidationRule
         expression: json['expression'],
         validationMessage: message.lock);
   }
+
+  final String field;
+  final String expression;
+  final IMap<String, String>? validationMessage;
+
+  @override
+  List<Object?> get props => [
+        field,
+        expression,
+        validationMessage,
+      ];
 
   ValidationRule copyWith({
     String? field,
@@ -92,5 +92,5 @@ class ValidationRule
   }
 
   String get displayMessage => getItemLocalString(validationMessage?.unlockView,
-      defaultString: "validation_error_no_message_configured");
+      defaultString: 'validation_error_no_message_configured');
 }

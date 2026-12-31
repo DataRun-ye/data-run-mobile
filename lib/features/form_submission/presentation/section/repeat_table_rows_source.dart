@@ -3,7 +3,9 @@ import 'dart:collection';
 import 'package:datarunmobile/app/di/injection.dart';
 import 'package:datarunmobile/commons/custom_widgets/looked_up_texts.dart';
 import 'package:datarunmobile/core/form/element_template/get_item_local_string.dart';
+import 'package:datarunmobile/core/form/element_template/scan_settings.dart';
 import 'package:datarunmobile/core/util/date_helper.dart';
+import 'package:datarunmobile/data/form_template_repository.dart';
 import 'package:datarunmobile/database/shared/assignment_status.dart';
 import 'package:datarunmobile/database/shared/form_option.dart';
 import 'package:datarunmobile/database/shared/value_type.dart';
@@ -13,6 +15,12 @@ import 'package:datarunmobile/features/form/application/map_value_to_display.dar
 import 'package:datarunmobile/features/form/presentation/widgets/value_type_value_display.dart';
 import 'package:datarunmobile/features/form_submission/application/element/form_element.dart';
 import 'package:datarunmobile/features/form_submission/presentation/field/reference_search/reference_value_display.dart';
+import 'package:datarunmobile/features/scanned_code/application/row_codes.dart';
+import 'package:datarunmobile/features/scanned_code/application/scan_fill_targets.dart';
+import 'package:datarunmobile/features/scanned_code/application/scan_fills.dart';
+import 'package:datarunmobile/features/scanned_code/presentation/code_text.dart';
+import 'package:datarunmobile/features/scanned_code/presentation/scan_words.dart';
+import 'package:intl/intl.dart';
 import 'package:datarunmobile/generated/l10n.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
@@ -26,6 +34,8 @@ class RepeatTableDataSource extends ChangeNotifier {
       this.onEdit,
       this.onSelectionChanged,
       this.referenceAssignmentUid,
+      this.form,
+      this.codeChanges,
       this.editable = true,
       // required this.activityModel,
       List<RepeatItemInstance> elements = const []}) {
@@ -39,6 +49,7 @@ class RepeatTableDataSource extends ChangeNotifier {
       ..clear()
       ..addAll(items);
     _rowFields.clear();
+    _rowsGiven++;
     _selectedItems.removeWhere(
       (selected) => !_elements.any((item) => identical(item, selected)),
     );
@@ -52,6 +63,15 @@ class RepeatTableDataSource extends ChangeNotifier {
   final ValueChanged<RepeatItemInstance>? onEdit;
   final VoidCallback? onSelectionChanged;
   final String? referenceAssignmentUid;
+
+  /// The form version the rows are of: what a scanned code's settings fill
+  /// beside it.
+  final FormTemplateRepository? form;
+
+  /// How many times the codes the rows hold at a scanned-code field have
+  /// changed ([RowCodes.changes]), by the field's id; null when only
+  /// [replaceItems] tells of a change.
+  final int Function(String fieldId)? codeChanges;
   final List<RepeatItemInstance> _elements = [];
   final Set<RepeatItemInstance> _selectedItems = HashSet.identity();
   List<RepeatItemInstance> get elements => List.unmodifiable(_elements);
@@ -164,21 +184,116 @@ class RepeatTableDataSource extends ChangeNotifier {
         : const {};
   }
 
+  /// A scanned-code field's words, by the field.
+  final _codeTexts = <String, CodeTexts>{};
+
+  /// How many times [replaceItems] gave the rows.
+  var _rowsGiven = 0;
+
+  /// Each scanned-code column's words as last gathered, by the field's id.
+  final _codeColumns = <String, _CodeColumn>{};
+
+  CodeTexts _textsOf(FieldInstance<dynamic> field) => _codeTexts.putIfAbsent(
+        field.template.id,
+        () => CodeTexts(ScanWords(field.template.scan ?? ScanSettings.none,
+            Intl.shortLocale(Intl.getCurrentLocale()))),
+      );
+
+  /// The words of the column of the scanned-code field [fieldId], gathered
+  /// from the rows, each row's code read once; gathered again only when the
+  /// rows are given again or a code changes ([codeChanges]), not on each
+  /// build of the table or of a cell.
+  _CodeColumn _codeColumnOf(String fieldId) {
+    final changes = codeChanges?.call(fieldId) ?? 0;
+    final kept = _codeColumns[fieldId];
+    if (kept != null &&
+        kept.rowsGiven == _rowsGiven &&
+        kept.changes == changes) {
+      return kept;
+    }
+    final coded = <(FieldInstance<dynamic>, String)>[];
+    final codes = <String?>[];
+    for (final row in _elements) {
+      final field = _fieldsOf(row)
+          .where((field) => field.template.id == fieldId)
+          .firstOrNull;
+      final code = field?.value?.toString();
+      if (field != null && code != null && code.isNotEmpty) {
+        coded.add((field, code));
+        codes.add(code);
+      } else {
+        codes.add(null);
+      }
+    }
+    final headlines = coded.isEmpty
+        ? const <String, String>{}
+        : _textsOf(coded.first.$1).headlines(codes);
+    return _codeColumns[fieldId] = (
+      rowsGiven: _rowsGiven,
+      changes: changes,
+      headlines: headlines,
+      cells: Set.unmodifiable({
+        for (final (field, code) in coded)
+          _codeCellText(field, code, headlines[code]),
+      }),
+    );
+  }
+
+  /// [field]'s code as its cell reads it (design 1.7): its headline, the
+  /// tail lengthened where another row's is the same.
+  String _headlineOf(FieldInstance<dynamic> field, String value) =>
+      _codeColumnOf(field.template.id).headlines[value] ??
+      _textsOf(field).headline(value);
+
+  /// The words of [field]'s cell, after its icon (design 1.7): its
+  /// [headline], and the label's count when the row has no count field of
+  /// its own.
+  String _codeCellText(
+      FieldInstance<dynamic> field, String code, String? headline) {
+    final form = this.form;
+    final targets =
+        form == null ? null : ScanFillTargets.of(form, field.template);
+    final ownCount = targets is FillTargets && targets.countId != null;
+    final count = ownCount ? null : _textsOf(field).codeOf(code)?.data('37');
+    return [
+      headline ?? _textsOf(field).headline(code),
+      if (count != null) S.current.scanDetailCount('\u2066$count\u2069'),
+    ].join(' · ');
+  }
+
+  /// The words of the cells of the scanned-code field [fieldId], each
+  /// different one once, a row without a code left out: what the table
+  /// measures the column by, so that no cell is cut. The same set while
+  /// the rows and their codes stay the same.
+  Set<String> codeCellTextsOf(String fieldId) => _codeColumnOf(fieldId).cells;
+
+  /// For a Text field a scan fills with how its code was entered: the
+  /// method's word, «ممسوح» or «مكتوب»; else null.
+  String? _methodWordOf(FieldInstance<dynamic> field) {
+    final form = this.form;
+    final method = EntryMethod.named(field.value);
+    if (form == null || method == null || field.type != ValueType.Text) {
+      return null;
+    }
+    final code = codeFieldMarking(field, form);
+    return code == null ? null : _textsOf(code).methodWord(method);
+  }
+
   /// What [field]'s cell shows ([userFriendlyValue]), as text.
   String _spokenValue(FieldInstance<dynamic> field) {
-    final value = field.value ?? '-';
     if (field.hasErrors == true && field.type != ValueType.Reference) {
-      return '$value! ${S.current.fieldContainErrors}';
+      return '${_erringValueOf(field, spoken: true)}! '
+          '${S.current.fieldContainErrors}';
     }
     if (field.hidden) return '';
     switch (field.type) {
       case ValueType.ScannedCode:
         final code = field.value?.toString();
-        return code == null
+        return code == null || code.isEmpty
             ? '-'
-            : code.length > 10
-                ? code.substring(0, 10)
-                : code;
+            : _textsOf(field).spoken(code);
+      case ValueType.Text when _methodWordOf(field) != null:
+        return _methodWordOf(field)!;
       case ValueType.Team:
         final team = field.value;
         return _lookups.textOf(
@@ -229,12 +344,22 @@ class RepeatTableDataSource extends ChangeNotifier {
     }
   }
 
-  Widget userFriendlyValue(FieldInstance<dynamic> field) {
-    final value = field.value ?? '-';
+  /// What the cell of [field], which has errors, names: its value; a
+  /// scanned code as it reads elsewhere, a raw scan whole and isolated.
+  String _erringValueOf(FieldInstance<dynamic> field, {bool spoken = false}) {
+    final value = field.value;
+    if (field.type == ValueType.ScannedCode &&
+        value is String &&
+        value.isNotEmpty) {
+      return spoken ? _textsOf(field).spoken(value) : _headlineOf(field, value);
+    }
+    return '${value ?? '-'}';
+  }
 
+  Widget userFriendlyValue(FieldInstance<dynamic> field) {
     if (field.hasErrors == true && field.type != ValueType.Reference) {
       return Text(
-        '$value! ${S.current.fieldContainErrors}',
+        '${_erringValueOf(field)}! ${S.current.fieldContainErrors}',
         style: const TextStyle(color: Colors.red, fontWeight: FontWeight.bold),
       );
     }
@@ -256,18 +381,32 @@ class RepeatTableDataSource extends ChangeNotifier {
     switch (field.type) {
       case ValueType.ScannedCode:
         final code = field.value?.toString();
-        cellContent = Row(
-          children: [
-            const Icon(Icons.qr_code_scanner),
-            const SizedBox(width: 4),
-            // Its first 10 characters; a shorter code whole.
-            Text(code == null
-                ? '-'
-                : code.length > 10
-                    ? code.substring(0, 10)
-                    : code),
-          ],
+        if (code == null || code.isEmpty) {
+          cellContent = const Text('-');
+          break;
+        }
+        final form = this.form;
+        final typed = form != null &&
+            field is FieldInstance<String> &&
+            entryMethodOf(field, form) == EntryMethod.typed;
+        cellContent = Semantics(
+          label: typed ? S.current.scanTyped : null,
+          child: Row(
+            children: [
+              Icon(typed ? Icons.keyboard : Icons.qr_code_scanner),
+              const SizedBox(width: 4),
+              Flexible(
+                child: Text(
+                  _codeCellText(field, code, _headlineOf(field, code)),
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+            ],
+          ),
         );
+        break;
+      case ValueType.Text when _methodWordOf(field) != null:
+        cellContent = Text(_methodWordOf(field)!);
         break;
       case ValueType.Progress:
         // A value this app does not know (a newer form's status) shows as
@@ -368,3 +507,14 @@ class RepeatTableDataSource extends ChangeNotifier {
     super.dispose();
   }
 }
+
+/// A scanned-code column's words as gathered from the rows: each code's
+/// headline (design 1.7), and each different cell's words; with the
+/// rows given ([RepeatTableDataSource.replaceItems]) and the codes'
+/// changes ([RepeatTableDataSource.codeChanges]) it was gathered at.
+typedef _CodeColumn = ({
+  int rowsGiven,
+  int changes,
+  Map<String, String> headlines,
+  Set<String> cells,
+});

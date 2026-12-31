@@ -33,7 +33,6 @@ dependencies:
   flutter_sticky_header: ^0.8.0
   freezed_annotation: ^3.1.0
   get_it: ^8.0.3
-  gs1_barcode_parser: ^1.1.2
   hooks_riverpod: ^3.3.1
   injectable: ^2.5.0
   internet_connection_checker_plus: ^2.7.2
@@ -83,7 +82,6 @@ flutter:
   uses-material-design: true
   generate: true
   assets:
-    - lib/l10n/
     - assets/images/
 #    - assets/app/
 flutter_intl:

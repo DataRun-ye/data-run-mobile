@@ -80,8 +80,8 @@ class SubmissionTableService {
     if (requestedIds.isEmpty) return LocalSubmissionDeletionResult.deleted;
 
     return _db.transaction(() async {
-      final table = _db.dataInstancesDao.table;
-      final rows = await (_db.select(table)
+      final dao = _db.dataInstancesDao;
+      final rows = await (_db.select(dao.table)
             ..where((row) => row.id.isIn(requestedIds)))
           .get();
 
@@ -89,7 +89,7 @@ class SubmissionTableService {
         return LocalSubmissionDeletionResult.blockedByServerRetention;
       }
 
-      await (_db.delete(table)..where((row) => row.id.isIn(requestedIds))).go();
+      await dao.deleteRecords(requestedIds);
       return LocalSubmissionDeletionResult.deleted;
     });
   }

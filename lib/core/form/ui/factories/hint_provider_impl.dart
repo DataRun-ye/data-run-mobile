@@ -85,7 +85,7 @@ class HintProviderImpl implements HintProvider {
       case ValueType.Calculated:
         return 'fieldHintText';
       case ValueType.ScannedCode:
-        return S.current.scanCodeFieldHint;
+        return S.current.scanTapToScan;
       default:
         return 'fieldHintText';
     }

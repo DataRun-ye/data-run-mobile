@@ -195,41 +195,59 @@ void main() {
   });
 
   for (final locale in const [Locale('ar'), Locale('en')]) {
-    testWidgets(
-        'a kept sort on a column off a 360 dp screen opens with that '
-        'column\'s header, and its arrow, in view '
-        '(${locale.languageCode})', (tester) async {
-      final (form, _) = (await tester.runAsync(store))!;
-      await tester.runAsync(() =>
-          SummaryPreferences(appLocator<SharedPreferences>()).setSort(
-              form.id, SummaryColumn.value('$householdRows.yes01'), false));
-      await pumpRecordsScreen(
-        tester,
-        FormSummaryScreen(activityId: testActivity, formId: form.id),
-        locale: locale,
-        screen: const Size(360, 640),
-        overrides: [
-          formTemplateProvider(formId: form.id)
-              .overrideWith((ref) async => form),
-        ],
-        settle: false,
-      );
-      await settle(tester);
-      await tester.pumpAndSettle();
+    for (final width in const [320.0, 360.0, 488.0]) {
+      testWidgets(
+          'a kept sort on a column off a $width dp screen opens with that '
+          'column\'s header, and its arrow, in view, at rest on a column\'s '
+          'edge (${locale.languageCode})', (tester) async {
+        final (form, _) = (await tester.runAsync(store))!;
+        await tester.runAsync(() =>
+            SummaryPreferences(appLocator<SharedPreferences>()).setSort(
+                form.id, SummaryColumn.value('$householdRows.yes01'), false));
+        await pumpRecordsScreen(
+          tester,
+          FormSummaryScreen(activityId: testActivity, formId: form.id),
+          locale: locale,
+          screen: Size(width, 640),
+          overrides: [
+            formTemplateProvider(formId: form.id)
+                .overrideWith((ref) async => form),
+          ],
+          settle: false,
+        );
+        await settle(tester);
+        await tester.pumpAndSettle();
 
-      final sorted = table(tester).sortColumnIndex!;
-      expect(
-          (table(tester).columns[sorted].label as TableHeaderLabel).label,
-          'Has a net');
-      final header = tester.getRect(find
-          .descendant(
-              of: summaryTableFinder, matching: find.text('Has a net'))
-          .first);
-      expect(header.left, greaterThanOrEqualTo(0), reason: '$header');
-      expect(header.right, lessThanOrEqualTo(360), reason: '$header');
-      expect(tester.takeException(), isNull);
-      await unmountRecordsScreen(tester);
-    });
+        final sorted = table(tester).sortColumnIndex!;
+        expect((table(tester).columns[sorted].label as TableHeaderLabel).label,
+            'Has a net');
+        final header = tester.getRect(find
+            .descendant(
+                of: summaryTableFinder, matching: find.text('Has a net'))
+            .first);
+        expect(header.left, greaterThanOrEqualTo(0), reason: '$header');
+        expect(header.right, lessThanOrEqualTo(width), reason: '$header');
+
+        // At rest on a column's edge, the sorted column whole beside the
+        // pinned one and the screen's far edge.
+        final columns = table(tester).columns;
+        final pixels = table(tester).horizontalController!.offset;
+        var edge = 0.0;
+        final edges = [
+          0.0,
+          for (final column in columns.skip(1)) edge += column.width,
+        ];
+        expect(edges.any((edge) => (edge - pixels).abs() < 0.05), isTrue,
+            reason: 'at $pixels, edges $edges');
+        final start = edges[sorted - 1] - pixels;
+        expect(start, greaterThanOrEqualTo(-0.05), reason: 'its start');
+        expect(start + columns[sorted].width,
+            lessThanOrEqualTo(width - columns.first.width + 0.05),
+            reason: 'its end');
+        expect(tester.takeException(), isNull);
+        await unmountRecordsScreen(tester);
+      });
+    }
   }
 
   double groupWidth(WidgetTester tester) => summaryGroupWidth(tester);

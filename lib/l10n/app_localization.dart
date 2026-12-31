@@ -530,12 +530,6 @@ abstract class AppLocalizations {
   /// **'Version'**
   String get version;
 
-  /// No description provided for @accept.
-  ///
-  /// In en, this message translates to:
-  /// **'Accept'**
-  String get accept;
-
   /// No description provided for @level.
   ///
   /// In en, this message translates to:
@@ -1022,77 +1016,11 @@ abstract class AppLocalizations {
   /// **'Barcode/QR Code'**
   String get barcodeQrScan;
 
-  /// No description provided for @acceptCode.
-  ///
-  /// In en, this message translates to:
-  /// **'Accept code?'**
-  String get acceptCode;
-
-  /// No description provided for @scanBarcode.
-  ///
-  /// In en, this message translates to:
-  /// **'Scan barcode'**
-  String get scanBarcode;
-
-  /// No description provided for @invalidScannedCode.
-  ///
-  /// In en, this message translates to:
-  /// **'Invalid scanned code!'**
-  String get invalidScannedCode;
-
-  /// No description provided for @rescan.
-  ///
-  /// In en, this message translates to:
-  /// **'Rescan'**
-  String get rescan;
-
-  /// No description provided for @gtin.
-  ///
-  /// In en, this message translates to:
-  /// **'GTIN'**
-  String get gtin;
-
-  /// No description provided for @batch.
-  ///
-  /// In en, this message translates to:
-  /// **'Batch'**
-  String get batch;
-
-  /// No description provided for @serial.
-  ///
-  /// In en, this message translates to:
-  /// **'Serial'**
-  String get serial;
-
-  /// No description provided for @count.
-  ///
-  /// In en, this message translates to:
-  /// **'Count'**
-  String get count;
-
-  /// No description provided for @productionDate.
-  ///
-  /// In en, this message translates to:
-  /// **'Production Date'**
-  String get productionDate;
-
-  /// No description provided for @controllerNotReady.
-  ///
-  /// In en, this message translates to:
-  /// **'Controller not ready.'**
-  String get controllerNotReady;
-
   /// No description provided for @permissionDenied.
   ///
   /// In en, this message translates to:
   /// **'Permission denied'**
   String get permissionDenied;
-
-  /// No description provided for @scanningIsUnsupportedOnThisDevice.
-  ///
-  /// In en, this message translates to:
-  /// **'Scanning is unsupported on this device'**
-  String get scanningIsUnsupportedOnThisDevice;
 
   /// No description provided for @genericError.
   ///
@@ -1897,12 +1825,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Select Yes or No'**
   String get yesOrNoFieldHint;
-
-  /// No description provided for @scanCodeFieldHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Scan Code'**
-  String get scanCodeFieldHint;
 
   /// No description provided for @coordinatesFieldHint.
   ///
@@ -2726,11 +2648,95 @@ abstract class AppLocalizations {
   /// **'No record here matches the filter or the search. To add a record, tap +.'**
   String get summaryRowNoMatch;
 
+  /// No description provided for @summaryNoRecordMatches.
+  ///
+  /// In en, this message translates to:
+  /// **'No record matches the filter or the search.'**
+  String get summaryNoRecordMatches;
+
   /// No description provided for @summarySearchTotals.
   ///
   /// In en, this message translates to:
   /// **'Searched: the totals add up the rows found only'**
   String get summarySearchTotals;
+
+  /// No description provided for @summaryNotAddedUp.
+  ///
+  /// In en, this message translates to:
+  /// **'Not added up'**
+  String get summaryNotAddedUp;
+
+  /// No description provided for @summaryNotAddedUpAcross.
+  ///
+  /// In en, this message translates to:
+  /// **'Not added up across “⁨{field}⁩”: {numbers}'**
+  String summaryNotAddedUpAcross(Object field, Object numbers);
+
+  /// No description provided for @summaryClauseSeparator.
+  ///
+  /// In en, this message translates to:
+  /// **'; '**
+  String get summaryClauseSeparator;
+
+  /// No description provided for @summarySettingIncomplete.
+  ///
+  /// In en, this message translates to:
+  /// **'The form\'s setting is incomplete, so these are not added up: {numbers}'**
+  String summarySettingIncomplete(Object numbers);
+
+  /// No description provided for @summaryFold.
+  ///
+  /// In en, this message translates to:
+  /// **'Fold ⁨{group}⁩'**
+  String summaryFold(Object group);
+
+  /// No description provided for @summaryUnfold.
+  ///
+  /// In en, this message translates to:
+  /// **'Unfold ⁨{group}⁩'**
+  String summaryUnfold(Object group);
+
+  /// No description provided for @summaryAddLevel.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a level'**
+  String get summaryAddLevel;
+
+  /// No description provided for @summaryThenBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Then by'**
+  String get summaryThenBy;
+
+  /// No description provided for @summaryThenByKey.
+  ///
+  /// In en, this message translates to:
+  /// **'Then by: ⁨{key}⁩'**
+  String summaryThenByKey(Object key);
+
+  /// No description provided for @summaryLevelOne.
+  ///
+  /// In en, this message translates to:
+  /// **'Level 1'**
+  String get summaryLevelOne;
+
+  /// No description provided for @summaryViewChip.
+  ///
+  /// In en, this message translates to:
+  /// **'Group by: ⁨{first}⁩, then ⁨{second}⁩'**
+  String summaryViewChip(Object first, Object second);
+
+  /// No description provided for @summaryKeysPath.
+  ///
+  /// In en, this message translates to:
+  /// **'⁨{first}⁩, then ⁨{second}⁩'**
+  String summaryKeysPath(Object first, Object second);
+
+  /// No description provided for @summarySubtotalLine.
+  ///
+  /// In en, this message translates to:
+  /// **'{group} · Total'**
+  String summarySubtotalLine(Object group);
 
   /// No description provided for @recordId.
   ///
@@ -3487,6 +3493,558 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'From the place\'s list: stays in this record'**
   String get splitRowFromList;
+
+  /// No description provided for @scanLabelTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan the label'**
+  String get scanLabelTitle;
+
+  /// No description provided for @scanLight.
+  ///
+  /// In en, this message translates to:
+  /// **'Light'**
+  String get scanLight;
+
+  /// No description provided for @scanTapToScan.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap to scan the label'**
+  String get scanTapToScan;
+
+  /// No description provided for @scanHintAim.
+  ///
+  /// In en, this message translates to:
+  /// **'Point the camera at the label'**
+  String get scanHintAim;
+
+  /// No description provided for @scanHintBothBarcodes.
+  ///
+  /// In en, this message translates to:
+  /// **'Get both barcodes inside the frame'**
+  String get scanHintBothBarcodes;
+
+  /// No description provided for @scanHintMoreThanOneLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'More than one label shows. Bring the camera closer to one label.'**
+  String get scanHintMoreThanOneLabel;
+
+  /// No description provided for @scanHintNotReading.
+  ///
+  /// In en, this message translates to:
+  /// **'Label not reading? Try the light, or type the code.'**
+  String get scanHintNotReading;
+
+  /// No description provided for @scanOtherProductTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Another product'**
+  String get scanOtherProductTitle;
+
+  /// No description provided for @scanOtherProductBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Not one of this form\'s products. Set it aside.'**
+  String get scanOtherProductBody;
+
+  /// No description provided for @scanNotALabelTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Not a {logisticUnit} or {tradeItem} label'**
+  String scanNotALabelTitle(String logisticUnit, String tradeItem);
+
+  /// No description provided for @scanNotALabelBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Point the camera at a {logisticUnit} or {tradeItem} label.'**
+  String scanNotALabelBody(String logisticUnit, String tradeItem);
+
+  /// No description provided for @scanNotLevelTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Not a {level} label'**
+  String scanNotLevelTitle(String level);
+
+  /// No description provided for @scanNotLevelBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Accepted in this form: {level}.'**
+  String scanNotLevelBody(String level);
+
+  /// No description provided for @scanUnreadableTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'The label could not be read'**
+  String get scanUnreadableTitle;
+
+  /// No description provided for @scanUnreadableBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again, or type the code.'**
+  String get scanUnreadableBody;
+
+  /// No description provided for @scanNumberMissingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'The {bale} number was not read'**
+  String scanNumberMissingTitle(String bale);
+
+  /// No description provided for @scanNumberMissingBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Get both barcodes inside the frame, or type the code.'**
+  String get scanNumberMissingBody;
+
+  /// No description provided for @scanCountMissingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'The {bale} count was not read'**
+  String scanCountMissingTitle(String bale);
+
+  /// No description provided for @scanCountMissingBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Get both barcodes inside the frame, or type the count.'**
+  String get scanCountMissingBody;
+
+  /// No description provided for @scanDuplicateTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Duplicate'**
+  String get scanDuplicateTitle;
+
+  /// No description provided for @scanDuplicateBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This label is already in row {row}.'**
+  String scanDuplicateBody(String row);
+
+  /// No description provided for @scanReaderFailedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'The reader could not start'**
+  String get scanReaderFailedTitle;
+
+  /// No description provided for @scanReaderFailedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Scanning and typing a code are unavailable on this phone. Tell your supervisor.'**
+  String get scanReaderFailedBody;
+
+  /// No description provided for @scanCameraNotAllowedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Camera not allowed'**
+  String get scanCameraNotAllowedTitle;
+
+  /// No description provided for @scanCameraNotAllowedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow the app to use the camera in Settings, or type the code.'**
+  String get scanCameraNotAllowedBody;
+
+  /// No description provided for @scanCameraUnavailableTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Camera unavailable'**
+  String get scanCameraUnavailableTitle;
+
+  /// No description provided for @scanCameraUnavailableBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Close any app using it and try again, or type the code.'**
+  String get scanCameraUnavailableBody;
+
+  /// No description provided for @scanLogisticUnit.
+  ///
+  /// In en, this message translates to:
+  /// **'Shipping unit'**
+  String get scanLogisticUnit;
+
+  /// No description provided for @scanTradeItem.
+  ///
+  /// In en, this message translates to:
+  /// **'Item'**
+  String get scanTradeItem;
+
+  /// No description provided for @scanCountFromLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'From the label: {count}'**
+  String scanCountFromLabel(String count);
+
+  /// No description provided for @scanCountOnLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'On the label: {count}'**
+  String scanCountOnLabel(String count);
+
+  /// No description provided for @scanSettingsRefused.
+  ///
+  /// In en, this message translates to:
+  /// **'Scanning does not work in this field: its settings in the form are wrong. Tell your supervisor.'**
+  String get scanSettingsRefused;
+
+  /// No description provided for @scanStoredCodeRefused.
+  ///
+  /// In en, this message translates to:
+  /// **'This label\'s code is not accepted. Scan the label again, or type the code.'**
+  String get scanStoredCodeRefused;
+
+  /// No description provided for @scanStoredCodeRefusedInRow.
+  ///
+  /// In en, this message translates to:
+  /// **'This label\'s code is not accepted. Scan the label again, type the code, or delete the row.'**
+  String get scanStoredCodeRefusedInRow;
+
+  /// No description provided for @refusedScannedCode.
+  ///
+  /// In en, this message translates to:
+  /// **'The server did not accept this record: a label\'s code in it is not accepted. Edit the record and scan the right label again, then make it final and send it again.'**
+  String get refusedScannedCode;
+
+  /// No description provided for @refusedScannedCodeIn.
+  ///
+  /// In en, this message translates to:
+  /// **'The server did not accept this record: the label\'s code in \"{field}\" is not accepted. Edit the record and scan the right label again, then make it final and send it again.'**
+  String refusedScannedCodeIn(String field);
+
+  /// No description provided for @refusedScannedCodeInRow.
+  ///
+  /// In en, this message translates to:
+  /// **'The server did not accept this record: the label\'s code in row {row} ({field}) is not accepted. Edit the record and scan the right label in that row again, or delete the row, then make it final and send it again.'**
+  String refusedScannedCodeInRow(String row, String field);
+
+  /// No description provided for @refusedScannedCodeAtRow.
+  ///
+  /// In en, this message translates to:
+  /// **'The server did not accept this record: the label\'s code in row {row} is not accepted. Edit the record and scan the right label in that row again, or delete the row, then make it final and send it again.'**
+  String refusedScannedCodeAtRow(String row);
+
+  /// No description provided for @scanTypeCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Type the code'**
+  String get scanTypeCode;
+
+  /// No description provided for @scanTypeCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Type the count'**
+  String get scanTypeCount;
+
+  /// No description provided for @scanUseCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Use the code'**
+  String get scanUseCode;
+
+  /// No description provided for @scanAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add'**
+  String get scanAdd;
+
+  /// No description provided for @scanCloseWithoutAdding.
+  ///
+  /// In en, this message translates to:
+  /// **'Close without adding'**
+  String get scanCloseWithoutAdding;
+
+  /// No description provided for @scanLabelKind.
+  ///
+  /// In en, this message translates to:
+  /// **'Label kind'**
+  String get scanLabelKind;
+
+  /// No description provided for @scanBaleNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'{bale} number'**
+  String scanBaleNumber(String bale);
+
+  /// No description provided for @scanBaleNumberHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'The digits after (00), 18 digits'**
+  String get scanBaleNumberHelp;
+
+  /// No description provided for @scanCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Count'**
+  String get scanCount;
+
+  /// No description provided for @scanCountHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Printed after (37), or what you counted'**
+  String get scanCountHelp;
+
+  /// No description provided for @scanGtin.
+  ///
+  /// In en, this message translates to:
+  /// **'Product number'**
+  String get scanGtin;
+
+  /// No description provided for @scanGtinHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'The digits after (01), 14 digits'**
+  String get scanGtinHelp;
+
+  /// No description provided for @scanSerial.
+  ///
+  /// In en, this message translates to:
+  /// **'Serial number'**
+  String get scanSerial;
+
+  /// No description provided for @scanSerialHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'After (21)'**
+  String get scanSerialHelp;
+
+  /// No description provided for @scanBatch.
+  ///
+  /// In en, this message translates to:
+  /// **'Batch'**
+  String get scanBatch;
+
+  /// No description provided for @scanBatchHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'After (10), optional'**
+  String get scanBatchHelp;
+
+  /// No description provided for @scanProductionDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Production date'**
+  String get scanProductionDate;
+
+  /// No description provided for @scanProductionDateHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'After (11), 6 digits, optional'**
+  String get scanProductionDateHelp;
+
+  /// No description provided for @scanDigitsOf.
+  ///
+  /// In en, this message translates to:
+  /// **'{typed} of {max}'**
+  String scanDigitsOf(String typed, String max);
+
+  /// No description provided for @scanNumberSound.
+  ///
+  /// In en, this message translates to:
+  /// **'The number is right'**
+  String get scanNumberSound;
+
+  /// No description provided for @scanNumberWrong.
+  ///
+  /// In en, this message translates to:
+  /// **'The number has a mistake. Compare it with the print, digit by digit.'**
+  String get scanNumberWrong;
+
+  /// No description provided for @scanRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'This is required.'**
+  String get scanRequired;
+
+  /// No description provided for @scanDigitsShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Incomplete: {typed} of {max} digits typed.'**
+  String scanDigitsShort(String typed, String max);
+
+  /// No description provided for @scanCountRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Type the count.'**
+  String get scanCountRequired;
+
+  /// No description provided for @scanDateShort.
+  ///
+  /// In en, this message translates to:
+  /// **'The date is 6 digits, as printed.'**
+  String get scanDateShort;
+
+  /// No description provided for @scanDateImpossible.
+  ///
+  /// In en, this message translates to:
+  /// **'That date is not possible. Compare it with the print.'**
+  String get scanDateImpossible;
+
+  /// No description provided for @scanDateMeans.
+  ///
+  /// In en, this message translates to:
+  /// **'That is {date}'**
+  String scanDateMeans(String date);
+
+  /// No description provided for @scanSpokenTail.
+  ///
+  /// In en, this message translates to:
+  /// **'{level} ending in {tail}'**
+  String scanSpokenTail(String level, String tail);
+
+  /// No description provided for @scanTyped.
+  ///
+  /// In en, this message translates to:
+  /// **'Typed'**
+  String get scanTyped;
+
+  /// No description provided for @scanScanned.
+  ///
+  /// In en, this message translates to:
+  /// **'Scanned'**
+  String get scanScanned;
+
+  /// No description provided for @scanDetailCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Count: {count}'**
+  String scanDetailCount(String count);
+
+  /// No description provided for @scanDetailBatch.
+  ///
+  /// In en, this message translates to:
+  /// **'Batch {batch}'**
+  String scanDetailBatch(String batch);
+
+  /// No description provided for @scanDetailDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Made {date}'**
+  String scanDetailDate(String date);
+
+  /// No description provided for @scanRows.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan barcodes'**
+  String get scanRows;
+
+  /// No description provided for @scanAdded.
+  ///
+  /// In en, this message translates to:
+  /// **'Added: {row}'**
+  String scanAdded(String row);
+
+  /// No description provided for @scanNothingAdded.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing added yet.'**
+  String get scanNothingAdded;
+
+  /// No description provided for @scanCameraStarting.
+  ///
+  /// In en, this message translates to:
+  /// **'Starting the camera…'**
+  String get scanCameraStarting;
+
+  /// No description provided for @scanResting.
+  ///
+  /// In en, this message translates to:
+  /// **'Scanning paused to save battery.'**
+  String get scanResting;
+
+  /// No description provided for @scanResume.
+  ///
+  /// In en, this message translates to:
+  /// **'Resume scanning'**
+  String get scanResume;
+
+  /// No description provided for @scanFinish.
+  ///
+  /// In en, this message translates to:
+  /// **'Finish'**
+  String get scanFinish;
+
+  /// No description provided for @scanCountFound.
+  ///
+  /// In en, this message translates to:
+  /// **'Count found'**
+  String get scanCountFound;
+
+  /// No description provided for @scanDeleteRow.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete row'**
+  String get scanDeleteRow;
+
+  /// No description provided for @scanRowDeleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Deleted {row}'**
+  String scanRowDeleted(String row);
+
+  /// No description provided for @scanMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'Missing: {field}'**
+  String scanMissing(String field);
+
+  /// No description provided for @scanTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'Total'**
+  String get scanTotal;
+
+  /// No description provided for @scanOfExpected.
+  ///
+  /// In en, this message translates to:
+  /// **'of {expected}'**
+  String scanOfExpected(String expected);
+
+  /// No description provided for @scanShortBy.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} short'**
+  String scanShortBy(String count);
+
+  /// No description provided for @scanOverBy.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} over'**
+  String scanOverBy(String count);
+
+  /// No description provided for @scanPair.
+  ///
+  /// In en, this message translates to:
+  /// **'{label}: {value}'**
+  String scanPair(String label, String value);
+
+  /// No description provided for @scanOnLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'On the label'**
+  String get scanOnLabel;
+
+  /// No description provided for @scanNotRead.
+  ///
+  /// In en, this message translates to:
+  /// **'Not read'**
+  String get scanNotRead;
+
+  /// No description provided for @scanEntryMethod.
+  ///
+  /// In en, this message translates to:
+  /// **'Entry'**
+  String get scanEntryMethod;
+
+  /// No description provided for @scanCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Code'**
+  String get scanCode;
+
+  /// No description provided for @scanAlreadyInRow.
+  ///
+  /// In en, this message translates to:
+  /// **'Duplicate: already added in row {row}'**
+  String scanAlreadyInRow(String row);
 }
 
 class _AppLocalizationsDelegate

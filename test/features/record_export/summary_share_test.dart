@@ -5,6 +5,7 @@ import 'package:datarunmobile/database/shared/form_template_model.dart';
 import 'package:datarunmobile/database/shared/submission_status.dart';
 import 'package:datarunmobile/di/injection.dart';
 import 'package:datarunmobile/features/form/application/form_provider.dart';
+import 'package:datarunmobile/features/form_summary/application/form_summary.dart';
 import 'package:datarunmobile/features/form_summary/presentation/form_summary_screen.dart';
 import 'package:datarunmobile/features/record_export/record_export.dart';
 import 'package:datarunmobile/generated/l10n.dart';
@@ -28,7 +29,12 @@ void main() {
   late AppDatabase db;
   late RecordingSharer sharer;
 
+  /// The screen's clock: a fixed minute, so that two shares in one test
+  /// are stamped alike whatever the phone's clock does meanwhile.
+  late DateTime now;
+
   setUp(() async {
+    now = DateTime(2026, 12, 30, 9, 59, 40);
     await appLocator.reset();
     SharedPreferences.setMockInitialValues({});
     db = AppDatabase(executor: NativeDatabase.memory(), userId: 'test-user');
@@ -93,7 +99,8 @@ void main() {
       {Size screen = const Size(360, 800)}) async {
     await pumpRecordsScreen(
       tester,
-      FormSummaryScreen(activityId: testActivity, formId: form.id),
+      FormSummaryScreen(
+          activityId: testActivity, formId: form.id, now: () => now),
       locale: const Locale('ar'),
       screen: screen,
       overrides: [
@@ -259,6 +266,149 @@ void main() {
   });
 
   testWidgets(
+      'each share is stamped with the minute it is made: a CSV at 09:59, '
+      'then an Excel once the clock has crossed into 10:00, each names its '
+      'own minute in its file\'s name, its time of sharing and its short '
+      'text; nothing else differs', (tester) async {
+    final form = (await tester.runAsync(store))!;
+    await open(tester, form);
+    final s = S.current;
+
+    final csvAt = now;
+    await shareAs(tester, ExportFormat.csv);
+    now = DateTime(2026, 12, 30, 10, 0, 5);
+    final excelAt = now;
+    await shareAs(tester, ExportFormat.xlsx);
+
+    expect(exportTime(csvAt), isNot(exportTime(excelAt)));
+    expect(sharer.shared, hasLength(2));
+    final [csvShare, excelShare] = sharer.shared;
+    final csv = asXlsxLines(
+        _parse(utf8.decode((await sharedFile(tester, csvShare)).bytes)));
+    final excel = xlsxLines((await sharedFile(tester, excelShare)).bytes);
+    for (final (what, share, lines, at) in [
+      ('CSV', csvShare, csv, csvAt),
+      ('Excel', excelShare, excel, excelAt),
+    ]) {
+      expect(share.subject, exportName('Distribution', at), reason: what);
+      expect(lines[5], [s.sharedAt, exportTime(at)], reason: what);
+      expect(
+          share.text!.split('\n'), contains('${s.sharedAt}: ${exportTime(at)}'),
+          reason: what);
+    }
+    List<List<String>> untimed(List<List<String>> lines) =>
+        [...lines]..removeAt(5);
+    expect(untimed(excel), untimed(csv));
+    await unmountRecordsScreen(tester);
+  });
+
+  testWidgets(
+      'grouped by two keys, one column a key, as a spreadsheet\'s tabular '
+      'form: each level-1 group\'s subtotal line «{group} · الإجمالي» over '
+      'its lines, which name both values; the grouping names both keys; a '
+      'count or a sum is a number cell, the keys text', (tester) async {
+    final form = (await tester.runAsync(store))!;
+    SharedPreferences.setMockInitialValues(
+        {'form_summary.${form.id}.thenBy': SummaryKey.team.id});
+    await appLocator.unregister<SharedPreferences>();
+    appLocator.registerSingleton<SharedPreferences>(
+        await SharedPreferences.getInstance());
+    await open(tester, form);
+    final s = S.current;
+    await shareAs(tester, ExportFormat.csv);
+    final lines = _parse(
+        utf8.decode((await sharedFile(tester, sharer.shared.last)).bytes));
+    expect(lines[3], [s.groupBy, s.summaryKeysPath(s.place, s.team)]);
+    final header = lines[8];
+    expect(header.take(3), [s.place, s.team, s.records]);
+    String cell(List<String> line, String column) =>
+        line[header.indexOf(column)];
+
+    final totals = lines[9];
+    expect(totals[1], '', reason: 'the totals line names no level-2 value');
+    expect(cell(totals, s.records), '2');
+    expect(cell(totals, 'Population'), '4');
+    final body = lines.sublist(10, lines.length - 1);
+    expect(body.map((line) => line.take(2).toList()).take(4), [
+      [s.summarySubtotalLine('0412 الشمال'), ''],
+      ['0412 الشمال', 'الفريق 7'],
+      [s.summarySubtotalLine('0413 الجنوب'), ''],
+      ['0413 الجنوب', 'الفريق 7'],
+    ]);
+    expect(cell(body[0], 'Population'), '4', reason: 'the subtotal');
+    expect(cell(body[1], 'Population'), '4');
+    expect(cell(body[2], 'Weight'), '0');
+    // An empty place keeps its line, named as the screen names it: no
+    // subtotal over no lines.
+    final empty = body.where((line) => line.first.contains('0418')).toList();
+    expect(empty.map((line) => line.take(2).toList()), [
+      ['0418 الغرب', ''],
+    ]);
+    expect(cell(empty.single, s.records), '0');
+
+    await shareAs(tester, ExportFormat.xlsx);
+    final xlsx = (await sharedFile(tester, sharer.shared.last)).bytes;
+    expect(xlsxLines(xlsx), asXlsxLines(lines));
+    final cells = xlsxCells(xlsx);
+    expect(xlsxKind(cells[xlsxRef(11, 1)]), 'text', reason: 'a team');
+    expect(xlsxKind(cells[xlsxRef(11, header.indexOf(s.records))]), 'number');
+    expect(tester.takeException(), isNull);
+    await unmountRecordsScreen(tester);
+  });
+
+  testWidgets(
+      'a number split by a choice heads each choice\'s column «{number}: '
+      '{choice}» in its words alone, in the CSV and the sheet: a heading is '
+      'a cell of its own, and a sheet finds it by its words; the short '
+      'text, its labels on one line, keeps each isolated (FSI … PDI)',
+      (tester) async {
+    final form = (await tester.runAsync(() async {
+      await storeTestAssignment(db,
+          assignment: 'a-north',
+          orgUnit: 'ou-north',
+          orgUnitName: 'الشمال',
+          orgUnitCode: '0412');
+      await storeTestOptionSet(db, 'items', {'nets': 'Nets', 'tags': 'Tags'});
+      final form = await storeWarehouseForm(db,
+          quantityProperties: {'summaryBy': 'category'});
+      await storeTestRecord(db,
+          id: 'w1',
+          formId: warehouseForm,
+          assignment: 'a-north',
+          data: warehouseRecord(lines: [
+            {'category': 'nets', 'quantity': 140},
+            {'category': 'tags', 'quantity': 30},
+          ]));
+      return form;
+    }))!;
+    await open(tester, form);
+
+    await shareAs(tester, ExportFormat.csv);
+    final csv = sharer.shared.last;
+    final lines = _parse(utf8.decode((await sharedFile(tester, csv)).bytes));
+    final header = lines[8];
+    expect(header.map(_marksShown),
+        containsAllInOrder(['Quantity: Nets', 'Quantity: Tags']));
+    expect(header.map(_marksShown), everyElement(isNot(contains('<U+'))));
+
+    await shareAs(tester, ExportFormat.xlsx);
+    final excel = sharer.shared.last;
+    final sheet = xlsxLines((await sharedFile(tester, excel)).bytes);
+    expect(sheet[8].map(_marksShown), header);
+
+    for (final share in [csv, excel]) {
+      expect(
+          share.text!.split('\n').map(_marksShown),
+          contains(allOf(
+            contains('<U+2068>Quantity<U+2069>: <U+2068>Nets<U+2069>: 140'),
+            contains('<U+2068>Quantity<U+2069>: <U+2068>Tags<U+2069>: 30'),
+          )));
+    }
+    expect(tester.takeException(), isNull);
+    await unmountRecordsScreen(tester);
+  });
+
+  testWidgets(
       'no cell is a bare number with a leading zero, which a spreadsheet '
       'reads as a number and drops its zeros: a place without a name shows '
       'its id beside its code', (tester) async {
@@ -277,6 +427,31 @@ void main() {
     ];
     expect(cells.where(RegExp(r'^\s*0\d+\s*$').hasMatch), isEmpty);
     expect(cells, contains('0418 ou-west'));
+    await unmountRecordsScreen(tester);
+  });
+
+  testWidgets(
+      'the header\'s filters line names a kept value as the title does, the '
+      'key\'s label and the value each isolated, so that each reads in its '
+      'own direction', (tester) async {
+    final form = (await tester.runAsync(store))!;
+    await open(tester, form);
+    final s = S.current;
+    await openSummaryControls(tester);
+    await tapInSummaryControls(
+        tester, find.byKey(const ValueKey('summary-add-filter')));
+    await tester.tap(find.text(s.place).last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.textContaining('الجنوب').last);
+    await tester.pumpAndSettle();
+    await closeSummaryControls(tester);
+    await settle(tester, rounds: 3);
+
+    await shareAs(tester, ExportFormat.csv);
+    final lines = _parse(
+        utf8.decode((await sharedFile(tester, sharer.shared.single)).bytes));
+    expect(lines[4],
+        [s.summaryFilter, '\u2068${s.place}\u2069: \u20680413 الجنوب\u2069']);
     await unmountRecordsScreen(tester);
   });
 
@@ -372,6 +547,12 @@ void main() {
     await unmountRecordsScreen(tester);
   });
 }
+
+/// [text] with each bidi isolate (U+2066 … U+2069) written as its code,
+/// «<U+2068>», so that an expectation and its failure read.
+String _marksShown(String text) => text.replaceAllMapped(
+    RegExp('[\u2066-\u2069]'),
+    (mark) => '<U+${mark[0]!.codeUnitAt(0).toRadixString(16).toUpperCase()}>');
 
 /// The lines of a CSV without its BOM, each split into its cells.
 List<List<String>> _parse(String csv) {

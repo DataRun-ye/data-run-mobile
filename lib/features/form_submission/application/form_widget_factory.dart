@@ -2,7 +2,7 @@ import 'package:datarunmobile/database/shared/value_type.dart';
 import 'package:datarunmobile/features/form_submission/application/element/form_element.dart';
 import 'package:datarunmobile/features/form_submission/presentation/field/field.widget.dart';
 import 'package:datarunmobile/features/form_submission/presentation/field/q_age_field.widget.dart';
-import 'package:datarunmobile/features/form_submission/presentation/field/q_barcode_reader_field.dart';
+import 'package:datarunmobile/features/scanned_code/presentation/scanned_code_field.dart';
 import 'package:datarunmobile/features/form_submission/presentation/field/q_drop_down_with_search_field.widget.dart';
 import 'package:datarunmobile/features/form_submission/presentation/field/q_reactive_date_time_field.widget.dart';
 import 'package:datarunmobile/features/form_submission/presentation/field/q_reactive_multi_select_field.widget.dart';
@@ -95,7 +95,7 @@ class FieldFactory {
             element: element as FieldInstance<List<String>>);
       case ValueType.ScannedCode:
         // return QTextTypeField(element: element);
-        return QBarcodeReaderField(element: element as FieldInstance<String>);
+        return ScannedCodeField(element: element as FieldInstance<String>);
       case ValueType.Reference:
         return QReferenceDropDownSearchField(
             element: element as ReferenceFieldInstance);

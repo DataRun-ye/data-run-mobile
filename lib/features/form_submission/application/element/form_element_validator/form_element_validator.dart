@@ -3,6 +3,8 @@ import 'package:datarunmobile/database/shared/value_type.dart';
 import 'package:datarunmobile/data/reference_uid.dart';
 import 'package:datarunmobile/features/form_submission/application/element/form_element_validator/full_name_validator.dart';
 import 'package:datarunmobile/features/form_submission/application/element/form_element_validator/future_date_policy.dart';
+import 'package:datarunmobile/features/scanned_code/application/sent_codes.dart';
+import 'package:datarunmobile/features/scanned_code/application/stored_code_validator.dart';
 import 'package:datarunmobile/generated/l10n.dart';
 import 'package:reactive_forms/reactive_forms.dart';
 
@@ -10,7 +12,15 @@ class FieldValidators {
   static String ArReg1 =
       r'^[\u0621-\u064A]{2,}[ ]{1}[\u0621-\u064A]{2,}[ ]{1}[\u0621-\u064A]{2,}[ ]{1}[\u0621-\u064A]{2,}[ ]{0,1}[\u0621-\u064A]{0,}[ ]{0,1}$';
 
-  static List<Validator<dynamic>> getValidators(FieldTemplate element) {
+  /// [element]'s validators; [sent], the codes of the record as the form
+  /// opened it that the server holds already, which a scanned-code field
+  /// does not judge. A scanned-code field whose scan settings the phone
+  /// refuses ([scanSettingsRefused], ScanFillTargets) judges no stored
+  /// code: the person can neither scan nor type into it, so a code there
+  /// could never be mended on the phone; it shows its settings are wrong
+  /// and to tell the supervisor, and the upload judges the code.
+  static List<Validator<dynamic>> getValidators(FieldTemplate element,
+      {SentCodes sent = SentCodes.none, bool scanSettingsRefused = false}) {
     Set<Validator<dynamic>> validators = Set();
 
     // if (element.type == ValueType.FullName)
@@ -23,21 +33,43 @@ class FieldValidators {
     if (element.type == ValueType.Reference) {
       validators.add(const ReferenceUidValidator());
     }
+    if (element.type == ValueType.ScannedCode && !scanSettingsRefused) {
+      validators.add(StoredCodeValidator(element.scan, sent: sent.at(element)));
+    }
     if (FutureDatePolicy.appliesTo(element)) {
       validators.add(const NoFutureDateValidator());
     }
-    if (element.type.isInteger) validators.add(Validators.number());
+    // A number's validators judge a value only: an empty field is
+    // RequiredFieldValidator's to refuse, when the field is mandatory.
+    if (element.type.isInteger)
+      validators.add(Validators.number(allowNull: true));
     if (element.type == ValueType.IntegerZeroOrPositive)
-      validators.addAll(
-          [Validators.number(allowNegatives: false), Validators.min(0)]);
+      validators.addAll([
+        Validators.number(allowNull: true, allowNegatives: false),
+        _UnlessEmpty(Validators.min(0)),
+      ]);
     if (element.type == ValueType.IntegerNegative)
-      validators.addAll([Validators.number(), Validators.max(-1)]);
+      validators.add(_UnlessEmpty(Validators.max(-1)));
     if (element.type == ValueType.IntegerPositive)
-      validators.add(Validators.min(1));
+      validators.add(_UnlessEmpty(Validators.min(1)));
     if (element.type == ValueType.Percentage)
-      validators.addAll([Validators.min(0), Validators.maxLength(100)]);
+      validators
+          .addAll([_UnlessEmpty(Validators.min(0)), Validators.maxLength(100)]);
     return validators.toList();
   }
+}
+
+/// [_validator] on a control that holds a value; one that holds none passes.
+/// For the package's validators with no `allowNull` (min, max), which
+/// refuse an empty control.
+class _UnlessEmpty extends Validator<dynamic> {
+  const _UnlessEmpty(this._validator);
+
+  final Validator<dynamic> _validator;
+
+  @override
+  Map<String, dynamic>? validate(AbstractControl<dynamic> control) =>
+      control.value == null ? null : _validator.validate(control);
 }
 
 class ReferenceUidValidator extends Validator<dynamic> {
@@ -92,12 +124,25 @@ Map<String, ValidationMessageFunction> validationMessages() => {
       'required': (error) => S.current.thisFieldIsRequired,
       'email': (error) => S.current.pleaseEnterAValidEmailAddress,
       'number': (error) => S.current.enterAValidNumber,
-      'min': (error) => S.current.valueMustBeGreaterThanOrEqualToError(error),
-      'max': (error) => S.current.valueMustBeLessThanOrEqualToError(error),
-      'maxLength': (error) => S.current.maximumAllowedLengthIsError(error),
+      'min': (error) =>
+          S.current.valueMustBeGreaterThanOrEqualToError(_bound(error, 'min')),
+      'max': (error) =>
+          S.current.valueMustBeLessThanOrEqualToError(_bound(error, 'max')),
+      'maxLength': (error) => S.current
+          .maximumAllowedLengthIsError(_bound(error, 'requiredLength')),
       ReferenceValidationMessage.invalidUid: (error) =>
           S.current.referenceUidInvalid,
       ReferenceValidationMessage.duplicate: (error) =>
           S.current.referenceAlreadySelected,
       FutureDatePolicy.errorKey: (error) => S.current.dateAfterToday,
+      StoredCodeValidator.errorKey: (error) => S.current.scanStoredCodeRefused,
     };
+
+/// The bound a min, max or maxLength error holds the value to.
+/// reactive_forms reports these errors as maps: `{'min': 1, 'actual': 0}`,
+/// `{'max': -1, 'actual': 5}`, `{'requiredLength': 3, 'actualLength': 4}`.
+/// An error without the bound under [key] is shown as it is.
+Object _bound(Object error, String key) {
+  if (error is Map && error[key] != null) return error[key] as Object;
+  return error;
+}

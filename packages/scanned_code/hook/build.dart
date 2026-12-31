@@ -39,10 +39,13 @@ void main(List<String> args) async {
       // English linter messages: a refusal's reason is read from the
       // engine's message, which gives no error code.
       defines: {'GS1_LINTER_ERR_STR_EN': null},
-      // A release build, NDEBUG defined: the engine's assert() calls would
-      // otherwise abort the app.
+      // Optimized, with the engine's assert() calls kept, as upstream
+      // builds, tests and fuzzes it: a broken invariant stops the app, as a
+      // fault would, instead of going on to corrupt memory unseen.
+      // native_toolchain_c defines NDEBUG in a release build unless told not
+      // to.
       buildMode: BuildMode.release,
-      ndebugDefine: true,
+      ndebugDefine: false,
       optimizationLevel: OptimizationLevel.o2,
       flags: [
         // Export only the engine's API (GS1_ENCODERS_API).

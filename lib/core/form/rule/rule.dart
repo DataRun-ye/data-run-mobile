@@ -5,16 +5,6 @@ import 'package:datarunmobile/core/form/rule/rule_action.dart';
 import 'package:equatable/equatable.dart';
 
 class Rule with EquatableMixin {
-  final String field;
-
-  final String expression;
-
-  final RuleActionType? action;
-  final RuleAction ruleAction;
-
-  @override
-  List<Object?> get props => [field, expression, action, ruleAction];
-
   Rule(
       {required this.field,
       required this.expression,
@@ -41,6 +31,16 @@ class Rule with EquatableMixin {
         }),
         expression: json['expression']);
   }
+
+  final String field;
+
+  final String expression;
+
+  final RuleActionType? action;
+  final RuleAction ruleAction;
+
+  @override
+  List<Object?> get props => [field, expression, action, ruleAction];
 
   Map<String, dynamic> toJson() {
     return {

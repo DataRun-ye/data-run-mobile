@@ -669,7 +669,7 @@ void main() {
     /// Adds a row whose status hides its work fields, as the row editor
     /// does.
     void addNotDone(FormInstance instance, RepeatSection rows) {
-      final added = instance.onAddRepeatedItem(rows);
+      final added = instance.appendRow(rows);
       instance.materializeRepeatItem(added);
       (added.element('row_status') as FieldInstance<String>)
           .updateValue('not_done', emitEvent: false);

@@ -714,11 +714,6 @@ class S {
     return Intl.message('Version', name: 'version', desc: '', args: []);
   }
 
-  /// `Accept`
-  String get accept {
-    return Intl.message('Accept', name: 'accept', desc: '', args: []);
-  }
-
   /// `Level`
   String get level {
     return Intl.message('Level', name: 'level', desc: '', args: []);
@@ -1354,91 +1349,11 @@ class S {
     );
   }
 
-  /// `Accept code?`
-  String get acceptCode {
-    return Intl.message('Accept code?', name: 'acceptCode', desc: '', args: []);
-  }
-
-  /// `Scan barcode`
-  String get scanBarcode {
-    return Intl.message(
-      'Scan barcode',
-      name: 'scanBarcode',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Invalid scanned code!`
-  String get invalidScannedCode {
-    return Intl.message(
-      'Invalid scanned code!',
-      name: 'invalidScannedCode',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Rescan`
-  String get rescan {
-    return Intl.message('Rescan', name: 'rescan', desc: '', args: []);
-  }
-
-  /// `GTIN`
-  String get gtin {
-    return Intl.message('GTIN', name: 'gtin', desc: '', args: []);
-  }
-
-  /// `Batch`
-  String get batch {
-    return Intl.message('Batch', name: 'batch', desc: '', args: []);
-  }
-
-  /// `Serial`
-  String get serial {
-    return Intl.message('Serial', name: 'serial', desc: '', args: []);
-  }
-
-  /// `Count`
-  String get count {
-    return Intl.message('Count', name: 'count', desc: '', args: []);
-  }
-
-  /// `Production Date`
-  String get productionDate {
-    return Intl.message(
-      'Production Date',
-      name: 'productionDate',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Controller not ready.`
-  String get controllerNotReady {
-    return Intl.message(
-      'Controller not ready.',
-      name: 'controllerNotReady',
-      desc: '',
-      args: [],
-    );
-  }
-
   /// `Permission denied`
   String get permissionDenied {
     return Intl.message(
       'Permission denied',
       name: 'permissionDenied',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Scanning is unsupported on this device`
-  String get scanningIsUnsupportedOnThisDevice {
-    return Intl.message(
-      'Scanning is unsupported on this device',
-      name: 'scanningIsUnsupportedOnThisDevice',
       desc: '',
       args: [],
     );
@@ -2556,16 +2471,6 @@ class S {
     return Intl.message(
       'Select Yes or No',
       name: 'yesOrNoFieldHint',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Scan Code`
-  String get scanCodeFieldHint {
-    return Intl.message(
-      'Scan Code',
-      name: 'scanCodeFieldHint',
       desc: '',
       args: [],
     );
@@ -3709,6 +3614,16 @@ class S {
     );
   }
 
+  /// `No record matches the filter or the search.`
+  String get summaryNoRecordMatches {
+    return Intl.message(
+      'No record matches the filter or the search.',
+      name: 'summaryNoRecordMatches',
+      desc: '',
+      args: [],
+    );
+  }
+
   /// `Searched: the totals add up the rows found only`
   String get summarySearchTotals {
     return Intl.message(
@@ -3716,6 +3631,126 @@ class S {
       name: 'summarySearchTotals',
       desc: '',
       args: [],
+    );
+  }
+
+  /// `Not added up`
+  String get summaryNotAddedUp {
+    return Intl.message(
+      'Not added up',
+      name: 'summaryNotAddedUp',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Not added up across “⁨{field}⁩”: {numbers}`
+  String summaryNotAddedUpAcross(Object field, Object numbers) {
+    return Intl.message(
+      'Not added up across “⁨$field⁩”: $numbers',
+      name: 'summaryNotAddedUpAcross',
+      desc: '',
+      args: [field, numbers],
+    );
+  }
+
+  /// `; `
+  String get summaryClauseSeparator {
+    return Intl.message(
+      '; ',
+      name: 'summaryClauseSeparator',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `The form's setting is incomplete, so these are not added up: {numbers}`
+  String summarySettingIncomplete(Object numbers) {
+    return Intl.message(
+      'The form\'s setting is incomplete, so these are not added up: $numbers',
+      name: 'summarySettingIncomplete',
+      desc: '',
+      args: [numbers],
+    );
+  }
+
+  /// `Fold ⁨{group}⁩`
+  String summaryFold(Object group) {
+    return Intl.message(
+      'Fold ⁨$group⁩',
+      name: 'summaryFold',
+      desc: '',
+      args: [group],
+    );
+  }
+
+  /// `Unfold ⁨{group}⁩`
+  String summaryUnfold(Object group) {
+    return Intl.message(
+      'Unfold ⁨$group⁩',
+      name: 'summaryUnfold',
+      desc: '',
+      args: [group],
+    );
+  }
+
+  /// `Add a level`
+  String get summaryAddLevel {
+    return Intl.message(
+      'Add a level',
+      name: 'summaryAddLevel',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Then by`
+  String get summaryThenBy {
+    return Intl.message('Then by', name: 'summaryThenBy', desc: '', args: []);
+  }
+
+  /// `Then by: ⁨{key}⁩`
+  String summaryThenByKey(Object key) {
+    return Intl.message(
+      'Then by: ⁨$key⁩',
+      name: 'summaryThenByKey',
+      desc: '',
+      args: [key],
+    );
+  }
+
+  /// `Level 1`
+  String get summaryLevelOne {
+    return Intl.message('Level 1', name: 'summaryLevelOne', desc: '', args: []);
+  }
+
+  /// `Group by: ⁨{first}⁩, then ⁨{second}⁩`
+  String summaryViewChip(Object first, Object second) {
+    return Intl.message(
+      'Group by: ⁨$first⁩, then ⁨$second⁩',
+      name: 'summaryViewChip',
+      desc: '',
+      args: [first, second],
+    );
+  }
+
+  /// `⁨{first}⁩, then ⁨{second}⁩`
+  String summaryKeysPath(Object first, Object second) {
+    return Intl.message(
+      '⁨$first⁩, then ⁨$second⁩',
+      name: 'summaryKeysPath',
+      desc: '',
+      args: [first, second],
+    );
+  }
+
+  /// `{group} · Total`
+  String summarySubtotalLine(Object group) {
+    return Intl.message(
+      '$group · Total',
+      name: 'summarySubtotalLine',
+      desc: '',
+      args: [group],
     );
   }
 
@@ -4889,6 +4924,856 @@ class S {
       name: 'splitRowFromList',
       desc: '',
       args: [],
+    );
+  }
+
+  /// `Scan the label`
+  String get scanLabelTitle {
+    return Intl.message(
+      'Scan the label',
+      name: 'scanLabelTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Light`
+  String get scanLight {
+    return Intl.message('Light', name: 'scanLight', desc: '', args: []);
+  }
+
+  /// `Tap to scan the label`
+  String get scanTapToScan {
+    return Intl.message(
+      'Tap to scan the label',
+      name: 'scanTapToScan',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Point the camera at the label`
+  String get scanHintAim {
+    return Intl.message(
+      'Point the camera at the label',
+      name: 'scanHintAim',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Get both barcodes inside the frame`
+  String get scanHintBothBarcodes {
+    return Intl.message(
+      'Get both barcodes inside the frame',
+      name: 'scanHintBothBarcodes',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `More than one label shows. Bring the camera closer to one label.`
+  String get scanHintMoreThanOneLabel {
+    return Intl.message(
+      'More than one label shows. Bring the camera closer to one label.',
+      name: 'scanHintMoreThanOneLabel',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Label not reading? Try the light, or type the code.`
+  String get scanHintNotReading {
+    return Intl.message(
+      'Label not reading? Try the light, or type the code.',
+      name: 'scanHintNotReading',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Another product`
+  String get scanOtherProductTitle {
+    return Intl.message(
+      'Another product',
+      name: 'scanOtherProductTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Not one of this form's products. Set it aside.`
+  String get scanOtherProductBody {
+    return Intl.message(
+      'Not one of this form\'s products. Set it aside.',
+      name: 'scanOtherProductBody',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Not a {logisticUnit} or {tradeItem} label`
+  String scanNotALabelTitle(String logisticUnit, String tradeItem) {
+    return Intl.message(
+      'Not a $logisticUnit or $tradeItem label',
+      name: 'scanNotALabelTitle',
+      desc: '',
+      args: [logisticUnit, tradeItem],
+    );
+  }
+
+  /// `Point the camera at a {logisticUnit} or {tradeItem} label.`
+  String scanNotALabelBody(String logisticUnit, String tradeItem) {
+    return Intl.message(
+      'Point the camera at a $logisticUnit or $tradeItem label.',
+      name: 'scanNotALabelBody',
+      desc: '',
+      args: [logisticUnit, tradeItem],
+    );
+  }
+
+  /// `Not a {level} label`
+  String scanNotLevelTitle(String level) {
+    return Intl.message(
+      'Not a $level label',
+      name: 'scanNotLevelTitle',
+      desc: '',
+      args: [level],
+    );
+  }
+
+  /// `Accepted in this form: {level}.`
+  String scanNotLevelBody(String level) {
+    return Intl.message(
+      'Accepted in this form: $level.',
+      name: 'scanNotLevelBody',
+      desc: '',
+      args: [level],
+    );
+  }
+
+  /// `The label could not be read`
+  String get scanUnreadableTitle {
+    return Intl.message(
+      'The label could not be read',
+      name: 'scanUnreadableTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Try again, or type the code.`
+  String get scanUnreadableBody {
+    return Intl.message(
+      'Try again, or type the code.',
+      name: 'scanUnreadableBody',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `The {bale} number was not read`
+  String scanNumberMissingTitle(String bale) {
+    return Intl.message(
+      'The $bale number was not read',
+      name: 'scanNumberMissingTitle',
+      desc: '',
+      args: [bale],
+    );
+  }
+
+  /// `Get both barcodes inside the frame, or type the code.`
+  String get scanNumberMissingBody {
+    return Intl.message(
+      'Get both barcodes inside the frame, or type the code.',
+      name: 'scanNumberMissingBody',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `The {bale} count was not read`
+  String scanCountMissingTitle(String bale) {
+    return Intl.message(
+      'The $bale count was not read',
+      name: 'scanCountMissingTitle',
+      desc: '',
+      args: [bale],
+    );
+  }
+
+  /// `Get both barcodes inside the frame, or type the count.`
+  String get scanCountMissingBody {
+    return Intl.message(
+      'Get both barcodes inside the frame, or type the count.',
+      name: 'scanCountMissingBody',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Duplicate`
+  String get scanDuplicateTitle {
+    return Intl.message(
+      'Duplicate',
+      name: 'scanDuplicateTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `This label is already in row {row}.`
+  String scanDuplicateBody(String row) {
+    return Intl.message(
+      'This label is already in row $row.',
+      name: 'scanDuplicateBody',
+      desc: '',
+      args: [row],
+    );
+  }
+
+  /// `The reader could not start`
+  String get scanReaderFailedTitle {
+    return Intl.message(
+      'The reader could not start',
+      name: 'scanReaderFailedTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Scanning and typing a code are unavailable on this phone. Tell your supervisor.`
+  String get scanReaderFailedBody {
+    return Intl.message(
+      'Scanning and typing a code are unavailable on this phone. Tell your supervisor.',
+      name: 'scanReaderFailedBody',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Camera not allowed`
+  String get scanCameraNotAllowedTitle {
+    return Intl.message(
+      'Camera not allowed',
+      name: 'scanCameraNotAllowedTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Allow the app to use the camera in Settings, or type the code.`
+  String get scanCameraNotAllowedBody {
+    return Intl.message(
+      'Allow the app to use the camera in Settings, or type the code.',
+      name: 'scanCameraNotAllowedBody',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Camera unavailable`
+  String get scanCameraUnavailableTitle {
+    return Intl.message(
+      'Camera unavailable',
+      name: 'scanCameraUnavailableTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Close any app using it and try again, or type the code.`
+  String get scanCameraUnavailableBody {
+    return Intl.message(
+      'Close any app using it and try again, or type the code.',
+      name: 'scanCameraUnavailableBody',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Shipping unit`
+  String get scanLogisticUnit {
+    return Intl.message(
+      'Shipping unit',
+      name: 'scanLogisticUnit',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Item`
+  String get scanTradeItem {
+    return Intl.message('Item', name: 'scanTradeItem', desc: '', args: []);
+  }
+
+  /// `From the label: {count}`
+  String scanCountFromLabel(String count) {
+    return Intl.message(
+      'From the label: $count',
+      name: 'scanCountFromLabel',
+      desc: '',
+      args: [count],
+    );
+  }
+
+  /// `On the label: {count}`
+  String scanCountOnLabel(String count) {
+    return Intl.message(
+      'On the label: $count',
+      name: 'scanCountOnLabel',
+      desc: '',
+      args: [count],
+    );
+  }
+
+  /// `Scanning does not work in this field: its settings in the form are wrong. Tell your supervisor.`
+  String get scanSettingsRefused {
+    return Intl.message(
+      'Scanning does not work in this field: its settings in the form are wrong. Tell your supervisor.',
+      name: 'scanSettingsRefused',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `This label's code is not accepted. Scan the label again, or type the code.`
+  String get scanStoredCodeRefused {
+    return Intl.message(
+      'This label\'s code is not accepted. Scan the label again, or type the code.',
+      name: 'scanStoredCodeRefused',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `This label's code is not accepted. Scan the label again, type the code, or delete the row.`
+  String get scanStoredCodeRefusedInRow {
+    return Intl.message(
+      'This label\'s code is not accepted. Scan the label again, type the code, or delete the row.',
+      name: 'scanStoredCodeRefusedInRow',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `The server did not accept this record: a label's code in it is not accepted. Edit the record and scan the right label again, then make it final and send it again.`
+  String get refusedScannedCode {
+    return Intl.message(
+      'The server did not accept this record: a label\'s code in it is not accepted. Edit the record and scan the right label again, then make it final and send it again.',
+      name: 'refusedScannedCode',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `The server did not accept this record: the label's code in "{field}" is not accepted. Edit the record and scan the right label again, then make it final and send it again.`
+  String refusedScannedCodeIn(String field) {
+    return Intl.message(
+      'The server did not accept this record: the label\'s code in "$field" is not accepted. Edit the record and scan the right label again, then make it final and send it again.',
+      name: 'refusedScannedCodeIn',
+      desc: '',
+      args: [field],
+    );
+  }
+
+  /// `The server did not accept this record: the label's code in row {row} ({field}) is not accepted. Edit the record and scan the right label in that row again, or delete the row, then make it final and send it again.`
+  String refusedScannedCodeInRow(String row, String field) {
+    return Intl.message(
+      'The server did not accept this record: the label\'s code in row $row ($field) is not accepted. Edit the record and scan the right label in that row again, or delete the row, then make it final and send it again.',
+      name: 'refusedScannedCodeInRow',
+      desc: '',
+      args: [row, field],
+    );
+  }
+
+  /// `The server did not accept this record: the label's code in row {row} is not accepted. Edit the record and scan the right label in that row again, or delete the row, then make it final and send it again.`
+  String refusedScannedCodeAtRow(String row) {
+    return Intl.message(
+      'The server did not accept this record: the label\'s code in row $row is not accepted. Edit the record and scan the right label in that row again, or delete the row, then make it final and send it again.',
+      name: 'refusedScannedCodeAtRow',
+      desc: '',
+      args: [row],
+    );
+  }
+
+  /// `Type the code`
+  String get scanTypeCode {
+    return Intl.message(
+      'Type the code',
+      name: 'scanTypeCode',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Type the count`
+  String get scanTypeCount {
+    return Intl.message(
+      'Type the count',
+      name: 'scanTypeCount',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Use the code`
+  String get scanUseCode {
+    return Intl.message(
+      'Use the code',
+      name: 'scanUseCode',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Add`
+  String get scanAdd {
+    return Intl.message('Add', name: 'scanAdd', desc: '', args: []);
+  }
+
+  /// `Close without adding`
+  String get scanCloseWithoutAdding {
+    return Intl.message(
+      'Close without adding',
+      name: 'scanCloseWithoutAdding',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Label kind`
+  String get scanLabelKind {
+    return Intl.message(
+      'Label kind',
+      name: 'scanLabelKind',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `{bale} number`
+  String scanBaleNumber(String bale) {
+    return Intl.message(
+      '$bale number',
+      name: 'scanBaleNumber',
+      desc: '',
+      args: [bale],
+    );
+  }
+
+  /// `The digits after (00), 18 digits`
+  String get scanBaleNumberHelp {
+    return Intl.message(
+      'The digits after (00), 18 digits',
+      name: 'scanBaleNumberHelp',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Count`
+  String get scanCount {
+    return Intl.message('Count', name: 'scanCount', desc: '', args: []);
+  }
+
+  /// `Printed after (37), or what you counted`
+  String get scanCountHelp {
+    return Intl.message(
+      'Printed after (37), or what you counted',
+      name: 'scanCountHelp',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Product number`
+  String get scanGtin {
+    return Intl.message('Product number', name: 'scanGtin', desc: '', args: []);
+  }
+
+  /// `The digits after (01), 14 digits`
+  String get scanGtinHelp {
+    return Intl.message(
+      'The digits after (01), 14 digits',
+      name: 'scanGtinHelp',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Serial number`
+  String get scanSerial {
+    return Intl.message(
+      'Serial number',
+      name: 'scanSerial',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `After (21)`
+  String get scanSerialHelp {
+    return Intl.message(
+      'After (21)',
+      name: 'scanSerialHelp',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Batch`
+  String get scanBatch {
+    return Intl.message('Batch', name: 'scanBatch', desc: '', args: []);
+  }
+
+  /// `After (10), optional`
+  String get scanBatchHelp {
+    return Intl.message(
+      'After (10), optional',
+      name: 'scanBatchHelp',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Production date`
+  String get scanProductionDate {
+    return Intl.message(
+      'Production date',
+      name: 'scanProductionDate',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `After (11), 6 digits, optional`
+  String get scanProductionDateHelp {
+    return Intl.message(
+      'After (11), 6 digits, optional',
+      name: 'scanProductionDateHelp',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `{typed} of {max}`
+  String scanDigitsOf(String typed, String max) {
+    return Intl.message(
+      '$typed of $max',
+      name: 'scanDigitsOf',
+      desc: '',
+      args: [typed, max],
+    );
+  }
+
+  /// `The number is right`
+  String get scanNumberSound {
+    return Intl.message(
+      'The number is right',
+      name: 'scanNumberSound',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `The number has a mistake. Compare it with the print, digit by digit.`
+  String get scanNumberWrong {
+    return Intl.message(
+      'The number has a mistake. Compare it with the print, digit by digit.',
+      name: 'scanNumberWrong',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `This is required.`
+  String get scanRequired {
+    return Intl.message(
+      'This is required.',
+      name: 'scanRequired',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Incomplete: {typed} of {max} digits typed.`
+  String scanDigitsShort(String typed, String max) {
+    return Intl.message(
+      'Incomplete: $typed of $max digits typed.',
+      name: 'scanDigitsShort',
+      desc: '',
+      args: [typed, max],
+    );
+  }
+
+  /// `Type the count.`
+  String get scanCountRequired {
+    return Intl.message(
+      'Type the count.',
+      name: 'scanCountRequired',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `The date is 6 digits, as printed.`
+  String get scanDateShort {
+    return Intl.message(
+      'The date is 6 digits, as printed.',
+      name: 'scanDateShort',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `That date is not possible. Compare it with the print.`
+  String get scanDateImpossible {
+    return Intl.message(
+      'That date is not possible. Compare it with the print.',
+      name: 'scanDateImpossible',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `That is {date}`
+  String scanDateMeans(String date) {
+    return Intl.message(
+      'That is $date',
+      name: 'scanDateMeans',
+      desc: '',
+      args: [date],
+    );
+  }
+
+  /// `{level} ending in {tail}`
+  String scanSpokenTail(String level, String tail) {
+    return Intl.message(
+      '$level ending in $tail',
+      name: 'scanSpokenTail',
+      desc: '',
+      args: [level, tail],
+    );
+  }
+
+  /// `Typed`
+  String get scanTyped {
+    return Intl.message('Typed', name: 'scanTyped', desc: '', args: []);
+  }
+
+  /// `Scanned`
+  String get scanScanned {
+    return Intl.message('Scanned', name: 'scanScanned', desc: '', args: []);
+  }
+
+  /// `Count: {count}`
+  String scanDetailCount(String count) {
+    return Intl.message(
+      'Count: $count',
+      name: 'scanDetailCount',
+      desc: '',
+      args: [count],
+    );
+  }
+
+  /// `Batch {batch}`
+  String scanDetailBatch(String batch) {
+    return Intl.message(
+      'Batch $batch',
+      name: 'scanDetailBatch',
+      desc: '',
+      args: [batch],
+    );
+  }
+
+  /// `Made {date}`
+  String scanDetailDate(String date) {
+    return Intl.message(
+      'Made $date',
+      name: 'scanDetailDate',
+      desc: '',
+      args: [date],
+    );
+  }
+
+  /// `Scan barcodes`
+  String get scanRows {
+    return Intl.message('Scan barcodes', name: 'scanRows', desc: '', args: []);
+  }
+
+  /// `Added: {row}`
+  String scanAdded(String row) {
+    return Intl.message(
+      'Added: $row',
+      name: 'scanAdded',
+      desc: '',
+      args: [row],
+    );
+  }
+
+  /// `Nothing added yet.`
+  String get scanNothingAdded {
+    return Intl.message(
+      'Nothing added yet.',
+      name: 'scanNothingAdded',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Starting the camera…`
+  String get scanCameraStarting {
+    return Intl.message(
+      'Starting the camera…',
+      name: 'scanCameraStarting',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Scanning paused to save battery.`
+  String get scanResting {
+    return Intl.message(
+      'Scanning paused to save battery.',
+      name: 'scanResting',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Resume scanning`
+  String get scanResume {
+    return Intl.message(
+      'Resume scanning',
+      name: 'scanResume',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Finish`
+  String get scanFinish {
+    return Intl.message('Finish', name: 'scanFinish', desc: '', args: []);
+  }
+
+  /// `Count found`
+  String get scanCountFound {
+    return Intl.message(
+      'Count found',
+      name: 'scanCountFound',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Delete row`
+  String get scanDeleteRow {
+    return Intl.message(
+      'Delete row',
+      name: 'scanDeleteRow',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Deleted {row}`
+  String scanRowDeleted(String row) {
+    return Intl.message(
+      'Deleted $row',
+      name: 'scanRowDeleted',
+      desc: '',
+      args: [row],
+    );
+  }
+
+  /// `Missing: {field}`
+  String scanMissing(String field) {
+    return Intl.message(
+      'Missing: $field',
+      name: 'scanMissing',
+      desc: '',
+      args: [field],
+    );
+  }
+
+  /// `Total`
+  String get scanTotal {
+    return Intl.message('Total', name: 'scanTotal', desc: '', args: []);
+  }
+
+  /// `of {expected}`
+  String scanOfExpected(String expected) {
+    return Intl.message(
+      'of $expected',
+      name: 'scanOfExpected',
+      desc: '',
+      args: [expected],
+    );
+  }
+
+  /// `{count} short`
+  String scanShortBy(String count) {
+    return Intl.message(
+      '$count short',
+      name: 'scanShortBy',
+      desc: '',
+      args: [count],
+    );
+  }
+
+  /// `{count} over`
+  String scanOverBy(String count) {
+    return Intl.message(
+      '$count over',
+      name: 'scanOverBy',
+      desc: '',
+      args: [count],
+    );
+  }
+
+  /// `{label}: {value}`
+  String scanPair(String label, String value) {
+    return Intl.message(
+      '$label: $value',
+      name: 'scanPair',
+      desc: '',
+      args: [label, value],
+    );
+  }
+
+  /// `On the label`
+  String get scanOnLabel {
+    return Intl.message(
+      'On the label',
+      name: 'scanOnLabel',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Not read`
+  String get scanNotRead {
+    return Intl.message('Not read', name: 'scanNotRead', desc: '', args: []);
+  }
+
+  /// `Entry`
+  String get scanEntryMethod {
+    return Intl.message('Entry', name: 'scanEntryMethod', desc: '', args: []);
+  }
+
+  /// `Code`
+  String get scanCode {
+    return Intl.message('Code', name: 'scanCode', desc: '', args: []);
+  }
+
+  /// `Duplicate: already added in row {row}`
+  String scanAlreadyInRow(String row) {
+    return Intl.message(
+      'Duplicate: already added in row $row',
+      name: 'scanAlreadyInRow',
+      desc: '',
+      args: [row],
     );
   }
 }

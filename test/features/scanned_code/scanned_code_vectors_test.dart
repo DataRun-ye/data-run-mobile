@@ -19,8 +19,8 @@ void main() {
     expect(reader.loadEngine(), isNull);
   });
 
-  test('there are 48 vectors', () {
-    expect(vectors, hasLength(48));
+  test('there are 62 vectors', () {
+    expect(vectors, hasLength(62));
   });
 
   group('a stored value gets the server\'s verdict', () {
@@ -38,11 +38,17 @@ void main() {
 
   group('the same value typed gets the same verdict', () {
     // Typed entry normalizes what it reads, where a stored value must
-    // already be normalized: these two read as the code they stand for.
+    // already be normalized: these read as the code they stand for. A
+    // space typed is the label's print spacing, which no GS1 character set
+    // holds, so it is left out.
     const normalizedWhenTyped = {
       'unsorted: the net typed in its printed order':
           '(01)06973325391877(10)YE522545(11)251200(21)032561AD7',
+      'AIs sorted as numbers: (37) before (240)':
+          '(00)069733253918768274(02)06973325391877(10)YE522545(11)251200'
+              '(240)ABC(37)50',
       'an AI twice, the same value': '(01)06973325391877(21)A1',
+      'a space in the batch': '(01)06973325391877(10)YE522545(21)A1',
     };
     for (final vector in vectors) {
       final name = vector['case']! as String;

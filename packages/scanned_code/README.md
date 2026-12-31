@@ -41,11 +41,12 @@ git -C <clone> ls-tree -r --name-only $C src/c-lib \
 `hook/build.dart` compiles the library with the app, through Dart's build
 hooks (`native_toolchain_c`): for each Android ABI the app builds, with the
 app's NDK, and for the host, so `flutter test` runs it. It builds a release
-library (`-O2`, `NDEBUG` defined, so the engine's `assert()` calls never abort
-the app), exports only the engine's API (`-fvisibility=hidden`), keeps the
-linters' messages in English (`GS1_LINTER_ERR_STR_EN`), and on Android aligns
-it to 16 KB pages (`-Wl,-z,max-page-size=16384`), as Google Play requires of
-64-bit libraries. A C compiler is all it needs: on Linux, clang or gcc.
+library (`-O2`) with the engine's `assert()` calls kept (`NDEBUG` not
+defined), as upstream builds, tests and fuzzes it: a broken invariant stops
+the app as a fault would, rather than corrupting memory unseen. It exports
+only the engine's API (`-fvisibility=hidden`), keeps the linters' messages in
+English (`GS1_LINTER_ERR_STR_EN`), and on Android aligns it to 16 KB pages
+(`-Wl,-z,max-page-size=16384`), as Google Play requires of 64-bit libraries. A C compiler is all it needs: on Linux, clang or gcc.
 
 ## Reading codes
 
@@ -58,8 +59,18 @@ reads a value into a `CodeReading`: `CodeRead` with its `NormalizedCode`,
   comes with a leading GS, which is dropped after `]d2`; a GS1-128 comes with
   `]C1`; a DataMatrix holding a Digital Link URI is read as one. A symbol
   without FNC1 holds no GS1 data.
+- `readSymbol(ScannedSymbol)`: one symbol alone, for a label of more than
+  one: its element strings checked but for their associations
+  (`SymbolRead`), or `NotGs1Symbol` for a symbol without FNC1, or its
+  refusal.
+- `readLabel(List<ScannedSymbol>)`: a label's symbols joined and checked as
+  one code. A bale's label is two symbols, its SSCC `(00)` and its content
+  `(02)…(37)`, valid only together; an AI two symbols hold with other data
+  is REPEATED_AI.
 - `readTyped(String)`: a code typed from a label's printed text, element
-  strings in brackets in any order.
+  strings in brackets in any order, every space left out (labels print
+  spaces in the text). It is split, sorted and then read as a stored value
+  is, so it gets the reason a stored value gets.
 - `readStored(String)`: a stored value, read as data-run-api's upload check
   reads it: it must already be normalized.
 
@@ -82,8 +93,14 @@ The rules the engine's use needs (from the engine spike, data-run-api
 are kept in `lib/src/engine/gs1_engine.dart`: each result copied out at
 once, the error read first, every option set on every call, one instance per
 isolate. The engine gives no error code, so a refusal's reason is read from
-its English message (`lib/src/engine/engine_message.dart`): a new engine
-release can change the messages, so run the tests after a move.
+its English message (`lib/src/engine/engine_message.dart`). Every message of
+the vendored release is decided there as data-run-api's `EngineRefusals`
+decides it: a linter's message not known reading as BAD_VALUE, any other
+as NOT_ELEMENT_STRINGS; `test/features/scanned_code/engine_messages_test.dart`
+reads the vendored `tr_EN.h` and linter table and fails on a message a new
+release adds or changes. Every AI of GS1's Syntax Dictionary, as the engine
+embeds it, is read, as the server reads it; an AI the dictionary does not
+hold is UNKNOWN_AI, quoted at most four digits, as the server quotes it.
 
 ## The field's check
 

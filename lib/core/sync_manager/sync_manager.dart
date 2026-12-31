@@ -43,9 +43,6 @@ class SyncManager extends Disposable {
         ) {
     globalState =
         SyncProgressGlobalState.initial(totalResources: totalResources);
-    // What an earlier run left to retry, before the app's restart too.
-    _retryableResources.addAll(
-        _metadata.resourcesToRetry.where(_remoteDataSourcesMap.containsKey));
     _operationTracker.addStoppingListener(_cancelRequests);
   }
 
@@ -59,10 +56,27 @@ class SyncManager extends Disposable {
   final SyncMetadataRepository _metadata;
 
   int get totalResources => _remoteDataSourcesMap.length;
-  int get retryableResourceCount => _retryableResources.length;
+  int get retryableResourceCount => _toRetry.length;
   int _completedResources = 0;
   int _failedResources = 0;
+
+  /// The resources of this session's runs that did not succeed.
   final Set<String> _retryableResources = {};
+
+  /// The resources a retry asks, in their order: those of this session's
+  /// runs that did not succeed, and those the phone records to retry now
+  /// ([SyncMetadataRepository.resourcesToRetry]), read each time: an
+  /// earlier run's, before the app's restart too, and the forms' step,
+  /// which joins them once the session's first sync completes while the
+  /// form versions are stored in an older format.
+  List<String> get _toRetry {
+    final recorded = _metadata.resourcesToRetry;
+    return [
+      for (final name in _remoteDataSourcesMap.keys)
+        if (_retryableResources.contains(name) || recorded.contains(name)) name,
+    ];
+  }
+
   Future<void>? _activeRun;
   bool _cancelRequested = false;
 
@@ -215,13 +229,11 @@ class SyncManager extends Disposable {
     return _startRun(_remoteDataSourcesMap.keys.toList());
   }
 
-  /// Runs the resources whose last run did not succeed: those of this
-  /// session's runs, and those the phone recorded before the app's restart.
-  Future<void> retryFailed() {
-    final resources =
-        _remoteDataSourcesMap.keys.where(_retryableResources.contains).toList();
-    return _startRun(resources);
-  }
+  /// Runs the resources whose last run did not succeed, read when it is
+  /// called: those of this session's runs, and those the phone records
+  /// ([SyncMetadataRepository.resourcesToRetry], the forms' step included
+  /// while the form versions are stored in an older format).
+  Future<void> retryFailed() => _startRun(_toRetry);
 
   Future<void> _startRun(List<String> resources) {
     final activeRun = _activeRun;

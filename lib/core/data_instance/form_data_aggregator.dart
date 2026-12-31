@@ -2,8 +2,6 @@ import 'package:datarunmobile/core/util/string_extension.dart';
 import 'package:datarunmobile/core/util/strings_utils.dart';
 import 'package:equatable/equatable.dart';
 
-import 'form_data_util.dart';
-
 enum Aggregation {
   count,
   countDistinct,
@@ -208,45 +206,4 @@ class FormDataAggregator {
         }
     }
   }
-}
-
-void main() {
-  final formData = {
-    'people': [
-      {'name': 'Ali'},
-      {'name': 'Salim'},
-      {'name': 'Fatima'},
-    ],
-    'scores': [
-      {'value': 10},
-      {'value': 20},
-      {'value': 30},
-    ],
-  };
-
-  // -- TEXT CONCATENATION --
-  final rawNames = FormDataUtil.getRawByPath(formData, 'people.name');
-  print('Raw names: $rawNames');
-  print(
-      'Concat (comma): ${FormDataAggregator.aggregate(rawNames, Aggregation.concat)}');
-  // → "Ali,Salim,Fatima"
-
-  print('Concat (pipe): ${FormDataAggregator.aggregate(
-    rawNames,
-    Aggregation.concat,
-    delimiter: ' | ',
-  )}');
-  // → "Ali | Salim | Fatima"
-
-  // -- NUMERIC EXAMPLE UNCHANGED --
-  final rawScores = FormDataUtil.getRawByPath(formData, 'scores.value');
-  print(
-      '\nSum of scores: ${FormDataAggregator.aggregate(rawScores, Aggregation.sum)}');
-  // → 60
-
-  // -- MIXED TYPES (all get stringified) --
-  final mixed = ['x', 1, true, null, 'y'];
-  print(
-      'Mixed concat: ${FormDataAggregator.aggregate(mixed, Aggregation.concat)}');
-  // → "x,1,true,y"
 }

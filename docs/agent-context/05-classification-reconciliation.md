@@ -42,7 +42,6 @@ Do not classify code as `ACTIVE-CORE` because it compiles, has a plausible name,
 
 | Surface | Classification | Evidence | Required decision |
 |---|---|---|---|
-| Debug/example `main()` in `form_data_aggregator.dart` | `SOURCE-DEAD` fragment inside an active file | aggregation methods are consumed by submission summaries; the standalone `main()`/`print` block has no caller | Remove the debug fragment in a bounded no-behavior cleanup |
 | `lib/data/metadata_submission_update.provider.dart` and Reference field UI | `REACHABLE-INCOMPLETE` | `ValueType.Reference` routes to the widget, but the provider returns an empty list; none of 19 captured live form versions uses the type | Define backing metadata and future product use, or reject/remove the unsupported field path |
 | Calculated field parsing/render path | `REACHABLE-INCOMPLETE` | `ValueType.Calculated` is parsed, but calculation writeback is commented and captured live forms do not use it | Define expression/value ownership before implementing, or reject the type explicitly |
 | Synced submission edit | `REACHABLE-INCOMPLETE` | local edit/save/upload code exists and delegates to one access query, but deployed permissions and server round-trip repeat identity are not validated as product policy | Define authorization, lifecycle, conflict, and identity behavior before enabling broadly |

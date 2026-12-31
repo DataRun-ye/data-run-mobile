@@ -30,6 +30,40 @@ sealed class CodeReading {
   const CodeReading();
 }
 
+/// What one symbol holds, read alone before it is joined with the other
+/// symbols of its label ([ScannedCodeReader.readSymbol]): its element
+/// strings, a symbol without GS1 data, the problem that refused it, or the
+/// news that the engine cannot run on this phone.
+sealed class SymbolReading {
+  const SymbolReading();
+}
+
+/// A GS1 symbol's element strings, checked alone: their AIs known to GS1's
+/// dictionary, their syntax, lengths and check digits. Not their
+/// associations, which may need the label's other symbol: a bale's content
+/// symbol, `(02)` and `(37)`, is valid only with the `(00)` of the other.
+final class SymbolRead extends SymbolReading {
+  const SymbolRead(this.elements);
+
+  /// The element strings, sorted by AI, each once.
+  final List<ElementString> elements;
+
+  /// Whether this symbol holds [ai].
+  bool holds(String ai) => elements.any((element) => element.ai == ai);
+
+  @override
+  String toString() => 'SymbolRead(${elements.join()})';
+}
+
+/// A symbol that holds no GS1 data: it does not begin with FNC1, as a plain
+/// Code 128 or a DataMatrix of text does.
+final class NotGs1Symbol extends SymbolReading {
+  const NotGs1Symbol();
+
+  @override
+  String toString() => 'NotGs1Symbol()';
+}
+
 /// A code that passed the syntax and association checks. The field's own
 /// settings are `ScannedCodeCheck`'s.
 final class CodeRead extends CodeReading {
@@ -42,7 +76,7 @@ final class CodeRead extends CodeReading {
 }
 
 /// A value that is not a code, and why.
-final class CodeRefused extends CodeReading {
+final class CodeRefused extends CodeReading implements SymbolReading {
   const CodeRefused(this.problem);
 
   final CodeProblem problem;
@@ -54,7 +88,7 @@ final class CodeRefused extends CodeReading {
 /// The engine cannot run on this phone: its native library did not load, or
 /// it failed its check on loading. Nothing can be read, typed entry included,
 /// since typed text goes through the same engine.
-final class EngineUnavailable extends CodeReading {
+final class EngineUnavailable extends CodeReading implements SymbolReading {
   const EngineUnavailable(this.cause);
 
   /// What failed, for logs and reports.
@@ -102,33 +136,100 @@ final class ScannedCodeReader {
     );
   }
 
+  /// Reads one symbol alone, for a label of more than one: its element
+  /// strings, checked but for their associations ([SymbolRead]); or why
+  /// they are refused; or [NotGs1Symbol] for a symbol without GS1 data.
+  /// [readLabel] joins a label's symbols and checks them as one code.
+  SymbolReading readSymbol(ScannedSymbol symbol) {
+    final load = _load();
+    final engine = load.engine;
+    if (engine == null) {
+      return load.unavailable!;
+    }
+    final scanData = _scanData(symbol);
+    if (scanData == null) {
+      return const NotGs1Symbol();
+    }
+    final read = engine.readScanData(_forEngine(scanData), requisites: false);
+    switch (read) {
+      case EngineRefusal():
+        return CodeRefused(problemOfRefusal(read));
+      case EngineElements(:final elements) when elements.isEmpty:
+        return _refused(CodeProblemReason.notElementStrings);
+      case EngineElements(:final elements):
+        final byAi = <String, ElementString>{};
+        for (final (ai, data) in elements) {
+          final element = ElementString(ai, data);
+          if ((byAi[ai] ?? element) != element) {
+            return _refused(CodeProblemReason.repeatedAi, ai: ai);
+          }
+          byAi[ai] = element;
+        }
+        final sorted = byAi.values.toList()
+          ..sort((a, b) => a.ai.compareTo(b.ai));
+        return SymbolRead(List.unmodifiable(sorted));
+    }
+  }
+
+  /// Reads a label of one or more symbols as one code: a bale's label is
+  /// its SSCC symbol and its content symbol, one data set on two symbols
+  /// (GS1 makes `(02)` and `(37)` valid only with the `(00)` of the same
+  /// unit). The symbols' element strings are joined (an AI two symbols hold
+  /// with the same data kept once, with other data REPEATED_AI), then
+  /// checked as one stored value is, associations included.
+  CodeReading readLabel(List<ScannedSymbol> symbols) {
+    final elements = <ElementString>[];
+    for (final symbol in symbols) {
+      switch (readSymbol(symbol)) {
+        case EngineUnavailable unavailable:
+          return unavailable;
+        case CodeRefused refused:
+          return refused;
+        case NotGs1Symbol():
+          return _refused(CodeProblemReason.notElementStrings);
+        case SymbolRead(elements: final read):
+          elements.addAll(read);
+      }
+    }
+    if (elements.isEmpty) {
+      return _refused(CodeProblemReason.notElementStrings);
+    }
+    return readStored(_sortedOnce(elements));
+  }
+
   /// Reads a code typed from a label's printed text (its HRI), element
   /// strings in brackets in any order, e.g.
   /// `(01)06973325391877(11)251200(10)YE522545(21)032561AD7`; a `(` in data
-  /// is written `\(`.
+  /// is written `\(`. Every space is left out: labels print the text with
+  /// spaces (`(01) 06973325391877 (21) …`), and no GS1 character set holds
+  /// one.
   CodeReading readTyped(String text) {
     final load = _load();
     final engine = load.engine;
     if (engine == null) {
       return load.unavailable!;
     }
-    final typed = text.trim();
-    if (typed.isEmpty) {
-      return _refused(CodeProblemReason.notElementStrings);
-    }
-    if (_isRawScan(typed)) {
+    if (_isRawScan(text.trim())) {
       return _refused(CodeProblemReason.rawScan);
     }
-    return _normalized(
-      engine.readBracketed(_forEngine(typed), requisites: false),
-    );
+    final typed = text.replaceAll(_spaces, '');
+    // The element strings as typed, in any order; then sorted and checked as
+    // a stored value is, so typed text gets the reason a stored value gets.
+    final elements = <ElementString>[];
+    for (final element in _bracketed(typed)) {
+      if (element == null) {
+        return _refused(CodeProblemReason.notElementStrings);
+      }
+      elements.add(element);
+    }
+    return readStored(_sortedOnce(elements));
   }
 
   /// Reads a stored value as the server checks it on upload (data-run-api's
   /// `NormalizedCode.read`): it must already be a normalized code, sorted by
   /// AI, each AI once. The first problem is found in the server's order:
-  /// each element string in turn (its AI known, sorted and once, then its
-  /// data), then the associations.
+  /// each element string in turn (its AI known to GS1's dictionary, sorted
+  /// and once, then its data), then the associations.
   CodeReading readStored(String value) {
     final load = _load();
     final engine = load.engine;
@@ -141,31 +242,27 @@ final class ScannedCodeReader {
     if (!value.startsWith('(')) {
       return _refused(CodeProblemReason.notElementStrings);
     }
+    if (value.length > _maxInput) {
+      return _refused(CodeProblemReason.badLength);
+    }
     final elements = <ElementString>[];
     String? previous;
-    var at = 0;
-    while (at < value.length) {
-      final close = value.indexOf(')', at + 1);
-      if (close < 0) {
+    for (final read in _bracketed(value)) {
+      if (read == null) {
         return _refused(CodeProblemReason.notElementStrings);
       }
-      final ai = value.substring(at + 1, close);
-      if (!_digits.hasMatch(ai)) {
-        return _refused(CodeProblemReason.notElementStrings);
-      }
-      final data = StringBuffer();
-      at = close + 1;
-      while (at < value.length && value[at] != '(') {
-        if (value[at] == r'\' &&
-            at + 1 < value.length &&
-            value[at + 1] == '(') {
-          at++;
-        }
-        data.write(value[at]);
-        at++;
-      }
-      if (!dataRunAIs.contains(ai)) {
-        return _refused(CodeProblemReason.unknownAi, ai: ai);
+      final ai = read.ai;
+      // The engine reads the element alone, without the associations, which
+      // need the others. Data it cannot be given (none, which it reads as no
+      // element, or more than any AI holds, which can overflow its buffer) is
+      // a wrong length; the AI is still asked about, with a digit for data.
+      final sendable = read.data.isNotEmpty && read.data.length <= _maxAiData;
+      final problem = _problemOf(engine.readBracketed(
+        ElementString(ai, sendable ? _forEngine(read.data) : '0').printed,
+        requisites: false,
+      ));
+      if (problem?.reason == CodeProblemReason.unknownAi) {
+        return CodeRefused(problem!);
       }
       if (previous != null && ai.compareTo(previous) <= 0) {
         return _refused(
@@ -175,12 +272,13 @@ final class ScannedCodeReader {
           ai: ai,
         );
       }
-      final element = ElementString(ai, data.toString());
-      final problem = _dataProblem(engine, element);
+      if (!sendable) {
+        return _refused(CodeProblemReason.badLength, ai: ai);
+      }
       if (problem != null) {
         return CodeRefused(problem);
       }
-      elements.add(element);
+      elements.add(read);
       previous = ai;
     }
     final code = NormalizedCode.checked(elements);
@@ -201,30 +299,73 @@ final class ScannedCodeReader {
       case EngineElements(:final elements) when elements.isEmpty:
         return _refused(CodeProblemReason.notElementStrings);
       case EngineElements(:final elements):
-        final sorted = {
-          for (final (ai, data) in elements) ElementString(ai, data),
-        }.toList()..sort((a, b) => a.ai.compareTo(b.ai));
-        return readStored(NormalizedCode.checked(sorted).value);
+        return readStored(
+          _sortedOnce([
+            for (final (ai, data) in elements) ElementString(ai, data),
+          ]),
+        );
     }
   }
 
-  /// The problem of one element string's data, the engine checking it alone
-  /// (so without the associations, which need the others).
-  static CodeProblem? _dataProblem(Gs1Engine engine, ElementString element) {
-    // The engine reads data at the end of its input as no element at all, and
-    // data longer than any AI's (90 characters) can overflow its buffer: both
-    // are a wrong length, as the server finds them.
-    if (element.data.isEmpty || element.data.length > 90) {
-      return CodeProblem(CodeProblemReason.badLength, ai: element.ai);
-    }
-    final read = engine.readBracketed(
-      ElementString(element.ai, _forEngine(element.data)).printed,
-      requisites: false,
-    );
-    return read is EngineRefusal ? problemOfRefusal(read) : null;
+  /// [elements] as a stored value is written: sorted by AI, an element
+  /// repeated with the same data kept once (GS1 lets a label repeat an AI
+  /// with the same value). An AI repeated with other data stays twice, for
+  /// [readStored] to refuse.
+  static String _sortedOnce(Iterable<ElementString> elements) {
+    final sorted = elements.toSet().toList()
+      ..sort((a, b) => a.ai.compareTo(b.ai));
+    return sorted.map((element) => element.printed).join();
   }
+
+  /// The element strings of bracketed text, one by one as [value] holds
+  /// them, `\(` in data read as `(`; null where it holds no element string
+  /// (it does not start with `(`, or an AI is not closed or not digits),
+  /// and nothing after.
+  static Iterable<ElementString?> _bracketed(String value) sync* {
+    if (!value.startsWith('(')) {
+      yield null;
+      return;
+    }
+    var at = 0;
+    while (at < value.length) {
+      final close = value.indexOf(')', at + 1);
+      if (close < 0) {
+        yield null;
+        return;
+      }
+      final ai = value.substring(at + 1, close);
+      if (!_digits.hasMatch(ai)) {
+        yield null;
+        return;
+      }
+      final data = StringBuffer();
+      at = close + 1;
+      while (at < value.length && value[at] != '(') {
+        if (value[at] == r'\' &&
+            at + 1 < value.length &&
+            value[at + 1] == '(') {
+          at++;
+        }
+        data.write(value[at]);
+        at++;
+      }
+      yield ElementString(ai, data.toString());
+    }
+  }
+
+  /// The longest data of any AI in GS1's dictionary; longer data is never
+  /// sent to the engine.
+  static const _maxAiData = 90;
+
+  /// The longest input the engine reads, its `MAX_DATA`.
+  static const _maxInput = 8191;
+
+  static CodeProblem? _problemOf(EngineResult read) =>
+      read is EngineRefusal ? problemOfRefusal(read) : null;
 
   static final _digits = RegExp(r'^\d+$');
+
+  static final _spaces = RegExp(r'\s');
 
   static const _gs = '\x1D';
 
@@ -270,17 +411,25 @@ final class ScannedCodeReader {
   /// [text] as the engine can read it: a character it would misread (a
   /// control character other than GS, `|`, which it reads as a composite
   /// symbol's separator, or a character outside ASCII, whose UTF-8 bytes it
-  /// would count one by one) becomes `#`, which no GS1 data allows, so the
-  /// engine finds the same problem at the same place.
+  /// would count one by one) becomes `^`, which the engine refuses in every
+  /// AI's data (it is its own FNC1) and in scan data, and which no Digital
+  /// Link URI may hold. So a code holding one is always refused for a bad
+  /// character: at its AI in element strings, as a whole in scan data. Not
+  /// `#`: CSET 39, which (8010) uses, allows it, and a URI reads it as its
+  /// fragment's start.
   static String _forEngine(String text) {
     final out = StringBuffer();
     for (final unit in text.codeUnits) {
       final misread =
           (unit < 0x20 && unit != 0x1D) || unit == 0x7C || unit > 0x7E;
-      out.writeCharCode(misread ? 0x23 : unit);
+      out.writeCharCode(misread ? _misread : unit);
     }
     return out.toString();
   }
+
+  /// `^`, what [_forEngine] gives the engine for a character it would
+  /// misread.
+  static const _misread = 0x5E;
 }
 
 /// The engine of one isolate, loaded on first use. A static is per isolate,

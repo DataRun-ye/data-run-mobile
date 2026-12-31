@@ -13,6 +13,9 @@ export 'src/scanned_code_reader.dart'
         CodeReading,
         CodeRefused,
         EngineUnavailable,
+        NotGs1Symbol,
         ScannedCodeReader,
         ScannedSymbol,
+        SymbolRead,
+        SymbolReading,
         Symbology;

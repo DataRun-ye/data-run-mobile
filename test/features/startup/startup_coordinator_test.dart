@@ -7,6 +7,7 @@ import 'package:datarunmobile/core/network/reactive_connectivity_service.dart';
 import 'package:datarunmobile/core/settings/app_settings.dart';
 import 'package:datarunmobile/core/sync/model/sync_config.dart';
 import 'package:datarunmobile/core/sync/model/sync_progress_event.dart';
+import 'package:datarunmobile/core/sync/stored_form_versions.dart';
 import 'package:datarunmobile/core/sync/sync_logger.dart';
 import 'package:datarunmobile/core/sync/sync_metadata_repository.dart';
 import 'package:datarunmobile/core/sync/sync_scheduler.dart';
@@ -55,10 +56,14 @@ void main() {
 
   tearDown(() => sync.onDispose());
 
+  /// A sync this app ran [ago]: the form versions stored in its format.
   Future<void> lastSyncedAgo(Duration ago) => Future.wait([
         prefs.setBool('${SyncMetadataRepository.SYNC_DONE}:field-user', true),
         prefs.setInt('${SyncMetadataRepository.LAST_SYNC_TIME}:field-user',
             DateTime.now().subtract(ago).millisecondsSinceEpoch),
+        prefs.setInt(
+            '${SyncMetadataRepository.FORM_VERSIONS_FORMAT}:field-user',
+            StoredFormVersions.format),
       ]);
 
   Future<void> start(
@@ -154,6 +159,23 @@ void main() {
 
     expect(navigation.shown, [Routes.syncResourcesView]);
     expect(synced, isEmpty, reason: 'the sync screen runs it');
+  });
+
+  test(
+      'the server\'s backgroundSync off, the form versions an app up to 6.1.3 '
+      'stored: the sync screen, as for any sync due', () async {
+    await lastSyncedAgo(const Duration(hours: 2));
+    await prefs
+        .remove('${SyncMetadataRepository.FORM_VERSIONS_FORMAT}:field-user');
+    await AppSettingsStore.forSession(prefs, () => session)
+        .keep({'backgroundSync': false});
+
+    await start();
+
+    // The sync screen runs every resource (SyncResourcesController's
+    // triggerSync), as it does for a retry with backgroundSync off.
+    expect(navigation.shown, [Routes.syncResourcesView]);
+    expect(synced, isEmpty, reason: 'nothing runs behind the screens');
   });
 
   test('the server\'s backgroundSync off, no sync due: the home', () async {

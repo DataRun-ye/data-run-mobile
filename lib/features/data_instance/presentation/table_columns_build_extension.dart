@@ -8,12 +8,15 @@ import 'package:flutter/material.dart';
 
 /// A column of the records table before its width: its header, the
 /// header's text on a long-press, its share of the table's room
-/// ([lazyTableWidthsFilling]), and whether it holds numbers.
+/// ([lazyTableWidthsFilling]), whether it holds numbers, and the header's
+/// words when it is words ([TableHeaderLabel]), whose room the table
+/// measures ([TableHeadings]); null for an icon's.
 typedef RecordsColumn = ({
   Widget label,
   String tooltip,
   LazyTableShare share,
   bool numeric,
+  String? words,
 });
 
 /// A column's share of the room left by the fixed ones, as DataTable2's
@@ -36,6 +39,7 @@ mixin TableColumnsBuildExtension {
           label: TableHeaderLabel(label: S.current.place),
           share: (fixed: null, weight: _medium),
           numeric: false,
+          words: S.current.place,
         ),
       ..._getDynamicFormFields(templateModel, appAppearance),
       ..._getDatesColumn(appAppearance),
@@ -54,6 +58,7 @@ mixin TableColumnsBuildExtension {
           weight: appAppearance.compact ? _small : _medium,
         ),
         numeric: f.type?.isNumeric == true,
+        words: label,
       );
     }).toList();
   }
@@ -72,6 +77,7 @@ mixin TableColumnsBuildExtension {
         weight: _small,
       ),
       numeric: false,
+      words: null,
     );
   }
 
@@ -88,6 +94,7 @@ mixin TableColumnsBuildExtension {
         weight: _small,
       ),
       numeric: false,
+      words: null,
     );
   }
 
@@ -99,12 +106,14 @@ mixin TableColumnsBuildExtension {
         label: TableHeaderLabel(label: S.current.created),
         share: (fixed: null, weight: weight),
         numeric: false,
+        words: S.current.created,
       ),
       (
         tooltip: S.current.modified,
         label: TableHeaderLabel(label: S.current.modified),
         share: (fixed: null, weight: weight),
         numeric: false,
+        words: S.current.modified,
       ),
     ];
   }

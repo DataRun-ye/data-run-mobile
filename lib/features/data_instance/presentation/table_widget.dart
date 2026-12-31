@@ -7,6 +7,7 @@ import 'package:datarunmobile/app/di/injection.dart';
 import 'package:datarunmobile/app/stacked/app.router.dart';
 import 'package:datarunmobile/commons/custom_widgets/lazy_table.dart';
 import 'package:datarunmobile/commons/custom_widgets/reload_when_shown.dart';
+import 'package:datarunmobile/commons/custom_widgets/table_heading.dart';
 import 'package:datarunmobile/commons/custom_widgets/table_pager.dart';
 import 'package:datarunmobile/core/sync_manager/sync_manager.dart';
 import 'package:datarunmobile/features/data_instance/application/submission_table_service.dart';
@@ -84,6 +85,10 @@ class _PaginatedItemsTableState extends ConsumerState<PaginatedItemsTable>
       _places == null ? widget.showOrgUnit : _places!.length > 1;
   StreamSubscription<void>? _recordChanges;
   StreamSubscription<void>? _configuration;
+
+  /// What the headings' room measured, kept while the text size and the
+  /// language hold.
+  TableHeadings? _headings;
 
   /// The lookups of the page's cells, kept while it shows: a table that
   /// builds only the rows in view would read them again, behind a spinner,
@@ -290,8 +295,8 @@ class _PaginatedItemsTableState extends ConsumerState<PaginatedItemsTable>
     final columns = buildColumns(widget.templateModel, tableAppearance,
         showOrgUnit: _showOrgUnit);
     final compact = tableAppearance.compact;
-    // The columns widen with the text, so a header's word fits its column
-    // at a large text size, as the values do.
+    // The columns widen with the text, as the values do; each heading's
+    // own room is measured ([TableHeadings]), and no column is narrower.
     final textScale =
         MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 2.0).toDouble();
     final minTableWidth =
@@ -304,14 +309,12 @@ class _PaginatedItemsTableState extends ConsumerState<PaginatedItemsTable>
         ))
         .length;
     final header = widget.header;
-    // The headers wrap on two lines at a large text size: the heading row
-    // grows for them.
-    final headingStyle = DataTableTheme.of(context).headingTextStyle ??
-        Theme.of(context).textTheme.titleSmall!;
-    final headingLine =
-        MediaQuery.textScalerOf(context).scale(headingStyle.fontSize ?? 14) *
-            (headingStyle.height ?? 1.43);
+    // Each heading's room, measured: its column is never narrower, and the
+    // heading row grows for the lines they take ([TableHeadings]).
+    final headings = _headings = TableHeadings.of(context, kept: _headings);
     final horizontalMargin = compact ? 8.0 : 16.0;
+    final columnSpacing = compact ? 8.0 : 12.0;
+    final pinned = tableAppearance.fixedActionColumns ? 2 : 0;
 
     Widget table(double room) => ListenableBuilder(
           listenable: _source,
@@ -332,14 +335,53 @@ class _PaginatedItemsTableState extends ConsumerState<PaginatedItemsTable>
               }
             }
             final selectable = rows.any((record) => record != null);
-            final widths = lazyTableWidthsFilling(
-              room: room,
-              minWidth: minTableWidth,
-              shares: [for (final column in columns) column.share],
-              horizontalMargin: horizontalMargin,
-              selectable: selectable,
+            List<double> widthsWith(
+                    {List<double>? least, List<double?>? most}) =>
+                lazyTableWidthsFilling(
+                  room: room,
+                  minWidth: minTableWidth,
+                  shares: [for (final column in columns) column.share],
+                  least: least,
+                  most: most,
+                  horizontalMargin: horizontalMargin,
+                  selectable: selectable,
+                );
+            // What stays at the start edge as the table scrolls: the
+            // pinned columns, fixed, as wide as the shares alone make them,
+            // and the checkboxes with them.
+            final stays = pinned == 0
+                ? 0.0
+                : (selectable
+                        ? LazyTable.selectionWidth(horizontalMargin)
+                        : 0.0) +
+                    widthsWith()
+                        .take(pinned)
+                        .fold(0.0, (sum, width) => sum + width);
+            // The room a column's words have beside it, so that its heading
+            // shows whole when scrolled to: no column is wider than that,
+            // and no heading wraps wider.
+            double capOf(int index) => TableHeadings.capIn(room,
+                beside: stays +
+                    columnSpacing +
+                    lazyTableEdgeOf(index,
+                        count: columns.length,
+                        horizontalMargin: horizontalMargin,
+                        selectable: selectable));
+            final widths = widthsWith(
+              least: [
+                for (final (index, column) in columns.indexed)
+                  switch (column.words) {
+                    final words? =>
+                      headings.widthOf(words, cap: capOf(index)) +
+                          columnSpacing,
+                    null => 0,
+                  },
+              ],
+              most: [
+                for (final (index, column) in columns.indexed)
+                  column.words == null ? null : capOf(index) + columnSpacing,
+              ],
             );
-            final pinned = tableAppearance.fixedActionColumns ? 2 : 0;
             return LazyTable(
               columns: [
                 for (final (index, column) in columns.indexed)
@@ -351,11 +393,23 @@ class _PaginatedItemsTableState extends ConsumerState<PaginatedItemsTable>
                   ),
               ],
               rowCount: rows.length,
-              headingRowHeight:
-                  math.max(56, (2 * headingLine + 8).ceilToDouble()),
+              headingRowHeight: headings.rowHeight([
+                for (final (index, column) in columns.indexed)
+                  if (column.words case final words?)
+                    (
+                      words,
+                      widths[index] -
+                          LazyTable.paddingOf(index,
+                                  columnCount: columns.length,
+                                  selectable: selectable,
+                                  horizontalMargin: horizontalMargin,
+                                  columnSpacing: columnSpacing)
+                              .horizontal,
+                    ),
+              ], least: 56),
               rowHeight: compact ? 40 : 55,
               horizontalMargin: horizontalMargin,
-              columnSpacing: compact ? 8 : 12,
+              columnSpacing: columnSpacing,
               pinnedColumnCount: pinned,
               cornerColor: cs.primaryContainer.withValues(alpha: 0.7),
               pinnedColumnsColor: cs.surfaceContainer,

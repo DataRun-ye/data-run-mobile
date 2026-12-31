@@ -261,7 +261,8 @@ class _EditRowScreenState extends State<EditRowScreen> {
   }
 
   /// «تغييرات غير محفوظة»: whether to delete the row without saving its
-  /// edit, over the editor; true once «حذف».
+  /// edit, over the editor; true once «حذف». «متابعة التعديل» goes back to
+  /// the edit, as back's question does.
   Future<bool> _confirmDiscardAndDelete() {
     final s = S.of(context);
     return askToConfirm(
@@ -269,6 +270,7 @@ class _EditRowScreenState extends State<EditRowScreen> {
       title: s.unsavedChangesWarning,
       body: s.deleteRowWithoutSaving,
       confirmLabel: s.delete,
+      cancelLabel: s.keepEditing,
     );
   }
 

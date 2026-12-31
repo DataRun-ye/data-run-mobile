@@ -23,8 +23,10 @@ class ConfirmationService {
       );
 }
 
-/// Shows a confirmation dialog: true once confirmed, false on «إلغاء» or
-/// when it is dismissed. It reads its words and its room from its own
+/// Shows a confirmation dialog: true once confirmed, false on its cancel
+/// or when it is dismissed. Its cancel says [cancelLabel], or «إلغاء» when
+/// none is given: a question about an edit not saved names the way back to
+/// it, «متابعة التعديل». It reads its words and its room from its own
 /// context, and its buttons close it from there, so it closes wherever it
 /// was pushed and follows its window as that changes.
 Future<bool> askToConfirm({
@@ -32,6 +34,7 @@ Future<bool> askToConfirm({
   required String title,
   required String body,
   required String confirmLabel,
+  String? cancelLabel,
 }) async =>
     await showDialog<bool>(
       context: context,
@@ -47,7 +50,7 @@ Future<bool> askToConfirm({
         actions: [
           TextButton(
               onPressed: () => Navigator.of(dialogContext).pop(false),
-              child: Text(S.of(dialogContext).cancel)),
+              child: Text(cancelLabel ?? S.of(dialogContext).cancel)),
           ElevatedButton(
               onPressed: () => Navigator.of(dialogContext).pop(true),
               child: Text(confirmLabel)),

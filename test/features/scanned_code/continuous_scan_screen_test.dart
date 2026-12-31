@@ -805,10 +805,13 @@ void main() {
 
   testWidgets(
       'R6\'s remedy, an edit not saved: the row editor\'s «حذف الصف» asks '
-      'first; «إلغاء» leaves the editor as it was, the edit in it, and '
-      'nothing deleted', (tester) async {
+      'first; «متابعة التعديل» leaves the editor as it was, the edit in it, '
+      'and nothing deleted', (tester) async {
     await deleteRowTwoEdited(tester);
-    await tester.tap(find.widgetWithText(TextButton, 'إلغاء'));
+    expect(find.widgetWithText(TextButton, 'إلغاء'), findsNothing,
+        reason: 'a question about an edit not saved stays with «متابعة '
+            'التعديل», as back\'s does');
+    await tester.tap(find.widgetWithText(TextButton, 'متابعة التعديل'));
     await tester.pumpAndSettle();
 
     expect(find.byType(AlertDialog), findsNothing);

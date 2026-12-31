@@ -159,15 +159,19 @@ Future<void> storeTestAssignment(
       ));
 }
 
-/// Grants [formId] on each of [assignments] to add a record, as the server
-/// sends a team's form permissions.
+/// Grants [formId] on each of [assignments] to add a record, and to edit a
+/// sent one when [canEditSubmissions], as the server sends a team's form
+/// permissions.
 Future<void> grantTestForm(
-    AppDatabase db, String formId, Iterable<String> assignments) async {
+    AppDatabase db, String formId, Iterable<String> assignments,
+    {bool canEditSubmissions = false}) async {
   for (final assignment in assignments) {
     await db.into(db.assignmentForms).insert(AssignmentFormsCompanion.insert(
           assignment: assignment,
           form: formId,
           canAddSubmissions: const Value(true),
+          canEditSubmissions:
+              canEditSubmissions ? const Value(true) : const Value.absent(),
         ));
   }
 }

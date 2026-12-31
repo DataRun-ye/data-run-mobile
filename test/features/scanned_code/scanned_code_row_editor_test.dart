@@ -39,7 +39,9 @@ void main() {
   late FormInstance instance;
   late RepeatSection bales;
 
-  void build(List<Map<String, Object?>> rows) {
+  /// [scanSettings] false: the code field has none, as the deployed
+  /// receipt of version 3 has it.
+  void build(List<Map<String, Object?>> rows, {bool scanSettings = true}) {
     final repository = formRepositoryFromJson({
       'uid': 'receipt-v1',
       'name': 'Receipt',
@@ -53,9 +55,10 @@ void main() {
           'type': 'ScannedCode',
           'path': 'bales.code',
           'parent': 'bales-section',
-          'scan': {
-            'fills': {'count': 'nets', 'entryMethod': 'how'},
-          },
+          if (scanSettings)
+            'scan': {
+              'fills': {'count': 'nets', 'entryMethod': 'how'},
+            },
         },
         {
           'id': 'nets-field',
@@ -328,6 +331,32 @@ void main() {
       expect(row.element('code').value, '(00)069733253918768281');
       expect(row.element('nets').value, 30);
       expect(row.element('how').value, 'TYPED');
+    });
+
+    testWidgets(
+        'a field without scan settings, as a receipt of version 3 has it: a '
+        'bale row 1 holds, typed into another row, is taken (received, then '
+        'returned)', (tester) async {
+      build([
+        {'code': baleCode, 'nets': 50, 'how': 'SCANNED'},
+      ], scanSettings: false);
+      final added = addRow();
+      await pumpEditor(tester, row: added, isNew: true);
+
+      await tester.tap(find.widgetWithText(TextButton, 'كتابة الرمز'));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+          find.descendant(
+              of: find.byType(TypedEntryDialog),
+              matching: find.byType(TextField)),
+          '069733253918768274');
+      await tester.pumpAndSettle();
+      expect(find.textContaining('مكرر'), findsNothing);
+      await tester.tap(find.widgetWithText(FilledButton, 'استخدام الرمز'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(TypedEntryDialog), findsNothing);
+      expect(added.element('code').value, '(00)069733253918768274');
     });
 
     testWidgets(

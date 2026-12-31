@@ -215,6 +215,15 @@ void main() {
       }
     });
 
+    test(
+        'a row\'s field without scan settings, as a receipt of version 3 has '
+        'it: no check, as the record judges none there', () async {
+      await open(rowsOf([bale1, bale2]),
+          form: receiptForm(scanSettings: false));
+
+      expect(receipt.instance.duplicateRowOf(codeField(rows()[1])), isNull);
+    });
+
     test('a field in no repeat\'s row: no check', () async {
       await open(rowsOf([bale1]), form: receiptForm(headerCode: true));
       final seal = (receipt.instance.formSection.element('main') as Section)

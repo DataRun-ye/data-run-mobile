@@ -328,15 +328,18 @@ class FormInstance {
   /// The early R6 check that the entry dialogs of [field], the camera and
   /// typed entry, make (scan-flow design 2.5): the row, by its number,
   /// other than [field]'s own, that holds a code already, as the record's
-  /// codes of [field]'s repeat find it; null outside a repeat's rows. It
-  /// says at once what the record judges once the code is written
-  /// ([ScannedCodeFieldInstance]).
-  DuplicateRow? duplicateRowOf(FieldInstance<String> field) =>
-      switch (_codesOf(field)) {
-        (final codes, final row)? => (code) =>
-            codes.rowHolding(code, except: row),
-        null => null,
-      };
+  /// codes of [field]'s repeat find it. It says at once what the record
+  /// judges once the code is written ([ScannedCodeFieldInstance]), and
+  /// where the record judges it: null for a field it does not judge
+  /// ([RowCodes.judges]), or one in no repeat's row.
+  DuplicateRow? duplicateRowOf(FieldInstance<String> field) {
+    if (!RowCodes.judges(field.template)) return null;
+    return switch (_codesOf(field)) {
+      (final codes, final row)? => (code) =>
+          codes.rowHolding(code, except: row),
+      null => null,
+    };
+  }
 
   /// The codes of the repeat whose row [field] is in, at [field], and that
   /// row: the rows R6 compares, and the one that is [field]'s own; null

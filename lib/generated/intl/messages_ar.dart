@@ -220,15 +220,15 @@ class MessageLookup extends MessageLookupByLibrary {
 
   static String m82(numbers) => "إعداد الاستمارة ناقص، فلا يُجمع: ${numbers}";
 
-  static String m83(group) => "${group} · الإجمالي";
+  static String m83(group) => "⁨${group}⁩ · الإجمالي";
 
   static String m84(key) => "ثم حسب: ⁨${key}⁩";
 
   static String m85(groups) => "الإجمالي (${groups})";
 
-  static String m86(group) => "فتح ⁨${group}⁩";
+  static String m86(group) => "توسيع ⁨${group}⁩";
 
-  static String m87(count) => "تعذرت قراءة ${count} من السجلات";
+  static String m87(count) => "تعذّرت قراءة ${count} من السجلات";
 
   static String m88(first, second) => "تجميع: ⁨${first}⁩ ثم ⁨${second}⁩";
 
@@ -880,7 +880,7 @@ class MessageLookup extends MessageLookupByLibrary {
         ),
     "settings": MessageLookupByLibrary.simpleMessage("الإعدادات"),
     "share": MessageLookupByLibrary.simpleMessage("مشاركة"),
-    "shareAs": MessageLookupByLibrary.simpleMessage("مشاركة كـ"),
+    "shareAs": MessageLookupByLibrary.simpleMessage("المشاركة بصيغة"),
     "shareCsv": MessageLookupByLibrary.simpleMessage("ملف CSV"),
     "shareCsvDetail": MessageLookupByLibrary.simpleMessage(
       "نص بسيط تقرؤه برامج أخرى",
@@ -890,7 +890,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "جدول يفتح في Excel وGoogle Sheets",
     ),
     "shareFailed": MessageLookupByLibrary.simpleMessage(
-      "تعذرت المشاركة. حاول مرة أخرى.",
+      "تعذّرت المشاركة. حاول مرة أخرى.",
     ),
     "shareForm": MessageLookupByLibrary.simpleMessage("الاستمارة"),
     "shareUnavailable": MessageLookupByLibrary.simpleMessage(
@@ -971,18 +971,18 @@ class MessageLookup extends MessageLookupByLibrary {
     "summaryAddLevel": MessageLookupByLibrary.simpleMessage("إضافة مستوى"),
     "summaryAllBut": m77,
     "summaryCannotAddHere": MessageLookupByLibrary.simpleMessage(
-      "لا يمكنك إضافة سجل جديد من هذه الاستمارة في هذا المكان",
+      "لا يمكنك إضافة سجل من هذه الاستمارة هنا",
     ),
     "summaryClauseSeparator": MessageLookupByLibrary.simpleMessage("؛ "),
     "summaryCouldNotLoad": MessageLookupByLibrary.simpleMessage(
-      "تعذر عرض الملخص",
+      "تعذّر عرض الملخص. ارجع، ثم حاول مرة أخرى.",
     ),
     "summaryFilter": MessageLookupByLibrary.simpleMessage("التصفية"),
     "summaryFold": m78,
     "summaryKeysPath": m79,
     "summaryLevelOne": MessageLookupByLibrary.simpleMessage("المستوى 1"),
     "summaryNoMarkedFields": MessageLookupByLibrary.simpleMessage(
-      "لا يوجد حقل في هذه الاستمارة محدد للملخص. إذا حُدّث التطبيق للتو، زامن الإعدادات لتظهر أعمدة الاستمارة.",
+      "لا حقل من هذه الاستمارة في الملخص. زامن، وإن لم تظهر أعمدتها، فأبلغ مسؤول النظام.",
     ),
     "summaryNoRecordMatches": MessageLookupByLibrary.simpleMessage(
       "لا سجل يطابق التصفية أو البحث.",
@@ -996,13 +996,13 @@ class MessageLookup extends MessageLookupByLibrary {
       "تبقى حالة واحدة على الأقل.",
     ),
     "summaryResizeColumn": MessageLookupByLibrary.simpleMessage(
-      "اسحب لتغيير عرض العمود؛ انقر مرتين لملاءمته",
+      "اسحب لتغيير عرض العمود، واضغط مرتين لملاءمته",
     ),
     "summaryRowNoMatch": MessageLookupByLibrary.simpleMessage(
       "لا سجل هنا يطابق التصفية أو البحث. لسجل جديد اضغط +.",
     ),
     "summarySearchTotals": MessageLookupByLibrary.simpleMessage(
-      "بحث: الإجمالي يجمع الصفوف المطابقة فقط",
+      "بحث: الإجمالي للأسطر المطابقة فقط",
     ),
     "summarySettingIncomplete": m82,
     "summarySubtotalLine": m83,
@@ -1012,7 +1012,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "سجلات هذا الهاتف فقط",
     ),
     "summaryThisPhoneOnlyDetail": MessageLookupByLibrary.simpleMessage(
-      "يجمع الملخص السجلات المحفوظة على هذا الهاتف فقط. سجلات الهواتف الأخرى لا تظهر هنا، حتى بعد إرسالها.",
+      "يجمع الملخص سجلات هذا الهاتف فقط، لا سجلات الهواتف الأخرى.",
     ),
     "summaryTotal": m85,
     "summaryUnfold": m86,

@@ -212,7 +212,7 @@ class MessageLookup extends MessageLookupByLibrary {
 
   static String m77(states) => "All but ${states}";
 
-  static String m78(group) => "Fold ⁨${group}⁩";
+  static String m78(group) => "Collapse ⁨${group}⁩";
 
   static String m79(first, second) => "⁨${first}⁩, then ⁨${second}⁩";
 
@@ -225,13 +225,13 @@ class MessageLookup extends MessageLookupByLibrary {
   static String m82(numbers) =>
       "The form\'s setting is incomplete, so these are not added up: ${numbers}";
 
-  static String m83(group) => "${group} · Total";
+  static String m83(group) => "⁨${group}⁩ · Total";
 
   static String m84(key) => "Then by: ⁨${key}⁩";
 
   static String m85(groups) => "Total (${groups})";
 
-  static String m86(group) => "Unfold ⁨${group}⁩";
+  static String m86(group) => "Expand ⁨${group}⁩";
 
   static String m87(count) => "${count} records could not be read";
 
@@ -1008,18 +1008,18 @@ class MessageLookup extends MessageLookupByLibrary {
     "summaryAddLevel": MessageLookupByLibrary.simpleMessage("Add a level"),
     "summaryAllBut": m77,
     "summaryCannotAddHere": MessageLookupByLibrary.simpleMessage(
-      "You cannot add a new record of this form in this place",
+      "You cannot add a record of this form here",
     ),
     "summaryClauseSeparator": MessageLookupByLibrary.simpleMessage("; "),
     "summaryCouldNotLoad": MessageLookupByLibrary.simpleMessage(
-      "The summary could not be shown",
+      "The summary could not be shown. Go back, then try again.",
     ),
     "summaryFilter": MessageLookupByLibrary.simpleMessage("Filter"),
     "summaryFold": m78,
     "summaryKeysPath": m79,
     "summaryLevelOne": MessageLookupByLibrary.simpleMessage("Level 1"),
     "summaryNoMarkedFields": MessageLookupByLibrary.simpleMessage(
-      "No field of this form is marked for the summary. If the app was just updated, sync the configuration to show the form\'s columns.",
+      "No field of this form is in the summary. Sync; if its columns still do not show, tell your system admin.",
     ),
     "summaryNoRecordMatches": MessageLookupByLibrary.simpleMessage(
       "No record matches the filter or the search.",
@@ -1041,7 +1041,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "No record here matches the filter or the search. To add a record, tap +.",
     ),
     "summarySearchTotals": MessageLookupByLibrary.simpleMessage(
-      "Searched: the totals add up the rows found only",
+      "Search: the totals cover the matching lines only",
     ),
     "summarySettingIncomplete": m82,
     "summarySubtotalLine": m83,
@@ -1051,7 +1051,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "This phone\'s records only",
     ),
     "summaryThisPhoneOnlyDetail": MessageLookupByLibrary.simpleMessage(
-      "The summary adds up the records stored on this phone only. Records made on other phones do not show here, even after they are sent.",
+      "The summary adds up this phone\'s records only, not other phones\'.",
     ),
     "summaryTotal": m85,
     "summaryUnfold": m86,

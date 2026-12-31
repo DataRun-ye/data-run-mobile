@@ -2260,10 +2260,10 @@ class S {
     );
   }
 
-  /// `No field of this form is marked for the summary. If the app was just updated, sync the configuration to show the form's columns.`
+  /// `No field of this form is in the summary. Sync; if its columns still do not show, tell your system admin.`
   String get summaryNoMarkedFields {
     return Intl.message(
-      'No field of this form is marked for the summary. If the app was just updated, sync the configuration to show the form\'s columns.',
+      'No field of this form is in the summary. Sync; if its columns still do not show, tell your system admin.',
       name: 'summaryNoMarkedFields',
       desc: '',
       args: [],
@@ -2280,10 +2280,10 @@ class S {
     );
   }
 
-  /// `The summary could not be shown`
+  /// `The summary could not be shown. Go back, then try again.`
   String get summaryCouldNotLoad {
     return Intl.message(
-      'The summary could not be shown',
+      'The summary could not be shown. Go back, then try again.',
       name: 'summaryCouldNotLoad',
       desc: '',
       args: [],
@@ -2340,10 +2340,10 @@ class S {
     );
   }
 
-  /// `You cannot add a new record of this form in this place`
+  /// `You cannot add a record of this form here`
   String get summaryCannotAddHere {
     return Intl.message(
-      'You cannot add a new record of this form in this place',
+      'You cannot add a record of this form here',
       name: 'summaryCannotAddHere',
       desc: '',
       args: [],
@@ -2370,10 +2370,10 @@ class S {
     );
   }
 
-  /// `Searched: the totals add up the rows found only`
+  /// `Search: the totals cover the matching lines only`
   String get summarySearchTotals {
     return Intl.message(
-      'Searched: the totals add up the rows found only',
+      'Search: the totals cover the matching lines only',
       name: 'summarySearchTotals',
       desc: '',
       args: [],
@@ -2420,20 +2420,20 @@ class S {
     );
   }
 
-  /// `Fold ⁨{group}⁩`
+  /// `Collapse ⁨{group}⁩`
   String summaryFold(Object group) {
     return Intl.message(
-      'Fold ⁨$group⁩',
+      'Collapse ⁨$group⁩',
       name: 'summaryFold',
       desc: '',
       args: [group],
     );
   }
 
-  /// `Unfold ⁨{group}⁩`
+  /// `Expand ⁨{group}⁩`
   String summaryUnfold(Object group) {
     return Intl.message(
-      'Unfold ⁨$group⁩',
+      'Expand ⁨$group⁩',
       name: 'summaryUnfold',
       desc: '',
       args: [group],
@@ -2490,10 +2490,10 @@ class S {
     );
   }
 
-  /// `{group} · Total`
+  /// `⁨{group}⁩ · Total`
   String summarySubtotalLine(Object group) {
     return Intl.message(
-      '$group · Total',
+      '⁨$group⁩ · Total',
       name: 'summarySubtotalLine',
       desc: '',
       args: [group],
@@ -2615,10 +2615,10 @@ class S {
     );
   }
 
-  /// `The summary adds up the records stored on this phone only. Records made on other phones do not show here, even after they are sent.`
+  /// `The summary adds up this phone's records only, not other phones'.`
   String get summaryThisPhoneOnlyDetail {
     return Intl.message(
-      'The summary adds up the records stored on this phone only. Records made on other phones do not show here, even after they are sent.',
+      'The summary adds up this phone\'s records only, not other phones\'.',
       name: 'summaryThisPhoneOnlyDetail',
       desc: '',
       args: [],

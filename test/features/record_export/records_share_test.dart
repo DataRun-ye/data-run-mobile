@@ -22,7 +22,7 @@ import '../../support/summary_forms.dart';
 import '../../support/xlsx_reading.dart';
 
 /// The records table's «مشاركة»: one line per record, the evidence a
-/// dispute needs, as one file in the format the person picks («مشاركة كـ»:
+/// dispute needs, as one file in the format the person picks («المشاركة بصيغة»:
 /// Excel or CSV), behind the server's `share` setting. Every place, team
 /// and value here is invented.
 void main() {
@@ -103,7 +103,7 @@ void main() {
     await settle(tester);
   }
 
-  /// «مشاركة», from the bar's menu: the choice «مشاركة كـ» opens.
+  /// «مشاركة», from the bar's menu: the choice «المشاركة بصيغة» opens.
   Future<void> openShare(WidgetTester tester) async {
     await tester.tap(find.byKey(const ValueKey('records-more')));
     await settle(tester, rounds: 3);
@@ -121,7 +121,7 @@ void main() {
   }
 
   testWidgets(
-      '«مشاركة» asks «مشاركة كـ»; CSV shares exactly one .csv, one line per '
+      '«مشاركة» asks «المشاركة بصيغة»; CSV shares exactly one .csv, one line per '
       'record: its id, place, day, state and last send attempt, blank when '
       'it was never sent; Excel exactly one .xlsx of the same lines; and '
       'their number by state', (tester) async {
@@ -258,7 +258,7 @@ void main() {
   });
 
   testWidgets(
-      'a double tap on «مشاركة» opens one «مشاركة كـ», and a quick double '
+      'a double tap on «مشاركة» opens one «المشاركة بصيغة», and a quick double '
       'tap on its line shares once and leaves the table open', (tester) async {
     final form = (await tester.runAsync(store))!;
     await open(tester, form);
@@ -286,7 +286,7 @@ void main() {
   });
 
   testWidgets(
-      'closing «مشاركة كـ» without a choice shares nothing; «مشاركة» asks '
+      'closing «المشاركة بصيغة» without a choice shares nothing; «مشاركة» asks '
       'again', (tester) async {
     final form = (await tester.runAsync(store))!;
     await open(tester, form);

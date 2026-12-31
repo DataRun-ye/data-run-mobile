@@ -10,7 +10,7 @@ enum OneAtATime {
   /// picker, and the form's opening.
   newRecord,
 
-  /// Sharing records: the choice of format («مشاركة كـ»), reading them,
+  /// Sharing records: the choice of format («المشاركة بصيغة»), reading them,
   /// then the share sheet.
   share;
 

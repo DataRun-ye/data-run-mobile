@@ -23,7 +23,7 @@ import '../../support/summary_forms.dart';
 import '../../support/xlsx_reading.dart';
 
 /// The summary's «مشاركة»: what it shows, as one file in the format the
-/// person picks («مشاركة كـ»: Excel or CSV) and a short text, behind the
+/// person picks («المشاركة بصيغة»: Excel or CSV) and a short text, behind the
 /// server's `share` setting. Every place, team and value here is invented.
 void main() {
   late AppDatabase db;
@@ -111,7 +111,7 @@ void main() {
     await settle(tester);
   }
 
-  /// «مشاركة», from the bar's menu: the choice «مشاركة كـ» opens.
+  /// «مشاركة», from the bar's menu: the choice «المشاركة بصيغة» opens.
   Future<void> openShare(WidgetTester tester) =>
       tapSummaryBarAction(tester, 'summary-share');
 
@@ -123,7 +123,7 @@ void main() {
   }
 
   testWidgets(
-      '«مشاركة» asks «مشاركة كـ», Excel first, then CSV; CSV shares exactly '
+      '«مشاركة» asks «المشاركة بصيغة», Excel first, then CSV; CSV shares exactly '
       'one .csv of what the summary shows: the form, the activity, the team '
       'by code, the grouping and filters over its columns, its totals and '
       'every row, the states one column each; blank stays blank and 0 stays '
@@ -330,9 +330,10 @@ void main() {
     expect(cell(totals, 'Population'), '4');
     final body = lines.sublist(10, lines.length - 1);
     expect(body.map((line) => line.take(2).toList()).take(4), [
-      [s.summarySubtotalLine('0412 الشمال'), ''],
+      // The subtotal's words, without the screen's isolates.
+      ['0412 الشمال · الإجمالي', ''],
       ['0412 الشمال', 'الفريق 7'],
-      [s.summarySubtotalLine('0413 الجنوب'), ''],
+      ['0413 الجنوب · الإجمالي', ''],
       ['0413 الجنوب', 'الفريق 7'],
     ]);
     expect(cell(body[0], 'Population'), '4', reason: 'the subtotal');
@@ -485,7 +486,7 @@ void main() {
     (
       'on a phone (a share sheet still open, say)',
       StateError('prior share-sheet did not call back'),
-      'تعذرت المشاركة. حاول مرة أخرى.',
+      'تعذّرت المشاركة. حاول مرة أخرى.',
     ),
   ]) {
     testWidgets(
@@ -505,7 +506,7 @@ void main() {
   }
 
   testWidgets(
-      'closing «مشاركة كـ» without a choice shares nothing; «مشاركة» asks '
+      'closing «المشاركة بصيغة» without a choice shares nothing; «مشاركة» asks '
       'again', (tester) async {
     final form = (await tester.runAsync(store))!;
     await open(tester, form);

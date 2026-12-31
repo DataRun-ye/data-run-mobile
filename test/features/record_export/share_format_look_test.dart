@@ -12,7 +12,7 @@ import '../../support/export_sharing.dart';
 import '../../support/real_fonts.dart';
 import '../../support/sheet_heading.dart';
 
-/// «مشاركة كـ» as a phone paints it at 360 dp, in the app's theme and real
+/// «المشاركة بصيغة» as a phone paints it at 360 dp, in the app's theme and real
 /// fonts: light, dark and at text 2.0, right to left in Arabic, and once
 /// left to right in English. Its title heads it; Excel's line comes first,
 /// then CSV's; each line shows its icon at its start, its label and its
@@ -87,7 +87,7 @@ void main() {
     ('English, left to right', Brightness.light, 1.0, const Locale('en')),
   ]) {
     testWidgets(
-        '$look: «مشاركة كـ» heads the sheet; Excel, then CSV, each with its '
+        '$look: «المشاركة بصيغة» heads the sheet; Excel, then CSV, each with its '
         'icon at its start and its description, whole at 360 dp and '
         'legible', (tester) async {
       await openChoice(tester,

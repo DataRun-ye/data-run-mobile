@@ -14,7 +14,7 @@ import 'package:datarunmobile/generated/l10n.dart';
 import 'package:flutter/material.dart';
 import 'package:share_plus/share_plus.dart';
 
-/// The formats a share can hand on, one file of one: «مشاركة كـ» offers
+/// The formats a share can hand on, one file of one: «المشاركة بصيغة» offers
 /// them in this order, the first the default ([pickExportFormat]).
 enum ExportFormat {
   /// An Excel workbook ([RecordExport.xlsx]).
@@ -74,8 +74,14 @@ class RecordExport {
   final String text;
 
   /// Every line of the file, in either format: the header, the headings,
-  /// the rows.
-  List<List<String>> get lines => [...header, headings, ...rows];
+  /// the rows. Each heading and each row's cell is its words alone
+  /// ([_plain]); the header's lines are read as sentences and keep their
+  /// isolates.
+  List<List<String>> get lines => [
+        ...header,
+        for (final line in [headings, ...rows])
+          [for (final cell in line) _plain(cell)],
+      ];
 
   /// The file's name in [format]: [name], then its extension.
   String fileName(ExportFormat format) => '$name.${format.extension}';
@@ -89,18 +95,29 @@ class RecordExport {
   /// The Excel file ([xlsxOf]): [lines], the headings bold, a number
   /// cell where [numberColumns] say so.
   Uint8List get xlsx => xlsxOf([
-        ...header,
-        headings,
-        for (final row in rows)
-          [
-            for (final (column, cell) in row.indexed)
-              numberColumns.contains(column) ? _number(cell) ?? cell : cell,
-          ],
+        for (final (index, line) in lines.indexed)
+          if (index <= header.length)
+            line
+          else
+            [
+              for (final (column, cell) in line.indexed)
+                numberColumns.contains(column) ? _number(cell) ?? cell : cell,
+            ],
       ], boldRow: header.length, rightToLeft: rightToLeft);
 
   /// The CSV file's content ([csvOf]): [lines].
   String get csv => csvOf(lines);
 }
+
+/// [cell] without bidi isolates (U+2066 … U+2069). The screen's words
+/// isolate a label or a value inside a sentence so it reads in its own
+/// direction; a heading or a row's cell stands alone, and a sheet finds it
+/// by its words (b8e3e6b6), so the marks stay out of it. The header's
+/// lines (513070ee) and the short text ([text]) are read as sentences and
+/// keep them.
+String _plain(String cell) => cell.replaceAll(_bidiIsolates, '');
+
+final _bidiIsolates = RegExp('[\u2066-\u2069]');
 
 /// [text] as a number, when a table writes it as one (displayNumber):
 /// digits after an optional minus, no leading zero, an optional decimal
@@ -254,7 +271,7 @@ ShareParams exportShareParams(RecordExport export, ExportFormat format) =>
       fileNameOverrides: [export.fileName(format)],
     );
 
-/// «مشاركة كـ»: the format the person picks, each with its icon and a line
+/// «المشاركة بصيغة»: the format the person picks, each with its icon and a line
 /// saying what it is for, in [ExportFormat]'s order, Excel first; null when
 /// the sheet is closed without a choice.
 Future<ExportFormat?> pickExportFormat(BuildContext context) {

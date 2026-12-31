@@ -1,10 +1,12 @@
 import 'dart:convert';
 
 import 'package:datarunmobile/commons/custom_widgets/choice_sheet.dart';
+import 'package:datarunmobile/commons/custom_widgets/screen_title.dart';
 import 'package:datarunmobile/database/app_database.dart';
 import 'package:datarunmobile/database/shared/form_template_model.dart';
 import 'package:datarunmobile/database/shared/submission_status.dart';
 import 'package:datarunmobile/di/injection.dart';
+import 'package:datarunmobile/features/data_instance/application/table.providers.dart';
 import 'package:datarunmobile/features/data_instance/presentation/table_screen.dart';
 import 'package:datarunmobile/features/form/application/form_provider.dart';
 import 'package:datarunmobile/features/record_export/record_export.dart';
@@ -12,6 +14,7 @@ import 'package:datarunmobile/generated/l10n.dart';
 import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -119,6 +122,52 @@ void main() {
     await tester.tap(exportFormatLine(format));
     await settle(tester, rounds: 3);
   }
+
+  testWidgets(
+      'opened on a summary row\'s group, with a state filtered: the title\'s '
+      'line and the header\'s filters line isolate the group, a Latin one '
+      'in Arabic, and the state, each reading in its own direction',
+      (tester) async {
+    final form = (await tester.runAsync(store))!;
+    await pumpRecordsScreen(
+      tester,
+      const TableScreen(
+          formId: householdForm, assignmentId: 'a-north', title: 'Kind: In'),
+      locale: const Locale('ar'),
+      screen: const Size(360, 800),
+      overrides: [
+        formTemplateProvider(formId: form.id).overrideWith((ref) async => form),
+      ],
+      settle: false,
+    );
+    await settle(tester);
+    final s = S.current;
+    ProviderScope.containerOf(tester.element(find.byType(TableScreen)))
+        .read(dataInstanceFilterProvider(
+                formId: householdForm, assignmentId: 'a-north')
+            .notifier)
+        .toggleSyncStatus(InstanceSyncStatus.synced);
+    await settle(tester, rounds: 3);
+
+    const fsi = '\u2068', pdi = '\u2069';
+    final title =
+        tester.widget<ScreenTitle>(find.byKey(const ValueKey('records-title')));
+    expect(
+        title.subtitle, endsWith(' · ${fsi}Kind: In$pdi · $fsi${s.sent}$pdi'));
+
+    await shareAs(tester, ExportFormat.csv);
+    final lines = [
+      for (final line in utf8
+          .decode((await sharedFile(tester, sharer.shared.single)).bytes)
+          .split('\r\n'))
+        line.split(','),
+    ];
+    expect(lines[3], [
+      s.summaryFilter,
+      '${fsi}Kind: In$pdi · $fsi${s.status}$pdi: $fsi${s.sent}$pdi',
+    ]);
+    await unmountRecordsScreen(tester);
+  });
 
   testWidgets(
       '«مشاركة» asks «المشاركة بصيغة»; CSV shares exactly one .csv, one line per '

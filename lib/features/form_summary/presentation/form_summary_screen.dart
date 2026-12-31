@@ -14,6 +14,7 @@ import 'package:datarunmobile/commons/custom_widgets/status_badge.dart';
 import 'package:datarunmobile/commons/custom_widgets/table_pager.dart';
 import 'package:datarunmobile/core/data_instance/form_data_aggregator.dart';
 import 'package:datarunmobile/core/form/element_template/get_item_local_string.dart';
+import 'package:datarunmobile/core/util/bidi_isolate.dart';
 import 'package:datarunmobile/core/util/date_helper.dart';
 import 'package:datarunmobile/core/util/number_display.dart';
 import 'package:datarunmobile/core/util/one_at_a_time.dart';
@@ -440,13 +441,13 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
         };
     return [
       kept(SummaryKey.orgUnit) ?? s.allPlaces,
-      if (kept(SummaryKey.entryDay) case final day?) _isolated(day),
+      if (kept(SummaryKey.entryDay) case final day?) isolated(day),
       if (_choices.states.isNotEmpty) _statesLabel(_choices.states),
       for (final MapEntry(key: keyId, value: valueId) in keyValues.entries)
         if (keyId != SummaryKey.orgUnit.id && keyId != SummaryKey.entryDay.id)
           if (source.keyOf(keyId) case final key?)
-            '${_isolated(_keyLabel(key))}: '
-                '${_isolated(_shownValue(_valueOf(source, key, valueId)))}',
+            '${isolated(_keyLabel(key))}: '
+                '${isolated(_shownValue(_valueOf(source, key, valueId)))}',
     ].join(' · ');
   }
 
@@ -519,8 +520,8 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
       for (final MapEntry(key: keyId, value: valueId)
           in _choices.keyValues.entries)
         if (source.keyOf(keyId) case final key?)
-          '${_isolated(_keyLabel(key))}: '
-              '${_isolated(_valueLabel(_valueOf(source, key, valueId)))}',
+          '${isolated(_keyLabel(key))}: '
+              '${isolated(_valueLabel(_valueOf(source, key, valueId)))}',
       if (_choices.search.isNotEmpty)
         '${localizations.searchFieldLabel}: ${_choices.search}',
     ];
@@ -1018,7 +1019,7 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
             child: notice(
                 Icons.warning_amber_outlined,
                 s.summarySettingIncomplete(numbers
-                    .map((v) => _isolated(v.label))
+                    .map((v) => isolated(v.label))
                     .join(s.listSeparator)),
                 color: muted),
           ),
@@ -1054,7 +1055,7 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
         s.summaryNotAddedUpAcross(
             labels[field] ?? field,
             paths
-                .map((path) => _isolated(numbers[path] ?? path))
+                .map((path) => isolated(numbers[path] ?? path))
                 .join(s.listSeparator)),
     ].join(s.summaryClauseSeparator);
   }
@@ -1091,11 +1092,11 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
             .firstWhereOrNull((v) => v.path == column.id.path)
             ?.label ??
         column.label;
-    if (marker.failsSafe) return s.summarySettingIncomplete(_isolated(number));
+    if (marker.failsSafe) return s.summarySettingIncomplete(isolated(number));
     final labels = _acrossLabels(source.layout);
     return [
       for (final field in marker.fields)
-        s.summaryNotAddedUpAcross(labels[field] ?? field, _isolated(number)),
+        s.summaryNotAddedUpAcross(labels[field] ?? field, isolated(number)),
     ].join(s.summaryClauseSeparator);
   }
 
@@ -1114,7 +1115,7 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
           SummaryColumn.group,
           keyed.length == 1
               ? _keyLabel(keyed.single)
-              : keyed.map((key) => _isolated(_keyLabel(key))).join(' / ')),
+              : keyed.map((key) => isolated(_keyLabel(key))).join(' / ')),
       _Column(SummaryColumn.records, s.records),
       for (final repeat in layout.repeats)
         _Column(SummaryColumn.rows(repeat.path), repeat.label),
@@ -1125,7 +1126,7 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
             when choices.isNotEmpty)
           for (final choice in choices)
             _Column(SummaryColumn.value(value.path, choice: choice.id),
-                '${_isolated(value.label)}: ${_isolated(_valueLabel(choice))}',
+                '${isolated(value.label)}: ${isolated(_valueLabel(choice))}',
                 kind: value.kind, option: choice)
         else
           _Column(SummaryColumn.value(value.path), value.label,
@@ -1775,8 +1776,8 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
     final rest = [
       if (totals && option != null) title,
       for (final step in path)
-        if (step != place) _isolated(_valueLabel(step.$2)),
-      if (option != null) _isolated(option),
+        if (step != place) isolated(_valueLabel(step.$2)),
+      if (option != null) isolated(option),
     ];
     final (addRow, addKey) = _addScope(line, keys);
     Navigator.of(context).push(MaterialPageRoute(
@@ -2505,9 +2506,6 @@ double summaryColumnMaxWidth(double minimum) =>
 /// ([summaryColumnMaxWidth]).
 const summaryColumnWidthCap = 200.0;
 
-/// [label] isolated (FSI … PDI): inside a text built of labels, it reads
-/// in its own direction, whatever the text's.
-String _isolated(String label) => '\u2068$label\u2069';
 
 
 /// The edge rule: when the scrolling columns' whole [widths] overflow the

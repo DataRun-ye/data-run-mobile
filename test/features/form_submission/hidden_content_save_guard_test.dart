@@ -201,6 +201,37 @@ void main() {
     expect(((await storedData(tester))['rows'] as List).first['count'], 9);
   });
 
+  testWidgets(
+      'a row changed apart from its editor (the scan screen\'s count), '
+      'nothing hidden: no question, the row saved, the record read once '
+      'for the question and the save', (tester) async {
+    final rows = graph.root.element('rows') as RepeatSection;
+    final row = rows.elements.first;
+    (row.element('count') as FieldInstance<int>).updateValue(9);
+    final saved = <bool>[];
+    await tester.pumpWidget(MaterialApp(
+      localizationsDelegates: const [
+        S.delegate,
+        GlobalMaterialLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
+      ],
+      home: Builder(
+        builder: (context) => FilledButton(
+          onPressed: () async => saved.add(
+              await saveRowChangeAskingFirst(context, graph.instance, row)),
+          child: const Text('Save the row'),
+        ),
+      ),
+    ));
+    reads.records = 0;
+    await tester.tap(find.text('Save the row'));
+    await settle(tester);
+    expect(dialog, findsNothing);
+    expect(saved, [true]);
+    expect(reads.records, 1);
+    expect(((await storedData(tester))['rows'] as List).first['count'], 9);
+  });
+
   for (final (screen, scale, locale, brightness) in [
     (const Size(360, 640), 1.0, const Locale('ar'), Brightness.light),
     (const Size(360, 640), 2.0, const Locale('ar'), Brightness.dark),

@@ -12,7 +12,9 @@ import 'package:datarunmobile/datasource/readers/row_reader.dart';
 /// Read: `uid`, `templateUid` and `versionNumber` (required; the newest
 /// number starts new records), `fields` (required) and `sections`, each
 /// element through the form engine's own parser (Template.fromJsonFactory,
-/// which reads what the engine uses).
+/// which reads what the engine uses), a scanned-code field's `scan`
+/// settings included (ScanSettings, read tolerantly: a key it does not know
+/// is ignored, a value of another type reads as absent).
 ///
 /// A field `type` this app does not know is read as ValueType.Unknown and
 /// reported: the form shows the field as unsupported and keeps its value.
@@ -22,12 +24,16 @@ import 'package:datarunmobile/datasource/readers/row_reader.dart';
 /// parse threw on that shape and skipped the version, and their merge
 /// matched them on the wrong id; option properties and filters are a
 /// future design), `releaseNotes`, `dataTemplate`, the dates; per element,
-/// `resourceType` and `scannedCodeProperties` (no feature reads them, and
-/// their parsers threw), and what else the element parser ignores.
+/// `resourceType` and `scannedCodeProperties` (no feature reads them; a
+/// scanned-code field's settings are its `scan`), and what else the element
+/// parser ignores.
 ///
 /// A version whose element cannot be parsed is skipped and reported, and
 /// the stored versions of its form are kept: the phone goes on with the
 /// version it has rather than lose the form.
+///
+/// The versions are stored as read: what is not read is not kept
+/// (StoredFormVersions.format).
 abstract final class FormTemplateVersionsReader {
   static const route = 'formTemplateVersions';
   static const listKey = 'formTemplateVersions';

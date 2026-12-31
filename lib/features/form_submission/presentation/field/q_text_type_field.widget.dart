@@ -5,6 +5,8 @@ import 'package:datarunmobile/database/shared/value_type.dart';
 import 'package:datarunmobile/features/form_submission/application/element/form_element.dart';
 import 'package:datarunmobile/features/form_submission/application/element/form_element_validator/form_element_validator.dart';
 import 'package:datarunmobile/features/form_submission/application/element/form_instance.dart';
+import 'package:datarunmobile/features/scanned_code/application/scan_fills.dart';
+import 'package:datarunmobile/features/scanned_code/presentation/scan_count_helper.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
@@ -74,6 +76,34 @@ class QTextTypeFieldState<T> extends ConsumerState<QTextTypeField<T>> {
       return subscription.cancel;
     }, [control]);
 
+    // A count a scan fills shows the label's count under it.
+    final codeControl = widget.element.template.type.isNumeric
+        ? codeFieldCounting(widget.element, formInstance.formFlatTemplate)
+            ?.mountedControl
+        : null;
+    if (codeControl == null) {
+      return _field(formInstance, elementPath, control, null);
+    }
+    return ReactiveValueListenableBuilder<String>(
+      formControl: codeControl,
+      builder: (context, code, _) => ReactiveValueListenableBuilder<T>(
+        formControl: control,
+        builder: (context, count, _) => _field(
+          formInstance,
+          elementPath,
+          control,
+          scanCountHelper(code.value, count.value as num?),
+        ),
+      ),
+    );
+  }
+
+  Widget _field(
+    FormInstance formInstance,
+    String elementPath,
+    FormControl<T> control,
+    ({String text, bool changed})? labelCount,
+  ) {
     final numeric = widget.element.template.type.isNumeric;
     final box = ReactiveTextField<T>(
       controller: numeric ? _controller : null,
@@ -100,7 +130,11 @@ class QTextTypeFieldState<T> extends ConsumerState<QTextTypeField<T>> {
           enabled: control.enabled,
           labelText: widget.element.label,
           hintText:
-              appLocator<HintProvider>().provideHint(widget.element.type)),
+              appLocator<HintProvider>().provideHint(widget.element.type),
+          helperText: labelCount?.text,
+          helperStyle: labelCount != null && labelCount.changed
+              ? TextStyle(color: Theme.of(context).colorScheme.tertiary)
+              : null),
       onSubmitted: (control) => formInstance.moveToNextElement(elementPath),
     );
     // A number box's Paste, from its menu or a shortcut, ends the keyboard's

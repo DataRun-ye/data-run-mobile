@@ -7,6 +7,7 @@ import 'package:datarunmobile/core/settings/app_settings.dart';
 import 'package:datarunmobile/core/sync/model/sync_config.dart';
 import 'package:datarunmobile/core/sync/model/sync_progress_event.dart';
 import 'package:datarunmobile/core/sync/sync_logger.dart';
+import 'package:datarunmobile/core/sync/stored_form_versions.dart';
 import 'package:datarunmobile/core/sync/sync_metadata_repository.dart';
 import 'package:datarunmobile/core/sync/sync_scheduler.dart';
 import 'package:datarunmobile/core/sync_manager/sync_manager.dart';
@@ -68,10 +69,14 @@ void main() {
     await appLocator.reset();
   });
 
+  /// A sync this app ran [ago]: the form versions stored in its format.
   Future<void> lastSyncedAgo(Duration ago) => Future.wait([
         prefs.setBool('${SyncMetadataRepository.SYNC_DONE}:field-user', true),
         prefs.setInt('${SyncMetadataRepository.LAST_SYNC_TIME}:field-user',
             DateTime.now().subtract(ago).millisecondsSinceEpoch),
+        prefs.setInt(
+            '${SyncMetadataRepository.FORM_VERSIONS_FORMAT}:field-user',
+            StoredFormVersions.format),
       ]);
 
   Future<void> report(

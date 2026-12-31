@@ -308,9 +308,6 @@ class AppLocalizationsAr extends AppLocalizations {
   String get version => 'الإصدار';
 
   @override
-  String get accept => 'قبول';
-
-  @override
   String get level => 'المستوى';
 
   @override
@@ -563,40 +560,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get barcodeQrScan => 'Barcode/QR Code';
 
   @override
-  String get acceptCode => 'معلومات الكود؟';
-
-  @override
-  String get scanBarcode => 'قارئ باركود';
-
-  @override
-  String get invalidScannedCode => 'باركود غير صالح!';
-
-  @override
-  String get rescan => 'إعادة مسح';
-
-  @override
-  String get gtin => 'الرقم التجاري';
-
-  @override
-  String get batch => 'رقم التشغيلة';
-
-  @override
-  String get serial => 'التسلسلي';
-
-  @override
-  String get count => 'الكمية';
-
-  @override
-  String get productionDate => 'تاريخ الانتاج';
-
-  @override
-  String get controllerNotReady => 'المتحكم غير جاهز.';
-
-  @override
   String get permissionDenied => 'تم رفض الإذن';
-
-  @override
-  String get scanningIsUnsupportedOnThisDevice => 'الجهاز لا يدعم مسح الباركود';
 
   @override
   String get genericError => 'خطأ غير محدد';
@@ -1077,9 +1041,6 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get yesOrNoFieldHint => 'اختر نعم أو لا';
-
-  @override
-  String get scanCodeFieldHint => 'امسح الرمز';
 
   @override
   String get coordinatesFieldHint => 'اختر إحداثيات';
@@ -2184,4 +2145,347 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get splitRowFromList => 'من قائمة المكان: يبقى في هذا السجل';
+
+  @override
+  String get scanLabelTitle => 'مسح الملصق';
+
+  @override
+  String get scanLight => 'الإضاءة';
+
+  @override
+  String get scanTapToScan => 'اضغط لمسح الملصق';
+
+  @override
+  String get scanHintAim => 'وجّه الكاميرا إلى الملصق';
+
+  @override
+  String get scanHintBothBarcodes => 'اجعل الباركودين معًا داخل الإطار';
+
+  @override
+  String get scanHintMoreThanOneLabel =>
+      'يظهر أكثر من ملصق. قرّب الكاميرا من ملصق واحد.';
+
+  @override
+  String get scanHintNotReading =>
+      'لا يُقرأ الملصق؟ جرّب الإضاءة، أو اكتب الرمز.';
+
+  @override
+  String get scanOtherProductTitle => 'صنف آخر';
+
+  @override
+  String get scanOtherProductBody => 'ليس من أصناف هذه الاستمارة. ضعه جانبًا.';
+
+  @override
+  String scanNotALabelTitle(String logisticUnit, String tradeItem) {
+    return 'ليس ملصق $logisticUnit أو $tradeItem';
+  }
+
+  @override
+  String scanNotALabelBody(String logisticUnit, String tradeItem) {
+    return 'وجّه الكاميرا إلى ملصق $logisticUnit أو $tradeItem.';
+  }
+
+  @override
+  String scanNotLevelTitle(String level) {
+    return 'ليس ملصق $level';
+  }
+
+  @override
+  String scanNotLevelBody(String level) {
+    return 'المقبول في هذه الاستمارة: $level.';
+  }
+
+  @override
+  String get scanUnreadableTitle => 'تعذّرت قراءة الملصق';
+
+  @override
+  String get scanUnreadableBody => 'جرّب مرة أخرى، أو اكتب الرمز.';
+
+  @override
+  String scanNumberMissingTitle(String bale) {
+    return 'لم يُقرأ رقم $bale';
+  }
+
+  @override
+  String get scanNumberMissingBody =>
+      'اجعل الباركودين معًا داخل الإطار، أو اكتب الرمز.';
+
+  @override
+  String scanCountMissingTitle(String bale) {
+    return 'لم يُقرأ عدد $bale';
+  }
+
+  @override
+  String get scanCountMissingBody =>
+      'اجعل الباركودين معًا داخل الإطار، أو اكتب العدد.';
+
+  @override
+  String get scanDuplicateTitle => 'مكرر';
+
+  @override
+  String scanDuplicateBody(String row) {
+    return 'هذا الملصق مُضاف من قبل في الصف $row.';
+  }
+
+  @override
+  String get scanReaderFailedTitle => 'تعذّر تشغيل القارئ';
+
+  @override
+  String get scanReaderFailedBody =>
+      'المسح وكتابة الرمز غير متاحين على هذا الهاتف. أبلغ مشرفك.';
+
+  @override
+  String get scanCameraNotAllowedTitle => 'لم يُسمح بالكاميرا';
+
+  @override
+  String get scanCameraNotAllowedBody =>
+      'اسمح للتطبيق باستخدام الكاميرا من الإعدادات، أو اكتب الرمز.';
+
+  @override
+  String get scanCameraUnavailableTitle => 'الكاميرا غير متاحة';
+
+  @override
+  String get scanCameraUnavailableBody =>
+      'أغلق أي تطبيق يستخدمها ثم أعد المحاولة، أو اكتب الرمز.';
+
+  @override
+  String get scanLogisticUnit => 'وحدة شحن';
+
+  @override
+  String get scanTradeItem => 'قطعة';
+
+  @override
+  String scanCountFromLabel(String count) {
+    return 'من الملصق: $count';
+  }
+
+  @override
+  String scanCountOnLabel(String count) {
+    return 'على الملصق: $count';
+  }
+
+  @override
+  String get scanSettingsRefused =>
+      'لا يعمل المسح في هذا الحقل: إعداداته في الاستمارة غير صحيحة. أبلغ مشرفك.';
+
+  @override
+  String get scanStoredCodeRefused =>
+      'رمز هذا الملصق غير مقبول. امسح الملصق من جديد، أو اكتب الرمز.';
+
+  @override
+  String get scanStoredCodeRefusedInRow =>
+      'رمز هذا الملصق غير مقبول. امسح الملصق من جديد، أو اكتب الرمز، أو احذف الصف.';
+
+  @override
+  String get refusedScannedCode =>
+      'لم يقبل السيرفر هذا السجل: فيه رمز ملصق غير مقبول. عدّل السجل وامسح الملصق الصحيح من جديد، ثم اجعله نهائياً وأرسله من جديد.';
+
+  @override
+  String refusedScannedCodeIn(String field) {
+    return 'لم يقبل السيرفر هذا السجل: رمز الملصق في \"$field\" غير مقبول. عدّل السجل وامسح الملصق الصحيح من جديد، ثم اجعله نهائياً وأرسله من جديد.';
+  }
+
+  @override
+  String refusedScannedCodeInRow(String row, String field) {
+    return 'لم يقبل السيرفر هذا السجل: رمز الملصق في الصف $row ($field) غير مقبول. عدّل السجل وامسح الملصق الصحيح في ذلك الصف من جديد، أو احذف الصف، ثم اجعله نهائياً وأرسله من جديد.';
+  }
+
+  @override
+  String refusedScannedCodeAtRow(String row) {
+    return 'لم يقبل السيرفر هذا السجل: رمز الملصق في الصف $row غير مقبول. عدّل السجل وامسح الملصق الصحيح في ذلك الصف من جديد، أو احذف الصف، ثم اجعله نهائياً وأرسله من جديد.';
+  }
+
+  @override
+  String get scanTypeCode => 'كتابة الرمز';
+
+  @override
+  String get scanTypeCount => 'كتابة العدد';
+
+  @override
+  String get scanUseCode => 'استخدام الرمز';
+
+  @override
+  String get scanAdd => 'إضافة';
+
+  @override
+  String get scanCloseWithoutAdding => 'إغلاق دون إضافة';
+
+  @override
+  String get scanLabelKind => 'نوع الملصق';
+
+  @override
+  String scanBaleNumber(String bale) {
+    return 'رقم $bale';
+  }
+
+  @override
+  String get scanBaleNumberHelp => 'الأرقام بعد (00)، 18 رقمًا';
+
+  @override
+  String get scanCount => 'العدد';
+
+  @override
+  String get scanCountHelp => 'المطبوع بعد (37)، أو ما عددته';
+
+  @override
+  String get scanGtin => 'رقم الصنف';
+
+  @override
+  String get scanGtinHelp => 'الأرقام بعد (01)، 14 رقمًا';
+
+  @override
+  String get scanSerial => 'الرقم التسلسلي';
+
+  @override
+  String get scanSerialHelp => 'بعد (21)';
+
+  @override
+  String get scanBatch => 'التشغيلة';
+
+  @override
+  String get scanBatchHelp => 'بعد (10)، اختياري';
+
+  @override
+  String get scanProductionDate => 'تاريخ الإنتاج';
+
+  @override
+  String get scanProductionDateHelp => 'بعد (11)، 6 أرقام، اختياري';
+
+  @override
+  String scanDigitsOf(String typed, String max) {
+    return '$typed من $max';
+  }
+
+  @override
+  String get scanNumberSound => 'الرقم سليم';
+
+  @override
+  String get scanNumberWrong => 'في الرقم خطأ. قارنه بالمطبوع رقمًا رقمًا.';
+
+  @override
+  String get scanRequired => 'هذا مطلوب.';
+
+  @override
+  String scanDigitsShort(String typed, String max) {
+    return 'ناقص: كُتب $typed من $max رقمًا.';
+  }
+
+  @override
+  String get scanCountRequired => 'اكتب العدد.';
+
+  @override
+  String get scanDateShort => 'التاريخ 6 أرقام كما هو مطبوع.';
+
+  @override
+  String get scanDateImpossible => 'تاريخ غير ممكن. قارنه بالمطبوع.';
+
+  @override
+  String scanDateMeans(String date) {
+    return 'أي $date';
+  }
+
+  @override
+  String scanSpokenTail(String level, String tail) {
+    return '$level ينتهي بـ $tail';
+  }
+
+  @override
+  String get scanTyped => 'مكتوب';
+
+  @override
+  String get scanScanned => 'ممسوح';
+
+  @override
+  String scanDetailCount(String count) {
+    return 'العدد: $count';
+  }
+
+  @override
+  String scanDetailBatch(String batch) {
+    return 'تشغيلة $batch';
+  }
+
+  @override
+  String scanDetailDate(String date) {
+    return 'إنتاج $date';
+  }
+
+  @override
+  String get scanRows => 'مسح الباركود';
+
+  @override
+  String scanAdded(String row) {
+    return 'أُضيف: $row';
+  }
+
+  @override
+  String get scanNothingAdded => 'لم يُضف شيء بعد.';
+
+  @override
+  String get scanCameraStarting => 'جارٍ تشغيل الكاميرا…';
+
+  @override
+  String get scanResting => 'المسح متوقف لتوفير البطارية.';
+
+  @override
+  String get scanResume => 'متابعة المسح';
+
+  @override
+  String get scanFinish => 'إنهاء';
+
+  @override
+  String get scanCountFound => 'العدد الموجود';
+
+  @override
+  String get scanDeleteRow => 'حذف الصف';
+
+  @override
+  String scanRowDeleted(String row) {
+    return 'حُذف $row';
+  }
+
+  @override
+  String scanMissing(String field) {
+    return 'ناقص: $field';
+  }
+
+  @override
+  String get scanTotal => 'المجموع';
+
+  @override
+  String scanOfExpected(String expected) {
+    return 'من $expected';
+  }
+
+  @override
+  String scanShortBy(String count) {
+    return 'ينقص $count';
+  }
+
+  @override
+  String scanOverBy(String count) {
+    return 'يزيد $count';
+  }
+
+  @override
+  String scanPair(String label, String value) {
+    return '$label: $value';
+  }
+
+  @override
+  String get scanOnLabel => 'على الملصق';
+
+  @override
+  String get scanNotRead => 'لم يُقرأ';
+
+  @override
+  String get scanEntryMethod => 'الإدخال';
+
+  @override
+  String get scanCode => 'الرمز';
+
+  @override
+  String scanAlreadyInRow(String row) {
+    return 'مكرر: مُضاف من قبل في الصف $row';
+  }
 }

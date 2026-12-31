@@ -1,5 +1,6 @@
 import 'package:datarunmobile/core/data_instance/field_value.dart';
 import 'package:datarunmobile/core/data_instance/form_data_aggregator.dart';
+import 'package:datarunmobile/core/form/element_template/scan_settings.dart';
 import 'package:datarunmobile/core/util/number_display.dart';
 import 'package:datarunmobile/database/shared/assignment_status.dart';
 import 'package:datarunmobile/database/shared/value_type.dart';
@@ -13,6 +14,8 @@ import 'package:datarunmobile/features/form/application/map_value_to_display.dar
 import 'package:datarunmobile/features/form/application/value_display.provider.dart';
 import 'package:datarunmobile/features/form/presentation/widgets/value_type_value_display.dart';
 import 'package:datarunmobile/features/form_submission/presentation/field/custom_reactive_widget/age/age_value.dart';
+import 'package:datarunmobile/features/scanned_code/presentation/code_text.dart';
+import 'package:datarunmobile/features/scanned_code/presentation/scan_words.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/misc.dart' show ProviderListenable;
 import 'package:intl/intl.dart' hide TextDirection;
@@ -167,10 +170,16 @@ class SubmissionTableCell extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           key: ValueKey(fieldValue.id),
           children: [
-            const Expanded(child: Icon(Icons.qr_code_scanner)),
+            const Icon(Icons.qr_code_scanner),
             const SizedBox(width: 4),
-            // Its first 10 characters; a shorter code whole.
-            Text(code.length > 10 ? code.substring(0, 10) : code),
+            // «بندل …8274» (scan-flow design 1.7); a value that is no code,
+            // as stored.
+            Flexible(
+              child: Text(
+                _codeTexts(fieldValue).headline(code),
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
           ],
         );
       case ValueType.Section:
@@ -267,8 +276,7 @@ String? submissionCellText(FieldValue? fieldValue) {
     case ValueType.SelectOne:
       return null;
     case ValueType.ScannedCode:
-      final code = value.toString();
-      return code.length > 10 ? code.substring(0, 10) : code;
+      return _codeTexts(fieldValue).spoken(value.toString());
     case ValueType.FullName:
     case ValueType.Text:
     case ValueType.PhoneNumber:
@@ -397,3 +405,10 @@ class _SplitSumsCellState extends State<SplitSumsCell> {
     );
   }
 }
+
+/// The words [fieldValue]'s codes read with, its field's level words in the
+/// phone's language.
+CodeTexts _codeTexts(FieldValue fieldValue) => CodeTexts(ScanWords(
+      fieldValue.scan ?? ScanSettings.none,
+      Intl.shortLocale(Intl.getCurrentLocale()),
+    ));

@@ -287,6 +287,22 @@ void main() {
   }
 
   testWidgets(
+      'a repeat with no scan field keeps its columns: edit, delete, the '
+      'row\'s number and its values in the form\'s order, none pinned',
+      (tester) async {
+    await openForm(tester, members: 3, values: 1, textScale: 1.0);
+    final s = S.current;
+
+    final table = tester.widget<LazyTable>(find.byType(LazyTable));
+    expect([for (final column in table.columns) (column.label as Text).data],
+        [s.edit, s.delete, '#', 'Age', 'Note 1']);
+    expect(table.pinnedColumnCount, 0);
+    expect(table.pinnedColumnsColor, isNull);
+    expect(table.cornerColor, isNull);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets(
       'a 6th row added and saved shows: the table goes to page 2, with it',
       (tester) async {
     await openForm(tester, members: 5);

@@ -16,6 +16,8 @@ import 'package:datarunmobile/features/form_submission/application/element/form_
 import 'package:datarunmobile/features/form_submission/application/field_context_registry.dart';
 import 'package:datarunmobile/features/form_submission/application/form_reference_check.dart';
 import 'package:datarunmobile/features/form_submission/application/hidden_stored_content.dart';
+import 'package:datarunmobile/features/scanned_code/application/row_codes.dart';
+import 'package:datarunmobile/features/scanned_code/application/sent_codes.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:reactive_forms/reactive_forms.dart';
@@ -41,6 +43,7 @@ class FormInstance {
       // AssignmentStatus? assignmentStatus,
       required Section rootSection,
       required this.enabled,
+      this.sentCodes = SentCodes.none,
       bool neverSaved = false})
       : _formSection = rootSection {
     _bindReferenceFields(_formSection);
@@ -63,6 +66,12 @@ class FormInstance {
   final FormGroup form;
   final FormTemplateRepository formFlatTemplate;
   final bool enabled;
+
+  /// The record's codes as the form opened it that the server holds
+  /// already ([SentCodes]), which its scanned-code fields do not judge: the
+  /// same for the rows built, opened or restored here as for those built
+  /// with the form.
+  final SentCodes sentCodes;
 
   // final Ref _ref;
   final Section _formSection;
@@ -191,22 +200,175 @@ class FormInstance {
     // return updatedSubmission;
   }
 
-  RepeatItemInstance onAddRepeatedItem(RepeatSection parent) {
-    parent.elementControl.add(
-      FormControl<Map<String, Object?>>(value: const {}),
-      emitEvent: false,
-    );
-
+  /// Adds a row at the end of [repeat]: the one way a row is added, by the
+  /// row table's add and its save and add another alike. The row holds its
+  /// fields' defaults and has no id until its value is first read
+  /// ([RepeatItemInstance.ensureUid]); its rules are evaluated, and the form
+  /// is dirty.
+  ///
+  /// Then each of [values], by field id, is given to its field as an entry
+  /// gives it ([FieldInstance.updateValue]), in the row's order: a field of
+  /// the row's section, or of a plain section inside it, read-only or not;
+  /// a whole number for a decimal field is that decimal. All or nothing: an
+  /// id of any other field (a nested repeat's included), or a value its
+  /// field cannot hold ([FieldInstance.canHold]), is an [ArgumentError],
+  /// thrown before anything is added; anything that throws once the row has
+  /// joined the repeat (its binding, its rules, a value given) is thrown
+  /// once the row and its control are taken back, the record's values and
+  /// dirtiness as before the add.
+  RepeatItemInstance appendRow(RepeatSection repeat,
+      {Map<String, Object?> values = const {}}) {
     final itemInstance = FormElementBuilder.buildRepeatItem(
-        form, formFlatTemplate, parent.template);
-    parent.add(itemInstance);
-    _bindReferenceFields(itemInstance);
-    itemInstance.bindControlReferences();
-    _invalidateReferenceValidation();
-    itemInstance.resolveDependencies();
-    itemInstance.evaluate(emitEvent: false);
-    parent.elementControl.markAsDirty();
+        form, formFlatTemplate, repeat.template,
+        sent: sentCodes);
+    final given = _givenValues(itemInstance, values);
+
+    final control = FormControl<Map<String, Object?>>(value: const {});
+    repeat.elementControl.add(control, emitEvent: false);
+    // Whether the repeat's listeners were told of the row.
+    var told = false;
+    try {
+      repeat.add(itemInstance);
+      told = true;
+      _debugStep(AppendRowStep.joined);
+      _bindReferenceFields(itemInstance);
+      itemInstance.bindControlReferences();
+      _invalidateReferenceValidation();
+      _debugStep(AppendRowStep.bound);
+      itemInstance.resolveDependencies();
+      _debugStep(AppendRowStep.resolved);
+      itemInstance.evaluate(emitEvent: false);
+      _debugStep(AppendRowStep.evaluated);
+      for (final (field, value) in given) {
+        field.updateValue(value);
+        _debugStep(AppendRowStep.valueGiven);
+      }
+      _trackCodes(repeat, itemInstance);
+    } catch (_) {
+      _withdrawRow(repeat, itemInstance, control, told: told);
+      rethrow;
+    }
+    repeat.elementControl.markAsDirty();
     return itemInstance;
+  }
+
+  /// Takes back a row [appendRow] could not finish, which then throws: the
+  /// row out of [repeat], its listeners told when they were told of it, and
+  /// its [control] out of the repeat's array; the record's values and
+  /// dirtiness as before the add.
+  void _withdrawRow(RepeatSection repeat, RepeatItemInstance row,
+      AbstractControl<Object?> control,
+      {required bool told}) {
+    final index =
+        repeat.sectionIndexWhere((element) => identical(element, row));
+    _untrackCodes(repeat, row);
+    row.dispose();
+    if (index >= 0) {
+      repeat.removeAt(index, emitEvent: told, updateParent: false);
+    }
+    final array = repeat.elementControl;
+    final at = array.controls.indexWhere((each) => identical(each, control));
+    if (at >= 0) array.removeAt(at, emitEvent: false);
+    control.dispose();
+    _invalidateReferenceValidation();
+  }
+
+  /// For tests: called after each step of [appendRow] once its row has
+  /// joined the repeat, in debug builds only; what it throws, the step
+  /// throws.
+  @visibleForTesting
+  static void Function(AppendRowStep step)? debugAppendRowStep;
+
+  static void _debugStep(AppendRowStep step) {
+    assert(() {
+      debugAppendRowStep?.call(step);
+      return true;
+    }());
+  }
+
+  /// The codes of each repeat's scanned-code fields asked for so far
+  /// ([rowCodes]), by the repeat, then the field's id.
+  final _rowCodes = Expando<Map<String, RowCodes>>();
+
+  /// The instance codes the rows of [repeat] hold at the scanned-code field
+  /// of id [fieldId] (scan-flow design 2.5, R6): its rows read once, now,
+  /// then kept current as rows are added ([appendRow]), removed
+  /// ([removeRepeatedItems]), put back ([restoreRemovedRow]), rebuilt
+  /// ([restoreRepeatedItem]) or changed. [identityOf], read on the first
+  /// call only, is for tests.
+  RowCodes rowCodes(RepeatSection repeat, String fieldId,
+          {IdentityOf? identityOf}) =>
+      (_rowCodes[repeat] ??= {})[fieldId] ??=
+          RowCodes(repeat, fieldId, identityOf: identityOf);
+
+  void _trackCodes(RepeatSection repeat, RepeatItemInstance row) {
+    for (final codes in _rowCodes[repeat]?.values ?? const <RowCodes>[]) {
+      codes.track(row);
+    }
+  }
+
+  void _untrackCodes(RepeatSection repeat, RepeatItemInstance row) {
+    for (final codes in _rowCodes[repeat]?.values ?? const <RowCodes>[]) {
+      codes.untrack(row);
+    }
+  }
+
+  /// [values], by field id, paired with the fields of [row] they go to, in
+  /// the row's order. An [ArgumentError] when an id names no field of the
+  /// row, or a field cannot hold its value.
+  static List<(FieldInstance<dynamic>, Object?)> _givenValues(
+      RepeatItemInstance row, Map<String, Object?> values) {
+    if (values.isEmpty) return const [];
+    final unknown = {...values.keys};
+    final given = <(FieldInstance<dynamic>, Object?)>[];
+    final misfits = <String, Object?>{};
+    for (final field in _rowFields(row)) {
+      final id = field.template.id;
+      if (!unknown.remove(id)) continue;
+      final value = switch (values[id]) {
+        // A whole number for a decimal field (a scan's count for one): the
+        // decimal it is, as a value the form's definition gives one is
+        // (FormElementControlBuilder.valueFor). A decimal for a whole
+        // number is not made one.
+        final int whole
+            when !field.canHold(whole) && field.canHold(whole.toDouble()) =>
+          whole.toDouble(),
+        final other => other,
+      };
+      if (field.canHold(value)) {
+        given.add((field, value));
+      } else {
+        misfits[id] = value;
+      }
+    }
+    if (unknown.isNotEmpty) {
+      throw ArgumentError.value(unknown.join(', '), 'values',
+          'no field of a row of ${row.template.name}');
+    }
+    // The ids and the types given, not the values: an error may be
+    // reported off the phone.
+    if (misfits.isNotEmpty) {
+      throw ArgumentError.value(
+          [
+            for (final MapEntry(:key, :value) in misfits.entries)
+              '$key: ${value.runtimeType}',
+          ].join(', '),
+          'values',
+          'fields that cannot hold the type given');
+    }
+    return given;
+  }
+
+  /// The fields [row] holds: its own and those of the plain sections inside
+  /// it, in order.
+  static Iterable<FieldInstance<dynamic>> _rowFields(Section row) sync* {
+    for (final element in row.elements.values) {
+      if (element is FieldInstance) {
+        yield element;
+      } else if (element is Section) {
+        yield* _rowFields(element);
+      }
+    }
   }
 
   void materializeRepeatItem(RepeatItemInstance item) {
@@ -233,6 +395,7 @@ class FormInstance {
       formFlatTemplate,
       parent.template,
       initialValue: item.retainedValue,
+      sent: sentCodes,
     );
     if (dormantControl.dirty) {
       itemFormGroup.markAsDirty(updateParent: false, emitEvent: false);
@@ -326,6 +489,7 @@ class FormInstance {
     indexedItems.sort((left, right) => right.index.compareTo(left.index));
     for (var position = 0; position < indexedItems.length; position++) {
       final indexedItem = indexedItems[position];
+      _untrackCodes(parent, indexedItem.item);
       indexedItem.item.dispose();
       final removedControl = parent.elementControl.removeAt(
         indexedItem.index,
@@ -361,6 +525,7 @@ class FormInstance {
       throw StateError('Cannot restore a repeat row outside its parent');
     }
 
+    _untrackCodes(parent, item);
     item.dispose();
     final removedControl = parent.elementControl.removeAt(
       index,
@@ -375,6 +540,7 @@ class FormInstance {
       formFlatTemplate,
       parent.template,
       initialFormValue: value,
+      sent: sentCodes,
     );
     parent.insert(
       index,
@@ -404,7 +570,42 @@ class FormInstance {
     _formSection.resolveDependencies();
     _formSection.evaluate(emitEvent: true);
     parent.elementControl.updateValueAndValidity();
+    _trackCodes(parent, restoredItem);
     return restoredItem;
+  }
+
+  /// Puts a row removed from [parent] back at [index]: the undo of a
+  /// removal, as the scan screen's «تراجع» after «حذف الصف». [value] is the
+  /// row's [RepeatItemInstance.retainedValue] as it was removed, so the row
+  /// comes back with its id and its values, at a dormant control of its
+  /// own, its rules evaluated over it as over a row added ([appendRow]); the
+  /// form is dirty. An [index] outside `0..rows` is a [RangeError], thrown
+  /// before anything is put back.
+  RepeatItemInstance restoreRemovedRow(
+      RepeatSection parent, int index, Map<String, Object?> value) {
+    RangeError.checkValueInInterval(
+        index, 0, parent.elementControl.controls.length, 'index');
+    final item = FormElementBuilder.buildRepeatItem(
+      form,
+      formFlatTemplate,
+      parent.template,
+      initialFormValue: value,
+      sent: sentCodes,
+    );
+    parent.elementControl.insert(
+      index,
+      FormControl<Map<String, Object?>>(value: value),
+      emitEvent: false,
+    );
+    parent.insert(index, item);
+    _bindReferenceFields(item);
+    item.bindControlReferences();
+    _invalidateReferenceValidation();
+    item.resolveDependencies();
+    item.evaluate(emitEvent: false);
+    parent.elementControl.markAsDirty();
+    _trackCodes(parent, item);
+    return item;
   }
 
   Set<String> usedReferenceUids(ReferenceFieldInstance current) {
@@ -636,3 +837,9 @@ int? _jsonByteLengthOrNull(Object? value) {
     return null;
   }
 }
+
+/// The steps of [FormInstance.appendRow] once its row has joined the
+/// repeat, in order: the row in the repeat, its controls bound, its rules'
+/// dependencies resolved, its rules evaluated, and each value given.
+@visibleForTesting
+enum AppendRowStep { joined, bound, resolved, evaluated, valueGiven }

@@ -138,7 +138,6 @@
     }
   },
   "version": "Version",
-  "accept": "Accept",
   "level": "Level",
   "orgUnitHelpText": "Select Org Unit",
   "orgUnitInputLabel": "Select Org Unit",
@@ -220,18 +219,7 @@
   "closeWithoutSaving": "Close without saving?",
   "scanYourCode": "Scan your code",
   "barcodeQrScan": "Barcode/QR Code",
-  "acceptCode": "Accept code?",
-  "scanBarcode": "Scan barcode",
-  "invalidScannedCode": "Invalid scanned code!",
-  "rescan": "Rescan",
-  "gtin": "GTIN",
-  "batch": "Batch",
-  "serial": "Serial",
-  "count": "Count",
-  "productionDate": "Production Date",
-  "controllerNotReady": "Controller not ready.",
   "permissionDenied": "Permission denied",
-  "scanningIsUnsupportedOnThisDevice": "Scanning is unsupported on this device",
   "genericError": "Generic Error",
   "yes": "Yes",
   "no": "No",
@@ -463,7 +451,6 @@
   "selectMultiFieldHint": "fieldHintText",
   "selectOneFieldHint": "Select One",
   "yesOrNoFieldHint": "Select Yes or No",
-  "scanCodeFieldHint": "Scan Code",
   "coordinatesFieldHint": "Select Coordinates",
   "imageFieldHint": "Select an Image",
   "progressFieldHint": "fieldHintText",
@@ -1007,5 +994,314 @@
     }
   },
   "splitChooseAllIsWhole": "If you choose them all, the whole record moves.",
-  "splitRowFromList": "From the place's list: stays in this record"
+  "splitRowFromList": "From the place's list: stays in this record",
+  "scanLabelTitle": "Scan the label",
+  "scanLight": "Light",
+  "scanTapToScan": "Tap to scan the label",
+  "scanHintAim": "Point the camera at the label",
+  "scanHintBothBarcodes": "Get both barcodes inside the frame",
+  "scanHintMoreThanOneLabel": "More than one label shows. Bring the camera closer to one label.",
+  "scanHintNotReading": "Label not reading? Try the light, or type the code.",
+  "scanOtherProductTitle": "Another product",
+  "scanOtherProductBody": "Not one of this form's products. Set it aside.",
+  "scanNotALabelTitle": "Not a {logisticUnit} or {tradeItem} label",
+  "@scanNotALabelTitle": {
+    "placeholders": {
+      "logisticUnit": {
+        "type": "String"
+      },
+      "tradeItem": {
+        "type": "String"
+      }
+    }
+  },
+  "scanNotALabelBody": "Point the camera at a {logisticUnit} or {tradeItem} label.",
+  "@scanNotALabelBody": {
+    "placeholders": {
+      "logisticUnit": {
+        "type": "String"
+      },
+      "tradeItem": {
+        "type": "String"
+      }
+    }
+  },
+  "scanNotLevelTitle": "Not a {level} label",
+  "@scanNotLevelTitle": {
+    "placeholders": {
+      "level": {
+        "type": "String"
+      }
+    }
+  },
+  "scanNotLevelBody": "Accepted in this form: {level}.",
+  "@scanNotLevelBody": {
+    "placeholders": {
+      "level": {
+        "type": "String"
+      }
+    }
+  },
+  "scanUnreadableTitle": "The label could not be read",
+  "scanUnreadableBody": "Try again, or type the code.",
+  "scanNumberMissingTitle": "The {bale} number was not read",
+  "@scanNumberMissingTitle": {
+    "placeholders": {
+      "bale": {
+        "type": "String"
+      }
+    }
+  },
+  "scanNumberMissingBody": "Get both barcodes inside the frame, or type the code.",
+  "scanCountMissingTitle": "The {bale} count was not read",
+  "@scanCountMissingTitle": {
+    "placeholders": {
+      "bale": {
+        "type": "String"
+      }
+    }
+  },
+  "scanCountMissingBody": "Get both barcodes inside the frame, or type the count.",
+  "scanDuplicateTitle": "Duplicate",
+  "scanDuplicateBody": "This label is already in row {row}.",
+  "@scanDuplicateBody": {
+    "placeholders": {
+      "row": {
+        "type": "String"
+      }
+    }
+  },
+  "scanReaderFailedTitle": "The reader could not start",
+  "scanReaderFailedBody": "Scanning and typing a code are unavailable on this phone. Tell your supervisor.",
+  "scanCameraNotAllowedTitle": "Camera not allowed",
+  "scanCameraNotAllowedBody": "Allow the app to use the camera in Settings, or type the code.",
+  "scanCameraUnavailableTitle": "Camera unavailable",
+  "scanCameraUnavailableBody": "Close any app using it and try again, or type the code.",
+  "scanLogisticUnit": "Shipping unit",
+  "scanTradeItem": "Item",
+  "scanCountFromLabel": "From the label: {count}",
+  "@scanCountFromLabel": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "scanCountOnLabel": "On the label: {count}",
+  "@scanCountOnLabel": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "scanSettingsRefused": "Scanning does not work in this field: its settings in the form are wrong. Tell your supervisor.",
+  "scanStoredCodeRefused": "This label's code is not accepted. Scan the label again, or type the code.",
+  "scanStoredCodeRefusedInRow": "This label's code is not accepted. Scan the label again, type the code, or delete the row.",
+  "refusedScannedCode": "The server did not accept this record: a label's code in it is not accepted. Edit the record and scan the right label again, then make it final and send it again.",
+  "refusedScannedCodeIn": "The server did not accept this record: the label's code in \"{field}\" is not accepted. Edit the record and scan the right label again, then make it final and send it again.",
+  "@refusedScannedCodeIn": {
+    "placeholders": {
+      "field": {
+        "type": "String"
+      }
+    }
+  },
+  "refusedScannedCodeInRow": "The server did not accept this record: the label's code in row {row} ({field}) is not accepted. Edit the record and scan the right label in that row again, or delete the row, then make it final and send it again.",
+  "@refusedScannedCodeInRow": {
+    "placeholders": {
+      "row": {
+        "type": "String"
+      },
+      "field": {
+        "type": "String"
+      }
+    }
+  },
+  "refusedScannedCodeAtRow": "The server did not accept this record: the label's code in row {row} is not accepted. Edit the record and scan the right label in that row again, or delete the row, then make it final and send it again.",
+  "@refusedScannedCodeAtRow": {
+    "placeholders": {
+      "row": {
+        "type": "String"
+      }
+    }
+  },
+  "scanTypeCode": "Type the code",
+  "scanTypeCount": "Type the count",
+  "scanUseCode": "Use the code",
+  "scanAdd": "Add",
+  "scanCloseWithoutAdding": "Close without adding",
+  "scanLabelKind": "Label kind",
+  "scanBaleNumber": "{bale} number",
+  "@scanBaleNumber": {
+    "placeholders": {
+      "bale": {
+        "type": "String"
+      }
+    }
+  },
+  "scanBaleNumberHelp": "The digits after (00), 18 digits",
+  "scanCount": "Count",
+  "scanCountHelp": "Printed after (37), or what you counted",
+  "scanGtin": "Product number",
+  "scanGtinHelp": "The digits after (01), 14 digits",
+  "scanSerial": "Serial number",
+  "scanSerialHelp": "After (21)",
+  "scanBatch": "Batch",
+  "scanBatchHelp": "After (10), optional",
+  "scanProductionDate": "Production date",
+  "scanProductionDateHelp": "After (11), 6 digits, optional",
+  "scanDigitsOf": "{typed} of {max}",
+  "@scanDigitsOf": {
+    "placeholders": {
+      "typed": {
+        "type": "String"
+      },
+      "max": {
+        "type": "String"
+      }
+    }
+  },
+  "scanNumberSound": "The number is right",
+  "scanNumberWrong": "The number has a mistake. Compare it with the print, digit by digit.",
+  "scanRequired": "This is required.",
+  "scanDigitsShort": "Incomplete: {typed} of {max} digits typed.",
+  "@scanDigitsShort": {
+    "placeholders": {
+      "typed": {
+        "type": "String"
+      },
+      "max": {
+        "type": "String"
+      }
+    }
+  },
+  "scanCountRequired": "Type the count.",
+  "scanDateShort": "The date is 6 digits, as printed.",
+  "scanDateImpossible": "That date is not possible. Compare it with the print.",
+  "scanDateMeans": "That is {date}",
+  "@scanDateMeans": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "scanSpokenTail": "{level} ending in {tail}",
+  "@scanSpokenTail": {
+    "placeholders": {
+      "level": {
+        "type": "String"
+      },
+      "tail": {
+        "type": "String"
+      }
+    }
+  },
+  "scanTyped": "Typed",
+  "scanScanned": "Scanned",
+  "scanDetailCount": "Count: {count}",
+  "@scanDetailCount": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "scanDetailBatch": "Batch {batch}",
+  "@scanDetailBatch": {
+    "placeholders": {
+      "batch": {
+        "type": "String"
+      }
+    }
+  },
+  "scanDetailDate": "Made {date}",
+  "@scanDetailDate": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "scanRows": "Scan barcodes",
+  "scanAdded": "Added: {row}",
+  "@scanAdded": {
+    "placeholders": {
+      "row": {
+        "type": "String"
+      }
+    }
+  },
+  "scanNothingAdded": "Nothing added yet.",
+  "scanCameraStarting": "Starting the camera…",
+  "scanResting": "Scanning paused to save battery.",
+  "scanResume": "Resume scanning",
+  "scanFinish": "Finish",
+  "scanCountFound": "Count found",
+  "scanDeleteRow": "Delete row",
+  "scanRowDeleted": "Deleted {row}",
+  "@scanRowDeleted": {
+    "placeholders": {
+      "row": {
+        "type": "String"
+      }
+    }
+  },
+  "scanMissing": "Missing: {field}",
+  "@scanMissing": {
+    "placeholders": {
+      "field": {
+        "type": "String"
+      }
+    }
+  },
+  "scanTotal": "Total",
+  "scanOfExpected": "of {expected}",
+  "@scanOfExpected": {
+    "placeholders": {
+      "expected": {
+        "type": "String"
+      }
+    }
+  },
+  "scanShortBy": "{count} short",
+  "@scanShortBy": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "scanOverBy": "{count} over",
+  "@scanOverBy": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "scanPair": "{label}: {value}",
+  "@scanPair": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      },
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "scanOnLabel": "On the label",
+  "scanNotRead": "Not read",
+  "scanEntryMethod": "Entry",
+  "scanCode": "Code",
+  "scanAlreadyInRow": "Duplicate: already added in row {row}",
+  "@scanAlreadyInRow": {
+    "placeholders": {
+      "row": {
+        "type": "String"
+      }
+    }
+  }
 }

@@ -3,6 +3,8 @@ import 'package:datarunmobile/database/shared/value_type.dart';
 import 'package:datarunmobile/data/reference_uid.dart';
 import 'package:datarunmobile/features/form_submission/application/element/form_element_validator/full_name_validator.dart';
 import 'package:datarunmobile/features/form_submission/application/element/form_element_validator/future_date_policy.dart';
+import 'package:datarunmobile/features/scanned_code/application/sent_codes.dart';
+import 'package:datarunmobile/features/scanned_code/application/stored_code_validator.dart';
 import 'package:datarunmobile/generated/l10n.dart';
 import 'package:reactive_forms/reactive_forms.dart';
 
@@ -10,7 +12,15 @@ class FieldValidators {
   static String ArReg1 =
       r'^[\u0621-\u064A]{2,}[ ]{1}[\u0621-\u064A]{2,}[ ]{1}[\u0621-\u064A]{2,}[ ]{1}[\u0621-\u064A]{2,}[ ]{0,1}[\u0621-\u064A]{0,}[ ]{0,1}$';
 
-  static List<Validator<dynamic>> getValidators(FieldTemplate element) {
+  /// [element]'s validators; [sent], the codes of the record as the form
+  /// opened it that the server holds already, which a scanned-code field
+  /// does not judge. A scanned-code field whose scan settings the phone
+  /// refuses ([scanSettingsRefused], ScanFillTargets) judges no stored
+  /// code: the person can neither scan nor type into it, so a code there
+  /// could never be mended on the phone; it shows its settings are wrong
+  /// and to tell the supervisor, and the upload judges the code.
+  static List<Validator<dynamic>> getValidators(FieldTemplate element,
+      {SentCodes sent = SentCodes.none, bool scanSettingsRefused = false}) {
     Set<Validator<dynamic>> validators = Set();
 
     // if (element.type == ValueType.FullName)
@@ -22,6 +32,9 @@ class FieldValidators {
     if (element.type == ValueType.Email) validators.add(Validators.email);
     if (element.type == ValueType.Reference) {
       validators.add(const ReferenceUidValidator());
+    }
+    if (element.type == ValueType.ScannedCode && !scanSettingsRefused) {
+      validators.add(StoredCodeValidator(element.scan, sent: sent.at(element)));
     }
     if (FutureDatePolicy.appliesTo(element)) {
       validators.add(const NoFutureDateValidator());
@@ -122,6 +135,7 @@ Map<String, ValidationMessageFunction> validationMessages() => {
       ReferenceValidationMessage.duplicate: (error) =>
           S.current.referenceAlreadySelected,
       FutureDatePolicy.errorKey: (error) => S.current.dateAfterToday,
+      StoredCodeValidator.errorKey: (error) => S.current.scanStoredCodeRefused,
     };
 
 /// The bound a min, max or maxLength error holds the value to.

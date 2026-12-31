@@ -15,6 +15,7 @@ import 'package:datarunmobile/features/data_instance/application/table_controlle
 import 'package:datarunmobile/features/data_instance/presentation/cell_widgets/submission_table_cell.dart';
 import 'package:datarunmobile/features/data_instance/presentation/paginated_table_source.dart';
 import 'package:datarunmobile/features/data_instance/presentation/submission_failure_dialog.dart';
+import 'package:datarunmobile/features/data_instance/presentation/submission_sync_failure_message.dart';
 import 'package:datarunmobile/features/data_instance/presentation/table_columns_build_extension.dart';
 import 'package:datarunmobile/features/form/application/form_provider.dart';
 import 'package:datarunmobile/features/form_submission/application/submission_list.provider.dart';
@@ -113,6 +114,8 @@ class _PaginatedItemsTableState extends ConsumerState<PaginatedItemsTable>
         context,
         refused: item.syncStatus.isRefused,
         storedFailure: item.lastSyncMessage,
+        fieldLabel: (name) => fieldLabelIn(widget.templateModel.fields, name,
+            Localizations.localeOf(context).languageCode),
       ),
       onSelectedItem: ref
           .read(tableControllerProvider(

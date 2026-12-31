@@ -7,6 +7,8 @@ class FieldInstance<T> extends FormElementInstance<T> {
     required super.template,
     T? initialValue,
     this.choiceFilter,
+    this.sentCodes = SentCodes.none,
+    this.scanSettingsRefused = false,
     Map<String, ValidationMessageFunction> validationMessages = const {},
   })  : _retainedValue = initialValue,
         super(elementState: elementProperties) {
@@ -14,6 +16,16 @@ class FieldInstance<T> extends FormElementInstance<T> {
   }
 
   final ChoiceFilter? choiceFilter;
+
+  /// The record's codes as the form opened it that the server holds
+  /// already, which a scanned-code field does not judge: in a row not open
+  /// (its value checked by [_validateDormantValue]) as in its control.
+  final SentCodes sentCodes;
+
+  /// Whether this scanned-code field's scan settings are refused on this
+  /// phone (ScanFillTargets): it judges no stored code then
+  /// (FieldValidators.getValidators), in a row not open as in its control.
+  final bool scanSettingsRefused;
 
   FieldTemplate get template => _template as FieldTemplate;
 
@@ -52,6 +64,11 @@ class FieldInstance<T> extends FormElementInstance<T> {
   Object? _lastNotifiedControlValue = _uninitializedControlValue;
   static final Object _uninitializedControlValue = Object();
 
+  /// Called after each new value this field takes, by an entry, a rule or
+  /// a fill: the record's codes of a repeat (RowCodes) follow a scanned-code
+  /// field in a row so. One listener at a time.
+  VoidCallback? valueListener;
+
   @override
   T? reduceValue() => mountedControl?.value ?? _retainedValue;
 
@@ -82,6 +99,10 @@ class FieldInstance<T> extends FormElementInstance<T> {
   FormControl<T> get elementControl =>
       mountedControl ?? (throw FormControlNotFoundException());
 
+  /// Whether [value] is one [updateValue] takes: none, or one of the
+  /// field's own type.
+  bool canHold(Object? value) => value == null || value is T;
+
   @override
   void updateValue(T? value,
       {bool updateParent = true, bool emitEvent = true}) {
@@ -111,6 +132,7 @@ class FieldInstance<T> extends FormElementInstance<T> {
     }
 
     _lastNotifiedControlValue = value is List ? List.of(value) : value;
+    valueListener?.call();
     notifySubscribers(emitEvent: emitEvent);
   }
 
@@ -150,6 +172,8 @@ class FieldInstance<T> extends FormElementInstance<T> {
       template,
       _retainedValue,
       mandatory: mandatory,
+      sent: sentCodes,
+      scanSettingsRefused: scanSettingsRefused,
     );
   }
 

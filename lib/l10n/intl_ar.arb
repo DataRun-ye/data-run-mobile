@@ -99,7 +99,6 @@
     }
   },
   "version": "الإصدار",
-  "accept": "قبول",
   "level": "المستوى",
   "orgUnitHelpText": "اختر اسم المكان",
   "orgUnitInputLabel": "اختر اسم المكان",
@@ -182,18 +181,7 @@
   "atLeastErrorItemMustBeProvided": "يجب إدخال {error} عنصر على الأقل",
   "scanYourCode": "مسح كود",
   "barcodeQrScan": "Barcode/QR Code",
-  "acceptCode": "معلومات الكود؟",
-  "scanBarcode": "قارئ باركود",
-  "invalidScannedCode": "باركود غير صالح!",
-  "rescan": "إعادة مسح",
-  "gtin": "الرقم التجاري",
-  "batch": "رقم التشغيلة",
-  "serial": "التسلسلي",
-  "count": "الكمية",
-  "productionDate": "تاريخ الانتاج",
-  "controllerNotReady": "المتحكم غير جاهز.",
   "permissionDenied": "تم رفض الإذن",
-  "scanningIsUnsupportedOnThisDevice": "الجهاز لا يدعم مسح الباركود",
   "genericError": "خطأ غير محدد",
   "yes": "نعم",
   "no": "لا",
@@ -374,7 +362,6 @@
   "selectMultiFieldHint": "اختر خيارات متعددة",
   "selectOneFieldHint": "اختر خيارًا واحدًا",
   "yesOrNoFieldHint": "اختر نعم أو لا",
-  "scanCodeFieldHint": "امسح الرمز",
   "coordinatesFieldHint": "اختر إحداثيات",
   "imageFieldHint": "اختر صورة",
   "progressFieldHint": "أدخل تقدمًا",
@@ -901,5 +888,314 @@
     }
   },
   "splitChooseAllIsWhole": "إن اخترتها كلها انتقل السجل كله.",
-  "splitRowFromList": "من قائمة المكان: يبقى في هذا السجل"
+  "splitRowFromList": "من قائمة المكان: يبقى في هذا السجل",
+  "scanLabelTitle": "مسح الملصق",
+  "scanLight": "الإضاءة",
+  "scanTapToScan": "اضغط لمسح الملصق",
+  "scanHintAim": "وجّه الكاميرا إلى الملصق",
+  "scanHintBothBarcodes": "اجعل الباركودين معًا داخل الإطار",
+  "scanHintMoreThanOneLabel": "يظهر أكثر من ملصق. قرّب الكاميرا من ملصق واحد.",
+  "scanHintNotReading": "لا يُقرأ الملصق؟ جرّب الإضاءة، أو اكتب الرمز.",
+  "scanOtherProductTitle": "صنف آخر",
+  "scanOtherProductBody": "ليس من أصناف هذه الاستمارة. ضعه جانبًا.",
+  "scanNotALabelTitle": "ليس ملصق {logisticUnit} أو {tradeItem}",
+  "@scanNotALabelTitle": {
+    "placeholders": {
+      "logisticUnit": {
+        "type": "String"
+      },
+      "tradeItem": {
+        "type": "String"
+      }
+    }
+  },
+  "scanNotALabelBody": "وجّه الكاميرا إلى ملصق {logisticUnit} أو {tradeItem}.",
+  "@scanNotALabelBody": {
+    "placeholders": {
+      "logisticUnit": {
+        "type": "String"
+      },
+      "tradeItem": {
+        "type": "String"
+      }
+    }
+  },
+  "scanNotLevelTitle": "ليس ملصق {level}",
+  "@scanNotLevelTitle": {
+    "placeholders": {
+      "level": {
+        "type": "String"
+      }
+    }
+  },
+  "scanNotLevelBody": "المقبول في هذه الاستمارة: {level}.",
+  "@scanNotLevelBody": {
+    "placeholders": {
+      "level": {
+        "type": "String"
+      }
+    }
+  },
+  "scanUnreadableTitle": "تعذّرت قراءة الملصق",
+  "scanUnreadableBody": "جرّب مرة أخرى، أو اكتب الرمز.",
+  "scanNumberMissingTitle": "لم يُقرأ رقم {bale}",
+  "@scanNumberMissingTitle": {
+    "placeholders": {
+      "bale": {
+        "type": "String"
+      }
+    }
+  },
+  "scanNumberMissingBody": "اجعل الباركودين معًا داخل الإطار، أو اكتب الرمز.",
+  "scanCountMissingTitle": "لم يُقرأ عدد {bale}",
+  "@scanCountMissingTitle": {
+    "placeholders": {
+      "bale": {
+        "type": "String"
+      }
+    }
+  },
+  "scanCountMissingBody": "اجعل الباركودين معًا داخل الإطار، أو اكتب العدد.",
+  "scanDuplicateTitle": "مكرر",
+  "scanDuplicateBody": "هذا الملصق مُضاف من قبل في الصف {row}.",
+  "@scanDuplicateBody": {
+    "placeholders": {
+      "row": {
+        "type": "String"
+      }
+    }
+  },
+  "scanReaderFailedTitle": "تعذّر تشغيل القارئ",
+  "scanReaderFailedBody": "المسح وكتابة الرمز غير متاحين على هذا الهاتف. أبلغ مشرفك.",
+  "scanCameraNotAllowedTitle": "لم يُسمح بالكاميرا",
+  "scanCameraNotAllowedBody": "اسمح للتطبيق باستخدام الكاميرا من الإعدادات، أو اكتب الرمز.",
+  "scanCameraUnavailableTitle": "الكاميرا غير متاحة",
+  "scanCameraUnavailableBody": "أغلق أي تطبيق يستخدمها ثم أعد المحاولة، أو اكتب الرمز.",
+  "scanLogisticUnit": "وحدة شحن",
+  "scanTradeItem": "قطعة",
+  "scanCountFromLabel": "من الملصق: {count}",
+  "@scanCountFromLabel": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "scanCountOnLabel": "على الملصق: {count}",
+  "@scanCountOnLabel": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "scanSettingsRefused": "لا يعمل المسح في هذا الحقل: إعداداته في الاستمارة غير صحيحة. أبلغ مشرفك.",
+  "scanStoredCodeRefused": "رمز هذا الملصق غير مقبول. امسح الملصق من جديد، أو اكتب الرمز.",
+  "scanStoredCodeRefusedInRow": "رمز هذا الملصق غير مقبول. امسح الملصق من جديد، أو اكتب الرمز، أو احذف الصف.",
+  "refusedScannedCode": "لم يقبل السيرفر هذا السجل: فيه رمز ملصق غير مقبول. عدّل السجل وامسح الملصق الصحيح من جديد، ثم اجعله نهائياً وأرسله من جديد.",
+  "refusedScannedCodeIn": "لم يقبل السيرفر هذا السجل: رمز الملصق في \"{field}\" غير مقبول. عدّل السجل وامسح الملصق الصحيح من جديد، ثم اجعله نهائياً وأرسله من جديد.",
+  "@refusedScannedCodeIn": {
+    "placeholders": {
+      "field": {
+        "type": "String"
+      }
+    }
+  },
+  "refusedScannedCodeInRow": "لم يقبل السيرفر هذا السجل: رمز الملصق في الصف {row} ({field}) غير مقبول. عدّل السجل وامسح الملصق الصحيح في ذلك الصف من جديد، أو احذف الصف، ثم اجعله نهائياً وأرسله من جديد.",
+  "@refusedScannedCodeInRow": {
+    "placeholders": {
+      "row": {
+        "type": "String"
+      },
+      "field": {
+        "type": "String"
+      }
+    }
+  },
+  "refusedScannedCodeAtRow": "لم يقبل السيرفر هذا السجل: رمز الملصق في الصف {row} غير مقبول. عدّل السجل وامسح الملصق الصحيح في ذلك الصف من جديد، أو احذف الصف، ثم اجعله نهائياً وأرسله من جديد.",
+  "@refusedScannedCodeAtRow": {
+    "placeholders": {
+      "row": {
+        "type": "String"
+      }
+    }
+  },
+  "scanTypeCode": "كتابة الرمز",
+  "scanTypeCount": "كتابة العدد",
+  "scanUseCode": "استخدام الرمز",
+  "scanAdd": "إضافة",
+  "scanCloseWithoutAdding": "إغلاق دون إضافة",
+  "scanLabelKind": "نوع الملصق",
+  "scanBaleNumber": "رقم {bale}",
+  "@scanBaleNumber": {
+    "placeholders": {
+      "bale": {
+        "type": "String"
+      }
+    }
+  },
+  "scanBaleNumberHelp": "الأرقام بعد (00)، 18 رقمًا",
+  "scanCount": "العدد",
+  "scanCountHelp": "المطبوع بعد (37)، أو ما عددته",
+  "scanGtin": "رقم الصنف",
+  "scanGtinHelp": "الأرقام بعد (01)، 14 رقمًا",
+  "scanSerial": "الرقم التسلسلي",
+  "scanSerialHelp": "بعد (21)",
+  "scanBatch": "التشغيلة",
+  "scanBatchHelp": "بعد (10)، اختياري",
+  "scanProductionDate": "تاريخ الإنتاج",
+  "scanProductionDateHelp": "بعد (11)، 6 أرقام، اختياري",
+  "scanDigitsOf": "{typed} من {max}",
+  "@scanDigitsOf": {
+    "placeholders": {
+      "typed": {
+        "type": "String"
+      },
+      "max": {
+        "type": "String"
+      }
+    }
+  },
+  "scanNumberSound": "الرقم سليم",
+  "scanNumberWrong": "في الرقم خطأ. قارنه بالمطبوع رقمًا رقمًا.",
+  "scanRequired": "هذا مطلوب.",
+  "scanDigitsShort": "ناقص: كُتب {typed} من {max} رقمًا.",
+  "@scanDigitsShort": {
+    "placeholders": {
+      "typed": {
+        "type": "String"
+      },
+      "max": {
+        "type": "String"
+      }
+    }
+  },
+  "scanCountRequired": "اكتب العدد.",
+  "scanDateShort": "التاريخ 6 أرقام كما هو مطبوع.",
+  "scanDateImpossible": "تاريخ غير ممكن. قارنه بالمطبوع.",
+  "scanDateMeans": "أي {date}",
+  "@scanDateMeans": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "scanSpokenTail": "{level} ينتهي بـ {tail}",
+  "@scanSpokenTail": {
+    "placeholders": {
+      "level": {
+        "type": "String"
+      },
+      "tail": {
+        "type": "String"
+      }
+    }
+  },
+  "scanTyped": "مكتوب",
+  "scanScanned": "ممسوح",
+  "scanDetailCount": "العدد: {count}",
+  "@scanDetailCount": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "scanDetailBatch": "تشغيلة {batch}",
+  "@scanDetailBatch": {
+    "placeholders": {
+      "batch": {
+        "type": "String"
+      }
+    }
+  },
+  "scanDetailDate": "إنتاج {date}",
+  "@scanDetailDate": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "scanRows": "مسح الباركود",
+  "scanAdded": "أُضيف: {row}",
+  "@scanAdded": {
+    "placeholders": {
+      "row": {
+        "type": "String"
+      }
+    }
+  },
+  "scanNothingAdded": "لم يُضف شيء بعد.",
+  "scanCameraStarting": "جارٍ تشغيل الكاميرا…",
+  "scanResting": "المسح متوقف لتوفير البطارية.",
+  "scanResume": "متابعة المسح",
+  "scanFinish": "إنهاء",
+  "scanCountFound": "العدد الموجود",
+  "scanDeleteRow": "حذف الصف",
+  "scanRowDeleted": "حُذف {row}",
+  "@scanRowDeleted": {
+    "placeholders": {
+      "row": {
+        "type": "String"
+      }
+    }
+  },
+  "scanMissing": "ناقص: {field}",
+  "@scanMissing": {
+    "placeholders": {
+      "field": {
+        "type": "String"
+      }
+    }
+  },
+  "scanTotal": "المجموع",
+  "scanOfExpected": "من {expected}",
+  "@scanOfExpected": {
+    "placeholders": {
+      "expected": {
+        "type": "String"
+      }
+    }
+  },
+  "scanShortBy": "ينقص {count}",
+  "@scanShortBy": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "scanOverBy": "يزيد {count}",
+  "@scanOverBy": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "scanPair": "{label}: {value}",
+  "@scanPair": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      },
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "scanOnLabel": "على الملصق",
+  "scanNotRead": "لم يُقرأ",
+  "scanEntryMethod": "الإدخال",
+  "scanCode": "الرمز",
+  "scanAlreadyInRow": "مكرر: مُضاف من قبل في الصف {row}",
+  "@scanAlreadyInRow": {
+    "placeholders": {
+      "row": {
+        "type": "String"
+      }
+    }
+  }
 }

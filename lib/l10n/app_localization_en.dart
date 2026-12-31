@@ -303,9 +303,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get version => 'Version';
 
   @override
-  String get accept => 'Accept';
-
-  @override
   String get level => 'Level';
 
   @override
@@ -560,41 +557,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get barcodeQrScan => 'Barcode/QR Code';
 
   @override
-  String get acceptCode => 'Accept code?';
-
-  @override
-  String get scanBarcode => 'Scan barcode';
-
-  @override
-  String get invalidScannedCode => 'Invalid scanned code!';
-
-  @override
-  String get rescan => 'Rescan';
-
-  @override
-  String get gtin => 'GTIN';
-
-  @override
-  String get batch => 'Batch';
-
-  @override
-  String get serial => 'Serial';
-
-  @override
-  String get count => 'Count';
-
-  @override
-  String get productionDate => 'Production Date';
-
-  @override
-  String get controllerNotReady => 'Controller not ready.';
-
-  @override
   String get permissionDenied => 'Permission denied';
-
-  @override
-  String get scanningIsUnsupportedOnThisDevice =>
-      'Scanning is unsupported on this device';
 
   @override
   String get genericError => 'Generic Error';
@@ -1072,9 +1035,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get yesOrNoFieldHint => 'Select Yes or No';
-
-  @override
-  String get scanCodeFieldHint => 'Scan Code';
 
   @override
   String get coordinatesFieldHint => 'Select Coordinates';
@@ -2152,4 +2112,350 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get splitRowFromList => 'From the place\'s list: stays in this record';
+
+  @override
+  String get scanLabelTitle => 'Scan the label';
+
+  @override
+  String get scanLight => 'Light';
+
+  @override
+  String get scanTapToScan => 'Tap to scan the label';
+
+  @override
+  String get scanHintAim => 'Point the camera at the label';
+
+  @override
+  String get scanHintBothBarcodes => 'Get both barcodes inside the frame';
+
+  @override
+  String get scanHintMoreThanOneLabel =>
+      'More than one label shows. Bring the camera closer to one label.';
+
+  @override
+  String get scanHintNotReading =>
+      'Label not reading? Try the light, or type the code.';
+
+  @override
+  String get scanOtherProductTitle => 'Another product';
+
+  @override
+  String get scanOtherProductBody =>
+      'Not one of this form\'s products. Set it aside.';
+
+  @override
+  String scanNotALabelTitle(String logisticUnit, String tradeItem) {
+    return 'Not a $logisticUnit or $tradeItem label';
+  }
+
+  @override
+  String scanNotALabelBody(String logisticUnit, String tradeItem) {
+    return 'Point the camera at a $logisticUnit or $tradeItem label.';
+  }
+
+  @override
+  String scanNotLevelTitle(String level) {
+    return 'Not a $level label';
+  }
+
+  @override
+  String scanNotLevelBody(String level) {
+    return 'Accepted in this form: $level.';
+  }
+
+  @override
+  String get scanUnreadableTitle => 'The label could not be read';
+
+  @override
+  String get scanUnreadableBody => 'Try again, or type the code.';
+
+  @override
+  String scanNumberMissingTitle(String bale) {
+    return 'The $bale number was not read';
+  }
+
+  @override
+  String get scanNumberMissingBody =>
+      'Get both barcodes inside the frame, or type the code.';
+
+  @override
+  String scanCountMissingTitle(String bale) {
+    return 'The $bale count was not read';
+  }
+
+  @override
+  String get scanCountMissingBody =>
+      'Get both barcodes inside the frame, or type the count.';
+
+  @override
+  String get scanDuplicateTitle => 'Duplicate';
+
+  @override
+  String scanDuplicateBody(String row) {
+    return 'This label is already in row $row.';
+  }
+
+  @override
+  String get scanReaderFailedTitle => 'The reader could not start';
+
+  @override
+  String get scanReaderFailedBody =>
+      'Scanning and typing a code are unavailable on this phone. Tell your supervisor.';
+
+  @override
+  String get scanCameraNotAllowedTitle => 'Camera not allowed';
+
+  @override
+  String get scanCameraNotAllowedBody =>
+      'Allow the app to use the camera in Settings, or type the code.';
+
+  @override
+  String get scanCameraUnavailableTitle => 'Camera unavailable';
+
+  @override
+  String get scanCameraUnavailableBody =>
+      'Close any app using it and try again, or type the code.';
+
+  @override
+  String get scanLogisticUnit => 'Shipping unit';
+
+  @override
+  String get scanTradeItem => 'Item';
+
+  @override
+  String scanCountFromLabel(String count) {
+    return 'From the label: $count';
+  }
+
+  @override
+  String scanCountOnLabel(String count) {
+    return 'On the label: $count';
+  }
+
+  @override
+  String get scanSettingsRefused =>
+      'Scanning does not work in this field: its settings in the form are wrong. Tell your supervisor.';
+
+  @override
+  String get scanStoredCodeRefused =>
+      'This label\'s code is not accepted. Scan the label again, or type the code.';
+
+  @override
+  String get scanStoredCodeRefusedInRow =>
+      'This label\'s code is not accepted. Scan the label again, type the code, or delete the row.';
+
+  @override
+  String get refusedScannedCode =>
+      'The server did not accept this record: a label\'s code in it is not accepted. Edit the record and scan the right label again, then make it final and send it again.';
+
+  @override
+  String refusedScannedCodeIn(String field) {
+    return 'The server did not accept this record: the label\'s code in \"$field\" is not accepted. Edit the record and scan the right label again, then make it final and send it again.';
+  }
+
+  @override
+  String refusedScannedCodeInRow(String row, String field) {
+    return 'The server did not accept this record: the label\'s code in row $row ($field) is not accepted. Edit the record and scan the right label in that row again, or delete the row, then make it final and send it again.';
+  }
+
+  @override
+  String refusedScannedCodeAtRow(String row) {
+    return 'The server did not accept this record: the label\'s code in row $row is not accepted. Edit the record and scan the right label in that row again, or delete the row, then make it final and send it again.';
+  }
+
+  @override
+  String get scanTypeCode => 'Type the code';
+
+  @override
+  String get scanTypeCount => 'Type the count';
+
+  @override
+  String get scanUseCode => 'Use the code';
+
+  @override
+  String get scanAdd => 'Add';
+
+  @override
+  String get scanCloseWithoutAdding => 'Close without adding';
+
+  @override
+  String get scanLabelKind => 'Label kind';
+
+  @override
+  String scanBaleNumber(String bale) {
+    return '$bale number';
+  }
+
+  @override
+  String get scanBaleNumberHelp => 'The digits after (00), 18 digits';
+
+  @override
+  String get scanCount => 'Count';
+
+  @override
+  String get scanCountHelp => 'Printed after (37), or what you counted';
+
+  @override
+  String get scanGtin => 'Product number';
+
+  @override
+  String get scanGtinHelp => 'The digits after (01), 14 digits';
+
+  @override
+  String get scanSerial => 'Serial number';
+
+  @override
+  String get scanSerialHelp => 'After (21)';
+
+  @override
+  String get scanBatch => 'Batch';
+
+  @override
+  String get scanBatchHelp => 'After (10), optional';
+
+  @override
+  String get scanProductionDate => 'Production date';
+
+  @override
+  String get scanProductionDateHelp => 'After (11), 6 digits, optional';
+
+  @override
+  String scanDigitsOf(String typed, String max) {
+    return '$typed of $max';
+  }
+
+  @override
+  String get scanNumberSound => 'The number is right';
+
+  @override
+  String get scanNumberWrong =>
+      'The number has a mistake. Compare it with the print, digit by digit.';
+
+  @override
+  String get scanRequired => 'This is required.';
+
+  @override
+  String scanDigitsShort(String typed, String max) {
+    return 'Incomplete: $typed of $max digits typed.';
+  }
+
+  @override
+  String get scanCountRequired => 'Type the count.';
+
+  @override
+  String get scanDateShort => 'The date is 6 digits, as printed.';
+
+  @override
+  String get scanDateImpossible =>
+      'That date is not possible. Compare it with the print.';
+
+  @override
+  String scanDateMeans(String date) {
+    return 'That is $date';
+  }
+
+  @override
+  String scanSpokenTail(String level, String tail) {
+    return '$level ending in $tail';
+  }
+
+  @override
+  String get scanTyped => 'Typed';
+
+  @override
+  String get scanScanned => 'Scanned';
+
+  @override
+  String scanDetailCount(String count) {
+    return 'Count: $count';
+  }
+
+  @override
+  String scanDetailBatch(String batch) {
+    return 'Batch $batch';
+  }
+
+  @override
+  String scanDetailDate(String date) {
+    return 'Made $date';
+  }
+
+  @override
+  String get scanRows => 'Scan barcodes';
+
+  @override
+  String scanAdded(String row) {
+    return 'Added: $row';
+  }
+
+  @override
+  String get scanNothingAdded => 'Nothing added yet.';
+
+  @override
+  String get scanCameraStarting => 'Starting the camera…';
+
+  @override
+  String get scanResting => 'Scanning paused to save battery.';
+
+  @override
+  String get scanResume => 'Resume scanning';
+
+  @override
+  String get scanFinish => 'Finish';
+
+  @override
+  String get scanCountFound => 'Count found';
+
+  @override
+  String get scanDeleteRow => 'Delete row';
+
+  @override
+  String scanRowDeleted(String row) {
+    return 'Deleted $row';
+  }
+
+  @override
+  String scanMissing(String field) {
+    return 'Missing: $field';
+  }
+
+  @override
+  String get scanTotal => 'Total';
+
+  @override
+  String scanOfExpected(String expected) {
+    return 'of $expected';
+  }
+
+  @override
+  String scanShortBy(String count) {
+    return '$count short';
+  }
+
+  @override
+  String scanOverBy(String count) {
+    return '$count over';
+  }
+
+  @override
+  String scanPair(String label, String value) {
+    return '$label: $value';
+  }
+
+  @override
+  String get scanOnLabel => 'On the label';
+
+  @override
+  String get scanNotRead => 'Not read';
+
+  @override
+  String get scanEntryMethod => 'Entry';
+
+  @override
+  String get scanCode => 'Code';
+
+  @override
+  String scanAlreadyInRow(String row) {
+    return 'Duplicate: already added in row $row';
+  }
 }

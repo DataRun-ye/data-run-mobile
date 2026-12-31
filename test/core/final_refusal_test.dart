@@ -9,7 +9,7 @@ import 'package:flutter_test/flutter_test.dart';
 void main() {
   test('the final codes are exactly the refusals a re-send can never pass',
       () {
-    expect(FinalRefusal.codes, {'E4117', 'E4118', 'E4123', 'E4127'});
+    expect(FinalRefusal.codes, {'E4117', 'E4118', 'E4123', 'E4127', 'E4130'});
   });
 
   test('reads the code of a refused item as the server sends it', () {
@@ -19,6 +19,13 @@ void main() {
         'Ask your supervisor to correct it.',
       )),
       'E4127',
+    );
+    expect(
+      FinalRefusal.codeOf(ServerFailure.fromResponseData(
+        'E4130: The code in `bale_code` (row 2 of `bales`) is not accepted: '
+        'its product, GTIN 06291041500213, is not one this field takes',
+      )),
+      'E4130',
     );
     for (final code in FinalRefusal.codes) {
       expect(

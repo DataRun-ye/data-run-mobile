@@ -1,16 +1,20 @@
+import 'package:datarunmobile/commons/errors_management/d_error_localization.dart';
 import 'package:datarunmobile/features/data_instance/presentation/submission_sync_failure_message.dart';
 import 'package:datarunmobile/generated/l10n.dart';
 import 'package:flutter/material.dart';
 
 /// Tells why a record was not sent: its whole message, never cut, and under
 /// it, in small text, the server's code for support. Refused records
-/// ([refused]) are named as such.
+/// ([refused]) are named as such; a field the refusal names, by the label
+/// [fieldLabel] gives.
 Future<void> showSubmissionFailure(
   BuildContext context, {
   required bool refused,
   required String? storedFailure,
+  FieldLabel? fieldLabel,
 }) {
-  final message = submissionSyncFailureMessage(storedFailure);
+  final message =
+      submissionSyncFailureMessage(storedFailure, fieldLabel: fieldLabel);
   final code = submissionFailureCode(storedFailure);
   return showDialog<void>(
     context: context,

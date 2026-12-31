@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:datarunmobile/app/di/injection.dart';
 import 'package:datarunmobile/core/auth/auth_manager.dart';
+import 'package:datarunmobile/core/sync/stored_form_versions.dart';
 import 'package:datarunmobile/core/user_session/user_session.dart';
 import 'package:injectable/injectable.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -47,7 +48,7 @@ class SyncMetadataRepository {
   /// Keys of the per-session values are these names plus ':' and the session's
   /// [UserSession.localId]. Up to 6.1.0 the values were kept once per phone
   /// under the bare names; a real session still reads those until it records
-  /// its own, so updating the app does not force a sync.
+  /// its own, so the move does not make the phone look never synced.
   static const String LAST_SYNC_TIME = 'last_sync_time';
   static const String SYNC_DONE = 'sync_done';
 
@@ -72,8 +73,15 @@ class SyncMetadataRepository {
   static const String RESOURCES_SYNCED = 'resources_synced';
 
   /// The resources whose last run did not succeed: the next automatic run
-  /// asks only these, unless a full one is due. Since 6.1.3.
+  /// asks only these ([resourcesToRetry]), unless a full one is due. Since
+  /// 6.1.3.
   static const String RESOURCES_TO_RETRY = 'resources_to_retry';
+
+  /// The format the session's form versions are stored in
+  /// ([StoredFormVersions.format]), recorded by a run in which the step that
+  /// stores them succeeded; absent for versions an app up to 6.1.3 stored,
+  /// which kept none: format 1.
+  static const String FORM_VERSIONS_FORMAT = 'form_versions_format';
 
   /// The interval the Settings screen's dropdown kept up to 6.1.2; nothing
   /// reads it since 6.1.3, and a successful sync forgets it.
@@ -90,9 +98,15 @@ class SyncMetadataRepository {
   static String _key(String name, String localId) => '$name:$localId';
 
   /// Records which resources a run [ran] and which of them [succeeded],
-  /// among the session's [all]: each one's last sync, and those to retry
-  /// ([resourcesToRetry]). Returns whether every one of [all] has synced
-  /// since its last failure: the sync is then complete.
+  /// among the session's [all]: each one's last sync, those to retry
+  /// ([resourcesToRetry]), and, when the forms' step succeeded, the format
+  /// their versions are now stored in ([formVersionsBehind]). Returns
+  /// whether every one of [all] has synced since its last failure: the
+  /// sync is then complete.
+  ///
+  /// An app before 6.1.3 kept no time per resource ([RESOURCES_SYNCED]),
+  /// only its last sync, recorded once every resource had synced: each
+  /// resource counts as synced then.
   Future<bool> recordResources({
     required Iterable<String> all,
     required Iterable<String> ran,
@@ -102,7 +116,13 @@ class SyncMetadataRepository {
     if (session == null) return false;
     final names = all.toSet();
     final now = DateTime.now().millisecondsSinceEpoch;
+    final syncedBefore613 =
+        _prefs.containsKey(_key(RESOURCES_SYNCED, session.localId))
+            ? null
+            : getLastSyncTimeMillis();
     final synced = {
+      if (syncedBefore613 != null)
+        for (final name in names) name: syncedBefore613,
       for (final MapEntry(:key, :value) in _resourcesSynced(session).entries)
         if (names.contains(key)) key: value,
       for (final name in succeeded) name: now,
@@ -119,8 +139,25 @@ class SyncMetadataRepository {
           _key(RESOURCES_SYNCED, session.localId), jsonEncode(synced)),
       _prefs.setStringList(
           _key(RESOURCES_TO_RETRY, session.localId), toRetry.toList()),
+      if (succeeded.contains(StoredFormVersions.storedBy))
+        _prefs.setInt(_key(FORM_VERSIONS_FORMAT, session.localId),
+            StoredFormVersions.format),
     ]);
     return toRetry.isEmpty && names.every(synced.containsKey);
+  }
+
+  /// Whether the active session's form versions are stored in an older
+  /// format than this app's ([FORM_VERSIONS_FORMAT]): they lack what it
+  /// reads, so the forms' step is to run again ([resourcesToRetry]). Never
+  /// before the session's first sync completes ([isInitialSyncDone]): that
+  /// sync runs every resource, and its forms' step, failed, is retried as
+  /// any.
+  bool get formVersionsBehind {
+    final session = _activeSession();
+    if (session == null || !isInitialSyncDone) return false;
+    final format =
+        _prefs.getInt(_key(FORM_VERSIONS_FORMAT, session.localId)) ?? 1;
+    return format < StoredFormVersions.format;
   }
 
   /// Records how the active session's run that started last ended. A
@@ -158,12 +195,18 @@ class SyncMetadataRepository {
     }
   }
 
-  /// The resources whose last run did not succeed, for the active session.
+  /// The resources the active session's next automatic run asks, unless a
+  /// full one is due (SyncScheduler.due): those whose last run did not
+  /// succeed, and the forms' step while the form versions are stored in an
+  /// older format ([formVersionsBehind]). That step fetches them all again,
+  /// as a retry of it alone: one request, whose failure waits as any
+  /// resource's does, never a full run.
   Set<String> get resourcesToRetry {
     final session = _activeSession();
     if (session == null) return const {};
     return {
       ...?_prefs.getStringList(_key(RESOURCES_TO_RETRY, session.localId)),
+      if (formVersionsBehind) StoredFormVersions.storedBy,
     };
   }
 
@@ -241,6 +284,7 @@ class SyncMetadataRepository {
       _prefs.remove(_key(RESOURCES_SYNCED, localId)),
       _prefs.remove(_key(RESOURCES_TO_RETRY, localId)),
       _prefs.remove(_key(RUNS_SINCE_COMPLETE, localId)),
+      _prefs.remove(_key(FORM_VERSIONS_FORMAT, localId)),
     ]);
   }
 

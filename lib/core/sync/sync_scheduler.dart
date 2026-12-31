@@ -59,7 +59,11 @@ class SyncScheduler {
   ///   ([AppSettings.syncIntervalHours], 24 hours by default) has passed
   ///   since every resource last synced ([SyncMetadataRepository.lastSyncTime]),
   ///   or that time is in the future;
-  /// - else the resources whose last run failed ([DueSync.failed]);
+  /// - else the resources to retry ([DueSync.failed]): those whose last run
+  ///   failed, and the forms' step while the form versions are stored in an
+  ///   older format than this app's
+  ///   ([SyncMetadataRepository.resourcesToRetry]; an app up to 6.1.3 stored
+  ///   them without a scanned-code field's `scan`);
   /// - else, before the session's first sync completes, every resource.
   DueSync? get due {
     final lastAttempt = _metadataRepo.lastAttemptTime;
@@ -99,6 +103,11 @@ class SyncScheduler {
   /// it runs already; returns once that is decided, with
   /// whether it started. The run goes on by itself, and says how it went
   /// itself.
+  ///
+  /// A due sync can start nothing: a retry of resources [sync] does not
+  /// run, or a session ending. It then reports no start, so the caller
+  /// does what it does when none is due (`SyncWhenResumed` asks the
+  /// server's time).
   Future<bool> startIfDue(SyncManager sync) async {
     if (!runsBehindScreens || !isDue || sync.isRunning) return false;
     if (!await _connectivity.isOnline) return false;
@@ -108,6 +117,7 @@ class SyncScheduler {
       DueSync.all => sync.syncAll(),
       DueSync.failed => sync.retryFailed(),
     };
+    if (!sync.isRunning) return false;
     unawaited(run.catchError((Object error, StackTrace stackTrace) {
       logError('The sync behind the screens stopped',
           source: error, stackTrace: stackTrace);
@@ -121,6 +131,6 @@ enum DueSync {
   /// Every resource.
   all,
 
-  /// The resources whose last run failed.
+  /// The resources to retry ([SyncMetadataRepository.resourcesToRetry]).
   failed,
 }

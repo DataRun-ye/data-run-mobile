@@ -105,16 +105,6 @@ class S {
     );
   }
 
-  /// `Please correct the errors in the form.`
-  String get validationError {
-    return Intl.message(
-      'Please correct the errors in the form.',
-      name: 'validationError',
-      desc: '',
-      args: [],
-    );
-  }
-
   /// `This record was not sent: its place is not known. Sync, then send it; if it keeps happening, tell your system admin.`
   String get submissionRejected {
     return Intl.message(

@@ -81,6 +81,19 @@ void main() {
     );
   });
 
+  test(
+      'a request refused with no text, a 400, 406, 409 or 422, says the '
+      'generic message, never that a form has errors', () {
+    final request = RequestOptions(path: '/api/v1/dataSubmission');
+    for (final status in [400, 406, 409, 422]) {
+      final error = NetworkHttpError.error(
+        Response<dynamic>(requestOptions: request, statusCode: status),
+      );
+      expect(ErrorMessage.getMessage(error), S.current.generalErrorMessage,
+          reason: '$status');
+    }
+  });
+
   test('actionable structured validation details remain readable', () {
     final request = RequestOptions(path: '/api/v1/dataSubmission');
     final error = NetworkHttpError.error(

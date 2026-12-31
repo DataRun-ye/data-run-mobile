@@ -26,6 +26,7 @@ class ErrorMessage {
           failure.errorCode,
           failure.serverFailure,
           fieldLabel: fieldLabel,
+          unknown: S.current.submissionServerError,
         ),
       final DError error => _handleDError(error),
       final DException dException => _handleDException(dException),
@@ -36,20 +37,25 @@ class ErrorMessage {
   static String _handleDError(DError error) {
     final serverFailure =
         error is NetworkHttpError ? error.serverFailure : null;
-    return _handleFailure(error.errorCode, serverFailure);
+    return _handleFailure(error.errorCode, serverFailure,
+        unknown: S.current.generalErrorMessage);
   }
 
+  /// [errorCode]'s message, or the server's code's ([serverFailure]); for
+  /// an answer that names neither, [unknown]: a record's own message
+  /// (submissionServerError, the record is sent again) or a request's
+  /// (generalErrorMessage).
   static String _handleFailure(
     DRunErrorCode? errorCode,
     ServerFailure? serverFailure, {
     FieldLabel? fieldLabel,
+    required String unknown,
   }) {
     final domainMessage =
         _serverFailureMessage(serverFailure, fieldLabel: fieldLabel);
     final serverMessage = serverFailure?.detail;
     return switch (errorCode) {
-      DRunErrorCode.validationError =>
-        domainMessage ?? S.current.validationError,
+      DRunErrorCode.validationError => domainMessage ?? unknown,
       DRunErrorCode.networkTimeout => S.current.networkTimeout,
       DRunErrorCode.networkConnectionFailed =>
         S.current.networkConnectionFailed,
@@ -59,7 +65,7 @@ class ErrorMessage {
       DRunErrorCode.badResponse => S.current.generalErrorMessage,
       DRunErrorCode.badRequest ||
       DRunErrorCode.invalidData =>
-        domainMessage ?? serverMessage ?? S.current.validationError,
+        domainMessage ?? serverMessage ?? unknown,
       DRunErrorCode.notFound => domainMessage ?? S.current.generalErrorMessage,
       DRunErrorCode.serverError => S.current.generalErrorMessage,
       DRunErrorCode.unauthorized => S.current.authSessionExpired,

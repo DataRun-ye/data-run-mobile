@@ -235,6 +235,21 @@ void main() {
           isNot(contains('Fq9aXk2LmN1')));
     });
 
+    test(
+        'an item answered with no text at all: the record\'s own message, '
+        'which says it is sent again; never that the form has errors',
+        () async {
+      for (final locale in [const Locale('ar'), const Locale('en')]) {
+        await S.load(locale);
+        expect(
+            submissionSyncFailureMessage(
+                FailureSnapshot.fromServerResponse(null).encode()),
+            S.current.submissionServerError,
+            reason: locale.languageCode);
+      }
+      await S.load(const Locale('ar'));
+    });
+
     test('any other text without a code is shown as it came', () async {
       await S.load(const Locale('ar'));
       expect(

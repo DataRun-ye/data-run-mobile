@@ -1136,9 +1136,6 @@ class MessageLookup extends MessageLookupByLibrary {
     "usernameFieldHint": MessageLookupByLibrary.simpleMessage(
       "أدخل اسم مستخدم",
     ),
-    "validationError": MessageLookupByLibrary.simpleMessage(
-      "يرجى تصحيح الأخطاء في الاستمارة قبل المتابعة.",
-    ),
     "valueMustBeGreaterThanOrEqualToError": m101,
     "valueMustBeLessThanOrEqualToError": m102,
     "view": MessageLookupByLibrary.simpleMessage("فتح"),

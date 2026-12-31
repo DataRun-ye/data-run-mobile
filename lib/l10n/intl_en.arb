@@ -5,7 +5,6 @@
   "authInvalidCredentials": "The username or password is wrong. Try again.",
   "authSessionExpired": "Your login has expired. Log in again.",
   "noAuthenticatedUser": "Your login is no longer saved on this phone. Log in again.",
-  "validationError": "Please correct the errors in the form.",
   "submissionRejected": "This record was not sent: its place is not known. Sync, then send it; if it keeps happening, tell your system admin.",
   "submissionTeamUnavailable": "This record's team is no longer available. Sync; if it keeps happening, tell your system admin.",
   "submissionTeamAccessDenied": "You no longer have access to this record's team. Sync; if it keeps happening, tell your system admin.",

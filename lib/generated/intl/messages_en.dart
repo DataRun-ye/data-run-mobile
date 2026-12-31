@@ -1179,9 +1179,6 @@ class MessageLookup extends MessageLookupByLibrary {
     "usernameFieldHint": MessageLookupByLibrary.simpleMessage(
       "Select a Username",
     ),
-    "validationError": MessageLookupByLibrary.simpleMessage(
-      "Please correct the errors in the form.",
-    ),
     "valueMustBeGreaterThanOrEqualToError": m101,
     "valueMustBeLessThanOrEqualToError": m102,
     "view": MessageLookupByLibrary.simpleMessage("Open"),

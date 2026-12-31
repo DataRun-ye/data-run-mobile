@@ -279,12 +279,8 @@ beyond that; no other check has to run in both languages.
     `libsqlite3` through `package:sqlite3`, so the step installs
     `libsqlite3-dev` if the image lacks it;
   - `flutter pub get --enforce-lockfile`;
-  - `flutter analyze --no-pub --no-fatal-infos`, then a check of its output.
-    Errors and warnings fail the step through the analyzer's exit code. The
-    check fails it on any info but four `sort_constructors_first` infos in
-    two files the open scan branches change, and on output it cannot read.
-    Once those branches merge, the four are fixed, and the flag and the
-    check go;
+  - `flutter analyze --no-pub`. Any issue fails the step through the
+    analyzer's exit code: errors, warnings and infos;
   - the tests in three parts that run at once, each a job of its own:
     `flutter test --no-pub --concurrency=$(nproc) --total-shards=3
     --shard-index=N`. Each part loads every file under `test/` and runs one

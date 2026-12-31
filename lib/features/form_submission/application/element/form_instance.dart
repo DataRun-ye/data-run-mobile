@@ -68,6 +68,13 @@ class FormInstance {
   // final Object _formDataUid;
   final FormGroup form;
   final FormTemplateRepository formFlatTemplate;
+
+  /// Whether the record may be changed: false for one open only to view
+  /// (canEditSubmission: a sent record its team may not edit, or one whose
+  /// form its team no longer has). Such a record is never written, whatever
+  /// asks: [saveFormData] and [markSubmissionAsFinal] refuse it, and
+  /// [discardIfNothingEntered] keeps it. The screens follow it, never a
+  /// copy of their own.
   final bool enabled;
 
   /// The record's codes as the form opened it that the server holds
@@ -117,10 +124,10 @@ class FormInstance {
   /// dirty) and the form's value is still the one it opened with. The delete
   /// itself takes only a draft that holds no form data and was never sent
   /// ([DataInstancesDao.deleteNeverSavedDraft]), so a record saved even once
-  /// is never deleted here.
+  /// is never deleted here, nor one open only to view ([enabled]).
   Future<bool> discardIfNothingEntered() async {
     final opening = _valueAtOpening;
-    if (opening == null || form.dirty) return false;
+    if (!enabled || opening == null || form.dirty) return false;
     if (!const DeepCollectionEquality().equals(opening, formSection.value)) {
       return false;
     }
@@ -153,9 +160,11 @@ class FormInstance {
   /// Saves what shows over the record as stored: [stored], when the caller
   /// read it just before ([readStored]), else read here. With [within] (the
   /// row editor's save of that row), what a rule hides outside the row is
-  /// kept as stored ([HiddenStoredContent.keepHiddenOutside]).
+  /// kept as stored ([HiddenStoredContent.keepHiddenOutside]). A record open
+  /// only to view ([enabled]) is refused: a [StateError], nothing written.
   Future<void> saveFormData(
       {DataInstance? stored, RepeatItemInstance? within}) async {
+    _refuseIfViewOnly('saved');
     final totalWatch = Stopwatch()..start();
     final loadWatch = Stopwatch()..start();
     final formSubmission =
@@ -724,8 +733,20 @@ class FormInstance {
     }
   }
 
-  Future<void> markSubmissionAsFinal() {
+  /// Marks the record final. A record open only to view ([enabled]) is
+  /// refused: a [StateError], nothing written.
+  Future<void> markSubmissionAsFinal() async {
+    _refuseIfViewOnly('made final');
     return _db.dataInstancesDao.markFinal(submissionId);
+  }
+
+  /// A [StateError] for a record open only to view ([enabled]), which is
+  /// never [what] (saved, made final): nothing is written then.
+  void _refuseIfViewOnly(String what) {
+    if (!enabled) {
+      throw StateError(
+          'Record $submissionId is open only to view: it is never $what');
+    }
   }
 
   TextInputAction fieldInputAction(String elementPath) {

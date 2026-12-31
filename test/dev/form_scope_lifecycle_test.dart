@@ -1,14 +1,22 @@
 import 'dart:async';
 
 import 'package:datarunmobile/app/di/injection.dart';
+import 'package:datarunmobile/core/form/ui/factories/hint_provider.dart';
+import 'package:datarunmobile/core/form/ui/factories/hint_provider_impl.dart';
+import 'package:datarunmobile/data/form_template_repository.dart';
+import 'package:datarunmobile/database/app_database.dart';
+import 'package:datarunmobile/features/form_submission/application/element/form_instance.dart';
 import 'package:datarunmobile/features/form_submission/application/field_context_registry.dart';
 import 'package:datarunmobile/features/form_submission/application/form_scope.dart';
-import 'package:datarunmobile/features/form_submission/application/submission_list.provider.dart';
 import 'package:datarunmobile/features/form_submission/presentation/form_submission_screen.widget.dart';
+import 'package:datarunmobile/generated/l10n.dart';
+import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';
+
+import '../features/scanned_code/support/receipt_form.dart';
 
 void main() {
   setUp(() => appLocator.reset());
@@ -16,39 +24,53 @@ void main() {
 
   testWidgets('removing the form route closes its submission scope',
       (tester) async {
-    final registry = FieldContextRegistry();
+    final db = AppDatabase(executor: NativeDatabase.memory(), userId: 'scope');
+    addTearDown(db.close);
+    appLocator
+      ..registerSingleton<AppDatabase>(db)
+      ..registerSingleton<HintProvider>(const HintProviderImpl());
+    // The scope as the form flow opens it (FormFlowBootstrapperController):
+    // the record's field registry, template and form, each disposed with it.
+    late FieldContextRegistry registry;
+    await tester.runAsync(() => appLocator.pushNewScopeAsync(
+          scopeName: receiptId,
+          init: (getIt) async {
+            final receipt = await openReceipt(db);
+            registry = receipt.instance.fieldKeysRegistery;
+            getIt
+              ..unregister<FormInstance>()
+              ..unregister<FieldContextRegistry>()
+              ..registerSingleton<FieldContextRegistry>(
+                registry,
+                dispose: (registry) => registry.dispose(),
+              )
+              ..registerSingleton<FormTemplateRepository>(receipt.form)
+              ..registerSingleton<FormInstance>(
+                receipt.instance,
+                dispose: (instance) => instance.dispose(),
+              );
+          },
+        ));
     registry.getOrCreateKey('field');
-    await appLocator.pushNewScopeAsync(
-      scopeName: 'submission-1',
-      init: (getIt) async {
-        getIt.registerSingleton<FieldContextRegistry>(
-          registry,
-          dispose: (registry) => registry.dispose(),
-        );
-      },
-    );
-    final pendingEditStatus = Completer<bool>();
 
     await tester.pumpWidget(
       ProviderScope(
-        overrides: [
-          submissionEditStatusProvider(submissionId: 'submission-1')
-              .overrideWith((ref) => pendingEditStatus.future),
-        ],
-        child: const MaterialApp(
-          home: FormSubmissionScreen(
-            submissionId: 'submission-1',
-            formId: 'form-1',
-            versionId: 'version-1',
+        child: MaterialApp(
+          localizationsDelegates: const [S.delegate],
+          home: const FormSubmissionScreen(
+            submissionId: receiptId,
+            formId: 'receipt',
+            versionId: 'receipt-v2',
           ),
         ),
       ),
     );
+    expect(find.byType(FormTabScreen), findsOneWidget);
 
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump();
 
-    expect(appLocator.hasScope('submission-1'), isFalse);
+    expect(appLocator.hasScope(receiptId), isFalse);
     expect(registry.getKey('field'), isNull);
   });
 

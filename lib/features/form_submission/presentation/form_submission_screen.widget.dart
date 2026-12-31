@@ -4,7 +4,6 @@ import 'package:datarunmobile/commons/custom_widgets/screen_title.dart';
 import 'package:datarunmobile/core/form/element_template/get_item_local_string.dart';
 import 'package:datarunmobile/core/logging/new_app_logging.dart';
 import 'package:datarunmobile/app/di/injection.dart';
-import 'package:datarunmobile/commons/custom_widgets/async_value.widget.dart';
 import 'package:datarunmobile/data/form_template_repository.dart';
 import 'package:datarunmobile/data/record_placement.dart';
 import 'package:datarunmobile/database/app_database.dart';
@@ -12,7 +11,6 @@ import 'package:datarunmobile/features/form_submission/application/configure_for
 import 'package:datarunmobile/features/form_submission/application/element/form_instance.dart';
 import 'package:datarunmobile/features/form_submission/application/element/form_metadata.dart';
 import 'package:datarunmobile/features/form_submission/application/form_scope.dart';
-import 'package:datarunmobile/features/form_submission/application/submission_list.provider.dart';
 import 'package:datarunmobile/features/form_submission/presentation/form_entry_view_silver.widget.dart';
 import 'package:datarunmobile/features/form_submission/presentation/record_place.dart';
 import 'package:datarunmobile/features/form_submission/presentation/hooks/scroll_controller_for_animation.dart';
@@ -61,37 +59,28 @@ class FormSubmissionScreenState extends ConsumerState<FormSubmissionScreen> {
 
   @override
   Widget build(BuildContext context) {
-    // final FormMetadata formMetadata = FormMetadataWidget.of(context);
-
-    final AsyncValue<bool> submissionEditStatus = ref
-        .watch(submissionEditStatusProvider(submissionId: widget.submissionId));
-
-    return AsyncValueWidget(
-        value: submissionEditStatus,
-        valueBuilder: (canEdit) {
-          return FormMetadataWidget(
-            formMetadata: FormMetadata(
-                assignmentId: widget.assignmentId,
-                formId: widget.formId,
-                submission: widget.submissionId,
-                versionUid: widget.versionId),
-            child: FormTabScreen(
-              enabled: canEdit,
-              submissionId: widget.submissionId,
-            ),
-          );
-        });
+    // Whether the record may be changed is the record's to say
+    // (FormInstance.enabled), never a copy read apart from it.
+    return FormMetadataWidget(
+      formMetadata: FormMetadata(
+          assignmentId: widget.assignmentId,
+          formId: widget.formId,
+          submission: widget.submissionId,
+          versionUid: widget.versionId),
+      child: FormTabScreen(submissionId: widget.submissionId),
+    );
   }
 }
 
+/// The record's form. A record open only to view
+/// ([FormInstance.enabled] false) is never written: its button and back
+/// both leave it as stored.
 class FormTabScreen extends StatefulHookConsumerWidget {
   const FormTabScreen({
     super.key,
     required this.submissionId,
-    this.enabled = true,
   });
 
-  final bool enabled;
   final String submissionId;
 
   @override
@@ -169,9 +158,9 @@ class _SubmissionTabScreenState extends ConsumerState<FormTabScreen> {
                   scale: hideFabAnimController,
                   child: FloatingActionButton(
                     tooltip: S.of(context).saveAndCheck,
-                    child: getFloatIcon(),
+                    child: getFloatIcon(formInstance),
                     onPressed: () async {
-                      if (widget.enabled) {
+                      if (formInstance.enabled) {
                         await _saveAndShowBottomSheet(formInstance);
                       } else {
                         await _leaveForm();
@@ -187,8 +176,8 @@ class _SubmissionTabScreenState extends ConsumerState<FormTabScreen> {
     );
   }
 
-  Widget getFloatIcon() {
-    return widget.enabled
+  Widget getFloatIcon(FormInstance formInstance) {
+    return formInstance.enabled
         ? const Icon(Icons.save)
         : const Icon(Icons.arrow_back);
   }
@@ -211,6 +200,12 @@ class _SubmissionTabScreenState extends ConsumerState<FormTabScreen> {
   }
 
   Future<void> backButtonPressed(FormInstance formInstance) async {
+    // A record open only to view is left as stored, whatever it holds: it
+    // is never written.
+    if (!formInstance.enabled) {
+      await _leaveForm();
+      return;
+    }
     // A new record left with nothing entered leaves no empty draft behind.
     if (await formInstance.discardIfNothingEntered()) {
       await _leaveForm();

@@ -141,7 +141,12 @@ void main() {
       final checkboxes = LazyTable.selectionWidth(table.horizontalMargin);
       // The action's header, after the checkboxes and the state.
       final before = checkboxes + table.columns.first.width;
-      final status = tester.getRect(find.byTooltip(s.editView));
+      // The action column's header: its tooltip, «فتح», is also each view
+      // row's, so it is found by the header's own icon.
+      final header = find.ancestor(
+          of: find.byIcon(Icons.edit_outlined),
+          matching: find.byTooltip(s.editView));
+      final status = tester.getRect(header);
       if (rtl) {
         expect(status.right, closeTo(phone.width - before, 0.5));
       } else {
@@ -153,7 +158,7 @@ void main() {
       final firstAt = tester.getRect(editOf(first));
       await tester.drag(editOf(first), const Offset(0, -120));
       await tester.pumpAndSettle();
-      expect(tester.getRect(find.byTooltip(s.editView)), status);
+      expect(tester.getRect(header), status);
       expect(tester.getRect(editOf(first)).top, lessThan(firstAt.top));
 
       // Sideways toward the end: the pinned columns stay, a field's header
@@ -189,7 +194,7 @@ void main() {
       expect(moved.left, closeTo(work.left + (rtl ? by : -by), 0.5));
       if (pinned) {
         expect(tester.getRect(editOf(first)), edit);
-        expect(tester.getRect(find.byTooltip(s.editView)), status);
+        expect(tester.getRect(header), status);
       } else {
         expect(tester.getRect(editOf(first)).left,
             closeTo(edit.left + (rtl ? by : -by), 0.5));

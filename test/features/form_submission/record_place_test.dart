@@ -123,7 +123,7 @@ void main() {
 
   testWidgets(
       'a place with no server list: one confirmation names the place, its '
-      'code and its parents; «ابدأ» makes the record there', (tester) async {
+      'code and its parents; «بدء» makes the record there', (tester) async {
     await tester.runAsync(store);
     final answers = await pumpAsker(tester);
     await ask(tester);
@@ -135,8 +135,8 @@ void main() {
             code: '0415', after: ' — River District، Hill Governorate'))),
         findsOneWidget);
     expect(find.text(S.current.placeCheckNoList), findsOneWidget);
-    expect(find.text('ابدأ'), findsOneWidget);
-    expect(find.text('اختر مكانًا آخر'), findsOneWidget);
+    expect(find.text('بدء'), findsOneWidget);
+    expect(find.text('اختيار مكان آخر'), findsOneWidget);
 
     await tester.tap(find.byKey(const ValueKey('place-check-start')));
     await settle(tester);
@@ -221,7 +221,7 @@ void main() {
   });
 
   testWidgets(
-      '«اختر مكانًا آخر» lists the other places the person may add the form '
+      '«اختيار مكان آخر» lists the other places the person may add the form '
       'on, searchable; one with a list starts at once', (tester) async {
     await tester.runAsync(store);
     final answers = await pumpAsker(tester);
@@ -315,7 +315,7 @@ void main() {
   }
 
   testWidgets(
-      'another place without a list, picked from «اختر مكانًا آخر», is not '
+      'another place without a list, picked from «اختيار مكان آخر», is not '
       'asked about again: the sheet named it', (tester) async {
     await tester.runAsync(() async {
       await store();
@@ -667,7 +667,7 @@ void main() {
   }
 
   testWidgets(
-      'the form flow: backing out makes no record; «ابدأ» makes it on the '
+      'the form flow: backing out makes no record; «بدء» makes it on the '
       'place shown', (tester) async {
     await tester.runAsync(store);
     await pumpRecordsScreen(

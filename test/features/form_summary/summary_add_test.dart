@@ -205,7 +205,7 @@ void main() {
   for (final brightness in Brightness.values) {
     testWidgets(
         'the summary\'s floating "+" and its records table\'s are the home '
-        'card\'s "+": the tonal fill and its "on" colour, named «سجل جديد», '
+        'card\'s "+": the tonal fill and its "on" colour, named «إضافة سجل», '
         'in the ${brightness.name} theme', (tester) async {
       final form = (await tester.runAsync(store))!;
       final theme = appTheme(brightness: brightness);

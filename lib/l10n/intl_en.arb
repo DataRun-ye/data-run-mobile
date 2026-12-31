@@ -54,7 +54,7 @@
   "@discard": {
     "description": "discard button label"
   },
-  "openNewForm": "New",
+  "openNewForm": "Add record",
   "@openNewForm": {
     "description": "initial entity dialog info submit button label"
   },
@@ -124,7 +124,7 @@
   "viewDetails": "Details",
   "team": "Team",
   "not_started": "Not Started",
-  "planned": "Not Started",
+  "planned": "Not started",
   "expired": "Expired",
   "in_progress": "In Progress",
   "cancelled": "Cancelled",
@@ -192,7 +192,7 @@
   },
   "phoneClockWrongStep": "Correct it in the phone's settings, or records get wrong dates.",
   "synced": "Sync",
-  "toggleBetweenListAndCardView": "Toggle between List and Card view",
+  "toggleBetweenListAndCardView": "Switch between table and cards",
   "filters": "Filter",
   "reset": "Reset",
   "sheetDone": "Done",
@@ -322,7 +322,7 @@
   "generalErrorMessage": "This could not be completed. Try again; if it keeps happening, tell your system admin.",
   "generalErrorTitle": "Something went wrong",
   "draft": "Draft",
-  "finalized": "Finalized",
+  "finalized": "Final",
   "syncFailed": "Send failed",
   "refused": "Refused",
   "uploading": "Sending",
@@ -363,19 +363,19 @@
   "modified": "Modified",
   "demoLogin": "Demo login",
   "all": "All",
-  "includeDeleted": "Include deleted",
+  "includeDeleted": "Show deleted",
   "today": "Today",
   "lastThreeDays": "Last 3 Days",
-  "thisWeek": "This Week",
+  "thisWeek": "This week",
   "thisMonth": "This Month",
   "lastThreeMonths": "Last 3 Months",
   "thisYear": "This Year",
-  "editView": "Edit/View",
-  "view": "View",
+  "editView": "Open",
+  "view": "Open",
   "noItemsFound": "No Items Found",
   "confirmDeleteItemsSelected": "{count} items will be deleted, are you sure?",
-  "serverRetainedSubmissionsCannotBeDeleted": "Records already sent to the server or currently being sent are kept on this phone. No records were deleted.",
-  "draftsNotSent": "{count, plural, =1{1 draft was not sent: a draft is sent only after you open it and make it final.} other{{count} drafts were not sent: a draft is sent only after you open it and make it final.}}",
+  "serverRetainedSubmissionsCannotBeDeleted": "Records sent or being sent cannot be deleted. Nothing was deleted.",
+  "draftsNotSent": "{count, plural, =1{1 draft was not sent. Open it and tap Final data.} other{{count} drafts were not sent. Open each and tap Final data.}}",
   "@draftsNotSent": {
     "description": "After a send: drafts in the selection are never sent; only a record made final is.",
     "placeholders": {
@@ -464,14 +464,14 @@
       }
     }
   },
-  "placeCheckNoList": "This phone has no list from the server for this place. If it should have one, sync first.",
+  "placeCheckNoList": "This phone has no list for this place. If it should have one, sync first.",
   "placeCheckStart": "Start",
   "placeCheckChooseAnother": "Choose another place",
-  "placeCheckNoOther": "There is no other place where a record of this form can be added.",
+  "placeCheckNoOther": "No other place takes records of this form.",
   "recordMove": "Move to another place",
   "moveWholeRecord": "The whole record",
   "moveWholeRecordHint": "It moves with all its rows",
-  "moveRowsOf": "Rows of \"{repeat}\"",
+  "moveRowsOf": "Rows of “{repeat}”",
   "@moveRowsOf": {
     "placeholders": {
       "repeat": {
@@ -481,7 +481,7 @@
   },
   "moveRowsHint": "They go to a new record in the other place; the rest stays here",
   "moveAddedRowsOnly": "Move only the rows added on the phone",
-  "placementListEntriesRows": "It holds entries of its place's list, which cannot go to another place: {names}. You can move only the rows added on the phone: they go to the new place in a new record, and the list's rows stay in this record.",
+  "placementListEntriesRows": "It holds entries of its place's list, which cannot move: {names}. You can move only the rows added on the phone.",
   "@placementListEntriesRows": {
     "placeholders": {
       "names": {
@@ -508,7 +508,7 @@
       }
     }
   },
-  "recordEntriesGo": "List entries added on this phone that only it uses go with it: {count}.",
+  "recordEntriesGo": "Entries added on this phone that only it uses go with it: {count}.",
   "@recordEntriesGo": {
     "placeholders": {
       "count": {
@@ -517,7 +517,7 @@
     }
   },
   "listMatchTitle": "Names already in the new place's list",
-  "listMatchIntro": "These list entries were added on this phone, and {place}'s list holds an entry of the same name. For each, choose «From the list» or «Keep it new».",
+  "listMatchIntro": "These entries have names already in {place}'s list. For each, choose From the list or New entry.",
   "@listMatchIntro": {
     "placeholders": {
       "place": {
@@ -542,7 +542,7 @@
     }
   },
   "listMatchUseList": "From the list",
-  "listMatchKeepNew": "Keep it new",
+  "listMatchKeepNew": "New entry",
   "listMatchAllFromList": "From the list for all",
   "listMatchContinue": "Continue",
   "recordEntriesFromList": "List entries taken from the new place's list instead of those added on this phone: {count}.",
@@ -564,11 +564,11 @@
   },
   "placementChecking": "Checking…",
   "placementBlockedTitle": "Not possible now",
-  "placementNotAllowed": "A record, whole or some of its rows, can be moved only before it is first sent. This one has been sent, or is being sent, and the server may have it: ask your supervisor to correct its place.",
+  "placementNotAllowed": "This record is sent or being sent, so it cannot be moved: ask your system admin to correct its place.",
   "placementFailed": "Nothing was changed. Try again.",
-  "placementUnreadable": "This record, its form version or its place cannot be read on this phone. Sync, then try again.",
-  "placementNotOffered": "A record of this form cannot be added in that place. Choose another place.",
-  "placementListEntries": "It holds entries of its place's list, which cannot go to another place: {names}. If the record belongs to another place, ask your supervisor to correct it.",
+  "placementUnreadable": "This record's data cannot be read on this phone. Sync, then try again.",
+  "placementNotOffered": "Records of this form cannot be added in that place. Choose another place.",
+  "placementListEntries": "It holds entries of its place's list, which cannot move: {names}. If it belongs elsewhere, ask your system admin to correct it.",
   "@placementListEntries": {
     "placeholders": {
       "names": {
@@ -576,7 +576,7 @@
       }
     }
   },
-  "placementSharedEntries": "It holds list entries added on this phone that another record uses too: {names}. An entry is in one place only: remove it from one of them.",
+  "placementSharedEntries": "Another record also uses list entries added on this phone: {names}. An entry belongs to one place: remove it from one of them.",
   "@placementSharedEntries": {
     "placeholders": {
       "names": {
@@ -584,7 +584,7 @@
       }
     }
   },
-  "placementSharedEntriesRows": "It holds list entries added on this phone that a row staying in this record uses too: {names}. An entry is in one place only: take the rows that use it along, or remove it from one of them.",
+  "placementSharedEntriesRows": "A row staying here uses entries added on this phone: {names}. An entry belongs to one place: take the rows that use it along, or remove it from one of them.",
   "@placementSharedEntriesRows": {
     "placeholders": {
       "names": {
@@ -600,9 +600,9 @@
       }
     }
   },
-  "placementListChanged": "The new place's list just changed, so nothing was changed. Try again.",
+  "placementListChanged": "The new place's list just changed. Try again.",
   "placementRowsChoice": "Choose at least one row, and leave at least one.",
-  "placementRowsVisibility": "Whether these rows show depends on {names}, which a new record cannot take: there they could be hidden, and lost when it is saved. Move the whole record if all its rows belong to the other place; otherwise ask your supervisor.",
+  "placementRowsVisibility": "These rows could be hidden in a new record, as they depend on {names}. Move the whole record if it belongs to the other place; otherwise ask your system admin.",
   "@placementRowsVisibility": {
     "placeholders": {
       "names": {
@@ -643,9 +643,9 @@
   "hiddenDropLeaveNote": "Leaving without saving keeps the record as last saved; your unsaved edits are lost.",
   "hiddenCheckFailedTitle": "Could not check before saving",
   "hiddenCheckFailedBody": "Nothing was saved. Leave without saving, then open the record again; if it keeps happening, tell your system admin.",
-  "placementOneRecord": "Select one record to move it.",
+  "placementOneRecord": "Choose one record to move.",
   "recordSplit": "Move rows of the record",
-  "splitChooseRows": "Choose the rows that go to a new record in another place. The rest stays in this record.",
+  "splitChooseRows": "Choose the rows that go to a new record in another place.",
   "splitChosen": "{chosen} of {total}",
   "@splitChosen": {
     "placeholders": {
@@ -673,7 +673,7 @@
       }
     }
   },
-  "recordsSelected": "{count, plural, =1{1 record selected} other{{count} records selected}}",
+  "recordsSelected": "{count, plural, =0{No record selected} =1{1 record selected} other{{count} records selected}}",
   "@recordsSelected": {
     "placeholders": {
       "count": {
@@ -702,9 +702,9 @@
       }
     }
   },
-  "splitDraftsNext": "Both records become drafts: open each and make it final to send it.",
-  "splitOpenNew": "Open it",
-  "splitLeftEmpty": "Left empty in the new record, to fill before making it final: {fields}.",
+  "splitDraftsNext": "Both records become drafts. Open each and tap Final data.",
+  "splitOpenNew": "Open record",
+  "splitLeftEmpty": "Fields left empty in the new record: {fields}. Fill them before you tap Final data.",
   "@splitLeftEmpty": {
     "placeholders": {
       "fields": {
@@ -726,7 +726,7 @@
   "clearSearch": "Clear the search",
   "summaryAction": "Summary",
   "placesList": "Places",
-  "newRecord": "New record",
+  "newRecord": "Add record",
   "formNotSentCount": "Not sent {count}",
   "@formNotSentCount": {
     "placeholders": {

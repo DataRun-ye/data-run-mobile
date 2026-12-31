@@ -39,7 +39,7 @@
   "ok": "موافق",
   "finalData": "بيانات نهائية",
   "discard": "خروج دون حفظ",
-  "openNewForm": "استمارة جديدة",
+  "openNewForm": "إضافة سجل",
   "notNow": "ليس الآن",
   "send": "إرسال",
   "nmcpYemen": "البرنامج الوطني لمكافحة الملاريا",
@@ -107,7 +107,7 @@
   "completed": "مكتمل",
   "rescheduled": "جدولة",
   "merged": "مدمج",
-  "reassigned": "إعادة تعيين فريق آخر",
+  "reassigned": "مُسنَد لفريق آخر",
   "assignmentDetail": "تفاصيل المكان",
   "activity": "النشاط",
   "status": "الحالة",
@@ -158,7 +158,7 @@
   "phoneClockWrongTimes": "الهاتف يعرض {phoneTime}، والوقت الصحيح {serverTime}.",
   "phoneClockWrongStep": "صحّحه من إعدادات الهاتف، وإلا ستُسجَّل تواريخ خاطئة في السجلات.",
   "synced": "مزامنة",
-  "toggleBetweenListAndCardView": "تغيير بين قائمة/جدول",
+  "toggleBetweenListAndCardView": "التبديل بين الجدول والبطاقات",
   "filters": "تصفية",
   "reset": "إعادة الضبط",
   "sheetDone": "تم",
@@ -247,7 +247,7 @@
   "generalErrorMessage": "تعذّر إكمال العملية. حاول مرة أخرى، وإن تكرر، فأبلغ مسؤول النظام.",
   "generalErrorTitle": "حدث خطأ ما",
   "draft": "مسودة",
-  "finalized": "نهائية",
+  "finalized": "نهائي",
   "syncFailed": "فشل الإرسال",
   "refused": "مرفوض",
   "uploading": "جارٍ الإرسال",
@@ -288,19 +288,19 @@
   "modified": "التعديل",
   "demoLogin": "دخول تجريبي",
   "all": "الكل",
-  "includeDeleted": "تضمين المحذوف",
+  "includeDeleted": "إظهار المحذوف",
   "today": "اليوم",
   "lastThreeDays": "آخر 3 أيام",
   "thisWeek": "هذا الأسبوع",
   "thisMonth": "هذا الشهر",
   "lastThreeMonths": "آخر 3 أشهر",
   "thisYear": "هذه السنة",
-  "editView": "تعديل/عرض",
-  "view": "استعراض",
+  "editView": "فتح",
+  "view": "فتح",
   "noItemsFound": "لا يوجد أي عنصر",
   "confirmDeleteItemsSelected": "سيتم حذف {count} عنصر، هل أنت متأكد؟",
-  "serverRetainedSubmissionsCannotBeDeleted": "السجلات التي أُرسلت إلى السيرفر أو يجري إرسالها تبقى على هذا الهاتف. لم يُحذف أي سجل.",
-  "draftsNotSent": "{count, plural, =1{لم تُرسل مسودة واحدة: المسودة لا تُرسل حتى تفتحها وتجعلها نهائية.} =2{لم تُرسل مسودتان: المسودة لا تُرسل حتى تفتحها وتجعلها نهائية.} few{لم تُرسل {count} مسودات: المسودة لا تُرسل حتى تفتحها وتجعلها نهائية.} many{لم تُرسل {count} مسودة: المسودة لا تُرسل حتى تفتحها وتجعلها نهائية.} other{لم تُرسل {count} مسودة: المسودة لا تُرسل حتى تفتحها وتجعلها نهائية.}}",
+  "serverRetainedSubmissionsCannotBeDeleted": "السجلات المرسلة أو الجاري إرسالها لا تُحذف. لم يُحذف شيء.",
+  "draftsNotSent": "{count, plural, =1{لم تُرسل مسودة واحدة. افتحها واضغط «بيانات نهائية».} =2{لم تُرسل مسودتان. افتح كلًّا منهما واضغط «بيانات نهائية».} few{لم تُرسل {count} مسودات. افتح كلًّا منها واضغط «بيانات نهائية».} many{لم تُرسل {count} مسودةً. افتح كلًّا منها واضغط «بيانات نهائية».} other{لم تُرسل {count} مسودة. افتح كلًّا منها واضغط «بيانات نهائية».}}",
   "@draftsNotSent": {
     "description": "After a send: drafts in the selection are never sent; only a record made final is.",
     "placeholders": {
@@ -322,7 +322,7 @@
   "groupBy": "تجميع حسب",
   "entryDay": "يوم الإدخال",
   "records": "السجلات",
-  "sent": "مرسلة",
+  "sent": "مُرسل",
   "filterBy": "تصفية حسب",
   "noValue": "بلا قيمة",
   "anyDay": "أي يوم",
@@ -386,14 +386,14 @@
       }
     }
   },
-  "placeCheckNoList": "لا توجد على هذا الهاتف قائمة من السيرفر لهذا المكان. إن كانت له قائمة، زامن أولًا.",
-  "placeCheckStart": "ابدأ",
-  "placeCheckChooseAnother": "اختر مكانًا آخر",
-  "placeCheckNoOther": "لا يوجد مكان آخر يمكن إضافة سجل من هذه الاستمارة فيه.",
+  "placeCheckNoList": "لا قائمة لهذا المكان على الهاتف. إن كانت له قائمة، زامن أولًا.",
+  "placeCheckStart": "بدء",
+  "placeCheckChooseAnother": "اختيار مكان آخر",
+  "placeCheckNoOther": "لا مكان آخر تُضاف فيه سجلات هذه الاستمارة.",
   "recordMove": "نقل إلى مكان آخر",
   "moveWholeRecord": "السجل كله",
   "moveWholeRecordHint": "ينتقل بكل صفوفه",
-  "moveRowsOf": "صفوف من \"{repeat}\"",
+  "moveRowsOf": "صفوف من «{repeat}»",
   "@moveRowsOf": {
     "placeholders": {
       "repeat": {
@@ -402,8 +402,8 @@
     }
   },
   "moveRowsHint": "تنتقل إلى سجل جديد في المكان الآخر، ويبقى الباقي هنا",
-  "moveAddedRowsOnly": "انقل الصفوف المضافة على الهاتف فقط",
-  "placementListEntriesRows": "فيه عناصر من قائمة مكانه لا تنتقل إلى مكان آخر: {names}. يمكنك نقل الصفوف المضافة على الهاتف فقط: تنتقل إلى المكان الجديد في سجل جديد، وتبقى صفوف القائمة في هذا السجل.",
+  "moveAddedRowsOnly": "نقل الصفوف المضافة على الهاتف فقط",
+  "placementListEntriesRows": "فيه عناصر من قائمة مكانه لا تنتقل: \u2068{names}\u2069. يمكنك نقل الصفوف المضافة على الهاتف وحدها.",
   "@placementListEntriesRows": {
     "placeholders": {
       "names": {
@@ -430,7 +430,7 @@
       }
     }
   },
-  "recordEntriesGo": "عناصر القائمة التي أُضيفت على هذا الهاتف ولا يستعملها غيره تنتقل معه: {count}.",
+  "recordEntriesGo": "تنتقل معه عناصر أُضيفت على الهاتف ولا يستعملها غيره: {count}.",
   "@recordEntriesGo": {
     "placeholders": {
       "count": {
@@ -439,7 +439,7 @@
     }
   },
   "listMatchTitle": "أسماء موجودة في قائمة المكان الجديد",
-  "listMatchIntro": "هذه عناصر أُضيفت على هذا الهاتف، وفي قائمة {place} عنصر بالاسم نفسه. اختر لكل منها: «من القائمة» أو «أبقها جديدة».",
+  "listMatchIntro": "لهذه العناصر أسماء موجودة في قائمة \u2068{place}\u2069. اختر لكل منها «من القائمة» أو «عنصر جديد».",
   "@listMatchIntro": {
     "placeholders": {
       "place": {
@@ -464,7 +464,7 @@
     }
   },
   "listMatchUseList": "من القائمة",
-  "listMatchKeepNew": "أبقها جديدة",
+  "listMatchKeepNew": "عنصر جديد",
   "listMatchAllFromList": "من القائمة للجميع",
   "listMatchContinue": "متابعة",
   "recordEntriesFromList": "عناصر تُؤخذ من قائمة المكان الجديد بدل المضافة على هذا الهاتف: {count}.",
@@ -486,11 +486,11 @@
   },
   "placementChecking": "جارٍ التحقق…",
   "placementBlockedTitle": "غير ممكن الآن",
-  "placementNotAllowed": "يمكن نقل السجل، كله أو صفوف منه، قبل أول إرسال له فقط. هذا السجل أُرسل أو يُرسل الآن، وقد يكون عند السيرفر: اطلب من مشرفك تصحيح مكانه.",
+  "placementNotAllowed": "أُرسل هذا السجل أو يُرسل الآن، فلا يمكن نقله. اطلب من مسؤول النظام تصحيح مكانه.",
   "placementFailed": "لم يتغير شيء. حاول مرة أخرى.",
-  "placementUnreadable": "تعذرت قراءة هذا السجل أو نسخة استمارته أو مكانه على هذا الهاتف. زامن ثم حاول مرة أخرى.",
-  "placementNotOffered": "لا يمكن إضافة سجل من هذه الاستمارة في ذلك المكان. اختر مكانًا آخر.",
-  "placementListEntries": "فيه عناصر من قائمة مكانه لا تنتقل إلى مكان آخر: {names}. إن كان السجل لمكان آخر فاطلب من مشرفك تصحيحه.",
+  "placementUnreadable": "تعذّرت قراءة بيانات هذا السجل على الهاتف. زامن، ثم حاول مرة أخرى.",
+  "placementNotOffered": "لا تُضاف سجلات هذه الاستمارة في ذلك المكان. اختر مكانًا آخر.",
+  "placementListEntries": "فيه عناصر من قائمة مكانه لا تنتقل: \u2068{names}\u2069. إن كان لمكان آخر، فاطلب من مسؤول النظام تصحيحه.",
   "@placementListEntries": {
     "placeholders": {
       "names": {
@@ -498,7 +498,7 @@
       }
     }
   },
-  "placementSharedEntries": "فيه عناصر قائمة أُضيفت على هذا الهاتف يستعملها سجل آخر: {names}. العنصر في مكان واحد فقط: أزله من أحدهما.",
+  "placementSharedEntries": "فيه عناصر أُضيفت على الهاتف ويستعملها سجل آخر: \u2068{names}\u2069. العنصر لمكان واحد فقط: أزله من أحدهما.",
   "@placementSharedEntries": {
     "placeholders": {
       "names": {
@@ -506,7 +506,7 @@
       }
     }
   },
-  "placementSharedEntriesRows": "فيه عناصر قائمة أُضيفت على هذا الهاتف يستعملها صف يبقى في هذا السجل: {names}. العنصر في مكان واحد فقط: خذ معه الصفوف التي تستعمله، أو أزله من أحدهما.",
+  "placementSharedEntriesRows": "فيه عناصر أُضيفت على الهاتف يستعملها صف يبقى هنا: \u2068{names}\u2069. العنصر لمكان واحد فقط: خذ معه الصفوف التي تستعمله، أو أزله من أحدهما.",
   "@placementSharedEntriesRows": {
     "placeholders": {
       "names": {
@@ -522,9 +522,9 @@
       }
     }
   },
-  "placementListChanged": "تغيّرت قائمة المكان الجديد للتو، فلم يتغير شيء. حاول مرة أخرى.",
+  "placementListChanged": "تغيّرت قائمة المكان الجديد للتو. حاول مرة أخرى.",
   "placementRowsChoice": "اختر صفًا واحدًا على الأقل، واترك صفًا واحدًا على الأقل.",
-  "placementRowsVisibility": "ظهور هذه الصفوف يعتمد على {names}، ولا يمكن أخذ ذلك إلى سجل جديد: قد تختفي فيه وتضيع عند حفظه. انقل السجل كله إن كانت كل صفوفه للمكان الآخر، وإلا فاطلب من مشرفك.",
+  "placementRowsVisibility": "قد تختفي هذه الصفوف في سجل جديد، لأن ظهورها يعتمد على \u2068{names}\u2069. انقل السجل كله إن كان للمكان الآخر، وإلا فاطلب من مسؤول النظام.",
   "@placementRowsVisibility": {
     "placeholders": {
       "names": {
@@ -565,9 +565,9 @@
   "hiddenDropLeaveNote": "الخروج دون حفظ يُبقي السجل كما حُفظ آخر مرة، وتضيع تعديلاتك التي لم تُحفظ.",
   "hiddenCheckFailedTitle": "تعذّر التحقق قبل الحفظ",
   "hiddenCheckFailedBody": "لم يُحفظ شيء. اخرج دون حفظ ثم افتح السجل مرة أخرى، وإن تكرر، فأبلغ مسؤول النظام.",
-  "placementOneRecord": "حدد سجلًا واحدًا لنقله.",
+  "placementOneRecord": "اختر سجلًا واحدًا لنقله.",
   "recordSplit": "نقل صفوف من السجل",
-  "splitChooseRows": "اختر الصفوف التي تنتقل إلى سجل جديد في مكان آخر. يبقى الباقي في هذا السجل.",
+  "splitChooseRows": "اختر الصفوف التي تنتقل إلى سجل جديد في مكان آخر.",
   "splitChosen": "{chosen} من {total}",
   "@splitChosen": {
     "placeholders": {
@@ -595,7 +595,7 @@
       }
     }
   },
-  "recordsSelected": "{count, plural, =0{لم يتم اختيار أي سجل} =1{تم اختيار سجل واحد} =2{تم اختيار سجلين} few{تم اختيار {count} سجلات} many{تم اختيار {count} سجلًا} other{تم اختيار {count} سجل}}",
+  "recordsSelected": "{count, plural, =0{لم يُختر أي سجل} =1{سجل واحد مختار} =2{سجلان مختاران} few{{count} سجلات مختارة} many{{count} سجلًا مختارًا} other{{count} سجل مختار}}",
   "@recordsSelected": {
     "placeholders": {
       "count": {
@@ -624,9 +624,9 @@
       }
     }
   },
-  "splitDraftsNext": "يصبح السجلان مسودتين: افتح كلًّا منهما واجعله نهائيًا ليُرسل.",
-  "splitOpenNew": "افتحه",
-  "splitLeftEmpty": "تُترك فارغة في السجل الجديد، فاملأها قبل جعله نهائيًا: {fields}.",
+  "splitDraftsNext": "يصبح السجلان مسودتين. افتح كلًّا منهما واضغط «بيانات نهائية».",
+  "splitOpenNew": "فتح السجل",
+  "splitLeftEmpty": "حقول تبقى فارغة في السجل الجديد: {fields}. املأها قبل الضغط على «بيانات نهائية».",
   "@splitLeftEmpty": {
     "placeholders": {
       "fields": {
@@ -648,7 +648,7 @@
   "clearSearch": "إفراغ البحث",
   "summaryAction": "الملخص",
   "placesList": "الأماكن",
-  "newRecord": "سجل جديد",
+  "newRecord": "إضافة سجل",
   "formNotSentCount": "غير مرسلة {count}",
   "formTodayCount": "اليوم {count}",
   "formsNotOnPhone": "{count, plural, =1{استمارة واحدة غير متاحة على هذا الهاتف} =2{استمارتان غير متاحتين على هذا الهاتف} few{{count} استمارات غير متاحة على هذا الهاتف} many{{count} استمارةً غير متاحة على هذا الهاتف} other{{count} استمارة غير متاحة على هذا الهاتف}}",

@@ -52,7 +52,7 @@ void main() {
     };
     expect({for (final look in looks.values) (look.icon, look.word)},
         hasLength(InstanceSyncStatus.values.length));
-    expect(looks[InstanceSyncStatus.synced]!.word, 'مرسلة',
+    expect(looks[InstanceSyncStatus.synced]!.word, 'مُرسل',
         reason: 'never «مزامنة»');
     expect(looks[InstanceSyncStatus.draft]!.word, 'مسودة');
     for (final state in InstanceSyncStatus.values) {

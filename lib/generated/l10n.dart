@@ -329,10 +329,10 @@ class S {
     );
   }
 
-  /// `New`
+  /// `Add record`
   String get openNewForm {
     return Intl.message(
-      'New',
+      'Add record',
       name: 'openNewForm',
       desc: 'initial entity dialog info submit button label',
       args: [],
@@ -784,9 +784,9 @@ class S {
     return Intl.message('Not Started', name: 'not_started', desc: '', args: []);
   }
 
-  /// `Not Started`
+  /// `Not started`
   String get planned {
-    return Intl.message('Not Started', name: 'planned', desc: '', args: []);
+    return Intl.message('Not started', name: 'planned', desc: '', args: []);
   }
 
   /// `Expired`
@@ -1013,10 +1013,10 @@ class S {
     return Intl.message('Sync', name: 'synced', desc: '', args: []);
   }
 
-  /// `Toggle between List and Card view`
+  /// `Switch between table and cards`
   String get toggleBetweenListAndCardView {
     return Intl.message(
-      'Toggle between List and Card view',
+      'Switch between table and cards',
       name: 'toggleBetweenListAndCardView',
       desc: '',
       args: [],
@@ -1788,9 +1788,9 @@ class S {
     return Intl.message('Draft', name: 'draft', desc: '', args: []);
   }
 
-  /// `Finalized`
+  /// `Final`
   String get finalized {
-    return Intl.message('Finalized', name: 'finalized', desc: '', args: []);
+    return Intl.message('Final', name: 'finalized', desc: '', args: []);
   }
 
   /// `Send failed`
@@ -1998,10 +1998,10 @@ class S {
     return Intl.message('All', name: 'all', desc: '', args: []);
   }
 
-  /// `Include deleted`
+  /// `Show deleted`
   String get includeDeleted {
     return Intl.message(
-      'Include deleted',
+      'Show deleted',
       name: 'includeDeleted',
       desc: '',
       args: [],
@@ -2023,9 +2023,9 @@ class S {
     );
   }
 
-  /// `This Week`
+  /// `This week`
   String get thisWeek {
-    return Intl.message('This Week', name: 'thisWeek', desc: '', args: []);
+    return Intl.message('This week', name: 'thisWeek', desc: '', args: []);
   }
 
   /// `This Month`
@@ -2048,14 +2048,14 @@ class S {
     return Intl.message('This Year', name: 'thisYear', desc: '', args: []);
   }
 
-  /// `Edit/View`
+  /// `Open`
   String get editView {
-    return Intl.message('Edit/View', name: 'editView', desc: '', args: []);
+    return Intl.message('Open', name: 'editView', desc: '', args: []);
   }
 
-  /// `View`
+  /// `Open`
   String get view {
-    return Intl.message('View', name: 'view', desc: '', args: []);
+    return Intl.message('Open', name: 'view', desc: '', args: []);
   }
 
   /// `No Items Found`
@@ -2078,23 +2078,22 @@ class S {
     );
   }
 
-  /// `Records already sent to the server or currently being sent are kept on this phone. No records were deleted.`
+  /// `Records sent or being sent cannot be deleted. Nothing was deleted.`
   String get serverRetainedSubmissionsCannotBeDeleted {
     return Intl.message(
-      'Records already sent to the server or currently being sent are kept on this phone. No records were deleted.',
+      'Records sent or being sent cannot be deleted. Nothing was deleted.',
       name: 'serverRetainedSubmissionsCannotBeDeleted',
       desc: '',
       args: [],
     );
   }
 
-  /// `{count, plural, =1{1 draft was not sent: a draft is sent only after you open it and make it final.} other{{count} drafts were not sent: a draft is sent only after you open it and make it final.}}`
+  /// `{count, plural, =1{1 draft was not sent. Open it and tap Final data.} other{{count} drafts were not sent. Open each and tap Final data.}}`
   String draftsNotSent(int count) {
     return Intl.plural(
       count,
-      one: '1 draft was not sent: a draft is sent only after you open it and make it final.',
-      other:
-          '$count drafts were not sent: a draft is sent only after you open it and make it final.',
+      one: '1 draft was not sent. Open it and tap Final data.',
+      other: '$count drafts were not sent. Open each and tap Final data.',
       name: 'draftsNotSent',
       desc: 'After a send: drafts in the selection are never sent; only a record made final is.',
       args: [count],
@@ -2681,10 +2680,10 @@ class S {
     );
   }
 
-  /// `This phone has no list from the server for this place. If it should have one, sync first.`
+  /// `This phone has no list for this place. If it should have one, sync first.`
   String get placeCheckNoList {
     return Intl.message(
-      'This phone has no list from the server for this place. If it should have one, sync first.',
+      'This phone has no list for this place. If it should have one, sync first.',
       name: 'placeCheckNoList',
       desc: '',
       args: [],
@@ -2706,10 +2705,10 @@ class S {
     );
   }
 
-  /// `There is no other place where a record of this form can be added.`
+  /// `No other place takes records of this form.`
   String get placeCheckNoOther {
     return Intl.message(
-      'There is no other place where a record of this form can be added.',
+      'No other place takes records of this form.',
       name: 'placeCheckNoOther',
       desc: '',
       args: [],
@@ -2746,10 +2745,10 @@ class S {
     );
   }
 
-  /// `Rows of "{repeat}"`
+  /// `Rows of “{repeat}”`
   String moveRowsOf(String repeat) {
     return Intl.message(
-      'Rows of "$repeat"',
+      'Rows of “$repeat”',
       name: 'moveRowsOf',
       desc: '',
       args: [repeat],
@@ -2776,10 +2775,10 @@ class S {
     );
   }
 
-  /// `It holds entries of its place's list, which cannot go to another place: {names}. You can move only the rows added on the phone: they go to the new place in a new record, and the list's rows stay in this record.`
+  /// `It holds entries of its place's list, which cannot move: {names}. You can move only the rows added on the phone.`
   String placementListEntriesRows(String names) {
     return Intl.message(
-      'It holds entries of its place\'s list, which cannot go to another place: $names. You can move only the rows added on the phone: they go to the new place in a new record, and the list\'s rows stay in this record.',
+      'It holds entries of its place\'s list, which cannot move: $names. You can move only the rows added on the phone.',
       name: 'placementListEntriesRows',
       desc: '',
       args: [names],
@@ -2831,10 +2830,10 @@ class S {
     );
   }
 
-  /// `List entries added on this phone that only it uses go with it: {count}.`
+  /// `Entries added on this phone that only it uses go with it: {count}.`
   String recordEntriesGo(int count) {
     return Intl.message(
-      'List entries added on this phone that only it uses go with it: $count.',
+      'Entries added on this phone that only it uses go with it: $count.',
       name: 'recordEntriesGo',
       desc: '',
       args: [count],
@@ -2851,10 +2850,10 @@ class S {
     );
   }
 
-  /// `These list entries were added on this phone, and {place}'s list holds an entry of the same name. For each, choose «From the list» or «Keep it new».`
+  /// `These entries have names already in {place}'s list. For each, choose From the list or New entry.`
   String listMatchIntro(String place) {
     return Intl.message(
-      'These list entries were added on this phone, and $place\'s list holds an entry of the same name. For each, choose «From the list» or «Keep it new».',
+      'These entries have names already in $place\'s list. For each, choose From the list or New entry.',
       name: 'listMatchIntro',
       desc: '',
       args: [place],
@@ -2891,10 +2890,10 @@ class S {
     );
   }
 
-  /// `Keep it new`
+  /// `New entry`
   String get listMatchKeepNew {
     return Intl.message(
-      'Keep it new',
+      'New entry',
       name: 'listMatchKeepNew',
       desc: '',
       args: [],
@@ -2966,10 +2965,10 @@ class S {
     );
   }
 
-  /// `A record, whole or some of its rows, can be moved only before it is first sent. This one has been sent, or is being sent, and the server may have it: ask your supervisor to correct its place.`
+  /// `This record is sent or being sent, so it cannot be moved: ask your system admin to correct its place.`
   String get placementNotAllowed {
     return Intl.message(
-      'A record, whole or some of its rows, can be moved only before it is first sent. This one has been sent, or is being sent, and the server may have it: ask your supervisor to correct its place.',
+      'This record is sent or being sent, so it cannot be moved: ask your system admin to correct its place.',
       name: 'placementNotAllowed',
       desc: '',
       args: [],
@@ -2986,50 +2985,50 @@ class S {
     );
   }
 
-  /// `This record, its form version or its place cannot be read on this phone. Sync, then try again.`
+  /// `This record's data cannot be read on this phone. Sync, then try again.`
   String get placementUnreadable {
     return Intl.message(
-      'This record, its form version or its place cannot be read on this phone. Sync, then try again.',
+      'This record\'s data cannot be read on this phone. Sync, then try again.',
       name: 'placementUnreadable',
       desc: '',
       args: [],
     );
   }
 
-  /// `A record of this form cannot be added in that place. Choose another place.`
+  /// `Records of this form cannot be added in that place. Choose another place.`
   String get placementNotOffered {
     return Intl.message(
-      'A record of this form cannot be added in that place. Choose another place.',
+      'Records of this form cannot be added in that place. Choose another place.',
       name: 'placementNotOffered',
       desc: '',
       args: [],
     );
   }
 
-  /// `It holds entries of its place's list, which cannot go to another place: {names}. If the record belongs to another place, ask your supervisor to correct it.`
+  /// `It holds entries of its place's list, which cannot move: {names}. If it belongs elsewhere, ask your system admin to correct it.`
   String placementListEntries(String names) {
     return Intl.message(
-      'It holds entries of its place\'s list, which cannot go to another place: $names. If the record belongs to another place, ask your supervisor to correct it.',
+      'It holds entries of its place\'s list, which cannot move: $names. If it belongs elsewhere, ask your system admin to correct it.',
       name: 'placementListEntries',
       desc: '',
       args: [names],
     );
   }
 
-  /// `It holds list entries added on this phone that another record uses too: {names}. An entry is in one place only: remove it from one of them.`
+  /// `Another record also uses list entries added on this phone: {names}. An entry belongs to one place: remove it from one of them.`
   String placementSharedEntries(String names) {
     return Intl.message(
-      'It holds list entries added on this phone that another record uses too: $names. An entry is in one place only: remove it from one of them.',
+      'Another record also uses list entries added on this phone: $names. An entry belongs to one place: remove it from one of them.',
       name: 'placementSharedEntries',
       desc: '',
       args: [names],
     );
   }
 
-  /// `It holds list entries added on this phone that a row staying in this record uses too: {names}. An entry is in one place only: take the rows that use it along, or remove it from one of them.`
+  /// `A row staying here uses entries added on this phone: {names}. An entry belongs to one place: take the rows that use it along, or remove it from one of them.`
   String placementSharedEntriesRows(String names) {
     return Intl.message(
-      'It holds list entries added on this phone that a row staying in this record uses too: $names. An entry is in one place only: take the rows that use it along, or remove it from one of them.',
+      'A row staying here uses entries added on this phone: $names. An entry belongs to one place: take the rows that use it along, or remove it from one of them.',
       name: 'placementSharedEntriesRows',
       desc: '',
       args: [names],
@@ -3048,10 +3047,10 @@ class S {
     );
   }
 
-  /// `The new place's list just changed, so nothing was changed. Try again.`
+  /// `The new place's list just changed. Try again.`
   String get placementListChanged {
     return Intl.message(
-      'The new place\'s list just changed, so nothing was changed. Try again.',
+      'The new place\'s list just changed. Try again.',
       name: 'placementListChanged',
       desc: '',
       args: [],
@@ -3068,10 +3067,10 @@ class S {
     );
   }
 
-  /// `Whether these rows show depends on {names}, which a new record cannot take: there they could be hidden, and lost when it is saved. Move the whole record if all its rows belong to the other place; otherwise ask your supervisor.`
+  /// `These rows could be hidden in a new record, as they depend on {names}. Move the whole record if it belongs to the other place; otherwise ask your system admin.`
   String placementRowsVisibility(String names) {
     return Intl.message(
-      'Whether these rows show depends on $names, which a new record cannot take: there they could be hidden, and lost when it is saved. Move the whole record if all its rows belong to the other place; otherwise ask your supervisor.',
+      'These rows could be hidden in a new record, as they depend on $names. Move the whole record if it belongs to the other place; otherwise ask your system admin.',
       name: 'placementRowsVisibility',
       desc: '',
       args: [names],
@@ -3202,10 +3201,10 @@ class S {
     );
   }
 
-  /// `Select one record to move it.`
+  /// `Choose one record to move.`
   String get placementOneRecord {
     return Intl.message(
-      'Select one record to move it.',
+      'Choose one record to move.',
       name: 'placementOneRecord',
       desc: '',
       args: [],
@@ -3222,10 +3221,10 @@ class S {
     );
   }
 
-  /// `Choose the rows that go to a new record in another place. The rest stays in this record.`
+  /// `Choose the rows that go to a new record in another place.`
   String get splitChooseRows {
     return Intl.message(
-      'Choose the rows that go to a new record in another place. The rest stays in this record.',
+      'Choose the rows that go to a new record in another place.',
       name: 'splitChooseRows',
       desc: '',
       args: [],
@@ -3264,10 +3263,11 @@ class S {
     );
   }
 
-  /// `{count, plural, =1{1 record selected} other{{count} records selected}}`
+  /// `{count, plural, =0{No record selected} =1{1 record selected} other{{count} records selected}}`
   String recordsSelected(int count) {
     return Intl.plural(
       count,
+      zero: 'No record selected',
       one: '1 record selected',
       other: '$count records selected',
       name: 'recordsSelected',
@@ -3320,25 +3320,30 @@ class S {
     );
   }
 
-  /// `Both records become drafts: open each and make it final to send it.`
+  /// `Both records become drafts. Open each and tap Final data.`
   String get splitDraftsNext {
     return Intl.message(
-      'Both records become drafts: open each and make it final to send it.',
+      'Both records become drafts. Open each and tap Final data.',
       name: 'splitDraftsNext',
       desc: '',
       args: [],
     );
   }
 
-  /// `Open it`
+  /// `Open record`
   String get splitOpenNew {
-    return Intl.message('Open it', name: 'splitOpenNew', desc: '', args: []);
+    return Intl.message(
+      'Open record',
+      name: 'splitOpenNew',
+      desc: '',
+      args: [],
+    );
   }
 
-  /// `Left empty in the new record, to fill before making it final: {fields}.`
+  /// `Fields left empty in the new record: {fields}. Fill them before you tap Final data.`
   String splitLeftEmpty(String fields) {
     return Intl.message(
-      'Left empty in the new record, to fill before making it final: $fields.',
+      'Fields left empty in the new record: $fields. Fill them before you tap Final data.',
       name: 'splitLeftEmpty',
       desc: '',
       args: [fields],
@@ -3400,9 +3405,9 @@ class S {
     return Intl.message('Places', name: 'placesList', desc: '', args: []);
   }
 
-  /// `New record`
+  /// `Add record`
   String get newRecord {
-    return Intl.message('New record', name: 'newRecord', desc: '', args: []);
+    return Intl.message('Add record', name: 'newRecord', desc: '', args: []);
   }
 
   /// `Not sent {count}`

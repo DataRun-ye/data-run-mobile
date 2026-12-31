@@ -32,7 +32,7 @@ void main() {
 
   testWidgets(
       'its filters name each state by its icon and its word, as the '
-      'summary does: «مرسلة», never «مزامنة»; a state kept shows so in the '
+      'summary does: «مُرسل», never «مزامنة»; a state kept shows so in the '
       'footer', (tester) async {
     final form = (await tester.runAsync(() async {
       final form = await storeHouseholdForm(db);

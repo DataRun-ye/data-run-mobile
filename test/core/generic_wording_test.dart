@@ -131,13 +131,13 @@ void main() {
     final en = (jsonDecode(File('lib/l10n/intl_en.arb').readAsStringSync())
         as Map<String, dynamic>);
     for (final (key, arStep, enStep) in [
-      ('placementNotAllowed', 'اطلب من مشرفك', 'ask your supervisor'),
+      ('placementNotAllowed', 'اطلب من مسؤول النظام', 'ask your system admin'),
       ('placementUnreadable', 'زامن', 'Sync'),
       ('placementNotOffered', 'اختر مكانًا آخر', 'Choose another place'),
       // No advice to remove what the record holds (owner, item A): what
-      // cannot go stays, and a record of another place is the
-      // supervisor's to correct.
-      ('placementListEntries', 'اطلب من مشرفك', 'ask your supervisor'),
+      // cannot go stays, and a record of another place is the system
+      // admin's to correct.
+      ('placementListEntries', 'اطلب من مسؤول النظام', 'ask your system admin'),
       ('placementSharedEntries', 'أزله من أحدهما', 'remove it from one'),
       (
         'placementSharedEntriesRows',

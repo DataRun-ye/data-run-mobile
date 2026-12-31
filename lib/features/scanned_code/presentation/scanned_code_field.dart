@@ -1,4 +1,5 @@
 import 'package:datarunmobile/app/di/injection.dart';
+import 'package:datarunmobile/core/form/element_template/field_template.entity.dart';
 import 'package:datarunmobile/core/form/element_template/scan_settings.dart';
 import 'package:datarunmobile/core/form/ui/factories/hint_provider.dart';
 import 'package:datarunmobile/features/form_submission/application/element/form_element.dart';
@@ -21,20 +22,23 @@ import 'package:scanned_code/scanned_code.dart';
 
 /// Opens the camera for a field and gives the accepted code, or null;
 /// [duplicateRow] refuses a code another row of the record holds (R6),
-/// null outside a repeat.
+/// null outside a repeat; [countField] is the field a typed bale's count
+/// goes to, whose rules the count keeps, null when the field fills none.
 typedef OpenScanner = Future<EnteredCode?> Function(
   BuildContext context,
   ScanSettings settings, {
   required DuplicateRow? duplicateRow,
+  required FieldTemplate? countField,
 });
 
 /// Opens typed entry for a field, starting on [level], and gives the code
-/// typed, or null; [duplicateRow] as for [OpenScanner].
+/// typed, or null; [duplicateRow] and [countField] as for [OpenScanner].
 typedef OpenTypedEntryFor = Future<EnteredCode?> Function(
   BuildContext context,
   ScanSettings settings,
   CodeLevel? level, {
   required DuplicateRow? duplicateRow,
+  required FieldTemplate? countField,
 });
 
 /// A scanned-code field in a form (scan-flow design 1.6): a tap opens the
@@ -64,15 +68,19 @@ class ScannedCodeField extends StatelessWidget {
     BuildContext context,
     ScanSettings settings, {
     required DuplicateRow? duplicateRow,
+    required FieldTemplate? countField,
   }) =>
       ScanLabelScreen.open(context,
-          settings: settings, duplicateRow: duplicateRow);
+          settings: settings,
+          duplicateRow: duplicateRow,
+          countField: countField);
 
   static Future<EnteredCode?> _openTypedEntry(
     BuildContext context,
     ScanSettings settings,
     CodeLevel? level, {
     required DuplicateRow? duplicateRow,
+    required FieldTemplate? countField,
   }) =>
       TypedEntryDialog.open(
         context,
@@ -80,6 +88,7 @@ class ScannedCodeField extends StatelessWidget {
         action: TypedEntryAction.useCode,
         startLevel: level,
         duplicateRow: duplicateRow,
+        countField: countField,
       );
 
   /// Whether the field is in a repeat's row, which the person can delete.
@@ -135,6 +144,8 @@ class ScannedCodeField extends StatelessWidget {
         final value = field.value;
         final empty = value == null || value.isEmpty;
         final refused = targets is FillsRefused;
+        final countField =
+            targets is FillTargets ? targets.countField : null;
         final enabled = field.control.enabled && !refused;
         void enter(EnteredCode? entered) {
           if (entered == null || targets is! FillTargets) return;
@@ -155,6 +166,7 @@ class ScannedCodeField extends StatelessWidget {
             field.context,
             settings,
             duplicateRow: _duplicateRow(formInstance),
+            countField: countField,
           )),
           child: InputDecorator(
             decoration: InputDecoration(
@@ -205,6 +217,7 @@ class ScannedCodeField extends StatelessWidget {
                     settings,
                     empty ? null : texts.codeOf(value)?.level,
                     duplicateRow: _duplicateRow(formInstance),
+                    countField: countField,
                   )),
                   icon: const Icon(Icons.keyboard),
                   label: Text(S.of(context).scanTypeCode),

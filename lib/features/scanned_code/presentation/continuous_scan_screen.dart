@@ -481,6 +481,7 @@ class _ContinuousScanScreenState extends State<ContinuousScanScreen>
             startLevel: last?.level,
             scannedBaleNumber: baleNumber,
             duplicateRow: _rows.duplicateRow,
+            countField: _rows.targets.countField,
             reader: widget.reader,
             signals: widget.signals,
           ),

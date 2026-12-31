@@ -105,7 +105,7 @@ sealed class ScanFillTargets {
           '${missing.join(' and ')}';
     });
     if (problems.isNotEmpty) return FillsRefused(problems);
-    return FillTargets(countId: count?.id, entryMethodId: entryMethod?.id);
+    return FillTargets(countField: count, entryMethodId: entryMethod?.id);
   }
 
   /// The types a counted quantity fits, as data-run-api's publish check
@@ -133,11 +133,15 @@ sealed class ScanFillTargets {
       : 'in the rows of `$scope`';
 }
 
-/// The fills' target fields, by id; null for a fill not set.
+/// The fills' target fields; null for a fill not set.
 final class FillTargets extends ScanFillTargets {
-  const FillTargets({this.countId, this.entryMethodId});
+  const FillTargets({this.countField, this.entryMethodId});
 
-  final String? countId;
+  /// The field the count goes to, whose rules a count typed for it keeps
+  /// (typedCountProblem).
+  final FieldTemplate? countField;
+
+  String? get countId => countField?.id;
   final String? entryMethodId;
 }
 

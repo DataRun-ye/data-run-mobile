@@ -172,9 +172,9 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  Future<void> typeBale(WidgetTester tester, String number, String count) async {
-    await tester.tap(find.widgetWithText(TextButton, 'كتابة الرمز'));
-    await tester.pumpAndSettle();
+  /// [number] and [count] typed into the typed entry open, then
+  /// «استخدام الرمز».
+  Future<void> typeInto(WidgetTester tester, String number, String count) async {
     final boxes = find.descendant(
         of: find.byType(TypedEntryDialog), matching: find.byType(TextField));
     await tester.enterText(boxes.at(0), number);
@@ -184,15 +184,27 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  /// A tap on the field, the camera started, and the bale of [baleCode]
-  /// shown to it whole.
-  Future<void> scanBale(WidgetTester tester) async {
+  /// «كتابة الرمز» under the field, then [number] and [count] typed.
+  Future<void> typeBale(WidgetTester tester, String number, String count) async {
+    await tester.tap(find.widgetWithText(TextButton, 'كتابة الرمز'));
+    await tester.pumpAndSettle();
+    await typeInto(tester, number, count);
+  }
+
+  /// A tap on the field, and the camera started.
+  Future<void> openCamera(WidgetTester tester) async {
     await tester.tap(find.descendant(
         of: find.byType(ScannedCodeField),
         matching: find.byType(InputDecorator)));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
     await settleCamera(tester);
+  }
+
+  /// A tap on the field, the camera started, and the bale of [baleCode]
+  /// shown to it whole.
+  Future<void> scanBale(WidgetTester tester) async {
+    await openCamera(tester);
     platform().frame([baleNumberStrip, baleContentStrip]);
     await tester.pump();
     await tester.pump();
@@ -310,6 +322,51 @@ void main() {
       expect(row.element('code').value, baleCode);
       expect(row.element('nets').value, 50);
       expect(row.element('how').value, 'SCANNED');
+    });
+  });
+
+  group(
+      'a typed bale\'s count of 0, which the row\'s count field refuses: '
+      'its message under the count, and the field stays empty', () {
+    const atLeastOne = 'يجب أن تكون القيمة أكبر من أو تساوي 1.';
+
+    testWidgets('typed from «كتابة الرمز» under the field', (tester) async {
+      build(const []);
+      final added = addRow();
+      await pumpEditor(tester, row: added, isNew: true);
+
+      await typeBale(tester, '069733253918768274', '0');
+
+      expect(find.text(atLeastOne), findsOneWidget);
+      expect(find.byType(TypedEntryDialog), findsOneWidget,
+          reason: 'refused, it stays open');
+      await tester.tap(find.byTooltip('إغلاق'));
+      await tester.pumpAndSettle();
+      expect(added.element('code').value, isNull);
+      expect(added.element('nets').value, isNull);
+    });
+
+    testWidgets('typed from the camera\'s «كتابة الرمز»', (tester) async {
+      build(const []);
+      final added = addRow();
+      await pumpEditor(tester, row: added, isNew: true);
+      await openCamera(tester);
+      await tester.tap(find.widgetWithText(OutlinedButton, 'كتابة الرمز'));
+      await tester.pumpAndSettle();
+
+      await typeInto(tester, '069733253918768274', '0');
+
+      expect(find.text(atLeastOne), findsOneWidget);
+      expect(find.byType(TypedEntryDialog), findsOneWidget,
+          reason: 'refused, it stays open');
+      await tester.tap(find.byTooltip('إغلاق'));
+      await tester.pumpAndSettle();
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.byType(ScannedCodeField), findsOneWidget,
+          reason: 'back on the row editor');
+      expect(added.element('code').value, isNull);
+      expect(added.element('nets').value, isNull);
     });
   });
 }

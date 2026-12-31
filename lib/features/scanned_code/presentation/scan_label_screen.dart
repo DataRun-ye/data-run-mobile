@@ -1,3 +1,4 @@
+import 'package:datarunmobile/core/form/element_template/field_template.entity.dart';
 import 'package:datarunmobile/core/form/element_template/scan_settings.dart';
 import 'package:datarunmobile/features/scanned_code/application/entered_code.dart';
 import 'package:datarunmobile/features/scanned_code/application/scan_session.dart';
@@ -21,6 +22,7 @@ class ScanLabelScreen extends StatefulWidget {
     super.key,
     required this.settings,
     required this.duplicateRow,
+    required this.countField,
     this.reader,
     this.camera,
     this.signals = const ScanSignals(),
@@ -32,6 +34,10 @@ class ScanLabelScreen extends StatefulWidget {
   /// The record's check of a code another row holds (R6), which the camera
   /// and typed entry refuse; null outside a repeat.
   final DuplicateRow? duplicateRow;
+
+  /// The field a bale's count typed here goes to, as for
+  /// [TypedEntryDialog.countField].
+  final FieldTemplate? countField;
 
   /// For tests: a reader, a camera and a clock other than the phone's.
   final ScannedCodeReader? reader;
@@ -45,12 +51,14 @@ class ScanLabelScreen extends StatefulWidget {
     BuildContext context, {
     required ScanSettings settings,
     required DuplicateRow? duplicateRow,
+    required FieldTemplate? countField,
   }) =>
       Navigator.of(context).push<EnteredCode>(
         MaterialPageRoute(
           builder: (_) => ScanLabelScreen(
             settings: settings,
             duplicateRow: duplicateRow,
+            countField: countField,
           ),
         ),
       );
@@ -105,6 +113,7 @@ class _ScanLabelScreenState extends State<ScanLabelScreen> {
           action: TypedEntryAction.useCode,
           scannedBaleNumber: baleNumber,
           duplicateRow: widget.duplicateRow,
+          countField: widget.countField,
           reader: widget.reader,
           signals: widget.signals,
         ),

@@ -511,6 +511,37 @@ void main() {
     });
   });
 
+  testWidgets(
+      'a stained label typed with a count of 0, which the count field '
+      'refuses: its message under the count, typed entry stays open and no '
+      'row is added; 50 then adds it', (tester) async {
+    await openScreen(tester);
+    await tester.tap(find.widgetWithText(OutlinedButton, 'كتابة الرمز'));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(
+        find.widgetWithText(TextField, 'رقم بندل'), '069733253918768274');
+    await tester.enterText(find.widgetWithText(TextField, 'العدد'), '0');
+    await tester.tap(find.widgetWithText(FilledButton, 'إضافة'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('يجب أن تكون القيمة أكبر من أو تساوي 1.'),
+        findsOneWidget);
+    expect(find.byType(TypedEntryDialog), findsOneWidget,
+        reason: 'refused, it stays open');
+    expect(rows.rows, isEmpty);
+
+    await tester.enterText(find.widgetWithText(TextField, 'العدد'), '50');
+    await tester.tap(find.widgetWithText(FilledButton, 'إضافة'));
+    await tester.pumpAndSettle();
+    await settleCamera(tester);
+
+    expect(find.byType(TypedEntryDialog), findsNothing);
+    expect(rows.rows, hasLength(1));
+    expect(rows.countOf(rows.rows.single), 50);
+    expect(rows.rows.single.hasErrors, isFalse);
+  });
+
   /// Types [text] key by key as the phone's keyboard does, into the field
   /// that has the focus: a key replaces what is selected, or goes in at the
   /// cursor. It taps nothing: a field without the focus gets nothing.

@@ -285,7 +285,10 @@ void main() {
         child: child!,
       ),
       home: ScanLabelScreen(
-          settings: settings, duplicateRow: null, now: () => now),
+          settings: settings,
+          duplicateRow: null,
+          countField: null,
+          now: () => now),
     ));
     await settleCamera(tester);
   }
@@ -398,7 +401,10 @@ void main() {
         child: child!,
       ),
       home: ScanLabelScreen(
-          settings: settings, duplicateRow: null, now: () => now),
+          settings: settings,
+          duplicateRow: null,
+          countField: null,
+          now: () => now),
     ));
     await settleCamera(tester);
     await hold(tester, [baleContentStrip], const Duration(seconds: 3));

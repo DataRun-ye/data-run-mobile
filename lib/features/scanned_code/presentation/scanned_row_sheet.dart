@@ -2,9 +2,9 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:datarunmobile/features/form_submission/application/element/form_element.dart';
-import 'package:datarunmobile/features/form_submission/application/element/form_element_validator/form_element_validator.dart';
 import 'package:datarunmobile/features/scanned_code/application/scan_fills.dart';
 import 'package:datarunmobile/features/scanned_code/application/scanned_rows.dart';
+import 'package:datarunmobile/features/scanned_code/application/typed_count.dart';
 import 'package:datarunmobile/features/scanned_code/presentation/code_text.dart';
 import 'package:datarunmobile/features/scanned_code/presentation/label_date.dart';
 import 'package:datarunmobile/features/scanned_code/presentation/reveal_whole.dart';
@@ -15,7 +15,6 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
-import 'package:reactive_forms/reactive_forms.dart';
 import 'package:scanned_code/scanned_code.dart';
 
 /// What the row sheet closed with.
@@ -179,31 +178,16 @@ class _ScannedRowSheetState extends State<ScannedRowSheet> {
     super.dispose();
   }
 
-  /// The count typed, checked by the count field's own validators, its
+  /// The count typed, checked as typed entry checks a typed bale's
+  /// ([typedCountProblem]): by the count field's own validators, its
   /// messages the form's; an empty box asks for the count.
   int? _checked() {
-    final s = S.of(context);
-    final text = _count.text.trim();
-    if (text.isEmpty) {
-      setState(() => _error = s.scanCountRequired);
+    final text = _count.text;
+    if (typedCountProblem(_countField.template, text) case final problem?) {
+      setState(() => _error = problem);
       return null;
     }
-    final value = int.tryParse(text);
-    final field = _countField;
-    final control = FormControl<int>(
-      value: value,
-      validators: FieldValidators.getValidators(field.template),
-    );
-    final errors = value == null ? {'number': true} : control.errors;
-    if (errors.isNotEmpty) {
-      final MapEntry(:key, value: error) = errors.entries.first;
-      final message = validationMessages()[key];
-      setState(() => _error = key == 'required' || message == null
-          ? s.scanCountRequired
-          : message(error));
-      return null;
-    }
-    return value;
+    return int.parse(text.trim());
   }
 
   void _save() {

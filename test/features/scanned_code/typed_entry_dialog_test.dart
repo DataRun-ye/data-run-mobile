@@ -1,3 +1,4 @@
+import 'package:datarunmobile/core/form/element_template/field_template.entity.dart';
 import 'package:datarunmobile/core/form/element_template/scan_settings.dart';
 import 'package:datarunmobile/features/scanned_code/application/entered_code.dart';
 import 'package:datarunmobile/features/scanned_code/presentation/scan_signals.dart';
@@ -11,6 +12,7 @@ import 'package:scanned_code/scanned_code.dart';
 
 import '../../support/app_theme.dart';
 import '../../support/real_fonts.dart';
+import 'support/count_field.dart';
 import 'support/itn_labels.dart';
 
 /// Typed entry (scan-flow design 1.5) on a 360 dp phone in Arabic, right to
@@ -46,6 +48,7 @@ void main() {
     CodeLevel? startLevel,
     NormalizedCode? scannedBaleNumber,
     int? Function(NormalizedCode)? duplicateRow,
+    FieldTemplate? count,
   }) async {
     signals = _Signals();
     tester.view.devicePixelRatio = 3;
@@ -77,6 +80,11 @@ void main() {
                 startLevel: startLevel,
                 scannedBaleNumber: scannedBaleNumber,
                 duplicateRow: duplicateRow,
+                // The field the settings' fills.count names, as the form
+                // resolves it.
+                countField: settings.fills.count == null
+                    ? null
+                    : count ?? countField(),
                 signals: signals,
               ),
             ),

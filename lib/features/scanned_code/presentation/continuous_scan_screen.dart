@@ -507,8 +507,10 @@ class _ContinuousScanScreenState extends State<ContinuousScanScreen>
 
   /// A row tapped: the row editor for a row that needs more than the scan
   /// gave, else its sheet (S7). Either's «حذف الصف» deletes it, with
-  /// «تراجع» ([_delete]). The camera pauses meanwhile. Nothing opens once
-  /// the screen is leaving, as for [_type].
+  /// «تراجع» ([_delete]); the row editor's asks first where an edit not
+  /// saved would go with it, which «تراجع» does not put back
+  /// ([RepeatRowEditSession.deleteAction]). The camera pauses meanwhile.
+  /// Nothing opens once the screen is leaving, as for [_type].
   Future<void> _open(RepeatItemInstance row) async {
     if (_overCamera || _leaving) return;
     _overCamera = true;

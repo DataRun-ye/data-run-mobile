@@ -698,7 +698,7 @@ void main() {
 
     testWidgets(
         'the whole record, no pick from a list: the confirmation says the '
-        'whole record moves; it moves, and «افتحه» opens it there',
+        'whole record moves; it moves, and «فتح السجل» opens it there',
         (tester) async {
       final form = (await tester.runAsync(() async {
         final form = await store();

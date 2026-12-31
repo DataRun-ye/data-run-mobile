@@ -1,6 +1,5 @@
 import 'package:datarunmobile/app/stacked/app.router.dart';
 import 'package:datarunmobile/commons/custom_widgets/choice_sheet.dart';
-import 'package:datarunmobile/data/record_placement.dart';
 import 'package:datarunmobile/database/app_database.dart';
 import 'package:datarunmobile/database/shared/form_template_model.dart';
 import 'package:datarunmobile/database/shared/submission_status.dart';
@@ -205,7 +204,7 @@ void main() {
   for (final brightness in Brightness.values) {
     testWidgets(
         'the summary\'s floating "+" and its records table\'s are the home '
-        'card\'s "+": the tonal fill and its "on" colour, named «سجل جديد», '
+        'card\'s "+": the tonal fill and its "on" colour, named «إضافة سجل», '
         'in the ${brightness.name} theme', (tester) async {
       final form = (await tester.runAsync(store))!;
       final theme = appTheme(brightness: brightness);
@@ -546,7 +545,8 @@ void main() {
     // Team 9 has no code on the phone: «الفريق» comes before «الفريق 7».
     expect(
         find.descendant(
-            of: lines.last, matching: find.textContaining(teamLabelOf('7'))),
+            of: lines.last,
+            matching: find.textContaining('الفريق \u20667\u2069')),
         findsOneWidget);
     await tester.tap(lines.first);
     await tester.pumpAndSettle();
@@ -644,13 +644,11 @@ void main() {
     expect(lines, findsNWidgets(4), reason: 'North, South, East twice');
     // The team only where the place repeats: East's two lines (team 9 has
     // no code on the phone), never North's or South's, also team 7's.
-    expect(
-        find.descendant(
-            of: sheet, matching: find.textContaining(teamLabelOf(null))),
+    expect(find.descendant(of: sheet, matching: find.textContaining('الفريق')),
         findsNWidgets(2));
     expect(
         find.descendant(
-            of: sheet, matching: find.textContaining(teamLabelOf('7'))),
+            of: sheet, matching: find.textContaining('الفريق \u20667\u2069')),
         findsOneWidget);
     expect(navigation.opened, isEmpty);
     await tester
@@ -701,7 +699,7 @@ void main() {
     await openSummary(tester, form);
     await openRow(tester, '0416 المغلقة');
     await expectOneLinePicker(tester,
-        village: '0416 المغلقة', team: teamLabelOf(null), opens: 'a-closed-9');
+        village: '0416 المغلقة', team: 'الفريق', opens: 'a-closed-9');
     await unmountRecordsScreen(tester);
   });
 
@@ -718,9 +716,9 @@ void main() {
     await groupSummaryBy(tester, S.current.team);
     await settle(tester, rounds: 3);
     // Team 9's one record is East's.
-    await openRow(tester, teamLabelOf('9'));
+    await openRow(tester, 'الفريق \u20669\u2069');
     await expectOneLinePicker(tester,
-        village: '0415 الشرق', team: teamLabelOf('9'), opens: 'a-east-9');
+        village: '0415 الشرق', team: 'الفريق \u20669\u2069', opens: 'a-east-9');
     await unmountRecordsScreen(tester);
   });
 
@@ -744,7 +742,7 @@ void main() {
     await groupByEntryDay(tester);
     await openRow(tester, '2026-05-01');
     await expectOneLinePicker(tester,
-        village: '0412 الشمال', team: teamLabelOf('7'), opens: 'a-north');
+        village: '0412 الشمال', team: 'الفريق \u20667\u2069', opens: 'a-north');
     await unmountRecordsScreen(tester);
   });
 

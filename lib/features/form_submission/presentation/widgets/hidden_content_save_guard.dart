@@ -9,14 +9,14 @@ import 'package:flutter/material.dart';
 
 /// What the person answers when a save would delete content a rule hides.
 enum HiddenContentAnswer {
-  /// Save: nothing would be deleted, or «احذفها واحفظ».
+  /// Save: nothing would be deleted, or «حذف وحفظ».
   save,
 
   /// «متابعة التعديل», the default, a tap outside or back: nothing is
   /// written; the form or the row stays open as it was.
   keepEditing,
 
-  /// «اخرج دون حفظ», offered on the form screen's back, and on its save
+  /// «خروج دون حفظ», offered on the form screen's back, and on its save
   /// button when the question cannot be computed: nothing is written and
   /// the form closes; the record stays as last saved.
   leaveUnsaved,
@@ -208,7 +208,7 @@ class HiddenContentSaveDialog extends StatelessWidget {
           autofocus: true,
           onPressed: () =>
               Navigator.of(context).pop(HiddenContentAnswer.keepEditing),
-          child: Text(s.hiddenDropKeepEditing),
+          child: Text(s.keepEditing),
         ),
       ],
     );
@@ -217,7 +217,7 @@ class HiddenContentSaveDialog extends StatelessWidget {
 
 /// Says that a save could not tell what it would delete, so saved nothing,
 /// and what to do. «متابعة التعديل» is the default; with [leaving] (the
-/// form screen), «اخرج دون حفظ» too.
+/// form screen), «خروج دون حفظ» too.
 class HiddenContentCheckFailedDialog extends StatelessWidget {
   const HiddenContentCheckFailedDialog({super.key, this.leaving = false});
 
@@ -247,7 +247,7 @@ class HiddenContentCheckFailedDialog extends StatelessWidget {
           autofocus: true,
           onPressed: () =>
               Navigator.of(context).pop(HiddenContentAnswer.keepEditing),
-          child: Text(s.hiddenDropKeepEditing),
+          child: Text(s.keepEditing),
         ),
       ],
     );

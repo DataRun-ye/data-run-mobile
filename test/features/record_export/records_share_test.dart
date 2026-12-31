@@ -1,10 +1,12 @@
 import 'dart:convert';
 
 import 'package:datarunmobile/commons/custom_widgets/choice_sheet.dart';
+import 'package:datarunmobile/commons/custom_widgets/screen_title.dart';
 import 'package:datarunmobile/database/app_database.dart';
 import 'package:datarunmobile/database/shared/form_template_model.dart';
 import 'package:datarunmobile/database/shared/submission_status.dart';
 import 'package:datarunmobile/di/injection.dart';
+import 'package:datarunmobile/features/data_instance/application/table.providers.dart';
 import 'package:datarunmobile/features/data_instance/presentation/table_screen.dart';
 import 'package:datarunmobile/features/form/application/form_provider.dart';
 import 'package:datarunmobile/features/record_export/record_export.dart';
@@ -12,6 +14,7 @@ import 'package:datarunmobile/generated/l10n.dart';
 import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -22,7 +25,7 @@ import '../../support/summary_forms.dart';
 import '../../support/xlsx_reading.dart';
 
 /// The records table's «مشاركة»: one line per record, the evidence a
-/// dispute needs, as one file in the format the person picks («مشاركة كـ»:
+/// dispute needs, as one file in the format the person picks («المشاركة بصيغة»:
 /// Excel or CSV), behind the server's `share` setting. Every place, team
 /// and value here is invented.
 void main() {
@@ -103,7 +106,7 @@ void main() {
     await settle(tester);
   }
 
-  /// «مشاركة», from the bar's menu: the choice «مشاركة كـ» opens.
+  /// «مشاركة», from the bar's menu: the choice «المشاركة بصيغة» opens.
   Future<void> openShare(WidgetTester tester) async {
     await tester.tap(find.byKey(const ValueKey('records-more')));
     await settle(tester, rounds: 3);
@@ -120,8 +123,89 @@ void main() {
     await settle(tester, rounds: 3);
   }
 
+  test(
+      'the header\'s teams line names each team once, by its code, in the '
+      'codes\' order (7, 8, 10, 70), whatever order they are stored in',
+      () async {
+    await S.load(const Locale('ar'));
+    for (final (team, code) in [
+      ('team-70', '70'),
+      ('team-8', '8'),
+      ('team-10', '10'),
+      ('team-7', '7'),
+    ]) {
+      await storeTestTeam(db, team, code: code);
+      await storeTestAssignment(db,
+          assignment: 'a-$team', orgUnit: 'ou-$team', team: team);
+    }
+    // A second assignment of team 8: the team once.
+    await storeTestAssignment(db,
+        assignment: 'a-team-8-south', orgUnit: 'ou-south', team: 'team-8');
+
+    final scope = await readExportScope(db, {
+      'a-team-70',
+      'a-team-8',
+      'a-team-10',
+      'a-team-7',
+      'a-team-8-south',
+    });
+
+    expect(scope.teams, [
+      'الفريق \u20667\u2069',
+      'الفريق \u20668\u2069',
+      'الفريق \u206610\u2069',
+      'الفريق \u206670\u2069',
+    ]);
+  });
+
   testWidgets(
-      '«مشاركة» asks «مشاركة كـ»; CSV shares exactly one .csv, one line per '
+      'opened on a summary row\'s group, with a state filtered: the title\'s '
+      'line and the header\'s filters line isolate the group, a Latin one '
+      'in Arabic, and the state, each reading in its own direction',
+      (tester) async {
+    final form = (await tester.runAsync(store))!;
+    await pumpRecordsScreen(
+      tester,
+      const TableScreen(
+          formId: householdForm, assignmentId: 'a-north', title: 'Kind: In'),
+      locale: const Locale('ar'),
+      screen: const Size(360, 800),
+      overrides: [
+        formTemplateProvider(formId: form.id).overrideWith((ref) async => form),
+      ],
+      settle: false,
+    );
+    await settle(tester);
+    final s = S.current;
+    ProviderScope.containerOf(tester.element(find.byType(TableScreen)))
+        .read(dataInstanceFilterProvider(
+                formId: householdForm, assignmentId: 'a-north')
+            .notifier)
+        .toggleSyncStatus(InstanceSyncStatus.synced);
+    await settle(tester, rounds: 3);
+
+    const fsi = '\u2068', pdi = '\u2069';
+    final title =
+        tester.widget<ScreenTitle>(find.byKey(const ValueKey('records-title')));
+    expect(
+        title.subtitle, endsWith(' · ${fsi}Kind: In$pdi · $fsi${s.sent}$pdi'));
+
+    await shareAs(tester, ExportFormat.csv);
+    final lines = [
+      for (final line in utf8
+          .decode((await sharedFile(tester, sharer.shared.single)).bytes)
+          .split('\r\n'))
+        line.split(','),
+    ];
+    expect(lines[3], [
+      s.summaryFilter,
+      '${fsi}Kind: In$pdi · $fsi${s.status}$pdi: $fsi${s.sent}$pdi',
+    ]);
+    await unmountRecordsScreen(tester);
+  });
+
+  testWidgets(
+      '«مشاركة» asks «المشاركة بصيغة»; CSV shares exactly one .csv, one line per '
       'record: its id, place, day, state and last send attempt, blank when '
       'it was never sent; Excel exactly one .xlsx of the same lines; and '
       'their number by state', (tester) async {
@@ -160,7 +244,7 @@ void main() {
     ];
     expect(lines[0], [s.shareForm, 'Distribution']);
     expect(lines[1], [s.activity, 'نشاط تجريبي']);
-    expect(lines[2], [s.teams, 'الفريق 7']);
+    expect(lines[2], [s.teams, 'الفريق \u20667\u2069']);
     expect(lines[3], [s.summaryFilter, s.all]);
     expect(lines[4].first, s.sharedAt);
     expect(lines[5], ['سجلات هذا الهاتف فقط']);
@@ -258,7 +342,7 @@ void main() {
   });
 
   testWidgets(
-      'a double tap on «مشاركة» opens one «مشاركة كـ», and a quick double '
+      'a double tap on «مشاركة» opens one «المشاركة بصيغة», and a quick double '
       'tap on its line shares once and leaves the table open', (tester) async {
     final form = (await tester.runAsync(store))!;
     await open(tester, form);
@@ -286,7 +370,7 @@ void main() {
   });
 
   testWidgets(
-      'closing «مشاركة كـ» without a choice shares nothing; «مشاركة» asks '
+      'closing «المشاركة بصيغة» without a choice shares nothing; «مشاركة» asks '
       'again', (tester) async {
     final form = (await tester.runAsync(store))!;
     await open(tester, form);

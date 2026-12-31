@@ -249,10 +249,10 @@ void main() {
 
     await tester.tap(find.byType(Checkbox).at(1));
     await wait(tester, rounds: 3);
-    expect(says('تم اختيار سجل واحد'), isTrue);
+    expect(says('سجل واحد مختار'), isTrue);
     await tester.tap(find.byType(Checkbox).at(2));
     await wait(tester, rounds: 3);
-    expect(says('تم اختيار سجلين'), isTrue);
+    expect(says('سجلان مختاران'), isTrue);
     expect(find.descendant(of: header, matching: find.textContaining('عنصر')),
         findsNothing);
     expect(tester.takeException(), isNull);
@@ -621,7 +621,7 @@ void main() {
     }
 
     testWidgets(
-        '«أبقها جديدة»: the added entry moves with the record, as it is',
+        '«عنصر جديد»: the added entry moves with the record, as it is',
         (tester) async {
       final form = (await tester.runAsync(storeWithMatch))!;
       await openTable(tester, form);

@@ -124,7 +124,7 @@ void main() {
 
   testWidgets(
       'the last complete sync two days and more ago: the home says the '
-      'phone\'s data is old, with «زامن الآن»; a run that completes removes '
+      'phone\'s data is old, with «مزامنة الآن»; a run that completes removes '
       'it', (tester) async {
     await tester.runAsync(() => lastCompleteAgo(const Duration(hours: 50)));
     await openHome(tester);

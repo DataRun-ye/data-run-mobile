@@ -15,15 +15,16 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/app_theme.dart';
+import '../../support/pump_until.dart';
 import '../../support/records_harness.dart';
 import '../scanned_code/support/receipt_form.dart';
 
 /// The row editor's «حذف الصف», opened from the record's table: the remedy
 /// a row's error names («… أو احذف الصف»), where it is named. The table's
-/// confirm asks over the editor: «إلغاء» leaves the editor open as it was,
-/// «حذف» deletes the row as the record holds it, as the table's own delete
-/// does; a row just added has none, back takes it away. Every code here is
-/// invented.
+/// confirm asks over the editor, the one question, an edit in the row or
+/// not: «إلغاء» leaves the editor open as it was, «حذف» deletes the row as
+/// the record holds it, as the table's own delete does; a row just added
+/// has none, back takes it away. Every code here is invented.
 void main() {
   setUpAll(() => S.load(const Locale('ar')));
 
@@ -45,18 +46,6 @@ void main() {
   });
 
   final bale1 = baleWith(sscc(1));
-
-  /// Frames, the database's futures running between them, until [done]
-  /// holds; not within 500 frames, the test fails, saying [what].
-  Future<void> pumpUntil(
-      WidgetTester tester, bool Function() done, String what) async {
-    for (var frame = 0; !done(); frame++) {
-      if (frame >= 500) fail('$what: not within 500 frames');
-      await tester.runAsync(
-          () => Future<void>.delayed(const Duration(milliseconds: 2)));
-      await tester.pump(const Duration(milliseconds: 16));
-    }
-  }
 
   /// A draft receipt holding [rows], over [form] when given, in a place
   /// whose team has the form, open on the form screen at 360 dp, its rows'
@@ -110,7 +99,7 @@ void main() {
       .at(row - 1);
   final deleteRow = find.text('حذف الصف');
   final confirm = find.text('سيتم حذف 1 عنصر، هل أنت متأكد؟');
-  final rowHasErrors = find.textContaining('يحوي أخطاء');
+  final rowHasErrors = find.textContaining(' · فيه خطأ');
   final editor = find.byType(EditRowScreen);
 
   /// The row editor's box of the row's pallet.
@@ -146,6 +135,8 @@ void main() {
     await tester.tap(deleteRow);
     await tester.pumpAndSettle();
     expect(confirm, findsOneWidget);
+    expect(find.byType(AlertDialog), findsOneWidget,
+        reason: 'one question, the table\'s: it covers the edit too');
     expect(editor, findsOneWidget, reason: 'it asks over the editor');
   }
 
@@ -179,7 +170,8 @@ void main() {
     await tester.tap(find.widgetWithText(ElevatedButton, 'حذف'));
     await tester.pumpAndSettle();
 
-    expect(confirm, findsNothing);
+    expect(find.byType(AlertDialog), findsNothing,
+        reason: 'nothing asked a second time');
     expect(editor, findsNothing);
     expect(heldRows(), [(bale1, 'p1')]);
     expect(find.text('p9'), findsNothing);

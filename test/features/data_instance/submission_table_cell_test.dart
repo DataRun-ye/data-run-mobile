@@ -105,7 +105,7 @@ void main() {
           locale: const Locale('ar'), width: 60);
 
       expect(find.byIcon(Icons.assignment_ind), findsOneWidget);
-      expect(find.text('إعادة تعيين فريق آخر'), findsOneWidget);
+      expect(find.text('مُسنَد لفريق آخر'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
   });

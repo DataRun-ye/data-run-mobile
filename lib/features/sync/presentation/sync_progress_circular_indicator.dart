@@ -1,6 +1,5 @@
 import 'package:datarunmobile/core/sync_manager/sync_progress_global_state.dart';
 import 'package:datarunmobile/features/common_ui_element/common/app_colors.dart';
-import 'package:datarunmobile/generated/l10n.dart';
 import 'package:flutter/material.dart';
 import 'package:percent_indicator/circular_percent_indicator.dart';
 
@@ -60,10 +59,11 @@ class SyncProgressCircularIndicator extends StatelessWidget {
                       : failureColor ?? cs.error,
                   size: 40,
                 )
+              // Until the run completes, how far it is: the resources
+              // done of all, whatever their state so far.
               : Text(
-                  syncProgressInfo?.overallState.isSuccess == false
-                      ? '${syncProgressInfo?.completedResources}/${syncProgressInfo?.totalResources}'
-                      : S.of(context).configurationReady,
+                  '${syncProgressInfo?.completedResources ?? 0}/'
+                  '${syncProgressInfo?.totalResources ?? 0}',
                   style: Theme.of(context).textTheme.headlineMedium?.copyWith(
                       fontSize: 13.0,
                       fontWeight: FontWeight.bold,

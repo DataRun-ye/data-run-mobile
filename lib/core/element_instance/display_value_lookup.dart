@@ -2,9 +2,9 @@ import 'package:collection/collection.dart';
 import 'package:datarunmobile/app/di/injection.dart';
 import 'package:datarunmobile/core/form/element_template/get_item_local_string.dart';
 import 'package:datarunmobile/database/app_database.dart';
+import 'package:datarunmobile/core/util/team_label.dart';
 import 'package:drift/drift.dart';
 import 'package:injectable/injectable.dart';
-import 'package:intl/intl.dart';
 
 @injectable
 class DisplayValueLookup {
@@ -35,7 +35,7 @@ class DisplayValueLookup {
             .map((t) => t.code)
             .get();
     if (managed.isEmpty) return null;
-    return '${Intl.message('team')} ${managed.first ?? ''}'.trim();
+    return teamLabelOf(managed.first);
   }
 
   /// The labels of a select field's [values], each value once in the order

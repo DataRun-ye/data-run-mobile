@@ -43,7 +43,8 @@ class ReactiveAgeField extends ReactiveFormField<String, String> {
                 if (displayDob) ...[
                   const SizedBox(width: 8),
                   Text(
-                    '${S.current.dateOfBirth}: ${DateFormat.yMMMd().format(initValue.dateOfBirth)}',
+                    S.current.dateOfBirthIs(
+                        DateFormat.yMMMd().format(initValue.dateOfBirth)),
                     textAlign: TextAlign.center,
                   ),
                   const SizedBox(width: 12),

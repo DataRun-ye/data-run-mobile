@@ -1,19 +1,22 @@
 import 'package:datarunmobile/commons/custom_widgets/lazy_table.dart';
+import 'package:datarunmobile/commons/custom_widgets/table_heading.dart';
 import 'package:datarunmobile/core/form/element_template/get_item_local_string.dart';
 import 'package:datarunmobile/database/shared/form_template_model.dart';
 import 'package:datarunmobile/features/data_instance/application/models.dart';
-import 'package:datarunmobile/features/data_instance/presentation/cell_widgets/table_header_label.dart';
 import 'package:datarunmobile/generated/l10n.dart';
 import 'package:flutter/material.dart';
 
 /// A column of the records table before its width: its header, the
 /// header's text on a long-press, its share of the table's room
-/// ([lazyTableWidthsFilling]), and whether it holds numbers.
+/// ([lazyTableWidthsFilling]), whether it holds numbers, and the header's
+/// words when it is words ([TableHeaderLabel]), whose room the table
+/// measures ([TableHeadings]); null for an icon's.
 typedef RecordsColumn = ({
   Widget label,
   String tooltip,
   LazyTableShare share,
   bool numeric,
+  String? words,
 });
 
 /// A column's share of the room left by the fixed ones, as DataTable2's
@@ -33,9 +36,10 @@ mixin TableColumnsBuildExtension {
       if (showOrgUnit)
         (
           tooltip: S.current.place,
-          label: TableHeaderLabel(label: S.current.place, maxLines: 2),
+          label: TableHeaderLabel(label: S.current.place),
           share: (fixed: null, weight: _medium),
           numeric: false,
+          words: S.current.place,
         ),
       ..._getDynamicFormFields(templateModel, appAppearance),
       ..._getDatesColumn(appAppearance),
@@ -48,18 +52,20 @@ mixin TableColumnsBuildExtension {
       final label = getItemLocalString(f.label.unlock, defaultString: f.name);
       return (
         tooltip: label,
-        label: TableHeaderLabel(label: label, maxLines: 2),
+        label: TableHeaderLabel(label: label),
         share: (
           fixed: null,
           weight: appAppearance.compact ? _small : _medium,
         ),
         numeric: f.type?.isNumeric == true,
+        words: label,
       );
     }).toList();
   }
 
-  /// The state's narrow column of icons, headed by an icon named by its
-  /// tooltip: its word was cut at every text size.
+  /// The state's narrow column of icons, headed by an icon: its word was
+  /// cut at every text size. Its name is its semantic label for a screen
+  /// reader, and its tooltip on a long press.
   RecordsColumn _getStatusColumn(TableAppearance appAppearance) {
     return (
       tooltip: S.current.status,
@@ -72,6 +78,7 @@ mixin TableColumnsBuildExtension {
         weight: _small,
       ),
       numeric: false,
+      words: null,
     );
   }
 
@@ -88,6 +95,7 @@ mixin TableColumnsBuildExtension {
         weight: _small,
       ),
       numeric: false,
+      words: null,
     );
   }
 
@@ -96,15 +104,17 @@ mixin TableColumnsBuildExtension {
     return [
       (
         tooltip: S.current.created,
-        label: TableHeaderLabel(label: S.current.created, maxLines: 2),
+        label: TableHeaderLabel(label: S.current.created),
         share: (fixed: null, weight: weight),
         numeric: false,
+        words: S.current.created,
       ),
       (
         tooltip: S.current.modified,
-        label: TableHeaderLabel(label: S.current.modified, maxLines: 2),
+        label: TableHeaderLabel(label: S.current.modified),
         share: (fixed: null, weight: weight),
         numeric: false,
+        words: S.current.modified,
       ),
     ];
   }

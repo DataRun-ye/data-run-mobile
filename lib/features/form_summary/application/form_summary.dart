@@ -3,6 +3,7 @@ import 'package:datarunmobile/core/data_instance/form_data_aggregator.dart';
 import 'package:datarunmobile/core/util/date_helper.dart';
 import 'package:datarunmobile/core/util/search_folding.dart';
 import 'package:datarunmobile/core/util/string_extension.dart';
+import 'package:datarunmobile/core/util/team_label.dart';
 import 'package:datarunmobile/database/shared/assignment_status.dart';
 import 'package:datarunmobile/database/shared/submission_status.dart';
 import 'package:datarunmobile/database/shared/value_type.dart';
@@ -570,7 +571,7 @@ class SummarySource {
       case SummaryKeyKind.team:
         final place = labels.places[record.assignment];
         if (place == null) return GroupValue.none;
-        return GroupValue(id: place.team, label: place.teamLabel);
+        return _teamValue(place.team, place.teamCode);
       case SummaryKeyKind.entryDay:
         final created = record.createdDate;
         if (created == null) return GroupValue.none;
@@ -590,6 +591,26 @@ class SummarySource {
       );
 
   static const _unknownOrder = 1 << 30;
+
+  /// A team, named by its code ([teamLabelOf]), in its place among the
+  /// teams by code ([_teamOrder]).
+  GroupValue _teamValue(String id, String? code) => GroupValue(
+        id: id,
+        label: teamLabelOf(code),
+        order: _teamOrder[code?.trim() ?? '']!,
+      );
+
+  /// Each team code the summary's labels hold (the records' assignments'
+  /// teams, a Team field's teams), by its place among them in natural
+  /// order ([compareTeamCodes]: 7, 8, 10, 70): what a team's value sorts
+  /// by, as an option's sorts by its place in its option set.
+  late final Map<String, int> _teamOrder = {
+    for (final (order, code) in {
+      for (final place in labels.places.values) place.teamCode?.trim() ?? '',
+      for (final code in labels.teamCodes.values) code.trim(),
+    }.sorted(compareTeamCodes).indexed)
+      code: order,
+  };
 
   GroupValue _fieldValue(SummaryKeyField field, Object? raw) {
     final text = raw?.toString() ?? '';
@@ -627,7 +648,9 @@ class SummarySource {
         final day = DateHelper.uiDateFormat().format(date.toLocal());
         return GroupValue(id: day, label: day);
       case ValueType.Team:
-        return GroupValue(id: text, label: labels.teams[text] ?? text);
+        return labels.teamCodes.containsKey(text)
+            ? _teamValue(text, labels.teamCodes[text])
+            : GroupValue(id: text, label: text, order: _unknownOrder);
       case ValueType.OrganisationUnit:
         return GroupValue(
             id: text,

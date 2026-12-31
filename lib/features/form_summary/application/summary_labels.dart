@@ -36,12 +36,16 @@ class SummaryPlace extends SummaryOrgUnit {
     required super.orgUnitLabel,
     required super.orgUnitName,
     required this.team,
-    required this.teamLabel,
+    this.teamCode,
     super.orgUnitCode,
   });
 
   final String team;
-  final String teamLabel;
+
+  /// The team's code, as the server sends it: what the team's rows are
+  /// sorted by; a screen names the team by it (`teamLabelOf`). Null when
+  /// the phone holds none.
+  final String? teamCode;
 }
 
 /// One option of a choice: its label and its place in its option set.
@@ -59,7 +63,7 @@ class SummaryLabels {
     this.places = const {},
     this.formPlaces = const {},
     this.options = const {},
-    this.teams = const {},
+    this.teamCodes = const {},
     this.orgUnits = const {},
     this.orgUnitCodes = const {},
   });
@@ -77,8 +81,9 @@ class SummaryLabels {
   /// (an option's code, name or id).
   final Map<String, Map<String, SummaryOption>> options;
 
-  /// A team's name, by its id, for a Team field.
-  final Map<String, String> teams;
+  /// A team's code, by its id, for a Team field: '' when it has none; no
+  /// entry for a team not on the phone.
+  final Map<String, String> teamCodes;
 
   /// A place's name, by its id, for an org unit field.
   final Map<String, String> orgUnits;
@@ -137,7 +142,7 @@ Future<SummaryLabels> readSummaryLabels(
         orgUnitLabel: unit.orgUnitLabel,
         orgUnitName: unit.orgUnitName,
         team: team,
-        teamLabel: teamLabelOf(teamCodes[team]),
+        teamCode: teamCodes[team],
       );
     }
   }
@@ -168,9 +173,9 @@ Future<SummaryLabels> readSummaryLabels(
     }
   }
 
-  final teamNames = {
-    for (final team in managedTeams) team.id: teamLabelOf(team.code),
-    for (final team in allTeams) team.id: teamLabelOf(team.code),
+  final fieldTeamCodes = {
+    for (final team in managedTeams) team.id: team.code ?? '',
+    for (final team in allTeams) team.id: team.code ?? '',
   };
 
   final placeIds = <String>{
@@ -199,7 +204,7 @@ Future<SummaryLabels> readSummaryLabels(
     formPlaces: formPlaces ??
         await readFormPlaces(db, activityId: activityId, formId: formId),
     options: options,
-    teams: teamNames,
+    teamCodes: fieldTeamCodes,
     orgUnits: placeNames,
     orgUnitCodes: placeCodes,
   );

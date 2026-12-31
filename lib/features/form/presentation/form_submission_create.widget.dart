@@ -143,7 +143,9 @@ class _FormListItem extends ConsumerWidget {
                   color: cs.surfaceContainerLow,
                   borderRadius: BorderRadius.circular(5),
                 ),
-                child: Text('v${formTemplate.versionNumber}',
+                child: Text(
+                    S.of(context)
+                        .formVersionBadge('${formTemplate.versionNumber}'),
                     style: metadataStyle),
               ),
             ],

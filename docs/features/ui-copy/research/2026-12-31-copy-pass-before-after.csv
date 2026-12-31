@@ -1,0 +1,353 @@
+key,screen,ar_before,ar_after,en_before,en_after
+[retired] configurationReady → the ring's n/m counter until the run completes,Sync progress ring,اكتملت تهيئة التطبيق,{done}/{total},Configuration Ready,{done}/{total}
+"[retired] validationError, a record item answered with no text → submissionServerError",Record failure dialog,يرجى تصحيح الأخطاء في الاستمارة قبل المتابعة.,لم يُرسل هذا السجل. أرسله لاحقًا، وإن تكرر، فأبلغ مسؤول النظام.,Please correct the errors in the form.,"This record was not sent. Send it later; if it keeps happening, tell your system admin."
+"[retired] validationError, any other 400/406/409/422 with no text → generalErrorMessage",Error text: requests,يرجى تصحيح الأخطاء في الاستمارة قبل المتابعة.,تعذّر إكمال العملية. حاول مرة أخرى، وإن تكرر، فأبلغ مسؤول النظام.,Please correct the errors in the form.,"This could not be completed. Try again; if it keeps happening, tell your system admin."
+"[site] ErrorMessage fallback (12 codes, unknown errors): generalErrorTitle → generalErrorMessage","Error text: dialogs, snackbars, error panel",حدث خطأ ما,تعذّر إكمال العملية. حاول مرة أخرى، وإن تكرر، فأبلغ مسؤول النظام.,Something went wrong,"This could not be completed. Try again; if it keeps happening, tell your system admin."
+[site] home form card button: addNew → newRecord,Home: form cards,جديد,إضافة سجل,Add New,Add record
+[site] row editor leave dialog stay button: cancel → keepEditing,Row editor: unsaved changes dialog,إلغاء,متابعة التعديل,Cancel,Keep editing
+[site] settings account row: loginUsername → username,Settings: account,حساب تسجيل الدخول,اسم المستخدم,Login Username,Username
+[site] uncoded or unknown-code server text → submissionServerError / generalErrorMessage (known item 1),Record failure dialog; error text,(the server's English text),لم يُرسل هذا السجل. أرسله لاحقًا، وإن تكرر، فأبلغ مسؤول النظام. | تعذّر إكمال العملية. حاول مرة أخرى، وإن تكرر، فأبلغ مسؤول النظام.,(the server's English text),"This record was not sent. Send it later; if it keeps happening, tell your system admin. | This could not be completed. Try again; if it keeps happening, tell your system admin."
+[site] unreadable stored failure message: syncFailed → submissionServerError (known item 2),Record failure dialog,فشل مزامنة,لم يُرسل هذا السجل. أرسله لاحقًا، وإن تكرر، فأبلغ مسؤول النظام.,Sync Failed,"This record was not sent. Send it later; if it keeps happening, tell your system admin."
+accountDisabled (removed),not shown: its code is raised nowhere in lib/,تم تعطيل هذا الحساب. يرجى الاتصال بمسؤول النظام للمساعدة.,,This account is disabled. Contact your system administrator for details.,
+actionNeedsConfirmation (removed),not shown: no reachable use on develop,تأكيد الطلب,,confirm before proceed,
+activityFormsCouldNotLoad,Home screen,تعذّر عرض الاستمارات. حاول مرة أخرى، وإن تكرر ذلك فأخبر مسؤول النظام.,تعذّر عرض الاستمارات. حاول مرة أخرى، وإن تكرر، فأبلغ مسؤول النظام.,"The forms could not be shown. Try again; if it happens again, tell your system administrator.","The forms could not be shown. Try again; if it keeps happening, tell your system admin."
+activityNoForms,Home: form cards,لا توجد لك استمارات في هذا النشاط. زامن الإعدادات، وإن لم تظهر فأخبر مشرفك.,لا توجد لك استمارات في هذا النشاط. زامن، وإن لم تظهر، فأبلغ مسؤول النظام.,"You have no forms in this activity. Sync the settings; if none show, tell your supervisor.","You have no forms in this activity. Sync; if none show, tell your system admin."
+addAnItem (removed),not shown: no reachable use on develop,إضافة عنصر,,Add an Item,
+addNew (removed),Row editor; Repeat table in a form; List-entry field (picker); Home: form cards,جديد,,Add New,
+addRow (new),Repeat table in a form (was addNew),,إضافة صف,,Add row
+allocatedResources (removed),not shown: no reachable use on develop,الموارد المخصصة,,Allocated Resources,
+allSubmissions (removed),not shown: no reachable use on develop,كل المرسلات,,All Submissions,
+and (removed),not shown: no reachable use on develop,و,,And,
+apiError (removed),not shown: no reachable use on develop,حدث خطأ أثناء التواصل API النظام: {error}.,,An error occurred while interacting with the API {error}.,
+appName (removed),not shown: no reachable use on develop,Datarun,,Datarun,
+appVersionLine (new),Drawer: version line (HARD:version-line),,⁦{version} ({build})⁩,,{version} ({build})
+atLeastErrorItemMustBeProvided (removed),not shown: no reachable use on develop,يجب إدخال {error} عنصر على الأقل,,,
+authInvalidCredentials,"Error text: record failure dialog, error dialog, snackbars (ErrorMessage)",كلمة المرور أو اسم المستخدم غير صحيح,اسم المستخدم أو كلمة المرور غير صحيحة. حاول مرة أخرى.,Invalid login credentials provided.,The username or password is wrong. Try again.
+authInvalidCredentials (login refused with 400),"Login: a password of 1 to 3 characters, or a username over 50, which the server refuses with 400 (it was generalErrorMessage)",تعذّر إكمال العملية. حاول مرة أخرى، وإن تكرر، فأبلغ مسؤول النظام.,اسم المستخدم أو كلمة المرور غير صحيحة. حاول مرة أخرى.,"This could not be completed. Try again; if it keeps happening, tell your system admin.",The username or password is wrong. Try again.
+authSessionExpired,"Error text: record failure dialog, error dialog, snackbars (ErrorMessage)",انتهت صلاحية الجلسة. يرجى تسجيل الدخول للمتابعة.,انتهت مدة تسجيل الدخول. سجّل الدخول مرة أخرى.,Your session has expired. Please log in again.,Your login has expired. Log in again.
+badCertificate (removed),not shown: no reachable use on develop,شهادة غير صالحة: {error},,Bad certificate: {error},
+badHttpRequest (removed),not shown: no reachable use on develop,طلب HTTP غير صحيح: {error}.,,Bad http request: {error}.,
+badRequestToEndPoint (removed),not shown: no reachable use on develop,طلب غير صحيح: {error}.,,Bad request to end point: {error}.,
+badResponse (removed),not shown: no reachable use on develop,bad response: {error},,bad response: {error},
+barcodeQrScan (removed),not shown: no reachable use on develop,Barcode/QR Code,,Barcode/QR Code,
+cancelSyncing,Sync screen,إيقاف والمزامنة لاحقًا,إيقاف,Cancel Syncing,Stop
+cellError (new),Repeat table cell with an error (HARD:cell-error),,{value} · فيه خطأ,,{value} · Has an error
+checkFieldsLater,Completion sheet (after Save and check),ليس الآن,ليس الآن,Not Now,Not now
+checkingSession,Startup screen,ضبط جلسة المستخدم...,جارٍ الفتح…,Checking session...,Opening…
+clearFilters (removed),not shown: no reachable use on develop,إلغا التصفية,,Clear Filters,
+closeWithoutSaving,Row editor,إغلاق وحذف؟,هل تريد الخروج دون حفظ؟,Close without saving?,Leave without saving?
+colorSeedName (new),Settings: colour seed menu (HARD:color-names),,"{seed, select, baseColor{الأساسي} indigo{نيلي} blue{أزرق} teal{أزرق مخضر} green{أخضر} yellow{أصفر} orange{برتقالي} deepOrange{برتقالي داكن} other{{seed}}}",,"{seed, select, baseColor{Default} indigo{Indigo} blue{Blue} teal{Teal} green{Green} yellow{Yellow} orange{Orange} deepOrange{Deep orange} other{{seed}}}"
+completed (removed),not shown: read only by commented-out code,مكتمل,,Completed,
+configurationReady (removed),Sync progress ring,اكتملت تهيئة التطبيق,,Configuration Ready,
+confirmationWarning (removed),not shown: no reachable use on develop,قد يؤدي تغيير الخيار إلى تفريغ أي بيانات تعتمد على إجابة هذا السؤال، تأكيد؟,,Changing response might result clearing data from dependent elements,
+confirmSyncFormData (removed),not shown: no reachable use on develop,هل أنت متأكد أنك تريد مزامنة البيانات المحددة؟,,Are you sure you want to sync the selected entities?,
+conformDeleteMsg (removed),not shown: no reachable use on develop,هل أنت متأكد أنك تريد إزالة هذا القسم؟,,Are you sure you want to remove this section?,
+connectionError (removed),not shown: no reachable use on develop,لم يتمكن من الإتصال بالسيرفر: {error},,connection error: {error},
+connectionTimeout (removed),not shown: no reachable use on develop,الإتصال بالسيرفر يستغرق وقتًا طويلًا، ابحث عن انترنت جيد وحاول مجدداً: {error},,Connection timeout: {error},
+coordinatesFieldHint,Form field hint (empty field),اختر إحداثيات,اختر الإحداثيات,Select Coordinates,Choose the coordinates
+copiedToClipboard,Copy action and its snackbar; About page,تم نسخ {value} للحافظة,نُسخ: ⁨{value}⁩,{value} is Copied To Clipboard,Copied: {value}
+copyAll (removed),not shown: no reachable use on develop,نسخ الكل,,Copy All,
+copyToClipboard,Copy action and its snackbar,نسخ للحافظة,نسخ,Copy To Clipboard,Copy
+createdDate (removed),not shown: no reachable use on develop,تاريخ الإنشاء,,Created Date,
+currentOperations (removed),not shown: no reachable use on develop,العملية الحالية:,,Current Operations:,
+currentUsername (removed),not shown: no reachable use on develop,المستخدم الحالي,,Current username,
+dashboard (removed),not shown: no reachable use on develop,الرئيسية,,Dashboard,
+databaseConnectionFailed (removed),not shown: its codes are raised nowhere in lib/,فشل في الاتصال بقاعدة البيانات. يرجى المحاولة مرة أخرى أو الاتصال بمسؤول النظام.,,Failed to connect to the database.,
+databaseInternalError (removed),not shown: no reachable use on develop,واجهت قاعدة البيانات خطأ: {error}.,,Database returned an Error {error}.,
+databaseQueryFailed (removed),not shown: its code is raised nowhere in lib/,حدث خطأ أثناء معالجة طلب قاعدة البيانات. يرجى المحاولة مرة أخرى.,,Error occurred while querying the database.,
+dataElements (removed),not shown: no reachable use on develop,عناصر البيانات,,Data Elements,
+dataSubmission (removed),not shown: no reachable use on develop,بيانات مرسلة,,Data Submission,
+dataSubmissions (removed),not shown: no reachable use on develop,بيانات مرسلة,,Data Submissions,
+dateOfBirth (removed),Age field,تاريخ الميلاد,,DOB,
+dateOfBirthIs (new),Age field (HARD:dob),,تاريخ الميلاد: {date},,Date of birth: {date}
+day (removed),not shown: no reachable use on develop,اليوم,,Day,
+deleteConfirmationMessage (removed),not shown: no reachable use on develop,هل تريد بالتأكيد حذف هذا العنصر؟,,Are you sure you want to delete this item?,
+deleteCount (new),Repeat table delete button (HARD:delete-count),,حذف ({count}),,Delete ({count})
+deleteItem (removed),not shown: no reachable use on develop,حذف العنصر,,Delete Item,
+deleteRestore (removed),not shown: no reachable use on develop,حذف/استعادة,,Delete / Restore,
+deleteSelected (removed),not shown: no reachable use on develop,"{count, plural, =0{No Elements selected} =1{1 حذف} =2{2 حذف عنصرين} other{{count} حذف المحدد}}",,"{count, plural, =0{No Elements selected} =1{1 Delete} =2{2 Delete} other{{count} Delete}}",
+demoLogin,Login screen,Demo Login,دخول تجريبي,Demo Login,Demo login
+differentOfflineUser (removed),not shown: no reachable use on develop,جلسة عدم الاتصال الحالية موثقة لمستخدم مختلف.,,Different authenticated user offline,
+discard,Row editor,تجاهل,خروج دون حفظ,Discard,Leave without saving
+dismiss (removed),not shown: no reachable use on develop,حسنًا,,Dismiss,
+downloaded (removed),not shown: no reachable use on develop,حفظ,,Downloaded,
+draftsNotSent,Records table screen,"{count, plural, =1{لم تُرسل مسودة واحدة: المسودة لا تُرسل حتى تفتحها وتجعلها نهائية.} =2{لم تُرسل مسودتان: المسودة لا تُرسل حتى تفتحها وتجعلها نهائية.} few{لم تُرسل {count} مسودات: المسودة لا تُرسل حتى تفتحها وتجعلها نهائية.} many{لم تُرسل {count} مسودة: المسودة لا تُرسل حتى تفتحها وتجعلها نهائية.} other{لم تُرسل {count} مسودة: المسودة لا تُرسل حتى تفتحها وتجعلها نهائية.}}","{count, plural, =1{لم تُرسل مسودة واحدة. افتحها واضغط «بيانات نهائية».} =2{لم تُرسل مسودتان. افتح كلًّا منهما واضغط «بيانات نهائية».} few{لم تُرسل {count} مسودات. افتح كلًّا منها واضغط «بيانات نهائية».} many{لم تُرسل {count} مسودةً. افتح كلًّا منها واضغط «بيانات نهائية».} other{لم تُرسل {count} مسودة. افتح كلًّا منها واضغط «بيانات نهائية».}}","{count, plural, =1{1 draft was not sent: a draft is sent only after you open it and make it final.} other{{count} drafts were not sent: a draft is sent only after you open it and make it final.}}","{count, plural, =1{1 draft was not sent. Open it and tap Final data.} other{{count} drafts were not sent. Open each and tap Final data.}}"
+dueDate (removed),not shown: no reachable use on develop,تاريخ الاستحقاق,,dueDate,
+dueDay (removed),not shown: no reachable use on develop,يوم الاستحقاق,,dueDay,
+editItem (removed),Repeat table in a form,تعديل,,Edit Item,
+editRowTitle (new),Row editor title (HARD:row-title),,تعديل: ⁨{row}⁩,,Edit: {row}
+editView,Records table: cells; Records table: column headings,تعديل/عرض,فتح,Edit/View,Open
+empty (removed),not shown: no reachable use on develop,فارغ,,Empty,
+endPointNotFound (removed),not shown: no reachable use on develop,لم يتم العثور على نقطة المورد: {error}.,,end point Not found: {error}.,
+enterYourUsername (removed),not shown: no reachable use on develop,من فضلك أدخل اسم المستخدم,,Enter Your Username,
+errorOpeningForm,Place details page,حدث خطأ أثناء فتح الاستمارة,تعذّر فتح الاستمارة: {reason},Error Opening Form,The form could not be opened: {reason}
+errorOpeningNewForm (removed),not shown: no reachable use on develop,حدث خطأ أثناء فتح الإستمارة,,Error Opening New Form,
+errorSubmittingForm (removed),not shown: no reachable use on develop,خطأ وقت الإرسال,,Error Submitting form,
+errorSummary (removed),not shown: no reachable use on develop,ملخص الأخطاء,,Error Summary,
+failureCount (removed),not shown: no reachable use on develop,عدد الإخفاقات,,Failure Count,
+fetchUpdates (removed),not shown: no reachable use on develop,مزامنة إعدادات,,Sync Configuration,
+fieldIsMandatory (removed),not shown: no reachable use on develop,الحقل مطلوب,,Field Is Mandatory,
+fieldsWithErrorInfo (removed),Completion sheet (after Save and check),قم بالرجوع ومراجعة الإخطاء أو (ليس الآن) للحفظ والمراجعة في وقت لاحق! لن يتسنى لك تعيين الاستمارة كنهائية وإرسالها إلا بعد تصحيح الأخطاء: ,,Fields with Error,
+fieldWarning (new),Form field warning (HARD:field-warning),,تنبيه: {text},,Warning: {text}
+finalData,Completion sheet (after Save and check); Completion sheet: finalize button,بيانات نهائية,بيانات نهائية,Finalize the Data,Final data
+finalDataSheetTitle (new),Completion sheet: title (split from finalData),,بيانات نهائية,,Finalize the Data
+finalized,Record status badge,نهائية,نهائي,Finalized,Final
+firstName (removed),not shown: no reachable use on develop,الاسم الأول,,First Name,
+forbidden (removed),not shown: no reachable use on develop,ممنوع: {error}.,,Forbidden: {error}.,
+formNotOnPhoneNext,Home: form cards,زامن للحصول عليها,زامن للحصول عليها,Sync to download,Sync to get them
+forms (removed),not shown: no reachable use on develop,استمارات,,Forms,
+formsAssigned (removed),not shown: no reachable use on develop,إستمارات,,Forms,
+formSetupErrorTitle,Form: setup error banner,في إعداد هذه الاستمارة خطأ: بعض التحققات أو الشروط لن تعمل. أبلغ مسؤول النظام.,في إعداد هذه الاستمارة خطأ، فبعض الفحوص والشروط لن تعمل. أبلغ مسؤول النظام.,This form has a setup error: some checks or conditions will not work. Report it to your system administrator.,"This form has a setup error, so some checks and conditions will not work. Tell your system admin."
+formSetupUnknownFields,Form: setup error banner,{element} يستخدم حقولًا غير موجودة: {names},⁨{element}⁩ يعتمد على حقول غير موجودة: ⁨{names}⁩,{element} uses fields that do not exist: {names},{element} uses fields that do not exist: {names}
+formSummaryView (removed),not shown: no reachable use on develop,عرض خلاصة الاستمارة,,Form Summary View,
+formVersionBadge (new),Form version badge (HARD:version-badge),,نسخة {number},,v{number}
+fullName (removed),not shown: no reachable use on develop,الاسم الكامل,,Full Name,
+fullNameFieldHint,Form field hint (empty field),أدخل الاسم الكامل,الاسم الرباعي,Enter a full name,"Full name, four parts"
+fullNameIsRequired,Field validation message,مطلوب إدخال إسم رُباعي صحيح.,اكتب الاسم الرباعي.,A valid Full name is required.,"Enter the full name, four parts."
+generalErrorMessage,List-entry field (picker); Generic error panel,"The application has encountered an unknown error, Please try again later.",تعذّر إكمال العملية. حاول مرة أخرى، وإن تكرر، فأبلغ مسؤول النظام.,The application has encountered an unknown error.'             'Please try again later.,"This could not be completed. Try again; if it keeps happening, tell your system admin."
+genericError (removed),not shown: its one reader went in fc454c91,خطأ غير محدد,,Generic Error,
+hiddenCheckFailedBody,Save guard: hidden data dialog,لم يُحفظ شيء: تعذّر معرفة ما سيحذفه الحفظ من هذا السجل. اخرج دون حفظ ثم افتح السجل مرة أخرى، وإن تكرر ذلك فأبلغ مسؤول النظام.,لم يُحفظ شيء. اخرج دون حفظ ثم افتح السجل مرة أخرى، وإن تكرر، فأبلغ مسؤول النظام.,"Nothing was saved: what saving would delete from this record could not be told. Leave without saving, then open the record again; if it happens again, tell your system administrator.","Nothing was saved. Leave without saving, then open the record again; if it keeps happening, tell your system admin."
+hiddenDropDeleteAndSave,Save guard: hidden data dialog,احذفها واحفظ,حذف وحفظ,Delete them and save,Delete and save
+hiddenDropIntro,Save guard: hidden data dialog,إجابةٌ تُخفي الآن ما يلي، وهو محفوظ في هذا السجل. الحفظ الآن يحذفه:,إجابة تُخفي الآن ما يلي، والحفظ يحذفه:,"An answer now hides the following, which this record holds. Saving now deletes it:",An answer now hides the following; saving deletes it:
+hiddenDropLeave,Save guard: hidden data dialog,اخرج دون حفظ,خروج دون حفظ,Leave without saving,Leave without saving
+hidePassword (removed),not shown: no reachable use on develop,اخفاء كلمة السر,,Hide Password,
+hideSyncedRows (removed),not shown: no reachable use on develop,إخفاء دائم للمزامن,,Hide synced rows,
+home,Home screen; Sync screen,الرئيسة,الرئيسية,Home,Home
+includeDeleted,Records table: filter bar,تضمين المحذوف,إظهار المحذوف,Include deleted,Show deleted
+internetIsConnected (removed),not shown: no reachable use on develop,متصل بالإنترنت,,internet Is Connected,
+invalidData (removed),not shown: no reachable use on develop,بيانات غير صالحة: {error}.,,Invalid data: {error}.,
+itemRemoved (removed),not shown: no reachable use on develop,تم الحذف,,Item Removed,
+lastConfigurationSyncTime (removed),not shown: no reachable use on develop,آخر مزامنة,,Sync Time,
+lastmodifiedDate (removed),not shown: no reachable use on develop,تاريخ آخر تعديل,,LastModified Date,
+lastName (removed),not shown: no reachable use on develop,اللقب,,Last Name,
+lastSync,Drawer: sync item; Settings: sync,وقت آخر مزامنة,آخر مزامنة,Last sync time,Last sync
+lastSyncAt (new),Drawer: sync item (was lastSync joined in code),,آخر مزامنة: {time},,Last sync: {time}
+leavePracticeConfirmBody,Practice bar,سيُحذف من هذا الهاتف كل ما سُجّل في التدريب، ولا يمكن استرجاعه. عملك الفعلي لا يتأثر.,يُحذف كل ما سُجّل في التدريب، ولا يُسترجع. عملك الفعلي لا يتأثر.,Everything recorded in practice will be deleted from this phone and cannot be recovered. Your real work is not affected.,Everything recorded in practice is deleted and cannot be recovered. Your real work is not affected.
+leavePracticeConfirmTitle,Practice bar,إنهاء التدريب؟,هل تريد إنهاء التدريب؟,Leave practice?,Leave practice?
+level (removed),not shown: no reachable use on develop,المستوى,,Level,
+listMatchIntro,Move / split a record,هذه عناصر أُضيفت على هذا الهاتف، وفي قائمة {place} عنصر بالاسم نفسه. اختر لكل منها: «من القائمة» أو «أبقها جديدة».,لهذه العناصر أسماء موجودة في قائمة ⁨{place}⁩. اختر لكل منها «من القائمة» أو «عنصر جديد».,"These list entries were added on this phone, and {place}'s list holds an entry of the same name. For each, choose «From the list» or «Keep it new».","These entries have names already in {place}'s list. For each, choose From the list or New entry."
+listMatchKeepNew,Move / split a record,أبقها جديدة,عنصر جديد,Keep it new,New entry
+loading,"List-entry field (value); Records table: selection bar, loading",تحميل ...,جارٍ التحميل…,Loading ...,Loading…
+loadMore (removed),not shown: no reachable use on develop,تحميل المزيد,,Load More,
+login,Login screen,تسجيل الدخول,تسجيل الدخول,Login,Log in
+loginUsername (removed),Settings: account,حساب تسجيل الدخول,,Login Username,
+logOut,Settings: account,تسجيل الخروج؟,هل تريد تسجيل الخروج؟,Log out?,Log out?
+logout,Settings: account,تسجيل الخروج,تسجيل الخروج,Logout,Log out
+logOutAnyway,Settings: account,تسجيل الخروج,تسجيل الخروج,LOG OUT,Log out
+managed (removed),not shown: no reachable use on develop,إدارة,,Managed,
+markAsFinalData (removed),Completion sheet (after Save and check),حقول مكتملة، هل تبريد تعيين هذه البيانات كنهائية وجاهزة للإرسال؟,,Make form Final?,
+materialVersion (removed),not shown: no reachable use on develop,Material Version,,Material Version,
+middleName (removed),not shown: no reachable use on develop,الاسم الأوسط,,Middle Name,
+month (removed),not shown: no reachable use on develop,"{count, plural, =0{ } =1{شهر} =2{شهران} few{{count} أشهر} many{{count} شهرًا} other{{count} شهر}}",,"{count, plural, =0{ } =1{1 Month} =2{2 Months} few{{count} Years} other{{count} Months}}",
+moveAddedRowsOnly,Move / split a record,انقل الصفوف المضافة على الهاتف فقط,نقل الصفوف المضافة على الهاتف فقط,Move only the rows added on the phone,Move only the rows added on the phone
+moveRowsOf,Move / split a record,"صفوف من ""{repeat}""",صفوف من «{repeat}»,"Rows of ""{repeat}""",Rows of “{repeat}”
+networkConnectionFailed,"Error text: record failure dialog, error dialog, snackbars (ErrorMessage)",فشل في الاتصال بالشبكة. يرجى التحقق من الاتصال والمحاولة مرة أخرى.,تعذّر الاتصال. تأكد من الإنترنت، ثم حاول مرة أخرى.,Connection failed. Check your network.,"Could not connect. Check the internet, then try again."
+networkTimeout,"Error text: record failure dialog, error dialog, snackbars (ErrorMessage)",انتهت مهلة الطلب. يرجى المحاولة مرة أخرى.,استغرق الاتصال وقتًا طويلًا. تأكد من الإنترنت، ثم حاول مرة أخرى.,Request timed out. Please try again.,"The connection took too long. Check the internet, then try again."
+newItem (removed),not shown: no reachable use on develop,إضافة,,New Item,
+newRecord,Records table screen; Form summary screen,سجل جديد,إضافة سجل,New record,Add record
+newRecordNowhere,"Home ""+"": new record",لا يوجد مكان تضيف فيه سجلاً من هذه الاستمارة. زامن الإعدادات، وإن تكرر ذلك فأخبر مشرفك.,لا مكان تضيف فيه سجلًا من هذه الاستمارة. زامن، وإن تكرر، فأبلغ مسؤول النظام.,"There is no place to add a record of this form. Sync the settings; if it happens again, tell your supervisor.","There is no place to add a record of this form. Sync; if it keeps happening, tell your system admin."
+noActiveDatabaseFound (removed),not shown: no reachable use on develop,لم يتم العثور على قاعدة بيانات نشطة: {error}.,,No active database found: {error}.,
+noActivitiesYet,Home screen,لا توجد لك أنشطة على هذا الهاتف. زامن الإعدادات، وإن لم تظهر فأخبر مشرفك.,لا توجد لك أنشطة على هذا الهاتف. زامن، وإن لم تظهر، فأبلغ مسؤول النظام.,"No activity of yours is on this phone. Sync the settings; if none shows, tell your supervisor.","No activity of yours is on this phone. Sync; if none shows, tell your system admin."
+noAuthenticatedUser,"Error text: record failure dialog, error dialog, snackbars (ErrorMessage)",بيانات الاعتماد المقدمة لا تطابق مستخدمًا سبق وأن سجل. لا يمكن تسجيل الدخول في وضع عدم الاتصال بالإنترنت.,لم يعد تسجيل دخولك محفوظًا على هذا الهاتف. سجّل الدخول مرة أخرى.,First time login user needs an active network.,Your login is no longer saved on this phone. Log in again.
+noAuthenticatedUserOffline (removed),not shown: no reachable use on develop,لم يتم توثيق المستخدم مسبقاً. لا يمكن تسجيل الدخول في وضع عدم الاتصال.,,The user hasn't been previously authenticated. Cannot login offline.,
+noConnection,Login: offline panel; Login screen,لا يتوفر إنترنت,لا اتصال بالإنترنت,No connection,No internet connection
+noConnectionMessage,Login: offline panel; Home: form cards,يرجى التأكد من اتصال بالإنترنت والمحاولة مرة أخرى,اتصل بالإنترنت، ثم حاول مرة أخرى.,Please check internet connection and try again.,"Connect to the internet, then try again."
+noFormsAvailable (removed),not shown: no reachable use on develop,لا تتوفر استمارات لهذا النشاط,,No forms available,
+noMoreItems (removed),not shown: no reachable use on develop,لا توجد عناصر أخرى.,,No more items.,
+noSubmissions (removed),not shown: no reachable use on develop,لا توجد بيانات,,No Submissions,
+noSyncsYet (removed),not shown: no reachable use on develop,لم تتم أي مزامنة بعد,,No Syncs Yet,
+notifications (removed),not shown: no reachable use on develop,تنبيهات,,Notifications,
+notNow,Completion sheet (after Save and check),ليس الآن,ليس الآن,Not Now,Not now
+notSent (removed),not shown: no reachable use on develop,غير مرسلة,,Not sent,
+notSentAssignmentMissing,"Error text: record failure dialog, error dialog, snackbars (ErrorMessage)",لم يُرسل هذا السجل: مكانه غير موجود على الهاتف. زامن الإعدادات، ثم أرسله من جديد؛ وإن لم يُرسل فأخبر مشرفك.,لم يُرسل هذا السجل: مكانه ليس على الهاتف. زامن، ثم أرسله، وإن تكرر، فأبلغ مسؤول النظام.,"This record was not sent: its place is not on the phone. Sync the settings, then send it again; if it is still not sent, tell your supervisor.","This record was not sent: its place is not on the phone. Sync, then send it; if it keeps happening, tell your system admin."
+notSentFormVersionMissing,"Error text: record failure dialog, error dialog, snackbars (ErrorMessage)",لم يُرسل هذا السجل: نسخة الاستمارة التي أُدخل بها غير موجودة على الهاتف. زامن الإعدادات، ثم أرسله من جديد؛ وإن لم يُرسل فأخبر مسؤول النظام.,لم يُرسل هذا السجل: نسخة استمارته ليست على الهاتف. زامن، ثم أرسله، وإن تكرر، فأبلغ مسؤول النظام.,"This record was not sent: the form version it was entered on is not on the phone. Sync the settings, then send it again; if it is still not sent, tell your system administrator.","This record was not sent: its form version is not on the phone. Sync, then send it; if it keeps happening, tell your system admin."
+notSentInvalidHousehold,"Error text: record failure dialog, error dialog, snackbars (ErrorMessage)",لم يُرسل هذا السجل: فيه عنصر من القائمة غير صالح. عدّل السجل واختره من القائمة من جديد، ثم اجعله نهائياً وأرسله من جديد.,لم يُرسل هذا السجل: فيه عنصر قائمة غير صالح. اختره من القائمة مرة أخرى، ثم اضغط «بيانات نهائية».,"This record was not sent: an entry from a list in it is not valid. Edit the record, choose it from the list again, then make it final and send it again.","This record was not sent: a list entry is not valid. Choose it from the list again, then tap Final data."
+notSentNoAssignment,"Error text: record failure dialog, error dialog, snackbars (ErrorMessage)",لم يُرسل هذا السجل: لم يُحدَّد مكانه. أخبر مسؤول النظام.,لم يُرسل هذا السجل: لم يُحدَّد مكانه. أبلغ مسؤول النظام.,This record was not sent: no place is set for it. Tell your system administrator.,This record was not sent: no place is set for it. Tell your system admin.
+noUserDetailsFetchedFromServer (removed),not shown: no reachable use on develop,لم يتمكن من مزامنة معلومات المستخدم من السيرفر: {error}.,,user details not fetched from server: {error}.,
+objectAccessClosed (removed),not shown: no reachable use on develop,الوصول مغلق لهذا الكائن,,objectAccessClosed,
+objectAccessDenied (removed),not shown: no reachable use on develop,الوصول مرفوض لهذا الكائن,,objectAccessDenied,
+ofYear (removed),Week / month / year pickers,من عام {year},,Of {year},
+online (removed),not shown: no reachable use on develop,متصل,,online!,
+open (removed),not shown: no reachable use on develop,فتح,,Open,
+openNewForm,Places list: place card; Places list: table view; Place details page,استمارة جديدة,إضافة سجل,New,Add record
+openNewForm (places table heading),"Places list: table view, first column heading and each row's add button","إضافة سجل (the heading's words, cut at text 2.0)","the button's sign; «إضافة سجل» its long press and screen-reader name, and each row button's","Add record (the heading's words, cut at text 2.0)","the button's sign; ""Add record"" its long press and screen-reader name, and each row button's"
+openSettings,Scan: camera panel,فتح الإعدادات,فتح إعدادات الهاتف,Open settings,Open phone settings
+options (removed),not shown: no reachable use on develop,خيارات,,Options,
+organization (removed),not shown: no reachable use on develop,الوحدة التنظيمية,,Organization,
+orgUnitDialogTitle (removed),not shown: no reachable use on develop,ابحث عن المكان,,Search for and Select OrgUnit,
+orgunitFieldHint,Form field hint (empty field),اختر المكان,اختر المكان,Select a place,Choose a place
+orgUnitHelpText (removed),not shown: no reachable use on develop,اختر اسم المكان,,Select Org Unit,
+orgUnitInputLabel (removed),not shown: no reachable use on develop,اختر اسم المكان,,Select Org Unit,
+performFirstSync (removed),not shown: no reachable use on develop,قم بالمزامنة الأولى,,Perform First Sync,
+phoneClockWrongStep,Home: wrong clock warning,صحّحه من إعدادات الهاتف، وإلا ستُسجَّل تواريخ خاطئة في الاستمارات.,صحّحه من إعدادات الهاتف، وإلا ستُسجَّل تواريخ خاطئة في السجلات.,"Correct it in the phone settings, otherwise forms record wrong dates.","Correct it in the phone's settings, or records get wrong dates."
+phoneClockWrongTimes,Home: wrong clock warning,الهاتف يعرض {phoneTime} والسيرفر {serverTime}.,الهاتف يعرض {phoneTime}، والوقت الصحيح {serverTime}.,"The phone shows {phoneTime}, the server {serverTime}.",The phone shows {phoneTime}; the correct time is {serverTime}.
+placeCheckChooseAnother,Place check dialog (new record),اختر مكانًا آخر,اختيار مكان آخر,Choose another place,Choose another place
+placeCheckNoList,Place check dialog (new record),لا توجد على هذا الهاتف قائمة من السيرفر لهذا المكان. إن كانت له قائمة، زامن أولًا.,لا قائمة لهذا المكان على الهاتف. إن كانت له قائمة، زامن أولًا.,"This phone has no list from the server for this place. If it should have one, sync first.","This phone has no list for this place. If it should have one, sync first."
+placeCheckNoOther,Move / split a record,لا يوجد مكان آخر يمكن إضافة سجل من هذه الاستمارة فيه.,لا مكان آخر تُضاف فيه سجلات هذه الاستمارة.,There is no other place where a record of this form can be added.,No other place takes records of this form.
+placeCheckStart,Place check dialog (new record),ابدأ,بدء,Start,Start
+placementListChanged,Move / split a record,تغيّرت قائمة المكان الجديد للتو، فلم يتغير شيء. حاول مرة أخرى.,تغيّرت قائمة المكان الجديد للتو. حاول مرة أخرى.,"The new place's list just changed, so nothing was changed. Try again.",The new place's list just changed. Try again.
+placementListEntries,Move / split a record,فيه عناصر من قائمة مكانه لا تنتقل إلى مكان آخر: {names}. إن كان السجل لمكان آخر فاطلب من مشرفك تصحيحه.,فيه عناصر من قائمة مكانه لا تنتقل: ⁨{names}⁩. إن كان لمكان آخر، فاطلب من مسؤول النظام تصحيحه.,"It holds entries of its place's list, which cannot go to another place: {names}. If the record belongs to another place, ask your supervisor to correct it.","It holds entries of its place's list, which cannot move: {names}. If it belongs elsewhere, ask your system admin to correct it."
+placementListEntriesRows,Move / split a record,فيه عناصر من قائمة مكانه لا تنتقل إلى مكان آخر: {names}. يمكنك نقل الصفوف المضافة على الهاتف فقط: تنتقل إلى المكان الجديد في سجل جديد، وتبقى صفوف القائمة في هذا السجل.,فيه عناصر من قائمة مكانه لا تنتقل: ⁨{names}⁩. يمكنك نقل الصفوف المضافة على الهاتف وحدها.,"It holds entries of its place's list, which cannot go to another place: {names}. You can move only the rows added on the phone: they go to the new place in a new record, and the list's rows stay in this record.","It holds entries of its place's list, which cannot move: {names}. You can move only the rows added on the phone."
+placementNotAllowed,Move / split a record,يمكن نقل السجل، كله أو صفوف منه، قبل أول إرسال له فقط. هذا السجل أُرسل أو يُرسل الآن، وقد يكون عند السيرفر: اطلب من مشرفك تصحيح مكانه.,أُرسل هذا السجل أو يُرسل الآن، فلا يمكن نقله. اطلب من مسؤول النظام تصحيح مكانه.,"A record, whole or some of its rows, can be moved only before it is first sent. This one has been sent, or is being sent, and the server may have it: ask your supervisor to correct its place.","This record is sent or being sent, so it cannot be moved: ask your system admin to correct its place."
+placementNotOffered,Move / split a record,لا يمكن إضافة سجل من هذه الاستمارة في ذلك المكان. اختر مكانًا آخر.,لا تُضاف سجلات هذه الاستمارة في ذلك المكان. اختر مكانًا آخر.,A record of this form cannot be added in that place. Choose another place.,Records of this form cannot be added in that place. Choose another place.
+placementOneRecord,Records table screen,حدد سجلًا واحدًا لنقله.,اختر سجلًا واحدًا لنقله.,Select one record to move it.,Choose one record to move.
+placementRowsVisibility,Move / split a record,ظهور هذه الصفوف يعتمد على {names}، ولا يمكن أخذ ذلك إلى سجل جديد: قد تختفي فيه وتضيع عند حفظه. انقل السجل كله إن كانت كل صفوفه للمكان الآخر، وإلا فاطلب من مشرفك.,قد تختفي هذه الصفوف في سجل جديد، لأن ظهورها يعتمد على ⁨{names}⁩. انقل السجل كله إن كان للمكان الآخر، وإلا فاطلب من مسؤول النظام.,"Whether these rows show depends on {names}, which a new record cannot take: there they could be hidden, and lost when it is saved. Move the whole record if all its rows belong to the other place; otherwise ask your supervisor.","These rows could be hidden in a new record, as they depend on {names}. Move the whole record if it belongs to the other place; otherwise ask your system admin."
+placementSharedEntries,Move / split a record,فيه عناصر قائمة أُضيفت على هذا الهاتف يستعملها سجل آخر: {names}. العنصر في مكان واحد فقط: أزله من أحدهما.,فيه عناصر أُضيفت على الهاتف ويستعملها سجل آخر: ⁨{names}⁩. العنصر لمكان واحد فقط: أزله من أحدهما.,It holds list entries added on this phone that another record uses too: {names}. An entry is in one place only: remove it from one of them.,Another record also uses list entries added on this phone: {names}. An entry belongs to one place: remove it from one of them.
+placementSharedEntriesRows,Move / split a record,فيه عناصر قائمة أُضيفت على هذا الهاتف يستعملها صف يبقى في هذا السجل: {names}. العنصر في مكان واحد فقط: خذ معه الصفوف التي تستعمله، أو أزله من أحدهما.,فيه عناصر أُضيفت على الهاتف يستعملها صف يبقى هنا: ⁨{names}⁩. العنصر لمكان واحد فقط: خذ معه الصفوف التي تستعمله، أو أزله من أحدهما.,"It holds list entries added on this phone that a row staying in this record uses too: {names}. An entry is in one place only: take the rows that use it along, or remove it from one of them.","A row staying here uses entries added on this phone: {names}. An entry belongs to one place: take the rows that use it along, or remove it from one of them."
+placementUnreadable,Move / split a record,تعذرت قراءة هذا السجل أو نسخة استمارته أو مكانه على هذا الهاتف. زامن ثم حاول مرة أخرى.,تعذّرت قراءة بيانات هذا السجل على الهاتف. زامن، ثم حاول مرة أخرى.,"This record, its form version or its place cannot be read on this phone. Sync, then try again.","This record's data cannot be read on this phone. Sync, then try again."
+planned,status badge tooltip / progress chip / summary group (Intl.message),لم يبدأ,لم يبدأ,Not Started,Not started
+pleaseEnterAtLeastFourNameParts,List-entry field (picker); Field validation message,ادخل الإسم الرباعي على الأقل,اكتب الاسم الرباعي على الأقل.,please enter at least four name parts,Enter at least four parts of the name.
+pleaseUseLettersOnly,List-entry field (picker); Field validation message,مسموح إدخال حروف فقط,استخدم الحروف فقط.,please use letters only,Use letters only.
+population (removed),not shown: no reachable use on develop,سكان,,Population,
+practiceBar,Practice bar,وضع التدريب — لا يُحتسب عملاً فعلياً,وضع التدريب: لا يُحتسب عملًا فعليًا,PRACTICE — not counted as real work,Practice: not counted as real work
+reassigned,status badge tooltip / progress chip / summary group / records table cell (Intl.message),إعادة تعيين فريق آخر,مُسنَد لفريق آخر,Reassigned,Reassigned
+receiveTimeout (removed),not shown: no reachable use on develop,الإتصال بالسيرفر يستغرق وقتًا طويلًا، حاول مرة أخرى: {error},,receive timeout: {error},
+recordEntriesGo,Move / split a record,عناصر القائمة التي أُضيفت على هذا الهاتف ولا يستعملها غيره تنتقل معه: {count}.,تنتقل معه عناصر أُضيفت على الهاتف ولا يستعملها غيره: {count}.,List entries added on this phone that only it uses go with it: {count}.,Entries added on this phone that only it uses go with it: {count}.
+recordsSelected,"Records table: selection bar, loading","{count, plural, =0{لم يتم اختيار أي سجل} =1{تم اختيار سجل واحد} =2{تم اختيار سجلين} few{تم اختيار {count} سجلات} many{تم اختيار {count} سجلًا} other{تم اختيار {count} سجل}}","{count, plural, =0{لم يُختر أي سجل} =1{سجل واحد مختار} =2{سجلان مختاران} few{{count} سجلات مختارة} many{{count} سجلًا مختارًا} other{{count} سجل مختار}}","{count, plural, =1{1 record selected} other{{count} records selected}}","{count, plural, =0{No record selected} =1{1 record selected} other{{count} records selected}}"
+referenceAddNew (renamed from referenceAddAnyway),List-entry field: picker tile and namesake dialog (was addNew + referenceAddAnyway),إضافة على أي حال,إضافة عنصر جديد,Add anyway,Add new entry
+referenceAlreadySelected,List-entry field (picker); Field validation message,تم اختيار هذا المرجع مسبقًا,هذا العنصر مختار من قبل في هذا السجل.,This reference is already selected,This entry is already chosen in this record.
+referenceConfigurationUnavailable,List-entry field (picker),إعدادات المرجع غير متاحة,تعذّر عرض القائمة. زامن، وإن تكرر، فأبلغ مسؤول النظام.,Reference configuration is unavailable,"The list cannot be shown. Sync; if it keeps happening, tell your system admin."
+referenceExistsMessage,List-entry field (picker),{name} موجود في القائمة. هل تريد استخدامه بدلاً من إضافة اسم جديد؟,⁨{name}⁩ موجود في القائمة. هل تريد استخدامه بدلًا من إضافة عنصر جديد؟,{name} is already in the list. Use it instead of adding a new one?,{name} is already in the list. Use it instead of adding a new entry?
+referenceExistsSelectedMessage,List-entry field (picker),{name} موجود في القائمة ومختار مسبقًا في هذه الاستمارة. هل تريد إضافة اسم جديد بنفس الاسم؟,⁨{name}⁩ مختار من قبل في هذا السجل. هل تريد إضافة عنصر جديد بالاسم نفسه؟,{name} is already in the list and already selected in this form. Add a new one with the same name anyway?,{name} is already chosen in this record. Add a new entry with the same name?
+referenceFieldHint,List-entry field (picker); Form field hint (empty field),اختر مرجعًا,اختر من القائمة,Select a reference,Choose from the list
+referenceRecordAgainMessage,List-entry field (picker),تم تسجيل {name} بتاريخ {date} في استمارة أخرى. هل تريد تسجيله مرة أخرى؟,سُجّل ⁨{name}⁩ بتاريخ {date} في سجل آخر. هل تريد تسجيله مرة أخرى؟,{name} was recorded on {date} in another form. Record it again?,{name} was recorded on {date} in another record. Record it again?
+referenceUidInvalid,Field validation message,المرجع المحدد غير صالح,العنصر المختار غير صالح. اختر من القائمة مرة أخرى.,The selected reference is invalid,The chosen entry is not valid. Choose from the list again.
+refusedChangeNotSaved,"Error text: record failure dialog, error dialog, snackbars (ErrorMessage)",استُلم هذا السجل من قبل، ولم يُحفظ تعديلك. اطلب من مشرفك تصحيحه.,استُلم هذا السجل من قبل، فلم يُحفظ تعديلك. اطلب من مسؤول النظام تصحيحه.,This record was already received. Your change was not saved. Ask your supervisor to correct it.,"This record was already received, so your change was not saved. Ask your system admin to correct it."
+refusedHouseholdRepeated,"Error text: record failure dialog, error dialog, snackbars (ErrorMessage)",لم يقبل السيرفر هذا السجل: العنصر نفسه من القائمة مكرر فيه. عدّل السجل واحذف التكرار، ثم اجعله نهائياً وأرسله من جديد.,رُفض هذا السجل: فيه عنصر قائمة مكرر. احذف التكرار، ثم اضغط «بيانات نهائية».,"The server refused this record: the same list entry appears twice in it. Edit the record, remove the repeat, then make it final and send it again.","This record was refused: a list entry appears twice. Remove the repeat, then tap Final data."
+refusedInvalidHousehold,"Error text: record failure dialog, error dialog, snackbars (ErrorMessage)",لم يقبل السيرفر هذا السجل: فيه عنصر من القائمة غير صالح. عدّل السجل واختره من القائمة من جديد، ثم اجعله نهائياً وأرسله من جديد.,رُفض هذا السجل: فيه عنصر قائمة غير صالح. اختره من القائمة مرة أخرى، ثم اضغط «بيانات نهائية».,"The server refused this record: an entry from a list in it is not valid. Edit the record, choose it from the list again, then make it final and send it again.","This record was refused: a list entry is not valid. Choose it from the list again, then tap Final data."
+refusedOtherForm,"Error text: record failure dialog, error dialog, snackbars (ErrorMessage)",لم يقبل السيرفر هذا السجل: لدى السيرفر سجل آخر بالرقم نفسه في استمارة أخرى. أبلغ مسؤول النظام.,رُفض هذا السجل: رقمه مستعمل في استمارة أخرى. أبلغ مسؤول النظام.,The server refused this record: it holds another record with the same number in a different form. Tell your system administrator.,This record was refused: its number is used in another form. Tell your system admin.
+refusedScannedCode,"Error text: record failure dialog, error dialog, snackbars (ErrorMessage)",لم يقبل السيرفر هذا السجل: فيه رمز ملصق غير مقبول. عدّل السجل وامسح الملصق الصحيح من جديد، ثم اجعله نهائياً وأرسله من جديد.,رُفض رمز ملصق في هذا السجل. امسح الملصق الصحيح، ثم اضغط «بيانات نهائية».,"The server did not accept this record: a label's code in it is not accepted. Edit the record and scan the right label again, then make it final and send it again.","A label's code in this record was refused. Scan the right label, then tap Final data."
+refusedScannedCodeAtRow,"Error text: record failure dialog, error dialog, snackbars (ErrorMessage)",لم يقبل السيرفر هذا السجل: رمز الملصق في الصف {row} غير مقبول. عدّل السجل وامسح الملصق الصحيح في ذلك الصف من جديد، أو احذف الصف، ثم اجعله نهائياً وأرسله من جديد.,رُفض رمز الملصق في الصف {row}. امسح الملصق الصحيح أو احذف الصف، ثم اضغط «بيانات نهائية».,"The server did not accept this record: the label's code in row {row} is not accepted. Edit the record and scan the right label in that row again, or delete the row, then make it final and send it again.","The label's code in row {row} was refused. Scan the right label or delete the row, then tap Final data."
+refusedScannedCodeIn,"Error text: record failure dialog, error dialog, snackbars (ErrorMessage)","لم يقبل السيرفر هذا السجل: رمز الملصق في ""{field}"" غير مقبول. عدّل السجل وامسح الملصق الصحيح من جديد، ثم اجعله نهائياً وأرسله من جديد.",رُفض رمز الملصق في «{field}». امسح الملصق الصحيح، ثم اضغط «بيانات نهائية».,"The server did not accept this record: the label's code in ""{field}"" is not accepted. Edit the record and scan the right label again, then make it final and send it again.","The label's code in “{field}” was refused. Scan the right label, then tap Final data."
+refusedScannedCodeInRow,"Error text: record failure dialog, error dialog, snackbars (ErrorMessage)",لم يقبل السيرفر هذا السجل: رمز الملصق في الصف {row} ({field}) غير مقبول. عدّل السجل وامسح الملصق الصحيح في ذلك الصف من جديد، أو احذف الصف، ثم اجعله نهائياً وأرسله من جديد.,رُفض رمز الملصق في الصف {row} ({field}). امسح الملصق الصحيح أو احذف الصف، ثم اضغط «بيانات نهائية».,"The server did not accept this record: the label's code in row {row} ({field}) is not accepted. Edit the record and scan the right label in that row again, or delete the row, then make it final and send it again.","The label's code in row {row} ({field}) was refused. Scan the right label or delete the row, then tap Final data."
+repeatEmpty,Completion sheet,"""{name}"" فارغ. أضف صفًا، أو تابع إن كان فارغًا فعلًا.",«{name}» فارغ. أضف صفًا، أو تابع إن كان فارغًا فعلًا.,"""{name}"" is empty. Add a row, or go on if it really is empty.","“{name}” is empty. Add a row, or go on if it really is empty."
+reported (removed),not shown: no reachable use on develop,مرسل,,Reported,
+reportedResources (removed),not shown: no reachable use on develop,موارد المرسلة,,Reported Resources,
+requestCancelled (removed),not shown: no reachable use on develop,تم إلغاء الطلب,,request cancelled,
+resources (removed),not shown: no reachable use on develop,الموارد,,Resources,
+restoreItem (removed),not shown: no reachable use on develop,استعادة العنصر,,Restore Item,
+reviewFormData,Completion sheet (after Save and check),مراجعة الأخطاء,مراجعة الأخطاء,Review,Review errors
+saveAndAddAnother (removed),not shown: no reachable use on develop,إضافة,,Add Another,
+saveAndAddRow (new),"Row editor: ""+"" tooltip (was addNew)",,حفظ وإضافة صف,,Save and add row
+saveAndCheck,Form screen: save button,حفظ وتحقق,حفظ وتحقق,Save and Check,Save and check
+saveAndEditNext (removed),not shown: no reachable use on develop,حفظ ثم التالي,,Save and Edit Next,
+scanBaleNumberHelp,Scan: typed entry dialog,الأرقام بعد (00)، 18 رقمًا,الأرقام بعد ⁦(00)⁩، 18 رقمًا,"The digits after (00), 18 digits","The digits after (00), 18 digits"
+scanBatchHelp,Scan: typed entry dialog,بعد (10)، اختياري,بعد ⁦(10)⁩، اختياري,"After (10), optional","After (10), optional"
+scanCameraNotAllowedBody,Scan: camera panel,اسمح للتطبيق باستخدام الكاميرا من الإعدادات، أو اكتب الرمز.,اسمح للتطبيق باستخدام الكاميرا من إعدادات الهاتف، أو اكتب الرمز.,"Allow the app to use the camera in Settings, or type the code.","Allow the app to use the camera in the phone's settings, or type the code."
+scanCameraUnavailableBody,Scan: camera panel,أغلق أي تطبيق يستخدمها ثم أعد المحاولة، أو اكتب الرمز.,أغلق أي تطبيق يستخدمها، ثم حاول مرة أخرى، أو اكتب الرمز.,"Close any app using it and try again, or type the code.","Close any app using it, then try again, or type the code."
+scanCountHelp,Scan: typed entry dialog,المطبوع بعد (37)، أو ما عددته,المطبوع بعد ⁦(37)⁩، أو ما عددته,"Printed after (37), or what you counted","Printed after (37), or what you counted"
+scanEntryMethod,Scan: row sheet,الإدخال,طريقة الإدخال,Entry,Entry method
+scanGtinHelp,Scan: typed entry dialog,الأرقام بعد (01)، 14 رقمًا,الأرقام بعد ⁦(01)⁩، 14 رقمًا,"The digits after (01), 14 digits","The digits after (01), 14 digits"
+scanLight,Scan: camera panel,الإضاءة,الإضاءة,Light,Torch
+scanProductionDateHelp,Scan: typed entry dialog,بعد (11)، 6 أرقام، اختياري,بعد ⁦(11)⁩، 6 أرقام، اختياري,"After (11), 6 digits, optional","After (11), 6 digits, optional"
+scanReaderFailedBody,Scan: camera panel; Scan: typed entry dialog,المسح وكتابة الرمز غير متاحين على هذا الهاتف. أبلغ مشرفك.,لا يعمل المسح ولا كتابة الرمز على هذا الهاتف. أبلغ مسؤول النظام.,Scanning and typing a code are unavailable on this phone. Tell your supervisor.,Scanning and typed codes do not work on this phone. Tell your system admin.
+scanSerialHelp,Scan: typed entry dialog,بعد (21),بعد ⁦(21)⁩,After (21),After (21)
+scanSettingsRefused,Scan: field in the row editor,لا يعمل المسح في هذا الحقل: إعداداته في الاستمارة غير صحيحة. أبلغ مشرفك.,إعداد المسح في هذا الحقل غير صحيح. أبلغ مسؤول النظام.,Scanning does not work in this field: its settings in the form are wrong. Tell your supervisor.,This field's scan setup is wrong. Tell your system admin.
+scanStoredCodeRefused,Field validation message; Scan: field in the row editor,رمز هذا الملصق غير مقبول. امسح الملصق من جديد، أو اكتب الرمز.,رمز هذا الملصق غير مقبول. امسح الملصق مرة أخرى، أو اكتب الرمز.,"This label's code is not accepted. Scan the label again, or type the code.","This label's code is not accepted. Scan the label again, or type the code."
+scanStoredCodeRefusedInRow,Scan: field in the row editor,رمز هذا الملصق غير مقبول. امسح الملصق من جديد، أو اكتب الرمز، أو احذف الصف.,رمز هذا الملصق غير مقبول. امسحه مرة أخرى، أو اكتب الرمز، أو احذف الصف.,"This label's code is not accepted. Scan the label again, type the code, or delete the row.","This label's code is not accepted. Scan it again, type the code, or delete the row."
+scanTotal,Scan: counter,المجموع,الإجمالي,Total,Total
+scanUnreadableBody,"Scan: hint, refusal strip",جرّب مرة أخرى، أو اكتب الرمز.,حاول مرة أخرى، أو اكتب الرمز.,"Try again, or type the code.","Try again, or type the code."
+scanYourCode (removed),not shown: no reachable use on develop,مسح كود,,Scan your code,
+scope (removed),not shown: no reachable use on develop,المسؤلية,,Scope,
+searchOrgUnitsHelpText (removed),not shown: no reachable use on develop,البحث عن مكان...,,Search Org Units...,
+selectAColorExtractionImage (removed),not shown: no reachable use on develop,حدد صورة لإستخلاص الألوان,,Select a color extraction image,
+selectASeedColor,Settings: appearance,حدد لون الأساس,اختيار اللون الأساسي,Select a seed color,Choose the main color
+selected (removed),not shown: no reachable use on develop,عناصر محددة,,selected,
+selectForm,Form chooser sheet (place card),اختر استمارة,اختر الاستمارة,Select Form,Choose a form
+selectImageForColorExtraction (removed),not shown: no reachable use on develop,حدد صورة لاستخلاص ثيم منها,,Select Image for Color Extraction,
+selectMultiFieldHint,Form field hint (empty field),اختر خيارات متعددة,اختر واحدًا أو أكثر,fieldHintText,Choose one or more
+selectOneFieldHint,Form field hint (empty field),اختر خيارًا واحدًا,اختر واحدًا,Select One,Choose one
+selectWeek,Week / month / year pickers,اختر الإسبوع,اختر الأسبوع,Select Week,Choose the week
+sendTimeout (removed),not shown: no reachable use on develop,الإتصال بالسيرفر يستغرق وقتًا طويلًا، حاول مرة أخرى: {error},,send timeout: {error},
+sent,Record status badge,مرسلة,مُرسل,Sent,Sent
+serverError (removed),not shown: no reachable use on develop,خطأ في السيرفر: {error}. حاول مرة أخرى بعد قليل.,,Server error: {error}. Try again in a while.,
+serverRetainedSubmissionsCannotBeDeleted,Records table screen,السجلات التي أُرسلت إلى السيرفر أو يجري إرسالها تبقى على هذا الهاتف. لم يُحذف أي سجل.,السجلات المرسلة أو الجاري إرسالها لا تُحذف. لم يُحذف شيء.,Records already sent to the server or currently being sent are kept on this phone. No records were deleted.,Records sent or being sent cannot be deleted. Nothing was deleted.
+serverUrl (removed),not shown: no reachable use on develop,رابط السيرفر,,Server URL,
+sessionExpired (removed),not shown: no reachable use on develop,انتهت صلاحية الجلسة: {error}.,,Session expired: {error}.,
+settings,Settings tabs; Drawer,إعدادات,الإعدادات,Settings,Settings
+shareAs,Share records (file and sheet),مشاركة كـ,المشاركة بصيغة,Share as,Share as
+shareFailed,Share records (file and sheet),تعذرت المشاركة. حاول مرة أخرى.,تعذّرت المشاركة. حاول مرة أخرى.,Sharing failed. Try again.,Sharing failed. Try again.
+showLess (removed),not shown: read only by commented-out code,عرض أقل,,Show less,
+showMore (removed),not shown: read only by commented-out code,عرض المزيد,,Show more,
+showPassword (removed),not shown: no reachable use on develop,أظهر كلمة السر,,Show Password,
+signingOutWarning,Settings: account,يبقى عملك على هذا الهاتف، بما فيه ما لم يُرسل بعد، وتجده عند تسجيل الدخول مرة أخرى. هل تريد تسجيل الخروج؟,يبقى عملك على الهاتف، حتى ما لم يُرسل.,"Your work stays on this phone, including anything not yet sent, and is there when you log in again. Log out?","Your work stays on the phone, even what is not sent."
+splitChooseRows,Move / split a record,اختر الصفوف التي تنتقل إلى سجل جديد في مكان آخر. يبقى الباقي في هذا السجل.,اختر الصفوف التي تنتقل إلى سجل جديد في مكان آخر.,Choose the rows that go to a new record in another place. The rest stays in this record.,Choose the rows that go to a new record in another place.
+splitDraftsNext,Move / split a record,يصبح السجلان مسودتين: افتح كلًّا منهما واجعله نهائيًا ليُرسل.,يصبح السجلان مسودتين. افتح كلًّا منهما واضغط «بيانات نهائية».,Both records become drafts: open each and make it final to send it.,Both records become drafts. Open each and tap Final data.
+splitLeftEmpty,Move / split a record,تُترك فارغة في السجل الجديد، فاملأها قبل جعله نهائيًا: {fields}.,حقول تبقى فارغة في السجل الجديد: {fields}. املأها قبل الضغط على «بيانات نهائية».,"Left empty in the new record, to fill before making it final: {fields}.",Fields left empty in the new record: {fields}. Fill them before you tap Final data.
+splitOpenNew,Move / split a record,افتحه,فتح السجل,Open it,Open record
+startingSync (removed),not shown: no reachable use on develop,بدء التحديث,,Starting sync...,
+submissionDeleteNotAllowed,"Error text: record failure dialog, error dialog, snackbars (ErrorMessage)",لا يمكنك حذف هذا السجل من السيرفر. أبلغ مشرفك.,لا يمكنك حذف هذا السجل بعد إرساله. أبلغ مسؤول النظام.,You may not delete this record on the server. Tell your supervisor.,You cannot delete this record after it is sent. Tell your system admin.
+submissionError (removed),not shown: no reachable use on develop,"حدث خطأ أثناء محاولة الإرسال، حاول مرة أخرى:
+ {error}",,"An Error Was Encountered during for submission:
+ {error}",
+submissionFormMissing (removed),not shown: mapped only for a code the server never raises,لا يحمل هذا السجل استمارته أو نسخة استمارته. افتح السجل واحفظه مرة أخرى.,,This record is missing its form or form version. Open the record and save it again.,
+submissionFormNotAllowed,"Error text: record failure dialog, error dialog, snackbars (ErrorMessage)",لا تملك صلاحية إرسال هذه الاستمارة في هذا المكان. زامن الإعدادات، وإن تكرر فأبلغ مشرفك.,لا يُسمح لك بإرسال هذه الاستمارة في هذا المكان. زامن، وإن تكرر، فأبلغ مسؤول النظام.,"You may not send this form in this place. Sync the settings; if it keeps happening, tell your supervisor.","You may not send this form in this place. Sync; if it keeps happening, tell your system admin."
+submissionFormVersionConflict (removed),not shown: mapped only for a code the server never raises,أُنشئ هذا السجل بنسخة أخرى من الاستمارة، ولا يمكن تحديثه. أبلغ مسؤول النظام.,,This record was made with another version of the form and cannot be updated. Tell your system administrator.,
+submissionFormVersionNotOnServer,"Error text: record failure dialog, error dialog, snackbars (ErrorMessage)",لم يقبل السيرفر هذا السجل: نسخة الاستمارة التي أُدخل بها غير موجودة على السيرفر، فلن يفيد إرساله من جديد. أخبر مسؤول النظام.,لم يُرسل هذا السجل: نسخة استمارته غير متاحة. أبلغ مسؤول النظام.,"The server did not accept this record: the form version it was entered on is not on the server, so sending it again will not help. Tell your system administrator.",This record was not sent: its form version is not available. Tell your system admin.
+submissionHouseholdDataFault,"Error text: record failure dialog, error dialog, snackbars (ErrorMessage)",لم يقبل السيرفر هذا السجل بسبب خلل في بيانات القائمة المرسلة معه. أرسله من جديد، وإن تكرر فأبلغ مسؤول النظام.,لم يُرسل هذا السجل: في عناصر قائمته خلل. أرسله مرة أخرى، وإن تكرر، فأبلغ مسؤول النظام.,"The server did not accept this record because of a fault in the list entries sent with it. Send it again; if it keeps happening, tell your system administrator.","This record was not sent: its list entries have a fault. Send it again; if it keeps happening, tell your system admin."
+submissionHouseholdNotInVillage,"Error text: record failure dialog, error dialog, snackbars (ErrorMessage)",لم يقبل السيرفر هذا السجل: فيه عنصر ليس من قائمة هذا المكان. زامن الإعدادات، ثم عدّل السجل واختره من القائمة، ثم اجعله نهائياً وأرسله من جديد.,لم يُرسل هذا السجل: فيه عنصر ليس من قائمة مكانه. زامن واختره من القائمة، ثم اضغط «بيانات نهائية».,"The server did not accept this record: an entry in it is not on this place's list. Sync the settings, then edit the record, choose it from the list, then make it final and send it again.","This record was not sent: an entry is not on its place's list. Sync, choose it from the list, then tap Final data."
+submissionHouseholdUnknown,"Error text: record failure dialog, error dialog, snackbars (ErrorMessage)",لم يقبل السيرفر هذا السجل: فيه عنصر قائمة لا يعرفه السيرفر. عدّل السجل واختره من القائمة أو أضفه من جديد، ثم اجعله نهائياً وأرسله.,لم يُرسل هذا السجل: فيه عنصر غير معروف. اختره من القائمة أو أضفه مرة أخرى، ثم اضغط «بيانات نهائية».,"The server did not accept this record: an entry in it is unknown to the server. Edit the record, choose it from the list or add it again, then make it final and send it.","This record was not sent: an entry is not known. Choose it from the list or add it again, then tap Final data."
+submissionMadeByOtherUser,"Error text: record failure dialog, error dialog, snackbars (ErrorMessage)",لا يمكنك تعديل هذا السجل: أدخله مستخدم آخر. أبلغ مشرفك.,لا يمكنك تعديل هذا السجل: أدخله مستخدم آخر. أبلغ مسؤول النظام.,You may not change this record: another user entered it. Tell your supervisor.,You may not change this record: another user entered it. Tell your system admin.
+submissionNotFound (removed),not shown: mapped only for a code the server never raises,لم يعد هذا السجل موجودًا على السيرفر. أبلغ مسؤول النظام.,,This record no longer exists on the server. Tell your system administrator.,
+submissionOutOfScope,"Error text: record failure dialog, error dialog, snackbars (ErrorMessage)",لا يمكنك تعديل هذا السجل: لم يعد ضمن مكان واستمارة مسموح لك بهما. أبلغ مشرفك.,لا يمكنك تعديل هذا السجل: لم يعد ضمن عملك. أبلغ مسؤول النظام.,You may not change this record: it is no longer in a place and form you may send. Tell your supervisor.,You cannot change this record: it is no longer part of your work. Tell your system admin.
+submissionRejected,"Error text: record failure dialog, error dialog, snackbars (ErrorMessage)",رفض السيرفر هذا السجل. راجع بياناته ثم أرسله مرة أخرى.,لم يُرسل هذا السجل: مكانه غير معروف. زامن، ثم أرسله، وإن تكرر، فأبلغ مسؤول النظام.,"The server refused this record. Review its data, then send it again.","This record was not sent: its place is not known. Sync, then send it; if it keeps happening, tell your system admin."
+submissionServerError,"Error text: record failure dialog, error dialog, snackbars (ErrorMessage)",خطأ في السيرفر: لم يُحفظ هذا السجل. أرسله من جديد لاحقاً؛ وإن تكرر الفشل فأخبر مسؤول النظام.,لم يُرسل هذا السجل. أرسله لاحقًا، وإن تكرر، فأبلغ مسؤول النظام.,"Server error: this record was not saved. Send it again later; if it keeps failing, tell your system administrator.","This record was not sent. Send it later; if it keeps happening, tell your system admin."
+submissionTeamAccessDenied,"Error text: record failure dialog, error dialog, snackbars (ErrorMessage)",لم تعد لك صلاحية على فريق هذا السجل. زامن الإعدادات، وإن تكرر فأبلغ مشرفك.,لم تعد لك صلاحية على فريق هذا السجل. زامن، وإن تكرر، فأبلغ مسؤول النظام.,"You no longer have access to this record's team. Sync the settings; if it keeps happening, tell your supervisor.","You no longer have access to this record's team. Sync; if it keeps happening, tell your system admin."
+submissionTeamMissing (removed),not shown: mapped only for a code the server never raises,لا يحمل هذا السجل فريقه. افتح السجل واحفظه مرة أخرى.,,This record is missing its team. Open the record and save it again.,
+submissionTeamUnavailable,"Error text: record failure dialog, error dialog, snackbars (ErrorMessage)",لم يعد فريق هذا السجل متاحًا. زامن الإعدادات، وإن تكرر فأبلغ مشرفك.,لم يعد فريق هذا السجل متاحًا. زامن، وإن تكرر، فأبلغ مسؤول النظام.,"The team of this record is no longer available. Sync the settings; if it keeps happening, tell your supervisor.","This record's team is no longer available. Sync; if it keeps happening, tell your system admin."
+successCount (removed),not shown: no reachable use on develop,عدد النجاحات,,Success Count,
+summaryCannotAddHere,Form summary screen,لا يمكنك إضافة سجل جديد من هذه الاستمارة في هذا المكان,لا يمكنك إضافة سجل من هذه الاستمارة هنا,You cannot add a new record of this form in this place,You cannot add a record of this form here
+summaryCouldNotLoad,Form summary screen,تعذر عرض الملخص,تعذّر عرض الملخص. ارجع، ثم حاول مرة أخرى.,The summary could not be shown,"The summary could not be shown. Go back, then try again."
+summaryFold,Form summary screen,طيّ ⁨{group}⁩,طيّ ⁨{group}⁩,Fold ⁨{group}⁩,Collapse ⁨{group}⁩
+summaryNoMarkedFields,Form summary screen,لا يوجد حقل في هذه الاستمارة محدد للملخص. إذا حُدّث التطبيق للتو، زامن الإعدادات لتظهر أعمدة الاستمارة.,لا حقل من هذه الاستمارة في الملخص. زامن، وإن لم تظهر أعمدتها، فأبلغ مسؤول النظام.,"No field of this form is marked for the summary. If the app was just updated, sync the configuration to show the form's columns.","No field of this form is in the summary. Sync; if its columns still do not show, tell your system admin."
+summaryResizeColumn,Form summary screen,اسحب لتغيير عرض العمود؛ انقر مرتين لملاءمته,اسحب لتغيير عرض العمود، واضغط مرتين لملاءمته,Drag to resize the column; double-tap to fit it,Drag to resize the column; double-tap to fit it
+summarySearchTotals,Form summary screen,بحث: الإجمالي يجمع الصفوف المطابقة فقط,بحث: الإجمالي للأسطر المطابقة فقط,Searched: the totals add up the rows found only,Search: the totals cover the matching lines only
+summarySubtotalLine,Form summary screen,{group} · الإجمالي,⁨{group}⁩ · الإجمالي,{group} · Total,⁨{group}⁩ · Total
+summaryThisPhoneOnlyDetail,Summary: this-phone menu,يجمع الملخص السجلات المحفوظة على هذا الهاتف فقط. سجلات الهواتف الأخرى لا تظهر هنا، حتى بعد إرسالها.,يجمع الملخص سجلات هذا الهاتف فقط، لا سجلات الهواتف الأخرى.,"The summary adds up the records stored on this phone only. Records made on other phones do not show here, even after they are sent.","The summary adds up this phone's records only, not other phones'."
+summaryUnfold,Form summary screen,فتح ⁨{group}⁩,توسيع ⁨{group}⁩,Unfold ⁨{group}⁩,Expand ⁨{group}⁩
+summaryUnreadable,Form summary screen,تعذرت قراءة {count} من السجلات,تعذّرت قراءة {count} من السجلات,{count} records could not be read,{count} records could not be read
+syncAlreadyRunning,Home: form cards,المزامنة جارية,المزامنة جارية,A sync is on,A sync is already running
+syncedJustNow,Drawer: sync item,الآن,الآن,just now,Just now
+syncError (removed),not shown: no reachable use on develop,حدث خطأ أثناء مزامنة البيانات: {error}. يرجى المحاولة مرة أخرى.,,Error While Trying to Sync data {error}.,
+syncErrors (removed),not shown: no reachable use on develop,أخطاء المزامنة,,Sync Errors,
+syncFailed,"Record status badge; Error text: record failure dialog, error dialog, snackbars (ErrorMessage); Record failure dialog; Record failure message",فشل مزامنة,فشل الإرسال,Sync Failed,Send failed
+syncFormData (removed),not shown: no reachable use on develop,مزامنة بيانات الاستمارة,,Sync Form Data,
+syncingConfiguration (removed),not shown: no reachable use on develop,إعدادات المزامنة,,Syncing Configuration,
+syncingData (removed),not shown: no reachable use on develop,مزامنة بيانات,,Syncing Data,
+syncingEvents (removed),not shown: no reachable use on develop,مزامنة الإستمارات,,Syncing Events,
+syncNotCompletedNext,Sync screen,ما على الهاتف باقٍ، ويمكنك العمل به. اضغط «زامن الآن» للمحاولة مرة أخرى؛ وإن تكرر فأبلغ مسؤول النظام.,ما على الهاتف باقٍ، ويمكنك العمل به. اضغط «مزامنة الآن» مرة أخرى، وإن تكرر، فأبلغ مسؤول النظام.,"What is on the phone stays, and you can work with it. Tap Sync now to try again; if it keeps happening, tell your system administrator.","What is on the phone stays, and you can work with it. Tap Sync now again; if it keeps happening, tell your system admin."
+syncNow,Home: form cards; Drawer: sync item; Sync screen,زامن الآن,مزامنة الآن,Sync now,Sync now
+syncProgressDashboard (removed),not shown: no reachable use on develop,مزامنة إعدادات المستخدم,,Sync Progress Dashboard,
+syncSubmissions (removed),not shown: no reachable use on develop,"{count, plural, =0{لا تتوفر استمارات نهائية للمزامنة} =1{استمارة 1 للمزامنة} =2{استمارتان للمزامنة} other{{count} استمارات للمزامنة}}",,"{count, plural, =0{No Syncable submissions} =1{1 submission} =2{2 submissions} other{{count} submissions}}",
+syncSummaryLoadError (removed),not shown: no reachable use on develop,خطأ في تحميل ملخص المزامنة,,Sync Summary Load Error,
+syncSummaryTitle (removed),Settings: sync,ملخص المزامنة,,Sync Summary Title,
+systemFilesAccessError (removed),not shown: no reachable use on develop,خطأ عند محاولة الوصول لملفات التخزين: {error},,System Files Access Error: {error},
+teamWithCode (new),"Team label everywhere (HARD:team-code, HARD:team-name)",,الفريق ⁦{code}⁩,,Team {code}
+thisWeek,"Day filter labels (records table, summary)",هذا الأسبوع,هذا الأسبوع,This Week,This week
+to_post (removed),not shown: no reachable use on develop,نهائية,,Last Sync,
+to_update (removed),not shown: no reachable use on develop,مسودة,,Last Sync,
+toggleBetweenListAndCardView,Places list screen,تغيير بين قائمة/جدول,التبديل بين الجدول والبطاقات,Toggle between List and Card view,Switch between table and cards
+toggleBrightness,Settings: appearance,تبديل الإضاءة,الوضع الفاتح,Toggle Brightness,Light theme
+toggleListTableView (removed),not shown: no reachable use on develop,تحويل بين قائمة/جدول,,Toggle List/Table View,
+unauthorizedAccessToEndPoint (removed),not shown: no reachable use on develop,خطأ في إسم المستخدم أو كلمة المرور: {error}.,,Unauthorized Access to end point: {error}.,
+unexpected (removed),not shown: no reachable use on develop,حدث خطأ غير متوقع: {error}. يرجى المحاولة مرة أخرى.,,Error: {error}.,
+unknownValueType (removed),not shown: no reachable use on develop,نوع غير معروف للقيمة,,Unknown Value Type,
+unsupportedFieldDetail,Unsupported field card,لا يستطيع هذا الإصدار من التطبيق عرض هذا الحقل، وقيمته محفوظة. حدّث التطبيق لعرضه.,قيمة هذا الحقل محفوظة، لكن عرضه يحتاج إلى إصدار أحدث. حدّث التطبيق.,This version of the app cannot show this field; its value is kept. Update the app to show it.,"This field's value is kept, but showing it needs a newer version. Update the app."
+unsupportedValueType (removed),not shown: no reachable use on develop,نوع غير مدعوم للقيمة,,Unsupported value type,
+updateRequired,App update prompt,يجب تحديث التطبيق قبل متابعة العمل. اضغط «تحديث» لتثبيت الإصدار الجديد من Google Play. السجلات المحفوظة على الهاتف تبقى كما هي.,حدّث التطبيق لمتابعة العمل، وتبقى سجلاتك كما هي.,This version must be updated before you can carry on working. Tap Update to install the new version from Google Play. The records saved on this phone stay as they are.,Update the app to keep working. Your records stay as they are.
+urlFieldHint,Form field hint (empty field),أدخل رابط URL,رابط يبدأ بـ ⁦https://⁩,Enter a URL,A link starting with https://
+user (removed),not shown: no reachable use on develop,مستخدم,,user,
+validationError (removed),"Error text: record failure dialog, error dialog, snackbars (ErrorMessage)",يرجى تصحيح الأخطاء في الاستمارة قبل المتابعة.,,Please correct the errors in the form.,
+validationErrorMessage (removed),not shown: no reachable use on develop,خطأ تحقق,,Validation Error Message,
+version (removed),not shown: no reachable use on develop,الإصدار,,Version,
+view,Records table: open icon tooltip,استعراض,فتح,View,Open
+viewAvailableForms (removed),not shown: no reachable use on develop,افتح لاستعرض الاستمارات المتاحة,,Expand to View Available Forms,
+viewErrors (removed),not shown: no reachable use on develop,عرض الأخطاء,,View Errors,
+viewList (removed),not shown: no reachable use on develop,عرض القائمة,,View List,
+warning (removed),Field warning line,تنبيه,,Warning,
+week (removed),Date field (week); Week / month / year pickers; Value display (week),الإسبوع {weekNum},,Week {weekNum},
+weekOfYear (new),Week date value (HARD:week-of-year),,{year}، الأسبوع {week},,"{year}, week {week}"
+weekOfYearPicker (new),Week picker (HARD:week-picker),,الأسبوع {week} من عام {year},,Week {week} of {year}
+year (removed),not shown: no reachable use on develop,"{count, plural, =0{} =1{سنة} =2{سنتان} few{{count} سنوات} many{{count} سنة} other{{count} سنة}}",,"{count, plural, =0{ } =1{1 Year} =2{2 Years} few{{count} Years} other{{count} Years}}",
+yearsMonths (removed),not shown: no reachable use on develop,أشهر/سنوات,,Y/M,
+yesOrNoFieldHint,Form field hint (empty field),اختر نعم أو لا,نعم أو لا,Select Yes or No,Yes or no

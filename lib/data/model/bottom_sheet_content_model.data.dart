@@ -7,7 +7,6 @@ part 'bottom_sheet_content_model.data.freezed.dart';
 abstract class DialogContentModel with _$DialogContentModel {
   const factory DialogContentModel({
     required String title,
-    required String subtitle,
     required IconData icon,
     required BottomSheetBodyModel body,
   }) = _DialogContentModel;
@@ -19,7 +18,6 @@ abstract class BottomSheetBodyModel with _$BottomSheetBodyModel {
       MessageBody;
 
   factory BottomSheetBodyModel.errorsBody({
-    required String message,
     required Map<String, List<FieldWithIssue>> fieldsWithIssues,
   }) = ErrorsBody;
 }

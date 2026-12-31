@@ -115,7 +115,7 @@ void main() {
 
     // The form's name over what the records are: every place, the day.
     expect(find.text('Distribution'), findsOneWidget);
-    expect(find.text('${S.current.allPlaces} · Day one'), findsOneWidget);
+    expect(find.text('${S.current.allPlaces} · \u2068Day one\u2069'), findsOneWidget);
     // The place column, named generically; each place by its name, its
     // code after it.
     expect(find.text('Place'), findsOneWidget);
@@ -303,7 +303,7 @@ void main() {
     await moveTo(tester, 'r2', 'a-south');
     expect(find.text('Place'), findsOneWidget);
     expect(find.text('Distribution'), findsOneWidget);
-    expect(find.text('${S.current.allPlaces} · Day one'), findsOneWidget);
+    expect(find.text('${S.current.allPlaces} · \u2068Day one\u2069'), findsOneWidget);
     await unmountRecordsScreen(tester);
   });
 

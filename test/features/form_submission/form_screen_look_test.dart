@@ -250,7 +250,7 @@ void main() {
   for (final brightness in Brightness.values) {
     testWidgets(
         'in the ${brightness.name} theme a repeat\'s table has no title of '
-        'its own, its pinned band names it; its actions are labelled, «جديد» '
+        'its own, its pinned band names it; its actions are labelled, «إضافة صف» '
         'and, with rows selected, «حذف» with their number, 4.5:1 or more on '
         'the card', (tester) async {
       await openForm(tester, brightness: brightness);
@@ -277,9 +277,9 @@ void main() {
         return contrastRatio(fore, back!);
       }
 
-      final add = find.text(S.current.addNew);
+      final add = find.text(S.current.addRow);
       expect(add, findsOneWidget);
-      expect(contrast(add), greaterThanOrEqualTo(4.5), reason: '«جديد»');
+      expect(contrast(add), greaterThanOrEqualTo(4.5), reason: '«إضافة صف»');
 
       await tester.tap(find
           .descendant(

@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:datarunmobile/app/di/injection.dart';
 import 'package:datarunmobile/commons/custom_widgets/lazy_table.dart';
+import 'package:datarunmobile/commons/custom_widgets/table_heading.dart';
 import 'package:datarunmobile/core/form/ui/factories/hint_provider.dart';
 import 'package:datarunmobile/core/form/ui/factories/hint_provider_impl.dart';
 import 'package:datarunmobile/data/form_template_repository.dart';
@@ -137,7 +138,7 @@ void main() {
         find.descendant(of: scan, matching: find.byIcon(Icons.qr_code_scanner)),
         findsOneWidget);
     expect(
-        find.text('بندل: ${ltr(12)} · ناموسية: ${ltr(7)} · المجموع: '
+        find.text('بندل: ${ltr(12)} · ناموسية: ${ltr(7)} · الإجمالي: '
             '${ltr(603)} من\u00A0${ltr(607)} · ينقص\u00A0${ltr(4)}'),
         findsOneWidget);
     expect(tester.getRect(totals).bottom,
@@ -149,13 +150,13 @@ void main() {
     expectedField.updateValue(600);
     await tester.pumpAndSettle();
     expect(
-        find.text('بندل: ${ltr(12)} · ناموسية: ${ltr(7)} · المجموع: '
+        find.text('بندل: ${ltr(12)} · ناموسية: ${ltr(7)} · الإجمالي: '
             '${ltr(603)} من\u00A0${ltr(600)} · يزيد\u00A0${ltr(3)}'),
         findsOneWidget);
     expectedField.updateValue(null);
     await tester.pumpAndSettle();
     expect(
-        find.text('بندل: ${ltr(12)} · ناموسية: ${ltr(7)} · المجموع: '
+        find.text('بندل: ${ltr(12)} · ناموسية: ${ltr(7)} · الإجمالي: '
             '${ltr(603)}'),
         findsOneWidget,
         reason: 'no expected count: the totals alone');
@@ -223,7 +224,7 @@ void main() {
     expect(find.byType(ContinuousScanScreen), findsNothing);
     expect(receipt.transactions.elements, hasLength(1));
     expect(
-        find.text('بندل: ${ltr(1)} · ناموسية: ${ltr(0)} · المجموع: '
+        find.text('بندل: ${ltr(1)} · ناموسية: ${ltr(0)} · الإجمالي: '
             '${ltr(50)} من\u00A0${ltr(100)} · ينقص\u00A0${ltr(50)}'),
         findsOneWidget);
   });
@@ -292,7 +293,7 @@ void main() {
     expect(listed(), [('2', head(3)), ('1', head(1))]);
     await finish();
 
-    // The table's «جديد» adds a row so.
+    // The table's «إضافة صف» adds a row so.
     receipt.instance.appendRow(transactions,
         values: {'barcode-field': baleWith(sscc(4)), 'count-field': 50});
     await tester.pumpAndSettle();
@@ -369,7 +370,7 @@ void main() {
         final lazyTable = tester.widget<LazyTable>(table);
         final columns = lazyTable.columns;
         expect([
-          for (final column in columns) (column.label as Text).data
+          for (final column in columns) (column.label as TableHeaderLabel).label
         ], [
           heading,
           s.edit,
@@ -457,7 +458,7 @@ void main() {
                 tester.getRect(header(s.edit)) != editAt,
             isTrue,
             reason: 'the edit column scrolled');
-        final last = (columns.last.label as Text).data!;
+        final last = (columns.last.label as TableHeaderLabel).label;
         expect(header(last), findsOneWidget,
             reason: 'the last column scrolled into view');
         expect(screen.overlaps(tester.getRect(header(last))), isTrue);

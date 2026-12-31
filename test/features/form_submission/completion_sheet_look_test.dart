@@ -10,6 +10,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/app_theme.dart';
+import '../../support/real_fonts.dart';
 
 /// The completion sheet as painted in the app's light and dark themes:
 /// its two buttons, the record's next step and the way out, read 4.5:1 or
@@ -20,9 +21,9 @@ void main() {
 
   FormCompletionDialog sheet({required bool errors}) => FormCompletionDialog(
         bottomSheetContentModel: DialogContentModel(
-          title:
-              errors ? S.current.formContainsSomeErrors : S.current.finalData,
-          subtitle: '',
+          title: errors
+              ? S.current.formContainsSomeErrors
+              : S.current.finalDataSheetTitle,
           icon: errors ? Icons.error : Icons.check_circle,
           body: BottomSheetBodyModel.messageBody(message: 'Message'),
         ),
@@ -55,6 +56,76 @@ void main() {
       under = Color.alphaBlend(color, under);
     }
     return under;
+  }
+
+  // The sheet's words at their longest: a 360 dp phone at text 2.0, in a
+  // phone's fonts, in both languages. Every button's label is whole, on
+  // the screen, and nothing overflows.
+  for (final locale in [const Locale('ar'), const Locale('en')]) {
+    for (final errors in [false, true]) {
+      testWidgets(
+          'at 360 x 640 dp and text 2.0 in ${locale.languageCode}, '
+          '${errors ? 'with errors' : 'ready to mark final'}: both buttons\' '
+          'labels whole and on the screen, nothing overflowing',
+          (tester) async {
+        await tester.runAsync(loadRealFonts);
+        await S.load(locale);
+        addTearDown(() => S.load(const Locale('ar')));
+        tester.view.devicePixelRatio = 3;
+        tester.view.physicalSize = const Size(360, 640) * 3;
+        addTearDown(tester.view.reset);
+        tester.platformDispatcher.textScaleFactorTestValue = 2.0;
+        addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+        final dialog = sheet(errors: errors);
+        await tester.pumpWidget(MaterialApp(
+          locale: locale,
+          theme: withRealFonts(appTheme()),
+          localizationsDelegates: const [
+            S.delegate,
+            GlobalMaterialLocalizations.delegate,
+            GlobalCupertinoLocalizations.delegate,
+            GlobalWidgetsLocalizations.delegate,
+          ],
+          supportedLocales: S.delegate.supportedLocales,
+          home: Scaffold(
+            body: Builder(
+              builder: (context) => ElevatedButton(
+                onPressed: () => showModalBottomSheet<void>(
+                  context: context,
+                  isScrollControlled: true,
+                  builder: (_) =>
+                      QBottomSheetDialog(completionDialogModel: dialog),
+                ),
+                child: const Text('Open'),
+              ),
+            ),
+          ),
+        ));
+        await tester.tap(find.text('Open'));
+        await tester.pumpAndSettle();
+
+        expect(tester.takeException(), isNull, reason: 'no overflow');
+        final buttons = find.descendant(
+            of: find.byType(QBottomSheetDialog),
+            matching: find.byWidgetPredicate((w) => w is ButtonStyleButton));
+        for (final button in [dialog.mainButton, dialog.secondaryButton]) {
+          final words = button.buttonStyle.text;
+          final label =
+              find.descendant(of: buttons, matching: find.text(words));
+          final paragraph = tester.renderObject<RenderParagraph>(label);
+          expect(paragraph.didExceedMaxLines, isFalse, reason: words);
+          expect(
+              paragraph.size.width + 0.5,
+              greaterThanOrEqualTo(
+                  paragraph.getMinIntrinsicWidth(double.infinity)),
+              reason: '$words whole');
+          final rect = tester.getRect(label);
+          expect(
+              rect.left >= 0 && rect.right <= 360 && rect.bottom <= 640, isTrue,
+              reason: '$words on the screen: $rect');
+        }
+      });
+    }
   }
 
   for (final brightness in Brightness.values) {

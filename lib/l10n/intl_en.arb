@@ -1,49 +1,27 @@
 {
   "@@locale": "en",
-  "networkTimeout": "Request timed out. Please try again.",
-  "networkConnectionFailed": "Connection failed. Check your network.",
-  "authInvalidCredentials": "Invalid login credentials provided.",
-  "authSessionExpired": "Your session has expired. Please log in again.",
-  "noAuthenticatedUser": "First time login user needs an active network.",
-  "noAuthenticatedUserOffline": "The user hasn't been previously authenticated. Cannot login offline.",
-  "differentOfflineUser": "Different authenticated user offline",
-  "accountDisabled": "This account is disabled. Contact your system administrator for details.",
-  "databaseConnectionFailed": "Failed to connect to the database.",
-  "databaseQueryFailed": "Error occurred while querying the database.",
-  "databaseInternalError": "Database returned an Error {error}.",
-  "syncError": "Error While Trying to Sync data {error}.",
-  "unexpected": "Error: {error}.",
-  "validationError": "Please correct the errors in the form.",
-  "submissionRejected": "The server refused this record. Review its data, then send it again.",
-  "submissionFormMissing": "This record is missing its form or form version. Open the record and save it again.",
-  "submissionTeamMissing": "This record is missing its team. Open the record and save it again.",
-  "submissionTeamUnavailable": "The team of this record is no longer available. Sync the settings; if it keeps happening, tell your supervisor.",
-  "submissionTeamAccessDenied": "You no longer have access to this record's team. Sync the settings; if it keeps happening, tell your supervisor.",
-  "submissionFormVersionConflict": "This record was made with another version of the form and cannot be updated. Tell your system administrator.",
-  "submissionNotFound": "This record no longer exists on the server. Tell your system administrator.",
-  "submissionFormVersionNotOnServer": "The server did not accept this record: the form version it was entered on is not on the server, so sending it again will not help. Tell your system administrator.",
-  "submissionServerError": "Server error: this record was not saved. Send it again later; if it keeps failing, tell your system administrator.",
-  "submissionHouseholdNotInVillage": "The server did not accept this record: an entry in it is not on this place's list. Sync the settings, then edit the record, choose it from the list, then make it final and send it again.",
-  "submissionHouseholdUnknown": "The server did not accept this record: an entry in it is unknown to the server. Edit the record, choose it from the list or add it again, then make it final and send it.",
-  "submissionHouseholdDataFault": "The server did not accept this record because of a fault in the list entries sent with it. Send it again; if it keeps happening, tell your system administrator.",
-  "submissionFormNotAllowed": "You may not send this form in this place. Sync the settings; if it keeps happening, tell your supervisor.",
-  "submissionOutOfScope": "You may not change this record: it is no longer in a place and form you may send. Tell your supervisor.",
-  "submissionDeleteNotAllowed": "You may not delete this record on the server. Tell your supervisor.",
-  "submissionMadeByOtherUser": "You may not change this record: another user entered it. Tell your supervisor.",
-  "apiError": "An error occurred while interacting with the API {error}.",
-  "appName": "Datarun",
-  "showPassword": "Show Password",
-  "hidePassword": "Hide Password",
-  "syncingConfiguration": "Syncing Configuration",
-  "login": "Login",
-  "configurationReady": "Configuration Ready",
-  "syncingData": "Syncing Data",
-  "syncingEvents": "Syncing Events",
+  "networkTimeout": "The connection took too long. Check the internet, then try again.",
+  "networkConnectionFailed": "Could not connect. Check the internet, then try again.",
+  "authInvalidCredentials": "The username or password is wrong. Try again.",
+  "authSessionExpired": "Your login has expired. Log in again.",
+  "noAuthenticatedUser": "Your login is no longer saved on this phone. Log in again.",
+  "submissionRejected": "This record was not sent: its place is not known. Sync, then send it; if it keeps happening, tell your system admin.",
+  "submissionTeamUnavailable": "This record's team is no longer available. Sync; if it keeps happening, tell your system admin.",
+  "submissionTeamAccessDenied": "You no longer have access to this record's team. Sync; if it keeps happening, tell your system admin.",
+  "submissionFormVersionNotOnServer": "This record was not sent: its form version is not available. Tell your system admin.",
+  "submissionServerError": "This record was not sent. Send it later; if it keeps happening, tell your system admin.",
+  "submissionHouseholdNotInVillage": "This record was not sent: an entry is not on its place's list. Sync, choose it from the list, then tap Final data.",
+  "submissionHouseholdUnknown": "This record was not sent: an entry is not known. Choose it from the list or add it again, then tap Final data.",
+  "submissionHouseholdDataFault": "This record was not sent: its list entries have a fault. Send it again; if it keeps happening, tell your system admin.",
+  "submissionFormNotAllowed": "You may not send this form in this place. Sync; if it keeps happening, tell your system admin.",
+  "submissionOutOfScope": "You cannot change this record: it is no longer part of your work. Tell your system admin.",
+  "submissionDeleteNotAllowed": "You cannot delete this record after it is sent. Tell your system admin.",
+  "submissionMadeByOtherUser": "You may not change this record: another user entered it. Tell your system admin.",
+  "login": "Log in",
   "password": "Password",
-  "user": "user",
   "username": "Username",
-  "viewList": "View List",
-  "addNew": "Add New",
+  "addRow": "Add row",
+  "saveAndAddRow": "Save and add row",
   "form": "{count, plural, =0{no forms available} =1{1 form available} =2{2 forms available} other{{count} forms available}}",
   "@form": {
     "description": "A plural message",
@@ -53,17 +31,6 @@
         "format": "compact"
       }
     }
-  },
-  "viewAvailableForms": "Expand to View Available Forms",
-  "dashboard": "Dashboard",
-  "enterYourUsername": "Enter Your Username",
-  "syncFormData": "Sync Form Data",
-  "@syncFormData": {
-    "description": "Cancel button label"
-  },
-  "confirmSyncFormData": "Are you sure you want to sync the selected entities?",
-  "@confirmSyncFormData": {
-    "description": "Cancel button label"
   },
   "error": "Error",
   "cancel": "Cancel",
@@ -78,31 +45,23 @@
   "@ok": {
     "description": "ok button label"
   },
-  "finalData": "Finalize the Data",
+  "finalData": "Final data",
   "@finalData": {
-    "description": "Yes finalData button label"
+    "description": "The completion sheet's button that makes the record final"
   },
-  "discard": "Discard",
+  "finalDataSheetTitle": "Finalize the Data",
+  "@finalDataSheetTitle": {
+    "description": "The completion sheet's title"
+  },
+  "discard": "Leave without saving",
   "@discard": {
     "description": "discard button label"
   },
-  "open": "Open",
-  "@open": {
-    "description": "open button label"
-  },
-  "openNewForm": "New",
+  "openNewForm": "Add record",
   "@openNewForm": {
     "description": "initial entity dialog info submit button label"
   },
-  "errorOpeningNewForm": "Error Opening New Form",
-  "@errorOpeningNewForm": {
-    "description": "Error message when opening new form"
-  },
-  "markAsFinalData": "Make form Final?",
-  "@markAsFinalData": {
-    "description": "confirmation mark as final data dialog body's message"
-  },
-  "notNow": "Not Now",
+  "notNow": "Not now",
   "@notNow": {
     "description": "notNow button label"
   },
@@ -111,92 +70,74 @@
     "description": "send button label"
   },
   "nmcpYemen": "NMCP Yemen",
-  "objectAccessDenied": "objectAccessDenied",
-  "objectAccessClosed": "objectAccessClosed",
-  "noFormsAvailable": "No forms available",
   "months": "Months",
   "years": "Years",
-  "and": "And",
-  "year": "{count, plural, =0{ } =1{1 Year} =2{2 Years} few{{count} Years} other{{count} Years}}",
-  "@year": {
-    "description": "A plural message",
-    "placeholders": {
-      "count": {
-        "type": "num",
-        "format": "compact"
-      }
-    }
-  },
-  "month": "{count, plural, =0{ } =1{1 Month} =2{2 Months} few{{count} Years} other{{count} Months}}",
-  "@month": {
-    "description": "A plural message",
-    "placeholders": {
-      "count": {
-        "type": "num",
-        "format": "compact"
-      }
-    }
-  },
-  "version": "Version",
-  "level": "Level",
-  "orgUnitHelpText": "Select Org Unit",
-  "orgUnitInputLabel": "Select Org Unit",
-  "orgUnitDialogTitle": "Search for and Select OrgUnit",
-  "searchOrgUnitsHelpText": "Search Org Units...",
-  "notifications": "Notifications",
-  "fullName": "Full Name",
-  "firstName": "First Name",
-  "middleName": "Middle Name",
-  "lastName": "Last Name",
   "home": "Home",
-  "itemRemoved": "Item Removed",
-  "conformDeleteMsg": "Are you sure you want to remove this section?",
   "undo": "Undo",
-  "selected": "selected",
   "thisFieldIsRequired": "This field is required.",
   "pleaseEnterAValidEmailAddress": "enter a valid email address.",
   "enterAValidNumber": "Please enter a valid number.",
   "valueMustBeGreaterThanOrEqualToError": "The value must be greater than or equal to {error}.",
   "valueMustBeLessThanOrEqualToError": "The value must be less than or equal to {error}.",
   "maximumAllowedLengthIsError": "The maximum allowed length is {error}.",
-  "logout": "Logout",
+  "logout": "Log out",
   "settings": "Settings",
-  "fetchUpdates": "Sync Configuration",
   "appearance": "Appearance",
   "userSettings": "Account",
-  "toggleBrightness": "Toggle Brightness",
+  "toggleBrightness": "Light theme",
   "selectColorTheme": "Select Color Theme",
-  "selectImageForColorExtraction": "Select Image for Color Extraction",
-  "selectASeedColor": "Select a seed color",
-  "selectAColorExtractionImage": "Select a color extraction image",
-  "organization": "Organization",
-  "currentUsername": "Current username",
+  "selectASeedColor": "Choose the main color",
+  "colorSeedName": "{seed, select, baseColor{Default} indigo{Indigo} blue{Blue} teal{Teal} green{Green} yellow{Yellow} orange{Orange} deepOrange{Deep orange} other{{seed}}}",
+  "@colorSeedName": {
+    "placeholders": {
+      "seed": {
+        "type": "String"
+      }
+    }
+  },
   "changePassword": "Change Password",
   "language": "Language",
   "logoutNote": "your data will not be deleted when you login back again",
   "formContainsSomeErrors": "Form contains some errors",
-  "dismiss": "Dismiss",
-  "fieldsWithErrorInfo": "Fields with Error",
-  "reviewFormData": "Review",
-  "checkFieldsLater": "Not Now",
+  "reviewFormData": "Review errors",
+  "checkFieldsLater": "Not now",
   "makeFormFinalOrSaveBody": "Make Form Final for Send to server, or save as draft!",
-  "deleteConfirmationMessage": "Are you sure you want to delete this item?",
-  "formSummaryView": "Form Summary View",
   "edit": "Edit",
   "noInternetAccess": "No internet access",
-  "online": "online!",
-  "empty": "Empty",
-  "saveAndCheck": "Save and Check",
+  "saveAndCheck": "Save and check",
   "save": "Save",
   "delete": "Delete",
+  "deleteCount": "Delete ({count})",
+  "@deleteCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "fieldContainErrors": "field Contain Errors",
-  "startingSync": "Starting sync...",
-  "serverUrl": "Server URL",
+  "cellError": "{value} · Has an error",
+  "@cellError": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
   "appVersion": "App Version",
+  "appVersionLine": "{version} ({build})",
+  "@appVersionLine": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      },
+      "build": {
+        "type": "String"
+      }
+    }
+  },
   "personInformation": "Person Information",
-  "loginUsername": "Login Username",
   "done": "Done",
-  "lastConfigurationSyncTime": "Sync Time",
   "about": "About",
   "contact": "Contact",
   "development": "Development",
@@ -204,81 +145,74 @@
   "preferences": "Preferences",
   "accountInformation": "Account Information",
   "mobile": "Phone number",
-  "openSettings": "Open settings",
-  "internetIsConnected": "internet Is Connected",
+  "openSettings": "Open phone settings",
   "noSyncYet": "No sync yet",
-  "syncedJustNow": "just now",
+  "syncedJustNow": "Just now",
   "syncNow": "Sync now",
   "syncSettings": "Sync",
-  "saveAndEditNext": "Save and Edit Next",
   "saveAndClose": "Save",
-  "saveAndAddAnother": "Add Another",
-  "newItem": "New Item",
-  "editItem": "Edit Item",
+  "editRowTitle": "Edit: {row}",
+  "@editRowTitle": {
+    "placeholders": {
+      "row": {
+        "type": "String"
+      }
+    }
+  },
+  "formVersionBadge": "v{number}",
+  "@formVersionBadge": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
   "unsavedChangesWarning": "Unsaved changes",
-  "closeWithoutSaving": "Close without saving?",
-  "scanYourCode": "Scan your code",
-  "barcodeQrScan": "Barcode/QR Code",
+  "closeWithoutSaving": "Leave without saving?",
+  "deleteRowWithoutSaving": "Delete the row without saving the changes?",
   "permissionDenied": "Permission denied",
-  "genericError": "Generic Error",
   "yes": "Yes",
   "no": "No",
-  "dueDate": "dueDate",
-  "dueDay": "dueDay",
-  "scope": "Scope",
-  "formsAssigned": "Forms",
   "viewDetails": "Details",
-  "resources": "Resources",
   "team": "Team",
+  "teamWithCode": "Team {code}",
+  "@teamWithCode": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
   "not_started": "Not Started",
-  "planned": "Not Started",
+  "planned": "Not started",
   "expired": "Expired",
   "in_progress": "In Progress",
   "cancelled": "Cancelled",
-  "completed": "Completed",
   "rescheduled": "Rescheduled",
   "merged": "Merged",
   "reassigned": "Reassigned",
-  "managed": "Managed",
-  "forms": "Forms",
   "assignmentDetail": "Place details",
   "activity": "Activity",
   "status": "Status",
-  "allocatedResources": "Allocated Resources",
-  "reportedResources": "Reported Resources",
-  "errorOpeningForm": "Error Opening Form",
-  "noSubmissions": "No Submissions",
+  "errorOpeningForm": "The form could not be opened: {reason}",
+  "@errorOpeningForm": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
   "search": "Search...",
-  "day": "Day",
-  "toggleListTableView": "Toggle List/Table View",
-  "clearFilters": "Clear Filters",
-  "syncSubmissions": "{count, plural, =0{No Syncable submissions} =1{1 submission} =2{2 submissions} other{{count} submissions}}",
-  "@syncSubmissions": {
-    "description": "A plural message",
+  "selectForm": "Choose a form",
+  "lastSync": "Last sync",
+  "lastSyncAt": "Last sync: {time}",
+  "@lastSyncAt": {
     "placeholders": {
-      "count": {
-        "type": "num",
-        "format": "compact"
+      "time": {
+        "type": "String"
       }
     }
   },
-  "deleteSelected": "{count, plural, =0{No Elements selected} =1{1 Delete} =2{2 Delete} other{{count} Delete}}",
-  "@deleteSelected": {
-    "description": "A plural message",
-    "placeholders": {
-      "count": {
-        "type": "num",
-        "format": "compact"
-      }
-    }
-  },
-  "allSubmissions": "All Submissions",
-  "createdDate": "Created Date",
-  "lastmodifiedDate": "LastModified Date",
-  "population": "Population",
-  "selectForm": "Select Form",
-  "reported": "Reported",
-  "lastSync": "Last sync time",
   "syncRunning": "Syncing…",
   "syncStoppedByYou": "You stopped the sync",
   "syncInBackground": "Continue in the background",
@@ -319,7 +253,7 @@
     }
   },
   "phoneClockWrongTitle": "The phone's date or time is wrong",
-  "phoneClockWrongTimes": "The phone shows {phoneTime}, the server {serverTime}.",
+  "phoneClockWrongTimes": "The phone shows {phoneTime}; the correct time is {serverTime}.",
   "@phoneClockWrongTimes": {
     "placeholders": {
       "phoneTime": {
@@ -330,28 +264,24 @@
       }
     }
   },
-  "phoneClockWrongStep": "Correct it in the phone settings, otherwise forms record wrong dates.",
-  "to_post": "Last Sync",
-  "to_update": "Last Sync",
+  "phoneClockWrongStep": "Correct it in the phone's settings, or records get wrong dates.",
   "synced": "Sync",
-  "toggleBetweenListAndCardView": "Toggle between List and Card view",
+  "toggleBetweenListAndCardView": "Switch between table and cards",
   "filters": "Filter",
   "reset": "Reset",
   "sheetDone": "Done",
   "teams": "Teams",
-  "copiedToClipboard": "{value} is Copied To Clipboard",
-  "confirmationWarning": "Changing response might result clearing data from dependent elements",
-  "restoreItem": "Restore Item",
-  "deleteRestore": "Delete / Restore",
-  "fieldIsMandatory": "Field Is Mandatory",
-  "validationErrorMessage": "Validation Error Message",
-  "deleteItem": "Delete Item",
-  "copyToClipboard": "Copy To Clipboard",
-  "loading": "Loading ...",
-  "loadMore": "Load More",
-  "noMoreItems": "No more items.",
-  "dateOfBirth": "DOB",
-  "yearsMonths": "Y/M",
+  "copiedToClipboard": "Copied: {value}",
+  "copyToClipboard": "Copy",
+  "loading": "Loading…",
+  "dateOfBirthIs": "Date of birth: {date}",
+  "@dateOfBirthIs": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
   "days": "Days",
   "textHint": "Enter a text",
   "longTextHint": "Enter a text",
@@ -365,20 +295,20 @@
   "integerOrZeroFieldHint": "Enter an integer or zero",
   "phoneNumberFieldHint": "Enter a phone number",
   "emailFieldHint": "Enter An Email",
-  "urlFieldHint": "Enter a URL",
+  "urlFieldHint": "A link starting with https://",
   "fileResourceFieldHint": "Select A file",
   "usernameFieldHint": "Select a Username",
   "ageFieldHint": "Enter an Age",
   "booleanFieldHint": "Enter a Boolean",
   "trueOnlyFieldHint": "fieldHintText",
-  "orgunitFieldHint": "Select a place",
+  "orgunitFieldHint": "Choose a place",
   "dataFieldHint": "Select a date",
   "dataTimeFieldHint": "Enter a Data time",
-  "referenceFieldHint": "Select a reference",
-  "referenceUidInvalid": "The selected reference is invalid",
-  "referenceAlreadySelected": "This reference is already selected",
+  "referenceFieldHint": "Choose from the list",
+  "referenceUidInvalid": "The chosen entry is not valid. Choose from the list again.",
+  "referenceAlreadySelected": "This entry is already chosen in this record.",
   "referenceNameUnavailable": "Name unavailable offline",
-  "referenceConfigurationUnavailable": "Reference configuration is unavailable",
+  "referenceConfigurationUnavailable": "The list cannot be shown. Sync; if it keeps happening, tell your system admin.",
   "referenceRecordedOn": "Recorded on {date}",
   "@referenceRecordedOn": {
     "placeholders": {
@@ -388,7 +318,7 @@
     }
   },
   "referenceRecordAgainTitle": "Already recorded",
-  "referenceRecordAgainMessage": "{name} was recorded on {date} in another form. Record it again?",
+  "referenceRecordAgainMessage": "{name} was recorded on {date} in another record. Record it again?",
   "@referenceRecordAgainMessage": {
     "placeholders": {
       "name": {
@@ -400,7 +330,7 @@
     }
   },
   "referenceExistsTitle": "Already in the list",
-  "referenceExistsMessage": "{name} is already in the list. Use it instead of adding a new one?",
+  "referenceExistsMessage": "{name} is already in the list. Use it instead of adding a new entry?",
   "@referenceExistsMessage": {
     "placeholders": {
       "name": {
@@ -408,7 +338,7 @@
       }
     }
   },
-  "referenceExistsSelectedMessage": "{name} is already in the list and already selected in this form. Add a new one with the same name anyway?",
+  "referenceExistsSelectedMessage": "{name} is already chosen in this record. Add a new entry with the same name?",
   "@referenceExistsSelectedMessage": {
     "placeholders": {
       "name": {
@@ -417,23 +347,23 @@
     }
   },
   "referenceUseExisting": "Use existing",
-  "referenceAddAnyway": "Add anyway",
+  "referenceAddNew": "Add new entry",
   "referenceRecordAgain": "Record again",
   "updateReadyToInstall": "A new version of the app is ready to install",
   "restartToUpdate": "Restart",
-  "updateRequired": "This version must be updated before you can carry on working. Tap Update to install the new version from Google Play. The records saved on this phone stay as they are.",
+  "updateRequired": "Update the app to keep working. Your records stay as they are.",
   "updateNow": "Update",
   "updatePlayNoAnswer": "Google Play did not answer. Check the connection, then tap Update again.",
   "practice": "Practice",
   "practiceHint": "Train without affecting real data: what you send is checked but not counted as real work",
-  "practiceBar": "PRACTICE — not counted as real work",
+  "practiceBar": "Practice: not counted as real work",
   "leavePractice": "Leave practice",
   "leavePracticeHint": "Deletes the practice data from this phone",
   "leavePracticeConfirmTitle": "Leave practice?",
-  "leavePracticeConfirmBody": "Everything recorded in practice will be deleted from this phone and cannot be recovered. Your real work is not affected.",
+  "leavePracticeConfirmBody": "Everything recorded in practice is deleted and cannot be recovered. Your real work is not affected.",
   "practiceDayEnded": "Practice ends at midnight. Log in to work for real, or switch on Practice to practise again.",
   "dateAfterToday": "The date cannot be after today",
-  "formSetupErrorTitle": "This form has a setup error: some checks or conditions will not work. Report it to your system administrator.",
+  "formSetupErrorTitle": "This form has a setup error, so some checks and conditions will not work. Tell your system admin.",
   "formSetupUnknownFields": "{element} uses fields that do not exist: {names}",
   "@formSetupUnknownFields": {
     "placeholders": {
@@ -447,86 +377,43 @@
   },
   "timeFieldHint": "Select a Time",
   "teamFieldHint": "Select a Team",
-  "fullNameFieldHint": "Enter a full name",
-  "selectMultiFieldHint": "fieldHintText",
-  "selectOneFieldHint": "Select One",
-  "yesOrNoFieldHint": "Select Yes or No",
-  "coordinatesFieldHint": "Select Coordinates",
+  "fullNameFieldHint": "Full name, four parts",
+  "selectMultiFieldHint": "Choose one or more",
+  "selectOneFieldHint": "Choose one",
+  "yesOrNoFieldHint": "Yes or no",
+  "coordinatesFieldHint": "Choose the coordinates",
   "imageFieldHint": "Select an Image",
   "progressFieldHint": "fieldHintText",
-  "unknownValueType": "Unknown Value Type",
-  "unsupportedValueType": "Unsupported value type",
-  "noActiveDatabaseFound": "No active database found: {error}.",
-  "sessionExpired": "Session expired: {error}.",
-  "badCertificate": "Bad certificate: {error}",
-  "invalidData": "Invalid data: {error}.",
-  "badHttpRequest": "Bad http request: {error}.",
-  "badRequestToEndPoint": "Bad request to end point: {error}.",
-  "endPointNotFound": "end point Not found: {error}.",
-  "serverError": "Server error: {error}. Try again in a while.",
-  "unauthorizedAccessToEndPoint": "Unauthorized Access to end point: {error}.",
-  "forbidden": "Forbidden: {error}.",
-  "noUserDetailsFetchedFromServer": "user details not fetched from server: {error}.",
-  "noActivitiesYet": "No activity of yours is on this phone. Sync the settings; if none shows, tell your supervisor.",
-  "materialVersion": "Material Version",
-  "syncSummaryLoadError": "Sync Summary Load Error",
-  "noSyncsYet": "No Syncs Yet",
-  "performFirstSync": "Perform First Sync",
-  "successCount": "Success Count",
-  "failureCount": "Failure Count",
+  "noActivitiesYet": "No activity of yours is on this phone. Sync; if none shows, tell your system admin.",
   "close": "Close",
-  "copyAll": "Copy All",
-  "errorSummary": "Error Summary",
-  "syncErrors": "Sync Errors",
-  "viewErrors": "View Errors",
-  "syncSummaryTitle": "Sync Summary Title",
   "activities": "Activities",
   "formTemplates": "Forms",
-  "dataSubmissions": "Data Submissions",
-  "dataSubmission": "Data Submission",
   "assignments": "Work places",
   "optionSets": "Option Sets",
-  "options": "Options",
-  "dataElements": "Data Elements",
   "orgUnits": "Places",
   "referenceEntries": "Place lists",
-  "downloaded": "Downloaded",
-  "currentOperations": "Current Operations:",
-  "showLess": "Show less",
-  "showMore": "Show more",
-  "syncProgressDashboard": "Sync Progress Dashboard",
-  "checkingSession": "Checking session...",
-  "signingOutWarning": "Your work stays on this phone, including anything not yet sent, and is there when you log in again. Log out?",
-  "logOutAnyway": "LOG OUT",
+  "checkingSession": "Opening…",
+  "signingOutWarning": "Your work stays on the phone, even what is not sent.",
+  "logOutAnyway": "Log out",
   "logOut": "Log out?",
-  "systemFilesAccessError": "System Files Access Error: {error}",
-  "connectionTimeout": "Connection timeout: {error}",
-  "sendTimeout": "send timeout: {error}",
-  "receiveTimeout": "receive timeout: {error}",
-  "badResponse": "bad response: {error}",
-  "connectionError": "connection error: {error}",
-  "requestCancelled": "request cancelled",
-  "actionNeedsConfirmation": "confirm before proceed",
-  "noConnection": "No connection",
-  "noConnectionMessage": "Please check internet connection and try again.",
-  "generalErrorMessage": "The application has encountered an unknown error.'             'Please try again later.",
+  "noConnection": "No internet connection",
+  "noConnectionMessage": "Connect to the internet, then try again.",
+  "generalErrorMessage": "This could not be completed. Try again; if it keeps happening, tell your system admin.",
   "generalErrorTitle": "Something went wrong",
-  "submissionError": "An Error Was Encountered during for submission:\n {error}",
-  "errorSubmittingForm": "Error Submitting form",
   "draft": "Draft",
-  "finalized": "Finalized",
-  "syncFailed": "Sync Failed",
+  "finalized": "Final",
+  "syncFailed": "Send failed",
   "refused": "Refused",
   "uploading": "Sending",
-  "notSentFormVersionMissing": "This record was not sent: the form version it was entered on is not on the phone. Sync the settings, then send it again; if it is still not sent, tell your system administrator.",
-  "notSentInvalidHousehold": "This record was not sent: an entry from a list in it is not valid. Edit the record, choose it from the list again, then make it final and send it again.",
-  "notSentAssignmentMissing": "This record was not sent: its place is not on the phone. Sync the settings, then send it again; if it is still not sent, tell your supervisor.",
-  "notSentNoAssignment": "This record was not sent: no place is set for it. Tell your system administrator.",
-  "refusedInvalidHousehold": "The server refused this record: an entry from a list in it is not valid. Edit the record, choose it from the list again, then make it final and send it again.",
-  "refusedHouseholdRepeated": "The server refused this record: the same list entry appears twice in it. Edit the record, remove the repeat, then make it final and send it again.",
-  "refusedOtherForm": "The server refused this record: it holds another record with the same number in a different form. Tell your system administrator.",
-  "refusedChangeNotSaved": "This record was already received. Your change was not saved. Ask your supervisor to correct it.",
-  "cancelSyncing": "Cancel Syncing",
+  "notSentFormVersionMissing": "This record was not sent: its form version is not on the phone. Sync, then send it; if it keeps happening, tell your system admin.",
+  "notSentInvalidHousehold": "This record was not sent: a list entry is not valid. Choose it from the list again, then tap Final data.",
+  "notSentAssignmentMissing": "This record was not sent: its place is not on the phone. Sync, then send it; if it keeps happening, tell your system admin.",
+  "notSentNoAssignment": "This record was not sent: no place is set for it. Tell your system admin.",
+  "refusedInvalidHousehold": "This record was refused: a list entry is not valid. Choose it from the list again, then tap Final data.",
+  "refusedHouseholdRepeated": "This record was refused: a list entry appears twice. Remove the repeat, then tap Final data.",
+  "refusedOtherForm": "This record was refused: its number is used in another form. Tell your system admin.",
+  "refusedChangeNotSaved": "This record was already received, so your change was not saved. Ask your system admin to correct it.",
+  "cancelSyncing": "Stop",
   "syncNotCompleted": "The sync did not complete",
   "syncNotCompletedWhat": "Could not update: {names}.",
   "@syncNotCompletedWhat": {
@@ -536,7 +423,7 @@
       }
     }
   },
-  "repeatEmpty": "\"{name}\" is empty. Add a row, or go on if it really is empty.",
+  "repeatEmpty": "“{name}” is empty. Add a row, or go on if it really is empty.",
   "@repeatEmpty": {
     "placeholders": {
       "name": {
@@ -544,31 +431,57 @@
       }
     }
   },
-  "syncNotCompletedNext": "What is on the phone stays, and you can work with it. Tap Sync now to try again; if it keeps happening, tell your system administrator.",
-  "warning": "Warning",
+  "syncNotCompletedNext": "What is on the phone stays, and you can work with it. Tap Sync now again; if it keeps happening, tell your system admin.",
+  "fieldWarning": "Warning: {text}",
+  "@fieldWarning": {
+    "placeholders": {
+      "text": {
+        "type": "String"
+      }
+    }
+  },
   "selectMonth": "Select Month",
-  "selectWeek": "Select Week",
+  "selectWeek": "Choose the week",
   "selectYear": "Select Year",
-  "week": "Week {weekNum}",
-  "ofYear": "Of {year}",
+  "weekOfYear": "{year}, week {week}",
+  "@weekOfYear": {
+    "placeholders": {
+      "year": {
+        "type": "String"
+      },
+      "week": {
+        "type": "String"
+      }
+    }
+  },
+  "weekOfYearPicker": "Week {week} of {year}",
+  "@weekOfYearPicker": {
+    "placeholders": {
+      "week": {
+        "type": "String"
+      },
+      "year": {
+        "type": "String"
+      }
+    }
+  },
   "created": "Created",
   "modified": "Modified",
-  "demoLogin": "Demo Login",
+  "demoLogin": "Demo login",
   "all": "All",
-  "addAnItem": "Add an Item",
-  "includeDeleted": "Include deleted",
+  "includeDeleted": "Show deleted",
   "today": "Today",
   "lastThreeDays": "Last 3 Days",
-  "thisWeek": "This Week",
+  "thisWeek": "This week",
   "thisMonth": "This Month",
   "lastThreeMonths": "Last 3 Months",
   "thisYear": "This Year",
-  "editView": "Edit/View",
-  "view": "View",
+  "editView": "Open",
+  "view": "Open",
   "noItemsFound": "No Items Found",
   "confirmDeleteItemsSelected": "{count} items will be deleted, are you sure?",
-  "serverRetainedSubmissionsCannotBeDeleted": "Records already sent to the server or currently being sent are kept on this phone. No records were deleted.",
-  "draftsNotSent": "{count, plural, =1{1 draft was not sent: a draft is sent only after you open it and make it final.} other{{count} drafts were not sent: a draft is sent only after you open it and make it final.}}",
+  "serverRetainedSubmissionsCannotBeDeleted": "Records sent or being sent cannot be deleted. Nothing was deleted.",
+  "draftsNotSent": "{count, plural, =1{1 draft was not sent. Open it and tap Final data.} other{{count} drafts were not sent. Open each and tap Final data.}}",
   "@draftsNotSent": {
     "description": "After a send: drafts in the selection are never sent; only a record made final is.",
     "placeholders": {
@@ -581,17 +494,15 @@
   "tableAppearance": "Table Appearance",
   "tableControl": "Table Control",
   "compactTable": "Compact table",
-  "hideSyncedRows": "Hide synced rows",
-  "fullNameIsRequired": "A valid Full name is required.",
-  "pleaseUseLettersOnly": "please use letters only",
-  "pleaseEnterAtLeastFourNameParts": "please enter at least four name parts",
+  "fullNameIsRequired": "Enter the full name, four parts.",
+  "pleaseUseLettersOnly": "Use letters only.",
+  "pleaseEnterAtLeastFourNameParts": "Enter at least four parts of the name.",
   "place": "Place",
   "allPlaces": "All places",
   "summary": "Summary",
   "groupBy": "Group by",
   "entryDay": "Entry day",
   "records": "Records",
-  "notSent": "Not sent",
   "sent": "Sent",
   "filterBy": "Filter by",
   "noValue": "No value",
@@ -600,31 +511,31 @@
   "summaryThisPhoneOnly": "This phone's records only",
   "summaryUnreadable": "{count} records could not be read",
   "summaryOlderVersions": "{count} records are on an older version of the form: some of their columns are empty",
-  "summaryNoMarkedFields": "No field of this form is marked for the summary. If the app was just updated, sync the configuration to show the form's columns.",
+  "summaryNoMarkedFields": "No field of this form is in the summary. Sync; if its columns still do not show, tell your system admin.",
   "summaryNoRecords": "No records",
-  "summaryCouldNotLoad": "The summary could not be shown",
+  "summaryCouldNotLoad": "The summary could not be shown. Go back, then try again.",
   "summaryOfRecords": "Summary of records",
   "chooseForm": "Choose a form",
   "summaryAllBut": "All but {states}",
   "summaryResizeColumn": "Drag to resize the column; double-tap to fit it",
   "nothingMatches": "Nothing matches",
-  "summaryCannotAddHere": "You cannot add a new record of this form in this place",
+  "summaryCannotAddHere": "You cannot add a record of this form here",
   "summaryRowNoMatch": "No record here matches the filter or the search. To add a record, tap +.",
   "summaryNoRecordMatches": "No record matches the filter or the search.",
-  "summarySearchTotals": "Searched: the totals add up the rows found only",
+  "summarySearchTotals": "Search: the totals cover the matching lines only",
   "summaryNotAddedUp": "Not added up",
   "summaryNotAddedUpAcross": "Not added up across “\u2068{field}\u2069”: {numbers}",
   "summaryClauseSeparator": "; ",
   "summarySettingIncomplete": "The form's setting is incomplete, so these are not added up: {numbers}",
-  "summaryFold": "Fold \u2068{group}\u2069",
-  "summaryUnfold": "Unfold \u2068{group}\u2069",
+  "summaryFold": "Collapse \u2068{group}\u2069",
+  "summaryUnfold": "Expand \u2068{group}\u2069",
   "summaryAddLevel": "Add a level",
   "summaryThenBy": "Then by",
   "summaryThenByKey": "Then by: \u2068{key}\u2069",
   "summaryLevelOne": "Level 1",
   "summaryViewChip": "Group by: \u2068{first}\u2069, then \u2068{second}\u2069",
   "summaryKeysPath": "\u2068{first}\u2069, then \u2068{second}\u2069",
-  "summarySubtotalLine": "{group} · Total",
+  "summarySubtotalLine": "\u2068{group}\u2069 · Total",
   "recordId": "Record id",
   "lastSendAttempt": "Last send attempt",
   "share": "Share",
@@ -641,7 +552,7 @@
   "summaryView": "View",
   "summaryFilter": "Filter",
   "summaryAddFilter": "Add a filter",
-  "summaryThisPhoneOnlyDetail": "The summary adds up the records stored on this phone only. Records made on other phones do not show here, even after they are sent.",
+  "summaryThisPhoneOnlyDetail": "The summary adds up this phone's records only, not other phones'.",
   "listSeparator": ", ",
   "@listSeparator": {
     "description": "Between the items of a list in running text: the parents of a place, the names in a message."
@@ -659,14 +570,14 @@
       }
     }
   },
-  "placeCheckNoList": "This phone has no list from the server for this place. If it should have one, sync first.",
+  "placeCheckNoList": "This phone has no list for this place. If it should have one, sync first.",
   "placeCheckStart": "Start",
   "placeCheckChooseAnother": "Choose another place",
-  "placeCheckNoOther": "There is no other place where a record of this form can be added.",
+  "placeCheckNoOther": "No other place takes records of this form.",
   "recordMove": "Move to another place",
   "moveWholeRecord": "The whole record",
   "moveWholeRecordHint": "It moves with all its rows",
-  "moveRowsOf": "Rows of \"{repeat}\"",
+  "moveRowsOf": "Rows of “{repeat}”",
   "@moveRowsOf": {
     "placeholders": {
       "repeat": {
@@ -676,7 +587,7 @@
   },
   "moveRowsHint": "They go to a new record in the other place; the rest stays here",
   "moveAddedRowsOnly": "Move only the rows added on the phone",
-  "placementListEntriesRows": "It holds entries of its place's list, which cannot go to another place: {names}. You can move only the rows added on the phone: they go to the new place in a new record, and the list's rows stay in this record.",
+  "placementListEntriesRows": "It holds entries of its place's list, which cannot move: {names}. You can move only the rows added on the phone.",
   "@placementListEntriesRows": {
     "placeholders": {
       "names": {
@@ -703,7 +614,7 @@
       }
     }
   },
-  "recordEntriesGo": "List entries added on this phone that only it uses go with it: {count}.",
+  "recordEntriesGo": "Entries added on this phone that only it uses go with it: {count}.",
   "@recordEntriesGo": {
     "placeholders": {
       "count": {
@@ -712,7 +623,7 @@
     }
   },
   "listMatchTitle": "Names already in the new place's list",
-  "listMatchIntro": "These list entries were added on this phone, and {place}'s list holds an entry of the same name. For each, choose «From the list» or «Keep it new».",
+  "listMatchIntro": "These entries have names already in {place}'s list. For each, choose From the list or New entry.",
   "@listMatchIntro": {
     "placeholders": {
       "place": {
@@ -737,7 +648,7 @@
     }
   },
   "listMatchUseList": "From the list",
-  "listMatchKeepNew": "Keep it new",
+  "listMatchKeepNew": "New entry",
   "listMatchAllFromList": "From the list for all",
   "listMatchContinue": "Continue",
   "recordEntriesFromList": "List entries taken from the new place's list instead of those added on this phone: {count}.",
@@ -759,11 +670,11 @@
   },
   "placementChecking": "Checking…",
   "placementBlockedTitle": "Not possible now",
-  "placementNotAllowed": "A record, whole or some of its rows, can be moved only before it is first sent. This one has been sent, or is being sent, and the server may have it: ask your supervisor to correct its place.",
+  "placementNotAllowed": "This record is sent or being sent, so it cannot be moved: ask your system admin to correct its place.",
   "placementFailed": "Nothing was changed. Try again.",
-  "placementUnreadable": "This record, its form version or its place cannot be read on this phone. Sync, then try again.",
-  "placementNotOffered": "A record of this form cannot be added in that place. Choose another place.",
-  "placementListEntries": "It holds entries of its place's list, which cannot go to another place: {names}. If the record belongs to another place, ask your supervisor to correct it.",
+  "placementUnreadable": "This record's data cannot be read on this phone. Sync, then try again.",
+  "placementNotOffered": "Records of this form cannot be added in that place. Choose another place.",
+  "placementListEntries": "It holds entries of its place's list, which cannot move: {names}. If it belongs elsewhere, ask your system admin to correct it.",
   "@placementListEntries": {
     "placeholders": {
       "names": {
@@ -771,7 +682,7 @@
       }
     }
   },
-  "placementSharedEntries": "It holds list entries added on this phone that another record uses too: {names}. An entry is in one place only: remove it from one of them.",
+  "placementSharedEntries": "Another record also uses list entries added on this phone: {names}. An entry belongs to one place: remove it from one of them.",
   "@placementSharedEntries": {
     "placeholders": {
       "names": {
@@ -779,7 +690,7 @@
       }
     }
   },
-  "placementSharedEntriesRows": "It holds list entries added on this phone that a row staying in this record uses too: {names}. An entry is in one place only: take the rows that use it along, or remove it from one of them.",
+  "placementSharedEntriesRows": "A row staying here uses entries added on this phone: {names}. An entry belongs to one place: take the rows that use it along, or remove it from one of them.",
   "@placementSharedEntriesRows": {
     "placeholders": {
       "names": {
@@ -795,9 +706,9 @@
       }
     }
   },
-  "placementListChanged": "The new place's list just changed, so nothing was changed. Try again.",
+  "placementListChanged": "The new place's list just changed. Try again.",
   "placementRowsChoice": "Choose at least one row, and leave at least one.",
-  "placementRowsVisibility": "Whether these rows show depends on {names}, which a new record cannot take: there they could be hidden, and lost when it is saved. Move the whole record if all its rows belong to the other place; otherwise ask your supervisor.",
+  "placementRowsVisibility": "These rows could be hidden in a new record, as they depend on {names}. Move the whole record if it belongs to the other place; otherwise ask your system admin.",
   "@placementRowsVisibility": {
     "placeholders": {
       "names": {
@@ -806,7 +717,7 @@
     }
   },
   "hiddenDropTitle": "Saving deletes hidden data",
-  "hiddenDropIntro": "An answer now hides the following, which this record holds. Saving now deletes it:",
+  "hiddenDropIntro": "An answer now hides the following; saving deletes it:",
   "hiddenDropRows": "{count, plural, =1{1 row} other{{count} rows}}",
   "@hiddenDropRows": {
     "placeholders": {
@@ -831,16 +742,16 @@
       }
     }
   },
-  "hiddenDropKeepEditing": "Keep editing",
-  "hiddenDropDeleteAndSave": "Delete them and save",
+  "keepEditing": "Keep editing",
+  "hiddenDropDeleteAndSave": "Delete and save",
   "hiddenDropKeepHow": "To keep it, set the answer back as it was, then save.",
   "hiddenDropLeave": "Leave without saving",
   "hiddenDropLeaveNote": "Leaving without saving keeps the record as last saved; your unsaved edits are lost.",
   "hiddenCheckFailedTitle": "Could not check before saving",
-  "hiddenCheckFailedBody": "Nothing was saved: what saving would delete from this record could not be told. Leave without saving, then open the record again; if it happens again, tell your system administrator.",
-  "placementOneRecord": "Select one record to move it.",
+  "hiddenCheckFailedBody": "Nothing was saved. Leave without saving, then open the record again; if it keeps happening, tell your system admin.",
+  "placementOneRecord": "Choose one record to move.",
   "recordSplit": "Move rows of the record",
-  "splitChooseRows": "Choose the rows that go to a new record in another place. The rest stays in this record.",
+  "splitChooseRows": "Choose the rows that go to a new record in another place.",
   "splitChosen": "{chosen} of {total}",
   "@splitChosen": {
     "placeholders": {
@@ -868,7 +779,7 @@
       }
     }
   },
-  "recordsSelected": "{count, plural, =1{1 record selected} other{{count} records selected}}",
+  "recordsSelected": "{count, plural, =0{No record selected} =1{1 record selected} other{{count} records selected}}",
   "@recordsSelected": {
     "placeholders": {
       "count": {
@@ -897,9 +808,9 @@
       }
     }
   },
-  "splitDraftsNext": "Both records become drafts: open each and make it final to send it.",
-  "splitOpenNew": "Open it",
-  "splitLeftEmpty": "Left empty in the new record, to fill before making it final: {fields}.",
+  "splitDraftsNext": "Both records become drafts. Open each and tap Final data.",
+  "splitOpenNew": "Open record",
+  "splitLeftEmpty": "Fields left empty in the new record: {fields}. Fill them before you tap Final data.",
   "@splitLeftEmpty": {
     "placeholders": {
       "fields": {
@@ -921,7 +832,7 @@
   "clearSearch": "Clear the search",
   "summaryAction": "Summary",
   "placesList": "Places",
-  "newRecord": "New record",
+  "newRecord": "Add record",
   "formNotSentCount": "Not sent {count}",
   "@formNotSentCount": {
     "placeholders": {
@@ -946,15 +857,15 @@
       }
     }
   },
-  "formNotOnPhoneNext": "Sync to download",
-  "activityNoForms": "You have no forms in this activity. Sync the settings; if none show, tell your supervisor.",
-  "activityFormsCouldNotLoad": "The forms could not be shown. Try again; if it happens again, tell your system administrator.",
+  "formNotOnPhoneNext": "Sync to get them",
+  "activityNoForms": "You have no forms in this activity. Sync; if none show, tell your system admin.",
+  "activityFormsCouldNotLoad": "The forms could not be shown. Try again; if it keeps happening, tell your system admin.",
   "retry": "Try again",
   "switchActivity": "Change the activity",
   "otherActivitiesNotSent": "Records not sent in another activity",
-  "newRecordNowhere": "There is no place to add a record of this form. Sync the settings; if it happens again, tell your supervisor.",
+  "newRecordNowhere": "There is no place to add a record of this form. Sync; if it keeps happening, tell your system admin.",
   "unsupportedField": "Unsupported field",
-  "unsupportedFieldDetail": "This version of the app cannot show this field; its value is kept. Update the app to show it.",
+  "unsupportedFieldDetail": "This field's value is kept, but showing it needs a newer version. Update the app.",
   "rowsAPage": "{count, plural, =1{1 row} other{{count} rows}}",
   "@rowsAPage": {
     "placeholders": {
@@ -983,7 +894,7 @@
   "syncResourceNotUpdated": "Not updated",
   "syncResourceStopped": "Stopped",
   "syncStarted": "Sync started",
-  "syncAlreadyRunning": "A sync is on",
+  "syncAlreadyRunning": "A sync is already running",
   "syncDetails": "Details",
   "splitRestOthers": "The rows of {repeats} stay in this record.",
   "@splitRestOthers": {
@@ -996,7 +907,7 @@
   "splitChooseAllIsWhole": "If you choose them all, the whole record moves.",
   "splitRowFromList": "From the place's list: stays in this record",
   "scanLabelTitle": "Scan the label",
-  "scanLight": "Light",
+  "scanLight": "Torch",
   "scanTapToScan": "Tap to scan the label",
   "scanHintAim": "Point the camera at the label",
   "scanHintBothBarcodes": "Get both barcodes inside the frame",
@@ -1072,11 +983,11 @@
     }
   },
   "scanReaderFailedTitle": "The reader could not start",
-  "scanReaderFailedBody": "Scanning and typing a code are unavailable on this phone. Tell your supervisor.",
+  "scanReaderFailedBody": "Scanning and typed codes do not work on this phone. Tell your system admin.",
   "scanCameraNotAllowedTitle": "Camera not allowed",
-  "scanCameraNotAllowedBody": "Allow the app to use the camera in Settings, or type the code.",
+  "scanCameraNotAllowedBody": "Allow the app to use the camera in the phone's settings, or type the code.",
   "scanCameraUnavailableTitle": "Camera unavailable",
-  "scanCameraUnavailableBody": "Close any app using it and try again, or type the code.",
+  "scanCameraUnavailableBody": "Close any app using it, then try again, or type the code.",
   "scanLogisticUnit": "Shipping unit",
   "scanTradeItem": "Item",
   "scanCountFromLabel": "From the label: {count}",
@@ -1095,9 +1006,9 @@
       }
     }
   },
-  "scanSettingsRefused": "Scanning does not work in this field: its settings in the form are wrong. Tell your supervisor.",
+  "scanSettingsRefused": "This field's scan setup is wrong. Tell your system admin.",
   "scanStoredCodeRefused": "This label's code is not accepted. Scan the label again, or type the code.",
-  "scanStoredCodeRefusedInRow": "This label's code is not accepted. Scan the label again, type the code, or delete the row.",
+  "scanStoredCodeRefusedInRow": "This label's code is not accepted. Scan it again, type the code, or delete the row.",
   "scanDuplicateInRow": "This label is also in row {row}. Scan the right label, or delete the row.",
   "@scanDuplicateInRow": {
     "placeholders": {
@@ -1106,8 +1017,8 @@
       }
     }
   },
-  "refusedScannedCode": "The server did not accept this record: a label's code in it is not accepted. Edit the record and scan the right label again, then make it final and send it again.",
-  "refusedScannedCodeIn": "The server did not accept this record: the label's code in \"{field}\" is not accepted. Edit the record and scan the right label again, then make it final and send it again.",
+  "refusedScannedCode": "A label's code in this record was refused. Scan the right label, then tap Final data.",
+  "refusedScannedCodeIn": "The label's code in “{field}” was refused. Scan the right label, then tap Final data.",
   "@refusedScannedCodeIn": {
     "placeholders": {
       "field": {
@@ -1115,7 +1026,7 @@
       }
     }
   },
-  "refusedScannedCodeInRow": "The server did not accept this record: the label's code in row {row} ({field}) is not accepted. Edit the record and scan the right label in that row again, or delete the row, then make it final and send it again.",
+  "refusedScannedCodeInRow": "The label's code in row {row} ({field}) was refused. Scan the right label or delete the row, then tap Final data.",
   "@refusedScannedCodeInRow": {
     "placeholders": {
       "row": {
@@ -1126,7 +1037,7 @@
       }
     }
   },
-  "refusedScannedCodeAtRow": "The server did not accept this record: the label's code in row {row} is not accepted. Edit the record and scan the right label in that row again, or delete the row, then make it final and send it again.",
+  "refusedScannedCodeAtRow": "The label's code in row {row} was refused. Scan the right label or delete the row, then tap Final data.",
   "@refusedScannedCodeAtRow": {
     "placeholders": {
       "row": {
@@ -1302,7 +1213,7 @@
   },
   "scanOnLabel": "On the label",
   "scanNotRead": "Not read",
-  "scanEntryMethod": "Entry",
+  "scanEntryMethod": "Entry method",
   "scanCode": "Code",
   "scanAlreadyInRow": "Duplicate: already added in row {row}",
   "@scanAlreadyInRow": {

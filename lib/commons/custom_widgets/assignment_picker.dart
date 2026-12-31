@@ -1,4 +1,5 @@
 import 'package:datarunmobile/commons/custom_widgets/choice_sheet.dart';
+import 'package:datarunmobile/core/util/team_label.dart';
 import 'package:datarunmobile/data/record_placement.dart';
 import 'package:datarunmobile/generated/l10n.dart';
 import 'package:flutter/material.dart';
@@ -35,7 +36,7 @@ Future<String?> pickAssignment(
           code: target.orgUnitCode,
           subtitle: _orNull([
             if (target.parentName case final parent?) parent,
-            if (perPlace[target.orgUnit]! > 1) target.teamLabel,
+            if (perPlace[target.orgUnit]! > 1) teamLabelOf(target.teamCode),
           ].join(' · ')),
           value: target.assignment,
           selected: target.assignment == current,
@@ -43,7 +44,7 @@ Future<String?> pickAssignment(
           searchText: [
             target.orgUnitLabel,
             if (target.parentName case final parent?) parent,
-            target.teamLabel,
+            teamLabelOf(target.teamCode),
           ].join(' '),
         ),
     ],

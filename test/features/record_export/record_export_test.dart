@@ -90,6 +90,44 @@ void main() {
   });
 
   test(
+      'no heading and no row\'s cell of either file holds a bidi isolate, '
+      'and a number cell stays a number; the header\'s lines and the short '
+      'text, read as sentences, keep theirs', () {
+    const fsi = '\u2068', lri = '\u2066', pdi = '\u2069';
+    final export = RecordExport(
+      name: 'x',
+      header: const [
+        ['الفلاتر', '${fsi}Status${pdi}: ${fsi}مُرسل$pdi'],
+        [],
+      ],
+      headings: const ['${fsi}Quantity: Nets$pdi', 'السجلات'],
+      rows: const [
+        ['${fsi}0412 الشمال$pdi · الإجمالي', '${lri}12$pdi'],
+        ['الفريق ${lri}7$pdi', '3'],
+      ],
+      numberColumns: const {1},
+      text: 'x\n${fsi}Status$pdi',
+    );
+    final marks = RegExp('[\u2066-\u2069]');
+    final table = export.header.length;
+    expect(export.csv.split('\r\n').skip(table),
+        everyElement(isNot(contains(marks))));
+    expect(xlsxLines(export.xlsx).skip(table).expand((line) => line),
+        everyElement(isNot(contains(marks))));
+    expect(export.lines, [
+      ['الفلاتر', '${fsi}Status${pdi}: ${fsi}مُرسل$pdi'],
+      [],
+      ['Quantity: Nets', 'السجلات'],
+      ['0412 الشمال · الإجمالي', '12'],
+      ['الفريق 7', '3'],
+    ]);
+    final cells = xlsxCells(export.xlsx);
+    expect(cells['B4']?.getAttribute('t'), isNull, reason: 'a count');
+    expect(xlsxCellText(cells['B4']!), '12');
+    expect(export.text, contains(marks));
+  });
+
+  test(
       'in a number column a count or a sum is a number cell, 0 too; a blank '
       'is no cell; a range, a share, a leading zero and a number too long '
       'for Excel stay text, as does every cell of another column', () {

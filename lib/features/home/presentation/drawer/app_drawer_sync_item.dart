@@ -10,7 +10,7 @@ import 'package:intl/intl.dart';
 import 'package:timeago/timeago.dart' as timeago;
 
 /// The drawer's sync, two rows:
-/// - «زامن الآن» (online) starts a run as an automatic one runs
+/// - «مزامنة الآن» (online) starts a run as an automatic one runs
 ///   ([startSyncNow]): the drawer closes and the home's line shows it; while
 ///   one is on, it opens the run's details instead;
 /// - the status, whose tap opens the sync's details ([openSyncDetails]):
@@ -98,19 +98,21 @@ class DrawerSyncItem extends ConsumerWidget {
                               style: theme.textTheme.bodyMedium
                                   ?.copyWith(color: cs.error))
                           : Text(
-                              '${s.lastSync}: ${lastSyncText(context, metadata.latestResourceSync)}',
+                              s.lastSyncAt(lastSyncText(
+                                  context, metadata.latestResourceSync)),
                               style: quiet),
               subtitle: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // The next step: none is needed; «زامن الآن», online, is
+                  // The next step: none is needed; «مزامنة الآن», online, is
                   // sooner.
                   if (stopped || notCompleted)
                     Text(online ? s.lastSyncRetriesOrTap : s.lastSyncRetries,
                         style: quiet),
                   if (running || stopped || notCompleted)
                     Text(
-                        '${s.lastSync}: ${lastSyncText(context, metadata.latestResourceSync)}',
+                        s.lastSyncAt(
+                            lastSyncText(context, metadata.latestResourceSync)),
                         style: quiet),
                   if (connected == false)
                     Text(s.noInternetAccess, style: quiet),

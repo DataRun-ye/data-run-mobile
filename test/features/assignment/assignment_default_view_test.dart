@@ -19,6 +19,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../support/app_theme.dart';
+import '../../support/real_fonts.dart';
 import '../../support/records_harness.dart' show idleSessionSync;
 
 const _activityId = 'activity-a';
@@ -43,6 +45,11 @@ final _assignments = [
 
 void main() {
   late AppDatabase db;
+
+  // A phone's fonts: the table sizes its columns by its headings' words
+  // as drawn, and the test font's glyphs, each a square one em wide, are
+  // wider than a phone's (test/support/real_fonts.dart).
+  setUpAll(loadRealFonts);
 
   setUp(() async {
     await appLocator.reset();
@@ -80,6 +87,7 @@ void main() {
         ],
         child: MaterialApp(
           locale: const Locale('ar'),
+          theme: withRealFonts(appTheme()),
           localizationsDelegates: const [
             S.delegate,
             GlobalMaterialLocalizations.delegate,
@@ -154,8 +162,14 @@ void main() {
         Directionality.of(tester.element(find.byType(AssignmentTableView))),
         TextDirection.rtl,
       );
+      // The add button's column is headed by the button's sign, named
+      // «إضافة سجل».
+      expectOnScreen(
+          tester,
+          find.byWidgetPredicate((widget) =>
+              widget is Icon && widget.semanticLabel == 'إضافة سجل'),
+          phone);
       for (final header in [
-        S.current.openNewForm,
         S.current.synced,
         S.current.place,
         S.current.team,

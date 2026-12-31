@@ -1161,6 +1161,9 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
     final headerStyle = DataTableTheme.of(context).headingTextStyle ??
         Theme.of(context).textTheme.titleSmall!;
     final headers = _headerWidths(context, headerStyle);
+    // The headings' room, by the tables' rule ([TableHeadings]).
+    final headings = _headings =
+        TableHeadings.of(context, style: headerStyle, kept: _headings);
     String titleOf(SummaryRow row, {required bool totals}) =>
         totals ? s.summaryTotal(summary.groupCount) : _valueLabel(row.group);
     final sort = _sortAmong(columns);
@@ -1404,7 +1407,7 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
           _StateCounts.measure(context, summary.totals, style: cellStyle);
       // The header's height on two lines: 8 dp around its text, at least
       // the table's 48.
-      final headerLine = headers.sizeOf('Agعـ').height;
+      final headerLine = headings.lineHeight;
       final twoLineHeading =
           math.max(_headingRowHeight, (2 * headerLine + 8).ceilToDouble());
       double besideStates(int perLine) =>
@@ -1475,16 +1478,25 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
           18;
 
       // Each data column's content minimum: its widest value, and its
-      // header on up to two lines; and the width that puts its header on
-      // one line.
+      // header on up to two lines ([TableHeadings.widthOf]), no wider than
+      // the room beside the group column, so that it shows whole when
+      // scrolled to; and the width that puts its header on one line.
       final minimums = <double>[];
       final oneLine = <double>[];
       for (final (index, column) in columns.indexed.skip(1)) {
         final values =
             column.id == SummaryColumn.notSent ? stateWidth : widthOf(column);
         final padding = headerPadding(index) + 1;
-        final minimum = math.max(values,
-            (headers.linesWidth(column.label, 2) + padding).ceilToDouble());
+        // Beside the start margin and the group column; the last column
+        // has the end margin too.
+        final cap = TableHeadings.capIn(constraints.maxWidth,
+            beside: horizontalMargin +
+                groupWidth +
+                headerPadding(index) +
+                (index == last ? horizontalMargin : 0));
+        final minimum = math.max(
+            values,
+            headings.widthOf(column.label, cap: cap) + headerPadding(index));
         minimums.add(minimum);
         oneLine.add(math.max(minimum,
             (headers.sizeOf(column.label).width + padding).ceilToDouble()));
@@ -1734,6 +1746,9 @@ class _FormSummaryScreenState extends ConsumerState<FormSummaryScreen>
   }
 
   _TextWidths? _headers;
+
+  /// What the headings' room measured, kept as [_headers] is.
+  TableHeadings? _headings;
 
   /// The headers' widths, kept as [_textWidths] keeps the cells'.
   _TextWidths _headerWidths(BuildContext context, TextStyle style) {
@@ -2459,40 +2474,6 @@ class _TextWidths {
 
   double of(String text, {FontWeight? weight}) =>
       sizeOf(text, weight: weight).width;
-
-  final _wrapped = <(String, int), double>{};
-
-  /// The narrowest width at which [text] takes at most [lines] lines,
-  /// breaking only between words.
-  double linesWidth(String text, int lines) =>
-      _wrapped.putIfAbsent((text, lines), () {
-        final whole = of(text);
-        if (lines <= 1) return whole;
-        final longestWord = text
-            .split(RegExp(r'\s+'))
-            .map((word) => of(word))
-            .fold(0.0, math.max);
-        var low = math.max(longestWord, whole / lines);
-        var high = whole;
-        while (high - low > 0.5) {
-          final width = (low + high) / 2;
-          // Unlimited lines, so that it counts them.
-          final painter = TextPainter(
-            text: TextSpan(text: text, style: style),
-            textDirection: direction,
-            textScaler: scaler,
-            locale: locale,
-          )..layout(maxWidth: width);
-          final fits = painter.computeLineMetrics().length <= lines;
-          painter.dispose();
-          if (fits) {
-            high = width;
-          } else {
-            low = width;
-          }
-        }
-        return high;
-      });
 }
 
 /// The widest a data column grows on a wide screen: twice its content

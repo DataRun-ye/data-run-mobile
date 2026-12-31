@@ -250,13 +250,28 @@ void main() {
       await S.load(const Locale('ar'));
     });
 
-    test('any other text without a code is shown as it came', () async {
-      await S.load(const Locale('ar'));
+    test(
+        'any other text, without a code or with one this app does not know '
+        'yet, is not shown: the record\'s own message, its code beside it',
+        () async {
+      for (final locale in [const Locale('ar'), const Locale('en')]) {
+        await S.load(locale);
+        for (final text in [
+          'Assignment is required',
+          'E4199: Team abc may not send form def',
+        ]) {
+          final stored = FailureSnapshot.fromServerResponse(text).encode();
+          expect(submissionSyncFailureMessage(stored),
+              S.current.submissionServerError,
+              reason: '${locale.languageCode}: $text');
+        }
+      }
       expect(
-          submissionSyncFailureMessage(
-              FailureSnapshot.fromServerResponse('Assignment is required')
+          submissionFailureCode(
+              FailureSnapshot.fromServerResponse('E4199: Team abc may not')
                   .encode()),
-          'Assignment is required');
+          'E4199');
+      await S.load(const Locale('ar'));
     });
   });
 

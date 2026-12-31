@@ -94,7 +94,10 @@ void main() {
     }
   });
 
-  test('actionable structured validation details remain readable', () {
+  test(
+      'a 400 whose text names no known code keeps the text for support, '
+      'and says the generic message in the person\'s language, never the '
+      'server\'s English', () {
     final request = RequestOptions(path: '/api/v1/dataSubmission');
     final error = NetworkHttpError.error(
       Response<dynamic>(
@@ -111,10 +114,7 @@ void main() {
 
     expect(error.errorCode, DRunErrorCode.badRequest);
     expect(error.serverMessage, 'The submission contains invalid values');
-    expect(
-      ErrorMessage.getMessage(error),
-      'The submission contains invalid values',
-    );
+    expect(ErrorMessage.getMessage(error), S.current.generalErrorMessage);
   });
 
   test('current nested server failure shape retains code and fallback detail',

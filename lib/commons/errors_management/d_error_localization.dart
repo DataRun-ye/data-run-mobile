@@ -44,7 +44,9 @@ class ErrorMessage {
   /// [errorCode]'s message, or the server's code's ([serverFailure]); for
   /// an answer that names neither, [unknown]: a record's own message
   /// (submissionServerError, the record is sent again) or a request's
-  /// (generalErrorMessage).
+  /// (generalErrorMessage). The server's own text is English, names uids
+  /// and is never shown: a record's code shows small beside its message
+  /// for support (submissionFailureCode).
   static String _handleFailure(
     DRunErrorCode? errorCode,
     ServerFailure? serverFailure, {
@@ -53,7 +55,6 @@ class ErrorMessage {
   }) {
     final domainMessage =
         _serverFailureMessage(serverFailure, fieldLabel: fieldLabel);
-    final serverMessage = serverFailure?.detail;
     return switch (errorCode) {
       DRunErrorCode.validationError => domainMessage ?? unknown,
       DRunErrorCode.networkTimeout => S.current.networkTimeout,
@@ -65,7 +66,7 @@ class ErrorMessage {
       DRunErrorCode.badResponse => S.current.generalErrorMessage,
       DRunErrorCode.badRequest ||
       DRunErrorCode.invalidData =>
-        domainMessage ?? serverMessage ?? unknown,
+        domainMessage ?? unknown,
       DRunErrorCode.notFound => domainMessage ?? S.current.generalErrorMessage,
       DRunErrorCode.serverError => S.current.generalErrorMessage,
       DRunErrorCode.unauthorized => S.current.authSessionExpired,
@@ -170,8 +171,7 @@ class ErrorMessage {
   /// not hold (`TemplateVersionResolver.versionNotFound`, naming the form's
   /// uid), and its text for any unexpected failure
   /// (`SubmissionUploads.UNEXPECTED_FAILURE`). From a 6.5.12 server they
-  /// are known by their text; any other text without a code is shown as it
-  /// came.
+  /// are known by their text; any other text without a code is not shown.
   static String? _codelessServerMessage(String? detail) {
     if (detail == null) return null;
     if (_versionNotOnServer.hasMatch(detail)) {

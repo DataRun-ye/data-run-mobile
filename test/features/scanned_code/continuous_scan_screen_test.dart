@@ -280,7 +280,7 @@ void main() {
 
     expect(find.text('جارٍ تشغيل الكاميرا…'), findsOneWidget);
     expect(find.text('لم يُضف شيء بعد.'), findsOneWidget);
-    expect(find.text('المجموع'), findsOneWidget);
+    expect(find.text('الإجمالي'), findsOneWidget);
     expect(find.text('بندل'), findsOneWidget);
     expect(find.text('ناموسية'), findsOneWidget);
     expect(find.text('قراءات الباركود'), findsOneWidget,
@@ -325,7 +325,7 @@ void main() {
 
     // The counter: 12 bales, 7 nets, 607 of 607.
     final counter =
-        find.ancestor(of: find.text('المجموع'), matching: find.byType(Column));
+        find.ancestor(of: find.text('الإجمالي'), matching: find.byType(Column));
     final said = [
       for (final text in find
           .descendant(of: counter.first, matching: find.byType(RichText))
@@ -1809,7 +1809,7 @@ void main() {
                     receiptRow('b$i', oneLineBale(i), 50),
                 ]);
             final words = locale.languageCode == 'ar'
-                ? const ['بندل', 'ناموسية', 'المجموع']
+                ? const ['بندل', 'ناموسية', 'الإجمالي']
                 : const ['Bale', 'Net', 'Total'];
             final counter = find.byType(ScanCounter);
 
@@ -3747,7 +3747,7 @@ void main() {
       receiptRow('b1', baleWith(sscc(1)), 50),
     ]);
     expect(find.text('لم يُسمح بالكاميرا'), findsOneWidget);
-    expect(find.text('المجموع'), findsOneWidget);
+    expect(find.text('الإجمالي'), findsOneWidget);
     expect(rowTile(baleHead(1)), findsOneWidget);
     expect(find.widgetWithText(OutlinedButton, 'كتابة الرمز'), findsOneWidget);
   });
@@ -3844,12 +3844,12 @@ void main() {
     await openScreen(tester, expected: 607, screen: small, stored: [
       for (var i = 1; i <= 19; i++) receiptRow('b$i', baleWith(sscc(i)), 50),
     ]);
-    final counter = tester.getRect(find.text('المجموع'));
+    final counter = tester.getRect(find.text('الإجمالي'));
     final band = tester.getRect(find.byType(LabelScannerView));
     final finish = tester.getRect(find.widgetWithText(FilledButton, 'إنهاء'));
     await tester.drag(find.byType(CustomScrollView), const Offset(0, -600));
     await tester.pumpAndSettle();
-    expect(tester.getRect(find.text('المجموع')), counter);
+    expect(tester.getRect(find.text('الإجمالي')), counter);
     expect(tester.getRect(find.byType(LabelScannerView)), band);
     expect(tester.getRect(find.widgetWithText(FilledButton, 'إنهاء')), finish);
     expect(finish.height, greaterThanOrEqualTo(48));

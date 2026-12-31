@@ -55,7 +55,8 @@ class FieldWidget extends HookConsumerWidget {
           child:
               elementPropertiesSnapshot.data?.warning.isNotNullOrEmpty == true
                   ? Text(
-                      '${S.of(context).warning}: ${elementPropertiesSnapshot.data?.warning}',
+                      S.of(context).fieldWarning(
+                          elementPropertiesSnapshot.data!.warning),
                       textAlign: TextAlign.center,
                       style: TextStyle(color: SurfaceColors.Warning),
                     )

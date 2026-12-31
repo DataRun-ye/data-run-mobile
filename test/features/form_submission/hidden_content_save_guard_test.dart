@@ -31,7 +31,7 @@ import '../../support/records_harness.dart';
 
 /// The form screen's save asks first when it would delete content the
 /// record holds that a rule now hides: «متابعة التعديل» (the default)
-/// writes nothing, «احذفها واحفظ» saves what shows. Every name and value is
+/// writes nothing, «حذف وحفظ» saves what shows. Every name and value is
 /// invented.
 void main() {
   late AppDatabase db;
@@ -239,7 +239,7 @@ void main() {
   ]) {
     testWidgets(
         'a status that hides the stored rows: the question names them, '
-        '«متابعة التعديل» writes nothing, «احذفها واحفظ» saves what shows '
+        '«متابعة التعديل» writes nothing, «حذف وحفظ» saves what shows '
         '(${screen.width.toInt()}, text $scale, ${locale.languageCode}, '
         '${brightness.name})', (tester) async {
       final results = await pumpHost(tester,
@@ -261,7 +261,7 @@ void main() {
               of: dialog, matching: find.byType(Scrollable)));
       expect(find.text(line), findsOneWidget);
       expect(tester.widget(find.ancestor(
-              of: find.text(s.hiddenDropKeepEditing),
+              of: find.text(s.keepEditing),
               matching: find.byType(FilledButton))),
           isA<FilledButton>().having((b) => b.autofocus, 'default', isTrue));
 
@@ -391,7 +391,7 @@ void main() {
     }
 
     testWidgets(
-        'opens on the form\'s fields: no tab bar, and no «الرئيسة» tab, '
+        'opens on the form\'s fields: no tab bar, and no «الرئيسية» tab, '
         'which showed only a placeholder', (tester) async {
       await openForm(tester);
 
@@ -405,7 +405,7 @@ void main() {
 
     testWidgets(
         'back with an edit that hides stored rows: the question offers '
-        '«اخرج دون حفظ», which leaves and keeps the record as stored; '
+        '«خروج دون حفظ», which leaves and keeps the record as stored; '
         '«متابعة التعديل» stays', (tester) async {
       await openForm(tester);
       editHidingTheRows();
@@ -420,7 +420,7 @@ void main() {
           reason: 'it says what leaving keeps and loses');
       expect(
           tester.widget<FilledButton>(find.ancestor(
-              of: find.text(s.hiddenDropKeepEditing),
+              of: find.text(s.keepEditing),
               matching: find.byType(FilledButton))),
           isA<FilledButton>().having((b) => b.autofocus, 'default', isTrue),
           reason: 'the one primary answer, the default');

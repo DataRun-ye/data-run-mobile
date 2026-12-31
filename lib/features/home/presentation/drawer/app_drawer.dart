@@ -2,7 +2,7 @@ import 'package:datarunmobile/app/di/injection.dart';
 import 'package:datarunmobile/app/stacked/app.router.dart';
 import 'package:datarunmobile/app/theme/color_scheme_extension.dart';
 import 'package:datarunmobile/core/auth/auth_manager.dart';
-import 'package:datarunmobile/data/record_placement.dart' show teamLabelOf;
+import 'package:datarunmobile/core/util/team_label.dart';
 import 'package:datarunmobile/database/app_database.dart';
 import 'package:datarunmobile/features/home/presentation/drawer/app_drawer_sync_item.dart';
 import 'package:datarunmobile/features/home/presentation/drawer/app_drawer_version_item.dart';
@@ -109,14 +109,14 @@ class _AppDrawerState extends State<AppDrawer> {
   }
 }
 
-/// The teams [teamIds] by their codes, in order, as one line; null for
-/// none on the phone.
+/// The teams [teamIds] by their codes, in the codes' order
+/// ([teamLabelsInOrder]), as one line; null for none on the phone.
 Future<String?> _readOwnTeams(List<String>? teamIds) async {
   if (teamIds == null || teamIds.isEmpty) return null;
   final db = appLocator<AppDatabase>();
   final teams =
       await (db.select(db.teams)..where((t) => t.id.isIn(teamIds))).get();
   if (teams.isEmpty) return null;
-  return ([for (final team in teams) teamLabelOf(team.code)]..sort())
+  return teamLabelsInOrder([for (final team in teams) team.code])
       .join(S.current.listSeparator);
 }

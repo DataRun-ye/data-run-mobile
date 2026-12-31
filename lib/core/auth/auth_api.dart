@@ -15,7 +15,8 @@ import 'package:injectable/injectable.dart';
 
 @injectable
 class AuthApi {
-  AuthApi()
+  /// [transport] answers in the network's place, in tests.
+  AuthApi({@ignoreParam HttpClientAdapter? transport})
       : _dioClient = Dio()
           ..options.baseUrl = AppEnvironment.apiBaseUrl
           ..options.headers = {
@@ -24,7 +25,9 @@ class AuthApi {
           ..options.connectTimeout = const Duration(seconds: 20)
           ..options.receiveTimeout = const Duration(seconds: 30)
           ..interceptors.add(AppVersionInterceptor())
-          ..interceptors.add(ServerClockInterceptor());
+          ..interceptors.add(ServerClockInterceptor()) {
+    if (transport != null) _dioClient.httpClientAdapter = transport;
+  }
 
   final Dio _dioClient;
 
@@ -43,9 +46,14 @@ class AuthApi {
       return SessionTokensReader.read(response.data);
     } on DioException catch (e, s) {
       logError('Error during login', source: e, stackTrace: s);
+      // The server refuses a wrong username or password with 401, and a
+      // login outside its rules for one (data-run-api's LoginVM: username
+      // 1 to 50 characters, password 4 to 100) with 400 before it looks at
+      // any account: to the person both are a wrong login.
       throw NetworkHttpError.fromDioException(
         e,
         stackTrace: StackTrace.current,
+        badRequestErrorCode: DRunErrorCode.invalidCredentials,
         unauthorizedErrorCode: DRunErrorCode.invalidCredentials,
       );
       // throw AuthException('Error during login',

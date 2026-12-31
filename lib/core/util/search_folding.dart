@@ -58,7 +58,8 @@ abstract final class SearchFolding {
       (rune >= 0x09 && rune <= 0x0D) ||
       rune == 0xA0 ||
       (rune >= 0x2000 && rune <= 0x200F) ||
-      rune == 0x202F ||
+      (rune >= 0x202A && rune <= 0x202F) || // bidi embeddings, narrow space
       rune == 0x2060 ||
+      (rune >= 0x2066 && rune <= 0x2069) || // bidi isolates
       rune == 0xFEFF;
 }

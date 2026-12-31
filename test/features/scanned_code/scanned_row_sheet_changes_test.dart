@@ -437,7 +437,7 @@ void main() {
           (frame) => frames.add(cut(tester, 'frame $frame', keyboard: 330)));
       expect(frames.nonNulls, [
         'scrolled back, under 330 dp in 568 dp: '
-            'Rect.fromLTRB(24.0, 329.0, 336.0, 406.0)',
+            'Rect.fromLTRB(24.0, 386.0, 336.0, 463.0)',
       ]);
       expect(tester.takeException(), isNull);
     });
@@ -484,7 +484,7 @@ void main() {
         TextScaler.noScaling,
         '',
         find.text('اكتب العدد.'),
-        const Rect.fromLTRB(24.0, 329.0, 336.0, 406.0),
+        const Rect.fromLTRB(24.0, 386.0, 336.0, 463.0),
       ),
       (
         ar,

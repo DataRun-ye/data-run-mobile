@@ -649,6 +649,126 @@ void main() {
         [('Yes', 1), ('No', 2)]);
   });
 
+  group('teams, whatever order they are stored in', () {
+    /// Teams 70, 8 and 10 beside the user's own 7, each on a village of
+    /// its own with one record of [form] there.
+    Future<void> storeTeams(String form, Map<String, dynamic> data) async {
+      for (final (team, code) in [
+        ('team-70', '70'),
+        ('team-8', '8'),
+        ('team-10', '10'),
+      ]) {
+        await storeTestTeam(db, team, code: code);
+        await storeTestAssignment(db,
+            assignment: 'a-$team', orgUnit: 'ou-$team', team: team);
+      }
+      for (final assignment in ['a-team-70', 'a-team-8', 'a-team-10']) {
+        await storeTestRecord(db,
+            id: 'r-$assignment',
+            formId: form,
+            assignment: assignment,
+            data: data);
+      }
+      await storeTestRecord(db,
+          id: 'r-north', formId: form, assignment: 'a-north', data: data);
+    }
+
+    for (final locale in const [Locale('ar'), Locale('en')]) {
+      test(
+          '${locale.languageCode}: grouped by team, the teams come in their '
+          'codes\' order (7, 8, 10, 70), in the rows and in the filter\'s '
+          'values', () async {
+        final form = await storeHouseholdForm(db);
+        await storeTeams(householdForm,
+            householdRecord(households: [household(population: 3)]));
+        await S.load(locale);
+
+        final source = await sourceOf(form);
+        final summary = source.build(groupBy: SummaryKey.team);
+
+        const order = ['team-own', 'team-8', 'team-10', 'team-70'];
+        expect(summary.rows.map((row) => row.group.id), order);
+        expect(
+            source.valuesOf(SummaryKey.team).map((value) => value.id), order);
+        // The labels hold the code alone; the row names the team as a
+        // screen does.
+        expect(source.labels.places['a-team-8']!.teamCode, '8');
+        expect(
+            summary.rows.map((row) => row.group.label),
+            locale.languageCode == 'ar'
+                ? [
+                    'الفريق \u20667\u2069',
+                    'الفريق \u20668\u2069',
+                    'الفريق \u206610\u2069',
+                    'الفريق \u206670\u2069',
+                  ]
+                : ['Team 7', 'Team 8', 'Team 10', 'Team 70']);
+        // Found by its words typed together, as a search folds them: the
+        // marks around the code in the shown label are no letters.
+        final word = locale.languageCode == 'ar' ? 'فريق8' : 'team8';
+        expect(
+            source
+                .build(groupBy: SummaryKey.team, search: word)
+                .rows
+                .map((row) => row.group.id),
+            ['team-8']);
+      });
+
+      test(
+          '${locale.languageCode}: grouped by a Team field, its teams come '
+          'in their codes\' order (7, 8, 10, 70); a team not on the phone '
+          'last', () async {
+        // Teams the user's own team manages, as a Team field offers them.
+        for (final (team, code) in [
+          ('field-70', '70'),
+          ('field-8', '8'),
+          ('field-10', '10'),
+          ('field-7', '7'),
+        ]) {
+          await db.into(db.managedTeams).insert(ManagedTeamsCompanion.insert(
+                id: team,
+                code: Value(code),
+                activity: testActivity,
+                managedBy: 'team-own',
+              ));
+        }
+        final form =
+            await storeTestForm(db, 'form-team', label: 'Handover', sections: [
+          testSection('main')
+        ], fields: [
+          testField('tm01', 'receiver', 'Team', 'main', 'Receiving team'),
+        ]);
+        for (final (id, receiver) in [
+          ('h1', 'field-70'),
+          ('h2', 'field-gone'),
+          ('h3', 'field-8'),
+          ('h4', 'field-10'),
+          ('h5', 'field-7'),
+        ]) {
+          await storeTestRecord(db,
+              id: id,
+              formId: form.id,
+              assignment: 'a-north',
+              data: {
+                'main': {'receiver': receiver}
+              });
+        }
+        await S.load(locale);
+
+        final source = await sourceOf(form);
+        final summary = source.build(
+            groupBy: source.keys.singleWhere((key) => key.id == 'main.tm01'));
+
+        expect(summary.rows.map((row) => row.group.id),
+            ['field-7', 'field-8', 'field-10', 'field-70', 'field-gone']);
+        // The labels hold the code alone; a team not on the phone is
+        // named by the value the record keeps.
+        expect(source.labels.teamCodes['field-8'], '8');
+        expect(summary.rows.last.group.label, 'field-gone');
+      });
+    }
+  });
+
   test('an unreadable record counts as a record and adds nothing', () async {
     final form = await storeHouseholdForm(db);
     await storeTestRecord(db,

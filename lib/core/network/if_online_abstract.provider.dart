@@ -17,7 +17,7 @@ Stream<bool> isOnline(Ref ref) {
 /// Whether the phone reaches the server now: one check (a ping of up to
 /// 5 s) when a screen starts watching it, and again when invalidated;
 /// never every 3 s while watched, as [isOnlineProvider] pings. For a
-/// control that needs to know at its showing and at its tap («زامن الآن»).
+/// control that needs to know at its showing and at its tap («مزامنة الآن»).
 /// A failed check is not retried by itself.
 final isOnlineNowProvider = FutureProvider.autoDispose<bool>(
   (ref) => appLocator<ConnectivityService>().isOnline,

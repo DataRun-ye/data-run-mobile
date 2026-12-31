@@ -208,8 +208,8 @@ enum _PlaceAnswer { start, another }
 /// owner says to ask ([RecordPlacement.newRecordNeedsPlaceCheck]), the
 /// place was not just picked from a sheet that named it ([placePicked]) and
 /// the server's `startConfirmation` is on ([AppSettings]),
-/// asks once whether the place is right, naming it, with «ابدأ» or «اختر
-/// مكانًا آخر»: the person's other places for the form
+/// asks once whether the place is right, naming it, with «بدء» or «اختيار
+/// مكان آخر»: the person's other places for the form
 /// ([RecordPlacement.otherPlaces]), searched by place, each named as the
 /// question names it, so a place picked there starts at once. A tap
 /// outside leaves the question up; back leaves it. Returns the assignment

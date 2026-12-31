@@ -128,13 +128,17 @@ void main() {
     });
   });
 
-  test('says how many drafts were not sent, and why, in Arabic', () async {
+  test('says how many drafts were not sent, and the step, in Arabic', () async {
     await S.load(const Locale('ar'));
-    const why = 'المسودة لا تُرسل حتى تفتحها وتجعلها نهائية.';
-    expect(S.current.draftsNotSent(1), 'لم تُرسل مسودة واحدة: $why');
-    expect(S.current.draftsNotSent(2), 'لم تُرسل مسودتان: $why');
-    expect(S.current.draftsNotSent(3), 'لم تُرسل 3 مسودات: $why');
-    expect(S.current.draftsNotSent(11), 'لم تُرسل 11 مسودة: $why');
+    const step = 'واضغط «بيانات نهائية».';
+    expect(S.current.draftsNotSent(1), 'لم تُرسل مسودة واحدة. افتحها $step');
+    expect(S.current.draftsNotSent(2),
+        'لم تُرسل مسودتان. افتح كلًّا منهما $step');
+    expect(S.current.draftsNotSent(3), 'لم تُرسل 3 مسودات. افتح كلًّا منها $step');
+    expect(S.current.draftsNotSent(11),
+        'لم تُرسل 11 مسودةً. افتح كلًّا منها $step');
+    expect(S.current.draftsNotSent(100),
+        'لم تُرسل 100 مسودة. افتح كلًّا منها $step');
 
     await S.load(const Locale('en'));
     expect(S.current.draftsNotSent(1), startsWith('1 draft was not sent'));

@@ -74,13 +74,13 @@ void main() {
     expect(find.text('Unsaved changes'), findsOneWidget);
     expect(find.text('Save'), findsNothing);
 
-    await tester.tap(find.text('Cancel'));
+    await tester.tap(find.text('Keep editing'));
     await tester.pumpAndSettle();
     expect(find.byType(EditRowScreen), findsOneWidget);
 
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Discard'));
+    await tester.tap(find.text('Leave without saving'));
     await tester.pumpAndSettle();
 
     expect(harness.result, RepeatRowEditResult.discarded);

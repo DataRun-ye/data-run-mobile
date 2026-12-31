@@ -40,14 +40,12 @@ class ExceptionIndicator extends StatelessWidget {
     required this.title,
     // this.assetName,
     this.message,
-    this.onTryAgain,
     super.key,
   });
 
   final String? title;
   final String? message;
   // final String? assetName;
-  final VoidCallback? onTryAgain;
 
   @override
   Widget build(BuildContext context) => Center(
@@ -82,26 +80,6 @@ class ExceptionIndicator extends StatelessWidget {
                 Text(
                   message!,
                   textAlign: TextAlign.center,
-                ),
-              if (onTryAgain != null) const Spacer(),
-              if (onTryAgain != null)
-                SizedBox(
-                  height: 50,
-                  width: double.infinity,
-                  child: ElevatedButton.icon(
-                    onPressed: onTryAgain,
-                    icon: const Icon(
-                      Icons.refresh,
-                      color: Colors.white,
-                    ),
-                    label: const Text(
-                      'Try Again',
-                      style: TextStyle(
-                        fontSize: 16,
-                        color: Colors.white,
-                      ),
-                    ),
-                  ),
                 ),
             ],
           ),

@@ -336,7 +336,7 @@ void main() {
     // the field lets the focus go.
     FocusManager.instance.primaryFocus?.unfocus();
     await summaryFrames(tester);
-    expect(find.text('بحث: الإجمالي يجمع الصفوف المطابقة فقط'), findsOneWidget);
+    expect(find.text('بحث: الإجمالي للأسطر المطابقة فقط'), findsOneWidget);
 
     // Two words, in the name or the code, spelling folded: «قريه» and a
     // 1, in villages 1, 10 to 19 and 21.

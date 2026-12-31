@@ -16,7 +16,7 @@ import 'package:flutter/material.dart';
 /// it.
 ///
 /// Quiet, on the surface's high container, not the error colour: it never
-/// competes with the clock warning above it. «زامن الآن» beside it
+/// competes with the clock warning above it. «مزامنة الآن» beside it
 /// ([SyncNowButton]). It follows the session's sync: the first run that
 /// completes removes it.
 class PhoneDataOld extends StatelessWidget {

@@ -308,7 +308,7 @@ void main() {
         'Quantity: misc, Quantity: No value, Status';
     const itemsTotals = 'Records: 6, Items: 12, Quantity: Nets: 146, '
         'Quantity: Tags: 36, Quantity: misc: 2, Quantity: No value: 18, '
-        'Status: Draft 2, Finalized 1, Sent 3';
+        'Status: Draft 2, Final 1, Sent 3';
     const healthHeaders = 'Records, Items, Quantity: ORS, Quantity: Zinc, '
         'Quantity: No value, Consumed: ORS, Consumed: Zinc, '
         'Consumed: No value, Status';
@@ -325,7 +325,7 @@ void main() {
             'Status: Draft 1, Sent 1',
         'South, 0413, Records: 2, Items: 4, Quantity: Nets: 40, '
             'Quantity: Tags: —, Quantity: misc: 2, Quantity: No value: 15, '
-            'Status: Finalized 1, Sent 1',
+            'Status: Final 1, Sent 1',
         'West, 0420, Records: 2, Items: 3, Quantity: Nets: 1, '
             'Quantity: Tags: 9, Quantity: misc: —, Quantity: No value: —, '
             'Status: Draft 1, Sent 1',
@@ -338,7 +338,7 @@ void main() {
         'Total (2), $itemsTotals',
         'Team 1, Records: 4, Items: 9, Quantity: Nets: 145, '
             'Quantity: Tags: 27, Quantity: misc: 2, Quantity: No value: 18, '
-            'Status: Draft 1, Finalized 1, Sent 2',
+            'Status: Draft 1, Final 1, Sent 2',
         'Team 2, Records: 2, Items: 3, Quantity: Nets: 1, '
             'Quantity: Tags: 9, Quantity: misc: —, Quantity: No value: —, '
             'Status: Draft 1, Sent 1',
@@ -351,7 +351,7 @@ void main() {
         'Total (3), $itemsTotals',
         '2026-05-01, Records: 2, Items: 5, Quantity: Nets: 145, '
             'Quantity: Tags: 20, Quantity: misc: 2, Quantity: No value: —, '
-            'Status: Finalized 1, Sent 1',
+            'Status: Final 1, Sent 1',
         '2026-05-02, Records: 2, Items: 4, Quantity: Nets: —, '
             'Quantity: Tags: 7, Quantity: misc: —, Quantity: No value: 18, '
             'Status: Draft 1, Sent 1',

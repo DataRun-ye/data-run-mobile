@@ -16,6 +16,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../support/app_theme.dart';
 import '../../support/place_finders.dart';
 import '../../support/placement_forms.dart';
+import '../../support/real_fonts.dart';
 import '../../support/records_harness.dart';
 import '../../support/sheet_heading.dart';
 
@@ -123,7 +124,7 @@ void main() {
 
   testWidgets(
       'a place with no server list: one confirmation names the place, its '
-      'code and its parents; «ابدأ» makes the record there', (tester) async {
+      'code and its parents; «بدء» makes the record there', (tester) async {
     await tester.runAsync(store);
     final answers = await pumpAsker(tester);
     await ask(tester);
@@ -135,8 +136,8 @@ void main() {
             code: '0415', after: ' — River District، Hill Governorate'))),
         findsOneWidget);
     expect(find.text(S.current.placeCheckNoList), findsOneWidget);
-    expect(find.text('ابدأ'), findsOneWidget);
-    expect(find.text('اختر مكانًا آخر'), findsOneWidget);
+    expect(find.text('بدء'), findsOneWidget);
+    expect(find.text('اختيار مكان آخر'), findsOneWidget);
 
     await tester.tap(find.byKey(const ValueKey('place-check-start')));
     await settle(tester);
@@ -221,7 +222,7 @@ void main() {
   });
 
   testWidgets(
-      '«اختر مكانًا آخر» lists the other places the person may add the form '
+      '«اختيار مكان آخر» lists the other places the person may add the form '
       'on, searchable; one with a list starts at once', (tester) async {
     await tester.runAsync(store);
     final answers = await pumpAsker(tester);
@@ -245,7 +246,7 @@ void main() {
         findsOneWidget);
     expect(
         find.descendant(
-            of: sheet, matching: find.textContaining(teamLabelOf('7'))),
+            of: sheet, matching: find.textContaining('الفريق \u20667\u2069')),
         findsNothing,
         reason: 'no other line has this place: the team tells nothing');
     await tester.tap(lines.first);
@@ -315,7 +316,7 @@ void main() {
   }
 
   testWidgets(
-      'another place without a list, picked from «اختر مكانًا آخر», is not '
+      'another place without a list, picked from «اختيار مكان آخر», is not '
       'asked about again: the sheet named it', (tester) async {
     await tester.runAsync(() async {
       await store();
@@ -608,6 +609,9 @@ void main() {
         '(${screen.width.toInt()} dp, text $scale, ${brightness.name})',
         (tester) async {
       await tester.runAsync(store);
+      // Whether «رجوع» is on the screen is measured in a phone's fonts:
+      // the test font draws each glyph an em wide.
+      await tester.runAsync(loadRealFonts);
       tester.platformDispatcher.textScaleFactorTestValue = scale;
       addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
       await pumpRecordsScreen(
@@ -626,7 +630,7 @@ void main() {
         ),
         locale: const Locale('ar'),
         screen: screen,
-        theme: appTheme(brightness: brightness),
+        theme: withRealFonts(appTheme(brightness: brightness)),
         settle: false,
       );
       await tester.tap(find.text('open'));
@@ -667,7 +671,7 @@ void main() {
   }
 
   testWidgets(
-      'the form flow: backing out makes no record; «ابدأ» makes it on the '
+      'the form flow: backing out makes no record; «بدء» makes it on the '
       'place shown', (tester) async {
     await tester.runAsync(store);
     await pumpRecordsScreen(

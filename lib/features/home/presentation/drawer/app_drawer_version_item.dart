@@ -17,7 +17,9 @@ class DrawerAppVersionItem extends ConsumerWidget {
         return ListTile(
           leading: const Icon(Icons.info),
           title: Text(S.of(context).appVersion),
-          subtitle: Text('${appInfo.version} (${appInfo.buildNumber})'),
+          subtitle: Text(S
+              .of(context)
+              .appVersionLine(appInfo.version, appInfo.buildNumber)),
         );
       },
     );

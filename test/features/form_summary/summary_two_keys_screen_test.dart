@@ -275,7 +275,7 @@ void main() {
         matching: find.byType(IconButton));
     expect(chevron, findsOneWidget);
     expect(tester.widget<IconButton>(chevron).tooltip,
-        'Fold \u2068Store 1 01\u2069');
+        'Collapse \u2068Store 1 01\u2069');
     expect(tester.getSize(chevron).width, 48);
     expect(
         find.descendant(of: chevron, matching: find.byIcon(Icons.expand_more)),
@@ -289,7 +289,7 @@ void main() {
         of: find.byKey(const ValueKey('summary-row-ou-1')),
         matching: find.byType(IconButton));
     expect(tester.widget<IconButton>(folded).tooltip,
-        'Unfold \u2068Store 1 01\u2069');
+        'Expand \u2068Store 1 01\u2069');
     expect(
         find.descendant(of: folded, matching: find.byIcon(Icons.chevron_right)),
         findsOneWidget);
@@ -299,7 +299,7 @@ void main() {
     // The screen reader's action on the line unfolds it.
     final actions = summaryTable(tester).rowSemanticsActions!(1);
     expect(actions.keys.map((action) => action.label),
-        ['Unfold \u2068Store 1 01\u2069']);
+        ['Expand \u2068Store 1 01\u2069']);
     actions.values.single();
     await tester.pump();
     expect(lines(tester), hasLength(7));

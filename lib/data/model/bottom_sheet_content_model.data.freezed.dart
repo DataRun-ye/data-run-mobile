@@ -15,7 +15,6 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$DialogContentModel {
   String get title;
-  String get subtitle;
   IconData get icon;
   BottomSheetBodyModel get body;
 
@@ -33,18 +32,16 @@ mixin _$DialogContentModel {
         (other.runtimeType == runtimeType &&
             other is DialogContentModel &&
             (identical(other.title, title) || other.title == title) &&
-            (identical(other.subtitle, subtitle) ||
-                other.subtitle == subtitle) &&
             (identical(other.icon, icon) || other.icon == icon) &&
             (identical(other.body, body) || other.body == body));
   }
 
   @override
-  int get hashCode => Object.hash(runtimeType, title, subtitle, icon, body);
+  int get hashCode => Object.hash(runtimeType, title, icon, body);
 
   @override
   String toString() {
-    return 'DialogContentModel(title: $title, subtitle: $subtitle, icon: $icon, body: $body)';
+    return 'DialogContentModel(title: $title, icon: $icon, body: $body)';
   }
 }
 
@@ -54,11 +51,7 @@ abstract mixin class $DialogContentModelCopyWith<$Res> {
           DialogContentModel value, $Res Function(DialogContentModel) _then) =
       _$DialogContentModelCopyWithImpl;
   @useResult
-  $Res call(
-      {String title,
-      String subtitle,
-      IconData icon,
-      BottomSheetBodyModel body});
+  $Res call({String title, IconData icon, BottomSheetBodyModel body});
 
   $BottomSheetBodyModelCopyWith<$Res> get body;
 }
@@ -77,7 +70,6 @@ class _$DialogContentModelCopyWithImpl<$Res>
   @override
   $Res call({
     Object? title = null,
-    Object? subtitle = null,
     Object? icon = null,
     Object? body = null,
   }) {
@@ -85,10 +77,6 @@ class _$DialogContentModelCopyWithImpl<$Res>
       title: null == title
           ? _self.title
           : title // ignore: cast_nullable_to_non_nullable
-              as String,
-      subtitle: null == subtitle
-          ? _self.subtitle
-          : subtitle // ignore: cast_nullable_to_non_nullable
               as String,
       icon: null == icon
           ? _self.icon
@@ -205,15 +193,14 @@ extension DialogContentModelPatterns on DialogContentModel {
 
   @optionalTypeArgs
   TResult maybeWhen<TResult extends Object?>(
-    TResult Function(String title, String subtitle, IconData icon,
-            BottomSheetBodyModel body)?
+    TResult Function(String title, IconData icon, BottomSheetBodyModel body)?
         $default, {
     required TResult orElse(),
   }) {
     final _that = this;
     switch (_that) {
       case _DialogContentModel() when $default != null:
-        return $default(_that.title, _that.subtitle, _that.icon, _that.body);
+        return $default(_that.title, _that.icon, _that.body);
       case _:
         return orElse();
     }
@@ -234,14 +221,13 @@ extension DialogContentModelPatterns on DialogContentModel {
 
   @optionalTypeArgs
   TResult when<TResult extends Object?>(
-    TResult Function(String title, String subtitle, IconData icon,
-            BottomSheetBodyModel body)
+    TResult Function(String title, IconData icon, BottomSheetBodyModel body)
         $default,
   ) {
     final _that = this;
     switch (_that) {
       case _DialogContentModel():
-        return $default(_that.title, _that.subtitle, _that.icon, _that.body);
+        return $default(_that.title, _that.icon, _that.body);
       case _:
         throw StateError('Unexpected subclass');
     }
@@ -261,14 +247,13 @@ extension DialogContentModelPatterns on DialogContentModel {
 
   @optionalTypeArgs
   TResult? whenOrNull<TResult extends Object?>(
-    TResult? Function(String title, String subtitle, IconData icon,
-            BottomSheetBodyModel body)?
+    TResult? Function(String title, IconData icon, BottomSheetBodyModel body)?
         $default,
   ) {
     final _that = this;
     switch (_that) {
       case _DialogContentModel() when $default != null:
-        return $default(_that.title, _that.subtitle, _that.icon, _that.body);
+        return $default(_that.title, _that.icon, _that.body);
       case _:
         return null;
     }
@@ -279,15 +264,10 @@ extension DialogContentModelPatterns on DialogContentModel {
 
 class _DialogContentModel implements DialogContentModel {
   const _DialogContentModel(
-      {required this.title,
-      required this.subtitle,
-      required this.icon,
-      required this.body});
+      {required this.title, required this.icon, required this.body});
 
   @override
   final String title;
-  @override
-  final String subtitle;
   @override
   final IconData icon;
   @override
@@ -307,18 +287,16 @@ class _DialogContentModel implements DialogContentModel {
         (other.runtimeType == runtimeType &&
             other is _DialogContentModel &&
             (identical(other.title, title) || other.title == title) &&
-            (identical(other.subtitle, subtitle) ||
-                other.subtitle == subtitle) &&
             (identical(other.icon, icon) || other.icon == icon) &&
             (identical(other.body, body) || other.body == body));
   }
 
   @override
-  int get hashCode => Object.hash(runtimeType, title, subtitle, icon, body);
+  int get hashCode => Object.hash(runtimeType, title, icon, body);
 
   @override
   String toString() {
-    return 'DialogContentModel(title: $title, subtitle: $subtitle, icon: $icon, body: $body)';
+    return 'DialogContentModel(title: $title, icon: $icon, body: $body)';
   }
 }
 
@@ -330,11 +308,7 @@ abstract mixin class _$DialogContentModelCopyWith<$Res>
       __$DialogContentModelCopyWithImpl;
   @override
   @useResult
-  $Res call(
-      {String title,
-      String subtitle,
-      IconData icon,
-      BottomSheetBodyModel body});
+  $Res call({String title, IconData icon, BottomSheetBodyModel body});
 
   @override
   $BottomSheetBodyModelCopyWith<$Res> get body;
@@ -354,7 +328,6 @@ class __$DialogContentModelCopyWithImpl<$Res>
   @pragma('vm:prefer-inline')
   $Res call({
     Object? title = null,
-    Object? subtitle = null,
     Object? icon = null,
     Object? body = null,
   }) {
@@ -362,10 +335,6 @@ class __$DialogContentModelCopyWithImpl<$Res>
       title: null == title
           ? _self.title
           : title // ignore: cast_nullable_to_non_nullable
-              as String,
-      subtitle: null == subtitle
-          ? _self.subtitle
-          : subtitle // ignore: cast_nullable_to_non_nullable
               as String,
       icon: null == icon
           ? _self.icon
@@ -391,64 +360,25 @@ class __$DialogContentModelCopyWithImpl<$Res>
 
 /// @nodoc
 mixin _$BottomSheetBodyModel {
-  String get message;
-
-  /// Create a copy of BottomSheetBodyModel
-  /// with the given fields replaced by the non-null parameter values.
-  @JsonKey(includeFromJson: false, includeToJson: false)
-  @pragma('vm:prefer-inline')
-  $BottomSheetBodyModelCopyWith<BottomSheetBodyModel> get copyWith =>
-      _$BottomSheetBodyModelCopyWithImpl<BottomSheetBodyModel>(
-          this as BottomSheetBodyModel, _$identity);
-
   @override
   bool operator ==(Object other) {
     return identical(this, other) ||
-        (other.runtimeType == runtimeType &&
-            other is BottomSheetBodyModel &&
-            (identical(other.message, message) || other.message == message));
+        (other.runtimeType == runtimeType && other is BottomSheetBodyModel);
   }
 
   @override
-  int get hashCode => Object.hash(runtimeType, message);
+  int get hashCode => runtimeType.hashCode;
 
   @override
   String toString() {
-    return 'BottomSheetBodyModel(message: $message)';
+    return 'BottomSheetBodyModel()';
   }
 }
 
 /// @nodoc
-abstract mixin class $BottomSheetBodyModelCopyWith<$Res> {
-  factory $BottomSheetBodyModelCopyWith(BottomSheetBodyModel value,
-          $Res Function(BottomSheetBodyModel) _then) =
-      _$BottomSheetBodyModelCopyWithImpl;
-  @useResult
-  $Res call({String message});
-}
-
-/// @nodoc
-class _$BottomSheetBodyModelCopyWithImpl<$Res>
-    implements $BottomSheetBodyModelCopyWith<$Res> {
-  _$BottomSheetBodyModelCopyWithImpl(this._self, this._then);
-
-  final BottomSheetBodyModel _self;
-  final $Res Function(BottomSheetBodyModel) _then;
-
-  /// Create a copy of BottomSheetBodyModel
-  /// with the given fields replaced by the non-null parameter values.
-  @pragma('vm:prefer-inline')
-  @override
-  $Res call({
-    Object? message = null,
-  }) {
-    return _then(_self.copyWith(
-      message: null == message
-          ? _self.message
-          : message // ignore: cast_nullable_to_non_nullable
-              as String,
-    ));
-  }
+class $BottomSheetBodyModelCopyWith<$Res> {
+  $BottomSheetBodyModelCopyWith(
+      BottomSheetBodyModel _, $Res Function(BottomSheetBodyModel) __);
 }
 
 /// Adds pattern-matching-related methods to [BottomSheetBodyModel].
@@ -554,8 +484,7 @@ extension BottomSheetBodyModelPatterns on BottomSheetBodyModel {
   @optionalTypeArgs
   TResult maybeWhen<TResult extends Object?>({
     TResult Function(String message)? messageBody,
-    TResult Function(
-            String message, Map<String, List<FieldWithIssue>> fieldsWithIssues)?
+    TResult Function(Map<String, List<FieldWithIssue>> fieldsWithIssues)?
         errorsBody,
     required TResult orElse(),
   }) {
@@ -564,7 +493,7 @@ extension BottomSheetBodyModelPatterns on BottomSheetBodyModel {
       case MessageBody() when messageBody != null:
         return messageBody(_that.message);
       case ErrorsBody() when errorsBody != null:
-        return errorsBody(_that.message, _that.fieldsWithIssues);
+        return errorsBody(_that.fieldsWithIssues);
       case _:
         return orElse();
     }
@@ -587,7 +516,7 @@ extension BottomSheetBodyModelPatterns on BottomSheetBodyModel {
   TResult when<TResult extends Object?>({
     required TResult Function(String message) messageBody,
     required TResult Function(
-            String message, Map<String, List<FieldWithIssue>> fieldsWithIssues)
+            Map<String, List<FieldWithIssue>> fieldsWithIssues)
         errorsBody,
   }) {
     final _that = this;
@@ -595,7 +524,7 @@ extension BottomSheetBodyModelPatterns on BottomSheetBodyModel {
       case MessageBody():
         return messageBody(_that.message);
       case ErrorsBody():
-        return errorsBody(_that.message, _that.fieldsWithIssues);
+        return errorsBody(_that.fieldsWithIssues);
       case _:
         throw StateError('Unexpected subclass');
     }
@@ -616,8 +545,7 @@ extension BottomSheetBodyModelPatterns on BottomSheetBodyModel {
   @optionalTypeArgs
   TResult? whenOrNull<TResult extends Object?>({
     TResult? Function(String message)? messageBody,
-    TResult? Function(
-            String message, Map<String, List<FieldWithIssue>> fieldsWithIssues)?
+    TResult? Function(Map<String, List<FieldWithIssue>> fieldsWithIssues)?
         errorsBody,
   }) {
     final _that = this;
@@ -625,7 +553,7 @@ extension BottomSheetBodyModelPatterns on BottomSheetBodyModel {
       case MessageBody() when messageBody != null:
         return messageBody(_that.message);
       case ErrorsBody() when errorsBody != null:
-        return errorsBody(_that.message, _that.fieldsWithIssues);
+        return errorsBody(_that.fieldsWithIssues);
       case _:
         return null;
     }
@@ -637,12 +565,10 @@ extension BottomSheetBodyModelPatterns on BottomSheetBodyModel {
 class MessageBody implements BottomSheetBodyModel {
   MessageBody({required this.message});
 
-  @override
   final String message;
 
   /// Create a copy of BottomSheetBodyModel
   /// with the given fields replaced by the non-null parameter values.
-  @override
   @JsonKey(includeFromJson: false, includeToJson: false)
   @pragma('vm:prefer-inline')
   $MessageBodyCopyWith<MessageBody> get copyWith =>
@@ -671,7 +597,6 @@ abstract mixin class $MessageBodyCopyWith<$Res>
   factory $MessageBodyCopyWith(
           MessageBody value, $Res Function(MessageBody) _then) =
       _$MessageBodyCopyWithImpl;
-  @override
   @useResult
   $Res call({String message});
 }
@@ -685,7 +610,6 @@ class _$MessageBodyCopyWithImpl<$Res> implements $MessageBodyCopyWith<$Res> {
 
   /// Create a copy of BottomSheetBodyModel
   /// with the given fields replaced by the non-null parameter values.
-  @override
   @pragma('vm:prefer-inline')
   $Res call({
     Object? message = null,
@@ -703,12 +627,9 @@ class _$MessageBodyCopyWithImpl<$Res> implements $MessageBodyCopyWith<$Res> {
 
 class ErrorsBody implements BottomSheetBodyModel {
   ErrorsBody(
-      {required this.message,
-      required final Map<String, List<FieldWithIssue>> fieldsWithIssues})
+      {required final Map<String, List<FieldWithIssue>> fieldsWithIssues})
       : _fieldsWithIssues = fieldsWithIssues;
 
-  @override
-  final String message;
   final Map<String, List<FieldWithIssue>> _fieldsWithIssues;
   Map<String, List<FieldWithIssue>> get fieldsWithIssues {
     if (_fieldsWithIssues is EqualUnmodifiableMapView) return _fieldsWithIssues;
@@ -718,7 +639,6 @@ class ErrorsBody implements BottomSheetBodyModel {
 
   /// Create a copy of BottomSheetBodyModel
   /// with the given fields replaced by the non-null parameter values.
-  @override
   @JsonKey(includeFromJson: false, includeToJson: false)
   @pragma('vm:prefer-inline')
   $ErrorsBodyCopyWith<ErrorsBody> get copyWith =>
@@ -729,18 +649,17 @@ class ErrorsBody implements BottomSheetBodyModel {
     return identical(this, other) ||
         (other.runtimeType == runtimeType &&
             other is ErrorsBody &&
-            (identical(other.message, message) || other.message == message) &&
             const DeepCollectionEquality()
                 .equals(other._fieldsWithIssues, _fieldsWithIssues));
   }
 
   @override
-  int get hashCode => Object.hash(runtimeType, message,
-      const DeepCollectionEquality().hash(_fieldsWithIssues));
+  int get hashCode => Object.hash(
+      runtimeType, const DeepCollectionEquality().hash(_fieldsWithIssues));
 
   @override
   String toString() {
-    return 'BottomSheetBodyModel.errorsBody(message: $message, fieldsWithIssues: $fieldsWithIssues)';
+    return 'BottomSheetBodyModel.errorsBody(fieldsWithIssues: $fieldsWithIssues)';
   }
 }
 
@@ -750,10 +669,8 @@ abstract mixin class $ErrorsBodyCopyWith<$Res>
   factory $ErrorsBodyCopyWith(
           ErrorsBody value, $Res Function(ErrorsBody) _then) =
       _$ErrorsBodyCopyWithImpl;
-  @override
   @useResult
-  $Res call(
-      {String message, Map<String, List<FieldWithIssue>> fieldsWithIssues});
+  $Res call({Map<String, List<FieldWithIssue>> fieldsWithIssues});
 }
 
 /// @nodoc
@@ -765,17 +682,11 @@ class _$ErrorsBodyCopyWithImpl<$Res> implements $ErrorsBodyCopyWith<$Res> {
 
   /// Create a copy of BottomSheetBodyModel
   /// with the given fields replaced by the non-null parameter values.
-  @override
   @pragma('vm:prefer-inline')
   $Res call({
-    Object? message = null,
     Object? fieldsWithIssues = null,
   }) {
     return _then(ErrorsBody(
-      message: null == message
-          ? _self.message
-          : message // ignore: cast_nullable_to_non_nullable
-              as String,
       fieldsWithIssues: null == fieldsWithIssues
           ? _self._fieldsWithIssues
           : fieldsWithIssues // ignore: cast_nullable_to_non_nullable

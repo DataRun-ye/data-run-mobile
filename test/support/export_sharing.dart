@@ -20,7 +20,7 @@ class RecordingSharer extends ExportSharer {
   }
 }
 
-/// The open «مشاركة كـ» sheet's line for [format], by its label.
+/// The open «المشاركة بصيغة» sheet's line for [format], by its label.
 Finder exportFormatLine(ExportFormat format) => find.widgetWithText(
     ListTile,
     switch (format) {

@@ -6,6 +6,7 @@ import 'package:datarunmobile/features/assignment/application/assignment_filter.
 import 'package:datarunmobile/features/assignment_detail/presentation/assignment_detail_page.dart';
 import 'package:datarunmobile/features/sync_badges/sync_status_badges_view.dart';
 import 'package:datarunmobile/generated/l10n.dart';
+import 'package:datarunmobile/core/util/team_label.dart';
 import 'package:flutter/material.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 
@@ -122,7 +123,7 @@ class AssignmentOverviewItem extends ConsumerWidget {
         const SizedBox(width: 4),
         Flexible(
           child: Text(
-            '${S.of(context).team} ${assignment.team.code ?? ''}',
+            teamLabelOf(assignment.team.code),
             overflow: TextOverflow.ellipsis,
           ),
         ),

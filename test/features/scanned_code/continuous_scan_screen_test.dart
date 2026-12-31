@@ -753,6 +753,48 @@ void main() {
     }
   });
 
+  testWidgets(
+      'S7: a row deleted\'s «تراجع» stays until it is taken or dismissed, '
+      'however long: a minute on, the camera resting, it is there; the next '
+      'label accepted takes it away; a second delete\'s goes with a swipe',
+      (tester) async {
+    await openScreen(tester, stored: [
+      for (var i = 1; i <= 3; i++) receiptRow('b$i', baleWith(sscc(i)), 50),
+    ]);
+    Future<void> delete(int bale) async {
+      await tester.tap(rowTile(baleHead(bale)));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('حذف الصف'));
+      await tester.pumpAndSettle();
+    }
+
+    final undo = find.widgetWithText(SnackBarAction, 'تراجع');
+    await delete(3);
+    await settleCamera(tester); // it paused under the row's sheet
+    await wait(tester, const Duration(minutes: 1));
+    await tester.pumpAndSettle();
+    expect(find.text('متابعة المسح'), findsOneWidget, reason: 'resting (S8)');
+    expect(undo, findsOneWidget);
+
+    await tester.tap(find.text('متابعة المسح'));
+    await settleCamera(tester);
+    expect(undo, findsOneWidget);
+    await show(tester, bale(4));
+    await tester.pumpAndSettle();
+    expect(rows.rows, hasLength(3));
+    expect(undo, findsNothing);
+    expect(find.text('حُذف ${baleHead(3)}'), findsNothing);
+
+    await delete(2);
+    expect(undo, findsOneWidget);
+    await tester.fling(find.byType(SnackBar), const Offset(0, 300), 1000);
+    await tester.pumpAndSettle();
+    expect(undo, findsNothing);
+    await settle(tester);
+    expect([for (final row in rows.rows) rows.valueOf(row)],
+        [baleWith(sscc(1)), baleWith(sscc(4))]);
+  });
+
   for (final leave in ['«إنهاء»', 'back']) {
     testWidgets(
         'S7: a row deleted, then $leave: its snackbar goes with the screen, '

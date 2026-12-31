@@ -86,7 +86,8 @@ class QReactiveDateTimeFormField extends ConsumerWidget {
               (element.template.properties.values.contains('week') ||
                   element.template.appearance.contains('week')) =>
         Text(
-            '${date.year}, ${S.of(context).week(CustomDatePickers.getWeekNumber(date).toString().padLeft(2, '0'))}'),
+            S.of(context).weekOfYear('${date.year}',
+                CustomDatePickers.getWeekNumber(date).toString().padLeft(2, '0'))),
       //
       FieldInstance(:final type)
           when type == ValueType.Date &&

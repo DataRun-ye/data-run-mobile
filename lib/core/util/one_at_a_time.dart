@@ -4,13 +4,13 @@ import 'package:flutter/widgets.dart';
 /// A job that runs one at a time in the app's navigator: a start while the
 /// same job runs is dropped, as the second tap of a double tap is. Each
 /// entry point of a job goes through it, so two of them cannot stack
-/// either (the home's «جديد» and the summary's "+" alike).
+/// either (the home's «إضافة سجل» and the summary's "+" alike).
 enum OneAtATime {
   /// Starting a new record: reading where it can be made, the place
   /// picker, and the form's opening.
   newRecord,
 
-  /// Sharing records: the choice of format («مشاركة كـ»), reading them,
+  /// Sharing records: the choice of format («المشاركة بصيغة»), reading them,
   /// then the share sheet.
   share;
 

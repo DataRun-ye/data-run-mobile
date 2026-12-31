@@ -21,6 +21,17 @@ void main() {
     expectSameFold(['عبد الله', 'عبدالله', ' عبد  الله ']);
   });
 
+  test('ignores the direction marks a label carries around a code', () {
+    // A team label isolates its code with U+2066…U+2069 (teamWithCode).
+    expectSameFold(['الفريق \u20667\u2069', 'الفريق 7', 'الفريق7']);
+    expectSameFold(['\u2068Team 7\u2069', 'team7']);
+    expectSameFold(['\u202BA12\u202C', '\u202AA12\u202C', 'a12']);
+
+    final label = SearchFolding.fold('الفريق \u20667\u2069');
+    expect(SearchFolding.matches(label, SearchFolding.queryTerms('فريق7')),
+        isTrue);
+  });
+
   test('folds digits and Latin case', () {
     expectSameFold(['بيت ١٢', 'بيت 12', 'بيت ۱۲']);
     expectSameFold(['Ali Saleh', 'ALI SALEH', 'alisaleh']);

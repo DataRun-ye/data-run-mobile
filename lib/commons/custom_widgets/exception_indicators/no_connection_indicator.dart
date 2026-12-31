@@ -4,18 +4,12 @@ import 'package:flutter/cupertino.dart';
 
 /// Indicates that a connection error occurred.
 class NoConnectionIndicator extends StatelessWidget {
-  const NoConnectionIndicator({
-    super.key,
-    this.onTryAgain,
-  });
-
-  final VoidCallback? onTryAgain;
+  const NoConnectionIndicator({super.key});
 
   @override
   Widget build(BuildContext context) => ExceptionIndicator(
         title: S.of(context).noConnection,
         message: S.of(context).noConnectionMessage,
         // assetName: 'assets/app/offline.svg',
-        onTryAgain: onTryAgain,
       );
 }

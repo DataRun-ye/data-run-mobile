@@ -3,10 +3,13 @@ import 'package:datarunmobile/data/record_placement.dart';
 import 'package:datarunmobile/data/teams.provider.dart';
 import 'package:datarunmobile/database/app_database.dart';
 import 'package:datarunmobile/di/injection.dart';
+import 'package:datarunmobile/features/activity_forms/application/activity_forms.dart';
 import 'package:datarunmobile/features/form_summary/application/add_targets.dart';
 import 'package:datarunmobile/features/form_summary/application/form_summary.dart';
+import 'package:datarunmobile/generated/l10n.dart';
 import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
+import 'package:flutter/widgets.dart' show Locale;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -90,7 +93,7 @@ void main() {
     expect(targets.map((t) => t.assignment),
         unorderedEquals(['a-open', 'a-managed', 'a-edits']));
     final managed = targets.singleWhere((t) => t.assignment == 'a-managed');
-    expect(managed.teamLabel, endsWith('12'));
+    expect(managed.teamCode, '12', reason: 'the code alone, plain');
     expect(managed.orgUnitLabel, '9 Village a-managed');
 
     // The same as the list: each assignment the list shows offers the form
@@ -116,6 +119,60 @@ void main() {
         await readAddTargets(db,
             activityId: testActivity, formId: 'form-not-stored'),
         isEmpty);
+  });
+
+  test(
+      'one place held by several teams: the picker lists them by team code '
+      'in the codes\' order (7, 8, 10, 70), whatever order they are stored in',
+      () async {
+    await storeHouseholdForm(db);
+    for (final (team, code) in [
+      ('team-70', '70'),
+      ('team-8', '8'),
+      ('team-10', '10'),
+      ('team-7', '7'),
+    ]) {
+      await storeTestTeam(db, team, code: code);
+      await storeTestAssignment(db,
+          assignment: 'a-$team',
+          orgUnit: 'ou-north',
+          orgUnitName: 'الشمال',
+          orgUnitCode: '0412',
+          team: team);
+      await grant('a-$team', householdForm);
+    }
+
+    for (final locale in const [Locale('ar'), Locale('en')]) {
+      await S.load(locale);
+      final picked = await readNewRecordTargets(db,
+          activityId: testActivity, formId: householdForm);
+      expect(picked.targets.map((t) => t.team),
+          ['team-7', 'team-8', 'team-10', 'team-70'],
+          reason: locale.languageCode);
+      // The code alone, as the server sends it: no screen's marks.
+      expect(picked.targets.map((t) => t.teamCode), ['7', '8', '10', '70'],
+          reason: locale.languageCode);
+    }
+  });
+
+  test(
+      'one place held by two teams of one code: the picker lists them in '
+      'one order every time, by team id', () async {
+    await storeHouseholdForm(db);
+    for (final team in ['team-b', 'team-a']) {
+      await storeTestTeam(db, team, code: '7');
+      await storeTestAssignment(db,
+          assignment: 'a-$team',
+          orgUnit: 'ou-north',
+          orgUnitName: 'الشمال',
+          orgUnitCode: '0412',
+          team: team);
+      await grant('a-$team', householdForm);
+    }
+
+    final picked = await readNewRecordTargets(db,
+        activityId: testActivity, formId: householdForm);
+    expect(picked.targets.map((t) => t.team), ['team-a', 'team-b']);
   });
 
   test('at 2,000 assignments and 16,000 grants, one read', () async {
@@ -177,7 +234,7 @@ void main() {
             orgUnitLabel: orgUnit,
             orgUnitName: orgUnit,
             team: team,
-            teamLabel: team);
+            teamCode: team);
     final targets = [
       target('a-east-7', 'ou-east', 'team-7'),
       target('a-east-9', 'ou-east', 'team-9'),

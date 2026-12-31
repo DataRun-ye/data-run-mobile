@@ -816,7 +816,7 @@ void main() {
 
     expect(controller.failure, ScannerFailure.cameraNotAllowed);
     expect(find.text('لم يُسمح بالكاميرا'), findsOneWidget);
-    expect(find.text('اسمح للتطبيق باستخدام الكاميرا من الإعدادات، أو اكتب الرمز.'),
+    expect(find.text('اسمح للتطبيق باستخدام الكاميرا من إعدادات الهاتف، أو اكتب الرمز.'),
         findsOneWidget);
     expect(find.byTooltip('الإضاءة'), findsNothing);
     expect(find.text('وجّه الكاميرا إلى الملصق'), findsNothing);
@@ -858,7 +858,7 @@ void main() {
     }
 
     testWidgets(
-        'its panel offers «فتح الإعدادات» in place of «إعادة المحاولة», '
+        'its panel offers «فتح إعدادات الهاتف» in place of «إعادة المحاولة», '
         'which opens the app\'s settings page; back with the camera '
         'allowed there, it starts, without a rest', (tester) async {
       var permission = 'blocked';
@@ -871,7 +871,7 @@ void main() {
       expect(find.widgetWithText(FilledButton, 'كتابة الرمز'), findsOneWidget);
       expect(find.text('إعادة المحاولة'), findsNothing,
           reason: 'trying again asks nothing of a phone that no longer asks');
-      await tester.tap(find.widgetWithText(OutlinedButton, 'فتح الإعدادات'));
+      await tester.tap(find.widgetWithText(OutlinedButton, 'فتح إعدادات الهاتف'));
       await tester.pump();
       expect(calls.map((call) => call.method).last, 'openAppSettings');
 
@@ -902,7 +902,7 @@ void main() {
       await settleCamera(tester);
 
       expect(platform().starts, 1);
-      expect(find.text('فتح الإعدادات'), findsOneWidget);
+      expect(find.text('فتح إعدادات الهاتف'), findsOneWidget);
       await close(tester, controller);
     });
 
@@ -915,7 +915,7 @@ void main() {
       final controller = await pumpScanner(tester);
 
       expect(calls.map((call) => call.method), ['cameraPermission']);
-      expect(find.text('فتح الإعدادات'), findsNothing);
+      expect(find.text('فتح إعدادات الهاتف'), findsNothing);
       expect(find.text('إعادة المحاولة'), findsOneWidget);
       await close(tester, controller);
     });
@@ -929,7 +929,7 @@ void main() {
       final controller = await pumpScanner(tester);
 
       expect(calls, isEmpty);
-      expect(find.text('فتح الإعدادات'), findsNothing);
+      expect(find.text('فتح إعدادات الهاتف'), findsNothing);
       expect(find.text('إعادة المحاولة'), findsOneWidget);
       await close(tester, controller);
     }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
@@ -972,7 +972,7 @@ void main() {
 
     expect(controller.failure, ScannerFailure.readerUnavailable);
     expect(find.text('تعذّر تشغيل القارئ'), findsOneWidget);
-    expect(find.text('المسح وكتابة الرمز غير متاحين على هذا الهاتف. أبلغ مشرفك.'),
+    expect(find.text('لا يعمل المسح ولا كتابة الرمز على هذا الهاتف. أبلغ مسؤول النظام.'),
         findsOneWidget);
     expect(platform().starts, 0);
     await close(tester, controller);

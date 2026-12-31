@@ -183,7 +183,9 @@ class CustomDatePickers {
                     Padding(
                       padding: const EdgeInsets.all(8.0),
                       child: Text(
-                        '${S.of(context).week(getWeekNumber(_selectedPeriod.start))} ${S.of(context).ofYear(_selectedPeriod.start.year)}',
+                        S.of(context).weekOfYearPicker(
+                            '${getWeekNumber(_selectedPeriod.start)}',
+                            '${_selectedPeriod.start.year}'),
                         style: Theme.of(context).textTheme.titleLarge,
                         textAlign: TextAlign.center,
                       ),

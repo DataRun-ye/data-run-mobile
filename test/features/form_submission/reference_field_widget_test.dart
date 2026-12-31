@@ -97,7 +97,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Select a reference'));
+    await tester.tap(find.text('Choose from the list'));
     await tester.pumpAndSettle();
     await tester.enterText(
       find.byType(TextField),
@@ -105,7 +105,7 @@ void main() {
     );
     await tester.pump(const Duration(milliseconds: 300));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Add New'));
+    await tester.tap(find.text('Add new entry'));
     await tester.pumpAndSettle();
 
     final uid = referenceField.retainedValue;
@@ -139,7 +139,7 @@ void main() {
       FloatingLabelBehavior.always,
     );
     expect(find.text('Catalog entry *'), findsOneWidget);
-    expect(find.text('Select a reference'), findsOneWidget);
+    expect(find.text('Choose from the list'), findsOneWidget);
   });
 
   testWidgets('keeps the create action above the keyboard', (tester) async {
@@ -149,7 +149,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Select a reference'));
+    await tester.tap(find.text('Choose from the list'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField), 'New Person Name Here');
     await tester.pumpAndSettle();
@@ -159,13 +159,13 @@ void main() {
     await tester.pumpAndSettle();
 
     final keyboardInset =
-        MediaQuery.viewInsetsOf(tester.element(find.text('Add New'))).bottom;
+        MediaQuery.viewInsetsOf(tester.element(find.text('Add new entry'))).bottom;
     expect(keyboardInset, greaterThan(0));
     final keyboardTop =
         tester.view.physicalSize.height / tester.view.devicePixelRatio -
             keyboardInset;
     expect(
-      tester.getBottomRight(find.text('Add New')).dy,
+      tester.getBottomRight(find.text('Add new entry')).dy,
       lessThan(keyboardTop),
     );
   });
@@ -186,7 +186,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Select a reference'));
+    await tester.tap(find.text('Choose from the list'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Existing Person Name Here'));
     await tester.pumpAndSettle();
@@ -217,7 +217,7 @@ void main() {
       QReferenceDropDownSearchField(element: referenceField),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Select a reference'));
+    await tester.tap(find.text('Choose from the list'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField), 'Existing');
     await tester.pumpAndSettle();
@@ -260,7 +260,7 @@ void main() {
       QReferenceDropDownSearchField(element: referenceField),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Select a reference'));
+    await tester.tap(find.text('Choose from the list'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Existing Person Name Here'));
     await tester.pumpAndSettle();

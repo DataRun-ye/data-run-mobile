@@ -26,7 +26,7 @@ import 'package:stacked_services/stacked_services.dart';
 
 import '../../support/records_harness.dart';
 
-/// «زامن الآن» on the home (no activity, no form, forms not on the phone,
+/// «مزامنة الآن» on the home (no activity, no form, forms not on the phone,
 /// the phone's data old) asks whether the phone reaches the server when it
 /// shows and when it is tapped: never every 3 s while it shows, which the
 /// connection's watch does (a ping each time). Reached, it runs the sync

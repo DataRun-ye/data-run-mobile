@@ -23,7 +23,7 @@ import '../../support/summary_forms.dart';
 import '../../support/xlsx_reading.dart';
 
 /// The summary's «مشاركة»: what it shows, as one file in the format the
-/// person picks («مشاركة كـ»: Excel or CSV) and a short text, behind the
+/// person picks («المشاركة بصيغة»: Excel or CSV) and a short text, behind the
 /// server's `share` setting. Every place, team and value here is invented.
 void main() {
   late AppDatabase db;
@@ -111,7 +111,7 @@ void main() {
     await settle(tester);
   }
 
-  /// «مشاركة», from the bar's menu: the choice «مشاركة كـ» opens.
+  /// «مشاركة», from the bar's menu: the choice «المشاركة بصيغة» opens.
   Future<void> openShare(WidgetTester tester) =>
       tapSummaryBarAction(tester, 'summary-share');
 
@@ -123,7 +123,7 @@ void main() {
   }
 
   testWidgets(
-      '«مشاركة» asks «مشاركة كـ», Excel first, then CSV; CSV shares exactly '
+      '«مشاركة» asks «المشاركة بصيغة», Excel first, then CSV; CSV shares exactly '
       'one .csv of what the summary shows: the form, the activity, the team '
       'by code, the grouping and filters over its columns, its totals and '
       'every row, the states one column each; blank stays blank and 0 stays '
@@ -160,7 +160,10 @@ void main() {
     final lines = _parse(utf8.decode(file.bytes));
     expect(lines[0], [s.shareForm, 'Distribution']);
     expect(lines[1], [s.activity, 'نشاط تجريبي']);
-    expect(lines[2], [s.teams, 'الفريق 7'], reason: 'a code, never a person');
+    // A header line, read as a sentence: the code isolated, as the screen
+    // writes it.
+    expect(lines[2], [s.teams, 'الفريق \u20667\u2069'],
+        reason: 'a code, never a person');
     expect(lines[3], [s.groupBy, s.place]);
     expect(lines[4],
         [s.summaryFilter, '${s.status}: ${s.summaryAllBut(s.refused)}']);
@@ -303,6 +306,47 @@ void main() {
   });
 
   testWidgets(
+      'the header\'s teams line names each team of the rows once, by its '
+      'code, in the codes\' order (7, 8, 10, 70), whatever order they are '
+      'stored in', (tester) async {
+    final form = (await tester.runAsync(() async {
+      final form = await store();
+      for (final (team, code) in [
+        ('team-70', '70'),
+        ('team-8', '8'),
+        ('team-10', '10'),
+      ]) {
+        await storeTestTeam(db, team, code: code);
+        await storeTestAssignment(db,
+            assignment: 'a-$team',
+            orgUnit: 'ou-$team',
+            orgUnitName: 'قرية $code',
+            orgUnitCode: '05$code',
+            team: team);
+        await grantTestForm(db, householdForm, ['a-$team']);
+        await storeTestRecord(db,
+            id: 'rec-$team',
+            formId: householdForm,
+            assignment: 'a-$team',
+            data: householdRecord(households: [household()]));
+      }
+      return form;
+    }))!;
+    await open(tester, form);
+    final s = S.current;
+    await shareAs(tester, ExportFormat.csv);
+
+    final lines = _parse(
+        utf8.decode((await sharedFile(tester, sharer.shared.single)).bytes));
+    expect(lines[2], [
+      s.teams,
+      'الفريق \u20667\u2069، الفريق \u20668\u2069، '
+          'الفريق \u206610\u2069، الفريق \u206670\u2069',
+    ]);
+    await unmountRecordsScreen(tester);
+  });
+
+  testWidgets(
       'grouped by two keys, one column a key, as a spreadsheet\'s tabular '
       'form: each level-1 group\'s subtotal line «{group} · الإجمالي» over '
       'its lines, which name both values; the grouping names both keys; a '
@@ -330,9 +374,10 @@ void main() {
     expect(cell(totals, 'Population'), '4');
     final body = lines.sublist(10, lines.length - 1);
     expect(body.map((line) => line.take(2).toList()).take(4), [
-      [s.summarySubtotalLine('0412 الشمال'), ''],
+      // The subtotal's words, without the screen's isolates.
+      ['0412 الشمال · الإجمالي', ''],
       ['0412 الشمال', 'الفريق 7'],
-      [s.summarySubtotalLine('0413 الجنوب'), ''],
+      ['0413 الجنوب · الإجمالي', ''],
       ['0413 الجنوب', 'الفريق 7'],
     ]);
     expect(cell(body[0], 'Population'), '4', reason: 'the subtotal');
@@ -485,7 +530,7 @@ void main() {
     (
       'on a phone (a share sheet still open, say)',
       StateError('prior share-sheet did not call back'),
-      'تعذرت المشاركة. حاول مرة أخرى.',
+      'تعذّرت المشاركة. حاول مرة أخرى.',
     ),
   ]) {
     testWidgets(
@@ -505,7 +550,7 @@ void main() {
   }
 
   testWidgets(
-      'closing «مشاركة كـ» without a choice shares nothing; «مشاركة» asks '
+      'closing «المشاركة بصيغة» without a choice shares nothing; «مشاركة» asks '
       'again', (tester) async {
     final form = (await tester.runAsync(store))!;
     await open(tester, form);

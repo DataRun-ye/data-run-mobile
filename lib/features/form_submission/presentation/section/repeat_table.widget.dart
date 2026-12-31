@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:datarunmobile/commons/custom_widgets/lazy_table.dart';
+import 'package:datarunmobile/commons/custom_widgets/table_heading.dart';
 import 'package:datarunmobile/commons/custom_widgets/table_pager.dart';
 import 'package:datarunmobile/core/form/element_template/field_template.entity.dart';
 import 'package:datarunmobile/core/form/element_template/get_item_local_string.dart';
@@ -60,6 +61,10 @@ class RepeatTableState extends ConsumerState<RepeatTable> {
   /// The rows a continuous scan adds here (scan-flow design 2.2); null
   /// when the repeat holds no scanned-code field set for scanning.
   ScannedRows? _scan;
+
+  /// What the headings' room measured, kept while the text size and the
+  /// language hold.
+  TableHeadings? _headings;
 
   /// The id of the repeat's scan field, a scanned-code field with scan
   /// settings, whose codes name the rows: its column is the table's first,
@@ -193,14 +198,10 @@ class RepeatTableState extends ConsumerState<RepeatTable> {
     final theme = Theme.of(context);
     final scaler = MediaQuery.textScalerOf(context);
     final textScale = scaler.scale(1).clamp(1.0, 2.0).toDouble();
-    // The headers wrap on two lines at a large text size, as the records
-    // table's; a row holds a line of the text size.
-    final headingStyle = DataTableTheme.of(context).headingTextStyle ??
-        theme.textTheme.titleSmall!;
-    final headingLine = scaler.scale(headingStyle.fontSize ?? 14) *
-        (headingStyle.height ?? 1.43);
-    final headingRowHeight =
-        math.max(56, (2 * headingLine + 8).ceilToDouble()).toDouble();
+    // Each heading's room, measured: its column is never narrower, and the
+    // heading row grows for the lines they take ([TableHeadings]); a row
+    // holds a line of the text size.
+    final headings = _headings = TableHeadings.of(context, kept: _headings);
     final dataStyle =
         DataTableTheme.of(context).dataTextStyle ?? theme.textTheme.bodyMedium!;
     final dataLine =
@@ -224,15 +225,15 @@ class RepeatTableState extends ConsumerState<RepeatTable> {
     }
 
     // The row's number and the two buttons take what their heading and
-    // content need; a value's column 96 dp, wider with the text, and wider
-    // still when the screen has room. A narrow phone scrolls the table
-    // sideways.
+    // content need; a value's column 96 dp, wider with the text and for its
+    // heading, and wider still when the screen has room. A narrow phone
+    // scrolls the table sideways.
     final digits = '0' * math.max(3, '${_dataSource.rowCount}'.length);
     final numberWidth =
-        math.max(widthOf('#', headingStyle), widthOf(digits, dataStyle)) +
+        math.max(headings.widthOf('#'), widthOf(digits, dataStyle)) +
             columnSpacing;
     double buttonWidth(String heading) =>
-        math.max(kMinInteractiveDimension, widthOf(heading, headingStyle)) +
+        math.max(kMinInteractiveDimension, headings.widthOf(heading)) +
         columnSpacing;
     // A scanned code's column takes what its heading and its widest cell
     // need, the cell's icon included: the tail that tells its rows apart
@@ -262,30 +263,6 @@ class RepeatTableState extends ConsumerState<RepeatTable> {
           direction,
         ]);
     final iconWidth = IconTheme.of(context).size ?? 24;
-    // Whole pixels: a fraction lost in the layout would cut the tail.
-    double codeWidth(FieldTemplate field) =>
-        math
-            .max(widthOf(_headingOf(field), headingStyle),
-                iconWidth + 4 + (widestCodes[field.id] ?? 0))
-            .ceilToDouble() +
-        columnSpacing;
-    final columns = _buildColumns(tableColumns, context,
-        editMode: _dataSource.editable,
-        numberWidth: numberWidth,
-        buttonWidth: buttonWidth,
-        codeWidth: codeWidth);
-    final codeFirst = tableColumns.any((field) => field.id == _identityFieldId);
-    final fixedWidth = columns.fold<double>(
-        0, (sum, column) => sum + (column.share.fixed ?? 0));
-    // The checkbox column and the table's margins, as DataTable2 counted
-    // them.
-    const checkboxAndMargins =
-        2 * horizontalMargin + Checkbox.width + horizontalMargin;
-    final sharedColumns =
-        columns.where((column) => column.share.fixed == null).length;
-    final minWidth =
-        checkboxAndMargins + fixedWidth + sharedColumns * 96 * textScale + 1;
-
     // The page's rows; the table's row n is the page's. A page with fewer
     // rows keeps its height as empty space, not as blank rows with
     // checkboxes that read as rows to fill.
@@ -293,14 +270,88 @@ class RepeatTableState extends ConsumerState<RepeatTable> {
     final rows =
         math.max(0, math.min(_rowsPerPage, _dataSource.rowCount - first));
     final selectable = _dataSource.editable && rows > 0;
+
     Widget table(double room) {
+      // A heading wraps no wider than the room its column has on the
+      // screen, so that it shows whole when scrolled to: column [index] of
+      // [count] ([_buildColumns]), none pinned beside it (the scan field's
+      // column stays only when every other fits beside it).
+      final count = tableColumns.length + (_dataSource.editable ? 2 : 0) + 1;
+      double capOf(int index) => TableHeadings.capIn(room,
+          beside: columnSpacing +
+              lazyTableEdgeOf(index,
+                  count: count,
+                  horizontalMargin: horizontalMargin,
+                  selectable: selectable));
+      // A scanned code's column is the first when it names the rows, and
+      // the last when it is the last value.
+      final lastValue = tableColumns
+          .where((field) => field.id != _identityFieldId)
+          .lastOrNull;
+      // Whole pixels: a fraction lost in the layout would cut the tail.
+      double codeWidth(FieldTemplate field) =>
+          math
+              .max(
+                  headings.widthOf(_headingOf(field),
+                      cap: capOf(field.id == _identityFieldId
+                          ? 0
+                          : field == lastValue
+                              ? count - 1
+                              : 1)),
+                  iconWidth + 4 + (widestCodes[field.id] ?? 0))
+              .ceilToDouble() +
+          columnSpacing;
+      final columns = _buildColumns(tableColumns, context,
+          editMode: _dataSource.editable,
+          numberWidth: numberWidth,
+          buttonWidth: buttonWidth,
+          codeWidth: codeWidth);
+      assert(columns.length == count);
+      final codeFirst =
+          tableColumns.any((field) => field.id == _identityFieldId);
+      final fixedWidth = columns.fold<double>(
+          0, (sum, column) => sum + (column.share.fixed ?? 0));
+      // The checkbox column and the table's margins, as DataTable2 counted
+      // them.
+      const checkboxAndMargins =
+          2 * horizontalMargin + Checkbox.width + horizontalMargin;
+      final sharedColumns =
+          columns.where((column) => column.share.fixed == null).length;
+      final minWidth =
+          checkboxAndMargins + fixedWidth + sharedColumns * 96 * textScale + 1;
       final widths = lazyTableWidthsFilling(
         room: room,
         minWidth: minWidth,
         shares: [for (final column in columns) column.share],
+        least: [
+          for (final (index, column) in columns.indexed)
+            column.share.fixed == null
+                ? headings.widthOf(column.words, cap: capOf(index)) +
+                    columnSpacing
+                : 0,
+        ],
+        // No column wider than the room it scrolls in, so that its heading
+        // shows whole there.
+        most: [
+          for (final (index, column) in columns.indexed)
+            column.share.fixed == null ? capOf(index) + columnSpacing : null,
+        ],
         horizontalMargin: horizontalMargin,
         selectable: selectable,
       );
+      final headingRowHeight = headings.rowHeight([
+        for (final (index, column) in columns.indexed)
+          (
+            column.words,
+            widths[index] -
+                LazyTable.paddingOf(index,
+                        columnCount: columns.length,
+                        selectable: selectable,
+                        horizontalMargin: horizontalMargin,
+                        columnSpacing: columnSpacing)
+                    .horizontal,
+          ),
+      ], least: 56);
       // The scan field's codes stay at the table's start edge as it
       // scrolls sideways, as a summary's labels do: each row's name in
       // view whatever column shows beside it. Only while each column that
@@ -314,12 +365,13 @@ class RepeatTableState extends ConsumerState<RepeatTable> {
       final widestBeside = widths.skip(1).fold<double>(0, math.max);
       final pinned =
           codeFirst && room - codeAndCheckbox >= widestBeside ? 1 : 0;
-      return LazyTable(
+      final lazyTable = LazyTable(
         columns: [
           for (final (index, column) in columns.indexed)
             LazyTableColumn(
               width: widths[index],
-              label: column.label,
+              label: TableHeaderLabel(label: column.words, centered: false),
+              tooltip: column.tooltip ? column.words : null,
               numeric: column.numeric,
             ),
         ],
@@ -352,6 +404,12 @@ class RepeatTableState extends ConsumerState<RepeatTable> {
         rowSemanticsLabel: (row) => _dataSource.spokenLabelOf(first + row),
         rowSemanticsActions: (row) => _dataSource.actionsOf(first + row),
       );
+      // A page's rows show whole: the headings, the rows a page and the
+      // bottom border.
+      return SizedBox(
+        height: headingRowHeight + _rowsPerPage * dataRowHeight + 2,
+        child: lazyTable,
+      );
     }
 
     // The pinned band above names the repeat: the table has no title of
@@ -373,7 +431,7 @@ class RepeatTableState extends ConsumerState<RepeatTable> {
                   foregroundColor: theme.colorScheme.error),
               onPressed: () => _confirmAndDelete(_dataSource.selectedItems),
               icon: const Icon(Icons.delete_sweep),
-              label: Text('${s.delete} ($selected)'),
+              label: Text(s.deleteCount(selected)),
             ),
           if (_scan case final scan?)
             FilledButton.icon(
@@ -408,7 +466,7 @@ class RepeatTableState extends ConsumerState<RepeatTable> {
                   }
                 : null,
             icon: const Icon(Icons.add),
-            label: Text(s.addNew),
+            label: Text(s.addRow),
           ),
         ],
       ),
@@ -428,14 +486,9 @@ class RepeatTableState extends ConsumerState<RepeatTable> {
                   padding: const EdgeInsetsDirectional.fromSTEB(16, 0, 16, 8),
                   child: _ScanTotals(scan: scan),
                 ),
-              // A page's rows show whole: the headings, the rows a page and
-              // the bottom border.
-              SizedBox(
-                height: headingRowHeight + _rowsPerPage * dataRowHeight + 2,
-                child: LayoutBuilder(
-                    builder: (context, constraints) =>
-                        table(constraints.maxWidth)),
-              ),
+              LayoutBuilder(
+                  builder: (context, constraints) =>
+                      table(constraints.maxWidth)),
               TablePagerView(
                 first: _firstRow,
                 perPage: _rowsPerPage,
@@ -482,7 +535,8 @@ class RepeatTableState extends ConsumerState<RepeatTable> {
                 field.type == ValueType.ScannedCode ? codeWidth(field) : null,
             weight: 1.0
           ),
-          label: Text(_headingOf(field)),
+          words: _headingOf(field),
+          tooltip: true,
           numeric: field.type.isNumeric,
           cell: actions + 1 + index,
         ),
@@ -494,26 +548,23 @@ class RepeatTableState extends ConsumerState<RepeatTable> {
       if (editMode)
         (
           share: (fixed: buttonWidth(S.of(context).edit), weight: 1.0),
-          label: Text(
-            S.of(context).edit,
-            softWrap: true,
-          ),
+          words: S.of(context).edit,
+          tooltip: false,
           numeric: false,
           cell: 0,
         ),
       if (editMode)
         (
           share: (fixed: buttonWidth(S.of(context).delete), weight: 1.0),
-          label: Text(
-            S.of(context).delete,
-            softWrap: true,
-          ),
+          words: S.of(context).delete,
+          tooltip: false,
           numeric: false,
           cell: 1,
         ),
       (
         share: (fixed: numberWidth, weight: 1.0),
-        label: const Text('#'),
+        words: '#',
+        tooltip: false,
         numeric: false,
         cell: actions,
       ),
@@ -614,11 +665,14 @@ String _headingOf(FieldTemplate field) =>
     '${getItemLocalString(field.label.unlock, defaultString: field.name)}';
 
 /// A column of a repeat's table before its width: its share of the
-/// table's room ([lazyTableWidthsFilling]), its header, whether it holds
-/// numbers, and the column of [RepeatTableDataSource.cellOf] it shows.
+/// table's room ([lazyTableWidthsFilling]), its heading's words
+/// ([TableHeaderLabel]), whether a long press gives them (a field's label,
+/// which can be of any length), whether it holds numbers, and the column
+/// of [RepeatTableDataSource.cellOf] it shows.
 typedef _RepeatColumn = ({
   LazyTableShare share,
-  Widget label,
+  String words,
+  bool tooltip,
   bool numeric,
   int cell,
 });

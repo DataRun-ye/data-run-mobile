@@ -45,8 +45,9 @@ Future<RepeatRowEditResult?> editRepeatRow(
       child: ReactiveForm(
         formGroup: row.elementControl,
         child: Builder(builder: (context) {
-          final title =
-              '${S.of(context).editItem}: ${parent.template.itemTitle ?? parent.label}';
+          final title = S
+              .of(context)
+              .editRowTitle(parent.template.itemTitle ?? parent.label);
 
           return EditRowScreen(
             title: title,

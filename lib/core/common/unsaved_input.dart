@@ -1,5 +1,5 @@
 /// One rule for every edit surface (the row editor, the scan screen's row
-/// sheet): input not yet applied never goes without a
+/// sheet, typed entry): input not yet applied never goes without a
 /// question, whichever way the person leaves; with nothing changed, every
 /// way out closes at once. Material's full-screen dialogs ask so before a
 /// discard, and Apple's sheets before a swipe takes changes away.

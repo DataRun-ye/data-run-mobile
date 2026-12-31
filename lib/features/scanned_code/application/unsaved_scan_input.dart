@@ -19,3 +19,15 @@ bool countUnsaved({required int? stored, required String typed}) {
   final count = int.tryParse(text);
   return count == null || count != stored;
 }
+
+/// Whether typed entry holds input it has not given (design 1.5): a box
+/// whose text in [typed] is not what it opened with in [opened] (empty, or
+/// the bale number the camera read, R4b; a box missing from [opened]
+/// opened empty).
+///
+/// Every box counts, whether the level chosen shows it or not: a net's
+/// boxes typed before «بندل» was chosen would go too. The level chosen is
+/// not input: one tap chooses it again.
+bool boxesUnsaved<B>(
+        {required Map<B, String> opened, required Map<B, String> typed}) =>
+    typed.entries.any((box) => box.value != (opened[box.key] ?? ''));

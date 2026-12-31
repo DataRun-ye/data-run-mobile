@@ -1152,6 +1152,107 @@ void main() {
     expect(countTyped(tester), '46');
   });
 
+  // Typed entry's ways out (S6): ✕ and back. Its full-screen dialog has no
+  // scrim and no drag.
+  final typedWays = <String, Future<void> Function(WidgetTester)>{
+    '✕': (tester) => tester.tap(find.byTooltip('إغلاق دون إضافة')),
+    'back': (tester) => tester.binding.handlePopRoute(),
+  };
+
+  /// Typed entry's box labelled [label].
+  Finder typedBox(String label) => find.descendant(
+      of: find.byType(TypedEntryDialog),
+      matching: find.widgetWithText(TextField, label));
+  String boxText(WidgetTester tester, String label) =>
+      tester.widget<TextField>(typedBox(label)).controller!.text;
+
+  for (final MapEntry(key: way, value: leave) in typedWays.entries) {
+    testWidgets(
+        'S6, $way: with nothing typed typed entry closes at once; with a '
+        'bale and its count typed it asks first, «متابعة التعديل» keeps '
+        'both, and «خروج دون حفظ» closes it, no row added', (tester) async {
+      await openScreen(tester);
+      final dialog = find.byType(TypedEntryDialog);
+      Future<void> open() async {
+        await tester.tap(find.widgetWithText(OutlinedButton, 'كتابة الرمز'));
+        await tester.pumpAndSettle();
+        expect(dialog, findsOneWidget);
+      }
+
+      await open();
+      await leave(tester);
+      await tester.pumpAndSettle();
+      expect(find.byType(AlertDialog), findsNothing,
+          reason: 'nothing typed: no question');
+      expect(dialog, findsNothing, reason: 'nothing typed: closed at once');
+      await settleCamera(tester);
+
+      await open();
+      await tester.enterText(typedBox('رقم بندل'), '069733253918768274');
+      await tester.enterText(typedBox('العدد'), '46');
+      await tester.pump();
+      await leave(tester);
+      await tester.pumpAndSettle();
+      expect(leaveQuestion(), findsOneWidget);
+      expect(dialog, findsOneWidget, reason: 'it asks over typed entry');
+
+      await tester.tap(keepEditing());
+      await tester.pumpAndSettle();
+      expect(find.byType(AlertDialog), findsNothing);
+      expect(dialog, findsOneWidget);
+      expect(boxText(tester, 'رقم بندل'), '069733253918768274');
+      expect(boxText(tester, 'العدد'), '46');
+      expect(rows.rows, isEmpty);
+
+      await leave(tester);
+      await tester.pumpAndSettle();
+      await tester.tap(leaveUnsaved());
+      await tester.pumpAndSettle();
+      expect(find.byType(AlertDialog), findsNothing);
+      expect(dialog, findsNothing);
+      await settleCamera(tester);
+      expect(rows.rows, isEmpty);
+      expect(await tester.runAsync(() => storedRows(db)), isEmpty);
+      expect(tester.takeException(), isNull);
+    });
+  }
+
+  testWidgets(
+      'R4b\'s «كتابة العدد»: typed entry opens with the bale number the '
+      'camera read, and ✕ closes it at once; with the count typed, ✕ asks '
+      'first', (tester) async {
+    await openScreen(tester);
+    final dialog = find.byType(TypedEntryDialog);
+    Future<void> halfLabel() async {
+      for (var i = 0; i < 13; i++) {
+        now = now.add(const Duration(milliseconds: 250));
+        platform().frame([bale(1).first]);
+        await tester.pump(const Duration(milliseconds: 250));
+      }
+      await tester.tap(find.widgetWithText(TextButton, 'كتابة العدد'));
+      await tester.pumpAndSettle();
+      expect(boxText(tester, 'رقم بندل'), sscc(1));
+    }
+
+    await halfLabel();
+    await tester.tap(find.byTooltip('إغلاق دون إضافة'));
+    await tester.pumpAndSettle();
+    expect(find.byType(AlertDialog), findsNothing);
+    expect(dialog, findsNothing);
+    await settleCamera(tester);
+
+    await halfLabel();
+    await tester.enterText(typedBox('العدد'), '46');
+    await tester.pump();
+    await tester.tap(find.byTooltip('إغلاق دون إضافة'));
+    await tester.pumpAndSettle();
+    expect(leaveQuestion(), findsOneWidget);
+    await tester.tap(leaveUnsaved());
+    await tester.pumpAndSettle();
+    expect(dialog, findsNothing);
+    expect(rows.rows, isEmpty);
+  });
+
   testWidgets(
       'S7: a row deleted\'s «تراجع» stays until it is taken or dismissed, '
       'however long: a minute on, the camera resting, it is there; the next '

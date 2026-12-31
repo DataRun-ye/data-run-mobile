@@ -1,5 +1,7 @@
 import 'package:data_table_2/data_table_2.dart';
 import 'package:datarunmobile/commons/custom_widgets/async_value.widget.dart';
+import 'package:datarunmobile/commons/custom_widgets/lazy_table.dart';
+import 'package:datarunmobile/commons/custom_widgets/table_heading.dart';
 import 'package:datarunmobile/database/shared/assignment_model.dart';
 import 'package:datarunmobile/features/assignment/application/assignment_filter.provider.dart';
 import 'package:datarunmobile/features/assignment/presentation/assignments_table/org_unit_display.dart';
@@ -11,6 +13,11 @@ import 'package:flutter/material.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 
 const double _smallPhoneWidth = 320;
+const double _margin = 12;
+const double _columnSpacing = 12;
+
+/// The add button's column, as narrow as its button.
+const double _addColumnWidth = 64;
 
 /// The activity's assignments as a table, one page of rows at a time: an
 /// activity can hold thousands of assignments, and only the page shown is
@@ -40,6 +47,10 @@ class _AssignmentTableViewState extends ConsumerState<AssignmentTableView> {
 
   /// The search and filters of the rows shown.
   AssignmentFilterQuery? _shownQuery;
+
+  /// What the headings' room measured, kept while the text size and the
+  /// language hold.
+  TableHeadings? _headings;
 
   @override
   void initState() {
@@ -81,46 +92,96 @@ class _AssignmentTableViewState extends ConsumerState<AssignmentTableView> {
   Widget build(BuildContext context) {
     return AsyncValueWidget(
       value: ref.watch(filterAssignmentsProvider(widget.activityId)),
-      valueBuilder: (_) => PaginatedDataTable2(
-        controller: _paginator,
-        source: _rows,
-        columns: [
-          // The add button's column, as narrow as its button: headed by the
-          // button's sign, its words «إضافة سجل» on a long press and to a
-          // screen reader, as each button carries them. Words in 64 dp are
-          // cut at a large text size.
-          DataColumn2(
-            label: Tooltip(
-              message: S.current.openNewForm,
-              excludeFromSemantics: true,
-              child: Icon(Icons.document_scanner,
-                  semanticLabel: S.current.openNewForm),
-            ),
-            fixedWidth: 64,
+      valueBuilder: (_) => LayoutBuilder(builder: _table),
+    );
+  }
+
+  Widget _table(BuildContext context, BoxConstraints constraints) {
+    final s = S.of(context);
+    // Each heading's room, measured: no column is narrower than its
+    // heading's words need, the place's giving up what the others take
+    // ([TableHeadings]); the heading row grows for their lines.
+    final headings = _headings = TableHeadings.of(context, kept: _headings);
+    final words = [s.synced, s.place, s.team];
+    // The columns' shares, as DataTable2's sizes gave them (M, L, S).
+    final widths = lazyTableWidthsFilling(
+      room: constraints.maxWidth,
+      minWidth: _smallPhoneWidth,
+      horizontalMargin: _margin,
+      shares: const [
+        (fixed: _addColumnWidth, weight: 1),
+        (fixed: null, weight: 1),
+        (fixed: null, weight: 1.2),
+        (fixed: null, weight: 0.67),
+      ],
+      least: [0, for (final w in words) headings.widthOf(w) + _columnSpacing],
+    );
+    // DataTable2 adds the margins to the first and the last column itself.
+    final syncedWidth = widths[1];
+    final teamWidth = widths[3] - _margin;
+    // Columns whose headings need more than the screen together scroll
+    // sideways: DataTable2 would else squeeze the place's below its word.
+    final needed = widths.fold(0.0, (sum, width) => sum + width);
+    return PaginatedDataTable2(
+      controller: _paginator,
+      source: _rows,
+      columns: [
+        // The add button's column, as narrow as its button: headed by the
+        // button's sign, its words «إضافة سجل» on a long press and to a
+        // screen reader, as each button carries them. Words in 64 dp are
+        // cut at a large text size.
+        DataColumn2(
+          label: Tooltip(
+            message: s.openNewForm,
+            excludeFromSemantics: true,
+            child: Icon(Icons.document_scanner, semanticLabel: s.openNewForm),
           ),
-          DataColumn2(label: Text(S.current.synced), size: ColumnSize.M),
-          DataColumn2(label: Text(S.current.place), size: ColumnSize.L),
-          DataColumn2(label: Text(S.current.team), size: ColumnSize.S),
-        ],
-        rowsPerPage: _rowsPerPage,
-        availableRowsPerPage: const [10, 20, 50],
-        onRowsPerPageChanged: (rows) {
-          if (rows != null) setState(() => _rowsPerPage = rows);
-        },
-        // The table fits the screen down to a small phone (320 dp wide), so
-        // every column, the team included, shows without scrolling sideways.
-        minWidth: _smallPhoneWidth,
-        columnSpacing: 12,
-        horizontalMargin: 12,
-        // Room for a village name over three lines, and a team code over
-        // two.
-        dataRowHeight: 64,
-        isVerticalScrollBarVisible: true,
-        isHorizontalScrollBarVisible: true,
-        showCheckboxColumn: false,
-        wrapInCard: false,
-        renderEmptyRowsInTheEnd: false,
-      ),
+          fixedWidth: _addColumnWidth,
+        ),
+        DataColumn2(
+            label: TableHeaderLabel(label: s.synced, centered: false),
+            fixedWidth: syncedWidth),
+        // What the others leave.
+        DataColumn2(
+            label: TableHeaderLabel(label: s.place, centered: false),
+            size: ColumnSize.L),
+        DataColumn2(
+            label: TableHeaderLabel(label: s.team, centered: false),
+            fixedWidth: teamWidth),
+      ],
+      headingRowHeight: headings.rowHeight([
+        for (final (index, words) in words.indexed)
+          (
+            words,
+            widths[index + 1] -
+                LazyTable.paddingOf(index + 1,
+                        columnCount: widths.length,
+                        selectable: false,
+                        horizontalMargin: _margin,
+                        columnSpacing: _columnSpacing)
+                    .horizontal,
+          ),
+      ], least: 56),
+      rowsPerPage: _rowsPerPage,
+      availableRowsPerPage: const [10, 20, 50],
+      onRowsPerPageChanged: (rows) {
+        if (rows != null) setState(() => _rowsPerPage = rows);
+      },
+      // The table fits the screen down to a small phone (320 dp wide), so
+      // every column, the team included, shows without scrolling sideways;
+      // on such a phone at the largest text, it scrolls.
+      minWidth:
+          needed > constraints.maxWidth + 0.5 ? needed : _smallPhoneWidth,
+      columnSpacing: _columnSpacing,
+      horizontalMargin: _margin,
+      // Room for a village name over three lines, and a team code over
+      // two.
+      dataRowHeight: 64,
+      isVerticalScrollBarVisible: true,
+      isHorizontalScrollBarVisible: true,
+      showCheckboxColumn: false,
+      wrapInCard: false,
+      renderEmptyRowsInTheEnd: false,
     );
   }
 }

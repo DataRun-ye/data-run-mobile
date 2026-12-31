@@ -289,6 +289,11 @@ Rules across states:
   never reads the last one again.
 - Each accepted label becomes a row at once and is saved at once ([2.5](#25-how-the-flow-meets-the-record-rules-from-the-repeat-study)). Leaving the scan screen keeps the rows, with
   no "discard?" dialog. Any row can be removed in the list or the table.
+- A count typed in the row sheet and not saved, or anything typed in typed entry, never goes without a question, as in
+  the row editor [S: Material 3 full-screen dialogs ask before a discard; Apple's sheets before a swipe takes changes].
+  Every way out (✕ or «إغلاق», back, the scrim, a drag down) asks «تغييرات غير محفوظة» «هل تريد الخروج دون حفظ؟», with
+  «متابعة التعديل» and «خروج دون حفظ». «حذف الصف» with a count typed asks «هل تريد حذف الصف دون حفظ التغييرات؟». With
+  nothing changed, each closes at once.
 - If the repeat has other required fields the scan cannot fill, a scanned row shows «ناقص: {field}» in the error colour
   and opens in the row editor. The record's existing checks stop it from being made final.
 - One snackbar or strip at a time. A new event replaces the strip [S: Material 3 snackbar].

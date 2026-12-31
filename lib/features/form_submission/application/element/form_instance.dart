@@ -48,8 +48,7 @@ class FormInstance {
       this.sentCodes = SentCodes.none,
       bool neverSaved = false})
       : _formSection = rootSection {
-    _bindReferenceFields(_formSection);
-    _bindScannedCodeFields(_formSection);
+    _bindRules(_formSection);
     if (!enabled) {
       form.markAsDisabled();
     }
@@ -243,10 +242,7 @@ class FormInstance {
       repeat.add(itemInstance);
       told = true;
       _debugStep(AppendRowStep.joined);
-      _bindReferenceFields(itemInstance);
-      _bindScannedCodeFields(itemInstance);
-      itemInstance.bindControlReferences();
-      _invalidateReferenceValidation();
+      _adoptRow(repeat, itemInstance);
       _debugStep(AppendRowStep.bound);
       itemInstance.resolveDependencies();
       _debugStep(AppendRowStep.resolved);
@@ -256,7 +252,6 @@ class FormInstance {
         field.updateValue(value);
         _debugStep(AppendRowStep.valueGiven);
       }
-      _trackCodes(repeat, itemInstance);
     } catch (_) {
       _withdrawRow(repeat, itemInstance, control, told: told);
       rethrow;
@@ -359,6 +354,28 @@ class FormInstance {
     final repeat = row.parentSection;
     if (repeat is! RepeatSection) return null;
     return (rowCodes(repeat, field.template.id), row);
+  }
+
+  /// Has the record judge the fields in [root] by its rules over its rows:
+  /// a reference's duplicate ([_bindReferenceFields]) and R6
+  /// ([_bindScannedCodeFields]).
+  void _bindRules(FormElementInstance<dynamic> root) {
+    _bindReferenceFields(root);
+    _bindScannedCodeFields(root);
+  }
+
+  /// Makes [row], just put in [repeat], one of the record's rows, in one
+  /// step: its fields judged by the record's rules over its rows
+  /// ([_bindRules]), its controls bound, the references judged again, and
+  /// its codes followed from then on ([_trackCodes]). Each path that puts a
+  /// row in a repeat calls it as the row joins ([appendRow],
+  /// [restoreRepeatedItem], [restoreRemovedRow]): a row cannot join the
+  /// record without its rules.
+  void _adoptRow(RepeatSection repeat, RepeatItemInstance row) {
+    _bindRules(row);
+    row.bindControlReferences();
+    _invalidateReferenceValidation();
+    _trackCodes(repeat, row);
   }
 
   void _trackCodes(RepeatSection repeat, RepeatItemInstance row) {
@@ -624,14 +641,10 @@ class FormInstance {
       updateParent: true,
     );
 
-    _bindReferenceFields(restoredItem);
-    _bindScannedCodeFields(restoredItem);
-    restoredItem.bindControlReferences();
-    _invalidateReferenceValidation();
+    _adoptRow(parent, restoredItem);
     _formSection.resolveDependencies();
     _formSection.evaluate(emitEvent: true);
     parent.elementControl.updateValueAndValidity();
-    _trackCodes(parent, restoredItem);
     return restoredItem;
   }
 
@@ -659,14 +672,10 @@ class FormInstance {
       emitEvent: false,
     );
     parent.insert(index, item);
-    _bindReferenceFields(item);
-    _bindScannedCodeFields(item);
-    item.bindControlReferences();
-    _invalidateReferenceValidation();
+    _adoptRow(parent, item);
     item.resolveDependencies();
     item.evaluate(emitEvent: false);
     parent.elementControl.markAsDirty();
-    _trackCodes(parent, item);
     return item;
   }
 

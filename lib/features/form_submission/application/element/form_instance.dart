@@ -326,7 +326,7 @@ class FormInstance {
   void _bindScannedCodeFields(FormElementInstance<dynamic> root) {
     for (final field
         in getFormElementIterator<ScannedCodeFieldInstance>(root)) {
-      if (!RowCodes.judges(field.template)) continue;
+      if (!RowCodes.judges(field)) continue;
       if (_codesOf(field) case (final codes, final row)?) {
         field.judgeDuplicates(
             (value) => codes.rowHoldingValue(value, except: row));
@@ -342,7 +342,7 @@ class FormInstance {
   /// where the record judges it: null for a field it does not judge
   /// ([RowCodes.judges]), or one in no repeat's row.
   DuplicateRow? duplicateRowOf(FieldInstance<String> field) {
-    if (!RowCodes.judges(field.template)) return null;
+    if (!RowCodes.judges(field)) return null;
     return switch (_codesOf(field)) {
       (final codes, final row)? => (code) =>
           codes.rowHolding(code, except: row),

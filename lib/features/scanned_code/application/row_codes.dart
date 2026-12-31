@@ -1,6 +1,5 @@
 import 'dart:collection';
 
-import 'package:datarunmobile/core/form/element_template/field_template.entity.dart';
 import 'package:datarunmobile/database/shared/value_type.dart';
 import 'package:datarunmobile/features/form_submission/application/element/form_element.dart';
 import 'package:datarunmobile/features/scanned_code/application/scan_fills.dart';
@@ -34,11 +33,17 @@ final class RowCodes {
   }
 
   /// Whether the record judges [field]'s codes by R6, in a repeat's rows:
-  /// a scanned-code field with scan settings, as the scan screen takes it
-  /// ([ScannedRows.codeFieldOf]). A form whose field has none may hold one
-  /// label in two rows of different kinds, one received and then returned.
-  static bool judges(FieldTemplate field) =>
-      field.type == ValueType.ScannedCode && field.scan != null;
+  /// a scanned-code field with scan settings the phone takes, as the scan
+  /// screen takes it ([ScannedRows.of]). A form whose field has none may
+  /// hold one label in two rows of different kinds, one received and then
+  /// returned. A field whose settings the phone refuses
+  /// ([FieldInstance.scanSettingsRefused]) judges no code, as it judges no
+  /// stored code (FieldValidators.getValidators): the person can neither
+  /// scan nor type into it, so its rows could never be mended on the phone.
+  static bool judges(FieldInstance<dynamic> field) =>
+      field.template.type == ValueType.ScannedCode &&
+      field.template.scan != null &&
+      !field.scanSettingsRefused;
 
   final RepeatSection repeat;
 

@@ -178,6 +178,20 @@ void main() {
     });
 
     test(
+        'a field whose scan settings the phone refuses (its count fills a '
+        'header field): one bale in two rows is no error, as no code there '
+        'is, and the entry dialogs ask nothing; the person can neither scan '
+        'nor type there', () async {
+      await open(rowsOf([bale1, bale1]),
+          form: receiptForm(countFill: 'expected_nets'));
+      expect(codeField(rows().first).scanSettingsRefused, isTrue);
+
+      expect(named(), [null, null]);
+      expect(recordHasErrors(), isFalse);
+      expect(receipt.instance.duplicateRowOf(codeField(rows()[1])), isNull);
+    });
+
+    test(
         'a code a rule hides is in no row\'s codes: the record is saved '
         'without it; shown again, both rows name each other', () async {
       await open([

@@ -19,8 +19,9 @@ import 'support/itn_labels.dart';
 /// record keeps (scan-flow design 2.5): a label already in the record is
 /// found by its instance code, a bale's number or a net's product and
 /// serial, with the row that holds it, as rows are added, removed, put back
-/// or changed, never by reading the rows again. Every code here is
-/// invented.
+/// or changed, never by reading the rows again. The codes of a field the
+/// record judges by R6 are made as it opens; any other's once asked for.
+/// Every code here is invented.
 void main() {
   const otherBale = '(00)069733253918768281';
   const typedBale = '(00)069733253918768274';
@@ -39,13 +40,14 @@ void main() {
     };
   }
 
-  RowCodes codes() =>
-      instance.rowCodes(rows, 'code-field', identityOf: countedIdentity);
+  RowCodes codes() => instance.rowCodes(rows, 'code-field');
 
   NormalizedCode code(String value) =>
       (ScannedCodeReader().readStored(value) as CodeRead).code;
 
-  void build(List<String?> codes) {
+  /// A record of rows holding [codes]; [judged], its code field has scan
+  /// settings, which R6 judges.
+  void build(List<String?> codes, {bool judged = true}) {
     final repository = formRepositoryFromJson({
       'uid': 'receipt-v1',
       'name': 'Receipt',
@@ -58,9 +60,10 @@ void main() {
           'type': 'ScannedCode',
           'path': 'items.code',
           'parent': 'items-section',
-          'scan': {
-            'fills': {'count': 'count'},
-          },
+          if (judged)
+            'scan': {
+              'fills': {'count': 'count'},
+            },
         },
         {
           'id': 'count-field',
@@ -112,6 +115,7 @@ void main() {
 
   setUp(() async {
     reads = [];
+    FormInstance.debugIdentityOf = countedIdentity;
     await appLocator.reset();
     database =
         AppDatabase(executor: NativeDatabase.memory(), userId: 'row-codes');
@@ -119,6 +123,7 @@ void main() {
   });
 
   tearDown(() async {
+    FormInstance.debugIdentityOf = null;
     instance.dispose();
     await database.close();
     await appLocator.reset();
@@ -139,9 +144,10 @@ void main() {
   });
 
   test(
-      'the rows are read once, when the codes are first asked for; a check '
-      'reads none of them', () {
+      'the rows are read once, as the record opens; a check reads none of '
+      'them', () {
     build([baleCode, netCode, null]);
+    expect(reads, [baleCode, netCode]);
 
     final found = codes();
     expect(reads, [baleCode, netCode]);
@@ -172,10 +178,21 @@ void main() {
   });
 
   test(
+      'a field the record does not judge: its codes are made once asked '
+      'for, reading the rows then', () {
+    build([baleCode, netCode], judged: false);
+    expect(reads, isEmpty);
+
+    expect(codes().rowHolding(code(netCode)), 2);
+    expect(reads, [baleCode, netCode]);
+  });
+
+  test(
       'a row whose add fails, its code read by codes first asked for during '
       'the add, is dropped from them with it: they count the drop, and '
       'follow its field no more', () {
-    build([baleCode]);
+    // Codes made on first ask: a field the record does not judge.
+    build([baleCode], judged: false);
     addTearDown(() => FormInstance.debugAppendRowStep = null);
     late RowCodes asked;
     late FieldInstance<String> deadCode;

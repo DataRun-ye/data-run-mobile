@@ -7,9 +7,11 @@ import 'package:datarunmobile/core/form/ui/factories/hint_provider.dart';
 import 'package:datarunmobile/core/form/ui/factories/hint_provider_impl.dart';
 import 'package:datarunmobile/data/form_template_repository.dart';
 import 'package:datarunmobile/database/app_database.dart';
+import 'package:datarunmobile/features/form_submission/application/configure_form_completion_dialog.dart';
 import 'package:datarunmobile/features/form_submission/application/element/form_element.dart';
 import 'package:datarunmobile/features/form_submission/application/element/form_instance.dart';
 import 'package:datarunmobile/features/form_submission/presentation/section/edit_row_screen.dart';
+import 'package:datarunmobile/features/form_submission/presentation/widgets/form_completion_dialog.dart';
 import 'package:datarunmobile/features/scanned_code/application/scanned_rows.dart';
 import 'package:datarunmobile/features/scanned_code/presentation/continuous_scan_screen.dart';
 import 'package:datarunmobile/features/scanned_code/presentation/label_scanner_controller.dart';
@@ -680,6 +682,75 @@ void main() {
     expect(rows.numberOf(rows.rows[1]), 2);
     expect(rows.valueOf(rows.rows[1]), baleWith(sscc(2)));
     expect((await tester.runAsync(() => storedRows(db))), hasLength(3));
+  });
+
+  testWidgets(
+      'R6, the undo of a delete: bale 1\'s row deleted, bale 1 typed into '
+      'row 2 in the row editor, then «تراجع»: both rows say they have '
+      'errors, each names the other in the row editor, and the record is '
+      'not offered as final', (tester) async {
+    await openScreen(tester, rowFields: {
+      'pallet': 'Text'
+    }, stored: [
+      {...receiptRow('b1', baleWith(sscc(1)), 50), 'pallet': 'p1'},
+      receiptRow('b2', baleWith(sscc(2)), 50),
+    ]);
+    await tester.tap(rowTile(baleHead(1)));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('حذف الصف'));
+    await tester.pumpAndSettle();
+    await settle(tester);
+    expect(rows.rows, hasLength(1));
+
+    // Bale 2's row needs its pallet: it opens in the row editor, where
+    // bale 1 is typed, which no row holds now.
+    await tester.tap(find.textContaining('ناقص: الحقل pallet'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(TextButton, 'كتابة الرمز'));
+    await tester.pumpAndSettle();
+    final boxes = find.descendant(
+        of: find.byType(TypedEntryDialog), matching: find.byType(TextField));
+    await tester.enterText(boxes.at(0), sscc(1));
+    await tester.enterText(boxes.at(1), '50');
+    await tester.tap(find.widgetWithText(FilledButton, 'استخدام الرمز'));
+    await tester.pumpAndSettle();
+    expect(find.byType(TypedEntryDialog), findsNothing);
+    await tester.enterText(
+        find.ancestor(
+            of: find.textContaining('الحقل pallet'),
+            matching: find.byType(TextField)),
+        'p2');
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip(S.current.saveAndClose));
+    await tester.pumpAndSettle();
+    await settle(tester);
+    expect(find.byType(EditRowScreen), findsNothing);
+
+    await tester.tap(find.widgetWithText(SnackBarAction, 'تراجع'));
+    await tester.pumpAndSettle();
+    await settle(tester);
+
+    expect([for (final row in rows.rows) rows.codeOf(row)!.identity],
+        ['(00)${sscc(1)}', '(00)${sscc(1)}']);
+    expect(find.textContaining('يحوي أخطاء'), findsNWidgets(2));
+    final gate = const ConfigureFormCompletionDialog()(rows.form.formSection);
+    expect(gate.mainButton.action, FormBottomDialogActionType.CheckFields);
+
+    for (final (row, other) in [(1, 2), (2, 1)]) {
+      final number = find.descendant(
+          of: find.byType(CustomScrollView), matching: find.text('$row'));
+      expect(number, findsOneWidget);
+      await tester.tap(number);
+      await tester.pumpAndSettle();
+      expect(find.byType(EditRowScreen), findsOneWidget);
+      expect(
+          find.text('هذا الملصق مُضاف أيضًا في الصف $other. امسح الملصق '
+              'الصحيح، أو احذف الصف.'),
+          findsOneWidget);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.byType(EditRowScreen), findsNothing);
+    }
   });
 
   for (final leave in ['«إنهاء»', 'back']) {

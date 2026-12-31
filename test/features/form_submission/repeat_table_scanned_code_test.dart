@@ -1,11 +1,17 @@
+import 'package:datarunmobile/app/di/injection.dart';
 import 'package:datarunmobile/core/form/builder/form_element_builder.dart';
 import 'package:datarunmobile/core/form/builder/form_element_control_builder.dart';
 import 'package:datarunmobile/data/form_template_repository.dart';
+import 'package:datarunmobile/database/app_database.dart';
 import 'package:datarunmobile/features/form_submission/application/element/form_element.dart';
+import 'package:datarunmobile/features/form_submission/application/element/form_instance.dart';
+import 'package:datarunmobile/features/form_submission/application/element/form_metadata.dart';
+import 'package:datarunmobile/features/form_submission/application/field_context_registry.dart';
 import 'package:datarunmobile/features/form_submission/presentation/section/repeat_table_rows_source.dart';
 import 'package:datarunmobile/features/scanned_code/application/row_codes.dart';
 import 'package:datarunmobile/features/scanned_code/application/sent_codes.dart';
 import 'package:datarunmobile/generated/l10n.dart';
+import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -33,6 +39,8 @@ void main() {
   const other = '(00)069733253918768281';
 
   late FormTemplateRepository repository;
+  late FormGroup formGroup;
+  late Section root;
   late RepeatSection bales;
 
   /// [sent]: a record the server holds a copy of, opened read-only, as a
@@ -96,10 +104,10 @@ void main() {
       ],
     };
     final sentCodes = sent ? SentCodes.of(repository, value) : SentCodes.none;
-    final form = FormGroup(FormElementControlBuilder.formDataControls(
+    final form = formGroup = FormGroup(FormElementControlBuilder.formDataControls(
         repository, value,
         sent: sentCodes));
-    final root = Section(
+    root = Section(
       template: repository.rootSection,
       form: form,
       elements: FormElementBuilder.buildFormElements(form, repository,
@@ -234,6 +242,53 @@ void main() {
     expect(fieldOf(1, 'code').value, ']C100069733253918768274',
         reason: 'kept as stored');
     expect(bales.hasErrors, isTrue);
+  });
+
+  group('the record open', () {
+    late AppDatabase db;
+    late FormInstance instance;
+
+    setUp(() async {
+      await appLocator.reset();
+      db = AppDatabase(
+          executor: NativeDatabase.memory(), userId: 'repeat-table-r6');
+      appLocator.registerSingleton<AppDatabase>(db);
+    });
+
+    tearDown(() async {
+      instance.dispose();
+      await db.close();
+      await appLocator.reset();
+    });
+
+    testWidgets(
+        'two rows holding one bale (R6): each one\'s cell says the row has '
+        'errors, as a row\'s other errors do; the third row\'s does not',
+        (tester) async {
+      build([
+        {'code': bale, 'nets': 50, 'how': 'SCANNED'},
+        {'code': other, 'nets': 50, 'how': 'SCANNED'},
+        {'code': '(00)069733253918768274', 'nets': 50, 'how': 'TYPED'},
+      ]);
+      instance = FormInstance(
+        submissionId: 'submission-1',
+        entryStarted: DateTime.utc(2026, 12, 31),
+        enabled: true,
+        form: formGroup,
+        rootSection: root,
+        formFlatTemplate: repository,
+        formMetadata:
+            const FormMetadata(formId: 'receipt', versionUid: 'receipt-v1'),
+        fieldKeysRegistery: FieldContextRegistry(),
+      );
+
+      for (final (row, erring) in [(0, true), (1, false), (2, true)]) {
+        await pumpCell(tester, row, 'code');
+        expect(find.textContaining('! يحوي أخطاء'),
+            erring ? findsOneWidget : findsNothing,
+            reason: 'row ${row + 1}');
+      }
+    });
   });
 
   group('the code column\'s words, over many rows', () {

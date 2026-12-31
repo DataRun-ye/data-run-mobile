@@ -5,6 +5,7 @@ import 'package:datarunmobile/core/form/ui/factories/hint_provider.dart';
 import 'package:datarunmobile/features/form_submission/application/element/form_element.dart';
 import 'package:datarunmobile/features/form_submission/application/element/form_element_validator/form_element_validator.dart';
 import 'package:datarunmobile/features/form_submission/application/element/form_instance.dart';
+import 'package:datarunmobile/features/scanned_code/application/duplicate_code_validator.dart';
 import 'package:datarunmobile/features/scanned_code/application/entered_code.dart';
 import 'package:datarunmobile/features/scanned_code/application/row_codes.dart';
 import 'package:datarunmobile/features/scanned_code/application/scan_fill_targets.dart';
@@ -135,11 +136,13 @@ class ScannedCodeField extends StatelessWidget {
             ? S.of(context).scanStoredCodeRefusedInRow
             : S.of(context).scanStoredCodeRefused,
       },
-      // A stored code the upload would refuse is said on opening: nothing
-      // the person touched made it wrong.
+      // A stored code the upload would refuse, or one another row holds
+      // (R6), is said on opening: nothing the person touched made it wrong.
       showErrors: (control) =>
           control.invalid &&
-          (control.touched || control.hasError(StoredCodeValidator.errorKey)),
+          (control.touched ||
+              control.hasError(StoredCodeValidator.errorKey) ||
+              control.hasError(DuplicateCodeValidator.errorKey)),
       builder: (field) {
         final value = field.value;
         final empty = value == null || value.isEmpty;

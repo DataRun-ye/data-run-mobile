@@ -17,6 +17,7 @@ import 'package:datarunmobile/features/form_submission/application/field_context
 import 'package:datarunmobile/features/form_submission/application/form_reference_check.dart';
 import 'package:datarunmobile/features/form_submission/application/hidden_stored_content.dart';
 import 'package:datarunmobile/features/scanned_code/application/row_codes.dart';
+import 'package:datarunmobile/features/scanned_code/application/scan_fills.dart';
 import 'package:datarunmobile/features/scanned_code/application/sent_codes.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -47,6 +48,7 @@ class FormInstance {
       bool neverSaved = false})
       : _formSection = rootSection {
     _bindReferenceFields(_formSection);
+    _bindScannedCodeFields(_formSection);
     if (!enabled) {
       form.markAsDisabled();
     }
@@ -232,6 +234,7 @@ class FormInstance {
       told = true;
       _debugStep(AppendRowStep.joined);
       _bindReferenceFields(itemInstance);
+      _bindScannedCodeFields(itemInstance);
       itemInstance.bindControlReferences();
       _invalidateReferenceValidation();
       _debugStep(AppendRowStep.bound);
@@ -286,20 +289,43 @@ class FormInstance {
     }());
   }
 
-  /// The codes of each repeat's scanned-code fields asked for so far
-  /// ([rowCodes]), by the repeat, then the field's id.
+  /// The codes of each repeat's scanned-code fields, by the repeat, then
+  /// the field's id: those the record judges by R6, made as it opens
+  /// ([_bindScannedCodeFields]); any other, once asked for ([rowCodes]).
   final _rowCodes = Expando<Map<String, RowCodes>>();
 
+  /// For tests: how the record's codes read a stored value, the engine's
+  /// when null; read as each repeat's codes are made.
+  @visibleForTesting
+  static IdentityOf? debugIdentityOf;
+
   /// The instance codes the rows of [repeat] hold at the scanned-code field
-  /// of id [fieldId] (scan-flow design 2.5, R6): its rows read once, now,
-  /// then kept current as rows are added ([appendRow]), removed
+  /// of id [fieldId] (scan-flow design 2.5, R6): its rows read once, then
+  /// kept current as rows are added ([appendRow]), removed
   /// ([removeRepeatedItems]), put back ([restoreRemovedRow]), rebuilt
-  /// ([restoreRepeatedItem]) or changed. [identityOf], read on the first
-  /// call only, is for tests.
-  RowCodes rowCodes(RepeatSection repeat, String fieldId,
-          {IdentityOf? identityOf}) =>
+  /// ([restoreRepeatedItem]) or changed.
+  RowCodes rowCodes(RepeatSection repeat, String fieldId) =>
       (_rowCodes[repeat] ??= {})[fieldId] ??=
-          RowCodes(repeat, fieldId, identityOf: identityOf);
+          RowCodes(repeat, fieldId, identityOf: debugIdentityOf);
+
+  /// Has the record judge by R6 each scanned-code field in [root] that it
+  /// judges ([RowCodes.judges]) and that is in a repeat's row: the codes of
+  /// its repeat made now when they are not yet, reading the repeat's rows
+  /// once, so that a record stored with one label in two rows shows it as
+  /// it opens.
+  void _bindScannedCodeFields(FormElementInstance<dynamic> root) {
+    for (final field
+        in getFormElementIterator<ScannedCodeFieldInstance>(root)) {
+      if (!RowCodes.judges(field.template)) continue;
+      final row = ScanFillScope.of(field);
+      if (row is! RepeatItemInstance) continue;
+      final repeat = row.parentSection;
+      if (repeat is! RepeatSection) continue;
+      final codes = rowCodes(repeat, field.template.id);
+      field.judgeDuplicates(
+          (value) => codes.rowHoldingValue(value, except: row));
+    }
+  }
 
   void _trackCodes(RepeatSection repeat, RepeatItemInstance row) {
     for (final codes in _rowCodes[repeat]?.values ?? const <RowCodes>[]) {
@@ -565,6 +591,7 @@ class FormInstance {
     );
 
     _bindReferenceFields(restoredItem);
+    _bindScannedCodeFields(restoredItem);
     restoredItem.bindControlReferences();
     _invalidateReferenceValidation();
     _formSection.resolveDependencies();
@@ -599,6 +626,7 @@ class FormInstance {
     );
     parent.insert(index, item);
     _bindReferenceFields(item);
+    _bindScannedCodeFields(item);
     item.bindControlReferences();
     _invalidateReferenceValidation();
     item.resolveDependencies();

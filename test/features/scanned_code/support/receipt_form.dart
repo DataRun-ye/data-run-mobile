@@ -23,12 +23,16 @@ import 'itn_labels.dart';
 /// the counter reads, `expected_nets` unless [linkExpected] is false;
 /// [countFill] names the field the count fills. [partsShownWhen] adds a
 /// repeat inside each row, `parts`, of one text field, `part`, shown while
-/// the rule's expression holds.
+/// the rule's expression holds. [scanSettings] false leaves the barcode
+/// without scan settings, as the deployed receipt of version 3 has it;
+/// [barcodeShownWhen] shows the barcode while the rule's expression holds.
 FormTemplateRepository receiptForm({
   Map<String, String> rowFields = const {},
   bool linkExpected = true,
   String? countFill = 'count',
   String? partsShownWhen,
+  bool scanSettings = true,
+  String? barcodeShownWhen,
 }) =>
     formRepositoryFromJson({
       'uid': 'receipt',
@@ -81,19 +85,28 @@ FormTemplateRepository receiptForm({
           'parent': 'transactions-section',
           'order': 1,
           'label': {'ar': 'الباركود', 'en': 'Barcode'},
-          'scan': {
-            'accepts': ['LOGISTIC_UNIT', 'TRADE_ITEM'],
-            'gtins': [itnGtin],
-            'levelLabels': {
-              'LOGISTIC_UNIT': {'ar': 'بندل', 'en': 'Bale'},
-              'TRADE_ITEM': {'ar': 'ناموسية', 'en': 'Net'},
+          if (scanSettings)
+            'scan': {
+              'accepts': ['LOGISTIC_UNIT', 'TRADE_ITEM'],
+              'gtins': [itnGtin],
+              'levelLabels': {
+                'LOGISTIC_UNIT': {'ar': 'بندل', 'en': 'Bale'},
+                'TRADE_ITEM': {'ar': 'ناموسية', 'en': 'Net'},
+              },
+              'fills': {
+                if (countFill != null) 'count': countFill,
+                'entryMethod': 'entry_method',
+              },
+              if (linkExpected) 'expectedCount': 'expected_nets',
             },
-            'fills': {
-              if (countFill != null) 'count': countFill,
-              'entryMethod': 'entry_method',
-            },
-            if (linkExpected) 'expectedCount': 'expected_nets',
-          },
+          if (barcodeShownWhen != null)
+            'rules': [
+              {
+                'field': 'barcode',
+                'expression': barcodeShownWhen,
+                'action': 'Show',
+              },
+            ],
         },
         {
           'id': 'count-field',

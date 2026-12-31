@@ -5257,6 +5257,16 @@ class S {
     );
   }
 
+  /// `This label is also in row {row}. Scan the right label, or delete the row.`
+  String scanDuplicateInRow(String row) {
+    return Intl.message(
+      'This label is also in row $row. Scan the right label, or delete the row.',
+      name: 'scanDuplicateInRow',
+      desc: '',
+      args: [row],
+    );
+  }
+
   /// `The server did not accept this record: a label's code in it is not accepted. Edit the record and scan the right label again, then make it final and send it again.`
   String get refusedScannedCode {
     return Intl.message(

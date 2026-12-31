@@ -25,10 +25,14 @@ class LazyTableColumn {
   /// The column's whole width on the screen, its padding included.
   final double width;
 
-  /// The header's content, in the table's heading style.
+  /// The header's content, in the table's heading style. A screen reader
+  /// reads its words: a text's whole, past an ellipsis; an icon's
+  /// semantic label.
   final Widget label;
 
-  /// The header's text on a long-press, when it has one.
+  /// The header's words on a long press, when it has them: shown, not
+  /// read, as a screen reader reads the [label]'s own words, which it
+  /// would else read twice.
   final String? tooltip;
 
   /// A tap on the header, given the order the rows are then sorted in: a
@@ -622,8 +626,11 @@ class _LazyTableState extends State<LazyTable> {
             ),
           ),
         );
+        // The label's words are the heading's for a screen reader; the
+        // tooltip, read after them, would repeat them.
         if (spec.tooltip case final tooltip?) {
-          content = Tooltip(message: tooltip, child: content);
+          content = Tooltip(
+              message: tooltip, excludeFromSemantics: true, child: content);
         }
         if (onSort != null) {
           content = tappable(

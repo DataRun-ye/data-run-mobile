@@ -17,7 +17,8 @@ import 'whole_in_view.dart';
 /// over it, and clear of the headings beside it. Words
 /// that need more lines than the heading takes end in an ellipsis, and a
 /// long press on the heading shows them whole. A screen reader reads the
-/// words whole, or an icon heading's name.
+/// words whole, from the heading's text, or an icon heading's name, each
+/// once ([_readFaults]).
 Future<List<String>> headingFaults(
     WidgetTester tester, Finder table, Size screen) async {
   final faults = <String>[];
@@ -36,7 +37,7 @@ Future<List<String>> headingFaults(
         if (other != index) find.byWidget(widget),
     ];
     faults.addAll(await _faultsOf(
-        tester, label, table, _roomOf(tester, table, index, screen), others));
+        tester, label, _roomOf(tester, table, index, screen), others));
   }
   await _reveal(tester, table, 0);
   return faults;
@@ -116,8 +117,8 @@ Rect _roomOf(WidgetTester tester, Finder table, int index, Size screen) {
   };
 }
 
-Future<List<String>> _faultsOf(WidgetTester tester, Finder label, Finder table,
-    Rect room, List<Finder> others) async {
+Future<List<String>> _faultsOf(WidgetTester tester, Finder label, Rect room,
+    List<Finder> others) async {
   final text = _textOf(label);
   if (text.evaluate().isEmpty) {
     // An icon heading: named, and on the screen.
@@ -127,13 +128,10 @@ Future<List<String>> _faultsOf(WidgetTester tester, Finder label, Finder table,
       return ['a heading of neither words nor an icon'];
     final name = tester.widget<Icon>(icon).semanticLabel;
     return [
-      if (name == null || name.isEmpty) 'an icon heading has no name',
-      if (name != null &&
-          find
-              .descendant(of: table, matching: find.bySemanticsLabel(name))
-              .evaluate()
-              .isEmpty)
-        'a screen reader does not name the icon heading «$name»',
+      if (name == null || name.isEmpty)
+        'an icon heading has no name'
+      else
+        ..._readFaults(tester, icon, name, fromLabel: false),
       if (!_wholeIn(tester, icon, room))
         'the icon heading «$name» is not whole on the screen: '
             '${tester.getRect(icon)}, its room $room',
@@ -157,12 +155,7 @@ Future<List<String>> _faultsOf(WidgetTester tester, Finder label, Finder table,
           '$otherRect');
     }
   }
-  if (find
-      .descendant(of: table, matching: find.bySemanticsLabel(words))
-      .evaluate()
-      .isEmpty) {
-    faults.add('a screen reader does not read «$words» whole');
-  }
+  faults.addAll(_readFaults(tester, text, words, fromLabel: true));
   if (paragraph.didExceedMaxLines) {
     if (paragraph.overflow != TextOverflow.ellipsis) {
       faults.add('«$words» is cut without an ellipsis');
@@ -178,6 +171,38 @@ Future<List<String>> _faultsOf(WidgetTester tester, Finder label, Finder table,
     await tester.pumpAndSettle();
   }
   return faults;
+}
+
+/// What is wrong with what a screen reader reads for [part] of a heading,
+/// its text or its icon: the node the platform is given for it (the one it
+/// is merged into, when it is), read as TalkBack reads a node, its label,
+/// value, hint and tooltip in turn. It reads [words] exactly once: a
+/// heading of words from its text ([fromLabel]), whole past an ellipsis;
+/// an icon heading from its label or its tooltip.
+List<String> _readFaults(WidgetTester tester, Finder part, String words,
+    {required bool fromLabel}) {
+  final node = tester.getSemantics(part).getSemanticsData();
+  final parts = {
+    'label': node.label,
+    'value': node.value,
+    'hint': node.hint,
+    'tooltip': node.tooltip,
+  };
+  int timesIn(String said) => words.allMatches(said).length;
+  final times = parts.values.fold(0, (sum, said) => sum + timesIn(said));
+  final read = [
+    for (final MapEntry(:key, :value) in parts.entries)
+      if (value.isNotEmpty) '$key «$value»',
+  ].join(', ');
+  return [
+    if (times == 0)
+      'a screen reader does not read «$words» whole: it reads '
+          '${read.isEmpty ? 'nothing' : read}'
+    else if (times > 1)
+      'a screen reader reads «$words» $times times: $read'
+    else if (fromLabel && timesIn(node.label) == 0)
+      'a screen reader does not read «$words» from its text: $read',
+  ];
 }
 
 /// Whether [part] is whole in its [room] ([_roomOf]): inside it at its

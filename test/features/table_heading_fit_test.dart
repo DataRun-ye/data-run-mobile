@@ -40,7 +40,8 @@ import 'scanned_code/support/receipt_form.dart';
 /// in English, in a phone's fonts: each word whole on the screen, beside
 /// the pinned columns, and clear of the next heading, or, past two lines,
 /// ending in an ellipsis with the whole words a long press away; a screen
-/// reader reads them whole ([headingFaults]). The places table, which does
+/// reader reads them whole, once, no tooltip repeating them, and an icon
+/// heading's name once ([headingFaults]). The places table, which does
 /// not scroll sideways until its columns need more than the screen, also
 /// fits a 320 dp phone, the narrowest. Every label and value here is
 /// invented.

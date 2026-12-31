@@ -63,8 +63,9 @@ mixin TableColumnsBuildExtension {
     }).toList();
   }
 
-  /// The state's narrow column of icons, headed by an icon named by its
-  /// tooltip: its word was cut at every text size.
+  /// The state's narrow column of icons, headed by an icon: its word was
+  /// cut at every text size. Its name is its semantic label for a screen
+  /// reader, and its tooltip on a long press.
   RecordsColumn _getStatusColumn(TableAppearance appAppearance) {
     return (
       tooltip: S.current.status,

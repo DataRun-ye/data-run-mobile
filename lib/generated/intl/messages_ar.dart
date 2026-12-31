@@ -320,9 +320,6 @@ class MessageLookup extends MessageLookupByLibrary {
     "colorSeedName": m4,
     "compactTable": MessageLookupByLibrary.simpleMessage("جدول مضموم"),
     "completed": MessageLookupByLibrary.simpleMessage("مكتمل"),
-    "configurationReady": MessageLookupByLibrary.simpleMessage(
-      "اكتملت تهيئة التطبيق",
-    ),
     "confirm": MessageLookupByLibrary.simpleMessage("تأكيد"),
     "confirmDeleteItemsSelected": m5,
     "contact": MessageLookupByLibrary.simpleMessage("للتواصل"),

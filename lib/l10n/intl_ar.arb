@@ -18,7 +18,6 @@
   "submissionDeleteNotAllowed": "لا يمكنك حذف هذا السجل بعد إرساله. أبلغ مسؤول النظام.",
   "submissionMadeByOtherUser": "لا يمكنك تعديل هذا السجل: أدخله مستخدم آخر. أبلغ مسؤول النظام.",
   "login": "تسجيل الدخول",
-  "configurationReady": "اكتملت تهيئة التطبيق",
   "password": "كلمة المرور",
   "username": "اسم المستخدم",
   "addRow": "إضافة صف",

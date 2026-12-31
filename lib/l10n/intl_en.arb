@@ -18,7 +18,6 @@
   "submissionDeleteNotAllowed": "You cannot delete this record after it is sent. Tell your system admin.",
   "submissionMadeByOtherUser": "You may not change this record: another user entered it. Tell your system admin.",
   "login": "Log in",
-  "configurationReady": "Configuration Ready",
   "password": "Password",
   "username": "Username",
   "addRow": "Add row",

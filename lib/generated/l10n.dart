@@ -230,16 +230,6 @@ class S {
     return Intl.message('Log in', name: 'login', desc: '', args: []);
   }
 
-  /// `Configuration Ready`
-  String get configurationReady {
-    return Intl.message(
-      'Configuration Ready',
-      name: 'configurationReady',
-      desc: '',
-      args: [],
-    );
-  }
-
   /// `Password`
   String get password {
     return Intl.message('Password', name: 'password', desc: '', args: []);

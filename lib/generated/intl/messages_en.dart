@@ -325,9 +325,6 @@ class MessageLookup extends MessageLookupByLibrary {
     "colorSeedName": m4,
     "compactTable": MessageLookupByLibrary.simpleMessage("Compact table"),
     "completed": MessageLookupByLibrary.simpleMessage("Completed"),
-    "configurationReady": MessageLookupByLibrary.simpleMessage(
-      "Configuration Ready",
-    ),
     "confirm": MessageLookupByLibrary.simpleMessage("Confirm"),
     "confirmDeleteItemsSelected": m5,
     "contact": MessageLookupByLibrary.simpleMessage("Contact"),

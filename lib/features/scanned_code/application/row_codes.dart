@@ -14,8 +14,11 @@ typedef IdentityOf = String? Function(String value);
 /// record is found at once, with the row that holds it (R6), never by
 /// reading the rows again. A duplicate is the same instance code, never the
 /// same row or the same whole code: a bale typed as its number alone is the
-/// bale scanned whole. A code a rule hides is in no row's codes: the record
-/// is saved without it.
+/// bale scanned whole. A code a rule hides stays held here, so it counts
+/// again the moment the rule shows it; while hidden, it counts for no other
+/// row ([rowHolding] passes over its row), its own row is not judged
+/// ([ScannedCodeFieldInstance.duplicateRow]), and the record is saved
+/// without it.
 ///
 /// The record keeps it current ([FormInstance.rowCodes]): the rows are read
 /// once, when it is made; then a row added, removed or put back is read or

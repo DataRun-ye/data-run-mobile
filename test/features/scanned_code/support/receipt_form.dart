@@ -25,7 +25,8 @@ import 'itn_labels.dart';
 /// repeat inside each row, `parts`, of one text field, `part`, shown while
 /// the rule's expression holds. [scanSettings] false leaves the barcode
 /// without scan settings, as the deployed receipt of version 3 has it;
-/// [barcodeShownWhen] shows the barcode while the rule's expression holds.
+/// [barcodeShownWhen] shows the barcode while the rule's expression holds;
+/// [barcodeMandatory] makes it mandatory, so that every row needs a code.
 /// [headerCode] adds a scanned-code field to the header, `seal`, outside
 /// the rows.
 FormTemplateRepository receiptForm({
@@ -35,6 +36,7 @@ FormTemplateRepository receiptForm({
   String? partsShownWhen,
   bool scanSettings = true,
   String? barcodeShownWhen,
+  bool barcodeMandatory = false,
   bool headerCode = false,
 }) =>
     formRepositoryFromJson({
@@ -100,6 +102,7 @@ FormTemplateRepository receiptForm({
           'path': 'transactions.barcode',
           'parent': 'transactions-section',
           'order': 1,
+          if (barcodeMandatory) 'mandatory': true,
           'label': {'ar': 'الباركود', 'en': 'Barcode'},
           if (scanSettings)
             'scan': {

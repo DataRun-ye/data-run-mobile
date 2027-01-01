@@ -134,6 +134,33 @@ class ScannedRows extends ChangeNotifier {
     return null;
   }
 
+  /// Whether the continuous scan adds every row [repeat] can hold, so that
+  /// the record's table offers no other way to add one (scan-flow design
+  /// 2.2): the repeat can be scanned ([of]), and every row needs a code,
+  /// its scan field mandatory with no rule to hide it, nor a group between
+  /// it and the row. A hidden field is never mandatory, and a row without
+  /// a code is one only the row editor adds.
+  static bool addsEveryRow(FormTemplateRepository form, Template repeat) {
+    final field = codeFieldOf(form, repeat);
+    if (field == null ||
+        !field.mandatory ||
+        ScanFillTargets.of(form, field) is! FillTargets) {
+      return false;
+    }
+    final row = repeat.path!;
+    final path = field.path!;
+    // The field, and each group between it and the row.
+    bool holdsTheCode(Template template) => switch (template.path) {
+          final at? =>
+            at == path || (at.startsWith('$row.') && path.startsWith('$at.')),
+          null => false,
+        };
+    return !form.rootsFlatLookupMap().values.any((template) =>
+        holdsTheCode(template) &&
+        (template.rules?.any((rule) => rule.ruleAction.action.isVisibility) ??
+            false));
+  }
+
   /// The field outside every repeat named [name]; null for none.
   static FieldInstance<dynamic>? _expectedFieldOf(Section root, String? name) {
     if (name == null) return null;

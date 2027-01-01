@@ -354,6 +354,38 @@ void main() {
     expect(scan.onFrame([_net], at(0)), isA<ReaderUnavailable>());
   });
 
+  test(
+      'which half of a bale\'s label a symbol is, for the frame to take '
+      'its other half from outside it', () {
+    final scan = session();
+    for (final (what, symbol, half) in [
+      ('the number', _baleNumber, BaleHalf.number),
+      ('the content', _baleContent, BaleHalf.content),
+      ('another bale\'s number', _otherBaleNumber, BaleHalf.number),
+      (
+        'a whole bale in one barcode',
+        const ScannedSymbol(
+            Symbology.code128,
+            ']C100069733253918768274'
+            '0206973325391877'
+            '11251200'
+            '10YE522545$_gs'
+            '3750'),
+        null
+      ),
+      ('a net', _net, null),
+      ('a barcode without GS1 data', _plain, null),
+      (
+        'a number with a wrong check digit',
+        ScannedSymbol(Symbology.code128,
+            _baleNumber.rawValue.replaceFirst('8274', '8275')),
+        null
+      ),
+    ]) {
+      expect(scan.halfOf(symbol), half, reason: what);
+    }
+  });
+
   test('each problem makes the refusal the design gives it', () {
     for (final (reason, refusal) in [
       (CodeProblemReason.productNotAccepted, Refusal.otherProduct),

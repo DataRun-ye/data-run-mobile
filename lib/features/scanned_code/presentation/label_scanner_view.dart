@@ -2,6 +2,7 @@ import 'package:datarunmobile/features/scanned_code/application/scan_session.dar
 import 'package:datarunmobile/features/scanned_code/presentation/label_scanner_controller.dart';
 import 'package:datarunmobile/features/scanned_code/presentation/scan_strip.dart';
 import 'package:datarunmobile/features/scanned_code/presentation/scan_words.dart';
+import 'package:datarunmobile/features/scanned_code/presentation/symbols_in_frame.dart';
 import 'package:datarunmobile/generated/l10n.dart';
 import 'package:flutter/material.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
@@ -16,7 +17,9 @@ typedef OpenTypedEntry = void Function({NormalizedCode? baleNumber});
 /// A screen puts it under its app bar and above its bottom bar.
 ///
 /// The frame is the width less 16 dp each side and 150 dp tall, centred at
-/// 40 % of the height, and the camera reads only inside it. At a large text
+/// 40 % of the height. The camera reads its whole picture, and what the
+/// frame holds is read ([symbolsInFrame]): a barcode whose centre is inside
+/// it, with a bale's other barcode outside it. At a large text
 /// size, where the strip's action goes under its words, the frame is
 /// centred at 30 %, so the taller strip shows whole on a 360 x 640 phone.
 /// The strip ends 8 dp above the view's bottom, which a screen's bottom bar
@@ -72,6 +75,10 @@ class LabelScannerView extends StatelessWidget {
   static const frameHeight = 150.0;
   static const _margin = 16.0;
 
+  /// How the camera's picture fills the view: mobile_scanner's default,
+  /// named here because the frame is judged against it too.
+  static const _fit = BoxFit.cover;
+
   /// The frame in a view of [size], higher with [largeText]
   /// ([ScanStrip.actionBelow]); [top] from the view's top when given.
   static Rect frameIn(Size size, {bool largeText = false, double? top}) =>
@@ -98,6 +105,7 @@ class LabelScannerView extends StatelessWidget {
           final size = constraints.biggest;
           final frame = frameIn(size,
               largeText: ScanStrip.actionBelow(context), top: frameTop);
+          controller.frameInView = (view: size, frame: frame, fit: _fit);
           final stripTop = frame.bottom + 8;
           final message = controller.message;
           return Stack(
@@ -105,7 +113,7 @@ class LabelScannerView extends StatelessWidget {
               Positioned.fill(
                 child: MobileScanner(
                   controller: controller.camera,
-                  scanWindow: frame,
+                  fit: _fit,
                   errorBuilder: (context, error) => ScanFailurePanel(
                     failure: error.errorCode ==
                             MobileScannerErrorCode.permissionDenied

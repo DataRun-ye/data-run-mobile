@@ -2,10 +2,11 @@ flutter_launcher_icons:
   android: true
 #  ios: true
   min_sdk_android: 24
-  # Android 7.x (API 24-25): a full #1F1F1F square, the mark at 66 %.
+  # Android 7.x (API 24-25): a full #1F1F1F square, the mark 57 % of its height.
   image_path: "assets/launcher_icon/ic_launcher.png"
-  # Android 8+ (API 26+): the mark is already scaled into the 66 dp safe
-  # circle in the PNG (51.5 % of the 108 dp layer), so no generator inset.
+  # Android 8+ (API 26+): the mark is already scaled in the PNG: about 48 dp
+  # tall on the 108 dp layer (44 %), Android's smallest logo size, with about
+  # 5 dp to the 66 dp safe circle; so no generator inset.
   adaptive_icon_background: "#1F1F1F"
   adaptive_icon_foreground: "assets/launcher_icon/ic_launcher_foreground.png"
   adaptive_icon_foreground_inset: 0

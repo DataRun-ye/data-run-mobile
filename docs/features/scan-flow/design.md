@@ -298,6 +298,12 @@ Rules across states:
   nothing changed, each closes at once.
 - If the repeat has other required fields the scan cannot fill, a scanned row shows «ناقص: {field}» in the error colour
   and opens in the row editor. The record's existing checks stop it from being made final.
+- A row's count is at most the count its label gives it: a bale's `(37)`, as an opened bale holds fewer nets, never
+  more; 1 for a net, whose code names one net. The record owns the rule, so the row sheet's «حفظ», the row editor and
+  the record's completion refuse more under the count: «العدد أكثر مما على الملصق: 50. اكتب 50 أو أقل.», and for a
+  net, whose label prints no count, «العدد أكثر من 1: هذا الملصق يُعدّ واحدًا. اكتب 1.» A bale typed as its number
+  (R4b's «كتابة العدد» too) bounds nothing: the count typed is the only one. A GTIN without a serial names a kind, not
+  one net, so it bounds nothing either; the field refuses it (R2).
 - One snackbar or strip at a time. A new event replaces the strip [S: Material 3 snackbar].
 - Rows are added on the scan screen. Where every row needs a code, the record's table offers «مسح الباركود» and no
   «إضافة صف» (owner, 2027-01-01); a row's «تعديل» still opens the row editor. Every row needs a code when the repeat's

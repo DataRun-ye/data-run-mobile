@@ -1006,6 +1006,15 @@
       }
     }
   },
+  "scanCountOverLabel": "The count is more than on the label: {count}. Type {count} or less.",
+  "@scanCountOverLabel": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "scanCountOverOne": "The count is more than 1: this label counts as one. Type 1.",
   "scanSettingsRefused": "This field's scan setup is wrong. Tell your system admin.",
   "scanStoredCodeRefused": "This label's code is not accepted. Scan the label again, or type the code.",
   "scanStoredCodeRefusedInRow": "This label's code is not accepted. Scan it again, type the code, or delete the row.",

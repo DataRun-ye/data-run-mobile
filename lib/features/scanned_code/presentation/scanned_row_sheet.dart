@@ -3,6 +3,7 @@ import 'dart:math' as math;
 
 import 'package:datarunmobile/core/common/unsaved_input.dart';
 import 'package:datarunmobile/features/form_submission/application/element/form_element.dart';
+import 'package:datarunmobile/features/scanned_code/application/label_count_validator.dart';
 import 'package:datarunmobile/features/scanned_code/application/scan_fills.dart';
 import 'package:datarunmobile/features/scanned_code/application/scanned_rows.dart';
 import 'package:datarunmobile/features/scanned_code/application/typed_count.dart';
@@ -194,11 +195,13 @@ class _ScannedRowSheetState extends State<ScannedRowSheet> {
   }
 
   /// The count typed, checked as typed entry checks a typed bale's
-  /// ([typedCountProblem]): by the count field's own validators, its
-  /// messages the form's; an empty box asks for the count.
+  /// ([typedCountProblem]): by the count field's own validators, and by the
+  /// record's bound of the row's label, its messages the form's; an empty
+  /// box asks for the count.
   int? _checked() {
     final text = _count.text;
-    if (typedCountProblem(_countField.template, text) case final problem?) {
+    if (typedCountProblem(_countField.template, text, label: _code)
+        case final problem?) {
       setState(() => _error = problem);
       return null;
     }

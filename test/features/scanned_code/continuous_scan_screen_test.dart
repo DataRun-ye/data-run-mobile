@@ -638,6 +638,40 @@ void main() {
     expect(platform().starts, 2, reason: 'reading again');
   });
 
+  // An opened bale holds fewer nets than its label says, never more: the
+  // sheet refuses a count over the label's (37), 50 here, and says so under
+  // the count; the label's own count it takes. Bale 9 stored opened, 46.
+  testWidgets(
+      'T2, S7: a count over the label\'s 50 is refused at «حفظ»: the sheet '
+      'stays with the message under the count, the record keeps 46; 50 is '
+      'saved', (tester) async {
+    await openScreen(tester,
+        stored: [receiptRow('b9', baleWith(sscc(9)), 46)]);
+    await tester.tap(rowTile(baleHead(9)));
+    await tester.pumpAndSettle();
+    final count = find.byKey(ScannedRowSheet.countKey);
+
+    await tester.enterText(count, '51');
+    await tester.tap(find.widgetWithText(FilledButton, 'حفظ'));
+    await tester.pumpAndSettle();
+    await settle(tester);
+
+    expect(find.text('العدد أكثر مما على الملصق: 50. اكتب 50 أو أقل.'),
+        findsOneWidget);
+    expect(find.byType(ScannedRowSheet), findsOneWidget);
+    expect(rows.countOf(rows.rows.single), 46);
+    expect((await tester.runAsync(() => storedRows(db)))!.single['count'], 46);
+
+    await tester.enterText(count, '50');
+    await tester.tap(find.widgetWithText(FilledButton, 'حفظ'));
+    await tester.pumpAndSettle();
+    await settle(tester);
+
+    expect(find.byType(ScannedRowSheet), findsNothing);
+    expect(rows.countOf(rows.rows.single), 50);
+    expect((await tester.runAsync(() => storedRows(db)))!.single['count'], 50);
+  });
+
   testWidgets(
       'the keyboard the row sheet\'s count raises leaves the screen under the '
       'sheet as it was: the band, the counter and the list keep their places',

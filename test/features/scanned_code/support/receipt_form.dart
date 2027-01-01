@@ -28,7 +28,8 @@ import 'itn_labels.dart';
 /// [barcodeShownWhen] shows the barcode while the rule's expression holds;
 /// [barcodeMandatory] makes it mandatory, so that every row needs a code.
 /// [headerCode] adds a scanned-code field to the header, `seal`, outside
-/// the rows.
+/// the rows; [headerCount], a count beside it, `seal_count`, that its
+/// scans fill, as the single-field flow fills one.
 FormTemplateRepository receiptForm({
   Map<String, String> rowFields = const {},
   bool linkExpected = true,
@@ -38,6 +39,7 @@ FormTemplateRepository receiptForm({
   String? barcodeShownWhen,
   bool barcodeMandatory = false,
   bool headerCode = false,
+  bool headerCount = false,
 }) =>
     formRepositoryFromJson({
       'uid': 'receipt',
@@ -93,7 +95,18 @@ FormTemplateRepository receiptForm({
             'label': {'ar': 'الختم', 'en': 'Seal'},
             'scan': {
               'accepts': ['LOGISTIC_UNIT'],
+              if (headerCount) 'fills': {'count': 'seal_count'},
             },
+          },
+        if (headerCount)
+          {
+            'id': 'seal-count-field',
+            'name': 'seal_count',
+            'type': 'IntegerPositive',
+            'path': 'main.seal_count',
+            'parent': 'main-section',
+            'order': 6,
+            'label': {'ar': 'عدد الختم', 'en': 'Seal count'},
           },
         {
           'id': 'barcode-field',

@@ -455,7 +455,14 @@ class ScannedCodeFieldInstance extends FieldInstance<String> {
     super.initialValue,
     super.sentCodes,
     super.scanSettingsRefused,
+    this.countFieldId,
   });
+
+  /// The id of the field beside it that its scans fill with a count
+  /// (`fills.count`); null when they fill none. Its code bounds that count
+  /// ([ScannedCountFieldInstance]), which is judged again as this field's
+  /// code, or whether a rule hides it, changes.
+  final String? countFieldId;
 
   /// The row, by its number, other than this field's, that holds the label
   /// of a value; null when none does, or the record judges none here.
@@ -515,6 +522,129 @@ class ScannedCodeFieldInstance extends FieldInstance<String> {
       _judgedControl = control;
       control.setValidators(
         [...control.validators, _duplicateValidator],
+        autoValidate: true,
+        updateParent: false,
+        emitEvent: false,
+      );
+    }
+  }
+
+  @override
+  void releaseControlReferences() {
+    _judgedControl = null;
+    super.releaseControlReferences();
+  }
+
+  @override
+  void _notifyControlValueChanged(String? value, {bool emitEvent = true}) {
+    final changed = !_sameValue(value, _lastNotifiedControlValue);
+    super._notifyControlValueChanged(value, emitEvent: emitEvent);
+    if (changed) _judgeCountAgain();
+  }
+
+  @override
+  void onValidationStateChanged() {
+    super.onValidationStateChanged();
+    _judgeCountAgain();
+  }
+
+  /// Has the count beside this field judged again by the code it holds now.
+  void _judgeCountAgain() {
+    final id = countFieldId;
+    if (id == null) return;
+    final scope = ScanFillScope.of(this);
+    if (scope == null) return;
+    if (ScanFillScope.field(scope, id)
+        case final ScannedCountFieldInstance count) {
+      count.judgeLabelAgain();
+    }
+  }
+}
+
+/// A count a scan fills (`fills.count`), beside the scanned-code field of
+/// id [codeFieldId]: in its row, or in the record when that field does not
+/// repeat. The field's code bounds it (scan-flow design 2.2) by the count
+/// its label gives ([countOverLabel]): a bale's `(37)`, a net's 1. A count
+/// over it is an error of this field ([LabelCountValidator]), in a row open
+/// for editing (its control's validator) as in a row not open, and the
+/// record cannot be made final while one remains. Whatever wrote the
+/// count: the row sheet, the row editor, a draft stored with it. A bale's
+/// code without `(37)`, or a code a rule hides, bounds nothing.
+class ScannedCountFieldInstance extends FieldInstance<int> {
+  ScannedCountFieldInstance({
+    required super.elementProperties,
+    required super.form,
+    required super.template,
+    super.initialValue,
+    required this.codeFieldId,
+  });
+
+  /// The id of the scanned-code field whose scans fill this count.
+  final String codeFieldId;
+
+  static final _reader = ScannedCodeReader();
+
+  /// The code last read, with the value it was read from.
+  (String, NormalizedCode?)? _read;
+
+  /// The control the bound's validator was given to, while the row is
+  /// open.
+  FormControl<int>? _judgedControl;
+
+  late final Validator<dynamic> _labelValidator =
+      LabelCountValidator(() => _label);
+
+  /// The code beside this count, read; null when the field holds none, a
+  /// rule hides it, or its value reads as no code.
+  NormalizedCode? get _label {
+    final scope = ScanFillScope.of(this);
+    final field =
+        scope == null ? null : ScanFillScope.field(scope, codeFieldId);
+    final value = field?.value;
+    if (field == null || field.hidden || value is! String || value.isEmpty) {
+      return null;
+    }
+    if (_read case (final read, final code) when read == value) return code;
+    final code = switch (_reader.readStored(value)) {
+      CodeRead(:final code) => code,
+      _ => null,
+    };
+    _read = (value, code);
+    return code;
+  }
+
+  /// The bound's error of this count, as the code beside it reads now;
+  /// null for none, or for a field a rule hides.
+  Map<String, int>? get _overLabel =>
+      hidden ? null : LabelCountValidator.errorOf(_label, value);
+
+  /// The code beside this count, or whether a rule hides it, changed: its
+  /// open control is validated again. A row not open is judged as its
+  /// errors are read.
+  void judgeLabelAgain() => _judgedControl?.updateValueAndValidity();
+
+  @override
+  Map<String, dynamic> _collectErrors(_FormValidationPass validationPass) {
+    final errors = super._collectErrors(validationPass);
+    final over = _overLabel;
+    const keys = LabelCountValidator.errorKeys;
+    if (over == null && !errors.keys.any(keys.contains)) return errors;
+    // As the code beside it reads now, whatever the control last judged.
+    return {
+      for (final MapEntry(:key, :value) in errors.entries)
+        if (!keys.contains(key)) key: value,
+      ...?over,
+    };
+  }
+
+  @override
+  void bindControlReferences() {
+    super.bindControlReferences();
+    final control = mountedControl;
+    if (control != null && !identical(control, _judgedControl)) {
+      _judgedControl = control;
+      control.setValidators(
+        [...control.validators, _labelValidator],
         autoValidate: true,
         updateParent: false,
         emitEvent: false,

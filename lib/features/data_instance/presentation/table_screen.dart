@@ -45,6 +45,7 @@ class TableScreen extends HookConsumerWidget {
     this.titlePlace,
     this.showOrgUnit = false,
     this.onAdd,
+    this.now,
   });
 
   final String formId;
@@ -65,6 +66,10 @@ class TableScreen extends HookConsumerWidget {
   /// A column names each record's place until the table has read its
   /// records; then whenever they span places.
   final bool showOrgUnit;
+
+  /// For tests: a clock other than the phone's, the time each share is
+  /// stamped with.
+  final DateTime Function()? now;
 
   /// What "add" does on a table of given records, which has no assignment
   /// of its own: what the summary row they come from offers. None leaves
@@ -289,7 +294,8 @@ class TableScreen extends HookConsumerWidget {
                         formId: formId,
                         assignmentId: assignmentId,
                         recordIds: recordIds,
-                        title: title)),
+                        title: title,
+                        now: now)),
                 thisPhoneOnlyMenuItem(context,
                     key: const ValueKey('records-this-phone')),
               ],
@@ -460,6 +466,7 @@ Future<void> _shareRecords(
   String? assignmentId,
   ISet<String>? recordIds,
   String? title,
+  DateTime Function()? now,
 }) =>
     shareRecords(
         context,
@@ -467,7 +474,8 @@ Future<void> _shareRecords(
             formId: formId,
             assignmentId: assignmentId,
             recordIds: recordIds,
-            title: title));
+            title: title,
+            now: now));
 
 /// The records the table keeps, every page, one line each
 /// ([RecordExport]): the record's id, its place, the day it was made on
@@ -482,6 +490,7 @@ Future<RecordExport?> _exportRecords(
   String? assignmentId,
   ISet<String>? recordIds,
   String? title,
+  DateTime Function()? now,
 }) async {
   final s = S.of(context);
   final localizations = MaterialLocalizations.of(context);
@@ -520,7 +529,7 @@ Future<RecordExport?> _exportRecords(
     if (filter.searchTerm case final search? when search.isNotEmpty)
       '${isolated(localizations.searchFieldLabel)}: ${isolated(search)}',
   ];
-  final at = DateTime.now();
+  final at = (now ?? DateTime.now)();
   final activity = scope.activities.join(s.listSeparator);
   if (!context.mounted) return null;
   return RecordExport(

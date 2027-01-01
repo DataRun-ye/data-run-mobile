@@ -563,13 +563,13 @@ class ScannedCodeFieldInstance extends FieldInstance<String> {
 
 /// A count a scan fills (`fills.count`), beside the scanned-code field of
 /// id [codeFieldId]: in its row, or in the record when that field does not
-/// repeat. The field's code bounds it (scan-flow design 2.2): where the code
-/// carries `(37)`, a count over it is an error of this field
-/// ([LabelCountValidator]), in a row open for editing (its control's
-/// validator) as in a row not open, and the record cannot be made final
-/// while one remains. Whatever wrote the count: the row sheet, the row
-/// editor, a draft stored with it. A code without `(37)`, or one a rule
-/// hides, bounds nothing.
+/// repeat. The field's code bounds it (scan-flow design 2.2) by the count
+/// its label gives ([countOverLabel]): a bale's `(37)`, a net's 1. A count
+/// over it is an error of this field ([LabelCountValidator]), in a row open
+/// for editing (its control's validator) as in a row not open, and the
+/// record cannot be made final while one remains. Whatever wrote the
+/// count: the row sheet, the row editor, a draft stored with it. A bale's
+/// code without `(37)`, or a code a rule hides, bounds nothing.
 class ScannedCountFieldInstance extends FieldInstance<int> {
   ScannedCountFieldInstance({
     required super.elementProperties,
@@ -613,9 +613,10 @@ class ScannedCountFieldInstance extends FieldInstance<int> {
     return code;
   }
 
-  /// The count on the label this field's count is over; null for none, or
-  /// for a field a rule hides.
-  int? get overLabel => hidden ? null : countOverLabel(_label, value);
+  /// The bound's error of this count, as the code beside it reads now;
+  /// null for none, or for a field a rule hides.
+  Map<String, int>? get _overLabel =>
+      hidden ? null : LabelCountValidator.errorOf(_label, value);
 
   /// The code beside this count, or whether a rule hides it, changed: its
   /// open control is validated again. A row not open is judged as its
@@ -625,15 +626,14 @@ class ScannedCountFieldInstance extends FieldInstance<int> {
   @override
   Map<String, dynamic> _collectErrors(_FormValidationPass validationPass) {
     final errors = super._collectErrors(validationPass);
-    final over = overLabel;
-    if (over == null && !errors.containsKey(LabelCountValidator.errorKey)) {
-      return errors;
-    }
+    final over = _overLabel;
+    const keys = LabelCountValidator.errorKeys;
+    if (over == null && !errors.keys.any(keys.contains)) return errors;
     // As the code beside it reads now, whatever the control last judged.
     return {
       for (final MapEntry(:key, :value) in errors.entries)
-        if (key != LabelCountValidator.errorKey) key: value,
-      if (over != null) LabelCountValidator.errorKey: over,
+        if (!keys.contains(key)) key: value,
+      ...?over,
     };
   }
 

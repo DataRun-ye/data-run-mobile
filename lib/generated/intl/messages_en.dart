@@ -810,6 +810,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "scanCountMissingTitle": m57,
     "scanCountOnLabel": m58,
     "scanCountOverLabel": m59,
+    "scanCountOverOne": MessageLookupByLibrary.simpleMessage(
+      "The count is more than 1: this label counts as one. Type 1.",
+    ),
     "scanCountRequired": MessageLookupByLibrary.simpleMessage(
       "Type the count.",
     ),

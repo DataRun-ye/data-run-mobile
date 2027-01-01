@@ -31,14 +31,15 @@ import '../../support/pump_until.dart';
 import 'support/fake_scanner_platform.dart';
 import 'support/receipt_form.dart';
 
-/// A bale's count bounded by its label (scan-flow design 2.2): where a
+/// A row's count bounded by its label (scan-flow design 2.2): where a
 /// row's code carries `(37)`, the nets the label says the bale holds, the
 /// row's count may not exceed it, as an opened bale holds fewer, never
-/// more. The record owns the rule: a count over its label is an error of
-/// the row's count field, in a row open in its editor as in one not open,
-/// whatever wrote the count, and the record cannot be made final with it.
-/// A code without `(37)`, a net's or a bale typed as its number alone,
-/// bounds nothing: the count typed is the only one. On the accepted receipt
+/// more; a net's code, a trade item with its serial, names one net, so its
+/// count may not exceed 1. The record owns the rule: a count over its label
+/// is an error of the row's count field, in a row open in its editor as in
+/// one not open, whatever wrote the count, and the record cannot be made
+/// final with it. A bale typed as its number alone, without `(37)`, bounds
+/// nothing: the count typed is the only one. On the accepted receipt
 /// proposal's form; every code here is invented.
 void main() {
   setUpAll(() async {
@@ -69,6 +70,9 @@ void main() {
 
   /// The message of a count over a label of 50.
   const over50 = 'العدد أكثر مما على الملصق: 50. اكتب 50 أو أقل.';
+
+  /// The message of a net's count over 1.
+  const overOne = 'العدد أكثر من 1: هذا الملصق يُعدّ واحدًا. اكتب 1.';
 
   /// Bale 1, its label's `(37)` 50.
   final bale1 = baleWith(sscc(1));
@@ -126,7 +130,7 @@ void main() {
         count: 60,
         told: null,
       ),
-      (name: 'a net, no (37), at 5', code: net1, count: 5, told: null),
+      (name: 'a net at 5', code: net1, count: 5, told: overOne),
     ]) {
       test('${c.name}: ${c.told ?? 'taken'}', () async {
         await open([receiptRow('r0', c.code, c.count)]);
@@ -358,6 +362,20 @@ void main() {
           'the row saved and its editor closed');
       expect(
           (await tester.runAsync(() => storedRows(db)))!.single['count'], 50);
+    });
+
+    testWidgets(
+        'a net at its 1: 2 is refused under the count, with no save; 1 '
+        'again clears it', (tester) async {
+      await openRow(tester, receiptRow('r0', net1, 1));
+
+      await typeCount(tester, '2');
+      expect(find.descendant(of: countBox, matching: find.text(overOne)),
+          findsOneWidget);
+      expect(save(), findsNothing, reason: 'the row cannot be saved');
+
+      await typeCount(tester, '1');
+      expect(find.text(overOne), findsNothing);
     });
 
     testWidgets(

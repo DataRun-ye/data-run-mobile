@@ -9,14 +9,17 @@ int? labelCountOf(NormalizedCode code) => switch (code.level) {
       null => null,
     };
 
-/// The count a bale's label carries, `(37)`, when [count] is over it (the
-/// scan-flow design's rules across states, 2.2): an opened bale holds fewer
-/// nets than its label says, never more. Null when [count] is within it,
-/// when there is no count, or when [code] carries no `(37)`: a net's, a
-/// bale typed as its number alone, or one counted through R4b's «كتابة
-/// العدد», whose typed count is the only one.
+/// The count the label of [code] gives its row ([labelCountOf]) when
+/// [count] is over it (the scan-flow design's rules across states, 2.2):
+/// a bale's `(37)`, as an opened bale holds fewer nets than its label
+/// says, never more; 1 for a net, a trade item with its serial, as its code
+/// names one net. Null when [count] is within it, when there is no count,
+/// or when the label gives none: a bale typed as its number alone, or one
+/// counted through R4b's «كتابة العدد», whose typed count is the only one;
+/// a class code, a GTIN alone, that names a kind and no one thing (the
+/// field refuses it).
 int? countOverLabel(NormalizedCode? code, int? count) {
-  final onLabel = int.tryParse(code?.data('37') ?? '');
+  final onLabel = code == null ? null : labelCountOf(code);
   if (onLabel == null || count == null || count <= onLabel) return null;
   return onLabel;
 }
@@ -28,8 +31,26 @@ int? countOverLabel(NormalizedCode? code, int? count) {
 class LabelCountValidator extends Validator<dynamic> {
   LabelCountValidator(this._code);
 
-  /// The error's key; its value is the label's count.
+  /// The error of a count over the `(37)` its label prints; its value is
+  /// that count.
   static const errorKey = 'scannedCountOverLabel';
+
+  /// The error of a net's count over 1: its label prints no count, so the
+  /// person is told a net counts as one. Its value is 1.
+  static const overOneErrorKey = 'scannedCountOverOne';
+
+  /// The keys of this bound's errors.
+  static const errorKeys = {errorKey, overOneErrorKey};
+
+  /// The error of [count] beside [code]; null when the code bounds it not,
+  /// or it is within.
+  static Map<String, int>? errorOf(NormalizedCode? code, int? count) {
+    final onLabel = countOverLabel(code, count);
+    if (onLabel == null) return null;
+    return {
+      code?.level == CodeLevel.tradeItem ? overOneErrorKey : errorKey: onLabel,
+    };
+  }
 
   /// The code of the count's row as it is now; null for none.
   final NormalizedCode? Function() _code;
@@ -37,7 +58,6 @@ class LabelCountValidator extends Validator<dynamic> {
   @override
   Map<String, dynamic>? validate(AbstractControl<dynamic> control) {
     final value = control.value;
-    final onLabel = countOverLabel(_code(), value is int ? value : null);
-    return onLabel == null ? null : {errorKey: onLabel};
+    return errorOf(_code(), value is int ? value : null);
   }
 }

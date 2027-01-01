@@ -50,4 +50,23 @@ void main() {
       expect(typedCountProblem(countField(), typed, label: bale), told);
     });
   }
+
+  // A net's label prints no count: a net counts as one, and its message
+  // says so. A bale whose label carries 1 keeps the label's message.
+  const overOne = 'العدد أكثر من 1: هذا الملصق يُعدّ واحدًا. اكتب 1.';
+  final net = (ScannedCodeReader().readStored(netWith('032561AD01')) as CodeRead)
+      .code;
+  final baleOf1 =
+      (ScannedCodeReader().readStored(baleWith(sscc(1), count: 1)) as CodeRead)
+          .code;
+  for (final (name, label, typed, told) in [
+    ('a net', net, '1', null),
+    ('a net', net, '2', overOne),
+    ('a bale of 1', baleOf1, '2',
+        'العدد أكثر مما على الملصق: 1. اكتب 1 أو أقل.'),
+  ]) {
+    test('IntegerPositive, «$typed», $name: ${told ?? 'taken'}', () {
+      expect(typedCountProblem(countField(), typed, label: label), told);
+    });
+  }
 }

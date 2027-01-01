@@ -142,6 +142,8 @@ Map<String, ValidationMessageFunction> validationMessages() => {
           S.current.scanDuplicateInRow('$error'),
       LabelCountValidator.errorKey: (error) =>
           S.current.scanCountOverLabel('$error'),
+      LabelCountValidator.overOneErrorKey: (error) =>
+          S.current.scanCountOverOne,
     };
 
 /// The bound a min, max or maxLength error holds the value to.

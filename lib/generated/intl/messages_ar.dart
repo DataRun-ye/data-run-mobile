@@ -785,6 +785,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "scanCountMissingTitle": m57,
     "scanCountOnLabel": m58,
     "scanCountOverLabel": m59,
+    "scanCountOverOne": MessageLookupByLibrary.simpleMessage(
+      "العدد أكثر من 1: هذا الملصق يُعدّ واحدًا. اكتب 1.",
+    ),
     "scanCountRequired": MessageLookupByLibrary.simpleMessage("اكتب العدد."),
     "scanDateImpossible": MessageLookupByLibrary.simpleMessage(
       "تاريخ غير ممكن. قارنه بالمطبوع.",

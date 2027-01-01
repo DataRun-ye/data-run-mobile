@@ -299,6 +299,10 @@ Rules across states:
 - If the repeat has other required fields the scan cannot fill, a scanned row shows «ناقص: {field}» in the error colour
   and opens in the row editor. The record's existing checks stop it from being made final.
 - One snackbar or strip at a time. A new event replaces the strip [S: Material 3 snackbar].
+- Rows are added on the scan screen. Where every row needs a code, the record's table offers «مسح الباركود» and no
+  «إضافة صف» (owner, 2027-01-01); a row's «تعديل» still opens the row editor. Every row needs a code when the repeat's
+  scan field is mandatory and no rule can hide it. Otherwise «إضافة صف» stays, as the only way to add a row without a
+  code [R].
 
 ### 2.3 Three concepts
 

@@ -1,6 +1,14 @@
 import 'package:reactive_forms/reactive_forms.dart';
 import 'package:scanned_code/scanned_code.dart';
 
+/// The count a label gives its row (D3): a bale's packed count, `(37)`;
+/// 1 for a net; null for a bale whose code holds no count, as a typed one.
+int? labelCountOf(NormalizedCode code) => switch (code.level) {
+      CodeLevel.logisticUnit => int.tryParse(code.data('37') ?? ''),
+      CodeLevel.tradeItem => 1,
+      null => null,
+    };
+
 /// The count a bale's label carries, `(37)`, when [count] is over it (the
 /// scan-flow design's rules across states, 2.2): an opened bale holds fewer
 /// nets than its label says, never more. Null when [count] is within it,

@@ -8,7 +8,7 @@ import 'package:datarunmobile/features/form_submission/application/element/form_
 import 'package:datarunmobile/features/form_submission/presentation/section/repeat_row_editor.dart';
 import 'package:datarunmobile/features/form_submission/presentation/widgets/hidden_content_save_guard.dart';
 import 'package:datarunmobile/features/scanned_code/application/entered_code.dart';
-import 'package:datarunmobile/features/scanned_code/application/scan_fills.dart';
+import 'package:datarunmobile/features/scanned_code/application/label_count_validator.dart';
 import 'package:datarunmobile/features/scanned_code/application/scan_session.dart';
 import 'package:datarunmobile/features/scanned_code/application/scanned_rows.dart';
 import 'package:datarunmobile/features/scanned_code/presentation/code_text.dart';

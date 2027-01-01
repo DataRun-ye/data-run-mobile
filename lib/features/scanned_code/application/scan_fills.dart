@@ -2,6 +2,7 @@ import 'package:datarunmobile/core/form/element_template/scan_settings.dart';
 import 'package:datarunmobile/data/form_template_repository.dart';
 import 'package:datarunmobile/database/shared/value_type.dart';
 import 'package:datarunmobile/features/form_submission/application/element/form_element.dart';
+import 'package:datarunmobile/features/scanned_code/application/label_count_validator.dart';
 import 'package:datarunmobile/features/scanned_code/application/scan_fill_targets.dart';
 import 'package:scanned_code/scanned_code.dart';
 
@@ -53,14 +54,6 @@ abstract final class ScanFillScope {
     }
   }
 }
-
-/// The count a label gives its row (D3): a bale's packed count, `(37)`;
-/// 1 for a net; null for a bale whose code holds no count, as a typed one.
-int? labelCountOf(NormalizedCode code) => switch (code.level) {
-      CodeLevel.logisticUnit => int.tryParse(code.data('37') ?? ''),
-      CodeLevel.tradeItem => 1,
-      null => null,
-    };
 
 /// Writes what an accepted [code] fills beside [field] (scan-flow design
 /// 1.4 and 1.5), into [targets]: its count, [count] when given (a typed

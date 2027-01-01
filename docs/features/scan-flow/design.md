@@ -298,6 +298,10 @@ Rules across states:
   nothing changed, each closes at once.
 - If the repeat has other required fields the scan cannot fill, a scanned row shows «ناقص: {field}» in the error colour
   and opens in the row editor. The record's existing checks stop it from being made final.
+- A bale's count is at most its label's `(37)`: an opened bale holds fewer nets, never more. The record owns the rule,
+  so the row sheet's «حفظ», the row editor and the record's completion refuse more under the count: «العدد أكثر مما على
+  الملصق: 50. اكتب 50 أو أقل.» A code without `(37)`, a net's or a bale typed as its number (R4b's «كتابة العدد» too),
+  bounds nothing: the count typed is the only one.
 - One snackbar or strip at a time. A new event replaces the strip [S: Material 3 snackbar].
 
 ### 2.3 Three concepts

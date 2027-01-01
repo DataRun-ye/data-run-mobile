@@ -194,11 +194,13 @@ class _ScannedRowSheetState extends State<ScannedRowSheet> {
   }
 
   /// The count typed, checked as typed entry checks a typed bale's
-  /// ([typedCountProblem]): by the count field's own validators, its
-  /// messages the form's; an empty box asks for the count.
+  /// ([typedCountProblem]): by the count field's own validators, and by the
+  /// record's bound of the row's label, its messages the form's; an empty
+  /// box asks for the count.
   int? _checked() {
     final text = _count.text;
-    if (typedCountProblem(_countField.template, text) case final problem?) {
+    if (typedCountProblem(_countField.template, text, label: _code)
+        case final problem?) {
       setState(() => _error = problem);
       return null;
     }

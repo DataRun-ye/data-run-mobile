@@ -4,6 +4,7 @@ import 'package:datarunmobile/data/reference_uid.dart';
 import 'package:datarunmobile/features/form_submission/application/element/form_element_validator/full_name_validator.dart';
 import 'package:datarunmobile/features/form_submission/application/element/form_element_validator/future_date_policy.dart';
 import 'package:datarunmobile/features/scanned_code/application/duplicate_code_validator.dart';
+import 'package:datarunmobile/features/scanned_code/application/label_count_validator.dart';
 import 'package:datarunmobile/features/scanned_code/application/sent_codes.dart';
 import 'package:datarunmobile/features/scanned_code/application/stored_code_validator.dart';
 import 'package:datarunmobile/generated/l10n.dart';
@@ -139,6 +140,8 @@ Map<String, ValidationMessageFunction> validationMessages() => {
       StoredCodeValidator.errorKey: (error) => S.current.scanStoredCodeRefused,
       DuplicateCodeValidator.errorKey: (error) =>
           S.current.scanDuplicateInRow('$error'),
+      LabelCountValidator.errorKey: (error) =>
+          S.current.scanCountOverLabel('$error'),
     };
 
 /// The bound a min, max or maxLength error holds the value to.

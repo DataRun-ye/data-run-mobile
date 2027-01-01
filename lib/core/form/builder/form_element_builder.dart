@@ -171,6 +171,18 @@ class FormElementBuilder {
       case ValueType.IntegerPositive:
       case ValueType.IntegerNegative:
       case ValueType.IntegerZeroOrPositive:
+        // A count a scan fills is bounded by the code beside it.
+        if (ScanFillTargets.countedBy(formFlatTemplate, elementTemplate)
+            case final codeFieldId?) {
+          return ScannedCountFieldInstance(
+            form: rootFormControl,
+            initialValue: retainedValue,
+            elementProperties: FieldElementState<int>(
+                readOnly: readOnly, mandatory: elementTemplate.mandatory),
+            template: elementTemplate,
+            codeFieldId: codeFieldId,
+          );
+        }
         return FieldInstance<int>(
             form: rootFormControl,
             initialValue: retainedValue,
@@ -248,6 +260,7 @@ class FormElementBuilder {
           template: elementTemplate,
         );
       case ValueType.ScannedCode:
+        final targets = ScanFillTargets.of(formFlatTemplate, elementTemplate);
         return ScannedCodeFieldInstance(
           form: rootFormControl,
           initialValue: retainedValue,
@@ -255,9 +268,8 @@ class FormElementBuilder {
               readOnly: readOnly, mandatory: elementTemplate.mandatory),
           template: elementTemplate,
           sentCodes: sent,
-          scanSettingsRefused:
-              ScanFillTargets.of(formFlatTemplate, elementTemplate)
-                  is FillsRefused,
+          scanSettingsRefused: targets is FillsRefused,
+          countFieldId: targets.countField?.id,
         );
       default:
         throw Exception('Unsupported element type: ${elementTemplate.type}');

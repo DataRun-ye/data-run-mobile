@@ -4055,6 +4055,16 @@ class S {
     );
   }
 
+  /// `The count is more than on the label: {count}. Type {count} or less.`
+  String scanCountOverLabel(String count) {
+    return Intl.message(
+      'The count is more than on the label: $count. Type $count or less.',
+      name: 'scanCountOverLabel',
+      desc: '',
+      args: [count],
+    );
+  }
+
   /// `This field's scan setup is wrong. Tell your system admin.`
   String get scanSettingsRefused {
     return Intl.message(

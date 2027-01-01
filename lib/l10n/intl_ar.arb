@@ -811,6 +811,14 @@
       }
     }
   },
+  "scanCountOverLabel": "العدد أكثر مما على الملصق: {count}. اكتب {count} أو أقل.",
+  "@scanCountOverLabel": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
   "scanSettingsRefused": "إعداد المسح في هذا الحقل غير صحيح. أبلغ مسؤول النظام.",
   "scanStoredCodeRefused": "رمز هذا الملصق غير مقبول. امسح الملصق مرة أخرى، أو اكتب الرمز.",
   "scanStoredCodeRefusedInRow": "رمز هذا الملصق غير مقبول. امسحه مرة أخرى، أو اكتب الرمز، أو احذف الصف.",

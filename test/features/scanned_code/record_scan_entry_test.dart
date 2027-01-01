@@ -78,6 +78,7 @@ void main() {
     bool realFonts = false,
     Locale locale = const Locale('ar'),
     double width = 360,
+    bool readOnly = false,
   }) async {
     tester.view.devicePixelRatio = 3;
     tester.view.physicalSize = Size(width, 640) * 3;
@@ -92,6 +93,8 @@ void main() {
     }
     receipt = (await tester.runAsync(
         () => openReceipt(db, form: form, rows: rows, expected: expected)))!;
+    // As a record the person may not edit opens.
+    if (readOnly) receipt.instance.form.markAsDisabled();
     await tester.pumpWidget(ProviderScope(
       child: MaterialApp(
         locale: locale,
@@ -528,6 +531,47 @@ void main() {
             '${paragraph.size.width}');
     expect(tester.takeException(), isNull);
   });
+
+  // Where every row needs a code, the scan screen adds every row the
+  // record can hold: the table offers no second way, which people would
+  // take for the way to add a row. A row's «تعديل» still opens the editor.
+  for (final readOnly in [false, true]) {
+    testWidgets(
+        'a repeat whose every row needs a code offers «مسح الباركود» and no '
+        '«إضافة صف»${readOnly ? ', read-only as well' : ''}', (tester) async {
+      await pumpRecord(tester,
+          form: receiptForm(barcodeMandatory: true),
+          rows: [receiptRow('b1', baleWith(sscc(1)), 50)],
+          readOnly: readOnly);
+
+      expect(find.widgetWithText(FilledButton, 'مسح الباركود'), findsOneWidget);
+      expect(tester.widget<FilledButton>(scan).onPressed,
+          readOnly ? isNull : isNotNull);
+      expect(find.text('إضافة صف'), findsNothing);
+      expect(find.byKey(const ValueKey('repeat-add')), findsNothing);
+      expect(find.byIcon(Icons.edit), readOnly ? findsNothing : findsOneWidget,
+          reason: 'the row\'s «تعديل»');
+      expect(tester.takeException(), isNull);
+    });
+  }
+
+  for (final (what, form, scans) in [
+    (
+      'no scan field',
+      receiptForm(barcodeMandatory: true, scanSettings: false),
+      false
+    ),
+    ('an optional scan field', receiptForm(), true),
+  ]) {
+    testWidgets('a repeat with $what keeps «إضافة صف»', (tester) async {
+      await pumpRecord(tester, form: form);
+
+      expect(find.widgetWithText(ElevatedButton, 'إضافة صف'), findsOneWidget);
+      expect(find.widgetWithText(FilledButton, 'مسح الباركود'),
+          scans ? findsOneWidget : findsNothing);
+      expect(tester.takeException(), isNull);
+    });
+  }
 
   testWidgets('a repeat whose scan settings the form gets wrong offers no scan',
       (tester) async {

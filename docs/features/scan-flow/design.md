@@ -305,6 +305,10 @@ Rules across states:
   (R4b's «كتابة العدد» too) bounds nothing: the count typed is the only one. A GTIN without a serial names a kind, not
   one net, so it bounds nothing either; the field refuses it (R2).
 - One snackbar or strip at a time. A new event replaces the strip [S: Material 3 snackbar].
+- Rows are added on the scan screen. Where every row needs a code, the record's table offers «مسح الباركود» and no
+  «إضافة صف» (owner, 2027-01-01); a row's «تعديل» still opens the row editor. Every row needs a code when the repeat's
+  scan field is mandatory and no rule can hide it. Otherwise «إضافة صف» stays, as the only way to add a row without a
+  code [R].
 
 ### 2.3 Three concepts
 

@@ -62,6 +62,10 @@ class RepeatTableState extends ConsumerState<RepeatTable> {
   /// when the repeat holds no scanned-code field set for scanning.
   ScannedRows? _scan;
 
+  /// Whether the scan adds every row the repeat can hold
+  /// ([ScannedRows.addsEveryRow]): the table then offers no «إضافة صف».
+  late final bool _scanAddsEveryRow;
+
   /// What the headings' room measured, kept while the text size and the
   /// language hold.
   TableHeadings? _headings;
@@ -175,10 +179,11 @@ class RepeatTableState extends ConsumerState<RepeatTable> {
     // they change.
     _dataSource.addListener(_rebuild);
     _scan = ScannedRows.of(appLocator<FormInstance>(), _repeatInstance);
-    _identityFieldId = ScannedRows.codeFieldOf(
-            appLocator<FormInstance>().formFlatTemplate,
-            _repeatInstance.template)
-        ?.id;
+    final templates = appLocator<FormInstance>().formFlatTemplate;
+    _scanAddsEveryRow =
+        ScannedRows.addsEveryRow(templates, _repeatInstance.template);
+    _identityFieldId =
+        ScannedRows.codeFieldOf(templates, _repeatInstance.template)?.id;
   }
 
   void _rebuild() {
@@ -460,29 +465,30 @@ class RepeatTableState extends ConsumerState<RepeatTable> {
               icon: const Icon(Icons.qr_code_scanner),
               label: Text(s.scanRows),
             ),
-          ElevatedButton.icon(
-            key: const ValueKey('repeat-add'),
-            onPressed: _dataSource.editable
-                ? () async {
-                    final formWasDirty = formInstance.form.dirty;
-                    final formWasTouched = formInstance.form.touched;
-                    final repeatItem =
-                        formInstance.appendRow(_repeatInstance);
-                    _dataSource.replaceItems(_repeatInstance.elements);
+          if (!_scanAddsEveryRow)
+            ElevatedButton.icon(
+              key: const ValueKey('repeat-add'),
+              onPressed: _dataSource.editable
+                  ? () async {
+                      final formWasDirty = formInstance.form.dirty;
+                      final formWasTouched = formInstance.form.touched;
+                      final repeatItem =
+                          formInstance.appendRow(_repeatInstance);
+                      _dataSource.replaceItems(_repeatInstance.elements);
 
-                    await _showEditPanel(
-                      context,
-                      formInstance,
-                      repeatItem,
-                      isNew: true,
-                      formWasDirtyBeforeEdit: formWasDirty,
-                      formWasTouchedBeforeEdit: formWasTouched,
-                    );
-                  }
-                : null,
-            icon: const Icon(Icons.add),
-            label: Text(s.addRow),
-          ),
+                      await _showEditPanel(
+                        context,
+                        formInstance,
+                        repeatItem,
+                        isNew: true,
+                        formWasDirtyBeforeEdit: formWasDirty,
+                        formWasTouchedBeforeEdit: formWasTouched,
+                      );
+                    }
+                  : null,
+              icon: const Icon(Icons.add),
+              label: Text(s.addRow),
+            ),
         ],
       ),
     );

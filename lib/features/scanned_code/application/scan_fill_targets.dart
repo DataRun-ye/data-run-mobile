@@ -50,6 +50,29 @@ sealed class ScanFillTargets {
       })
           .contains(field.id);
 
+  static final _countedBy = Expando<Map<String, String>>();
+
+  /// The id of the scanned-code field of [form] whose scans fill [field]
+  /// with a count: the field its `fills.count` names, its fills taken here
+  /// ([FillTargets]); the first in the version's order when more than one
+  /// does. Null when none does: fills refused ([FillsRefused]) fill no
+  /// count, and bound none (LabelCountValidator).
+  static String? countedBy(FormTemplateRepository form, FieldTemplate field) {
+    final counted = _countedBy[form] ??= () {
+      final byCount = <String, String>{};
+      for (final template in form.rootsFlatLookupMap().values) {
+        if (template is FieldTemplate &&
+            template.type == ValueType.ScannedCode) {
+          if (of(form, template) case FillTargets(:final countId?)) {
+            byCount.putIfAbsent(countId, () => template.id);
+          }
+        }
+      }
+      return byCount;
+    }();
+    return counted[field.id];
+  }
+
   /// Resolves [field]'s fills as data-run-api's publish check judges them
   /// (`ScanSettingsValidator`): each names a field of the form in the
   /// scanned field's repeat scope (its row, a plain group inside the row

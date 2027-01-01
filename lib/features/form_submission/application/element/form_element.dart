@@ -23,12 +23,15 @@ import 'package:datarunmobile/features/form_submission/application/element/form_
 import 'package:datarunmobile/features/form_submission/application/element/rule.extension.dart';
 import 'package:datarunmobile/features/form_submission/presentation/field/custom_reactive_widget/age/age_value.dart';
 import 'package:datarunmobile/features/scanned_code/application/duplicate_code_validator.dart';
+import 'package:datarunmobile/features/scanned_code/application/label_count_validator.dart';
+import 'package:datarunmobile/features/scanned_code/application/scan_fills.dart';
 import 'package:datarunmobile/features/scanned_code/application/sent_codes.dart';
 import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show TextInputFormatter;
 import 'package:reactive_forms/reactive_forms.dart';
 import 'package:rxdart/rxdart.dart';
+import 'package:scanned_code/scanned_code.dart';
 
 part 'element_dependency.extension.dart';
 part 'field_instance.dart';

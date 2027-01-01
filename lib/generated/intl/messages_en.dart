@@ -167,113 +167,116 @@ class MessageLookup extends MessageLookupByLibrary {
 
   static String m58(count) => "On the label: ${count}";
 
-  static String m59(date) => "That is ${date}";
+  static String m59(count) =>
+      "The count is more than on the label: ${count}. Type ${count} or less.";
 
-  static String m60(batch) => "Batch ${batch}";
+  static String m60(date) => "That is ${date}";
 
-  static String m61(count) => "Count: ${count}";
+  static String m61(batch) => "Batch ${batch}";
 
-  static String m62(date) => "Made ${date}";
+  static String m62(count) => "Count: ${count}";
 
-  static String m63(typed, max) => "${typed} of ${max}";
+  static String m63(date) => "Made ${date}";
 
-  static String m64(typed, max) =>
+  static String m64(typed, max) => "${typed} of ${max}";
+
+  static String m65(typed, max) =>
       "Incomplete: ${typed} of ${max} digits typed.";
 
-  static String m65(row) => "This label is already in row ${row}.";
+  static String m66(row) => "This label is already in row ${row}.";
 
-  static String m66(row) =>
+  static String m67(row) =>
       "This label is also in row ${row}. Scan the right label, or delete the row.";
 
-  static String m67(field) => "Missing: ${field}";
-
-  static String m68(logisticUnit, tradeItem) =>
-      "Point the camera at a ${logisticUnit} or ${tradeItem} label.";
+  static String m68(field) => "Missing: ${field}";
 
   static String m69(logisticUnit, tradeItem) =>
+      "Point the camera at a ${logisticUnit} or ${tradeItem} label.";
+
+  static String m70(logisticUnit, tradeItem) =>
       "Not a ${logisticUnit} or ${tradeItem} label";
 
-  static String m70(level) => "Accepted in this form: ${level}.";
+  static String m71(level) => "Accepted in this form: ${level}.";
 
-  static String m71(level) => "Not a ${level} label";
+  static String m72(level) => "Not a ${level} label";
 
-  static String m72(bale) => "The ${bale} number was not read";
+  static String m73(bale) => "The ${bale} number was not read";
 
-  static String m73(expected) => "of ${expected}";
+  static String m74(expected) => "of ${expected}";
 
-  static String m74(count) => "${count} over";
+  static String m75(count) => "${count} over";
 
-  static String m75(label, value) => "${label}: ${value}";
+  static String m76(label, value) => "${label}: ${value}";
 
-  static String m76(row) => "Deleted ${row}";
+  static String m77(row) => "Deleted ${row}";
 
-  static String m77(count) => "${count} short";
+  static String m78(count) => "${count} short";
 
-  static String m78(level, tail) => "${level} ending in ${tail}";
+  static String m79(level, tail) => "${level} ending in ${tail}";
 
-  static String m79(chosen, total) => "${chosen} of ${total}";
+  static String m80(chosen, total) => "${chosen} of ${total}";
 
-  static String m80(place) =>
+  static String m81(place) =>
       "A new record was made in ${place}. Both records are drafts.";
 
-  static String m81(count) =>
+  static String m82(count) =>
       "${Intl.plural(count, one: 'with 1 inner row', other: 'with ${count} inner rows')}";
 
-  static String m82(fields) =>
+  static String m83(fields) =>
       "Fields left empty in the new record: ${fields}. Fill them before you tap Final data.";
 
-  static String m83(count) =>
+  static String m84(count) =>
       "${Intl.plural(count, one: '1 row stays in this record.', other: '${count} rows stay in this record.')}";
 
-  static String m84(repeats) => "The rows of ${repeats} stay in this record.";
+  static String m85(repeats) => "The rows of ${repeats} stay in this record.";
 
-  static String m85(index) => "Row ${index}";
+  static String m86(index) => "Row ${index}";
 
-  static String m86(count, place) =>
+  static String m87(count, place) =>
       "${Intl.plural(count, one: '1 row goes to a new record in: ${place}.', other: '${count} rows go to a new record in: ${place}.')}";
 
-  static String m87(states) => "All but ${states}";
+  static String m88(states) => "All but ${states}";
 
-  static String m88(group) => "Collapse ⁨${group}⁩";
+  static String m89(group) => "Collapse ⁨${group}⁩";
 
-  static String m89(first, second) => "⁨${first}⁩, then ⁨${second}⁩";
+  static String m90(first, second) => "⁨${first}⁩, then ⁨${second}⁩";
 
-  static String m90(field, numbers) =>
+  static String m91(field, numbers) =>
       "Not added up across “⁨${field}⁩”: ${numbers}";
 
-  static String m91(count) =>
+  static String m92(count) =>
       "${count} records are on an older version of the form: some of their columns are empty";
 
-  static String m92(numbers) =>
+  static String m93(numbers) =>
       "The form\'s setting is incomplete, so these are not added up: ${numbers}";
 
-  static String m93(group) => "⁨${group}⁩ · Total";
+  static String m94(group) => "⁨${group}⁩ · Total";
 
-  static String m94(key) => "Then by: ⁨${key}⁩";
+  static String m95(key) => "Then by: ⁨${key}⁩";
 
-  static String m95(groups) => "Total (${groups})";
+  static String m96(groups) => "Total (${groups})";
 
-  static String m96(group) => "Expand ⁨${group}⁩";
+  static String m97(group) => "Expand ⁨${group}⁩";
 
-  static String m97(count) => "${count} records could not be read";
+  static String m98(count) => "${count} records could not be read";
 
-  static String m98(first, second) => "Group by: ⁨${first}⁩, then ⁨${second}⁩";
+  static String m99(first, second) => "Group by: ⁨${first}⁩, then ⁨${second}⁩";
 
-  static String m99(names) => "Could not update: ${names}.";
+  static String m100(names) => "Could not update: ${names}.";
 
-  static String m100(done, total) => "${done} of ${total} updated";
+  static String m101(done, total) => "${done} of ${total} updated";
 
-  static String m101(code) => "Team ${code}";
-
-  static String m102(error) =>
-      "The value must be greater than or equal to ${error}.";
+  static String m102(code) => "Team ${code}";
 
   static String m103(error) =>
+      "The value must be greater than or equal to ${error}.";
+
+  static String m104(error) =>
       "The value must be less than or equal to ${error}.";
 
-  static String m104(year, week) => "${year}, week ${week}";
+  static String m105(year, week) => "${year}, week ${week}";
 
-  static String m105(week, year) => "Week ${week} of ${year}";
+  static String m106(week, year) => "Week ${week} of ${year}";
 
   final messages = _notInlinedMessages(_notInlinedMessages);
   static Map<String, Function> _notInlinedMessages(_) => <String, Function>{
@@ -806,24 +809,28 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "scanCountMissingTitle": m57,
     "scanCountOnLabel": m58,
+    "scanCountOverLabel": m59,
+    "scanCountOverOne": MessageLookupByLibrary.simpleMessage(
+      "The count is more than 1: this label counts as one. Type 1.",
+    ),
     "scanCountRequired": MessageLookupByLibrary.simpleMessage(
       "Type the count.",
     ),
     "scanDateImpossible": MessageLookupByLibrary.simpleMessage(
       "That date is not possible. Compare it with the print.",
     ),
-    "scanDateMeans": m59,
+    "scanDateMeans": m60,
     "scanDateShort": MessageLookupByLibrary.simpleMessage(
       "The date is 6 digits, as printed.",
     ),
     "scanDeleteRow": MessageLookupByLibrary.simpleMessage("Delete row"),
-    "scanDetailBatch": m60,
-    "scanDetailCount": m61,
-    "scanDetailDate": m62,
-    "scanDigitsOf": m63,
-    "scanDigitsShort": m64,
-    "scanDuplicateBody": m65,
-    "scanDuplicateInRow": m66,
+    "scanDetailBatch": m61,
+    "scanDetailCount": m62,
+    "scanDetailDate": m63,
+    "scanDigitsOf": m64,
+    "scanDigitsShort": m65,
+    "scanDuplicateBody": m66,
+    "scanDuplicateInRow": m67,
     "scanDuplicateTitle": MessageLookupByLibrary.simpleMessage("Duplicate"),
     "scanEntryMethod": MessageLookupByLibrary.simpleMessage("Entry method"),
     "scanFinish": MessageLookupByLibrary.simpleMessage("Finish"),
@@ -847,11 +854,11 @@ class MessageLookup extends MessageLookupByLibrary {
     "scanLabelTitle": MessageLookupByLibrary.simpleMessage("Scan the label"),
     "scanLight": MessageLookupByLibrary.simpleMessage("Torch"),
     "scanLogisticUnit": MessageLookupByLibrary.simpleMessage("Shipping unit"),
-    "scanMissing": m67,
-    "scanNotALabelBody": m68,
-    "scanNotALabelTitle": m69,
-    "scanNotLevelBody": m70,
-    "scanNotLevelTitle": m71,
+    "scanMissing": m68,
+    "scanNotALabelBody": m69,
+    "scanNotALabelTitle": m70,
+    "scanNotLevelBody": m71,
+    "scanNotLevelTitle": m72,
     "scanNotRead": MessageLookupByLibrary.simpleMessage("Not read"),
     "scanNothingAdded": MessageLookupByLibrary.simpleMessage(
       "Nothing added yet.",
@@ -859,14 +866,14 @@ class MessageLookup extends MessageLookupByLibrary {
     "scanNumberMissingBody": MessageLookupByLibrary.simpleMessage(
       "Get both barcodes inside the frame, or type the code.",
     ),
-    "scanNumberMissingTitle": m72,
+    "scanNumberMissingTitle": m73,
     "scanNumberSound": MessageLookupByLibrary.simpleMessage(
       "The number is right",
     ),
     "scanNumberWrong": MessageLookupByLibrary.simpleMessage(
       "The number has a mistake. Compare it with the print, digit by digit.",
     ),
-    "scanOfExpected": m73,
+    "scanOfExpected": m74,
     "scanOnLabel": MessageLookupByLibrary.simpleMessage("On the label"),
     "scanOtherProductBody": MessageLookupByLibrary.simpleMessage(
       "Not one of this form\'s products. Set it aside.",
@@ -874,8 +881,8 @@ class MessageLookup extends MessageLookupByLibrary {
     "scanOtherProductTitle": MessageLookupByLibrary.simpleMessage(
       "Another product",
     ),
-    "scanOverBy": m74,
-    "scanPair": m75,
+    "scanOverBy": m75,
+    "scanPair": m76,
     "scanProductionDate": MessageLookupByLibrary.simpleMessage(
       "Production date",
     ),
@@ -893,7 +900,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Scanning paused to save battery.",
     ),
     "scanResume": MessageLookupByLibrary.simpleMessage("Resume scanning"),
-    "scanRowDeleted": m76,
+    "scanRowDeleted": m77,
     "scanRows": MessageLookupByLibrary.simpleMessage("Scan barcodes"),
     "scanScanned": MessageLookupByLibrary.simpleMessage("Scanned"),
     "scanSerial": MessageLookupByLibrary.simpleMessage("Serial number"),
@@ -901,8 +908,8 @@ class MessageLookup extends MessageLookupByLibrary {
     "scanSettingsRefused": MessageLookupByLibrary.simpleMessage(
       "This field\'s scan setup is wrong. Tell your system admin.",
     ),
-    "scanShortBy": m77,
-    "scanSpokenTail": m78,
+    "scanShortBy": m78,
+    "scanSpokenTail": m79,
     "scanStoredCodeRefused": MessageLookupByLibrary.simpleMessage(
       "This label\'s code is not accepted. Scan the label again, or type the code.",
     ),
@@ -978,21 +985,21 @@ class MessageLookup extends MessageLookupByLibrary {
     "splitChooseRows": MessageLookupByLibrary.simpleMessage(
       "Choose the rows that go to a new record in another place.",
     ),
-    "splitChosen": m79,
-    "splitDone": m80,
+    "splitChosen": m80,
+    "splitDone": m81,
     "splitDraftsNext": MessageLookupByLibrary.simpleMessage(
       "Both records become drafts. Open each and tap Final data.",
     ),
-    "splitInnerRows": m81,
-    "splitLeftEmpty": m82,
+    "splitInnerRows": m82,
+    "splitLeftEmpty": m83,
     "splitOpenNew": MessageLookupByLibrary.simpleMessage("Open record"),
-    "splitRest": m83,
-    "splitRestOthers": m84,
-    "splitRow": m85,
+    "splitRest": m84,
+    "splitRestOthers": m85,
+    "splitRow": m86,
     "splitRowFromList": MessageLookupByLibrary.simpleMessage(
       "From the place\'s list: stays in this record",
     ),
-    "splitTo": m86,
+    "splitTo": m87,
     "status": MessageLookupByLibrary.simpleMessage("Status"),
     "submissionDeleteNotAllowed": MessageLookupByLibrary.simpleMessage(
       "You cannot delete this record after it is sent. Tell your system admin.",
@@ -1034,7 +1041,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "summaryAction": MessageLookupByLibrary.simpleMessage("Summary"),
     "summaryAddFilter": MessageLookupByLibrary.simpleMessage("Add a filter"),
     "summaryAddLevel": MessageLookupByLibrary.simpleMessage("Add a level"),
-    "summaryAllBut": m87,
+    "summaryAllBut": m88,
     "summaryCannotAddHere": MessageLookupByLibrary.simpleMessage(
       "You cannot add a record of this form here",
     ),
@@ -1043,8 +1050,8 @@ class MessageLookup extends MessageLookupByLibrary {
       "The summary could not be shown. Go back, then try again.",
     ),
     "summaryFilter": MessageLookupByLibrary.simpleMessage("Filter"),
-    "summaryFold": m88,
-    "summaryKeysPath": m89,
+    "summaryFold": m89,
+    "summaryKeysPath": m90,
     "summaryLevelOne": MessageLookupByLibrary.simpleMessage("Level 1"),
     "summaryNoMarkedFields": MessageLookupByLibrary.simpleMessage(
       "No field of this form is in the summary. Sync; if its columns still do not show, tell your system admin.",
@@ -1054,11 +1061,11 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "summaryNoRecords": MessageLookupByLibrary.simpleMessage("No records"),
     "summaryNotAddedUp": MessageLookupByLibrary.simpleMessage("Not added up"),
-    "summaryNotAddedUpAcross": m90,
+    "summaryNotAddedUpAcross": m91,
     "summaryOfRecords": MessageLookupByLibrary.simpleMessage(
       "Summary of records",
     ),
-    "summaryOlderVersions": m91,
+    "summaryOlderVersions": m92,
     "summaryOneStateStays": MessageLookupByLibrary.simpleMessage(
       "At least one state stays ticked.",
     ),
@@ -1071,24 +1078,24 @@ class MessageLookup extends MessageLookupByLibrary {
     "summarySearchTotals": MessageLookupByLibrary.simpleMessage(
       "Search: the totals cover the matching lines only",
     ),
-    "summarySettingIncomplete": m92,
-    "summarySubtotalLine": m93,
+    "summarySettingIncomplete": m93,
+    "summarySubtotalLine": m94,
     "summaryThenBy": MessageLookupByLibrary.simpleMessage("Then by"),
-    "summaryThenByKey": m94,
+    "summaryThenByKey": m95,
     "summaryThisPhoneOnly": MessageLookupByLibrary.simpleMessage(
       "This phone\'s records only",
     ),
     "summaryThisPhoneOnlyDetail": MessageLookupByLibrary.simpleMessage(
       "The summary adds up this phone\'s records only, not other phones\'.",
     ),
-    "summaryTotal": m95,
-    "summaryUnfold": m96,
-    "summaryUnreadable": m97,
+    "summaryTotal": m96,
+    "summaryUnfold": m97,
+    "summaryUnreadable": m98,
     "summaryView": MessageLookupByLibrary.simpleMessage("View"),
     "summaryViewAndFilter": MessageLookupByLibrary.simpleMessage(
       "View and filter",
     ),
-    "summaryViewChip": m98,
+    "summaryViewChip": m99,
     "switchActivity": MessageLookupByLibrary.simpleMessage(
       "Change the activity",
     ),
@@ -1107,9 +1114,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "syncNotCompletedNext": MessageLookupByLibrary.simpleMessage(
       "What is on the phone stays, and you can work with it. Tap Sync now again; if it keeps happening, tell your system admin.",
     ),
-    "syncNotCompletedWhat": m99,
+    "syncNotCompletedWhat": m100,
     "syncNow": MessageLookupByLibrary.simpleMessage("Sync now"),
-    "syncProgressCount": m100,
+    "syncProgressCount": m101,
     "syncResourceNotUpdated": MessageLookupByLibrary.simpleMessage(
       "Not updated",
     ),
@@ -1131,7 +1138,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "tableControl": MessageLookupByLibrary.simpleMessage("Table Control"),
     "team": MessageLookupByLibrary.simpleMessage("Team"),
     "teamFieldHint": MessageLookupByLibrary.simpleMessage("Select a Team"),
-    "teamWithCode": m101,
+    "teamWithCode": m102,
     "teams": MessageLookupByLibrary.simpleMessage("Teams"),
     "textHint": MessageLookupByLibrary.simpleMessage("Enter a text"),
     "thisFieldIsRequired": MessageLookupByLibrary.simpleMessage(
@@ -1179,12 +1186,12 @@ class MessageLookup extends MessageLookupByLibrary {
     "usernameFieldHint": MessageLookupByLibrary.simpleMessage(
       "Select a Username",
     ),
-    "valueMustBeGreaterThanOrEqualToError": m102,
-    "valueMustBeLessThanOrEqualToError": m103,
+    "valueMustBeGreaterThanOrEqualToError": m103,
+    "valueMustBeLessThanOrEqualToError": m104,
     "view": MessageLookupByLibrary.simpleMessage("Open"),
     "viewDetails": MessageLookupByLibrary.simpleMessage("Details"),
-    "weekOfYear": m104,
-    "weekOfYearPicker": m105,
+    "weekOfYear": m105,
+    "weekOfYearPicker": m106,
     "years": MessageLookupByLibrary.simpleMessage("Years"),
     "yes": MessageLookupByLibrary.simpleMessage("Yes"),
     "yesOrNoFieldHint": MessageLookupByLibrary.simpleMessage("Yes or no"),

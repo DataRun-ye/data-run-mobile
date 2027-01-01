@@ -142,7 +142,8 @@ void main() {
 
   testWidgets(
       'the camera starts once, set for labels: GS1-128 and DataMatrix only, '
-      'at 1920 x 1080, reading only inside the frame', (tester) async {
+      'at 1920 x 1080, reading its whole picture: it is given no scan '
+      'window, and the frame is drawn', (tester) async {
     final errors = <Object>[];
     late LabelScannerController controller;
     await runZonedGuarded(() async {
@@ -154,32 +155,188 @@ void main() {
     final options = platform().startOptions.single;
     expect(options.formats, [BarcodeFormat.code128, BarcodeFormat.dataMatrix]);
     expect(options.cameraResolution, const Size(1920, 1080));
-    // The camera reads the frame drawn: the view's frame, as the share of
-    // the camera's picture (1080 x 1920 here) that fills the view, cropped.
+    // A scan window would drop every code not wholly inside it
+    // (mobile_scanner 7.2.0 on Android), a bale's two long strips with it.
+    expect(tester.widget<MobileScanner>(find.byType(MobileScanner)).scanWindow,
+        isNull);
+    expect(platform().scanWindows.whereType<Rect>(), isEmpty);
     final view = tester.getSize(find.byType(LabelScannerView));
     final frame = LabelScannerView.frameIn(view);
-    expect(tester.widget<MobileScanner>(find.byType(MobileScanner)).scanWindow,
-        frame);
     expect(
         find.byType(LabelScannerView),
         paints
           ..rrect(
               rrect: RRect.fromRectAndRadius(frame, const Radius.circular(6))));
-    const picture = Size(1080, 1920);
-    final scale = [view.width / picture.width, view.height / picture.height]
-        .reduce((a, b) => a > b ? a : b);
-    final shown = Alignment.center.inscribe(picture * scale, Offset.zero & view);
-    final window = platform().scanWindows.last!;
-    for (final (actual, expected) in [
-      (window.left, (frame.left - shown.left) / shown.width),
-      (window.top, (frame.top - shown.top) / shown.height),
-      (window.right, (frame.right - shown.left) / shown.width),
-      (window.bottom, (frame.bottom - shown.top) / shown.height),
-    ]) {
-      expect(actual, closeTo(expected, 1e-9));
-    }
     expect(find.text('وجّه الكاميرا إلى الملصق'), findsOneWidget);
     await close(tester, controller);
+  });
+
+  group('what the frame holds (scan-flow design 2.2)', () {
+    // A 360 x 640 dp view under the app bar, of the 1080 x 1920 picture:
+    // 3 px a dp, no crop. Its frame, 328 x 150 dp centred at 40 %, is
+    // (16, 181)-(344, 331) dp: x 48..1032, y 543..993 px of the picture.
+    Future<LabelScannerController> pumpPhone(WidgetTester tester) async {
+      tester.view.devicePixelRatio = 3;
+      tester.view.physicalSize = const Size(360, 56 + 640) * 3;
+      addTearDown(tester.view.reset);
+      final controller = await pumpScanner(tester);
+      expect(
+          tester.getSize(find.byType(LabelScannerView)), const Size(360, 640));
+      return controller;
+    }
+
+    ({String raw, List<Offset> corners}) at(String raw, Rect box) =>
+        (raw: raw, corners: cornersOf(box));
+
+    /// A bale held close: its content strip across the picture, its centre
+    /// in the frame; its number strip under the frame, outside it.
+    final closeBale = [
+      at(baleContentStrip, const Rect.fromLTRB(0, 740, 1080, 820)),
+      at(baleNumberStrip, const Rect.fromLTRB(290, 1060, 790, 1140)),
+    ];
+
+    String net(String serial) => netSymbol.replaceFirst('032561AD7', serial);
+
+    Future<void> placed(WidgetTester tester,
+        List<({String raw, List<Offset> corners})> seen) async {
+      platform().placed(seen);
+      await tester.pump();
+      await tester.pump();
+    }
+
+    Future<void> holdPlaced(
+        WidgetTester tester,
+        List<({String raw, List<Offset> corners})> seen,
+        Duration duration) async {
+      const every = Duration(milliseconds: 250);
+      for (var held = Duration.zero; held < duration; held += every) {
+        now = now.add(every);
+        platform().placed(seen);
+        await tester.pump(every);
+      }
+      await tester.pump();
+    }
+
+    testWidgets(
+        'a bale held close, its bars out of the frame on both sides and its '
+        'number strip under it: one label, accepted', (tester) async {
+      final controller = await pumpPhone(tester);
+      await placed(tester, closeBale);
+      expect(accepted, [baleCode]);
+      expect(signals.played, ['accepted']);
+      await close(tester, controller);
+    });
+
+    testWidgets(
+        'a net whose centre is in the frame, its corners past the frame\'s '
+        'foot: accepted', (tester) async {
+      final controller = await pumpPhone(tester);
+      await placed(tester, [
+        at(
+            netSymbol,
+            Rect.fromCenter(
+                center: const Offset(540, 985), width: 60, height: 60)),
+      ]);
+      expect(accepted, [netCode]);
+      await close(tester, controller);
+    });
+
+    testWidgets(
+        'a pile of nets: the one in the frame is accepted, those around it '
+        'in view are not', (tester) async {
+      final controller = await pumpPhone(tester);
+      await placed(tester, [
+        for (final (serial, y) in [
+          ('032561AA1', 300.0),
+          ('032561AD7', 768.0),
+          ('032561AA2', 1300.0),
+        ])
+          at(net(serial),
+              Rect.fromCenter(center: Offset(540, y), width: 120, height: 120)),
+      ]);
+      expect(accepted, [netCode]);
+      await close(tester, controller);
+    });
+
+    testWidgets(
+        'two bale labels side by side in the frame: more than one label '
+        '(H2), and nothing is accepted', (tester) async {
+      final controller = await pumpPhone(tester);
+      await placed(tester, [
+        at(baleContentStrip, const Rect.fromLTRB(60, 600, 520, 640)),
+        at(baleNumberStrip, const Rect.fromLTRB(150, 880, 430, 920)),
+        at(baleContentStrip, const Rect.fromLTRB(560, 600, 1020, 640)),
+        at(otherBaleNumberStrip, const Rect.fromLTRB(650, 880, 930, 920)),
+      ]);
+      expect(accepted, isEmpty);
+      expect(find.text('يظهر أكثر من ملصق. قرّب الكاميرا من ملصق واحد.'),
+          findsOneWidget);
+      await close(tester, controller);
+    });
+
+    testWidgets(
+        'a bale whose number strip is out of view: H1, then after 3 s R4, as '
+        'before', (tester) async {
+      final controller = await pumpPhone(tester);
+      await placed(tester, [closeBale.first]);
+      expect(find.text('اجعل الباركودين معًا داخل الإطار'), findsOneWidget);
+      await holdPlaced(tester, [closeBale.first], const Duration(seconds: 3));
+      expect(controller.message,
+          isA<RefusalMessage>().having((message) => message.refused.refusal,
+              'refusal', Refusal.baleNumberMissing));
+      expect(find.text('اجعل الباركودين معًا داخل الإطار، أو اكتب الرمز.'),
+          findsOneWidget);
+      expect(accepted, isEmpty);
+      await close(tester, controller);
+    });
+
+    testWidgets(
+        'a barcode that leaves the frame but stays in view: its hint goes, '
+        'as when it leaves the view; codes outside the frame alone read as '
+        'nothing, so H3 comes after 8 s', (tester) async {
+      final controller = await pumpPhone(tester);
+      final content = [closeBale.first];
+      await holdPlaced(tester, content, const Duration(seconds: 1));
+      expect(find.text('اجعل الباركودين معًا داخل الإطار'), findsOneWidget);
+      final above = [
+        at(baleContentStrip, const Rect.fromLTRB(0, 300, 1080, 380)),
+      ];
+      await holdPlaced(tester, above, const Duration(milliseconds: 1500));
+      expect(find.text('وجّه الكاميرا إلى الملصق'), findsOneWidget);
+      await holdPlaced(tester, above, const Duration(seconds: 8));
+      expect(find.text('لا يُقرأ الملصق؟ جرّب الإضاءة، أو اكتب الرمز.'),
+          findsOneWidget);
+      await close(tester, controller);
+    });
+
+    testWidgets(
+        'the frame is where the view draws it now: grown shorter, the view '
+        'lowers the frame in the picture, and a net only in the old frame '
+        'is not read, one in the new frame is', (tester) async {
+      final controller = await pumpPhone(tester);
+      // 360 x 480 dp: the picture 640 dp tall, cropped 80 dp above; the
+      // frame (16, 117)-(344, 267) dp is y 591..1041 px.
+      tester.view.physicalSize = const Size(360, 56 + 480) * 3;
+      await tester.pump();
+      await tester.pump();
+      expect(
+          tester.getSize(find.byType(LabelScannerView)), const Size(360, 480));
+      await placed(tester, [
+        at(
+            net('032561AA1'),
+            Rect.fromCenter(
+                center: const Offset(540, 560), width: 20, height: 20)),
+      ]);
+      expect(accepted, isEmpty);
+      await placed(tester, [
+        at(
+            netSymbol,
+            Rect.fromCenter(
+                center: const Offset(540, 1020), width: 20, height: 20)),
+      ]);
+      expect(accepted, [netCode]);
+      await close(tester, controller);
+    });
   });
 
   testWidgets(

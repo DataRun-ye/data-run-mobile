@@ -33,18 +33,45 @@ class FakeScannerPlatform extends MobileScannerPlatform {
   void frame(List<String> rawValues) => _barcodes.add(BarcodeCapture(
         barcodes: [
           for (final raw in rawValues)
-            Barcode(
-              rawValue: raw,
-              format: raw.startsWith('\x1D')
-                  ? BarcodeFormat.dataMatrix
-                  : BarcodeFormat.code128,
-            ),
+            Barcode(rawValue: raw, format: _formatOf(raw)),
         ],
       ));
 
   /// Sends a frame of [barcodes] as given.
   void barcodes(List<Barcode> barcodes) =>
       _barcodes.add(BarcodeCapture(barcodes: barcodes));
+
+  /// Sends one frame of [seen] symbols, each where the camera saw it: its
+  /// raw value, as [frame] takes it, and its corners in a [picture] of the
+  /// size the camera's start gives. With a scan window set on it, the
+  /// camera does what mobile_scanner 7.2.0 does on Android
+  /// (MobileScanner.kt, `isBarcodeInScanWindow`): it keeps only the symbols
+  /// whose corners are all inside the window, and sends no frame when none
+  /// is.
+  void placed(List<({String raw, List<Offset> corners})> seen,
+      {Size picture = const Size(1080, 1920)}) {
+    final window = scanWindows.lastOrNull;
+    final kept = [
+      for (final (:raw, :corners) in seen)
+        if (window == null || _inside(window, picture, corners))
+          Barcode(rawValue: raw, format: _formatOf(raw), corners: corners),
+    ];
+    if (seen.isNotEmpty && kept.isEmpty) return;
+    _barcodes.add(BarcodeCapture(barcodes: kept, size: picture));
+  }
+
+  static bool _inside(Rect share, Size picture, List<Offset> corners) {
+    final window = Rect.fromLTRB(
+      (share.left * picture.width).roundToDouble(),
+      (share.top * picture.height).roundToDouble(),
+      (share.right * picture.width).roundToDouble(),
+      (share.bottom * picture.height).roundToDouble(),
+    );
+    return corners.isNotEmpty && corners.every(window.contains);
+  }
+
+  static BarcodeFormat _formatOf(String raw) =>
+      raw.startsWith('\x1D') ? BarcodeFormat.dataMatrix : BarcodeFormat.code128;
 
   @override
   Stream<BarcodeCapture?> get barcodesStream => _barcodes.stream;
@@ -125,3 +152,7 @@ Future<void> settleCamera(WidgetTester tester) async {
     await tester.pump(const Duration(milliseconds: 100));
   }
 }
+
+/// [box]'s corners, clockwise from its top left, as ML Kit gives them.
+List<Offset> cornersOf(Rect box) =>
+    [box.topLeft, box.topRight, box.bottomRight, box.bottomLeft];

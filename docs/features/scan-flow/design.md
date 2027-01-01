@@ -205,8 +205,7 @@ for an opened bale.
 - The frame is the screen width less 16 dp on each side and 150 dp tall (328 × 150 dp at 360 dp), the same frame as
   part 2's, centred at 40 % of the preview's height. Its border is 3 dp white with 24 dp corner marks, over a 60 % black scrim
   [S: D365 makes its marker thicker for sunlight]. It holds the bale label's two stacked barcodes and a net's square
-  DataMatrix alike. The scan window that [#39](https://github.com/DataRun-ye/data-run-mobile/issues/39) sets matches it, so what the user sees inside the frame is what the
-  scanner considers.
+  DataMatrix alike. What the frame holds is what is read ([2.2](#22-the-flow-and-every-state), rules across states).
 - The strip sits 8 dp under the frame, full width less 16 dp on each side, opaque and never translucent ([2.4](#24-visual-rule-sheet),
   contrast).
 - The torch is the app bar's action: the flash icon, crossed out while off, with the tooltip and spoken label
@@ -285,6 +284,9 @@ Record ──[مسح الباركود]──▶ Scan screen ──[إنهاء] o
 
 Rules across states:
 
+- The frame decides what is read: each barcode whose centre is inside it, so a label may stick out of it. When the
+  frame holds only one of a bale's two barcodes, the nearest barcode of the other kind is read with it from outside
+  the frame, if it lies within the longer barcode's length [R: the next label lies farther].
 - A code just accepted is ignored while it stays in view and for 3 s after it leaves. Moving from one bale to the next
   never reads the last one again.
 - Each accepted label becomes a row at once and is saved at once ([2.5](#25-how-the-flow-meets-the-record-rules-from-the-repeat-study)). Leaving the scan screen keeps the rows, with

@@ -44,6 +44,15 @@ enum ScanHint {
   notReading,
 }
 
+/// One of the two barcodes of a bale's label ([ScanSession.halfOf]).
+enum BaleHalf {
+  /// The bale's number, `(00)` alone.
+  number,
+
+  /// The bale's content: `(02)` or `(37)`, without `(00)`.
+  content,
+}
+
 /// What a frame, or the time since the last one, changed.
 sealed class ScanEvent {
   const ScanEvent();
@@ -121,9 +130,9 @@ typedef DuplicateRow = int? Function(NormalizedCode code);
 /// just accepted. It holds no camera and no widget, so a screen that closes
 /// on an accept and one that keeps scanning use it alike.
 ///
-/// A frame is the symbols the camera read inside the scan window at once.
-/// The camera sends frames only while it reads something, so a label's
-/// leaving is seen by time: [onTick].
+/// A frame is the symbols the camera read at once that the scan screen's
+/// frame holds (`symbolsInFrame`). The camera sends frames only while the
+/// frame holds something, so a label's leaving is seen by time: [onTick].
 class ScanSession {
   ScanSession({
     required ScannedCodeReader reader,
@@ -220,6 +229,25 @@ class ScanSession {
     return null;
   }
 
+  /// Which half of a bale's two-barcode label [symbol] is, as [onFrame]
+  /// pairs them; null for any other symbol: a net's, a bale's whole label
+  /// in one barcode, one without GS1 data, one refused.
+  BaleHalf? halfOf(ScannedSymbol symbol) =>
+      switch (_reader.readSymbol(symbol)) {
+        SymbolRead read when _isContent(read) => BaleHalf.content,
+        SymbolRead read when read.holds('00') && !_holdsContent(read) =>
+          BaleHalf.number,
+        _ => null,
+      };
+
+  /// Whether [read] holds a bale's content: `(02)` or `(37)`.
+  static bool _holdsContent(SymbolRead read) =>
+      read.holds('02') || read.holds('37');
+
+  /// Whether [read] is a bale's content barcode: its content, no `(00)`.
+  static bool _isContent(SymbolRead read) =>
+      !read.holds('00') && _holdsContent(read);
+
   /// Forgets what is in the frame, as when the camera pauses for typed
   /// entry; an accepted code stays ignored as long as it would.
   void reset() {
@@ -242,10 +270,7 @@ class ScanSession {
 
     final baleNumbers = read.where((s) => s.$2.holds('00')).toList();
     final items = read.where((s) => !s.$2.holds('00') && s.$2.holds('01'));
-    final contents = read
-        .where((s) =>
-            !s.$2.holds('00') && (s.$2.holds('02') || s.$2.holds('37')))
-        .toList();
+    final contents = read.where((s) => _isContent(s.$2)).toList();
 
     if (baleNumbers.length + items.length > 1) {
       _alone = null;
@@ -253,7 +278,7 @@ class ScanSession {
     }
     if (baleNumbers.length == 1) {
       final (symbol, number) = baleNumbers.single;
-      if (number.holds('02') || number.holds('37')) {
+      if (_holdsContent(number)) {
         return _judge(_reader.readLabel([symbol]), now);
       }
       if (contents.length == 1) {

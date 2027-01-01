@@ -5,6 +5,7 @@ import 'package:datarunmobile/core/logging/new_app_logging.dart';
 import 'package:datarunmobile/features/scanned_code/application/scan_session.dart';
 import 'package:datarunmobile/features/scanned_code/presentation/scan_platform.dart';
 import 'package:datarunmobile/features/scanned_code/presentation/scan_signals.dart';
+import 'package:datarunmobile/features/scanned_code/presentation/symbols_in_frame.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
@@ -205,6 +206,11 @@ class LabelScannerController extends ChangeNotifier
   /// The open record's duplicate check (R6); null for none.
   set duplicateRow(DuplicateRow? check) => _session.duplicateRow = check;
 
+  /// Where the frame is in the view that shows the camera: the view sets
+  /// it as it lays out. The camera reads its whole picture, and only what
+  /// the frame holds is read ([symbolsInFrame]); null until then.
+  FrameInView? frameInView;
+
   /// What the strip shows: H0 when nothing else.
   ScanMessage get message => _message;
 
@@ -333,7 +339,13 @@ class LabelScannerController extends ChangeNotifier
 
   void _onCapture(BarcodeCapture capture) {
     if (paused || _disposed || _readerUnavailable) return;
-    final symbols = symbolsOf(capture);
+    final symbols = symbolsInFrame(
+      _seenIn(capture),
+      picture: pictureAsShown(capture.size, camera.value.deviceOrientation),
+      frame: frameInView,
+    );
+    // Codes in view, none of them the frame's: as if the camera read none.
+    if (capture.barcodes.isNotEmpty && symbols.isEmpty) return;
     final now = _now();
     if (symbols.isNotEmpty) {
       _lastRead = now;
@@ -477,14 +489,24 @@ class LabelScannerController extends ChangeNotifier
     }
   }
 
-  /// The symbols of [capture] the reader takes: Code 128 and Data Matrix
-  /// with a value.
-  static List<ScannedSymbol> symbolsOf(BarcodeCapture capture) => [
+  /// The symbols of [capture] the reader takes, Code 128 and Data Matrix
+  /// with a value, each with its half of a bale's label and its corners.
+  List<SeenSymbol> _seenIn(BarcodeCapture capture) => [
         for (final barcode in capture.barcodes)
-          if (barcode.rawValue case final raw? when raw.isNotEmpty)
-            if (_symbologies[barcode.format] case final symbology?)
-              ScannedSymbol(symbology, raw),
+          if (_symbolOf(barcode) case final symbol?)
+            (
+              symbol: symbol,
+              half: _session.halfOf(symbol),
+              corners: barcode.corners,
+            ),
       ];
+
+  static ScannedSymbol? _symbolOf(Barcode barcode) =>
+      switch ((barcode.rawValue, _symbologies[barcode.format])) {
+        (final raw?, final symbology?) when raw.isNotEmpty =>
+          ScannedSymbol(symbology, raw),
+        _ => null,
+      };
 
   static const _symbologies = {
     BarcodeFormat.code128: Symbology.code128,

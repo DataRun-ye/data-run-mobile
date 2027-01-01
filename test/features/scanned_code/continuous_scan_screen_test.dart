@@ -136,10 +136,14 @@ void main() {
   const small = Size(360, 568);
   const tall = Size(360, 780);
 
-  /// The frame, the scan window, in the band (design 1.8): 328 x 150 dp,
-  /// 12 dp from its top, whatever the band's height.
-  const frame = Rect.fromLTWH(16, ContinuousScanScreen.frameTop, 328,
-      LabelScannerView.frameHeight);
+  /// The frame in the band (design 1.8): 328 x 150 dp, 12 dp from its
+  /// top, whatever the band's height. What it holds is read.
+  const frame = Rect.fromLTWH(
+      16, ContinuousScanScreen.frameTop, 328, LabelScannerView.frameHeight);
+
+  /// The band draws the frame at [at].
+  PaintPattern drawsFrame(Rect at) => paints
+    ..rrect(rrect: RRect.fromRectAndRadius(at, const Radius.circular(6)));
 
   /// The window where the room under the band keeps an accept's room, so
   /// that an accept moves nothing (design 2.4), at [scale]: the small one
@@ -296,8 +300,44 @@ void main() {
     expect(find.byTooltip('الإضاءة'), findsOneWidget);
     final band = tester.getRect(find.byType(LabelScannerView));
     expect(band.height, ContinuousScanScreen.bandHeight);
-    final window = platform().scanWindows.last!;
-    expect(window.top, greaterThan(0), reason: 'the frame near the top');
+    expect(find.byType(LabelScannerView), drawsFrame(frame),
+        reason: 'the frame near the top');
+  });
+
+  testWidgets(
+      'the band shows the middle of the camera\'s picture: a net the band '
+      'crops away is not read; a bale held close, its number strip under the '
+      'frame, adds its row', (tester) async {
+    await openScreen(tester);
+    // The band, 360 x 224 dp, shows the 1080 x 1920 picture at 3 px a dp,
+    // 640 dp tall, cropped 208 dp above and below: the frame is
+    // x 48..1032, y 660..1110 px of it.
+    expect(tester.getSize(find.byType(LabelScannerView)),
+        const Size(360, ContinuousScanScreen.bandHeight));
+    ({String raw, List<Offset> corners}) at(String raw, Rect box) =>
+        (raw: raw, corners: cornersOf(box));
+
+    platform().placed([
+      at(
+          net(serialOf(1)).single,
+          Rect.fromCenter(
+              center: const Offset(540, 300), width: 120, height: 120)),
+    ]);
+    await tester.pump();
+    await tester.pump();
+    expect(rows.rows, isEmpty);
+
+    final [number, content] = bale(1);
+    platform().placed([
+      at(content, const Rect.fromLTRB(0, 820, 1080, 900)),
+      at(number, const Rect.fromLTRB(290, 1180, 790, 1260)),
+    ]);
+    await tester.pump();
+    await tester.pump();
+    await settle(tester);
+    expect(rows.rows, hasLength(1));
+    final stored = (await tester.runAsync(() => storedRows(db)))!;
+    expect(stored.single['barcode'], baleWith(sscc(1)));
   });
 
   testWidgets(
@@ -2043,8 +2083,7 @@ void main() {
           expect(tester.takeException(), isNull);
           expect(tester.getSize(find.byType(LabelScannerView)).height,
               ContinuousScanScreen.bandHeight);
-          expect(tester.widget<MobileScanner>(find.byType(MobileScanner))
-              .scanWindow, frame);
+          expect(find.byType(LabelScannerView), drawsFrame(frame));
           final list = find.byType(CustomScrollView);
           final counter =
               find.descendant(of: list, matching: find.byType(ScanCounter));
@@ -3933,13 +3972,12 @@ void main() {
     testWidgets(
         'at text 1.0, a window shortened to 480 dp (a phone\'s split screen) '
         'lowers the band to the frame and the hint under it, its least: the '
-        'frame keeps its size and its place, the scan window its size in '
-        'the camera\'s picture; the counter, short of a row under it, '
+        'frame keeps its size and its place; the counter, short of a row '
+        'under it, '
         'scrolls first in the list', (tester) async {
       await openScreen(tester, realFonts: true, screen: small, stored: [
         for (var i = 1; i <= 3; i++) receiptRow('b$i', baleWith(sscc(i)), 50),
       ]);
-      final whole = platform().scanWindows.last!.size;
       tester.view.physicalSize = const Size(360, 480) * 3;
       await tester.pump();
       await tester.pump();
@@ -3949,11 +3987,7 @@ void main() {
       expect(band.height, lessThan(ContinuousScanScreen.bandHeight));
       expect(hint.bottom, moreOrLessEquals(band.bottom),
           reason: 'the hint $hint at the foot of the band $band');
-      expect(tester.widget<MobileScanner>(find.byType(MobileScanner))
-          .scanWindow, frame);
-      final window = platform().scanWindows.last!;
-      expect(window.width, moreOrLessEquals(whole.width));
-      expect(window.height, moreOrLessEquals(whole.height));
+      expect(find.byType(LabelScannerView), drawsFrame(frame));
       final listed = find.byType(CustomScrollView);
       final counter =
           find.descendant(of: listed, matching: find.byType(ScanCounter));

@@ -32,7 +32,12 @@ void main() {
   late AppDatabase db;
   late RecordingSharer sharer;
 
+  /// The screen's clock: a fixed minute, so that two shares in one test
+  /// are stamped alike whatever the phone's clock does meanwhile.
+  late DateTime now;
+
   setUp(() async {
+    now = DateTime(2026, 12, 30, 9, 59, 40);
     await appLocator.reset();
     SharedPreferences.setMockInitialValues({});
     db = AppDatabase(executor: NativeDatabase.memory(), userId: 'test-user');
@@ -95,7 +100,8 @@ void main() {
   Future<void> open(WidgetTester tester, FormTemplateModel form) async {
     await pumpRecordsScreen(
       tester,
-      const TableScreen(formId: householdForm, assignmentId: 'a-north'),
+      TableScreen(
+          formId: householdForm, assignmentId: 'a-north', now: () => now),
       locale: const Locale('ar'),
       screen: const Size(360, 800),
       overrides: [
@@ -166,8 +172,11 @@ void main() {
     final form = (await tester.runAsync(store))!;
     await pumpRecordsScreen(
       tester,
-      const TableScreen(
-          formId: householdForm, assignmentId: 'a-north', title: 'Kind: In'),
+      TableScreen(
+          formId: householdForm,
+          assignmentId: 'a-north',
+          title: 'Kind: In',
+          now: () => now),
       locale: const Locale('ar'),
       screen: const Size(360, 800),
       overrides: [
@@ -246,7 +255,7 @@ void main() {
     expect(lines[1], [s.activity, 'نشاط تجريبي']);
     expect(lines[2], [s.teams, 'الفريق \u20667\u2069']);
     expect(lines[3], [s.summaryFilter, s.all]);
-    expect(lines[4].first, s.sharedAt);
+    expect(lines[4], [s.sharedAt, exportTime(now)]);
     expect(lines[5], ['سجلات هذا الهاتف فقط']);
     expect(lines[6], ['']);
     expect(lines[7],
@@ -303,6 +312,47 @@ void main() {
           'سجلات هذا الهاتف فقط',
         ]));
     expect(tester.takeException(), isNull);
+    await unmountRecordsScreen(tester);
+  });
+
+  testWidgets(
+      'each share is stamped with the minute it is made: a CSV at 09:59, '
+      'then an Excel once the clock has crossed into 10:00, each names its '
+      'own minute in its file\'s name, its time of sharing and its short '
+      'text; nothing else differs', (tester) async {
+    final form = (await tester.runAsync(store))!;
+    await open(tester, form);
+    final s = S.current;
+
+    final csvAt = now;
+    await shareAs(tester, ExportFormat.csv);
+    now = DateTime(2026, 12, 30, 10, 0, 5);
+    final excelAt = now;
+    await shareAs(tester, ExportFormat.xlsx);
+
+    expect(exportTime(csvAt), isNot(exportTime(excelAt)));
+    expect(sharer.shared, hasLength(2));
+    final [csvShare, excelShare] = sharer.shared;
+    final csv = asXlsxLines([
+      for (final line in utf8
+          .decode((await sharedFile(tester, csvShare)).bytes)
+          .split('\r\n'))
+        line.split(','),
+    ]);
+    final excel = xlsxLines((await sharedFile(tester, excelShare)).bytes);
+    for (final (what, share, lines, at) in [
+      ('CSV', csvShare, csv, csvAt),
+      ('Excel', excelShare, excel, excelAt),
+    ]) {
+      expect(share.subject, exportName('Distribution', at), reason: what);
+      expect(lines[4], [s.sharedAt, exportTime(at)], reason: what);
+      expect(
+          share.text!.split('\n'), contains('${s.sharedAt}: ${exportTime(at)}'),
+          reason: what);
+    }
+    List<List<String>> untimed(List<List<String>> lines) =>
+        [...lines]..removeAt(4);
+    expect(untimed(excel), untimed(csv));
     await unmountRecordsScreen(tester);
   });
 

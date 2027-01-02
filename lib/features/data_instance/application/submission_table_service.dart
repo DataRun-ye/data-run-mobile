@@ -33,6 +33,17 @@ class SubmissionTableService {
   Selectable<int> countByFilter(SubmissionsFilter filter) =>
       _db.dataInstancesDao.countSubmissions(filter);
 
+  /// The places of the records [filter] keeps, all pages.
+  Future<Set<String>> placesByFilter(SubmissionsFilter filter) =>
+      _db.dataInstancesDao.selectPlaces(filter);
+
+  /// Fires after each write to the stored records: a save, a state change, a
+  /// new or deleted record. A save that keeps the number of records fires
+  /// too, so a reader of values listens here, not to a count.
+  Stream<void> watchRecordChanges() => _db
+      .tableUpdates(TableUpdateQuery.onTable(_db.dataInstancesDao.table))
+      .map((_) {});
+
   Future<List<String>> getSyncableIds(ISet<String> ids) async {
     final items = await _db.managers.dataInstances
         .filter((f) =>
@@ -44,6 +55,14 @@ class SubmissionTableService {
         .get();
     return items.map((item) => item.id).toList();
   }
+
+  /// How many of [ids] are drafts. A send leaves them: only a record made
+  /// final is sent, because only the app checks a record, and one with
+  /// errors cannot be made final.
+  Future<int> countDrafts(Iterable<String> ids) => _db.managers.dataInstances
+      .filter(
+          (f) => f.id.isIn(ids) & f.syncState.isIn([InstanceSyncStatus.draft]))
+      .count();
 
   Future<bool> canDeleteLocalOnly(Iterable<String> ids) async {
     final requestedIds = ids.toSet();
@@ -61,8 +80,8 @@ class SubmissionTableService {
     if (requestedIds.isEmpty) return LocalSubmissionDeletionResult.deleted;
 
     return _db.transaction(() async {
-      final table = _db.dataInstancesDao.table;
-      final rows = await (_db.select(table)
+      final dao = _db.dataInstancesDao;
+      final rows = await (_db.select(dao.table)
             ..where((row) => row.id.isIn(requestedIds)))
           .get();
 
@@ -70,7 +89,7 @@ class SubmissionTableService {
         return LocalSubmissionDeletionResult.blockedByServerRetention;
       }
 
-      await (_db.delete(table)..where((row) => row.id.isIn(requestedIds))).go();
+      await dao.deleteRecords(requestedIds);
       return LocalSubmissionDeletionResult.deleted;
     });
   }

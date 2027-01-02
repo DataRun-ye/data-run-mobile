@@ -1,7 +1,10 @@
 import 'package:datarunmobile/database/app_database.dart';
-import 'package:datarunmobile/database/converters/converters.dart';
 import 'package:datarunmobile/datasource/base_datasource.dart';
 import 'package:datarunmobile/datasource/metadata_datasource.dart';
+import 'package:datarunmobile/datasource/readers/form_template_versions_reader.dart';
+import 'package:datarunmobile/datasource/readers/form_templates_reader.dart';
+import 'package:datarunmobile/datasource/readers/read_log.dart';
+import 'package:datarunmobile/datasource/readers/row_reader.dart';
 import 'package:drift/drift.dart';
 
 class DataFormTemplateDatasource
@@ -10,44 +13,33 @@ class DataFormTemplateDatasource
   @override
   String get resourceName => 'formTemplates';
 
-  /// fetch versions async and emit as CompanionInsert
+  /// The versions (`formTemplateVersions`), read by
+  /// [FormTemplateVersionsReader]. An answer without its list fails this
+  /// step, which keeps every stored version. They replace the stored
+  /// versions, but those a record uses, and those of a form one of whose
+  /// versions could not be read, or that was skipped itself; an answer with
+  /// no versions replaces none.
   @override
-  Future<List<CompanionInsert>> extractExtraEntities(
-      List<Map<String, dynamic>> raw) async {
-    final items = await _getFormVersions();
-    return items
-        .map((v) => CompanionInsert(db.formTemplateVersions, v))
-        .toList();
+  Future<ChildReplace<FormTemplateVersion>> readChildren(
+      List<Map<String, dynamic>> raw, ReadLog log) async {
+    final response = await apiClient.request(
+        resourceName: '${FormTemplateVersionsReader.route}?paged=false',
+        method: 'get');
+    final versions = await FormTemplateVersionsReader.read(
+        answerList(response.data, FormTemplateVersionsReader.listKey), log);
+    return ChildReplace(versions, (versions) async {
+      if (versions.rows.isEmpty) return;
+      await db.formTemplateVersionsDao.replaceKeepingVersionsInUse(
+        versions.written.toList(),
+        keepTemplates: versions.keep,
+        keepAll: versions.keepAll,
+      );
+    });
   }
 
   @override
-  FormTemplate mapRemoteItem(Map<String, dynamic> json) {
-    final base = super.mapRemoteItem(json);
-    final bool disabled = json['disabled'] == true;
-    return base.copyWith(
-      disabled: Value(disabled),
-    );
-  }
-
-  Future<List<FormTemplateVersion>> _getFormVersions() async {
-    final formVersionResourceName = 'formTemplateVersions';
-
-    final resourcePath = '$formVersionResourceName?paged=false';
-    final response =
-        await apiClient.request(resourceName: resourcePath, method: 'get');
-
-    final raw = response.data;
-
-    List dataItems = raw?[formVersionResourceName]?.toList() ?? [];
-
-    return dataItems.map((item) {
-      return FormTemplateVersion.fromJson({
-        ...item,
-        'id': item['uid']!,
-        'template': item['templateUid']!,
-      }, serializer: CustomSerializer());
-    }).toList();
-  }
+  FormTemplatesCompanion readRow(RowReader row) =>
+      FormTemplatesReader.read(row);
 
   @override
   Future<void> disableStale(List<Object> liveIds) async {
@@ -56,16 +48,6 @@ class DataFormTemplateDatasource
         .write(RawValuesInsertable({
       'disabled': Variable<bool>(true),
     }));
-  }
-
-  @override
-  FormTemplate fromApiJson(Map<String, dynamic> data,
-      {ValueSerializer? serializer}) {
-    final bool disabled = (data['disabled'] ?? data['deleted']) == true;
-    return FormTemplate.fromJson({
-      ...data,
-      'disabled': disabled,
-    }, serializer: serializer);
   }
 
   @override

@@ -11,21 +11,29 @@ class TeamDisplay extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final items = [
-      Icon(Icons.group, size: size),
-      row ? SizedBox(width: 4) : SizedBox.shrink(),
-      Text(team.code ?? ''),
-    ];
+    final icon = Icon(Icons.group, size: size);
     return row
         ? Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             mainAxisSize: MainAxisSize.min,
-            children: items,
+            children: [icon, SizedBox(width: 4), Text(team.code ?? '')],
           )
         : Column(
             mainAxisAlignment: MainAxisAlignment.center,
             mainAxisSize: MainAxisSize.min,
-            children: items,
+            children: [
+              icon,
+              // In a narrow table cell a long code wraps, then is cut short
+              // rather than spilling out of the row.
+              Flexible(
+                child: Text(
+                  team.code ?? '',
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.center,
+                ),
+              ),
+            ],
           );
   }
 }

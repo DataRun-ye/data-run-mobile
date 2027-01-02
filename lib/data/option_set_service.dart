@@ -17,10 +17,6 @@ class OptionSetService {
         [];
 
     Map<String, List<FormOption>> optionLists = {};
-    IMap<String, FormOption> templateOptionMap = IMap.fromIterable(
-        template?.options ?? <FormOption>[],
-        keyMapper: (o) => o.id,
-        valueMapper: (o) => o);
 
     if (optionSets.isNotEmpty) {
       final IList<FormOption> elementsOptions = (await appLocator<AppDatabase>()
@@ -32,9 +28,7 @@ class OptionSetService {
                   f.optionSet.deletedAt.isNull())
               .orderBy((o) => o.order.asc())
               .get())
-          .map((o) => FormOption.fromDataOptionFactory(o,
-              filterExpression: templateOptionMap.get(o.id)?.filterExpression,
-              properties: templateOptionMap.get(o.id)?.properties))
+          .map(FormOption.fromDataOptionFactory)
           .toIList();
 
       optionLists = Map.fromIterable(elementsOptions,

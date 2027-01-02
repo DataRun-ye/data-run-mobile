@@ -4,12 +4,6 @@ import 'package:drift/drift.dart';
 class FormTemplates extends Table {
   TextColumn get id => text()();
 
-  /// current form version uid
-  TextColumn get versionUid => text()();
-
-  /// current form version number
-  IntColumn get versionNumber => integer()();
-
   TextColumn get name => text()();
 
   TextColumn get label => text()

@@ -7,6 +7,7 @@ part 'value_display.provider.g.dart';
 
 @riverpod
 FutureOr<String?> valueDisplay(Ref ref,
-    {required ValueType valueType, dynamic value}) {
-  return appLocator<MapValueToDisplay>().map(valueType, value);
+    {required ValueType valueType, dynamic value, String? optionSet}) {
+  return appLocator<MapValueToDisplay>()
+      .map(valueType, value, optionSet: optionSet);
 }

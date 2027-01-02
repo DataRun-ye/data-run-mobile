@@ -1,7 +1,6 @@
 import 'package:built_collection/built_collection.dart';
 import 'package:datarunmobile/core/form/element_template/template.dart';
 import 'package:datarunmobile/database/shared/d_identifiable_model.dart';
-import 'package:datarunmobile/database/shared/form_option.dart';
 import 'package:fast_immutable_collections/fast_immutable_collections.dart';
 
 class FormTemplateModel extends IdentifiableModel {
@@ -16,8 +15,7 @@ class FormTemplateModel extends IdentifiableModel {
       required this.versionUid,
       required this.versionNumber,
       required this.fields,
-      required this.sections,
-      required this.options})
+      required this.sections})
       : this.elementTree =
             buildTree(fieldsAndSections: [...fields, ...sections]);
 
@@ -28,7 +26,6 @@ class FormTemplateModel extends IdentifiableModel {
   final BuiltList<Template> sections;
 
   final BuiltList<Template> elementTree;
-  final BuiltList<FormOption> options;
 
   static BuiltList<Template> buildTree(
       {required Iterable<Template> fieldsAndSections}) {

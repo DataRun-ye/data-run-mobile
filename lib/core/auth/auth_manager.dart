@@ -5,6 +5,7 @@ import 'package:datarunmobile/core/auth/session_operation_tracker.dart';
 import 'package:datarunmobile/core/exception/http_errors.dart';
 import 'package:datarunmobile/core/http/http_client.dart';
 import 'package:datarunmobile/core/logging/new_app_logging.dart';
+import 'package:datarunmobile/core/util/user_file_manager.dart';
 import 'package:datarunmobile/core/user_session/user_session.dart';
 import 'package:datarunmobile/database/app_database.dart';
 import 'package:datarunmobile/database/db_factory/database_factory.dart';
@@ -54,6 +55,7 @@ class AuthManager extends ChangeNotifier {
   Future<void>? _sessionEnd;
   Future<void>? _scopeClosure;
   String? _sessionScopeUserId;
+  bool _practiceDayEnded = false;
 
   /// The full User object for the active user
   UserSession? _activeUserSession;
@@ -64,9 +66,13 @@ class AuthManager extends ChangeNotifier {
 
   AuthStatus get status => _status;
 
-  String? get activeUserId => _activeUserSession?.username;
+  String? get activeUserId => _activeUserSession?.localId;
 
   UserSession? get activeUserSession => _activeUserSession;
+
+  /// Whether the last session was a practice session ended because its day
+  /// was over; the login screen says so until the next login.
+  bool get practiceDayEnded => _practiceDayEnded;
 
   /// Checks for any active session or previously logged in users.
   Future<void> initialize() async {
@@ -74,6 +80,10 @@ class AuthManager extends ChangeNotifier {
     notifyListeners();
 
     try {
+      if (_storedPracticeDayIsOver()) {
+        await _endPracticeDay(navigateToLogin: false);
+        return;
+      }
       final userSession = await _loadStartupSession();
       await _restoreSession(userSession);
       try {
@@ -96,6 +106,33 @@ class AuthManager extends ChangeNotifier {
     } finally {
       notifyListeners();
     }
+  }
+
+  bool _storedPracticeDayIsOver() {
+    try {
+      return _authStorage.getActiveSession().practiceDayIsOver(DateTime.now());
+    } catch (_) {
+      return false; // no stored session: the normal startup path decides
+    }
+  }
+
+  /// Ends the active practice session once its day is over (see
+  /// [UserSession.practiceDayIsOver]); the next login is a real one unless
+  /// Practice is switched on again. The app calls this when it returns to the
+  /// foreground, and [initialize] does the same at startup. The practice data
+  /// stays on the phone: only [leavePractice] deletes it.
+  Future<void> endPracticeIfDayIsOver([DateTime? now]) async {
+    final session = _activeUserSession;
+    if (session == null || !session.practiceDayIsOver(now ?? DateTime.now())) {
+      return;
+    }
+    await _endPracticeDay(navigateToLogin: true);
+  }
+
+  Future<void> _endPracticeDay({required bool navigateToLogin}) {
+    logInfo('Practice session ended: its day is over');
+    _practiceDayEnded = true;
+    return _beginSessionEnd(navigateToLogin: navigateToLogin);
   }
 
   Future<UserSession> _loadStartupSession() async {
@@ -131,8 +168,14 @@ class AuthManager extends ChangeNotifier {
 
   /// user login.
   /// On successful login, it creates a new GetIt scope for the user session.
-  Future<UserSession> login(
-      {required String username, required String password}) async {
+  /// With [practice], the session is a practice session: its uploads are
+  /// checked by the server but never stored, and its data on the phone is
+  /// kept apart from the real session of the same account.
+  Future<UserSession> login({
+    required String username,
+    required String password,
+    bool practice = false,
+  }) async {
     _status = AuthStatus.unknown;
     notifyListeners();
     var credentialsPersisted = false;
@@ -141,10 +184,16 @@ class AuthManager extends ChangeNotifier {
 
     try {
       final authResponse = await _authApi.login(username, password);
-      final userSession =
-          await _authApi.getUserProfile(authResponse.accessToken);
-      sessionUserId = userSession.username;
+      final profile = await _authApi.getUserProfile(authResponse.accessToken);
+      final userSession = practice ? profile.asPractice() : profile;
+      sessionUserId = userSession.localId;
 
+      // A session that is ending: its end, then its scope's closure (the
+      // practice files' deletion included) come before this session opens.
+      final sessionEnd = _sessionEnd;
+      if (sessionEnd != null) {
+        await sessionEnd.catchError((Object _) {});
+      }
       final scopeClosure = _scopeClosure;
       if (scopeClosure != null) {
         await scopeClosure;
@@ -160,6 +209,7 @@ class AuthManager extends ChangeNotifier {
       _sessionOperationTracker.resume();
       operationTrackingResumed = true;
       await _activateUserSession(userSession);
+      _practiceDayEnded = false;
 
       try {
         await AppTelemetry.setUser(userSession);
@@ -209,7 +259,11 @@ class AuthManager extends ChangeNotifier {
 
   Future<void> _closeFailedLoginScope(String userId) async {
     if (appLocator.hasScope(userId)) {
-      await appLocator.popScopesTill(userId);
+      // Only the user's scope. An open form's scope above it belongs to its
+      // screen, which is still on screen while the login screen slides in and
+      // closes that scope when it goes (form_scope.dart); dropping it here
+      // made that screen's last frames fail.
+      await appLocator.dropScope(userId);
       driftRuntimeOptions.dontWarnAboutMultipleDatabases = false;
     }
     if (_sessionScopeUserId == userId) {
@@ -227,7 +281,7 @@ class AuthManager extends ChangeNotifier {
   /// This is the core logic for switching between users.
   Future<void> _activateUserSession(UserSession userSession) async {
     WidgetsFlutterBinding.ensureInitialized();
-    final sessionUserId = userSession.username;
+    final sessionUserId = userSession.localId;
     final previousScopeUserId = _sessionScopeUserId;
     if (previousScopeUserId != null &&
         appLocator.hasScope(previousScopeUserId)) {
@@ -247,6 +301,7 @@ class AuthManager extends ChangeNotifier {
         try {
           final database =
               AppDatabase(executor: executor, userId: sessionUserId);
+          await _requeueInterruptedUploads(database);
           getIt.registerSingleton<AppDatabase>(
             database,
             dispose: (db) async {
@@ -259,14 +314,20 @@ class AuthManager extends ChangeNotifier {
             userSession,
             instanceName: 'activeUser',
           );
+          // One upload service per session: every table screen of the
+          // session sends through it.
+          getIt.registerLazySingleton<SubmissionUploadService>(
+            () => SubmissionUploadService(
+              database: database,
+              apiClient: getIt<HttpClient<dynamic>>(),
+              operationTracker: _sessionOperationTracker,
+              practice: userSession.practice,
+            ),
+          );
           getIt.registerFactory<SubmissionTableService>(
             () => SubmissionTableService(
               database: database,
-              uploadService: SubmissionUploadService(
-                database: database,
-                apiClient: getIt<HttpClient<dynamic>>(),
-                operationTracker: _sessionOperationTracker,
-              ),
+              uploadService: getIt<SubmissionUploadService>(),
             ),
           );
         } catch (_) {
@@ -277,6 +338,10 @@ class AuthManager extends ChangeNotifier {
     );
 
     registerUserConfigurationDatasources(appLocator);
+    registerSessionSync(
+      appLocator,
+      operationTracker: _sessionOperationTracker,
+    );
 
     logDebug('New user session scope pushed: ${sessionUserId}');
 
@@ -285,23 +350,71 @@ class AuthManager extends ChangeNotifier {
     _status = AuthStatus.authenticated;
   }
 
+  /// No upload is in flight while a session opens (a previous session's
+  /// operations finish before its scope closes), so a submission still marked
+  /// as uploading was cut off when the app last stopped; queue it again.
+  Future<void> _requeueInterruptedUploads(AppDatabase database) async {
+    try {
+      final requeued =
+          await database.dataInstancesDao.requeueInterruptedUploads();
+      if (requeued > 0) {
+        logInfo('Queued $requeued interrupted uploads to be sent again');
+      }
+    } catch (error, stackTrace) {
+      logError(
+        'Failed to queue interrupted uploads again',
+        source: error,
+        stackTrace: stackTrace,
+      );
+    }
+  }
+
   /// Logs out the currently active user.
   Future<void> logout() async {
     await _beginSessionEnd();
     await _scopeClosure;
   }
 
+  /// How long [leavePractice] waits for the practice files to go.
+  static const practiceFilesWait = Duration(seconds: 10);
+
+  /// Ends a practice session and deletes everything it stored on the phone.
+  /// The real session of the same account is untouched.
+  ///
+  /// The files go once the session's operations have ended (a sync's
+  /// request in flight is cancelled at once) and its database has closed,
+  /// as part of the session's closing, which the next login waits for: a
+  /// practice login at once never opens a database whose files are then
+  /// deleted. This waits for that at most [practiceFilesWait]; the files
+  /// still go after it.
+  Future<void> leavePractice() async {
+    final session = _activeUserSession;
+    if (session == null || !session.practice) return;
+    await _beginSessionEnd(deleteFilesOf: session.localId);
+    await _scopeClosure?.timeout(practiceFilesWait, onTimeout: () {
+      logInfo('The practice files are still being deleted');
+    });
+  }
+
   /// Invalidates a rejected session without blocking the request that detected
   /// it. The user scope closes after active sync/upload cleanup has completed.
   Future<void> expireSession() => _beginSessionEnd();
 
-  Future<void> _beginSessionEnd({bool navigateToLogin = true}) {
+  /// Ends the session, once. With [deleteFilesOf], its closing deletes
+  /// that session's files once its database has closed.
+  Future<void> _beginSessionEnd({
+    bool navigateToLogin = true,
+    String? deleteFilesOf,
+  }) {
     final currentEnd = _sessionEnd;
     if (currentEnd != null) return currentEnd;
 
     final completion = Completer<void>();
     _sessionEnd = completion.future;
-    unawaited(_performSessionEnd(navigateToLogin: navigateToLogin).then(
+    unawaited(_performSessionEnd(
+      navigateToLogin: navigateToLogin,
+      deleteFilesOf: deleteFilesOf,
+    ).then(
       (_) => completion.complete(),
       onError: (Object error, StackTrace stackTrace) {
         completion.completeError(error, stackTrace);
@@ -310,7 +423,10 @@ class AuthManager extends ChangeNotifier {
     return completion.future;
   }
 
-  Future<void> _performSessionEnd({required bool navigateToLogin}) async {
+  Future<void> _performSessionEnd({
+    required bool navigateToLogin,
+    String? deleteFilesOf,
+  }) async {
     final userId = _sessionScopeUserId ?? _activeUserIdFromStorage();
     final idle = _sessionOperationTracker.stopAndWaitForIdle();
 
@@ -353,7 +469,8 @@ class AuthManager extends ChangeNotifier {
     }
     notifyListeners();
 
-    _scopeClosure = _closeScopeWhenIdle(userId, idle);
+    _scopeClosure =
+        _closeScopeWhenIdle(userId, idle, deleteFilesOf: deleteFilesOf);
     unawaited(_scopeClosure!.catchError((Object error, StackTrace stackTrace) {
       logError(
         'Failed to close ended user scope',
@@ -373,18 +490,35 @@ class AuthManager extends ChangeNotifier {
 
   Future<void> _closeScopeWhenIdle(
     String? userId,
-    Future<void> idle,
-  ) async {
+    Future<void> idle, {
+    String? deleteFilesOf,
+  }) async {
     await idle;
-    if (userId == null) return;
-
-    if (appLocator.hasScope(userId)) {
-      await appLocator.popScopesTill(userId);
-      driftRuntimeOptions.dontWarnAboutMultipleDatabases = false;
-      logDebug('Ended user session scope popped: $userId');
+    if (userId != null) {
+      if (appLocator.hasScope(userId)) {
+        // Only the user's scope. An open form's scope above it belongs to
+        // its screen, which is still on screen while the login screen
+        // slides in and closes that scope when it goes (form_scope.dart);
+        // dropping it here made that screen's last frames fail.
+        await appLocator.dropScope(userId);
+        driftRuntimeOptions.dontWarnAboutMultipleDatabases = false;
+        logDebug('Ended user session scope popped: $userId');
+      }
+      if (_sessionScopeUserId == userId) {
+        _sessionScopeUserId = null;
+      }
     }
-    if (_sessionScopeUserId == userId) {
-      _sessionScopeUserId = null;
+    // Its database is closed now.
+    if (deleteFilesOf != null) {
+      try {
+        await UserFileManager(deleteFilesOf).deleteUserFiles();
+      } catch (error, stackTrace) {
+        logError(
+          'Failed to delete practice data',
+          source: error,
+          stackTrace: stackTrace,
+        );
+      }
     }
   }
 }

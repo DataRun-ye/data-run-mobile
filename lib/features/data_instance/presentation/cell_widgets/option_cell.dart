@@ -6,15 +6,20 @@ class OptionCell extends StatelessWidget {
   const OptionCell({
     super.key,
     required this.optionId,
+    required this.optionSet,
   });
 
   final String? optionId;
+
+  /// The field's own option set.
+  final String? optionSet;
 
   @override
   Widget build(BuildContext context) {
     return ValueTypeValueDisplay(
       valueType: ValueType.SelectOne,
       value: optionId,
+      optionSet: optionSet,
     );
   }
 }

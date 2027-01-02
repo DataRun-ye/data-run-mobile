@@ -1,3 +1,4 @@
+import 'package:datarunmobile/core/form/element_template/scan_settings.dart';
 import 'package:datarunmobile/database/shared/d_identifiable_model.dart';
 import 'package:datarunmobile/database/shared/value_type.dart';
 import 'package:fast_immutable_collections/fast_immutable_collections.dart';
@@ -14,6 +15,7 @@ class FieldValue extends IdentifiableModel {
     this.optionSet,
     this.showInSummary = false,
     this.createdAt,
+    this.scan,
   }) : this.appearance = IList.orNull(appearance) ?? const IList.empty();
 
   final String? optionSet;
@@ -22,6 +24,9 @@ class FieldValue extends IdentifiableModel {
   final Object? value;
   final bool showInSummary;
   final DateTime? createdAt;
+
+  /// A scanned-code field's settings: the words its codes read with.
+  final ScanSettings? scan;
 
   @override
   FieldValue copyWith({
@@ -48,6 +53,7 @@ class FieldValue extends IdentifiableModel {
       appearance: IList.orNull(appearance) ?? this.appearance,
       properties: properties ?? this.properties,
       createdAt: createdAt ?? this.createdAt,
+      scan: scan,
     );
   }
 

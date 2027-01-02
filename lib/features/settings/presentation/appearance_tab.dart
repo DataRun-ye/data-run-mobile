@@ -65,7 +65,7 @@ class _ColorSeedButton extends ConsumerWidget {
                 ),
                 Padding(
                   padding: const EdgeInsets.only(left: 20),
-                  child: Text(currentColor.label),
+                  child: Text(S.of(context).colorSeedName(currentColor.name)),
                 ),
               ],
             ),

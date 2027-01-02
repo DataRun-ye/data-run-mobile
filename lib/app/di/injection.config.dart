@@ -28,25 +28,20 @@ import 'package:datarunmobile/core/form/ui/factories/hint_provider_impl.dart'
     as _i1066;
 import 'package:datarunmobile/core/http/default_http_adapter.dart' as _i832;
 import 'package:datarunmobile/core/http/http_client.dart' as _i680;
-import 'package:datarunmobile/core/network/network_util.dart' as _i537;
 import 'package:datarunmobile/core/network/reactive_connectivity_service.dart'
     as _i658;
 import 'package:datarunmobile/core/secure_storage/storage_service.dart'
     as _i550;
+import 'package:datarunmobile/core/settings/app_settings.dart' as _i559;
 import 'package:datarunmobile/core/sync/sync_metadata_repository.dart' as _i492;
 import 'package:datarunmobile/core/sync/sync_scheduler.dart' as _i658;
-import 'package:datarunmobile/core/sync_manager/sync_manager.dart' as _i602;
 import 'package:datarunmobile/core/user_session/session_storage.dart' as _i139;
 import 'package:datarunmobile/data/form_template_list_service.dart' as _i760;
 import 'package:datarunmobile/data/option_set_service.dart' as _i158;
+import 'package:datarunmobile/features/activity_forms/application/current_activity.dart'
+    as _i91;
 import 'package:datarunmobile/features/form/application/map_value_to_display.dart'
     as _i244;
-import 'package:datarunmobile/features/form_submission/application/device_info_service.dart'
-    as _i1058;
-import 'package:datarunmobile/features/form_submission/application/element/form_metadata.dart'
-    as _i54;
-import 'package:datarunmobile/features/form_submission/application/form_metadata_service.dart'
-    as _i747;
 import 'package:dio/dio.dart' as _i361;
 import 'package:flutter_secure_storage/flutter_secure_storage.dart' as _i558;
 import 'package:get_it/get_it.dart' as _i174;
@@ -72,10 +67,6 @@ Future<_i174.GetIt> setupGlobalDependencies(
   );
   gh.factory<_i558.FlutterSecureStorage>(
       () => thirdPartyServicesModule.flutterSecureStorage);
-  await gh.factoryAsync<_i1058.AndroidDeviceInfoService>(
-    () => thirdPartyServicesModule.getAndroidDeviceInfo(),
-    preResolve: true,
-  );
   gh.factory<_i64.AuthApi>(() => _i64.AuthApi());
   gh.factory<_i735.DisplayValueLookup>(() => _i735.DisplayValueLookup());
   gh.factory<_i158.OptionSetService>(() => _i158.OptionSetService());
@@ -92,23 +83,22 @@ Future<_i174.GetIt> setupGlobalDependencies(
       optionSetService: gh<_i158.OptionSetService>()));
   gh.factory<_i244.MapValueToDisplay>(
       () => _i244.MapValueToDisplay(lookup: gh<_i735.DisplayValueLookup>()));
-  gh.factoryParam<_i747.FormMetadataService, _i54.FormMetadata, dynamic>((
-    formMetadata,
-    _,
-  ) =>
-      _i747.FormMetadataService(
-        deviceInfoService: gh<_i1058.AndroidDeviceInfoService>(),
-        formMetadata: formMetadata,
-      ));
   gh.factory<_i595.HintProvider>(() => const _i1066.HintProviderImpl());
   gh.factory<_i702.TokenStorage>(
       () => sdkModule.getTokenStorage(gh<_i550.StorageService>()));
+  gh.factory<_i559.AppSettingsStore>(
+      () => _i559.AppSettingsStore(gh<_i460.SharedPreferences>()));
   gh.factory<_i492.SyncMetadataRepository>(
       () => _i492.SyncMetadataRepository(gh<_i460.SharedPreferences>()));
-  gh.factory<_i602.SyncManager>(
-      () => _i602.SyncManager(gh<_i160.SessionOperationTracker>()));
+  gh.factory<_i91.CurrentActivityStore>(
+      () => _i91.CurrentActivityStore(gh<_i460.SharedPreferences>()));
   gh.factory<_i139.SessionStorage>(
       () => _i139.SessionStorage(storage: gh<_i460.SharedPreferences>()));
+  gh.factory<_i658.SyncScheduler>(() => _i658.SyncScheduler(
+        metadataRepo: gh<_i492.SyncMetadataRepository>(),
+        connectivity: gh<_i658.ConnectivityService>(),
+        settings: gh<_i559.AppSettingsStore>(),
+      ));
   gh.lazySingleton<_i48.TokenRefresher>(() => _i48.TokenRefresher(
         gh<_i702.TokenStorage>(),
         gh<_i64.AuthApi>(),
@@ -117,10 +107,6 @@ Future<_i174.GetIt> setupGlobalDependencies(
         tokenStorage: gh<_i702.TokenStorage>(),
         sessionStorage: gh<_i139.SessionStorage>(),
         prefs: gh<_i460.SharedPreferences>(),
-      ));
-  gh.factory<_i658.SyncScheduler>(() => _i658.SyncScheduler(
-        metadataRepo: gh<_i492.SyncMetadataRepository>(),
-        connectivity: gh<_i658.ConnectivityService>(),
       ));
   gh.lazySingleton<_i261.AuthManager>(() => _i261.AuthManager(
         authStorage: gh<_i324.AuthStorage>(),
@@ -136,12 +122,12 @@ Future<_i174.GetIt> setupGlobalDependencies(
       ));
   gh.factory<_i361.Dio>(
       () => thirdPartyServicesModule.dio(gh<_i656.AuthInterceptor>()));
-  gh.lazySingleton<_i537.NetworkUtil>(
-    () => _i537.NetworkUtil(dio: gh<_i361.Dio>()),
-    dispose: (i) => i.dispose(),
-  );
   gh.factory<_i680.HttpClient<dynamic>>(
       () => _i832.DefaultHttpAdapter(gh<_i361.Dio>()));
+  gh.factory<_i559.AppSettingsReader>(() => _i559.AppSettingsReader(
+        gh<_i680.HttpClient<dynamic>>(),
+        gh<_i559.AppSettingsStore>(),
+      ));
   return getIt;
 }
 

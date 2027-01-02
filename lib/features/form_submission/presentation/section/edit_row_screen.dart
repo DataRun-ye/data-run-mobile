@@ -1,4 +1,5 @@
 import 'package:datarunmobile/app/di/injection.dart';
+import 'package:datarunmobile/core/common/unsaved_input.dart';
 import 'package:datarunmobile/features/form_submission/application/element/form_element.dart';
 import 'package:datarunmobile/features/form_submission/application/field_context_registry.dart';
 import 'package:datarunmobile/features/form_submission/application/repeat_row_edit_session.dart';
@@ -19,11 +20,29 @@ class EditRowScreen extends StatefulWidget {
     this.title,
     required this.onSave,
     required this.onSaveError,
+    this.canDelete = false,
+    this.confirmDelete,
   });
 
   final String? title;
 
-  final Future<void> Function() onSave;
+  /// Whether it offers «حذف الصف», for a row the record holds already: it
+  /// then closes with [RepeatRowEditResult.deleted], once the question
+  /// its session decides on ([RepeatRowEditSession.deleteAction]) said
+  /// yes, and its opener deletes the row as its own delete does. It
+  /// deletes nothing itself.
+  final bool canDelete;
+
+  /// The opener's confirm of «حذف الصف», asked while the screen is still
+  /// open, the one question: on no it stays as it was, its edit in it.
+  /// Null, for an opener whose delete is undone instead: it closes at
+  /// once, or, with an edit not saved, which the undo would not put back,
+  /// asks first.
+  final Future<bool> Function()? confirmDelete;
+
+  /// Saves the row; returns whether it saved. The screen closes only
+  /// then: a save the person stopped leaves the row open, as it was.
+  final Future<bool> Function() onSave;
   final void Function(Object error, StackTrace stackTrace) onSaveError;
 
   final RepeatItemInstance item;
@@ -88,6 +107,20 @@ class _EditRowScreenState extends State<EditRowScreen> {
           ),
         ),
       ),
+      // «حذف الصف» in the error colour, apart from the saves, in view
+      // whatever the row holds: the remedy a row's error names («… أو احذف
+      // الصف»), as the scan screen's row sheet holds it.
+      persistentFooterAlignment: AlignmentDirectional.centerStart,
+      persistentFooterButtons: widget.canDelete
+          ? [
+              TextButton.icon(
+                style: TextButton.styleFrom(foregroundColor: cs.error),
+                onPressed: _isSaving ? null : _delete,
+                icon: const Icon(Icons.delete_outline),
+                label: Text(S.of(context).scanDeleteRow),
+              ),
+            ]
+          : null,
       floatingActionButton: widget.session.canSave
           ? Padding(
               padding: const EdgeInsets.only(bottom: 16.0),
@@ -120,7 +153,7 @@ class _EditRowScreenState extends State<EditRowScreen> {
                             ),
                     heroTag: '${identityHashCode(widget.item)}_addNew',
                     child: const Icon(Icons.add),
-                    tooltip: S.of(context).addNew,
+                    tooltip: S.of(context).saveAndAddRow,
                   ),
                 ],
               ),
@@ -138,57 +171,20 @@ class _EditRowScreenState extends State<EditRowScreen> {
         _requestPop(RepeatRowEditResult.discarded);
         return;
       case RepeatRowBackAction.confirm:
-        final action = await _showCloseDecisionDialog(context);
-        if (!mounted || action == null) {
+        final answer = await askToLeaveUnsaved(context,
+            canSave: widget.session.canSave);
+        if (!mounted) {
           return;
         }
-        if (action == RepeatRowEditResult.saved) {
-          await _saveAndClose(action);
-        } else if (action == RepeatRowEditResult.discarded) {
-          _requestPop(action);
+        switch (answer) {
+          case LeaveUnsavedAnswer.keepEditing:
+            return;
+          case LeaveUnsavedAnswer.save:
+            await _saveAndClose(RepeatRowEditResult.saved);
+          case LeaveUnsavedAnswer.leave:
+            _requestPop(RepeatRowEditResult.discarded);
         }
     }
-  }
-
-  Future<RepeatRowEditResult?> _showCloseDecisionDialog(
-    BuildContext context,
-  ) async {
-    final navigator = Navigator.of(context, rootNavigator: true);
-    final route = DialogRoute<RepeatRowEditResult>(
-      context: context,
-      themes: InheritedTheme.capture(
-        from: context,
-        to: navigator.context,
-      ),
-      builder: (dialogContext) => AlertDialog(
-        title: Text(S.of(dialogContext).unsavedChangesWarning),
-        content: Text(S.of(dialogContext).closeWithoutSaving),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext),
-            child: Text(S.of(dialogContext).cancel),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(
-              dialogContext,
-              RepeatRowEditResult.discarded,
-            ),
-            child: Text(S.of(dialogContext).discard),
-          ),
-          if (widget.session.canSave)
-            FilledButton(
-              onPressed: () => Navigator.pop(
-                dialogContext,
-                RepeatRowEditResult.saved,
-              ),
-              child: Text(S.of(dialogContext).saveAndClose),
-            ),
-        ],
-      ),
-    );
-    final action = await navigator.push(route);
-    await route.completed;
-    return action;
   }
 
   Future<void> _saveAndClose(RepeatRowEditResult action) async {
@@ -197,8 +193,8 @@ class _EditRowScreenState extends State<EditRowScreen> {
     }
     setState(() => _isSaving = true);
     try {
-      await widget.onSave();
-      if (mounted) {
+      final saved = await widget.onSave();
+      if (saved && mounted) {
         _requestPop(action);
       }
     } catch (error, stackTrace) {
@@ -207,6 +203,23 @@ class _EditRowScreenState extends State<EditRowScreen> {
       if (mounted && !_isClosing) {
         setState(() => _isSaving = false);
       }
+    }
+  }
+
+  Future<void> _delete() async {
+    if (_isSaving || _isClosing) {
+      return;
+    }
+    final confirmDelete = widget.confirmDelete;
+    final confirmed = switch (widget.session.deleteAction(
+      openerConfirms: confirmDelete != null,
+    )) {
+      RepeatRowDeleteAction.now => true,
+      RepeatRowDeleteAction.openerConfirm => await confirmDelete!(),
+      RepeatRowDeleteAction.confirmDiscard => await askToDeleteUnsaved(context),
+    };
+    if (confirmed && mounted) {
+      _requestPop(RepeatRowEditResult.deleted);
     }
   }
 

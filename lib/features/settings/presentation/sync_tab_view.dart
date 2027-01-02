@@ -1,58 +1,32 @@
-import 'package:datarunmobile/core/sync/model/sync_interval.dart';
 import 'package:datarunmobile/core/sync/sync_metadata_repository.dart';
 import 'package:datarunmobile/app/di/injection.dart';
+import 'package:datarunmobile/features/home/presentation/drawer/app_drawer_sync_item.dart';
 import 'package:datarunmobile/generated/l10n.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_hooks/flutter_hooks.dart';
-import 'package:hooks_riverpod/hooks_riverpod.dart';
-import 'package:intl/intl.dart';
 
-class SyncSettingTabView extends HookConsumerWidget {
+/// The Settings screen's sync tab: when the session last synced.
+/// The time between syncs is the server's (`syncIntervalHours`).
+class SyncSettingTabView extends StatelessWidget {
   const SyncSettingTabView({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final syncMetadataRepo = appLocator<SyncMetadataRepository>();
-    final selectedInterval = useState(syncMetadataRepo.getSyncInterval());
     return ListView(
       padding: const EdgeInsets.all(16.0),
       children: [
         Text(S.of(context).syncSettings,
             style: Theme.of(context).textTheme.titleLarge),
 
+        // When the phone last synced, as the drawer says it, whichever
+        // resource: one that keeps failing does not age it.
         Card(
           child: ListTile(
-            leading: const Icon(Icons.sync),
-            title: Text(S.of(context).syncInterval),
-            subtitle: DropdownButton<SyncInterval>(
-              value: selectedInterval.value,
-              items: SyncInterval.values.map((interval) {
-                return DropdownMenuItem(
-                  value: interval,
-                  child: Text(Intl.message(interval.name)),
-                );
-              }).toList(),
-              onChanged: (newInterval) async {
-                if (newInterval != null) {
-                  await syncMetadataRepo.setSyncInterval(newInterval);
-                  selectedInterval.value = newInterval;
-                }
-              },
-            ),
-          ),
-        ),
-
-        const SizedBox(height: 10),
-        Card(
-          child: ListTile(
-            leading: Icon(Icons.check_circle,
-                color: syncMetadataRepo.isInitialSyncDone
-                    ? Colors.green
-                    : Colors.red),
-            title: Text(S.of(context).lastSyncStatus),
-            subtitle: Text(syncMetadataRepo.isInitialSyncDone
-                ? S.of(context).done
-                : S.of(context).failed),
+            leading: Icon(Icons.sync,
+                color: Theme.of(context).colorScheme.onSurfaceVariant),
+            title: Text(S.of(context).lastSync),
+            subtitle: Text(
+                lastSyncText(context, syncMetadataRepo.latestResourceSync)),
           ),
         ),
 

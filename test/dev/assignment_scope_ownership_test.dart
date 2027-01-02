@@ -1,7 +1,7 @@
+import 'package:datarunmobile/core/sync_manager/sync_manager.dart';
 import 'package:datarunmobile/database/app_database.dart';
 import 'package:datarunmobile/database/shared/assignment_model.dart';
 import 'package:datarunmobile/database/shared/d_identifiable_model.dart';
-import 'package:datarunmobile/database/shared/submission_status.dart';
 import 'package:datarunmobile/di/injection.dart';
 import 'package:datarunmobile/features/assignment/application/assignment_filter.provider.dart';
 import 'package:datarunmobile/features/assignment/application/assignment_model.provider.dart';
@@ -14,6 +14,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../support/records_harness.dart' show idleSessionSync;
 
 void main() {
   late AppDatabase db;
@@ -25,6 +28,10 @@ void main() {
       userId: 'test-user',
     );
     appLocator.registerSingleton<AppDatabase>(db);
+    // The session's sync, which the place list follows.
+    SharedPreferences.setMockInitialValues({});
+    appLocator.registerSingleton<SyncManager>(
+        idleSessionSync(await SharedPreferences.getInstance()));
   });
 
   tearDown(() async {
@@ -33,20 +40,15 @@ void main() {
   });
 
   test('assignment providers are keyed by activity id', () async {
-    await db.into(db.projects).insert(
-          ProjectsCompanion.insert(id: 'project-a', name: 'Project A'),
-        );
     await db.batch((batch) {
       batch.insertAll(db.activities, [
         ActivitiesCompanion.insert(
           id: 'activity-a',
           name: 'Activity A',
-          project: 'project-a',
         ),
         ActivitiesCompanion.insert(
           id: 'activity-b',
           name: 'Activity B',
-          project: 'project-a',
         ),
       ]);
       batch.insertAll(db.orgUnits, [
@@ -75,7 +77,6 @@ void main() {
           activity: 'activity-a',
           team: 'team-a',
           orgUnit: 'org-unit-a',
-          syncState: InstanceSyncStatus.synced,
           disabled: const Value(false),
         ),
         AssignmentsCompanion.insert(
@@ -83,7 +84,6 @@ void main() {
           activity: 'activity-b',
           team: 'team-b',
           orgUnit: 'org-unit-b',
-          syncState: InstanceSyncStatus.synced,
           disabled: const Value(false),
         ),
       ]);

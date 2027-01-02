@@ -10,18 +10,23 @@ import 'package:datarunmobile/database/shared/value_type.dart';
 import 'package:datarunmobile/data/form_template_repository.dart';
 import 'package:datarunmobile/features/form_submission/application/element/form_element.dart';
 import 'package:datarunmobile/features/form_submission/application/element/form_element_state.dart';
+import 'package:datarunmobile/features/scanned_code/application/scan_fill_targets.dart';
+import 'package:datarunmobile/features/scanned_code/application/sent_codes.dart';
 import 'package:reactive_forms/reactive_forms.dart';
 
+/// The form's elements. [SentCodes] given here are the record's as the form
+/// opened it, which a scanned-code field in a row not open does not judge
+/// (FieldInstance.sentCodes), as its control does not.
 class FormElementBuilder {
   static Map<String, FormElementInstance<dynamic>> buildFormElements(
       FormGroup form, FormTemplateRepository formTemplateVersion,
-      {dynamic initialFormValue}) {
+      {dynamic initialFormValue, SentCodes sent = SentCodes.none}) {
     final Map<String, FormElementInstance<dynamic>> elements = {};
 
     for (var template in formTemplateVersion.rootSection.children) {
       elements[template.name!] = buildFormElement(
           form, formTemplateVersion, template,
-          initialFormValue: initialFormValue?[template.name]);
+          initialFormValue: initialFormValue?[template.name], sent: sent);
     }
 
     return elements;
@@ -29,27 +34,28 @@ class FormElementBuilder {
 
   static FormElementInstance<dynamic> buildFormElement(FormGroup form,
       FormTemplateRepository formFlatTemplate, Template template,
-      {dynamic initialFormValue}) {
+      {dynamic initialFormValue, SentCodes sent = SentCodes.none}) {
     if (template is SectionTemplate) {
       if (template.repeatable) {
         return buildRepeatSection(form, formFlatTemplate, template,
-            initialFormValue: initialFormValue);
+            initialFormValue: initialFormValue, sent: sent);
       }
       return buildSectionInstance(form, formFlatTemplate, template,
-          initialFormValue: initialFormValue);
+          initialFormValue: initialFormValue, sent: sent);
     } else {
       return buildFieldInstance(
         form,
         formFlatTemplate,
         template as FieldTemplate,
         initialFormValue: initialFormValue,
+        sent: sent,
       );
     }
   }
 
   static Section buildSectionInstance(FormGroup rootFormControl,
       FormTemplateRepository formFlatTemplate, SectionTemplate template,
-      {dynamic initialFormValue}) {
+      {dynamic initialFormValue, SentCodes sent = SentCodes.none}) {
     final Map<String, FormElementInstance<dynamic>> elements = {};
 
     final section = Section(form: rootFormControl, template: template);
@@ -57,7 +63,7 @@ class FormElementBuilder {
     for (var childTemplate in template.children) {
       elements[childTemplate.name!] = buildFormElement(
           rootFormControl, formFlatTemplate, childTemplate,
-          initialFormValue: initialFormValue?[childTemplate.name]);
+          initialFormValue: initialFormValue?[childTemplate.name], sent: sent);
     }
     section.addAll(elements);
 
@@ -66,7 +72,8 @@ class FormElementBuilder {
 
   static RepeatItemInstance buildRepeatItem(FormGroup rootFormControl,
       FormTemplateRepository formFlatTemplate, SectionTemplate template,
-      {Map<String, Object?>? initialFormValue}) {
+      {Map<String, Object?>? initialFormValue,
+      SentCodes sent = SentCodes.none}) {
     final Map<String, FormElementInstance<dynamic>> elements = {};
 
     final repeatedSection = RepeatItemInstance(
@@ -77,7 +84,7 @@ class FormElementBuilder {
     for (var childTemplate in template.children) {
       elements[childTemplate.name!] = buildFormElement(
           rootFormControl, formFlatTemplate, childTemplate,
-          initialFormValue: initialFormValue?[childTemplate.name]);
+          initialFormValue: initialFormValue?[childTemplate.name], sent: sent);
     }
     repeatedSection.addAll(elements);
     return repeatedSection;
@@ -85,13 +92,14 @@ class FormElementBuilder {
 
   static RepeatSection buildRepeatSection(FormGroup rootFormControl,
       FormTemplateRepository formFlatTemplate, SectionTemplate template,
-      {List<dynamic>? initialFormValue}) {
+      {List<dynamic>? initialFormValue, SentCodes sent = SentCodes.none}) {
     final List<RepeatItemInstance> elements = initialFormValue
             ?.map((value) => buildRepeatItem(
                   rootFormControl,
                   formFlatTemplate,
                   template,
                   initialFormValue: value,
+                  sent: sent,
                 ))
             .toList() ??
         [];
@@ -105,11 +113,26 @@ class FormElementBuilder {
 
   static FieldInstance<dynamic> buildFieldInstance(FormGroup rootFormControl,
       FormTemplateRepository formFlatTemplate, FieldTemplate elementTemplate,
-      {dynamic initialFormValue}) {
+      {dynamic initialFormValue, SentCodes sent = SentCodes.none}) {
+    // A field the form cannot build is shown as unsupported, read-only and
+    // not mandatory; its control keeps the stored value as it is.
+    if (!elementTemplate.type.isSupportedField) {
+      return FieldInstance<Object?>(
+        form: rootFormControl,
+        initialValue: initialFormValue,
+        elementProperties:
+            FieldElementState<Object?>(readOnly: true, mandatory: false),
+        template: elementTemplate,
+      );
+    }
     final retainedValue = FormElementControlBuilder.initialFieldValue(
       elementTemplate,
       initialFormValue,
     );
+    // Where a scan records how its code was entered is shown, never edited
+    // (ScanFillTargets.recordsEntryMethod).
+    final readOnly = elementTemplate.readOnly ||
+        ScanFillTargets.recordsEntryMethod(formFlatTemplate, elementTemplate);
     switch (elementTemplate.type) {
       case ValueType.Text:
       case ValueType.LongText:
@@ -123,8 +146,7 @@ class FormElementBuilder {
             form: rootFormControl,
             initialValue: retainedValue,
             elementProperties: FieldElementState<String>(
-                readOnly: elementTemplate.readOnly,
-                mandatory: elementTemplate.mandatory),
+                readOnly: readOnly, mandatory: elementTemplate.mandatory),
             template: elementTemplate);
       case ValueType.Date:
       case ValueType.Time:
@@ -133,8 +155,7 @@ class FormElementBuilder {
             form: rootFormControl,
             initialValue: retainedValue,
             elementProperties: FieldElementState<String>(
-                readOnly: elementTemplate.readOnly,
-                mandatory: elementTemplate.mandatory),
+                readOnly: readOnly, mandatory: elementTemplate.mandatory),
             template: elementTemplate);
 
       case ValueType.Calculated:
@@ -150,12 +171,23 @@ class FormElementBuilder {
       case ValueType.IntegerPositive:
       case ValueType.IntegerNegative:
       case ValueType.IntegerZeroOrPositive:
+        // A count a scan fills is bounded by the code beside it.
+        if (ScanFillTargets.countedBy(formFlatTemplate, elementTemplate)
+            case final codeFieldId?) {
+          return ScannedCountFieldInstance(
+            form: rootFormControl,
+            initialValue: retainedValue,
+            elementProperties: FieldElementState<int>(
+                readOnly: readOnly, mandatory: elementTemplate.mandatory),
+            template: elementTemplate,
+            codeFieldId: codeFieldId,
+          );
+        }
         return FieldInstance<int>(
             form: rootFormControl,
             initialValue: retainedValue,
             elementProperties: FieldElementState<int>(
-                readOnly: elementTemplate.readOnly,
-                mandatory: elementTemplate.mandatory),
+                readOnly: readOnly, mandatory: elementTemplate.mandatory),
             template: elementTemplate);
 
       case ValueType.Number:
@@ -165,8 +197,7 @@ class FormElementBuilder {
           form: rootFormControl,
           initialValue: retainedValue,
           elementProperties: FieldElementState<double>(
-              readOnly: elementTemplate.readOnly,
-              mandatory: elementTemplate.mandatory),
+              readOnly: readOnly, mandatory: elementTemplate.mandatory),
           template: elementTemplate,
         );
       case ValueType.Boolean:
@@ -176,8 +207,7 @@ class FormElementBuilder {
           form: rootFormControl,
           initialValue: retainedValue,
           elementProperties: FieldElementState<bool>(
-              readOnly: elementTemplate.readOnly,
-              mandatory: elementTemplate.mandatory),
+              readOnly: readOnly, mandatory: elementTemplate.mandatory),
           template: elementTemplate,
         );
       case ValueType.SelectOne:
@@ -193,7 +223,7 @@ class FormElementBuilder {
                       [])
               : null,
           elementProperties: FieldElementState<String>(
-              readOnly: elementTemplate.readOnly,
+              readOnly: readOnly,
               mandatory: elementTemplate.mandatory,
               visibleOptions: formFlatTemplate
                       .optionMap[elementTemplate.optionSet!]
@@ -214,7 +244,7 @@ class FormElementBuilder {
                         [])
                 : null,
             elementProperties: FieldElementState<List<String>>(
-                readOnly: elementTemplate.readOnly,
+                readOnly: readOnly,
                 mandatory: elementTemplate.mandatory,
                 visibleOptions: formFlatTemplate
                         .optionMap[elementTemplate.optionSet!]
@@ -226,18 +256,20 @@ class FormElementBuilder {
           form: rootFormControl,
           initialValue: retainedValue,
           elementProperties: FieldElementState<String>(
-              readOnly: elementTemplate.readOnly,
-              mandatory: elementTemplate.mandatory),
+              readOnly: readOnly, mandatory: elementTemplate.mandatory),
           template: elementTemplate,
         );
       case ValueType.ScannedCode:
-        return FieldInstance<String>(
+        final targets = ScanFillTargets.of(formFlatTemplate, elementTemplate);
+        return ScannedCodeFieldInstance(
           form: rootFormControl,
           initialValue: retainedValue,
           elementProperties: FieldElementState<String>(
-              readOnly: elementTemplate.readOnly,
-              mandatory: elementTemplate.mandatory),
+              readOnly: readOnly, mandatory: elementTemplate.mandatory),
           template: elementTemplate,
+          sentCodes: sent,
+          scanSettingsRefused: targets is FillsRefused,
+          countFieldId: targets.countField?.id,
         );
       default:
         throw Exception('Unsupported element type: ${elementTemplate.type}');

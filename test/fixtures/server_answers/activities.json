@@ -1,0 +1,83 @@
+{
+  "_derivedFrom": [
+    "data-run-api v6.5.12 (.claude/worktrees/v1-safety, read 2026-12-21): src/main/java/org/nmcpye/datarun/web/rest/postgres/activity/ActivityResource.java:22-43",
+    "src/main/java/org/nmcpye/datarun/jpa/activity/Activity.java:35-79 (project nested, its activities ignored)",
+    "src/main/java/org/nmcpye/datarun/web/rest/common/PagedResponse.java:8-121 and DynamicFieldSerializer.java:20-36 (the wrapper; paged=false: page 0, totalPages 1, size n)",
+    "src/main/java/org/nmcpye/datarun/jpa/common/JpaIdentifiableObject.java:34-66 (id ULID, audit fields), TranslatableIdentifiable.java:34-151 (translations, displayName, label {ar,en} omitted when translations are empty); config/JacksonConfiguration.java:23 (nulls omitted)"
+  ],
+  "paged": false,
+  "page": 0,
+  "totalPages": 1,
+  "totalElements": 2,
+  "size": 2,
+  "activities": [
+    {
+      "id": "01JF00000000000000000ACT01",
+      "uid": "Act0000001a",
+      "code": "ITN",
+      "name": "ITN campaign 2026",
+      "startDate": "2026-11-23T00:00:00Z",
+      "disabled": false,
+      "project": {
+        "id": "01JF00000000000000000PRJ02",
+        "uid": "Prj0000002b",
+        "name": "Campaigns",
+        "disabled": false,
+        "translations": [],
+        "displayName": "Campaigns",
+        "createdBy": "admin",
+        "createdDate": "2026-11-20T05:00:00Z",
+        "lastModifiedBy": "admin",
+        "lastModifiedDate": "2026-11-21T06:30:00.123456Z"
+      },
+      "assignments": null,
+      "translations": [
+        {
+          "locale": "ar",
+          "property": "name",
+          "value": "حملة الناموسيات"
+        },
+        {
+          "locale": "en",
+          "property": "name",
+          "value": "ITN campaign 2026"
+        }
+      ],
+      "label": {
+        "ar": "حملة الناموسيات",
+        "en": "ITN campaign 2026"
+      },
+      "displayName": "ITN campaign 2026",
+      "createdBy": "admin",
+      "createdDate": "2026-11-20T05:00:00Z",
+      "lastModifiedBy": "admin",
+      "lastModifiedDate": "2026-11-21T06:30:00.123456Z"
+    },
+    {
+      "id": "01JF00000000000000000ACT02",
+      "uid": "Act0000002b",
+      "name": "Malaria units",
+      "disabled": true,
+      "project": {
+        "id": "01JF00000000000000000PRJ01",
+        "uid": "Prj0000001a",
+        "code": "MAL",
+        "name": "Malaria",
+        "disabled": false,
+        "translations": [],
+        "displayName": "Malaria",
+        "createdBy": "admin",
+        "createdDate": "2026-11-20T05:00:00Z",
+        "lastModifiedBy": "admin",
+        "lastModifiedDate": "2026-11-21T06:30:00.123456Z"
+      },
+      "assignments": null,
+      "translations": [],
+      "displayName": "Malaria units",
+      "createdBy": "admin",
+      "createdDate": "2026-11-20T05:00:00Z",
+      "lastModifiedBy": "admin",
+      "lastModifiedDate": "2026-11-21T06:30:00.123456Z"
+    }
+  ]
+}

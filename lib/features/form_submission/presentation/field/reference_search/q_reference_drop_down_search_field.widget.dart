@@ -1,7 +1,12 @@
 import 'dart:async';
 
 import 'package:datarunmobile/app/di/injection.dart';
+import 'package:datarunmobile/core/logging/new_app_logging.dart';
+import 'package:datarunmobile/core/util/date_helper.dart';
+import 'package:datarunmobile/data/record_placement.dart';
 import 'package:datarunmobile/database/app_database.dart';
+import 'package:datarunmobile/features/common_ui_element/common/app_colors.dart';
+import 'package:datarunmobile/features/data_instance/application/recorded_values_lookup.dart';
 import 'package:datarunmobile/features/form_submission/application/element/form_element.dart';
 import 'package:datarunmobile/features/form_submission/application/element/form_element_validator/form_element_validator.dart';
 import 'package:datarunmobile/features/form_submission/application/element/form_instance.dart';
@@ -10,6 +15,7 @@ import 'package:datarunmobile/features/form_submission/presentation/field/refere
 import 'package:datarunmobile/generated/l10n.dart';
 import 'package:flutter/material.dart';
 import 'package:reactive_forms/reactive_forms.dart';
+import 'package:datarunmobile/core/util/latin_digits_input_formatter.dart';
 
 class QReferenceDropDownSearchField extends StatefulWidget {
   const QReferenceDropDownSearchField({super.key, required this.element});
@@ -25,14 +31,19 @@ class _QReferenceDropDownSearchFieldState
     extends State<QReferenceDropDownSearchField> {
   late final FormInstance _formInstance;
   late final ReferenceFieldService _service;
+  late final RecordedValuesLookup _recordedLookup;
   late final Future<String> _orgUnitUid;
+
+  /// A picker is opening or open for this field; see [_selectReference].
+  bool _picking = false;
 
   @override
   void initState() {
     super.initState();
     _formInstance = appLocator<FormInstance>();
     _service = ReferenceFieldService(appLocator<AppDatabase>());
-    _orgUnitUid = _service.resolveOrgUnitUid(
+    _recordedLookup = RecordedValuesLookup(appLocator<AppDatabase>());
+    _orgUnitUid = RecordPlacement(appLocator<AppDatabase>()).orgUnitOf(
       _formInstance.formMetadata.assignmentId,
     );
   }
@@ -93,7 +104,7 @@ class _QReferenceDropDownSearchFieldState
               prefixIcon: const Icon(Icons.manage_search),
               suffixIcon: uid != null && canEdit
                   ? IconButton(
-                      tooltip: S.of(context).clear,
+                      tooltip: S.of(context).referenceClearChoice,
                       icon: const Icon(Icons.clear),
                       onPressed: () {
                         field.control.markAsTouched();
@@ -118,22 +129,57 @@ class _QReferenceDropDownSearchFieldState
     required ReactiveFormFieldState<String, String> field,
     required String orgUnitUid,
   }) async {
-    final selectedUid = await showModalBottomSheet<String>(
-      context: context,
-      isScrollControlled: true,
-      useSafeArea: true,
-      builder: (context) => _ReferencePickerSheet(
-        service: _service,
-        orgUnitUid: orgUnitUid,
-        currentUid: field.value,
-        disabledUids: _formInstance.usedReferenceUids(widget.element),
-      ),
-    );
-    if (!mounted || selectedUid == null) {
+    // The picker opens only after the "recorded before" lookup, which reads
+    // the village's other submissions and can take a moment. A second tap in
+    // that moment must not open a second, out-of-date picker over the first.
+    if (_picking) {
       return;
     }
-    field.control.markAsTouched();
-    field.didChange(selectedUid);
+    _picking = true;
+    try {
+      final recordedAt = await _recordedElsewhere(orgUnitUid);
+      if (!mounted) {
+        return;
+      }
+      final selectedUid = await showModalBottomSheet<String>(
+        context: context,
+        isScrollControlled: true,
+        useSafeArea: true,
+        builder: (context) => _ReferencePickerSheet(
+          service: _service,
+          orgUnitUid: orgUnitUid,
+          currentUid: field.value,
+          disabledUids: _formInstance.usedReferenceUids(widget.element),
+          recordedAt: recordedAt,
+        ),
+      );
+      if (!mounted || selectedUid == null) {
+        return;
+      }
+      field.control.markAsTouched();
+      field.didChange(selectedUid);
+    } finally {
+      _picking = false;
+    }
+  }
+
+  /// Values this phone recorded in other submissions of the form for the
+  /// village. Empty when the check fails, so the picker still opens.
+  Future<Map<String, DateTime>> _recordedElsewhere(String orgUnitUid) async {
+    try {
+      return await _recordedLookup.references(
+        formId: _formInstance.formMetadata.formId,
+        orgUnitUid: orgUnitUid,
+        excludeSubmissionId: _formInstance.submissionId,
+      );
+    } catch (error, stackTrace) {
+      logError(
+        'Could not check values recorded in other submissions',
+        source: error,
+        stackTrace: stackTrace,
+      );
+      return const {};
+    }
   }
 }
 
@@ -143,12 +189,16 @@ class _ReferencePickerSheet extends StatefulWidget {
     required this.orgUnitUid,
     required this.currentUid,
     required this.disabledUids,
+    required this.recordedAt,
   });
 
   final ReferenceFieldService service;
   final String orgUnitUid;
   final String? currentUid;
   final Set<String> disabledUids;
+
+  /// When each value was recorded in another submission on this phone.
+  final Map<String, DateTime> recordedAt;
 
   @override
   State<_ReferencePickerSheet> createState() => _ReferencePickerSheetState();
@@ -211,6 +261,19 @@ class _ReferencePickerSheetState extends State<_ReferencePickerSheet> {
       _createError = null;
     });
     try {
+      final existing = await widget.service.findSameName(
+        orgUnitUid: widget.orgUnitUid,
+        displayName: name,
+      );
+      if (existing != null) {
+        if (!mounted) return;
+        final choice = await _askAboutExisting(existing);
+        if (!mounted || choice == null) return;
+        if (choice == _ExistingChoice.useExisting) {
+          await _pick(existing);
+          return;
+        }
+      }
       final entry = await widget.service.create(
         orgUnitUid: widget.orgUnitUid,
         displayName: name,
@@ -232,6 +295,77 @@ class _ReferencePickerSheetState extends State<_ReferencePickerSheet> {
       }
     }
   }
+
+  /// Asks what to do when the typed name is already in the list once spelling
+  /// variants are ignored. A name added by mistake reaches every phone in the
+  /// village and cannot be removed, so the existing entry is offered first;
+  /// namesakes are real, so adding anyway stays possible.
+  Future<_ExistingChoice?> _askAboutExisting(ReferenceEntry existing) {
+    final alreadySelected = widget.disabledUids.contains(existing.uid);
+    return showDialog<_ExistingChoice>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(S.of(dialogContext).referenceExistsTitle),
+        content: Text(alreadySelected
+            ? S
+                .of(dialogContext)
+                .referenceExistsSelectedMessage(existing.displayName)
+            : S.of(dialogContext).referenceExistsMessage(existing.displayName)),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: Text(S.of(dialogContext).cancel),
+          ),
+          TextButton(
+            onPressed: () =>
+                Navigator.pop(dialogContext, _ExistingChoice.addAnyway),
+            child: Text(S.of(dialogContext).referenceAddNew),
+          ),
+          if (!alreadySelected)
+            FilledButton(
+              onPressed: () =>
+                  Navigator.pop(dialogContext, _ExistingChoice.useExisting),
+              child: Text(S.of(dialogContext).referenceUseExisting),
+            ),
+        ],
+      ),
+    );
+  }
+
+  /// Picks [entry], first asking for confirmation when another submission
+  /// already recorded it: a return visit is legitimate, a repeat is not.
+  Future<void> _pick(ReferenceEntry entry) async {
+    final recordedAt = widget.recordedAt[entry.uid];
+    if (recordedAt != null && entry.uid != widget.currentUid) {
+      final confirmed = await showDialog<bool>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: Text(S.of(dialogContext).referenceRecordAgainTitle),
+          content: Text(S.of(dialogContext).referenceRecordAgainMessage(
+                entry.displayName,
+                _formatDate(recordedAt),
+              )),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext, false),
+              child: Text(S.of(dialogContext).cancel),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(dialogContext, true),
+              child: Text(S.of(dialogContext).referenceRecordAgain),
+            ),
+          ],
+        ),
+      );
+      if (confirmed != true || !mounted) {
+        return;
+      }
+    }
+    Navigator.pop(context, entry.uid);
+  }
+
+  static String _formatDate(DateTime value) =>
+      DateHelper.uiDateFormat().format(value.toLocal());
 
   String _nameErrorMessage(BuildContext context, String reason) {
     return switch (reason) {
@@ -270,6 +404,7 @@ class _ReferencePickerSheetState extends State<_ReferencePickerSheet> {
             padding: const EdgeInsets.symmetric(horizontal: 16),
             child: TextField(
               controller: _searchController,
+              inputFormatters: const [LatinDigitsInputFormatter()],
               autofocus: true,
               textInputAction: TextInputAction.search,
               onChanged: _onSearchChanged,
@@ -279,7 +414,7 @@ class _ReferencePickerSheetState extends State<_ReferencePickerSheet> {
                 suffixIcon: query.isEmpty
                     ? null
                     : IconButton(
-                        tooltip: S.of(context).clear,
+                        tooltip: S.of(context).clearSearch,
                         onPressed: () {
                           _searchController.clear();
                           _search();
@@ -317,19 +452,29 @@ class _ReferencePickerSheetState extends State<_ReferencePickerSheet> {
                   final entry = _entries[index];
                   final disabled = widget.disabledUids.contains(entry.uid);
                   final selected = widget.currentUid == entry.uid;
+                  final recordedAt = widget.recordedAt[entry.uid];
                   return ListTile(
                     enabled: !disabled,
                     selected: selected,
                     leading: Icon(
-                      selected ? Icons.check_circle : Icons.link,
+                      selected
+                          ? Icons.check_circle
+                          : recordedAt != null
+                              ? Icons.history
+                              : Icons.link,
                     ),
                     title: Text(entry.displayName),
                     subtitle: disabled
                         ? Text(S.of(context).referenceAlreadySelected)
-                        : null,
-                    onTap: disabled
-                        ? null
-                        : () => Navigator.pop(context, entry.uid),
+                        : recordedAt != null
+                            ? Text(
+                                S.of(context).referenceRecordedOn(
+                                      _formatDate(recordedAt),
+                                    ),
+                                style: TextStyle(color: SurfaceColors.Warning),
+                              )
+                            : null,
+                    onTap: disabled ? null : () => _pick(entry),
                   );
                 },
               ),
@@ -345,7 +490,7 @@ class _ReferencePickerSheetState extends State<_ReferencePickerSheet> {
                         child: CircularProgressIndicator(strokeWidth: 2),
                       )
                     : const Icon(Icons.add_link),
-                title: Text(S.of(context).addNew),
+                title: Text(S.of(context).referenceAddNew),
                 subtitle: Text(
                   query,
                   maxLines: 1,
@@ -369,3 +514,5 @@ class _ReferencePickerSheetState extends State<_ReferencePickerSheet> {
     );
   }
 }
+
+enum _ExistingChoice { useExisting, addAnyway }

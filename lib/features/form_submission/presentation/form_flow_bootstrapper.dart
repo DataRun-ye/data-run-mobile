@@ -1,6 +1,8 @@
+import 'package:datarunmobile/app/di/injection.dart';
 import 'package:datarunmobile/commons/errors_management/d_error_localization.dart';
+import 'package:datarunmobile/database/app_database.dart';
 import 'package:datarunmobile/features/form_submission/application/form_flow_bootstrapper_controller.dart';
-import 'package:datarunmobile/features/common_ui_element/common/ui_helpers.dart';
+import 'package:datarunmobile/features/form_submission/presentation/record_place.dart';
 import 'package:datarunmobile/generated/l10n.dart';
 import 'package:flutter/material.dart';
 
@@ -11,23 +13,22 @@ class FormFlowBootstrapper extends StatefulWidget {
     this.formId,
     this.versionId,
     this.assignmentId,
+    this.placePicked = false,
   }) : super(key: key);
   final String? formId;
   final String? versionId;
   final String? assignmentId;
   final String? submissionId;
 
+  /// The person just picked [assignmentId] from a sheet that named its
+  /// place: a new record is made there without asking again.
+  final bool placePicked;
+
   @override
   State<FormFlowBootstrapper> createState() => _FormFlowBootstrapperState();
 }
 
 class _FormFlowBootstrapperState extends State<FormFlowBootstrapper> {
-  late final FormFlowBootstrapperController _controller =
-      FormFlowBootstrapperController(
-    formId: widget.formId,
-    versionId: widget.versionId,
-    assignmentId: widget.assignmentId,
-  );
   Object? _error;
 
   @override
@@ -40,7 +41,33 @@ class _FormFlowBootstrapperState extends State<FormFlowBootstrapper> {
 
   Future<void> _bootstrap() async {
     try {
-      await _controller.bootstrapFlow(widget.submissionId);
+      var assignmentId = widget.assignmentId;
+      final formId = widget.formId;
+      // A new record of a form with a list field, in a place with no list
+      // from the server and none of its records on the phone, is made only
+      // once the person says the place is right, or picks another; backing
+      // out makes none.
+      if (widget.submissionId == null &&
+          formId != null &&
+          assignmentId != null) {
+        assignmentId = await confirmNewRecordPlace(
+          context,
+          database: appLocator<AppDatabase>(),
+          formId: formId,
+          assignmentId: assignmentId,
+          placePicked: widget.placePicked,
+        );
+        if (!mounted) return;
+        if (assignmentId == null) {
+          await Navigator.of(context).maybePop();
+          return;
+        }
+      }
+      await FormFlowBootstrapperController(
+        formId: formId,
+        versionId: widget.versionId,
+        assignmentId: assignmentId,
+      ).bootstrapFlow(widget.submissionId);
     } catch (error) {
       if (mounted) {
         setState(() => _error = error);
@@ -50,42 +77,44 @@ class _FormFlowBootstrapperState extends State<FormFlowBootstrapper> {
 
   @override
   Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
-    final message = widget.submissionId == null
-        ? S.of(context).draftDataInstance
-        : S.of(context).initializingDataInstance;
+    // What is true while the place is asked about and the form is built:
+    // the form is opening. No draft exists yet, and no session is checked
+    // here. When it fails, the progress stops: what went wrong, what to
+    // do, and «رجوع».
+    final error = _error;
+    final s = S.of(context);
+    final theme = Theme.of(context);
     return Scaffold(
       body: SafeArea(
         child: Center(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                '${message}...',
-                overflow: TextOverflow.ellipsis,
-              ),
-              if (_error != null) Text(ErrorMessage.getMessage(_error)),
-              const SizedBox(
-                width: 2,
-              ),
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(S.of(context).checkingSession,
-                      style: TextStyle(fontSize: 16, color: cs.surfaceDim)),
-                  horizontalSpaceSmall,
-                  SizedBox(
-                    width: 16,
-                    height: 16,
-                    child: CircularProgressIndicator(
-                      valueColor: AlwaysStoppedAnimation<Color>(
-                          Colors.orangeAccent[400]!),
-                      strokeWidth: 6,
-                    ),
-                  )
-                ],
-              ),
-            ],
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: error == null
+                  ? [
+                      const CircularProgressIndicator(),
+                      const SizedBox(height: 16),
+                      Text(s.openingForm, textAlign: TextAlign.center),
+                    ]
+                  : [
+                      Icon(Icons.error_outline,
+                          size: 40, color: theme.colorScheme.error),
+                      const SizedBox(height: 16),
+                      Text(s.openingFormFailed,
+                          textAlign: TextAlign.center,
+                          style: theme.textTheme.titleMedium),
+                      const SizedBox(height: 8),
+                      Text(ErrorMessage.getMessage(error),
+                          textAlign: TextAlign.center),
+                      const SizedBox(height: 24),
+                      FilledButton(
+                        key: const ValueKey('form-flow-back'),
+                        onPressed: () => Navigator.of(context).maybePop(),
+                        child: Text(s.goBack),
+                      ),
+                    ],
+            ),
           ),
         ),
       ),

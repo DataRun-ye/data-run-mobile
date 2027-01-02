@@ -4,6 +4,17 @@ import 'package:meta/meta.dart';
 
 @immutable
 class IdentifiableModel extends DRunBaseModel {
+  factory IdentifiableModel.fromMap(Map<String, dynamic> map) {
+    return IdentifiableModel(
+      id: map['id'] as String,
+      code: map['code'] as String,
+      description: map['description'],
+      name: map['name'],
+      label: {map['label'] ?? {}} as Map<String, dynamic>,
+      properties: (map['properties'] ?? {}) as Map<String, dynamic>,
+    );
+  }
+
   IdentifiableModel({
     required this.id,
     this.code,
@@ -21,7 +32,12 @@ class IdentifiableModel extends DRunBaseModel {
   final Map<String, dynamic> label;
   final Map<String, dynamic> properties;
 
-  String get displayLabel => getItemLocalString(label, defaultString: name);
+  /// Its label in the person's language (as a form's); its [name] when
+  /// that label is blank or only spaces, never nothing.
+  String get displayLabel {
+    final shown = getItemLocalString(label, defaultString: name);
+    return shown.trim().isEmpty ? name : shown;
+  }
 
   IdentifiableModel copyWith({
     String? id,
@@ -51,16 +67,5 @@ class IdentifiableModel extends DRunBaseModel {
       'label': this.label,
       'properties': this.properties,
     };
-  }
-
-  factory IdentifiableModel.fromMap(Map<String, dynamic> map) {
-    return IdentifiableModel(
-      id: map['id'] as String,
-      code: map['code'] as String,
-      description: map['description'],
-      name: map['name'],
-      label: {map['label'] ?? {}} as Map<String, dynamic>,
-      properties: (map['properties'] ?? {}) as Map<String, dynamic>,
-    );
   }
 }

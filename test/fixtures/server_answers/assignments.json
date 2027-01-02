@@ -1,0 +1,143 @@
+{
+  "_derivedFrom": [
+    "data-run-api v6.5.12 (.claude/worktrees/v1-safety, read 2026-12-21): src/main/java/org/nmcpye/datarun/web/rest/postgres/assignment/AssignmentResource.java:33-98",
+    "src/main/java/org/nmcpye/datarun/jpa/assignment/Assignment.java:45-313 (no disabled, no instanceDate; its status written as progressStatus, omitted when null; activity, orgUnit and team nested)",
+    "src/main/java/org/nmcpye/datarun/jpa/accessfilter/ManagedAssignmentScope.java:41-98 (X-App-Version >= 6.1.2 adds managed teams' assignments)",
+    "src/main/java/org/nmcpye/datarun/common/enumeration/FlowStatus.java:6-14",
+    "src/main/java/org/nmcpye/datarun/web/rest/common/PagedResponse.java:8-121 and DynamicFieldSerializer.java:20-36 (the wrapper; paged=false: page 0, totalPages 1, size n)",
+    "src/main/java/org/nmcpye/datarun/jpa/common/JpaIdentifiableObject.java:34-66 (id ULID, audit fields), TranslatableIdentifiable.java:34-151 (translations, displayName, label {ar,en} omitted when translations are empty); config/JacksonConfiguration.java:23 (nulls omitted)"
+  ],
+  "paged": false,
+  "page": 0,
+  "totalPages": 1,
+  "totalElements": 2,
+  "size": 2,
+  "assignments": [
+    {
+      "id": "01JF00000000000000000ASG01",
+      "uid": "Asg0000001a",
+      "code": "ASG-1",
+      "deleted": false,
+      "activity": {
+        "id": "01JF00000000000000000ACT01",
+        "uid": "Act0000001a",
+        "code": "ITN",
+        "name": "ITN campaign 2026",
+        "startDate": "2026-11-23T00:00:00Z",
+        "disabled": false,
+        "label": {
+          "ar": "حملة الناموسيات",
+          "en": "ITN campaign 2026"
+        },
+        "displayName": "ITN campaign 2026",
+        "createdBy": "admin",
+        "createdDate": "2026-11-20T05:00:00Z",
+        "lastModifiedBy": "admin",
+        "lastModifiedDate": "2026-11-21T06:30:00.123456Z"
+      },
+      "startDay": 1,
+      "orgUnit": {
+        "id": "01JF00000000000000000OU002",
+        "uid": "Ou00000001a",
+        "code": "4001",
+        "name": "Place 4001",
+        "path": ",Ou00000000r,Ou00000001a",
+        "level": 2,
+        "label": {
+          "ar": "قرية ٤٠٠١",
+          "en": "Place 4001"
+        },
+        "displayName": "Place 4001",
+        "createdBy": "admin",
+        "createdDate": "2026-11-20T05:00:00Z",
+        "lastModifiedBy": "admin",
+        "lastModifiedDate": "2026-11-21T06:30:00.123456Z"
+      },
+      "team": {
+        "id": "01JF00000000000000000TM012",
+        "uid": "Tm00000012b",
+        "code": "12",
+        "name": "Team 12",
+        "disabled": false,
+        "translations": [],
+        "displayName": "Team 12"
+      },
+      "children": null,
+      "path": ",Asg0000001a",
+      "level": 1,
+      "forms": [
+        "Frm0000001a"
+      ],
+      "allocatedResources": {},
+      "progressStatus": "PLANNED",
+      "translations": [],
+      "displayName": "ASG-1",
+      "createdBy": "admin",
+      "createdDate": "2026-11-20T05:00:00Z",
+      "lastModifiedBy": "admin",
+      "lastModifiedDate": "2026-11-21T06:30:00.123456Z"
+    },
+    {
+      "id": "01JF00000000000000000ASG02",
+      "uid": "Asg0000002b",
+      "deleted": false,
+      "activity": {
+        "id": "01JF00000000000000000ACT01",
+        "uid": "Act0000001a",
+        "code": "ITN",
+        "name": "ITN campaign 2026",
+        "startDate": "2026-11-23T00:00:00Z",
+        "disabled": false,
+        "label": {
+          "ar": "حملة الناموسيات",
+          "en": "ITN campaign 2026"
+        },
+        "displayName": "ITN campaign 2026",
+        "createdBy": "admin",
+        "createdDate": "2026-11-20T05:00:00Z",
+        "lastModifiedBy": "admin",
+        "lastModifiedDate": "2026-11-21T06:30:00.123456Z"
+      },
+      "orgUnit": {
+        "id": "01JF00000000000000000OU002",
+        "uid": "Ou00000002b",
+        "code": "4002",
+        "name": "Place 4002",
+        "path": ",Ou00000000r,Ou00000002b",
+        "level": 2,
+        "label": {
+          "ar": "قرية ٤٠٠٢",
+          "en": "Place 4002"
+        },
+        "displayName": "Place 4002",
+        "createdBy": "admin",
+        "createdDate": "2026-11-20T05:00:00Z",
+        "lastModifiedBy": "admin",
+        "lastModifiedDate": "2026-11-21T06:30:00.123456Z"
+      },
+      "team": {
+        "id": "01JF00000000000000000TM012",
+        "uid": "Tm00000012b",
+        "code": "12",
+        "name": "Team 12",
+        "disabled": false,
+        "translations": [],
+        "displayName": "Team 12"
+      },
+      "children": null,
+      "path": ",Asg0000002b",
+      "level": 1,
+      "forms": [
+        "Frm0000001a",
+        "Frm0000002b"
+      ],
+      "allocatedResources": {},
+      "lastSubmittedBy": "field-user",
+      "translations": [],
+      "createdBy": "admin",
+      "createdDate": "2026-11-20T05:00:00Z",
+      "lastModifiedBy": "admin",
+      "lastModifiedDate": "2026-11-21T06:30:00.123456Z"
+    }
+  ]
+}

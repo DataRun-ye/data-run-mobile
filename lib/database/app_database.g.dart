@@ -3,976 +3,6 @@
 part of 'app_database.dart';
 
 // ignore_for_file: type=lint
-class $UsersTable extends Users with TableInfo<$UsersTable, User> {
-  @override
-  final GeneratedDatabase attachedDatabase;
-  final String? _alias;
-  $UsersTable(this.attachedDatabase, [this._alias]);
-  static const VerificationMeta _idMeta = const VerificationMeta('id');
-  @override
-  late final GeneratedColumn<String> id = GeneratedColumn<String>(
-      'id', aliasedName, false,
-      type: DriftSqlType.string, requiredDuringInsert: true);
-  static const VerificationMeta _lastModifiedDateMeta =
-      const VerificationMeta('lastModifiedDate');
-  @override
-  late final GeneratedColumn<DateTime> lastModifiedDate =
-      GeneratedColumn<DateTime>('last_modified_date', aliasedName, true,
-          type: DriftSqlType.dateTime,
-          requiredDuringInsert: false,
-          clientDefault: () => DateTime.now().toUtc());
-  static const VerificationMeta _createdDateMeta =
-      const VerificationMeta('createdDate');
-  @override
-  late final GeneratedColumn<DateTime> createdDate = GeneratedColumn<DateTime>(
-      'created_date', aliasedName, true,
-      type: DriftSqlType.dateTime,
-      requiredDuringInsert: false,
-      clientDefault: () => DateTime.now().toUtc());
-  static const VerificationMeta _usernameMeta =
-      const VerificationMeta('username');
-  @override
-  late final GeneratedColumn<String> username = GeneratedColumn<String>(
-      'username', aliasedName, false,
-      type: DriftSqlType.string,
-      requiredDuringInsert: true,
-      defaultConstraints: GeneratedColumn.constraintIsAlways('UNIQUE'));
-  static const VerificationMeta _firstNameMeta =
-      const VerificationMeta('firstName');
-  @override
-  late final GeneratedColumn<String> firstName = GeneratedColumn<String>(
-      'first_name', aliasedName, true,
-      type: DriftSqlType.string, requiredDuringInsert: false);
-  static const VerificationMeta _lastNameMeta =
-      const VerificationMeta('lastName');
-  @override
-  late final GeneratedColumn<String> lastName = GeneratedColumn<String>(
-      'last_name', aliasedName, true,
-      type: DriftSqlType.string, requiredDuringInsert: false);
-  static const VerificationMeta _mobileMeta = const VerificationMeta('mobile');
-  @override
-  late final GeneratedColumn<String> mobile = GeneratedColumn<String>(
-      'mobile', aliasedName, true,
-      type: DriftSqlType.string, requiredDuringInsert: false);
-  static const VerificationMeta _emailMeta = const VerificationMeta('email');
-  @override
-  late final GeneratedColumn<String> email = GeneratedColumn<String>(
-      'email', aliasedName, true,
-      type: DriftSqlType.string, requiredDuringInsert: false);
-  static const VerificationMeta _langKeyMeta =
-      const VerificationMeta('langKey');
-  @override
-  late final GeneratedColumn<String> langKey = GeneratedColumn<String>(
-      'lang_key', aliasedName, true,
-      type: DriftSqlType.string,
-      requiredDuringInsert: false,
-      clientDefault: () => 'ar');
-  static const VerificationMeta _activatedMeta =
-      const VerificationMeta('activated');
-  @override
-  late final GeneratedColumn<bool> activated = GeneratedColumn<bool>(
-      'activated', aliasedName, false,
-      type: DriftSqlType.bool,
-      requiredDuringInsert: false,
-      defaultConstraints:
-          GeneratedColumn.constraintIsAlways('CHECK ("activated" IN (0, 1))'),
-      clientDefault: () => false);
-  static const VerificationMeta _imageUrlMeta =
-      const VerificationMeta('imageUrl');
-  @override
-  late final GeneratedColumn<String> imageUrl = GeneratedColumn<String>(
-      'image_url', aliasedName, true,
-      type: DriftSqlType.string, requiredDuringInsert: false);
-  @override
-  late final GeneratedColumnWithTypeConverter<List<String>, String>
-      authorities = GeneratedColumn<String>('authorities', aliasedName, false,
-              type: DriftSqlType.string, requiredDuringInsert: true)
-          .withConverter<List<String>>($UsersTable.$converterauthorities);
-  static const VerificationMeta _submissionCountMeta =
-      const VerificationMeta('submissionCount');
-  @override
-  late final GeneratedColumn<int> submissionCount = GeneratedColumn<int>(
-      'submission_count', aliasedName, true,
-      type: DriftSqlType.int,
-      requiredDuringInsert: false,
-      clientDefault: () => 0);
-  static const VerificationMeta _assignmentCountMeta =
-      const VerificationMeta('assignmentCount');
-  @override
-  late final GeneratedColumn<int> assignmentCount = GeneratedColumn<int>(
-      'assignment_count', aliasedName, true,
-      type: DriftSqlType.int,
-      requiredDuringInsert: false,
-      clientDefault: () => 0);
-  static const VerificationMeta _orgUnitCountMeta =
-      const VerificationMeta('orgUnitCount');
-  @override
-  late final GeneratedColumn<int> orgUnitCount = GeneratedColumn<int>(
-      'org_unit_count', aliasedName, true,
-      type: DriftSqlType.int,
-      requiredDuringInsert: false,
-      clientDefault: () => 0);
-  @override
-  late final GeneratedColumnWithTypeConverter<List<String>, String>
-      activityUIDs = GeneratedColumn<String>(
-              'activity_u_i_ds', aliasedName, false,
-              type: DriftSqlType.string, requiredDuringInsert: true)
-          .withConverter<List<String>>($UsersTable.$converteractivityUIDs);
-  @override
-  late final GeneratedColumnWithTypeConverter<List<String>, String>
-      userTeamsUIDs = GeneratedColumn<String>(
-              'user_teams_u_i_ds', aliasedName, false,
-              type: DriftSqlType.string, requiredDuringInsert: true)
-          .withConverter<List<String>>($UsersTable.$converteruserTeamsUIDs);
-  @override
-  late final GeneratedColumnWithTypeConverter<List<String>, String>
-      managedTeamsUIDs = GeneratedColumn<String>(
-              'managed_teams_u_i_ds', aliasedName, false,
-              type: DriftSqlType.string, requiredDuringInsert: true)
-          .withConverter<List<String>>($UsersTable.$convertermanagedTeamsUIDs);
-  @override
-  late final GeneratedColumnWithTypeConverter<List<String>, String>
-      userGroupsUIDs = GeneratedColumn<String>(
-              'user_groups_u_i_ds', aliasedName, false,
-              type: DriftSqlType.string, requiredDuringInsert: true)
-          .withConverter<List<String>>($UsersTable.$converteruserGroupsUIDs);
-  @override
-  late final GeneratedColumnWithTypeConverter<List<String>, String>
-      userFormsUIDs = GeneratedColumn<String>(
-              'user_forms_u_i_ds', aliasedName, false,
-              type: DriftSqlType.string, requiredDuringInsert: true)
-          .withConverter<List<String>>($UsersTable.$converteruserFormsUIDs);
-  @override
-  List<GeneratedColumn> get $columns => [
-        id,
-        lastModifiedDate,
-        createdDate,
-        username,
-        firstName,
-        lastName,
-        mobile,
-        email,
-        langKey,
-        activated,
-        imageUrl,
-        authorities,
-        submissionCount,
-        assignmentCount,
-        orgUnitCount,
-        activityUIDs,
-        userTeamsUIDs,
-        managedTeamsUIDs,
-        userGroupsUIDs,
-        userFormsUIDs
-      ];
-  @override
-  String get aliasedName => _alias ?? actualTableName;
-  @override
-  String get actualTableName => $name;
-  static const String $name = 'users';
-  @override
-  VerificationContext validateIntegrity(Insertable<User> instance,
-      {bool isInserting = false}) {
-    final context = VerificationContext();
-    final data = instance.toColumns(true);
-    if (data.containsKey('id')) {
-      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
-    } else if (isInserting) {
-      context.missing(_idMeta);
-    }
-    if (data.containsKey('last_modified_date')) {
-      context.handle(
-          _lastModifiedDateMeta,
-          lastModifiedDate.isAcceptableOrUnknown(
-              data['last_modified_date']!, _lastModifiedDateMeta));
-    }
-    if (data.containsKey('created_date')) {
-      context.handle(
-          _createdDateMeta,
-          createdDate.isAcceptableOrUnknown(
-              data['created_date']!, _createdDateMeta));
-    }
-    if (data.containsKey('username')) {
-      context.handle(_usernameMeta,
-          username.isAcceptableOrUnknown(data['username']!, _usernameMeta));
-    } else if (isInserting) {
-      context.missing(_usernameMeta);
-    }
-    if (data.containsKey('first_name')) {
-      context.handle(_firstNameMeta,
-          firstName.isAcceptableOrUnknown(data['first_name']!, _firstNameMeta));
-    }
-    if (data.containsKey('last_name')) {
-      context.handle(_lastNameMeta,
-          lastName.isAcceptableOrUnknown(data['last_name']!, _lastNameMeta));
-    }
-    if (data.containsKey('mobile')) {
-      context.handle(_mobileMeta,
-          mobile.isAcceptableOrUnknown(data['mobile']!, _mobileMeta));
-    }
-    if (data.containsKey('email')) {
-      context.handle(
-          _emailMeta, email.isAcceptableOrUnknown(data['email']!, _emailMeta));
-    }
-    if (data.containsKey('lang_key')) {
-      context.handle(_langKeyMeta,
-          langKey.isAcceptableOrUnknown(data['lang_key']!, _langKeyMeta));
-    }
-    if (data.containsKey('activated')) {
-      context.handle(_activatedMeta,
-          activated.isAcceptableOrUnknown(data['activated']!, _activatedMeta));
-    }
-    if (data.containsKey('image_url')) {
-      context.handle(_imageUrlMeta,
-          imageUrl.isAcceptableOrUnknown(data['image_url']!, _imageUrlMeta));
-    }
-    if (data.containsKey('submission_count')) {
-      context.handle(
-          _submissionCountMeta,
-          submissionCount.isAcceptableOrUnknown(
-              data['submission_count']!, _submissionCountMeta));
-    }
-    if (data.containsKey('assignment_count')) {
-      context.handle(
-          _assignmentCountMeta,
-          assignmentCount.isAcceptableOrUnknown(
-              data['assignment_count']!, _assignmentCountMeta));
-    }
-    if (data.containsKey('org_unit_count')) {
-      context.handle(
-          _orgUnitCountMeta,
-          orgUnitCount.isAcceptableOrUnknown(
-              data['org_unit_count']!, _orgUnitCountMeta));
-    }
-    return context;
-  }
-
-  @override
-  Set<GeneratedColumn> get $primaryKey => {id};
-  @override
-  User map(Map<String, dynamic> data, {String? tablePrefix}) {
-    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
-    return User(
-      id: attachedDatabase.typeMapping
-          .read(DriftSqlType.string, data['${effectivePrefix}id'])!,
-      lastModifiedDate: attachedDatabase.typeMapping.read(
-          DriftSqlType.dateTime, data['${effectivePrefix}last_modified_date']),
-      createdDate: attachedDatabase.typeMapping
-          .read(DriftSqlType.dateTime, data['${effectivePrefix}created_date']),
-      username: attachedDatabase.typeMapping
-          .read(DriftSqlType.string, data['${effectivePrefix}username'])!,
-      firstName: attachedDatabase.typeMapping
-          .read(DriftSqlType.string, data['${effectivePrefix}first_name']),
-      lastName: attachedDatabase.typeMapping
-          .read(DriftSqlType.string, data['${effectivePrefix}last_name']),
-      mobile: attachedDatabase.typeMapping
-          .read(DriftSqlType.string, data['${effectivePrefix}mobile']),
-      email: attachedDatabase.typeMapping
-          .read(DriftSqlType.string, data['${effectivePrefix}email']),
-      langKey: attachedDatabase.typeMapping
-          .read(DriftSqlType.string, data['${effectivePrefix}lang_key']),
-      activated: attachedDatabase.typeMapping
-          .read(DriftSqlType.bool, data['${effectivePrefix}activated'])!,
-      imageUrl: attachedDatabase.typeMapping
-          .read(DriftSqlType.string, data['${effectivePrefix}image_url']),
-      authorities: $UsersTable.$converterauthorities.fromSql(attachedDatabase
-          .typeMapping
-          .read(DriftSqlType.string, data['${effectivePrefix}authorities'])!),
-      submissionCount: attachedDatabase.typeMapping
-          .read(DriftSqlType.int, data['${effectivePrefix}submission_count']),
-      assignmentCount: attachedDatabase.typeMapping
-          .read(DriftSqlType.int, data['${effectivePrefix}assignment_count']),
-      orgUnitCount: attachedDatabase.typeMapping
-          .read(DriftSqlType.int, data['${effectivePrefix}org_unit_count']),
-      activityUIDs: $UsersTable.$converteractivityUIDs.fromSql(
-          attachedDatabase.typeMapping.read(
-              DriftSqlType.string, data['${effectivePrefix}activity_u_i_ds'])!),
-      userTeamsUIDs: $UsersTable.$converteruserTeamsUIDs.fromSql(
-          attachedDatabase.typeMapping.read(DriftSqlType.string,
-              data['${effectivePrefix}user_teams_u_i_ds'])!),
-      managedTeamsUIDs: $UsersTable.$convertermanagedTeamsUIDs.fromSql(
-          attachedDatabase.typeMapping.read(DriftSqlType.string,
-              data['${effectivePrefix}managed_teams_u_i_ds'])!),
-      userGroupsUIDs: $UsersTable.$converteruserGroupsUIDs.fromSql(
-          attachedDatabase.typeMapping.read(DriftSqlType.string,
-              data['${effectivePrefix}user_groups_u_i_ds'])!),
-      userFormsUIDs: $UsersTable.$converteruserFormsUIDs.fromSql(
-          attachedDatabase.typeMapping.read(DriftSqlType.string,
-              data['${effectivePrefix}user_forms_u_i_ds'])!),
-    );
-  }
-
-  @override
-  $UsersTable createAlias(String alias) {
-    return $UsersTable(attachedDatabase, alias);
-  }
-
-  static TypeConverter<List<String>, String> $converterauthorities =
-      const ListConverter<String>();
-  static TypeConverter<List<String>, String> $converteractivityUIDs =
-      const ListConverter<String>();
-  static TypeConverter<List<String>, String> $converteruserTeamsUIDs =
-      const ListConverter<String>();
-  static TypeConverter<List<String>, String> $convertermanagedTeamsUIDs =
-      const ListConverter<String>();
-  static TypeConverter<List<String>, String> $converteruserGroupsUIDs =
-      const ListConverter<String>();
-  static TypeConverter<List<String>, String> $converteruserFormsUIDs =
-      const ListConverter<String>();
-}
-
-class User extends DataClass implements Insertable<User> {
-  final String id;
-  final DateTime? lastModifiedDate;
-  final DateTime? createdDate;
-  final String username;
-  final String? firstName;
-  final String? lastName;
-  final String? mobile;
-  final String? email;
-  final String? langKey;
-  final bool activated;
-  final String? imageUrl;
-  final List<String> authorities;
-  final int? submissionCount;
-  final int? assignmentCount;
-  final int? orgUnitCount;
-  final List<String> activityUIDs;
-  final List<String> userTeamsUIDs;
-  final List<String> managedTeamsUIDs;
-  final List<String> userGroupsUIDs;
-  final List<String> userFormsUIDs;
-  const User(
-      {required this.id,
-      this.lastModifiedDate,
-      this.createdDate,
-      required this.username,
-      this.firstName,
-      this.lastName,
-      this.mobile,
-      this.email,
-      this.langKey,
-      required this.activated,
-      this.imageUrl,
-      required this.authorities,
-      this.submissionCount,
-      this.assignmentCount,
-      this.orgUnitCount,
-      required this.activityUIDs,
-      required this.userTeamsUIDs,
-      required this.managedTeamsUIDs,
-      required this.userGroupsUIDs,
-      required this.userFormsUIDs});
-  @override
-  Map<String, Expression> toColumns(bool nullToAbsent) {
-    final map = <String, Expression>{};
-    map['id'] = Variable<String>(id);
-    if (!nullToAbsent || lastModifiedDate != null) {
-      map['last_modified_date'] = Variable<DateTime>(lastModifiedDate);
-    }
-    if (!nullToAbsent || createdDate != null) {
-      map['created_date'] = Variable<DateTime>(createdDate);
-    }
-    map['username'] = Variable<String>(username);
-    if (!nullToAbsent || firstName != null) {
-      map['first_name'] = Variable<String>(firstName);
-    }
-    if (!nullToAbsent || lastName != null) {
-      map['last_name'] = Variable<String>(lastName);
-    }
-    if (!nullToAbsent || mobile != null) {
-      map['mobile'] = Variable<String>(mobile);
-    }
-    if (!nullToAbsent || email != null) {
-      map['email'] = Variable<String>(email);
-    }
-    if (!nullToAbsent || langKey != null) {
-      map['lang_key'] = Variable<String>(langKey);
-    }
-    map['activated'] = Variable<bool>(activated);
-    if (!nullToAbsent || imageUrl != null) {
-      map['image_url'] = Variable<String>(imageUrl);
-    }
-    {
-      map['authorities'] = Variable<String>(
-          $UsersTable.$converterauthorities.toSql(authorities));
-    }
-    if (!nullToAbsent || submissionCount != null) {
-      map['submission_count'] = Variable<int>(submissionCount);
-    }
-    if (!nullToAbsent || assignmentCount != null) {
-      map['assignment_count'] = Variable<int>(assignmentCount);
-    }
-    if (!nullToAbsent || orgUnitCount != null) {
-      map['org_unit_count'] = Variable<int>(orgUnitCount);
-    }
-    {
-      map['activity_u_i_ds'] = Variable<String>(
-          $UsersTable.$converteractivityUIDs.toSql(activityUIDs));
-    }
-    {
-      map['user_teams_u_i_ds'] = Variable<String>(
-          $UsersTable.$converteruserTeamsUIDs.toSql(userTeamsUIDs));
-    }
-    {
-      map['managed_teams_u_i_ds'] = Variable<String>(
-          $UsersTable.$convertermanagedTeamsUIDs.toSql(managedTeamsUIDs));
-    }
-    {
-      map['user_groups_u_i_ds'] = Variable<String>(
-          $UsersTable.$converteruserGroupsUIDs.toSql(userGroupsUIDs));
-    }
-    {
-      map['user_forms_u_i_ds'] = Variable<String>(
-          $UsersTable.$converteruserFormsUIDs.toSql(userFormsUIDs));
-    }
-    return map;
-  }
-
-  UsersCompanion toCompanion(bool nullToAbsent) {
-    return UsersCompanion(
-      id: Value(id),
-      lastModifiedDate: lastModifiedDate == null && nullToAbsent
-          ? const Value.absent()
-          : Value(lastModifiedDate),
-      createdDate: createdDate == null && nullToAbsent
-          ? const Value.absent()
-          : Value(createdDate),
-      username: Value(username),
-      firstName: firstName == null && nullToAbsent
-          ? const Value.absent()
-          : Value(firstName),
-      lastName: lastName == null && nullToAbsent
-          ? const Value.absent()
-          : Value(lastName),
-      mobile:
-          mobile == null && nullToAbsent ? const Value.absent() : Value(mobile),
-      email:
-          email == null && nullToAbsent ? const Value.absent() : Value(email),
-      langKey: langKey == null && nullToAbsent
-          ? const Value.absent()
-          : Value(langKey),
-      activated: Value(activated),
-      imageUrl: imageUrl == null && nullToAbsent
-          ? const Value.absent()
-          : Value(imageUrl),
-      authorities: Value(authorities),
-      submissionCount: submissionCount == null && nullToAbsent
-          ? const Value.absent()
-          : Value(submissionCount),
-      assignmentCount: assignmentCount == null && nullToAbsent
-          ? const Value.absent()
-          : Value(assignmentCount),
-      orgUnitCount: orgUnitCount == null && nullToAbsent
-          ? const Value.absent()
-          : Value(orgUnitCount),
-      activityUIDs: Value(activityUIDs),
-      userTeamsUIDs: Value(userTeamsUIDs),
-      managedTeamsUIDs: Value(managedTeamsUIDs),
-      userGroupsUIDs: Value(userGroupsUIDs),
-      userFormsUIDs: Value(userFormsUIDs),
-    );
-  }
-
-  factory User.fromJson(Map<String, dynamic> json,
-      {ValueSerializer? serializer}) {
-    serializer ??= driftRuntimeOptions.defaultSerializer;
-    return User(
-      id: serializer.fromJson<String>(json['id']),
-      lastModifiedDate:
-          serializer.fromJson<DateTime?>(json['lastModifiedDate']),
-      createdDate: serializer.fromJson<DateTime?>(json['createdDate']),
-      username: serializer.fromJson<String>(json['username']),
-      firstName: serializer.fromJson<String?>(json['firstName']),
-      lastName: serializer.fromJson<String?>(json['lastName']),
-      mobile: serializer.fromJson<String?>(json['mobile']),
-      email: serializer.fromJson<String?>(json['email']),
-      langKey: serializer.fromJson<String?>(json['langKey']),
-      activated: serializer.fromJson<bool>(json['activated']),
-      imageUrl: serializer.fromJson<String?>(json['imageUrl']),
-      authorities: serializer.fromJson<List<String>>(json['authorities']),
-      submissionCount: serializer.fromJson<int?>(json['submissionCount']),
-      assignmentCount: serializer.fromJson<int?>(json['assignmentCount']),
-      orgUnitCount: serializer.fromJson<int?>(json['orgUnitCount']),
-      activityUIDs: serializer.fromJson<List<String>>(json['activityUIDs']),
-      userTeamsUIDs: serializer.fromJson<List<String>>(json['userTeamsUIDs']),
-      managedTeamsUIDs:
-          serializer.fromJson<List<String>>(json['managedTeamsUIDs']),
-      userGroupsUIDs: serializer.fromJson<List<String>>(json['userGroupsUIDs']),
-      userFormsUIDs: serializer.fromJson<List<String>>(json['userFormsUIDs']),
-    );
-  }
-  @override
-  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
-    serializer ??= driftRuntimeOptions.defaultSerializer;
-    return <String, dynamic>{
-      'id': serializer.toJson<String>(id),
-      'lastModifiedDate': serializer.toJson<DateTime?>(lastModifiedDate),
-      'createdDate': serializer.toJson<DateTime?>(createdDate),
-      'username': serializer.toJson<String>(username),
-      'firstName': serializer.toJson<String?>(firstName),
-      'lastName': serializer.toJson<String?>(lastName),
-      'mobile': serializer.toJson<String?>(mobile),
-      'email': serializer.toJson<String?>(email),
-      'langKey': serializer.toJson<String?>(langKey),
-      'activated': serializer.toJson<bool>(activated),
-      'imageUrl': serializer.toJson<String?>(imageUrl),
-      'authorities': serializer.toJson<List<String>>(authorities),
-      'submissionCount': serializer.toJson<int?>(submissionCount),
-      'assignmentCount': serializer.toJson<int?>(assignmentCount),
-      'orgUnitCount': serializer.toJson<int?>(orgUnitCount),
-      'activityUIDs': serializer.toJson<List<String>>(activityUIDs),
-      'userTeamsUIDs': serializer.toJson<List<String>>(userTeamsUIDs),
-      'managedTeamsUIDs': serializer.toJson<List<String>>(managedTeamsUIDs),
-      'userGroupsUIDs': serializer.toJson<List<String>>(userGroupsUIDs),
-      'userFormsUIDs': serializer.toJson<List<String>>(userFormsUIDs),
-    };
-  }
-
-  User copyWith(
-          {String? id,
-          Value<DateTime?> lastModifiedDate = const Value.absent(),
-          Value<DateTime?> createdDate = const Value.absent(),
-          String? username,
-          Value<String?> firstName = const Value.absent(),
-          Value<String?> lastName = const Value.absent(),
-          Value<String?> mobile = const Value.absent(),
-          Value<String?> email = const Value.absent(),
-          Value<String?> langKey = const Value.absent(),
-          bool? activated,
-          Value<String?> imageUrl = const Value.absent(),
-          List<String>? authorities,
-          Value<int?> submissionCount = const Value.absent(),
-          Value<int?> assignmentCount = const Value.absent(),
-          Value<int?> orgUnitCount = const Value.absent(),
-          List<String>? activityUIDs,
-          List<String>? userTeamsUIDs,
-          List<String>? managedTeamsUIDs,
-          List<String>? userGroupsUIDs,
-          List<String>? userFormsUIDs}) =>
-      User(
-        id: id ?? this.id,
-        lastModifiedDate: lastModifiedDate.present
-            ? lastModifiedDate.value
-            : this.lastModifiedDate,
-        createdDate: createdDate.present ? createdDate.value : this.createdDate,
-        username: username ?? this.username,
-        firstName: firstName.present ? firstName.value : this.firstName,
-        lastName: lastName.present ? lastName.value : this.lastName,
-        mobile: mobile.present ? mobile.value : this.mobile,
-        email: email.present ? email.value : this.email,
-        langKey: langKey.present ? langKey.value : this.langKey,
-        activated: activated ?? this.activated,
-        imageUrl: imageUrl.present ? imageUrl.value : this.imageUrl,
-        authorities: authorities ?? this.authorities,
-        submissionCount: submissionCount.present
-            ? submissionCount.value
-            : this.submissionCount,
-        assignmentCount: assignmentCount.present
-            ? assignmentCount.value
-            : this.assignmentCount,
-        orgUnitCount:
-            orgUnitCount.present ? orgUnitCount.value : this.orgUnitCount,
-        activityUIDs: activityUIDs ?? this.activityUIDs,
-        userTeamsUIDs: userTeamsUIDs ?? this.userTeamsUIDs,
-        managedTeamsUIDs: managedTeamsUIDs ?? this.managedTeamsUIDs,
-        userGroupsUIDs: userGroupsUIDs ?? this.userGroupsUIDs,
-        userFormsUIDs: userFormsUIDs ?? this.userFormsUIDs,
-      );
-  User copyWithCompanion(UsersCompanion data) {
-    return User(
-      id: data.id.present ? data.id.value : this.id,
-      lastModifiedDate: data.lastModifiedDate.present
-          ? data.lastModifiedDate.value
-          : this.lastModifiedDate,
-      createdDate:
-          data.createdDate.present ? data.createdDate.value : this.createdDate,
-      username: data.username.present ? data.username.value : this.username,
-      firstName: data.firstName.present ? data.firstName.value : this.firstName,
-      lastName: data.lastName.present ? data.lastName.value : this.lastName,
-      mobile: data.mobile.present ? data.mobile.value : this.mobile,
-      email: data.email.present ? data.email.value : this.email,
-      langKey: data.langKey.present ? data.langKey.value : this.langKey,
-      activated: data.activated.present ? data.activated.value : this.activated,
-      imageUrl: data.imageUrl.present ? data.imageUrl.value : this.imageUrl,
-      authorities:
-          data.authorities.present ? data.authorities.value : this.authorities,
-      submissionCount: data.submissionCount.present
-          ? data.submissionCount.value
-          : this.submissionCount,
-      assignmentCount: data.assignmentCount.present
-          ? data.assignmentCount.value
-          : this.assignmentCount,
-      orgUnitCount: data.orgUnitCount.present
-          ? data.orgUnitCount.value
-          : this.orgUnitCount,
-      activityUIDs: data.activityUIDs.present
-          ? data.activityUIDs.value
-          : this.activityUIDs,
-      userTeamsUIDs: data.userTeamsUIDs.present
-          ? data.userTeamsUIDs.value
-          : this.userTeamsUIDs,
-      managedTeamsUIDs: data.managedTeamsUIDs.present
-          ? data.managedTeamsUIDs.value
-          : this.managedTeamsUIDs,
-      userGroupsUIDs: data.userGroupsUIDs.present
-          ? data.userGroupsUIDs.value
-          : this.userGroupsUIDs,
-      userFormsUIDs: data.userFormsUIDs.present
-          ? data.userFormsUIDs.value
-          : this.userFormsUIDs,
-    );
-  }
-
-  @override
-  String toString() {
-    return (StringBuffer('User(')
-          ..write('id: $id, ')
-          ..write('lastModifiedDate: $lastModifiedDate, ')
-          ..write('createdDate: $createdDate, ')
-          ..write('username: $username, ')
-          ..write('firstName: $firstName, ')
-          ..write('lastName: $lastName, ')
-          ..write('mobile: $mobile, ')
-          ..write('email: $email, ')
-          ..write('langKey: $langKey, ')
-          ..write('activated: $activated, ')
-          ..write('imageUrl: $imageUrl, ')
-          ..write('authorities: $authorities, ')
-          ..write('submissionCount: $submissionCount, ')
-          ..write('assignmentCount: $assignmentCount, ')
-          ..write('orgUnitCount: $orgUnitCount, ')
-          ..write('activityUIDs: $activityUIDs, ')
-          ..write('userTeamsUIDs: $userTeamsUIDs, ')
-          ..write('managedTeamsUIDs: $managedTeamsUIDs, ')
-          ..write('userGroupsUIDs: $userGroupsUIDs, ')
-          ..write('userFormsUIDs: $userFormsUIDs')
-          ..write(')'))
-        .toString();
-  }
-
-  @override
-  int get hashCode => Object.hash(
-      id,
-      lastModifiedDate,
-      createdDate,
-      username,
-      firstName,
-      lastName,
-      mobile,
-      email,
-      langKey,
-      activated,
-      imageUrl,
-      authorities,
-      submissionCount,
-      assignmentCount,
-      orgUnitCount,
-      activityUIDs,
-      userTeamsUIDs,
-      managedTeamsUIDs,
-      userGroupsUIDs,
-      userFormsUIDs);
-  @override
-  bool operator ==(Object other) =>
-      identical(this, other) ||
-      (other is User &&
-          other.id == this.id &&
-          other.lastModifiedDate == this.lastModifiedDate &&
-          other.createdDate == this.createdDate &&
-          other.username == this.username &&
-          other.firstName == this.firstName &&
-          other.lastName == this.lastName &&
-          other.mobile == this.mobile &&
-          other.email == this.email &&
-          other.langKey == this.langKey &&
-          other.activated == this.activated &&
-          other.imageUrl == this.imageUrl &&
-          other.authorities == this.authorities &&
-          other.submissionCount == this.submissionCount &&
-          other.assignmentCount == this.assignmentCount &&
-          other.orgUnitCount == this.orgUnitCount &&
-          other.activityUIDs == this.activityUIDs &&
-          other.userTeamsUIDs == this.userTeamsUIDs &&
-          other.managedTeamsUIDs == this.managedTeamsUIDs &&
-          other.userGroupsUIDs == this.userGroupsUIDs &&
-          other.userFormsUIDs == this.userFormsUIDs);
-}
-
-class UsersCompanion extends UpdateCompanion<User> {
-  final Value<String> id;
-  final Value<DateTime?> lastModifiedDate;
-  final Value<DateTime?> createdDate;
-  final Value<String> username;
-  final Value<String?> firstName;
-  final Value<String?> lastName;
-  final Value<String?> mobile;
-  final Value<String?> email;
-  final Value<String?> langKey;
-  final Value<bool> activated;
-  final Value<String?> imageUrl;
-  final Value<List<String>> authorities;
-  final Value<int?> submissionCount;
-  final Value<int?> assignmentCount;
-  final Value<int?> orgUnitCount;
-  final Value<List<String>> activityUIDs;
-  final Value<List<String>> userTeamsUIDs;
-  final Value<List<String>> managedTeamsUIDs;
-  final Value<List<String>> userGroupsUIDs;
-  final Value<List<String>> userFormsUIDs;
-  final Value<int> rowid;
-  const UsersCompanion({
-    this.id = const Value.absent(),
-    this.lastModifiedDate = const Value.absent(),
-    this.createdDate = const Value.absent(),
-    this.username = const Value.absent(),
-    this.firstName = const Value.absent(),
-    this.lastName = const Value.absent(),
-    this.mobile = const Value.absent(),
-    this.email = const Value.absent(),
-    this.langKey = const Value.absent(),
-    this.activated = const Value.absent(),
-    this.imageUrl = const Value.absent(),
-    this.authorities = const Value.absent(),
-    this.submissionCount = const Value.absent(),
-    this.assignmentCount = const Value.absent(),
-    this.orgUnitCount = const Value.absent(),
-    this.activityUIDs = const Value.absent(),
-    this.userTeamsUIDs = const Value.absent(),
-    this.managedTeamsUIDs = const Value.absent(),
-    this.userGroupsUIDs = const Value.absent(),
-    this.userFormsUIDs = const Value.absent(),
-    this.rowid = const Value.absent(),
-  });
-  UsersCompanion.insert({
-    required String id,
-    this.lastModifiedDate = const Value.absent(),
-    this.createdDate = const Value.absent(),
-    required String username,
-    this.firstName = const Value.absent(),
-    this.lastName = const Value.absent(),
-    this.mobile = const Value.absent(),
-    this.email = const Value.absent(),
-    this.langKey = const Value.absent(),
-    this.activated = const Value.absent(),
-    this.imageUrl = const Value.absent(),
-    required List<String> authorities,
-    this.submissionCount = const Value.absent(),
-    this.assignmentCount = const Value.absent(),
-    this.orgUnitCount = const Value.absent(),
-    required List<String> activityUIDs,
-    required List<String> userTeamsUIDs,
-    required List<String> managedTeamsUIDs,
-    required List<String> userGroupsUIDs,
-    required List<String> userFormsUIDs,
-    this.rowid = const Value.absent(),
-  })  : id = Value(id),
-        username = Value(username),
-        authorities = Value(authorities),
-        activityUIDs = Value(activityUIDs),
-        userTeamsUIDs = Value(userTeamsUIDs),
-        managedTeamsUIDs = Value(managedTeamsUIDs),
-        userGroupsUIDs = Value(userGroupsUIDs),
-        userFormsUIDs = Value(userFormsUIDs);
-  static Insertable<User> custom({
-    Expression<String>? id,
-    Expression<DateTime>? lastModifiedDate,
-    Expression<DateTime>? createdDate,
-    Expression<String>? username,
-    Expression<String>? firstName,
-    Expression<String>? lastName,
-    Expression<String>? mobile,
-    Expression<String>? email,
-    Expression<String>? langKey,
-    Expression<bool>? activated,
-    Expression<String>? imageUrl,
-    Expression<String>? authorities,
-    Expression<int>? submissionCount,
-    Expression<int>? assignmentCount,
-    Expression<int>? orgUnitCount,
-    Expression<String>? activityUIDs,
-    Expression<String>? userTeamsUIDs,
-    Expression<String>? managedTeamsUIDs,
-    Expression<String>? userGroupsUIDs,
-    Expression<String>? userFormsUIDs,
-    Expression<int>? rowid,
-  }) {
-    return RawValuesInsertable({
-      if (id != null) 'id': id,
-      if (lastModifiedDate != null) 'last_modified_date': lastModifiedDate,
-      if (createdDate != null) 'created_date': createdDate,
-      if (username != null) 'username': username,
-      if (firstName != null) 'first_name': firstName,
-      if (lastName != null) 'last_name': lastName,
-      if (mobile != null) 'mobile': mobile,
-      if (email != null) 'email': email,
-      if (langKey != null) 'lang_key': langKey,
-      if (activated != null) 'activated': activated,
-      if (imageUrl != null) 'image_url': imageUrl,
-      if (authorities != null) 'authorities': authorities,
-      if (submissionCount != null) 'submission_count': submissionCount,
-      if (assignmentCount != null) 'assignment_count': assignmentCount,
-      if (orgUnitCount != null) 'org_unit_count': orgUnitCount,
-      if (activityUIDs != null) 'activity_u_i_ds': activityUIDs,
-      if (userTeamsUIDs != null) 'user_teams_u_i_ds': userTeamsUIDs,
-      if (managedTeamsUIDs != null) 'managed_teams_u_i_ds': managedTeamsUIDs,
-      if (userGroupsUIDs != null) 'user_groups_u_i_ds': userGroupsUIDs,
-      if (userFormsUIDs != null) 'user_forms_u_i_ds': userFormsUIDs,
-      if (rowid != null) 'rowid': rowid,
-    });
-  }
-
-  UsersCompanion copyWith(
-      {Value<String>? id,
-      Value<DateTime?>? lastModifiedDate,
-      Value<DateTime?>? createdDate,
-      Value<String>? username,
-      Value<String?>? firstName,
-      Value<String?>? lastName,
-      Value<String?>? mobile,
-      Value<String?>? email,
-      Value<String?>? langKey,
-      Value<bool>? activated,
-      Value<String?>? imageUrl,
-      Value<List<String>>? authorities,
-      Value<int?>? submissionCount,
-      Value<int?>? assignmentCount,
-      Value<int?>? orgUnitCount,
-      Value<List<String>>? activityUIDs,
-      Value<List<String>>? userTeamsUIDs,
-      Value<List<String>>? managedTeamsUIDs,
-      Value<List<String>>? userGroupsUIDs,
-      Value<List<String>>? userFormsUIDs,
-      Value<int>? rowid}) {
-    return UsersCompanion(
-      id: id ?? this.id,
-      lastModifiedDate: lastModifiedDate ?? this.lastModifiedDate,
-      createdDate: createdDate ?? this.createdDate,
-      username: username ?? this.username,
-      firstName: firstName ?? this.firstName,
-      lastName: lastName ?? this.lastName,
-      mobile: mobile ?? this.mobile,
-      email: email ?? this.email,
-      langKey: langKey ?? this.langKey,
-      activated: activated ?? this.activated,
-      imageUrl: imageUrl ?? this.imageUrl,
-      authorities: authorities ?? this.authorities,
-      submissionCount: submissionCount ?? this.submissionCount,
-      assignmentCount: assignmentCount ?? this.assignmentCount,
-      orgUnitCount: orgUnitCount ?? this.orgUnitCount,
-      activityUIDs: activityUIDs ?? this.activityUIDs,
-      userTeamsUIDs: userTeamsUIDs ?? this.userTeamsUIDs,
-      managedTeamsUIDs: managedTeamsUIDs ?? this.managedTeamsUIDs,
-      userGroupsUIDs: userGroupsUIDs ?? this.userGroupsUIDs,
-      userFormsUIDs: userFormsUIDs ?? this.userFormsUIDs,
-      rowid: rowid ?? this.rowid,
-    );
-  }
-
-  @override
-  Map<String, Expression> toColumns(bool nullToAbsent) {
-    final map = <String, Expression>{};
-    if (id.present) {
-      map['id'] = Variable<String>(id.value);
-    }
-    if (lastModifiedDate.present) {
-      map['last_modified_date'] = Variable<DateTime>(lastModifiedDate.value);
-    }
-    if (createdDate.present) {
-      map['created_date'] = Variable<DateTime>(createdDate.value);
-    }
-    if (username.present) {
-      map['username'] = Variable<String>(username.value);
-    }
-    if (firstName.present) {
-      map['first_name'] = Variable<String>(firstName.value);
-    }
-    if (lastName.present) {
-      map['last_name'] = Variable<String>(lastName.value);
-    }
-    if (mobile.present) {
-      map['mobile'] = Variable<String>(mobile.value);
-    }
-    if (email.present) {
-      map['email'] = Variable<String>(email.value);
-    }
-    if (langKey.present) {
-      map['lang_key'] = Variable<String>(langKey.value);
-    }
-    if (activated.present) {
-      map['activated'] = Variable<bool>(activated.value);
-    }
-    if (imageUrl.present) {
-      map['image_url'] = Variable<String>(imageUrl.value);
-    }
-    if (authorities.present) {
-      map['authorities'] = Variable<String>(
-          $UsersTable.$converterauthorities.toSql(authorities.value));
-    }
-    if (submissionCount.present) {
-      map['submission_count'] = Variable<int>(submissionCount.value);
-    }
-    if (assignmentCount.present) {
-      map['assignment_count'] = Variable<int>(assignmentCount.value);
-    }
-    if (orgUnitCount.present) {
-      map['org_unit_count'] = Variable<int>(orgUnitCount.value);
-    }
-    if (activityUIDs.present) {
-      map['activity_u_i_ds'] = Variable<String>(
-          $UsersTable.$converteractivityUIDs.toSql(activityUIDs.value));
-    }
-    if (userTeamsUIDs.present) {
-      map['user_teams_u_i_ds'] = Variable<String>(
-          $UsersTable.$converteruserTeamsUIDs.toSql(userTeamsUIDs.value));
-    }
-    if (managedTeamsUIDs.present) {
-      map['managed_teams_u_i_ds'] = Variable<String>(
-          $UsersTable.$convertermanagedTeamsUIDs.toSql(managedTeamsUIDs.value));
-    }
-    if (userGroupsUIDs.present) {
-      map['user_groups_u_i_ds'] = Variable<String>(
-          $UsersTable.$converteruserGroupsUIDs.toSql(userGroupsUIDs.value));
-    }
-    if (userFormsUIDs.present) {
-      map['user_forms_u_i_ds'] = Variable<String>(
-          $UsersTable.$converteruserFormsUIDs.toSql(userFormsUIDs.value));
-    }
-    if (rowid.present) {
-      map['rowid'] = Variable<int>(rowid.value);
-    }
-    return map;
-  }
-
-  @override
-  String toString() {
-    return (StringBuffer('UsersCompanion(')
-          ..write('id: $id, ')
-          ..write('lastModifiedDate: $lastModifiedDate, ')
-          ..write('createdDate: $createdDate, ')
-          ..write('username: $username, ')
-          ..write('firstName: $firstName, ')
-          ..write('lastName: $lastName, ')
-          ..write('mobile: $mobile, ')
-          ..write('email: $email, ')
-          ..write('langKey: $langKey, ')
-          ..write('activated: $activated, ')
-          ..write('imageUrl: $imageUrl, ')
-          ..write('authorities: $authorities, ')
-          ..write('submissionCount: $submissionCount, ')
-          ..write('assignmentCount: $assignmentCount, ')
-          ..write('orgUnitCount: $orgUnitCount, ')
-          ..write('activityUIDs: $activityUIDs, ')
-          ..write('userTeamsUIDs: $userTeamsUIDs, ')
-          ..write('managedTeamsUIDs: $managedTeamsUIDs, ')
-          ..write('userGroupsUIDs: $userGroupsUIDs, ')
-          ..write('userFormsUIDs: $userFormsUIDs, ')
-          ..write('rowid: $rowid')
-          ..write(')'))
-        .toString();
-  }
-}
-
 class $OrgUnitsTable extends OrgUnits with TableInfo<$OrgUnitsTable, OrgUnit> {
   @override
   final GeneratedDatabase attachedDatabase;
@@ -1012,14 +42,6 @@ class $OrgUnitsTable extends OrgUnits with TableInfo<$OrgUnitsTable, OrgUnit> {
               requiredDuringInsert: false,
               clientDefault: () => '{}')
           .withConverter<Map<String, dynamic>?>($OrgUnitsTable.$converterlabel);
-  @override
-  late final GeneratedColumnWithTypeConverter<List<Translation>, String>
-      translations = GeneratedColumn<String>('translations', aliasedName, false,
-              type: DriftSqlType.string,
-              requiredDuringInsert: false,
-              clientDefault: () => '[]')
-          .withConverter<List<Translation>>(
-              $OrgUnitsTable.$convertertranslations);
   static const VerificationMeta _nameMeta = const VerificationMeta('name');
   @override
   late final GeneratedColumn<String> name = GeneratedColumn<String>(
@@ -1055,7 +77,6 @@ class $OrgUnitsTable extends OrgUnits with TableInfo<$OrgUnitsTable, OrgUnit> {
         createdDate,
         displayName,
         label,
-        translations,
         name,
         code,
         path,
@@ -1140,9 +161,6 @@ class $OrgUnitsTable extends OrgUnits with TableInfo<$OrgUnitsTable, OrgUnit> {
           .read(DriftSqlType.string, data['${effectivePrefix}display_name']),
       label: $OrgUnitsTable.$converterlabel.fromSql(attachedDatabase.typeMapping
           .read(DriftSqlType.string, data['${effectivePrefix}label'])),
-      translations: $OrgUnitsTable.$convertertranslations.fromSql(
-          attachedDatabase.typeMapping.read(
-              DriftSqlType.string, data['${effectivePrefix}translations'])!),
       name: attachedDatabase.typeMapping
           .read(DriftSqlType.string, data['${effectivePrefix}name'])!,
       code: attachedDatabase.typeMapping
@@ -1163,8 +181,6 @@ class $OrgUnitsTable extends OrgUnits with TableInfo<$OrgUnitsTable, OrgUnit> {
 
   static TypeConverter<Map<String, dynamic>?, String?> $converterlabel =
       const NullAwareMapConverter();
-  static TypeConverter<List<Translation>, String> $convertertranslations =
-      const TranslationConverter();
 }
 
 class OrgUnit extends DataClass implements Insertable<OrgUnit> {
@@ -1173,7 +189,6 @@ class OrgUnit extends DataClass implements Insertable<OrgUnit> {
   final DateTime? createdDate;
   final String? displayName;
   final Map<String, dynamic>? label;
-  final List<Translation> translations;
   final String name;
   final String? code;
 
@@ -1187,7 +202,6 @@ class OrgUnit extends DataClass implements Insertable<OrgUnit> {
       this.createdDate,
       this.displayName,
       this.label,
-      required this.translations,
       required this.name,
       this.code,
       required this.path,
@@ -1209,10 +223,6 @@ class OrgUnit extends DataClass implements Insertable<OrgUnit> {
     if (!nullToAbsent || label != null) {
       map['label'] =
           Variable<String>($OrgUnitsTable.$converterlabel.toSql(label));
-    }
-    {
-      map['translations'] = Variable<String>(
-          $OrgUnitsTable.$convertertranslations.toSql(translations));
     }
     map['name'] = Variable<String>(name);
     if (!nullToAbsent || code != null) {
@@ -1240,7 +250,6 @@ class OrgUnit extends DataClass implements Insertable<OrgUnit> {
           : Value(displayName),
       label:
           label == null && nullToAbsent ? const Value.absent() : Value(label),
-      translations: Value(translations),
       name: Value(name),
       code: code == null && nullToAbsent ? const Value.absent() : Value(code),
       path: Value(path),
@@ -1260,8 +269,6 @@ class OrgUnit extends DataClass implements Insertable<OrgUnit> {
       createdDate: serializer.fromJson<DateTime?>(json['createdDate']),
       displayName: serializer.fromJson<String?>(json['displayName']),
       label: serializer.fromJson<Map<String, dynamic>?>(json['label']),
-      translations:
-          serializer.fromJson<List<Translation>>(json['translations']),
       name: serializer.fromJson<String>(json['name']),
       code: serializer.fromJson<String?>(json['code']),
       path: serializer.fromJson<String>(json['path']),
@@ -1278,7 +285,6 @@ class OrgUnit extends DataClass implements Insertable<OrgUnit> {
       'createdDate': serializer.toJson<DateTime?>(createdDate),
       'displayName': serializer.toJson<String?>(displayName),
       'label': serializer.toJson<Map<String, dynamic>?>(label),
-      'translations': serializer.toJson<List<Translation>>(translations),
       'name': serializer.toJson<String>(name),
       'code': serializer.toJson<String?>(code),
       'path': serializer.toJson<String>(path),
@@ -1293,7 +299,6 @@ class OrgUnit extends DataClass implements Insertable<OrgUnit> {
           Value<DateTime?> createdDate = const Value.absent(),
           Value<String?> displayName = const Value.absent(),
           Value<Map<String, dynamic>?> label = const Value.absent(),
-          List<Translation>? translations,
           String? name,
           Value<String?> code = const Value.absent(),
           String? path,
@@ -1307,7 +312,6 @@ class OrgUnit extends DataClass implements Insertable<OrgUnit> {
         createdDate: createdDate.present ? createdDate.value : this.createdDate,
         displayName: displayName.present ? displayName.value : this.displayName,
         label: label.present ? label.value : this.label,
-        translations: translations ?? this.translations,
         name: name ?? this.name,
         code: code.present ? code.value : this.code,
         path: path ?? this.path,
@@ -1325,9 +329,6 @@ class OrgUnit extends DataClass implements Insertable<OrgUnit> {
       displayName:
           data.displayName.present ? data.displayName.value : this.displayName,
       label: data.label.present ? data.label.value : this.label,
-      translations: data.translations.present
-          ? data.translations.value
-          : this.translations,
       name: data.name.present ? data.name.value : this.name,
       code: data.code.present ? data.code.value : this.code,
       path: data.path.present ? data.path.value : this.path,
@@ -1344,7 +345,6 @@ class OrgUnit extends DataClass implements Insertable<OrgUnit> {
           ..write('createdDate: $createdDate, ')
           ..write('displayName: $displayName, ')
           ..write('label: $label, ')
-          ..write('translations: $translations, ')
           ..write('name: $name, ')
           ..write('code: $code, ')
           ..write('path: $path, ')
@@ -1356,7 +356,7 @@ class OrgUnit extends DataClass implements Insertable<OrgUnit> {
 
   @override
   int get hashCode => Object.hash(id, lastModifiedDate, createdDate,
-      displayName, label, translations, name, code, path, level, parent);
+      displayName, label, name, code, path, level, parent);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -1366,7 +366,6 @@ class OrgUnit extends DataClass implements Insertable<OrgUnit> {
           other.createdDate == this.createdDate &&
           other.displayName == this.displayName &&
           other.label == this.label &&
-          other.translations == this.translations &&
           other.name == this.name &&
           other.code == this.code &&
           other.path == this.path &&
@@ -1380,7 +379,6 @@ class OrgUnitsCompanion extends UpdateCompanion<OrgUnit> {
   final Value<DateTime?> createdDate;
   final Value<String?> displayName;
   final Value<Map<String, dynamic>?> label;
-  final Value<List<Translation>> translations;
   final Value<String> name;
   final Value<String?> code;
   final Value<String> path;
@@ -1393,7 +391,6 @@ class OrgUnitsCompanion extends UpdateCompanion<OrgUnit> {
     this.createdDate = const Value.absent(),
     this.displayName = const Value.absent(),
     this.label = const Value.absent(),
-    this.translations = const Value.absent(),
     this.name = const Value.absent(),
     this.code = const Value.absent(),
     this.path = const Value.absent(),
@@ -1407,7 +404,6 @@ class OrgUnitsCompanion extends UpdateCompanion<OrgUnit> {
     this.createdDate = const Value.absent(),
     this.displayName = const Value.absent(),
     this.label = const Value.absent(),
-    this.translations = const Value.absent(),
     required String name,
     this.code = const Value.absent(),
     required String path,
@@ -1424,7 +420,6 @@ class OrgUnitsCompanion extends UpdateCompanion<OrgUnit> {
     Expression<DateTime>? createdDate,
     Expression<String>? displayName,
     Expression<String>? label,
-    Expression<String>? translations,
     Expression<String>? name,
     Expression<String>? code,
     Expression<String>? path,
@@ -1438,7 +433,6 @@ class OrgUnitsCompanion extends UpdateCompanion<OrgUnit> {
       if (createdDate != null) 'created_date': createdDate,
       if (displayName != null) 'display_name': displayName,
       if (label != null) 'label': label,
-      if (translations != null) 'translations': translations,
       if (name != null) 'name': name,
       if (code != null) 'code': code,
       if (path != null) 'path': path,
@@ -1454,7 +448,6 @@ class OrgUnitsCompanion extends UpdateCompanion<OrgUnit> {
       Value<DateTime?>? createdDate,
       Value<String?>? displayName,
       Value<Map<String, dynamic>?>? label,
-      Value<List<Translation>>? translations,
       Value<String>? name,
       Value<String?>? code,
       Value<String>? path,
@@ -1467,7 +460,6 @@ class OrgUnitsCompanion extends UpdateCompanion<OrgUnit> {
       createdDate: createdDate ?? this.createdDate,
       displayName: displayName ?? this.displayName,
       label: label ?? this.label,
-      translations: translations ?? this.translations,
       name: name ?? this.name,
       code: code ?? this.code,
       path: path ?? this.path,
@@ -1495,10 +487,6 @@ class OrgUnitsCompanion extends UpdateCompanion<OrgUnit> {
     if (label.present) {
       map['label'] =
           Variable<String>($OrgUnitsTable.$converterlabel.toSql(label.value));
-    }
-    if (translations.present) {
-      map['translations'] = Variable<String>(
-          $OrgUnitsTable.$convertertranslations.toSql(translations.value));
     }
     if (name.present) {
       map['name'] = Variable<String>(name.value);
@@ -1529,1039 +517,11 @@ class OrgUnitsCompanion extends UpdateCompanion<OrgUnit> {
           ..write('createdDate: $createdDate, ')
           ..write('displayName: $displayName, ')
           ..write('label: $label, ')
-          ..write('translations: $translations, ')
           ..write('name: $name, ')
           ..write('code: $code, ')
           ..write('path: $path, ')
           ..write('level: $level, ')
           ..write('parent: $parent, ')
-          ..write('rowid: $rowid')
-          ..write(')'))
-        .toString();
-  }
-}
-
-class $OuLevelsTable extends OuLevels with TableInfo<$OuLevelsTable, OuLevel> {
-  @override
-  final GeneratedDatabase attachedDatabase;
-  final String? _alias;
-  $OuLevelsTable(this.attachedDatabase, [this._alias]);
-  static const VerificationMeta _idMeta = const VerificationMeta('id');
-  @override
-  late final GeneratedColumn<String> id = GeneratedColumn<String>(
-      'id', aliasedName, false,
-      type: DriftSqlType.string, requiredDuringInsert: true);
-  static const VerificationMeta _lastModifiedDateMeta =
-      const VerificationMeta('lastModifiedDate');
-  @override
-  late final GeneratedColumn<DateTime> lastModifiedDate =
-      GeneratedColumn<DateTime>('last_modified_date', aliasedName, true,
-          type: DriftSqlType.dateTime,
-          requiredDuringInsert: false,
-          clientDefault: () => DateTime.now().toUtc());
-  static const VerificationMeta _createdDateMeta =
-      const VerificationMeta('createdDate');
-  @override
-  late final GeneratedColumn<DateTime> createdDate = GeneratedColumn<DateTime>(
-      'created_date', aliasedName, true,
-      type: DriftSqlType.dateTime,
-      requiredDuringInsert: false,
-      clientDefault: () => DateTime.now().toUtc());
-  static const VerificationMeta _displayNameMeta =
-      const VerificationMeta('displayName');
-  @override
-  late final GeneratedColumn<String> displayName = GeneratedColumn<String>(
-      'display_name', aliasedName, true,
-      type: DriftSqlType.string, requiredDuringInsert: false);
-  @override
-  late final GeneratedColumnWithTypeConverter<Map<String, dynamic>?, String>
-      label = GeneratedColumn<String>('label', aliasedName, true,
-              type: DriftSqlType.string,
-              requiredDuringInsert: false,
-              clientDefault: () => '{}')
-          .withConverter<Map<String, dynamic>?>($OuLevelsTable.$converterlabel);
-  @override
-  late final GeneratedColumnWithTypeConverter<List<Translation>, String>
-      translations = GeneratedColumn<String>('translations', aliasedName, false,
-              type: DriftSqlType.string,
-              requiredDuringInsert: false,
-              clientDefault: () => '[]')
-          .withConverter<List<Translation>>(
-              $OuLevelsTable.$convertertranslations);
-  static const VerificationMeta _nameMeta = const VerificationMeta('name');
-  @override
-  late final GeneratedColumn<String> name = GeneratedColumn<String>(
-      'name', aliasedName, false,
-      type: DriftSqlType.string, requiredDuringInsert: true);
-  static const VerificationMeta _codeMeta = const VerificationMeta('code');
-  @override
-  late final GeneratedColumn<String> code = GeneratedColumn<String>(
-      'code', aliasedName, true,
-      type: DriftSqlType.string, requiredDuringInsert: false);
-  static const VerificationMeta _levelMeta = const VerificationMeta('level');
-  @override
-  late final GeneratedColumn<int> level = GeneratedColumn<int>(
-      'level', aliasedName, false,
-      type: DriftSqlType.int, requiredDuringInsert: true);
-  static const VerificationMeta _offlineLevelsMeta =
-      const VerificationMeta('offlineLevels');
-  @override
-  late final GeneratedColumn<int> offlineLevels = GeneratedColumn<int>(
-      'offline_levels', aliasedName, true,
-      type: DriftSqlType.int, requiredDuringInsert: false);
-  @override
-  List<GeneratedColumn> get $columns => [
-        id,
-        lastModifiedDate,
-        createdDate,
-        displayName,
-        label,
-        translations,
-        name,
-        code,
-        level,
-        offlineLevels
-      ];
-  @override
-  String get aliasedName => _alias ?? actualTableName;
-  @override
-  String get actualTableName => $name;
-  static const String $name = 'ou_levels';
-  @override
-  VerificationContext validateIntegrity(Insertable<OuLevel> instance,
-      {bool isInserting = false}) {
-    final context = VerificationContext();
-    final data = instance.toColumns(true);
-    if (data.containsKey('id')) {
-      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
-    } else if (isInserting) {
-      context.missing(_idMeta);
-    }
-    if (data.containsKey('last_modified_date')) {
-      context.handle(
-          _lastModifiedDateMeta,
-          lastModifiedDate.isAcceptableOrUnknown(
-              data['last_modified_date']!, _lastModifiedDateMeta));
-    }
-    if (data.containsKey('created_date')) {
-      context.handle(
-          _createdDateMeta,
-          createdDate.isAcceptableOrUnknown(
-              data['created_date']!, _createdDateMeta));
-    }
-    if (data.containsKey('display_name')) {
-      context.handle(
-          _displayNameMeta,
-          displayName.isAcceptableOrUnknown(
-              data['display_name']!, _displayNameMeta));
-    }
-    if (data.containsKey('name')) {
-      context.handle(
-          _nameMeta, name.isAcceptableOrUnknown(data['name']!, _nameMeta));
-    } else if (isInserting) {
-      context.missing(_nameMeta);
-    }
-    if (data.containsKey('code')) {
-      context.handle(
-          _codeMeta, code.isAcceptableOrUnknown(data['code']!, _codeMeta));
-    }
-    if (data.containsKey('level')) {
-      context.handle(
-          _levelMeta, level.isAcceptableOrUnknown(data['level']!, _levelMeta));
-    } else if (isInserting) {
-      context.missing(_levelMeta);
-    }
-    if (data.containsKey('offline_levels')) {
-      context.handle(
-          _offlineLevelsMeta,
-          offlineLevels.isAcceptableOrUnknown(
-              data['offline_levels']!, _offlineLevelsMeta));
-    }
-    return context;
-  }
-
-  @override
-  Set<GeneratedColumn> get $primaryKey => {id};
-  @override
-  OuLevel map(Map<String, dynamic> data, {String? tablePrefix}) {
-    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
-    return OuLevel(
-      id: attachedDatabase.typeMapping
-          .read(DriftSqlType.string, data['${effectivePrefix}id'])!,
-      lastModifiedDate: attachedDatabase.typeMapping.read(
-          DriftSqlType.dateTime, data['${effectivePrefix}last_modified_date']),
-      createdDate: attachedDatabase.typeMapping
-          .read(DriftSqlType.dateTime, data['${effectivePrefix}created_date']),
-      displayName: attachedDatabase.typeMapping
-          .read(DriftSqlType.string, data['${effectivePrefix}display_name']),
-      label: $OuLevelsTable.$converterlabel.fromSql(attachedDatabase.typeMapping
-          .read(DriftSqlType.string, data['${effectivePrefix}label'])),
-      translations: $OuLevelsTable.$convertertranslations.fromSql(
-          attachedDatabase.typeMapping.read(
-              DriftSqlType.string, data['${effectivePrefix}translations'])!),
-      name: attachedDatabase.typeMapping
-          .read(DriftSqlType.string, data['${effectivePrefix}name'])!,
-      code: attachedDatabase.typeMapping
-          .read(DriftSqlType.string, data['${effectivePrefix}code']),
-      level: attachedDatabase.typeMapping
-          .read(DriftSqlType.int, data['${effectivePrefix}level'])!,
-      offlineLevels: attachedDatabase.typeMapping
-          .read(DriftSqlType.int, data['${effectivePrefix}offline_levels']),
-    );
-  }
-
-  @override
-  $OuLevelsTable createAlias(String alias) {
-    return $OuLevelsTable(attachedDatabase, alias);
-  }
-
-  static TypeConverter<Map<String, dynamic>?, String?> $converterlabel =
-      const NullAwareMapConverter();
-  static TypeConverter<List<Translation>, String> $convertertranslations =
-      const TranslationConverter();
-}
-
-class OuLevel extends DataClass implements Insertable<OuLevel> {
-  final String id;
-  final DateTime? lastModifiedDate;
-  final DateTime? createdDate;
-  final String? displayName;
-  final Map<String, dynamic>? label;
-  final List<Translation> translations;
-  final String name;
-  final String? code;
-  final int level;
-  final int? offlineLevels;
-  const OuLevel(
-      {required this.id,
-      this.lastModifiedDate,
-      this.createdDate,
-      this.displayName,
-      this.label,
-      required this.translations,
-      required this.name,
-      this.code,
-      required this.level,
-      this.offlineLevels});
-  @override
-  Map<String, Expression> toColumns(bool nullToAbsent) {
-    final map = <String, Expression>{};
-    map['id'] = Variable<String>(id);
-    if (!nullToAbsent || lastModifiedDate != null) {
-      map['last_modified_date'] = Variable<DateTime>(lastModifiedDate);
-    }
-    if (!nullToAbsent || createdDate != null) {
-      map['created_date'] = Variable<DateTime>(createdDate);
-    }
-    if (!nullToAbsent || displayName != null) {
-      map['display_name'] = Variable<String>(displayName);
-    }
-    if (!nullToAbsent || label != null) {
-      map['label'] =
-          Variable<String>($OuLevelsTable.$converterlabel.toSql(label));
-    }
-    {
-      map['translations'] = Variable<String>(
-          $OuLevelsTable.$convertertranslations.toSql(translations));
-    }
-    map['name'] = Variable<String>(name);
-    if (!nullToAbsent || code != null) {
-      map['code'] = Variable<String>(code);
-    }
-    map['level'] = Variable<int>(level);
-    if (!nullToAbsent || offlineLevels != null) {
-      map['offline_levels'] = Variable<int>(offlineLevels);
-    }
-    return map;
-  }
-
-  OuLevelsCompanion toCompanion(bool nullToAbsent) {
-    return OuLevelsCompanion(
-      id: Value(id),
-      lastModifiedDate: lastModifiedDate == null && nullToAbsent
-          ? const Value.absent()
-          : Value(lastModifiedDate),
-      createdDate: createdDate == null && nullToAbsent
-          ? const Value.absent()
-          : Value(createdDate),
-      displayName: displayName == null && nullToAbsent
-          ? const Value.absent()
-          : Value(displayName),
-      label:
-          label == null && nullToAbsent ? const Value.absent() : Value(label),
-      translations: Value(translations),
-      name: Value(name),
-      code: code == null && nullToAbsent ? const Value.absent() : Value(code),
-      level: Value(level),
-      offlineLevels: offlineLevels == null && nullToAbsent
-          ? const Value.absent()
-          : Value(offlineLevels),
-    );
-  }
-
-  factory OuLevel.fromJson(Map<String, dynamic> json,
-      {ValueSerializer? serializer}) {
-    serializer ??= driftRuntimeOptions.defaultSerializer;
-    return OuLevel(
-      id: serializer.fromJson<String>(json['id']),
-      lastModifiedDate:
-          serializer.fromJson<DateTime?>(json['lastModifiedDate']),
-      createdDate: serializer.fromJson<DateTime?>(json['createdDate']),
-      displayName: serializer.fromJson<String?>(json['displayName']),
-      label: serializer.fromJson<Map<String, dynamic>?>(json['label']),
-      translations:
-          serializer.fromJson<List<Translation>>(json['translations']),
-      name: serializer.fromJson<String>(json['name']),
-      code: serializer.fromJson<String?>(json['code']),
-      level: serializer.fromJson<int>(json['level']),
-      offlineLevels: serializer.fromJson<int?>(json['offlineLevels']),
-    );
-  }
-  @override
-  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
-    serializer ??= driftRuntimeOptions.defaultSerializer;
-    return <String, dynamic>{
-      'id': serializer.toJson<String>(id),
-      'lastModifiedDate': serializer.toJson<DateTime?>(lastModifiedDate),
-      'createdDate': serializer.toJson<DateTime?>(createdDate),
-      'displayName': serializer.toJson<String?>(displayName),
-      'label': serializer.toJson<Map<String, dynamic>?>(label),
-      'translations': serializer.toJson<List<Translation>>(translations),
-      'name': serializer.toJson<String>(name),
-      'code': serializer.toJson<String?>(code),
-      'level': serializer.toJson<int>(level),
-      'offlineLevels': serializer.toJson<int?>(offlineLevels),
-    };
-  }
-
-  OuLevel copyWith(
-          {String? id,
-          Value<DateTime?> lastModifiedDate = const Value.absent(),
-          Value<DateTime?> createdDate = const Value.absent(),
-          Value<String?> displayName = const Value.absent(),
-          Value<Map<String, dynamic>?> label = const Value.absent(),
-          List<Translation>? translations,
-          String? name,
-          Value<String?> code = const Value.absent(),
-          int? level,
-          Value<int?> offlineLevels = const Value.absent()}) =>
-      OuLevel(
-        id: id ?? this.id,
-        lastModifiedDate: lastModifiedDate.present
-            ? lastModifiedDate.value
-            : this.lastModifiedDate,
-        createdDate: createdDate.present ? createdDate.value : this.createdDate,
-        displayName: displayName.present ? displayName.value : this.displayName,
-        label: label.present ? label.value : this.label,
-        translations: translations ?? this.translations,
-        name: name ?? this.name,
-        code: code.present ? code.value : this.code,
-        level: level ?? this.level,
-        offlineLevels:
-            offlineLevels.present ? offlineLevels.value : this.offlineLevels,
-      );
-  OuLevel copyWithCompanion(OuLevelsCompanion data) {
-    return OuLevel(
-      id: data.id.present ? data.id.value : this.id,
-      lastModifiedDate: data.lastModifiedDate.present
-          ? data.lastModifiedDate.value
-          : this.lastModifiedDate,
-      createdDate:
-          data.createdDate.present ? data.createdDate.value : this.createdDate,
-      displayName:
-          data.displayName.present ? data.displayName.value : this.displayName,
-      label: data.label.present ? data.label.value : this.label,
-      translations: data.translations.present
-          ? data.translations.value
-          : this.translations,
-      name: data.name.present ? data.name.value : this.name,
-      code: data.code.present ? data.code.value : this.code,
-      level: data.level.present ? data.level.value : this.level,
-      offlineLevels: data.offlineLevels.present
-          ? data.offlineLevels.value
-          : this.offlineLevels,
-    );
-  }
-
-  @override
-  String toString() {
-    return (StringBuffer('OuLevel(')
-          ..write('id: $id, ')
-          ..write('lastModifiedDate: $lastModifiedDate, ')
-          ..write('createdDate: $createdDate, ')
-          ..write('displayName: $displayName, ')
-          ..write('label: $label, ')
-          ..write('translations: $translations, ')
-          ..write('name: $name, ')
-          ..write('code: $code, ')
-          ..write('level: $level, ')
-          ..write('offlineLevels: $offlineLevels')
-          ..write(')'))
-        .toString();
-  }
-
-  @override
-  int get hashCode => Object.hash(id, lastModifiedDate, createdDate,
-      displayName, label, translations, name, code, level, offlineLevels);
-  @override
-  bool operator ==(Object other) =>
-      identical(this, other) ||
-      (other is OuLevel &&
-          other.id == this.id &&
-          other.lastModifiedDate == this.lastModifiedDate &&
-          other.createdDate == this.createdDate &&
-          other.displayName == this.displayName &&
-          other.label == this.label &&
-          other.translations == this.translations &&
-          other.name == this.name &&
-          other.code == this.code &&
-          other.level == this.level &&
-          other.offlineLevels == this.offlineLevels);
-}
-
-class OuLevelsCompanion extends UpdateCompanion<OuLevel> {
-  final Value<String> id;
-  final Value<DateTime?> lastModifiedDate;
-  final Value<DateTime?> createdDate;
-  final Value<String?> displayName;
-  final Value<Map<String, dynamic>?> label;
-  final Value<List<Translation>> translations;
-  final Value<String> name;
-  final Value<String?> code;
-  final Value<int> level;
-  final Value<int?> offlineLevels;
-  final Value<int> rowid;
-  const OuLevelsCompanion({
-    this.id = const Value.absent(),
-    this.lastModifiedDate = const Value.absent(),
-    this.createdDate = const Value.absent(),
-    this.displayName = const Value.absent(),
-    this.label = const Value.absent(),
-    this.translations = const Value.absent(),
-    this.name = const Value.absent(),
-    this.code = const Value.absent(),
-    this.level = const Value.absent(),
-    this.offlineLevels = const Value.absent(),
-    this.rowid = const Value.absent(),
-  });
-  OuLevelsCompanion.insert({
-    required String id,
-    this.lastModifiedDate = const Value.absent(),
-    this.createdDate = const Value.absent(),
-    this.displayName = const Value.absent(),
-    this.label = const Value.absent(),
-    this.translations = const Value.absent(),
-    required String name,
-    this.code = const Value.absent(),
-    required int level,
-    this.offlineLevels = const Value.absent(),
-    this.rowid = const Value.absent(),
-  })  : id = Value(id),
-        name = Value(name),
-        level = Value(level);
-  static Insertable<OuLevel> custom({
-    Expression<String>? id,
-    Expression<DateTime>? lastModifiedDate,
-    Expression<DateTime>? createdDate,
-    Expression<String>? displayName,
-    Expression<String>? label,
-    Expression<String>? translations,
-    Expression<String>? name,
-    Expression<String>? code,
-    Expression<int>? level,
-    Expression<int>? offlineLevels,
-    Expression<int>? rowid,
-  }) {
-    return RawValuesInsertable({
-      if (id != null) 'id': id,
-      if (lastModifiedDate != null) 'last_modified_date': lastModifiedDate,
-      if (createdDate != null) 'created_date': createdDate,
-      if (displayName != null) 'display_name': displayName,
-      if (label != null) 'label': label,
-      if (translations != null) 'translations': translations,
-      if (name != null) 'name': name,
-      if (code != null) 'code': code,
-      if (level != null) 'level': level,
-      if (offlineLevels != null) 'offline_levels': offlineLevels,
-      if (rowid != null) 'rowid': rowid,
-    });
-  }
-
-  OuLevelsCompanion copyWith(
-      {Value<String>? id,
-      Value<DateTime?>? lastModifiedDate,
-      Value<DateTime?>? createdDate,
-      Value<String?>? displayName,
-      Value<Map<String, dynamic>?>? label,
-      Value<List<Translation>>? translations,
-      Value<String>? name,
-      Value<String?>? code,
-      Value<int>? level,
-      Value<int?>? offlineLevels,
-      Value<int>? rowid}) {
-    return OuLevelsCompanion(
-      id: id ?? this.id,
-      lastModifiedDate: lastModifiedDate ?? this.lastModifiedDate,
-      createdDate: createdDate ?? this.createdDate,
-      displayName: displayName ?? this.displayName,
-      label: label ?? this.label,
-      translations: translations ?? this.translations,
-      name: name ?? this.name,
-      code: code ?? this.code,
-      level: level ?? this.level,
-      offlineLevels: offlineLevels ?? this.offlineLevels,
-      rowid: rowid ?? this.rowid,
-    );
-  }
-
-  @override
-  Map<String, Expression> toColumns(bool nullToAbsent) {
-    final map = <String, Expression>{};
-    if (id.present) {
-      map['id'] = Variable<String>(id.value);
-    }
-    if (lastModifiedDate.present) {
-      map['last_modified_date'] = Variable<DateTime>(lastModifiedDate.value);
-    }
-    if (createdDate.present) {
-      map['created_date'] = Variable<DateTime>(createdDate.value);
-    }
-    if (displayName.present) {
-      map['display_name'] = Variable<String>(displayName.value);
-    }
-    if (label.present) {
-      map['label'] =
-          Variable<String>($OuLevelsTable.$converterlabel.toSql(label.value));
-    }
-    if (translations.present) {
-      map['translations'] = Variable<String>(
-          $OuLevelsTable.$convertertranslations.toSql(translations.value));
-    }
-    if (name.present) {
-      map['name'] = Variable<String>(name.value);
-    }
-    if (code.present) {
-      map['code'] = Variable<String>(code.value);
-    }
-    if (level.present) {
-      map['level'] = Variable<int>(level.value);
-    }
-    if (offlineLevels.present) {
-      map['offline_levels'] = Variable<int>(offlineLevels.value);
-    }
-    if (rowid.present) {
-      map['rowid'] = Variable<int>(rowid.value);
-    }
-    return map;
-  }
-
-  @override
-  String toString() {
-    return (StringBuffer('OuLevelsCompanion(')
-          ..write('id: $id, ')
-          ..write('lastModifiedDate: $lastModifiedDate, ')
-          ..write('createdDate: $createdDate, ')
-          ..write('displayName: $displayName, ')
-          ..write('label: $label, ')
-          ..write('translations: $translations, ')
-          ..write('name: $name, ')
-          ..write('code: $code, ')
-          ..write('level: $level, ')
-          ..write('offlineLevels: $offlineLevels, ')
-          ..write('rowid: $rowid')
-          ..write(')'))
-        .toString();
-  }
-}
-
-class $ProjectsTable extends Projects with TableInfo<$ProjectsTable, Project> {
-  @override
-  final GeneratedDatabase attachedDatabase;
-  final String? _alias;
-  $ProjectsTable(this.attachedDatabase, [this._alias]);
-  static const VerificationMeta _idMeta = const VerificationMeta('id');
-  @override
-  late final GeneratedColumn<String> id = GeneratedColumn<String>(
-      'id', aliasedName, false,
-      type: DriftSqlType.string, requiredDuringInsert: true);
-  static const VerificationMeta _lastModifiedDateMeta =
-      const VerificationMeta('lastModifiedDate');
-  @override
-  late final GeneratedColumn<DateTime> lastModifiedDate =
-      GeneratedColumn<DateTime>('last_modified_date', aliasedName, true,
-          type: DriftSqlType.dateTime,
-          requiredDuringInsert: false,
-          clientDefault: () => DateTime.now().toUtc());
-  static const VerificationMeta _createdDateMeta =
-      const VerificationMeta('createdDate');
-  @override
-  late final GeneratedColumn<DateTime> createdDate = GeneratedColumn<DateTime>(
-      'created_date', aliasedName, true,
-      type: DriftSqlType.dateTime,
-      requiredDuringInsert: false,
-      clientDefault: () => DateTime.now().toUtc());
-  static const VerificationMeta _displayNameMeta =
-      const VerificationMeta('displayName');
-  @override
-  late final GeneratedColumn<String> displayName = GeneratedColumn<String>(
-      'display_name', aliasedName, true,
-      type: DriftSqlType.string, requiredDuringInsert: false);
-  @override
-  late final GeneratedColumnWithTypeConverter<Map<String, dynamic>?, String>
-      label = GeneratedColumn<String>('label', aliasedName, true,
-              type: DriftSqlType.string,
-              requiredDuringInsert: false,
-              clientDefault: () => '{}')
-          .withConverter<Map<String, dynamic>?>($ProjectsTable.$converterlabel);
-  @override
-  late final GeneratedColumnWithTypeConverter<List<Translation>, String>
-      translations = GeneratedColumn<String>('translations', aliasedName, false,
-              type: DriftSqlType.string,
-              requiredDuringInsert: false,
-              clientDefault: () => '[]')
-          .withConverter<List<Translation>>(
-              $ProjectsTable.$convertertranslations);
-  static const VerificationMeta _nameMeta = const VerificationMeta('name');
-  @override
-  late final GeneratedColumn<String> name = GeneratedColumn<String>(
-      'name', aliasedName, false,
-      type: DriftSqlType.string, requiredDuringInsert: true);
-  static const VerificationMeta _codeMeta = const VerificationMeta('code');
-  @override
-  late final GeneratedColumn<String> code = GeneratedColumn<String>(
-      'code', aliasedName, true,
-      type: DriftSqlType.string, requiredDuringInsert: false);
-  static const VerificationMeta _disabledMeta =
-      const VerificationMeta('disabled');
-  @override
-  late final GeneratedColumn<bool> disabled = GeneratedColumn<bool>(
-      'disabled', aliasedName, true,
-      type: DriftSqlType.bool,
-      requiredDuringInsert: false,
-      defaultConstraints:
-          GeneratedColumn.constraintIsAlways('CHECK ("disabled" IN (0, 1))'));
-  @override
-  List<GeneratedColumn> get $columns => [
-        id,
-        lastModifiedDate,
-        createdDate,
-        displayName,
-        label,
-        translations,
-        name,
-        code,
-        disabled
-      ];
-  @override
-  String get aliasedName => _alias ?? actualTableName;
-  @override
-  String get actualTableName => $name;
-  static const String $name = 'projects';
-  @override
-  VerificationContext validateIntegrity(Insertable<Project> instance,
-      {bool isInserting = false}) {
-    final context = VerificationContext();
-    final data = instance.toColumns(true);
-    if (data.containsKey('id')) {
-      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
-    } else if (isInserting) {
-      context.missing(_idMeta);
-    }
-    if (data.containsKey('last_modified_date')) {
-      context.handle(
-          _lastModifiedDateMeta,
-          lastModifiedDate.isAcceptableOrUnknown(
-              data['last_modified_date']!, _lastModifiedDateMeta));
-    }
-    if (data.containsKey('created_date')) {
-      context.handle(
-          _createdDateMeta,
-          createdDate.isAcceptableOrUnknown(
-              data['created_date']!, _createdDateMeta));
-    }
-    if (data.containsKey('display_name')) {
-      context.handle(
-          _displayNameMeta,
-          displayName.isAcceptableOrUnknown(
-              data['display_name']!, _displayNameMeta));
-    }
-    if (data.containsKey('name')) {
-      context.handle(
-          _nameMeta, name.isAcceptableOrUnknown(data['name']!, _nameMeta));
-    } else if (isInserting) {
-      context.missing(_nameMeta);
-    }
-    if (data.containsKey('code')) {
-      context.handle(
-          _codeMeta, code.isAcceptableOrUnknown(data['code']!, _codeMeta));
-    }
-    if (data.containsKey('disabled')) {
-      context.handle(_disabledMeta,
-          disabled.isAcceptableOrUnknown(data['disabled']!, _disabledMeta));
-    }
-    return context;
-  }
-
-  @override
-  Set<GeneratedColumn> get $primaryKey => {id};
-  @override
-  Project map(Map<String, dynamic> data, {String? tablePrefix}) {
-    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
-    return Project(
-      id: attachedDatabase.typeMapping
-          .read(DriftSqlType.string, data['${effectivePrefix}id'])!,
-      lastModifiedDate: attachedDatabase.typeMapping.read(
-          DriftSqlType.dateTime, data['${effectivePrefix}last_modified_date']),
-      createdDate: attachedDatabase.typeMapping
-          .read(DriftSqlType.dateTime, data['${effectivePrefix}created_date']),
-      displayName: attachedDatabase.typeMapping
-          .read(DriftSqlType.string, data['${effectivePrefix}display_name']),
-      label: $ProjectsTable.$converterlabel.fromSql(attachedDatabase.typeMapping
-          .read(DriftSqlType.string, data['${effectivePrefix}label'])),
-      translations: $ProjectsTable.$convertertranslations.fromSql(
-          attachedDatabase.typeMapping.read(
-              DriftSqlType.string, data['${effectivePrefix}translations'])!),
-      name: attachedDatabase.typeMapping
-          .read(DriftSqlType.string, data['${effectivePrefix}name'])!,
-      code: attachedDatabase.typeMapping
-          .read(DriftSqlType.string, data['${effectivePrefix}code']),
-      disabled: attachedDatabase.typeMapping
-          .read(DriftSqlType.bool, data['${effectivePrefix}disabled']),
-    );
-  }
-
-  @override
-  $ProjectsTable createAlias(String alias) {
-    return $ProjectsTable(attachedDatabase, alias);
-  }
-
-  static TypeConverter<Map<String, dynamic>?, String?> $converterlabel =
-      const NullAwareMapConverter();
-  static TypeConverter<List<Translation>, String> $convertertranslations =
-      const TranslationConverter();
-}
-
-class Project extends DataClass implements Insertable<Project> {
-  final String id;
-  final DateTime? lastModifiedDate;
-  final DateTime? createdDate;
-  final String? displayName;
-  final Map<String, dynamic>? label;
-  final List<Translation> translations;
-  final String name;
-  final String? code;
-  final bool? disabled;
-  const Project(
-      {required this.id,
-      this.lastModifiedDate,
-      this.createdDate,
-      this.displayName,
-      this.label,
-      required this.translations,
-      required this.name,
-      this.code,
-      this.disabled});
-  @override
-  Map<String, Expression> toColumns(bool nullToAbsent) {
-    final map = <String, Expression>{};
-    map['id'] = Variable<String>(id);
-    if (!nullToAbsent || lastModifiedDate != null) {
-      map['last_modified_date'] = Variable<DateTime>(lastModifiedDate);
-    }
-    if (!nullToAbsent || createdDate != null) {
-      map['created_date'] = Variable<DateTime>(createdDate);
-    }
-    if (!nullToAbsent || displayName != null) {
-      map['display_name'] = Variable<String>(displayName);
-    }
-    if (!nullToAbsent || label != null) {
-      map['label'] =
-          Variable<String>($ProjectsTable.$converterlabel.toSql(label));
-    }
-    {
-      map['translations'] = Variable<String>(
-          $ProjectsTable.$convertertranslations.toSql(translations));
-    }
-    map['name'] = Variable<String>(name);
-    if (!nullToAbsent || code != null) {
-      map['code'] = Variable<String>(code);
-    }
-    if (!nullToAbsent || disabled != null) {
-      map['disabled'] = Variable<bool>(disabled);
-    }
-    return map;
-  }
-
-  ProjectsCompanion toCompanion(bool nullToAbsent) {
-    return ProjectsCompanion(
-      id: Value(id),
-      lastModifiedDate: lastModifiedDate == null && nullToAbsent
-          ? const Value.absent()
-          : Value(lastModifiedDate),
-      createdDate: createdDate == null && nullToAbsent
-          ? const Value.absent()
-          : Value(createdDate),
-      displayName: displayName == null && nullToAbsent
-          ? const Value.absent()
-          : Value(displayName),
-      label:
-          label == null && nullToAbsent ? const Value.absent() : Value(label),
-      translations: Value(translations),
-      name: Value(name),
-      code: code == null && nullToAbsent ? const Value.absent() : Value(code),
-      disabled: disabled == null && nullToAbsent
-          ? const Value.absent()
-          : Value(disabled),
-    );
-  }
-
-  factory Project.fromJson(Map<String, dynamic> json,
-      {ValueSerializer? serializer}) {
-    serializer ??= driftRuntimeOptions.defaultSerializer;
-    return Project(
-      id: serializer.fromJson<String>(json['id']),
-      lastModifiedDate:
-          serializer.fromJson<DateTime?>(json['lastModifiedDate']),
-      createdDate: serializer.fromJson<DateTime?>(json['createdDate']),
-      displayName: serializer.fromJson<String?>(json['displayName']),
-      label: serializer.fromJson<Map<String, dynamic>?>(json['label']),
-      translations:
-          serializer.fromJson<List<Translation>>(json['translations']),
-      name: serializer.fromJson<String>(json['name']),
-      code: serializer.fromJson<String?>(json['code']),
-      disabled: serializer.fromJson<bool?>(json['disabled']),
-    );
-  }
-  @override
-  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
-    serializer ??= driftRuntimeOptions.defaultSerializer;
-    return <String, dynamic>{
-      'id': serializer.toJson<String>(id),
-      'lastModifiedDate': serializer.toJson<DateTime?>(lastModifiedDate),
-      'createdDate': serializer.toJson<DateTime?>(createdDate),
-      'displayName': serializer.toJson<String?>(displayName),
-      'label': serializer.toJson<Map<String, dynamic>?>(label),
-      'translations': serializer.toJson<List<Translation>>(translations),
-      'name': serializer.toJson<String>(name),
-      'code': serializer.toJson<String?>(code),
-      'disabled': serializer.toJson<bool?>(disabled),
-    };
-  }
-
-  Project copyWith(
-          {String? id,
-          Value<DateTime?> lastModifiedDate = const Value.absent(),
-          Value<DateTime?> createdDate = const Value.absent(),
-          Value<String?> displayName = const Value.absent(),
-          Value<Map<String, dynamic>?> label = const Value.absent(),
-          List<Translation>? translations,
-          String? name,
-          Value<String?> code = const Value.absent(),
-          Value<bool?> disabled = const Value.absent()}) =>
-      Project(
-        id: id ?? this.id,
-        lastModifiedDate: lastModifiedDate.present
-            ? lastModifiedDate.value
-            : this.lastModifiedDate,
-        createdDate: createdDate.present ? createdDate.value : this.createdDate,
-        displayName: displayName.present ? displayName.value : this.displayName,
-        label: label.present ? label.value : this.label,
-        translations: translations ?? this.translations,
-        name: name ?? this.name,
-        code: code.present ? code.value : this.code,
-        disabled: disabled.present ? disabled.value : this.disabled,
-      );
-  Project copyWithCompanion(ProjectsCompanion data) {
-    return Project(
-      id: data.id.present ? data.id.value : this.id,
-      lastModifiedDate: data.lastModifiedDate.present
-          ? data.lastModifiedDate.value
-          : this.lastModifiedDate,
-      createdDate:
-          data.createdDate.present ? data.createdDate.value : this.createdDate,
-      displayName:
-          data.displayName.present ? data.displayName.value : this.displayName,
-      label: data.label.present ? data.label.value : this.label,
-      translations: data.translations.present
-          ? data.translations.value
-          : this.translations,
-      name: data.name.present ? data.name.value : this.name,
-      code: data.code.present ? data.code.value : this.code,
-      disabled: data.disabled.present ? data.disabled.value : this.disabled,
-    );
-  }
-
-  @override
-  String toString() {
-    return (StringBuffer('Project(')
-          ..write('id: $id, ')
-          ..write('lastModifiedDate: $lastModifiedDate, ')
-          ..write('createdDate: $createdDate, ')
-          ..write('displayName: $displayName, ')
-          ..write('label: $label, ')
-          ..write('translations: $translations, ')
-          ..write('name: $name, ')
-          ..write('code: $code, ')
-          ..write('disabled: $disabled')
-          ..write(')'))
-        .toString();
-  }
-
-  @override
-  int get hashCode => Object.hash(id, lastModifiedDate, createdDate,
-      displayName, label, translations, name, code, disabled);
-  @override
-  bool operator ==(Object other) =>
-      identical(this, other) ||
-      (other is Project &&
-          other.id == this.id &&
-          other.lastModifiedDate == this.lastModifiedDate &&
-          other.createdDate == this.createdDate &&
-          other.displayName == this.displayName &&
-          other.label == this.label &&
-          other.translations == this.translations &&
-          other.name == this.name &&
-          other.code == this.code &&
-          other.disabled == this.disabled);
-}
-
-class ProjectsCompanion extends UpdateCompanion<Project> {
-  final Value<String> id;
-  final Value<DateTime?> lastModifiedDate;
-  final Value<DateTime?> createdDate;
-  final Value<String?> displayName;
-  final Value<Map<String, dynamic>?> label;
-  final Value<List<Translation>> translations;
-  final Value<String> name;
-  final Value<String?> code;
-  final Value<bool?> disabled;
-  final Value<int> rowid;
-  const ProjectsCompanion({
-    this.id = const Value.absent(),
-    this.lastModifiedDate = const Value.absent(),
-    this.createdDate = const Value.absent(),
-    this.displayName = const Value.absent(),
-    this.label = const Value.absent(),
-    this.translations = const Value.absent(),
-    this.name = const Value.absent(),
-    this.code = const Value.absent(),
-    this.disabled = const Value.absent(),
-    this.rowid = const Value.absent(),
-  });
-  ProjectsCompanion.insert({
-    required String id,
-    this.lastModifiedDate = const Value.absent(),
-    this.createdDate = const Value.absent(),
-    this.displayName = const Value.absent(),
-    this.label = const Value.absent(),
-    this.translations = const Value.absent(),
-    required String name,
-    this.code = const Value.absent(),
-    this.disabled = const Value.absent(),
-    this.rowid = const Value.absent(),
-  })  : id = Value(id),
-        name = Value(name);
-  static Insertable<Project> custom({
-    Expression<String>? id,
-    Expression<DateTime>? lastModifiedDate,
-    Expression<DateTime>? createdDate,
-    Expression<String>? displayName,
-    Expression<String>? label,
-    Expression<String>? translations,
-    Expression<String>? name,
-    Expression<String>? code,
-    Expression<bool>? disabled,
-    Expression<int>? rowid,
-  }) {
-    return RawValuesInsertable({
-      if (id != null) 'id': id,
-      if (lastModifiedDate != null) 'last_modified_date': lastModifiedDate,
-      if (createdDate != null) 'created_date': createdDate,
-      if (displayName != null) 'display_name': displayName,
-      if (label != null) 'label': label,
-      if (translations != null) 'translations': translations,
-      if (name != null) 'name': name,
-      if (code != null) 'code': code,
-      if (disabled != null) 'disabled': disabled,
-      if (rowid != null) 'rowid': rowid,
-    });
-  }
-
-  ProjectsCompanion copyWith(
-      {Value<String>? id,
-      Value<DateTime?>? lastModifiedDate,
-      Value<DateTime?>? createdDate,
-      Value<String?>? displayName,
-      Value<Map<String, dynamic>?>? label,
-      Value<List<Translation>>? translations,
-      Value<String>? name,
-      Value<String?>? code,
-      Value<bool?>? disabled,
-      Value<int>? rowid}) {
-    return ProjectsCompanion(
-      id: id ?? this.id,
-      lastModifiedDate: lastModifiedDate ?? this.lastModifiedDate,
-      createdDate: createdDate ?? this.createdDate,
-      displayName: displayName ?? this.displayName,
-      label: label ?? this.label,
-      translations: translations ?? this.translations,
-      name: name ?? this.name,
-      code: code ?? this.code,
-      disabled: disabled ?? this.disabled,
-      rowid: rowid ?? this.rowid,
-    );
-  }
-
-  @override
-  Map<String, Expression> toColumns(bool nullToAbsent) {
-    final map = <String, Expression>{};
-    if (id.present) {
-      map['id'] = Variable<String>(id.value);
-    }
-    if (lastModifiedDate.present) {
-      map['last_modified_date'] = Variable<DateTime>(lastModifiedDate.value);
-    }
-    if (createdDate.present) {
-      map['created_date'] = Variable<DateTime>(createdDate.value);
-    }
-    if (displayName.present) {
-      map['display_name'] = Variable<String>(displayName.value);
-    }
-    if (label.present) {
-      map['label'] =
-          Variable<String>($ProjectsTable.$converterlabel.toSql(label.value));
-    }
-    if (translations.present) {
-      map['translations'] = Variable<String>(
-          $ProjectsTable.$convertertranslations.toSql(translations.value));
-    }
-    if (name.present) {
-      map['name'] = Variable<String>(name.value);
-    }
-    if (code.present) {
-      map['code'] = Variable<String>(code.value);
-    }
-    if (disabled.present) {
-      map['disabled'] = Variable<bool>(disabled.value);
-    }
-    if (rowid.present) {
-      map['rowid'] = Variable<int>(rowid.value);
-    }
-    return map;
-  }
-
-  @override
-  String toString() {
-    return (StringBuffer('ProjectsCompanion(')
-          ..write('id: $id, ')
-          ..write('lastModifiedDate: $lastModifiedDate, ')
-          ..write('createdDate: $createdDate, ')
-          ..write('displayName: $displayName, ')
-          ..write('label: $label, ')
-          ..write('translations: $translations, ')
-          ..write('name: $name, ')
-          ..write('code: $code, ')
-          ..write('disabled: $disabled, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -2609,14 +569,6 @@ class $ActivitiesTable extends Activities
               clientDefault: () => '{}')
           .withConverter<Map<String, dynamic>?>(
               $ActivitiesTable.$converterlabel);
-  @override
-  late final GeneratedColumnWithTypeConverter<List<Translation>, String>
-      translations = GeneratedColumn<String>('translations', aliasedName, false,
-              type: DriftSqlType.string,
-              requiredDuringInsert: false,
-              clientDefault: () => '[]')
-          .withConverter<List<Translation>>(
-              $ActivitiesTable.$convertertranslations);
   static const VerificationMeta _nameMeta = const VerificationMeta('name');
   @override
   late final GeneratedColumn<String> name = GeneratedColumn<String>(
@@ -2627,15 +579,6 @@ class $ActivitiesTable extends Activities
   late final GeneratedColumn<String> code = GeneratedColumn<String>(
       'code', aliasedName, true,
       type: DriftSqlType.string, requiredDuringInsert: false);
-  static const VerificationMeta _projectMeta =
-      const VerificationMeta('project');
-  @override
-  late final GeneratedColumn<String> project = GeneratedColumn<String>(
-      'project', aliasedName, false,
-      type: DriftSqlType.string,
-      requiredDuringInsert: true,
-      defaultConstraints:
-          GeneratedColumn.constraintIsAlways('REFERENCES projects (id)'));
   static const VerificationMeta _disabledMeta =
       const VerificationMeta('disabled');
   @override
@@ -2670,10 +613,8 @@ class $ActivitiesTable extends Activities
         createdDate,
         displayName,
         label,
-        translations,
         name,
         code,
-        project,
         disabled,
         startDate,
         endDate,
@@ -2722,12 +663,6 @@ class $ActivitiesTable extends Activities
       context.handle(
           _codeMeta, code.isAcceptableOrUnknown(data['code']!, _codeMeta));
     }
-    if (data.containsKey('project')) {
-      context.handle(_projectMeta,
-          project.isAcceptableOrUnknown(data['project']!, _projectMeta));
-    } else if (isInserting) {
-      context.missing(_projectMeta);
-    }
     if (data.containsKey('disabled')) {
       context.handle(_disabledMeta,
           disabled.isAcceptableOrUnknown(data['disabled']!, _disabledMeta));
@@ -2766,15 +701,10 @@ class $ActivitiesTable extends Activities
       label: $ActivitiesTable.$converterlabel.fromSql(attachedDatabase
           .typeMapping
           .read(DriftSqlType.string, data['${effectivePrefix}label'])),
-      translations: $ActivitiesTable.$convertertranslations.fromSql(
-          attachedDatabase.typeMapping.read(
-              DriftSqlType.string, data['${effectivePrefix}translations'])!),
       name: attachedDatabase.typeMapping
           .read(DriftSqlType.string, data['${effectivePrefix}name'])!,
       code: attachedDatabase.typeMapping
           .read(DriftSqlType.string, data['${effectivePrefix}code']),
-      project: attachedDatabase.typeMapping
-          .read(DriftSqlType.string, data['${effectivePrefix}project'])!,
       disabled: attachedDatabase.typeMapping
           .read(DriftSqlType.bool, data['${effectivePrefix}disabled']),
       startDate: attachedDatabase.typeMapping
@@ -2793,8 +723,6 @@ class $ActivitiesTable extends Activities
 
   static TypeConverter<Map<String, dynamic>?, String?> $converterlabel =
       const NullAwareMapConverter();
-  static TypeConverter<List<Translation>, String> $convertertranslations =
-      const TranslationConverter();
 }
 
 class Activity extends DataClass implements Insertable<Activity> {
@@ -2803,10 +731,8 @@ class Activity extends DataClass implements Insertable<Activity> {
   final DateTime? createdDate;
   final String? displayName;
   final Map<String, dynamic>? label;
-  final List<Translation> translations;
   final String name;
   final String? code;
-  final String project;
   final bool? disabled;
   final DateTime? startDate;
   final DateTime? endDate;
@@ -2817,10 +743,8 @@ class Activity extends DataClass implements Insertable<Activity> {
       this.createdDate,
       this.displayName,
       this.label,
-      required this.translations,
       required this.name,
       this.code,
-      required this.project,
       this.disabled,
       this.startDate,
       this.endDate,
@@ -2842,15 +766,10 @@ class Activity extends DataClass implements Insertable<Activity> {
       map['label'] =
           Variable<String>($ActivitiesTable.$converterlabel.toSql(label));
     }
-    {
-      map['translations'] = Variable<String>(
-          $ActivitiesTable.$convertertranslations.toSql(translations));
-    }
     map['name'] = Variable<String>(name);
     if (!nullToAbsent || code != null) {
       map['code'] = Variable<String>(code);
     }
-    map['project'] = Variable<String>(project);
     if (!nullToAbsent || disabled != null) {
       map['disabled'] = Variable<bool>(disabled);
     }
@@ -2880,10 +799,8 @@ class Activity extends DataClass implements Insertable<Activity> {
           : Value(displayName),
       label:
           label == null && nullToAbsent ? const Value.absent() : Value(label),
-      translations: Value(translations),
       name: Value(name),
       code: code == null && nullToAbsent ? const Value.absent() : Value(code),
-      project: Value(project),
       disabled: disabled == null && nullToAbsent
           ? const Value.absent()
           : Value(disabled),
@@ -2909,11 +826,8 @@ class Activity extends DataClass implements Insertable<Activity> {
       createdDate: serializer.fromJson<DateTime?>(json['createdDate']),
       displayName: serializer.fromJson<String?>(json['displayName']),
       label: serializer.fromJson<Map<String, dynamic>?>(json['label']),
-      translations:
-          serializer.fromJson<List<Translation>>(json['translations']),
       name: serializer.fromJson<String>(json['name']),
       code: serializer.fromJson<String?>(json['code']),
-      project: serializer.fromJson<String>(json['project']),
       disabled: serializer.fromJson<bool?>(json['disabled']),
       startDate: serializer.fromJson<DateTime?>(json['startDate']),
       endDate: serializer.fromJson<DateTime?>(json['endDate']),
@@ -2929,10 +843,8 @@ class Activity extends DataClass implements Insertable<Activity> {
       'createdDate': serializer.toJson<DateTime?>(createdDate),
       'displayName': serializer.toJson<String?>(displayName),
       'label': serializer.toJson<Map<String, dynamic>?>(label),
-      'translations': serializer.toJson<List<Translation>>(translations),
       'name': serializer.toJson<String>(name),
       'code': serializer.toJson<String?>(code),
-      'project': serializer.toJson<String>(project),
       'disabled': serializer.toJson<bool?>(disabled),
       'startDate': serializer.toJson<DateTime?>(startDate),
       'endDate': serializer.toJson<DateTime?>(endDate),
@@ -2946,10 +858,8 @@ class Activity extends DataClass implements Insertable<Activity> {
           Value<DateTime?> createdDate = const Value.absent(),
           Value<String?> displayName = const Value.absent(),
           Value<Map<String, dynamic>?> label = const Value.absent(),
-          List<Translation>? translations,
           String? name,
           Value<String?> code = const Value.absent(),
-          String? project,
           Value<bool?> disabled = const Value.absent(),
           Value<DateTime?> startDate = const Value.absent(),
           Value<DateTime?> endDate = const Value.absent(),
@@ -2962,10 +872,8 @@ class Activity extends DataClass implements Insertable<Activity> {
         createdDate: createdDate.present ? createdDate.value : this.createdDate,
         displayName: displayName.present ? displayName.value : this.displayName,
         label: label.present ? label.value : this.label,
-        translations: translations ?? this.translations,
         name: name ?? this.name,
         code: code.present ? code.value : this.code,
-        project: project ?? this.project,
         disabled: disabled.present ? disabled.value : this.disabled,
         startDate: startDate.present ? startDate.value : this.startDate,
         endDate: endDate.present ? endDate.value : this.endDate,
@@ -2982,12 +890,8 @@ class Activity extends DataClass implements Insertable<Activity> {
       displayName:
           data.displayName.present ? data.displayName.value : this.displayName,
       label: data.label.present ? data.label.value : this.label,
-      translations: data.translations.present
-          ? data.translations.value
-          : this.translations,
       name: data.name.present ? data.name.value : this.name,
       code: data.code.present ? data.code.value : this.code,
-      project: data.project.present ? data.project.value : this.project,
       disabled: data.disabled.present ? data.disabled.value : this.disabled,
       startDate: data.startDate.present ? data.startDate.value : this.startDate,
       endDate: data.endDate.present ? data.endDate.value : this.endDate,
@@ -3004,10 +908,8 @@ class Activity extends DataClass implements Insertable<Activity> {
           ..write('createdDate: $createdDate, ')
           ..write('displayName: $displayName, ')
           ..write('label: $label, ')
-          ..write('translations: $translations, ')
           ..write('name: $name, ')
           ..write('code: $code, ')
-          ..write('project: $project, ')
           ..write('disabled: $disabled, ')
           ..write('startDate: $startDate, ')
           ..write('endDate: $endDate, ')
@@ -3023,10 +925,8 @@ class Activity extends DataClass implements Insertable<Activity> {
       createdDate,
       displayName,
       label,
-      translations,
       name,
       code,
-      project,
       disabled,
       startDate,
       endDate,
@@ -3040,10 +940,8 @@ class Activity extends DataClass implements Insertable<Activity> {
           other.createdDate == this.createdDate &&
           other.displayName == this.displayName &&
           other.label == this.label &&
-          other.translations == this.translations &&
           other.name == this.name &&
           other.code == this.code &&
-          other.project == this.project &&
           other.disabled == this.disabled &&
           other.startDate == this.startDate &&
           other.endDate == this.endDate &&
@@ -3056,10 +954,8 @@ class ActivitiesCompanion extends UpdateCompanion<Activity> {
   final Value<DateTime?> createdDate;
   final Value<String?> displayName;
   final Value<Map<String, dynamic>?> label;
-  final Value<List<Translation>> translations;
   final Value<String> name;
   final Value<String?> code;
-  final Value<String> project;
   final Value<bool?> disabled;
   final Value<DateTime?> startDate;
   final Value<DateTime?> endDate;
@@ -3071,10 +967,8 @@ class ActivitiesCompanion extends UpdateCompanion<Activity> {
     this.createdDate = const Value.absent(),
     this.displayName = const Value.absent(),
     this.label = const Value.absent(),
-    this.translations = const Value.absent(),
     this.name = const Value.absent(),
     this.code = const Value.absent(),
-    this.project = const Value.absent(),
     this.disabled = const Value.absent(),
     this.startDate = const Value.absent(),
     this.endDate = const Value.absent(),
@@ -3087,28 +981,23 @@ class ActivitiesCompanion extends UpdateCompanion<Activity> {
     this.createdDate = const Value.absent(),
     this.displayName = const Value.absent(),
     this.label = const Value.absent(),
-    this.translations = const Value.absent(),
     required String name,
     this.code = const Value.absent(),
-    required String project,
     this.disabled = const Value.absent(),
     this.startDate = const Value.absent(),
     this.endDate = const Value.absent(),
     this.description = const Value.absent(),
     this.rowid = const Value.absent(),
   })  : id = Value(id),
-        name = Value(name),
-        project = Value(project);
+        name = Value(name);
   static Insertable<Activity> custom({
     Expression<String>? id,
     Expression<DateTime>? lastModifiedDate,
     Expression<DateTime>? createdDate,
     Expression<String>? displayName,
     Expression<String>? label,
-    Expression<String>? translations,
     Expression<String>? name,
     Expression<String>? code,
-    Expression<String>? project,
     Expression<bool>? disabled,
     Expression<DateTime>? startDate,
     Expression<DateTime>? endDate,
@@ -3121,10 +1010,8 @@ class ActivitiesCompanion extends UpdateCompanion<Activity> {
       if (createdDate != null) 'created_date': createdDate,
       if (displayName != null) 'display_name': displayName,
       if (label != null) 'label': label,
-      if (translations != null) 'translations': translations,
       if (name != null) 'name': name,
       if (code != null) 'code': code,
-      if (project != null) 'project': project,
       if (disabled != null) 'disabled': disabled,
       if (startDate != null) 'start_date': startDate,
       if (endDate != null) 'end_date': endDate,
@@ -3139,10 +1026,8 @@ class ActivitiesCompanion extends UpdateCompanion<Activity> {
       Value<DateTime?>? createdDate,
       Value<String?>? displayName,
       Value<Map<String, dynamic>?>? label,
-      Value<List<Translation>>? translations,
       Value<String>? name,
       Value<String?>? code,
-      Value<String>? project,
       Value<bool?>? disabled,
       Value<DateTime?>? startDate,
       Value<DateTime?>? endDate,
@@ -3154,10 +1039,8 @@ class ActivitiesCompanion extends UpdateCompanion<Activity> {
       createdDate: createdDate ?? this.createdDate,
       displayName: displayName ?? this.displayName,
       label: label ?? this.label,
-      translations: translations ?? this.translations,
       name: name ?? this.name,
       code: code ?? this.code,
-      project: project ?? this.project,
       disabled: disabled ?? this.disabled,
       startDate: startDate ?? this.startDate,
       endDate: endDate ?? this.endDate,
@@ -3185,18 +1068,11 @@ class ActivitiesCompanion extends UpdateCompanion<Activity> {
       map['label'] =
           Variable<String>($ActivitiesTable.$converterlabel.toSql(label.value));
     }
-    if (translations.present) {
-      map['translations'] = Variable<String>(
-          $ActivitiesTable.$convertertranslations.toSql(translations.value));
-    }
     if (name.present) {
       map['name'] = Variable<String>(name.value);
     }
     if (code.present) {
       map['code'] = Variable<String>(code.value);
-    }
-    if (project.present) {
-      map['project'] = Variable<String>(project.value);
     }
     if (disabled.present) {
       map['disabled'] = Variable<bool>(disabled.value);
@@ -3224,10 +1100,8 @@ class ActivitiesCompanion extends UpdateCompanion<Activity> {
           ..write('createdDate: $createdDate, ')
           ..write('displayName: $displayName, ')
           ..write('label: $label, ')
-          ..write('translations: $translations, ')
           ..write('name: $name, ')
           ..write('code: $code, ')
-          ..write('project: $project, ')
           ..write('disabled: $disabled, ')
           ..write('startDate: $startDate, ')
           ..write('endDate: $endDate, ')
@@ -3655,9 +1529,14 @@ class $ManagedTeamsTable extends ManagedTeams
       requiredDuringInsert: true,
       defaultConstraints:
           GeneratedColumn.constraintIsAlways('REFERENCES teams (id)'));
+  static const VerificationMeta _uidMeta = const VerificationMeta('uid');
+  @override
+  late final GeneratedColumn<String> uid = GeneratedColumn<String>(
+      'uid', aliasedName, true,
+      type: DriftSqlType.string, requiredDuringInsert: false);
   @override
   List<GeneratedColumn> get $columns =>
-      [id, lastModifiedDate, createdDate, code, activity, managedBy];
+      [id, lastModifiedDate, createdDate, code, activity, managedBy, uid];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
@@ -3701,6 +1580,10 @@ class $ManagedTeamsTable extends ManagedTeams
     } else if (isInserting) {
       context.missing(_managedByMeta);
     }
+    if (data.containsKey('uid')) {
+      context.handle(
+          _uidMeta, uid.isAcceptableOrUnknown(data['uid']!, _uidMeta));
+    }
     return context;
   }
 
@@ -3722,6 +1605,8 @@ class $ManagedTeamsTable extends ManagedTeams
           .read(DriftSqlType.string, data['${effectivePrefix}activity'])!,
       managedBy: attachedDatabase.typeMapping
           .read(DriftSqlType.string, data['${effectivePrefix}managed_by'])!,
+      uid: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}uid']),
     );
   }
 
@@ -3738,13 +1623,15 @@ class ManagedTeam extends DataClass implements Insertable<ManagedTeam> {
   final String? code;
   final String activity;
   final String managedBy;
+  final String? uid;
   const ManagedTeam(
       {required this.id,
       this.lastModifiedDate,
       this.createdDate,
       this.code,
       required this.activity,
-      required this.managedBy});
+      required this.managedBy,
+      this.uid});
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
@@ -3760,6 +1647,9 @@ class ManagedTeam extends DataClass implements Insertable<ManagedTeam> {
     }
     map['activity'] = Variable<String>(activity);
     map['managed_by'] = Variable<String>(managedBy);
+    if (!nullToAbsent || uid != null) {
+      map['uid'] = Variable<String>(uid);
+    }
     return map;
   }
 
@@ -3775,6 +1665,7 @@ class ManagedTeam extends DataClass implements Insertable<ManagedTeam> {
       code: code == null && nullToAbsent ? const Value.absent() : Value(code),
       activity: Value(activity),
       managedBy: Value(managedBy),
+      uid: uid == null && nullToAbsent ? const Value.absent() : Value(uid),
     );
   }
 
@@ -3789,6 +1680,7 @@ class ManagedTeam extends DataClass implements Insertable<ManagedTeam> {
       code: serializer.fromJson<String?>(json['code']),
       activity: serializer.fromJson<String>(json['activity']),
       managedBy: serializer.fromJson<String>(json['managedBy']),
+      uid: serializer.fromJson<String?>(json['uid']),
     );
   }
   @override
@@ -3801,6 +1693,7 @@ class ManagedTeam extends DataClass implements Insertable<ManagedTeam> {
       'code': serializer.toJson<String?>(code),
       'activity': serializer.toJson<String>(activity),
       'managedBy': serializer.toJson<String>(managedBy),
+      'uid': serializer.toJson<String?>(uid),
     };
   }
 
@@ -3810,7 +1703,8 @@ class ManagedTeam extends DataClass implements Insertable<ManagedTeam> {
           Value<DateTime?> createdDate = const Value.absent(),
           Value<String?> code = const Value.absent(),
           String? activity,
-          String? managedBy}) =>
+          String? managedBy,
+          Value<String?> uid = const Value.absent()}) =>
       ManagedTeam(
         id: id ?? this.id,
         lastModifiedDate: lastModifiedDate.present
@@ -3820,6 +1714,7 @@ class ManagedTeam extends DataClass implements Insertable<ManagedTeam> {
         code: code.present ? code.value : this.code,
         activity: activity ?? this.activity,
         managedBy: managedBy ?? this.managedBy,
+        uid: uid.present ? uid.value : this.uid,
       );
   ManagedTeam copyWithCompanion(ManagedTeamsCompanion data) {
     return ManagedTeam(
@@ -3832,6 +1727,7 @@ class ManagedTeam extends DataClass implements Insertable<ManagedTeam> {
       code: data.code.present ? data.code.value : this.code,
       activity: data.activity.present ? data.activity.value : this.activity,
       managedBy: data.managedBy.present ? data.managedBy.value : this.managedBy,
+      uid: data.uid.present ? data.uid.value : this.uid,
     );
   }
 
@@ -3843,14 +1739,15 @@ class ManagedTeam extends DataClass implements Insertable<ManagedTeam> {
           ..write('createdDate: $createdDate, ')
           ..write('code: $code, ')
           ..write('activity: $activity, ')
-          ..write('managedBy: $managedBy')
+          ..write('managedBy: $managedBy, ')
+          ..write('uid: $uid')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode =>
-      Object.hash(id, lastModifiedDate, createdDate, code, activity, managedBy);
+  int get hashCode => Object.hash(
+      id, lastModifiedDate, createdDate, code, activity, managedBy, uid);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -3860,7 +1757,8 @@ class ManagedTeam extends DataClass implements Insertable<ManagedTeam> {
           other.createdDate == this.createdDate &&
           other.code == this.code &&
           other.activity == this.activity &&
-          other.managedBy == this.managedBy);
+          other.managedBy == this.managedBy &&
+          other.uid == this.uid);
 }
 
 class ManagedTeamsCompanion extends UpdateCompanion<ManagedTeam> {
@@ -3870,6 +1768,7 @@ class ManagedTeamsCompanion extends UpdateCompanion<ManagedTeam> {
   final Value<String?> code;
   final Value<String> activity;
   final Value<String> managedBy;
+  final Value<String?> uid;
   final Value<int> rowid;
   const ManagedTeamsCompanion({
     this.id = const Value.absent(),
@@ -3878,6 +1777,7 @@ class ManagedTeamsCompanion extends UpdateCompanion<ManagedTeam> {
     this.code = const Value.absent(),
     this.activity = const Value.absent(),
     this.managedBy = const Value.absent(),
+    this.uid = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   ManagedTeamsCompanion.insert({
@@ -3887,6 +1787,7 @@ class ManagedTeamsCompanion extends UpdateCompanion<ManagedTeam> {
     this.code = const Value.absent(),
     required String activity,
     required String managedBy,
+    this.uid = const Value.absent(),
     this.rowid = const Value.absent(),
   })  : id = Value(id),
         activity = Value(activity),
@@ -3898,6 +1799,7 @@ class ManagedTeamsCompanion extends UpdateCompanion<ManagedTeam> {
     Expression<String>? code,
     Expression<String>? activity,
     Expression<String>? managedBy,
+    Expression<String>? uid,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -3907,6 +1809,7 @@ class ManagedTeamsCompanion extends UpdateCompanion<ManagedTeam> {
       if (code != null) 'code': code,
       if (activity != null) 'activity': activity,
       if (managedBy != null) 'managed_by': managedBy,
+      if (uid != null) 'uid': uid,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -3918,6 +1821,7 @@ class ManagedTeamsCompanion extends UpdateCompanion<ManagedTeam> {
       Value<String?>? code,
       Value<String>? activity,
       Value<String>? managedBy,
+      Value<String?>? uid,
       Value<int>? rowid}) {
     return ManagedTeamsCompanion(
       id: id ?? this.id,
@@ -3926,6 +1830,7 @@ class ManagedTeamsCompanion extends UpdateCompanion<ManagedTeam> {
       code: code ?? this.code,
       activity: activity ?? this.activity,
       managedBy: managedBy ?? this.managedBy,
+      uid: uid ?? this.uid,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -3951,6 +1856,9 @@ class ManagedTeamsCompanion extends UpdateCompanion<ManagedTeam> {
     if (managedBy.present) {
       map['managed_by'] = Variable<String>(managedBy.value);
     }
+    if (uid.present) {
+      map['uid'] = Variable<String>(uid.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -3966,6 +1874,7 @@ class ManagedTeamsCompanion extends UpdateCompanion<ManagedTeam> {
           ..write('code: $code, ')
           ..write('activity: $activity, ')
           ..write('managedBy: $managedBy, ')
+          ..write('uid: $uid, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -4025,36 +1934,6 @@ class $AssignmentsTable extends Assignments
       requiredDuringInsert: true,
       defaultConstraints:
           GeneratedColumn.constraintIsAlways('REFERENCES org_units (id)'));
-  static const VerificationMeta _instanceDateMeta =
-      const VerificationMeta('instanceDate');
-  @override
-  late final GeneratedColumn<DateTime> instanceDate = GeneratedColumn<DateTime>(
-      'instance_date', aliasedName, true,
-      type: DriftSqlType.dateTime, requiredDuringInsert: false);
-  @override
-  late final GeneratedColumnWithTypeConverter<InstanceSyncStatus, String>
-      syncState = GeneratedColumn<String>('sync_state', aliasedName, false,
-              type: DriftSqlType.string, requiredDuringInsert: true)
-          .withConverter<InstanceSyncStatus>(
-              $AssignmentsTable.$convertersyncState);
-  @override
-  late final GeneratedColumnWithTypeConverter<AssignmentStatus?, String>
-      status = GeneratedColumn<String>('status', aliasedName, true,
-              type: DriftSqlType.string, requiredDuringInsert: false)
-          .withConverter<AssignmentStatus?>(
-              $AssignmentsTable.$converterstatusn);
-  static const VerificationMeta _completedDateMeta =
-      const VerificationMeta('completedDate');
-  @override
-  late final GeneratedColumn<DateTime> completedDate =
-      GeneratedColumn<DateTime>('completed_date', aliasedName, true,
-          type: DriftSqlType.dateTime, requiredDuringInsert: false);
-  static const VerificationMeta _updatedAtClientMeta =
-      const VerificationMeta('updatedAtClient');
-  @override
-  late final GeneratedColumn<DateTime> updatedAtClient =
-      GeneratedColumn<DateTime>('updated_at_client', aliasedName, true,
-          type: DriftSqlType.dateTime, requiredDuringInsert: false);
   static const VerificationMeta _disabledMeta =
       const VerificationMeta('disabled');
   @override
@@ -4065,20 +1944,8 @@ class $AssignmentsTable extends Assignments
       defaultConstraints:
           GeneratedColumn.constraintIsAlways('CHECK ("disabled" IN (0, 1))'));
   @override
-  List<GeneratedColumn> get $columns => [
-        id,
-        lastModifiedDate,
-        createdDate,
-        activity,
-        team,
-        orgUnit,
-        instanceDate,
-        syncState,
-        status,
-        completedDate,
-        updatedAtClient,
-        disabled
-      ];
+  List<GeneratedColumn> get $columns =>
+      [id, lastModifiedDate, createdDate, activity, team, orgUnit, disabled];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
@@ -4124,24 +1991,6 @@ class $AssignmentsTable extends Assignments
     } else if (isInserting) {
       context.missing(_orgUnitMeta);
     }
-    if (data.containsKey('instance_date')) {
-      context.handle(
-          _instanceDateMeta,
-          instanceDate.isAcceptableOrUnknown(
-              data['instance_date']!, _instanceDateMeta));
-    }
-    if (data.containsKey('completed_date')) {
-      context.handle(
-          _completedDateMeta,
-          completedDate.isAcceptableOrUnknown(
-              data['completed_date']!, _completedDateMeta));
-    }
-    if (data.containsKey('updated_at_client')) {
-      context.handle(
-          _updatedAtClientMeta,
-          updatedAtClient.isAcceptableOrUnknown(
-              data['updated_at_client']!, _updatedAtClientMeta));
-    }
     if (data.containsKey('disabled')) {
       context.handle(_disabledMeta,
           disabled.isAcceptableOrUnknown(data['disabled']!, _disabledMeta));
@@ -4167,18 +2016,6 @@ class $AssignmentsTable extends Assignments
           .read(DriftSqlType.string, data['${effectivePrefix}team'])!,
       orgUnit: attachedDatabase.typeMapping
           .read(DriftSqlType.string, data['${effectivePrefix}org_unit'])!,
-      instanceDate: attachedDatabase.typeMapping
-          .read(DriftSqlType.dateTime, data['${effectivePrefix}instance_date']),
-      syncState: $AssignmentsTable.$convertersyncState.fromSql(attachedDatabase
-          .typeMapping
-          .read(DriftSqlType.string, data['${effectivePrefix}sync_state'])!),
-      status: $AssignmentsTable.$converterstatusn.fromSql(attachedDatabase
-          .typeMapping
-          .read(DriftSqlType.string, data['${effectivePrefix}status'])),
-      completedDate: attachedDatabase.typeMapping.read(
-          DriftSqlType.dateTime, data['${effectivePrefix}completed_date']),
-      updatedAtClient: attachedDatabase.typeMapping.read(
-          DriftSqlType.dateTime, data['${effectivePrefix}updated_at_client']),
       disabled: attachedDatabase.typeMapping
           .read(DriftSqlType.bool, data['${effectivePrefix}disabled']),
     );
@@ -4188,13 +2025,6 @@ class $AssignmentsTable extends Assignments
   $AssignmentsTable createAlias(String alias) {
     return $AssignmentsTable(attachedDatabase, alias);
   }
-
-  static JsonTypeConverter2<InstanceSyncStatus, String, String>
-      $convertersyncState = const EnumNameConverter(InstanceSyncStatus.values);
-  static JsonTypeConverter2<AssignmentStatus, String, String> $converterstatus =
-      const EnumNameConverter(AssignmentStatus.values);
-  static JsonTypeConverter2<AssignmentStatus?, String?, String?>
-      $converterstatusn = JsonTypeConverter2.asNullable($converterstatus);
 }
 
 class Assignment extends DataClass implements Insertable<Assignment> {
@@ -4204,11 +2034,6 @@ class Assignment extends DataClass implements Insertable<Assignment> {
   final String activity;
   final String team;
   final String orgUnit;
-  final DateTime? instanceDate;
-  final InstanceSyncStatus syncState;
-  final AssignmentStatus? status;
-  final DateTime? completedDate;
-  final DateTime? updatedAtClient;
   final bool? disabled;
   const Assignment(
       {required this.id,
@@ -4217,11 +2042,6 @@ class Assignment extends DataClass implements Insertable<Assignment> {
       required this.activity,
       required this.team,
       required this.orgUnit,
-      this.instanceDate,
-      required this.syncState,
-      this.status,
-      this.completedDate,
-      this.updatedAtClient,
       this.disabled});
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -4236,23 +2056,6 @@ class Assignment extends DataClass implements Insertable<Assignment> {
     map['activity'] = Variable<String>(activity);
     map['team'] = Variable<String>(team);
     map['org_unit'] = Variable<String>(orgUnit);
-    if (!nullToAbsent || instanceDate != null) {
-      map['instance_date'] = Variable<DateTime>(instanceDate);
-    }
-    {
-      map['sync_state'] = Variable<String>(
-          $AssignmentsTable.$convertersyncState.toSql(syncState));
-    }
-    if (!nullToAbsent || status != null) {
-      map['status'] =
-          Variable<String>($AssignmentsTable.$converterstatusn.toSql(status));
-    }
-    if (!nullToAbsent || completedDate != null) {
-      map['completed_date'] = Variable<DateTime>(completedDate);
-    }
-    if (!nullToAbsent || updatedAtClient != null) {
-      map['updated_at_client'] = Variable<DateTime>(updatedAtClient);
-    }
     if (!nullToAbsent || disabled != null) {
       map['disabled'] = Variable<bool>(disabled);
     }
@@ -4271,18 +2074,6 @@ class Assignment extends DataClass implements Insertable<Assignment> {
       activity: Value(activity),
       team: Value(team),
       orgUnit: Value(orgUnit),
-      instanceDate: instanceDate == null && nullToAbsent
-          ? const Value.absent()
-          : Value(instanceDate),
-      syncState: Value(syncState),
-      status:
-          status == null && nullToAbsent ? const Value.absent() : Value(status),
-      completedDate: completedDate == null && nullToAbsent
-          ? const Value.absent()
-          : Value(completedDate),
-      updatedAtClient: updatedAtClient == null && nullToAbsent
-          ? const Value.absent()
-          : Value(updatedAtClient),
       disabled: disabled == null && nullToAbsent
           ? const Value.absent()
           : Value(disabled),
@@ -4300,13 +2091,6 @@ class Assignment extends DataClass implements Insertable<Assignment> {
       activity: serializer.fromJson<String>(json['activity']),
       team: serializer.fromJson<String>(json['team']),
       orgUnit: serializer.fromJson<String>(json['orgUnit']),
-      instanceDate: serializer.fromJson<DateTime?>(json['instanceDate']),
-      syncState: $AssignmentsTable.$convertersyncState
-          .fromJson(serializer.fromJson<String>(json['syncState'])),
-      status: $AssignmentsTable.$converterstatusn
-          .fromJson(serializer.fromJson<String?>(json['status'])),
-      completedDate: serializer.fromJson<DateTime?>(json['completedDate']),
-      updatedAtClient: serializer.fromJson<DateTime?>(json['updatedAtClient']),
       disabled: serializer.fromJson<bool?>(json['disabled']),
     );
   }
@@ -4320,13 +2104,6 @@ class Assignment extends DataClass implements Insertable<Assignment> {
       'activity': serializer.toJson<String>(activity),
       'team': serializer.toJson<String>(team),
       'orgUnit': serializer.toJson<String>(orgUnit),
-      'instanceDate': serializer.toJson<DateTime?>(instanceDate),
-      'syncState': serializer.toJson<String>(
-          $AssignmentsTable.$convertersyncState.toJson(syncState)),
-      'status': serializer
-          .toJson<String?>($AssignmentsTable.$converterstatusn.toJson(status)),
-      'completedDate': serializer.toJson<DateTime?>(completedDate),
-      'updatedAtClient': serializer.toJson<DateTime?>(updatedAtClient),
       'disabled': serializer.toJson<bool?>(disabled),
     };
   }
@@ -4338,11 +2115,6 @@ class Assignment extends DataClass implements Insertable<Assignment> {
           String? activity,
           String? team,
           String? orgUnit,
-          Value<DateTime?> instanceDate = const Value.absent(),
-          InstanceSyncStatus? syncState,
-          Value<AssignmentStatus?> status = const Value.absent(),
-          Value<DateTime?> completedDate = const Value.absent(),
-          Value<DateTime?> updatedAtClient = const Value.absent(),
           Value<bool?> disabled = const Value.absent()}) =>
       Assignment(
         id: id ?? this.id,
@@ -4353,15 +2125,6 @@ class Assignment extends DataClass implements Insertable<Assignment> {
         activity: activity ?? this.activity,
         team: team ?? this.team,
         orgUnit: orgUnit ?? this.orgUnit,
-        instanceDate:
-            instanceDate.present ? instanceDate.value : this.instanceDate,
-        syncState: syncState ?? this.syncState,
-        status: status.present ? status.value : this.status,
-        completedDate:
-            completedDate.present ? completedDate.value : this.completedDate,
-        updatedAtClient: updatedAtClient.present
-            ? updatedAtClient.value
-            : this.updatedAtClient,
         disabled: disabled.present ? disabled.value : this.disabled,
       );
   Assignment copyWithCompanion(AssignmentsCompanion data) {
@@ -4375,17 +2138,6 @@ class Assignment extends DataClass implements Insertable<Assignment> {
       activity: data.activity.present ? data.activity.value : this.activity,
       team: data.team.present ? data.team.value : this.team,
       orgUnit: data.orgUnit.present ? data.orgUnit.value : this.orgUnit,
-      instanceDate: data.instanceDate.present
-          ? data.instanceDate.value
-          : this.instanceDate,
-      syncState: data.syncState.present ? data.syncState.value : this.syncState,
-      status: data.status.present ? data.status.value : this.status,
-      completedDate: data.completedDate.present
-          ? data.completedDate.value
-          : this.completedDate,
-      updatedAtClient: data.updatedAtClient.present
-          ? data.updatedAtClient.value
-          : this.updatedAtClient,
       disabled: data.disabled.present ? data.disabled.value : this.disabled,
     );
   }
@@ -4399,11 +2151,6 @@ class Assignment extends DataClass implements Insertable<Assignment> {
           ..write('activity: $activity, ')
           ..write('team: $team, ')
           ..write('orgUnit: $orgUnit, ')
-          ..write('instanceDate: $instanceDate, ')
-          ..write('syncState: $syncState, ')
-          ..write('status: $status, ')
-          ..write('completedDate: $completedDate, ')
-          ..write('updatedAtClient: $updatedAtClient, ')
           ..write('disabled: $disabled')
           ..write(')'))
         .toString();
@@ -4411,18 +2158,7 @@ class Assignment extends DataClass implements Insertable<Assignment> {
 
   @override
   int get hashCode => Object.hash(
-      id,
-      lastModifiedDate,
-      createdDate,
-      activity,
-      team,
-      orgUnit,
-      instanceDate,
-      syncState,
-      status,
-      completedDate,
-      updatedAtClient,
-      disabled);
+      id, lastModifiedDate, createdDate, activity, team, orgUnit, disabled);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -4433,11 +2169,6 @@ class Assignment extends DataClass implements Insertable<Assignment> {
           other.activity == this.activity &&
           other.team == this.team &&
           other.orgUnit == this.orgUnit &&
-          other.instanceDate == this.instanceDate &&
-          other.syncState == this.syncState &&
-          other.status == this.status &&
-          other.completedDate == this.completedDate &&
-          other.updatedAtClient == this.updatedAtClient &&
           other.disabled == this.disabled);
 }
 
@@ -4448,11 +2179,6 @@ class AssignmentsCompanion extends UpdateCompanion<Assignment> {
   final Value<String> activity;
   final Value<String> team;
   final Value<String> orgUnit;
-  final Value<DateTime?> instanceDate;
-  final Value<InstanceSyncStatus> syncState;
-  final Value<AssignmentStatus?> status;
-  final Value<DateTime?> completedDate;
-  final Value<DateTime?> updatedAtClient;
   final Value<bool?> disabled;
   final Value<int> rowid;
   const AssignmentsCompanion({
@@ -4462,11 +2188,6 @@ class AssignmentsCompanion extends UpdateCompanion<Assignment> {
     this.activity = const Value.absent(),
     this.team = const Value.absent(),
     this.orgUnit = const Value.absent(),
-    this.instanceDate = const Value.absent(),
-    this.syncState = const Value.absent(),
-    this.status = const Value.absent(),
-    this.completedDate = const Value.absent(),
-    this.updatedAtClient = const Value.absent(),
     this.disabled = const Value.absent(),
     this.rowid = const Value.absent(),
   });
@@ -4477,18 +2198,12 @@ class AssignmentsCompanion extends UpdateCompanion<Assignment> {
     required String activity,
     required String team,
     required String orgUnit,
-    this.instanceDate = const Value.absent(),
-    required InstanceSyncStatus syncState,
-    this.status = const Value.absent(),
-    this.completedDate = const Value.absent(),
-    this.updatedAtClient = const Value.absent(),
     this.disabled = const Value.absent(),
     this.rowid = const Value.absent(),
   })  : id = Value(id),
         activity = Value(activity),
         team = Value(team),
-        orgUnit = Value(orgUnit),
-        syncState = Value(syncState);
+        orgUnit = Value(orgUnit);
   static Insertable<Assignment> custom({
     Expression<String>? id,
     Expression<DateTime>? lastModifiedDate,
@@ -4496,11 +2211,6 @@ class AssignmentsCompanion extends UpdateCompanion<Assignment> {
     Expression<String>? activity,
     Expression<String>? team,
     Expression<String>? orgUnit,
-    Expression<DateTime>? instanceDate,
-    Expression<String>? syncState,
-    Expression<String>? status,
-    Expression<DateTime>? completedDate,
-    Expression<DateTime>? updatedAtClient,
     Expression<bool>? disabled,
     Expression<int>? rowid,
   }) {
@@ -4511,11 +2221,6 @@ class AssignmentsCompanion extends UpdateCompanion<Assignment> {
       if (activity != null) 'activity': activity,
       if (team != null) 'team': team,
       if (orgUnit != null) 'org_unit': orgUnit,
-      if (instanceDate != null) 'instance_date': instanceDate,
-      if (syncState != null) 'sync_state': syncState,
-      if (status != null) 'status': status,
-      if (completedDate != null) 'completed_date': completedDate,
-      if (updatedAtClient != null) 'updated_at_client': updatedAtClient,
       if (disabled != null) 'disabled': disabled,
       if (rowid != null) 'rowid': rowid,
     });
@@ -4528,11 +2233,6 @@ class AssignmentsCompanion extends UpdateCompanion<Assignment> {
       Value<String>? activity,
       Value<String>? team,
       Value<String>? orgUnit,
-      Value<DateTime?>? instanceDate,
-      Value<InstanceSyncStatus>? syncState,
-      Value<AssignmentStatus?>? status,
-      Value<DateTime?>? completedDate,
-      Value<DateTime?>? updatedAtClient,
       Value<bool?>? disabled,
       Value<int>? rowid}) {
     return AssignmentsCompanion(
@@ -4542,11 +2242,6 @@ class AssignmentsCompanion extends UpdateCompanion<Assignment> {
       activity: activity ?? this.activity,
       team: team ?? this.team,
       orgUnit: orgUnit ?? this.orgUnit,
-      instanceDate: instanceDate ?? this.instanceDate,
-      syncState: syncState ?? this.syncState,
-      status: status ?? this.status,
-      completedDate: completedDate ?? this.completedDate,
-      updatedAtClient: updatedAtClient ?? this.updatedAtClient,
       disabled: disabled ?? this.disabled,
       rowid: rowid ?? this.rowid,
     );
@@ -4573,23 +2268,6 @@ class AssignmentsCompanion extends UpdateCompanion<Assignment> {
     if (orgUnit.present) {
       map['org_unit'] = Variable<String>(orgUnit.value);
     }
-    if (instanceDate.present) {
-      map['instance_date'] = Variable<DateTime>(instanceDate.value);
-    }
-    if (syncState.present) {
-      map['sync_state'] = Variable<String>(
-          $AssignmentsTable.$convertersyncState.toSql(syncState.value));
-    }
-    if (status.present) {
-      map['status'] = Variable<String>(
-          $AssignmentsTable.$converterstatusn.toSql(status.value));
-    }
-    if (completedDate.present) {
-      map['completed_date'] = Variable<DateTime>(completedDate.value);
-    }
-    if (updatedAtClient.present) {
-      map['updated_at_client'] = Variable<DateTime>(updatedAtClient.value);
-    }
     if (disabled.present) {
       map['disabled'] = Variable<bool>(disabled.value);
     }
@@ -4608,11 +2286,6 @@ class AssignmentsCompanion extends UpdateCompanion<Assignment> {
           ..write('activity: $activity, ')
           ..write('team: $team, ')
           ..write('orgUnit: $orgUnit, ')
-          ..write('instanceDate: $instanceDate, ')
-          ..write('syncState: $syncState, ')
-          ..write('status: $status, ')
-          ..write('completedDate: $completedDate, ')
-          ..write('updatedAtClient: $updatedAtClient, ')
           ..write('disabled: $disabled, ')
           ..write('rowid: $rowid')
           ..write(')'))
@@ -4631,18 +2304,6 @@ class $FormTemplatesTable extends FormTemplates
   late final GeneratedColumn<String> id = GeneratedColumn<String>(
       'id', aliasedName, false,
       type: DriftSqlType.string, requiredDuringInsert: true);
-  static const VerificationMeta _versionUidMeta =
-      const VerificationMeta('versionUid');
-  @override
-  late final GeneratedColumn<String> versionUid = GeneratedColumn<String>(
-      'version_uid', aliasedName, false,
-      type: DriftSqlType.string, requiredDuringInsert: true);
-  static const VerificationMeta _versionNumberMeta =
-      const VerificationMeta('versionNumber');
-  @override
-  late final GeneratedColumn<int> versionNumber = GeneratedColumn<int>(
-      'version_number', aliasedName, false,
-      type: DriftSqlType.int, requiredDuringInsert: true);
   static const VerificationMeta _nameMeta = const VerificationMeta('name');
   @override
   late final GeneratedColumn<String> name = GeneratedColumn<String>(
@@ -4673,7 +2334,7 @@ class $FormTemplatesTable extends FormTemplates
           GeneratedColumn.constraintIsAlways('CHECK ("disabled" IN (0, 1))'));
   @override
   List<GeneratedColumn> get $columns =>
-      [id, versionUid, versionNumber, name, label, description, disabled];
+      [id, name, label, description, disabled];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
@@ -4688,22 +2349,6 @@ class $FormTemplatesTable extends FormTemplates
       context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
     } else if (isInserting) {
       context.missing(_idMeta);
-    }
-    if (data.containsKey('version_uid')) {
-      context.handle(
-          _versionUidMeta,
-          versionUid.isAcceptableOrUnknown(
-              data['version_uid']!, _versionUidMeta));
-    } else if (isInserting) {
-      context.missing(_versionUidMeta);
-    }
-    if (data.containsKey('version_number')) {
-      context.handle(
-          _versionNumberMeta,
-          versionNumber.isAcceptableOrUnknown(
-              data['version_number']!, _versionNumberMeta));
-    } else if (isInserting) {
-      context.missing(_versionNumberMeta);
     }
     if (data.containsKey('name')) {
       context.handle(
@@ -4732,10 +2377,6 @@ class $FormTemplatesTable extends FormTemplates
     return FormTemplate(
       id: attachedDatabase.typeMapping
           .read(DriftSqlType.string, data['${effectivePrefix}id'])!,
-      versionUid: attachedDatabase.typeMapping
-          .read(DriftSqlType.string, data['${effectivePrefix}version_uid'])!,
-      versionNumber: attachedDatabase.typeMapping
-          .read(DriftSqlType.int, data['${effectivePrefix}version_number'])!,
       name: attachedDatabase.typeMapping
           .read(DriftSqlType.string, data['${effectivePrefix}name'])!,
       label: $FormTemplatesTable.$converterlabel.fromSql(attachedDatabase
@@ -4759,20 +2400,12 @@ class $FormTemplatesTable extends FormTemplates
 
 class FormTemplate extends DataClass implements Insertable<FormTemplate> {
   final String id;
-
-  /// current form version uid
-  final String versionUid;
-
-  /// current form version number
-  final int versionNumber;
   final String name;
   final Map<String, dynamic>? label;
   final String? description;
   final bool? disabled;
   const FormTemplate(
       {required this.id,
-      required this.versionUid,
-      required this.versionNumber,
       required this.name,
       this.label,
       this.description,
@@ -4781,8 +2414,6 @@ class FormTemplate extends DataClass implements Insertable<FormTemplate> {
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
     map['id'] = Variable<String>(id);
-    map['version_uid'] = Variable<String>(versionUid);
-    map['version_number'] = Variable<int>(versionNumber);
     map['name'] = Variable<String>(name);
     if (!nullToAbsent || label != null) {
       map['label'] =
@@ -4800,8 +2431,6 @@ class FormTemplate extends DataClass implements Insertable<FormTemplate> {
   FormTemplatesCompanion toCompanion(bool nullToAbsent) {
     return FormTemplatesCompanion(
       id: Value(id),
-      versionUid: Value(versionUid),
-      versionNumber: Value(versionNumber),
       name: Value(name),
       label:
           label == null && nullToAbsent ? const Value.absent() : Value(label),
@@ -4819,8 +2448,6 @@ class FormTemplate extends DataClass implements Insertable<FormTemplate> {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return FormTemplate(
       id: serializer.fromJson<String>(json['id']),
-      versionUid: serializer.fromJson<String>(json['versionUid']),
-      versionNumber: serializer.fromJson<int>(json['versionNumber']),
       name: serializer.fromJson<String>(json['name']),
       label: serializer.fromJson<Map<String, dynamic>?>(json['label']),
       description: serializer.fromJson<String?>(json['description']),
@@ -4832,8 +2459,6 @@ class FormTemplate extends DataClass implements Insertable<FormTemplate> {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return <String, dynamic>{
       'id': serializer.toJson<String>(id),
-      'versionUid': serializer.toJson<String>(versionUid),
-      'versionNumber': serializer.toJson<int>(versionNumber),
       'name': serializer.toJson<String>(name),
       'label': serializer.toJson<Map<String, dynamic>?>(label),
       'description': serializer.toJson<String?>(description),
@@ -4843,16 +2468,12 @@ class FormTemplate extends DataClass implements Insertable<FormTemplate> {
 
   FormTemplate copyWith(
           {String? id,
-          String? versionUid,
-          int? versionNumber,
           String? name,
           Value<Map<String, dynamic>?> label = const Value.absent(),
           Value<String?> description = const Value.absent(),
           Value<bool?> disabled = const Value.absent()}) =>
       FormTemplate(
         id: id ?? this.id,
-        versionUid: versionUid ?? this.versionUid,
-        versionNumber: versionNumber ?? this.versionNumber,
         name: name ?? this.name,
         label: label.present ? label.value : this.label,
         description: description.present ? description.value : this.description,
@@ -4861,11 +2482,6 @@ class FormTemplate extends DataClass implements Insertable<FormTemplate> {
   FormTemplate copyWithCompanion(FormTemplatesCompanion data) {
     return FormTemplate(
       id: data.id.present ? data.id.value : this.id,
-      versionUid:
-          data.versionUid.present ? data.versionUid.value : this.versionUid,
-      versionNumber: data.versionNumber.present
-          ? data.versionNumber.value
-          : this.versionNumber,
       name: data.name.present ? data.name.value : this.name,
       label: data.label.present ? data.label.value : this.label,
       description:
@@ -4878,8 +2494,6 @@ class FormTemplate extends DataClass implements Insertable<FormTemplate> {
   String toString() {
     return (StringBuffer('FormTemplate(')
           ..write('id: $id, ')
-          ..write('versionUid: $versionUid, ')
-          ..write('versionNumber: $versionNumber, ')
           ..write('name: $name, ')
           ..write('label: $label, ')
           ..write('description: $description, ')
@@ -4889,15 +2503,12 @@ class FormTemplate extends DataClass implements Insertable<FormTemplate> {
   }
 
   @override
-  int get hashCode => Object.hash(
-      id, versionUid, versionNumber, name, label, description, disabled);
+  int get hashCode => Object.hash(id, name, label, description, disabled);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       (other is FormTemplate &&
           other.id == this.id &&
-          other.versionUid == this.versionUid &&
-          other.versionNumber == this.versionNumber &&
           other.name == this.name &&
           other.label == this.label &&
           other.description == this.description &&
@@ -4906,8 +2517,6 @@ class FormTemplate extends DataClass implements Insertable<FormTemplate> {
 
 class FormTemplatesCompanion extends UpdateCompanion<FormTemplate> {
   final Value<String> id;
-  final Value<String> versionUid;
-  final Value<int> versionNumber;
   final Value<String> name;
   final Value<Map<String, dynamic>?> label;
   final Value<String?> description;
@@ -4915,8 +2524,6 @@ class FormTemplatesCompanion extends UpdateCompanion<FormTemplate> {
   final Value<int> rowid;
   const FormTemplatesCompanion({
     this.id = const Value.absent(),
-    this.versionUid = const Value.absent(),
-    this.versionNumber = const Value.absent(),
     this.name = const Value.absent(),
     this.label = const Value.absent(),
     this.description = const Value.absent(),
@@ -4925,21 +2532,15 @@ class FormTemplatesCompanion extends UpdateCompanion<FormTemplate> {
   });
   FormTemplatesCompanion.insert({
     required String id,
-    required String versionUid,
-    required int versionNumber,
     required String name,
     this.label = const Value.absent(),
     this.description = const Value.absent(),
     this.disabled = const Value.absent(),
     this.rowid = const Value.absent(),
   })  : id = Value(id),
-        versionUid = Value(versionUid),
-        versionNumber = Value(versionNumber),
         name = Value(name);
   static Insertable<FormTemplate> custom({
     Expression<String>? id,
-    Expression<String>? versionUid,
-    Expression<int>? versionNumber,
     Expression<String>? name,
     Expression<String>? label,
     Expression<String>? description,
@@ -4948,8 +2549,6 @@ class FormTemplatesCompanion extends UpdateCompanion<FormTemplate> {
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
-      if (versionUid != null) 'version_uid': versionUid,
-      if (versionNumber != null) 'version_number': versionNumber,
       if (name != null) 'name': name,
       if (label != null) 'label': label,
       if (description != null) 'description': description,
@@ -4960,8 +2559,6 @@ class FormTemplatesCompanion extends UpdateCompanion<FormTemplate> {
 
   FormTemplatesCompanion copyWith(
       {Value<String>? id,
-      Value<String>? versionUid,
-      Value<int>? versionNumber,
       Value<String>? name,
       Value<Map<String, dynamic>?>? label,
       Value<String?>? description,
@@ -4969,8 +2566,6 @@ class FormTemplatesCompanion extends UpdateCompanion<FormTemplate> {
       Value<int>? rowid}) {
     return FormTemplatesCompanion(
       id: id ?? this.id,
-      versionUid: versionUid ?? this.versionUid,
-      versionNumber: versionNumber ?? this.versionNumber,
       name: name ?? this.name,
       label: label ?? this.label,
       description: description ?? this.description,
@@ -4984,12 +2579,6 @@ class FormTemplatesCompanion extends UpdateCompanion<FormTemplate> {
     final map = <String, Expression>{};
     if (id.present) {
       map['id'] = Variable<String>(id.value);
-    }
-    if (versionUid.present) {
-      map['version_uid'] = Variable<String>(versionUid.value);
-    }
-    if (versionNumber.present) {
-      map['version_number'] = Variable<int>(versionNumber.value);
     }
     if (name.present) {
       map['name'] = Variable<String>(name.value);
@@ -5014,8 +2603,6 @@ class FormTemplatesCompanion extends UpdateCompanion<FormTemplate> {
   String toString() {
     return (StringBuffer('FormTemplatesCompanion(')
           ..write('id: $id, ')
-          ..write('versionUid: $versionUid, ')
-          ..write('versionNumber: $versionNumber, ')
           ..write('name: $name, ')
           ..write('label: $label, ')
           ..write('description: $description, ')
@@ -5479,14 +3066,8 @@ class $FormTemplateVersionsTable extends FormTemplateVersions
           .withConverter<List<Template>>(
               $FormTemplateVersionsTable.$convertersections);
   @override
-  late final GeneratedColumnWithTypeConverter<List<FormOption>?, String>
-      options = GeneratedColumn<String>('options', aliasedName, true,
-              type: DriftSqlType.string, requiredDuringInsert: false)
-          .withConverter<List<FormOption>?>(
-              $FormTemplateVersionsTable.$converteroptions);
-  @override
   List<GeneratedColumn> get $columns =>
-      [id, template, versionNumber, fields, sections, options];
+      [id, template, versionNumber, fields, sections];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
@@ -5538,9 +3119,6 @@ class $FormTemplateVersionsTable extends FormTemplateVersions
       sections: $FormTemplateVersionsTable.$convertersections.fromSql(
           attachedDatabase.typeMapping
               .read(DriftSqlType.string, data['${effectivePrefix}sections'])!),
-      options: $FormTemplateVersionsTable.$converteroptions.fromSql(
-          attachedDatabase.typeMapping
-              .read(DriftSqlType.string, data['${effectivePrefix}options'])),
     );
   }
 
@@ -5553,8 +3131,6 @@ class $FormTemplateVersionsTable extends FormTemplateVersions
       const TemplateListConverter();
   static TypeConverter<List<Template>, String> $convertersections =
       const TemplateListConverter();
-  static TypeConverter<List<FormOption>?, String?> $converteroptions =
-      const FormOptionListConverter();
 }
 
 class FormTemplateVersion extends DataClass
@@ -5564,14 +3140,12 @@ class FormTemplateVersion extends DataClass
   final int versionNumber;
   final List<Template> fields;
   final List<Template> sections;
-  final List<FormOption>? options;
   const FormTemplateVersion(
       {required this.id,
       required this.template,
       required this.versionNumber,
       required this.fields,
-      required this.sections,
-      this.options});
+      required this.sections});
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
@@ -5586,10 +3160,6 @@ class FormTemplateVersion extends DataClass
       map['sections'] = Variable<String>(
           $FormTemplateVersionsTable.$convertersections.toSql(sections));
     }
-    if (!nullToAbsent || options != null) {
-      map['options'] = Variable<String>(
-          $FormTemplateVersionsTable.$converteroptions.toSql(options));
-    }
     return map;
   }
 
@@ -5600,9 +3170,6 @@ class FormTemplateVersion extends DataClass
       versionNumber: Value(versionNumber),
       fields: Value(fields),
       sections: Value(sections),
-      options: options == null && nullToAbsent
-          ? const Value.absent()
-          : Value(options),
     );
   }
 
@@ -5615,7 +3182,6 @@ class FormTemplateVersion extends DataClass
       versionNumber: serializer.fromJson<int>(json['versionNumber']),
       fields: serializer.fromJson<List<Template>>(json['fields']),
       sections: serializer.fromJson<List<Template>>(json['sections']),
-      options: serializer.fromJson<List<FormOption>?>(json['options']),
     );
   }
   @override
@@ -5627,7 +3193,6 @@ class FormTemplateVersion extends DataClass
       'versionNumber': serializer.toJson<int>(versionNumber),
       'fields': serializer.toJson<List<Template>>(fields),
       'sections': serializer.toJson<List<Template>>(sections),
-      'options': serializer.toJson<List<FormOption>?>(options),
     };
   }
 
@@ -5636,15 +3201,13 @@ class FormTemplateVersion extends DataClass
           String? template,
           int? versionNumber,
           List<Template>? fields,
-          List<Template>? sections,
-          Value<List<FormOption>?> options = const Value.absent()}) =>
+          List<Template>? sections}) =>
       FormTemplateVersion(
         id: id ?? this.id,
         template: template ?? this.template,
         versionNumber: versionNumber ?? this.versionNumber,
         fields: fields ?? this.fields,
         sections: sections ?? this.sections,
-        options: options.present ? options.value : this.options,
       );
   FormTemplateVersion copyWithCompanion(FormTemplateVersionsCompanion data) {
     return FormTemplateVersion(
@@ -5655,7 +3218,6 @@ class FormTemplateVersion extends DataClass
           : this.versionNumber,
       fields: data.fields.present ? data.fields.value : this.fields,
       sections: data.sections.present ? data.sections.value : this.sections,
-      options: data.options.present ? data.options.value : this.options,
     );
   }
 
@@ -5666,15 +3228,14 @@ class FormTemplateVersion extends DataClass
           ..write('template: $template, ')
           ..write('versionNumber: $versionNumber, ')
           ..write('fields: $fields, ')
-          ..write('sections: $sections, ')
-          ..write('options: $options')
+          ..write('sections: $sections')
           ..write(')'))
         .toString();
   }
 
   @override
   int get hashCode =>
-      Object.hash(id, template, versionNumber, fields, sections, options);
+      Object.hash(id, template, versionNumber, fields, sections);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -5683,8 +3244,7 @@ class FormTemplateVersion extends DataClass
           other.template == this.template &&
           other.versionNumber == this.versionNumber &&
           other.fields == this.fields &&
-          other.sections == this.sections &&
-          other.options == this.options);
+          other.sections == this.sections);
 }
 
 class FormTemplateVersionsCompanion
@@ -5694,7 +3254,6 @@ class FormTemplateVersionsCompanion
   final Value<int> versionNumber;
   final Value<List<Template>> fields;
   final Value<List<Template>> sections;
-  final Value<List<FormOption>?> options;
   final Value<int> rowid;
   const FormTemplateVersionsCompanion({
     this.id = const Value.absent(),
@@ -5702,7 +3261,6 @@ class FormTemplateVersionsCompanion
     this.versionNumber = const Value.absent(),
     this.fields = const Value.absent(),
     this.sections = const Value.absent(),
-    this.options = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   FormTemplateVersionsCompanion.insert({
@@ -5711,7 +3269,6 @@ class FormTemplateVersionsCompanion
     required int versionNumber,
     required List<Template> fields,
     required List<Template> sections,
-    this.options = const Value.absent(),
     this.rowid = const Value.absent(),
   })  : id = Value(id),
         template = Value(template),
@@ -5724,7 +3281,6 @@ class FormTemplateVersionsCompanion
     Expression<int>? versionNumber,
     Expression<String>? fields,
     Expression<String>? sections,
-    Expression<String>? options,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -5733,7 +3289,6 @@ class FormTemplateVersionsCompanion
       if (versionNumber != null) 'version_number': versionNumber,
       if (fields != null) 'fields': fields,
       if (sections != null) 'sections': sections,
-      if (options != null) 'options': options,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -5744,7 +3299,6 @@ class FormTemplateVersionsCompanion
       Value<int>? versionNumber,
       Value<List<Template>>? fields,
       Value<List<Template>>? sections,
-      Value<List<FormOption>?>? options,
       Value<int>? rowid}) {
     return FormTemplateVersionsCompanion(
       id: id ?? this.id,
@@ -5752,7 +3306,6 @@ class FormTemplateVersionsCompanion
       versionNumber: versionNumber ?? this.versionNumber,
       fields: fields ?? this.fields,
       sections: sections ?? this.sections,
-      options: options ?? this.options,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -5777,10 +3330,6 @@ class FormTemplateVersionsCompanion
       map['sections'] = Variable<String>(
           $FormTemplateVersionsTable.$convertersections.toSql(sections.value));
     }
-    if (options.present) {
-      map['options'] = Variable<String>(
-          $FormTemplateVersionsTable.$converteroptions.toSql(options.value));
-    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -5795,7 +3344,6 @@ class FormTemplateVersionsCompanion
           ..write('versionNumber: $versionNumber, ')
           ..write('fields: $fields, ')
           ..write('sections: $sections, ')
-          ..write('options: $options, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -5829,38 +3377,6 @@ class $DataOptionSetsTable extends DataOptionSets
       type: DriftSqlType.dateTime,
       requiredDuringInsert: false,
       clientDefault: () => DateTime.now().toUtc());
-  static const VerificationMeta _displayNameMeta =
-      const VerificationMeta('displayName');
-  @override
-  late final GeneratedColumn<String> displayName = GeneratedColumn<String>(
-      'display_name', aliasedName, true,
-      type: DriftSqlType.string, requiredDuringInsert: false);
-  @override
-  late final GeneratedColumnWithTypeConverter<Map<String, dynamic>?, String>
-      label = GeneratedColumn<String>('label', aliasedName, true,
-              type: DriftSqlType.string,
-              requiredDuringInsert: false,
-              clientDefault: () => '{}')
-          .withConverter<Map<String, dynamic>?>(
-              $DataOptionSetsTable.$converterlabel);
-  @override
-  late final GeneratedColumnWithTypeConverter<List<Translation>, String>
-      translations = GeneratedColumn<String>('translations', aliasedName, false,
-              type: DriftSqlType.string,
-              requiredDuringInsert: false,
-              clientDefault: () => '[]')
-          .withConverter<List<Translation>>(
-              $DataOptionSetsTable.$convertertranslations);
-  static const VerificationMeta _nameMeta = const VerificationMeta('name');
-  @override
-  late final GeneratedColumn<String> name = GeneratedColumn<String>(
-      'name', aliasedName, false,
-      type: DriftSqlType.string, requiredDuringInsert: true);
-  static const VerificationMeta _codeMeta = const VerificationMeta('code');
-  @override
-  late final GeneratedColumn<String> code = GeneratedColumn<String>(
-      'code', aliasedName, true,
-      type: DriftSqlType.string, requiredDuringInsert: false);
   static const VerificationMeta _deletedAtMeta =
       const VerificationMeta('deletedAt');
   @override
@@ -5868,17 +3384,8 @@ class $DataOptionSetsTable extends DataOptionSets
       'deleted_at', aliasedName, true,
       type: DriftSqlType.dateTime, requiredDuringInsert: false);
   @override
-  List<GeneratedColumn> get $columns => [
-        id,
-        lastModifiedDate,
-        createdDate,
-        displayName,
-        label,
-        translations,
-        name,
-        code,
-        deletedAt
-      ];
+  List<GeneratedColumn> get $columns =>
+      [id, lastModifiedDate, createdDate, deletedAt];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
@@ -5906,22 +3413,6 @@ class $DataOptionSetsTable extends DataOptionSets
           createdDate.isAcceptableOrUnknown(
               data['created_date']!, _createdDateMeta));
     }
-    if (data.containsKey('display_name')) {
-      context.handle(
-          _displayNameMeta,
-          displayName.isAcceptableOrUnknown(
-              data['display_name']!, _displayNameMeta));
-    }
-    if (data.containsKey('name')) {
-      context.handle(
-          _nameMeta, name.isAcceptableOrUnknown(data['name']!, _nameMeta));
-    } else if (isInserting) {
-      context.missing(_nameMeta);
-    }
-    if (data.containsKey('code')) {
-      context.handle(
-          _codeMeta, code.isAcceptableOrUnknown(data['code']!, _codeMeta));
-    }
     if (data.containsKey('deleted_at')) {
       context.handle(_deletedAtMeta,
           deletedAt.isAcceptableOrUnknown(data['deleted_at']!, _deletedAtMeta));
@@ -5941,18 +3432,6 @@ class $DataOptionSetsTable extends DataOptionSets
           DriftSqlType.dateTime, data['${effectivePrefix}last_modified_date']),
       createdDate: attachedDatabase.typeMapping
           .read(DriftSqlType.dateTime, data['${effectivePrefix}created_date']),
-      displayName: attachedDatabase.typeMapping
-          .read(DriftSqlType.string, data['${effectivePrefix}display_name']),
-      label: $DataOptionSetsTable.$converterlabel.fromSql(attachedDatabase
-          .typeMapping
-          .read(DriftSqlType.string, data['${effectivePrefix}label'])),
-      translations: $DataOptionSetsTable.$convertertranslations.fromSql(
-          attachedDatabase.typeMapping.read(
-              DriftSqlType.string, data['${effectivePrefix}translations'])!),
-      name: attachedDatabase.typeMapping
-          .read(DriftSqlType.string, data['${effectivePrefix}name'])!,
-      code: attachedDatabase.typeMapping
-          .read(DriftSqlType.string, data['${effectivePrefix}code']),
       deletedAt: attachedDatabase.typeMapping
           .read(DriftSqlType.dateTime, data['${effectivePrefix}deleted_at']),
     );
@@ -5962,32 +3441,17 @@ class $DataOptionSetsTable extends DataOptionSets
   $DataOptionSetsTable createAlias(String alias) {
     return $DataOptionSetsTable(attachedDatabase, alias);
   }
-
-  static TypeConverter<Map<String, dynamic>?, String?> $converterlabel =
-      const NullAwareMapConverter();
-  static TypeConverter<List<Translation>, String> $convertertranslations =
-      const TranslationConverter();
 }
 
 class DataOptionSet extends DataClass implements Insertable<DataOptionSet> {
   final String id;
   final DateTime? lastModifiedDate;
   final DateTime? createdDate;
-  final String? displayName;
-  final Map<String, dynamic>? label;
-  final List<Translation> translations;
-  final String name;
-  final String? code;
   final DateTime? deletedAt;
   const DataOptionSet(
       {required this.id,
       this.lastModifiedDate,
       this.createdDate,
-      this.displayName,
-      this.label,
-      required this.translations,
-      required this.name,
-      this.code,
       this.deletedAt});
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -5998,21 +3462,6 @@ class DataOptionSet extends DataClass implements Insertable<DataOptionSet> {
     }
     if (!nullToAbsent || createdDate != null) {
       map['created_date'] = Variable<DateTime>(createdDate);
-    }
-    if (!nullToAbsent || displayName != null) {
-      map['display_name'] = Variable<String>(displayName);
-    }
-    if (!nullToAbsent || label != null) {
-      map['label'] =
-          Variable<String>($DataOptionSetsTable.$converterlabel.toSql(label));
-    }
-    {
-      map['translations'] = Variable<String>(
-          $DataOptionSetsTable.$convertertranslations.toSql(translations));
-    }
-    map['name'] = Variable<String>(name);
-    if (!nullToAbsent || code != null) {
-      map['code'] = Variable<String>(code);
     }
     if (!nullToAbsent || deletedAt != null) {
       map['deleted_at'] = Variable<DateTime>(deletedAt);
@@ -6029,14 +3478,6 @@ class DataOptionSet extends DataClass implements Insertable<DataOptionSet> {
       createdDate: createdDate == null && nullToAbsent
           ? const Value.absent()
           : Value(createdDate),
-      displayName: displayName == null && nullToAbsent
-          ? const Value.absent()
-          : Value(displayName),
-      label:
-          label == null && nullToAbsent ? const Value.absent() : Value(label),
-      translations: Value(translations),
-      name: Value(name),
-      code: code == null && nullToAbsent ? const Value.absent() : Value(code),
       deletedAt: deletedAt == null && nullToAbsent
           ? const Value.absent()
           : Value(deletedAt),
@@ -6051,12 +3492,6 @@ class DataOptionSet extends DataClass implements Insertable<DataOptionSet> {
       lastModifiedDate:
           serializer.fromJson<DateTime?>(json['lastModifiedDate']),
       createdDate: serializer.fromJson<DateTime?>(json['createdDate']),
-      displayName: serializer.fromJson<String?>(json['displayName']),
-      label: serializer.fromJson<Map<String, dynamic>?>(json['label']),
-      translations:
-          serializer.fromJson<List<Translation>>(json['translations']),
-      name: serializer.fromJson<String>(json['name']),
-      code: serializer.fromJson<String?>(json['code']),
       deletedAt: serializer.fromJson<DateTime?>(json['deletedAt']),
     );
   }
@@ -6067,11 +3502,6 @@ class DataOptionSet extends DataClass implements Insertable<DataOptionSet> {
       'id': serializer.toJson<String>(id),
       'lastModifiedDate': serializer.toJson<DateTime?>(lastModifiedDate),
       'createdDate': serializer.toJson<DateTime?>(createdDate),
-      'displayName': serializer.toJson<String?>(displayName),
-      'label': serializer.toJson<Map<String, dynamic>?>(label),
-      'translations': serializer.toJson<List<Translation>>(translations),
-      'name': serializer.toJson<String>(name),
-      'code': serializer.toJson<String?>(code),
       'deletedAt': serializer.toJson<DateTime?>(deletedAt),
     };
   }
@@ -6080,11 +3510,6 @@ class DataOptionSet extends DataClass implements Insertable<DataOptionSet> {
           {String? id,
           Value<DateTime?> lastModifiedDate = const Value.absent(),
           Value<DateTime?> createdDate = const Value.absent(),
-          Value<String?> displayName = const Value.absent(),
-          Value<Map<String, dynamic>?> label = const Value.absent(),
-          List<Translation>? translations,
-          String? name,
-          Value<String?> code = const Value.absent(),
           Value<DateTime?> deletedAt = const Value.absent()}) =>
       DataOptionSet(
         id: id ?? this.id,
@@ -6092,11 +3517,6 @@ class DataOptionSet extends DataClass implements Insertable<DataOptionSet> {
             ? lastModifiedDate.value
             : this.lastModifiedDate,
         createdDate: createdDate.present ? createdDate.value : this.createdDate,
-        displayName: displayName.present ? displayName.value : this.displayName,
-        label: label.present ? label.value : this.label,
-        translations: translations ?? this.translations,
-        name: name ?? this.name,
-        code: code.present ? code.value : this.code,
         deletedAt: deletedAt.present ? deletedAt.value : this.deletedAt,
       );
   DataOptionSet copyWithCompanion(DataOptionSetsCompanion data) {
@@ -6107,14 +3527,6 @@ class DataOptionSet extends DataClass implements Insertable<DataOptionSet> {
           : this.lastModifiedDate,
       createdDate:
           data.createdDate.present ? data.createdDate.value : this.createdDate,
-      displayName:
-          data.displayName.present ? data.displayName.value : this.displayName,
-      label: data.label.present ? data.label.value : this.label,
-      translations: data.translations.present
-          ? data.translations.value
-          : this.translations,
-      name: data.name.present ? data.name.value : this.name,
-      code: data.code.present ? data.code.value : this.code,
       deletedAt: data.deletedAt.present ? data.deletedAt.value : this.deletedAt,
     );
   }
@@ -6125,19 +3537,13 @@ class DataOptionSet extends DataClass implements Insertable<DataOptionSet> {
           ..write('id: $id, ')
           ..write('lastModifiedDate: $lastModifiedDate, ')
           ..write('createdDate: $createdDate, ')
-          ..write('displayName: $displayName, ')
-          ..write('label: $label, ')
-          ..write('translations: $translations, ')
-          ..write('name: $name, ')
-          ..write('code: $code, ')
           ..write('deletedAt: $deletedAt')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(id, lastModifiedDate, createdDate,
-      displayName, label, translations, name, code, deletedAt);
+  int get hashCode => Object.hash(id, lastModifiedDate, createdDate, deletedAt);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -6145,11 +3551,6 @@ class DataOptionSet extends DataClass implements Insertable<DataOptionSet> {
           other.id == this.id &&
           other.lastModifiedDate == this.lastModifiedDate &&
           other.createdDate == this.createdDate &&
-          other.displayName == this.displayName &&
-          other.label == this.label &&
-          other.translations == this.translations &&
-          other.name == this.name &&
-          other.code == this.code &&
           other.deletedAt == this.deletedAt);
 }
 
@@ -6157,22 +3558,12 @@ class DataOptionSetsCompanion extends UpdateCompanion<DataOptionSet> {
   final Value<String> id;
   final Value<DateTime?> lastModifiedDate;
   final Value<DateTime?> createdDate;
-  final Value<String?> displayName;
-  final Value<Map<String, dynamic>?> label;
-  final Value<List<Translation>> translations;
-  final Value<String> name;
-  final Value<String?> code;
   final Value<DateTime?> deletedAt;
   final Value<int> rowid;
   const DataOptionSetsCompanion({
     this.id = const Value.absent(),
     this.lastModifiedDate = const Value.absent(),
     this.createdDate = const Value.absent(),
-    this.displayName = const Value.absent(),
-    this.label = const Value.absent(),
-    this.translations = const Value.absent(),
-    this.name = const Value.absent(),
-    this.code = const Value.absent(),
     this.deletedAt = const Value.absent(),
     this.rowid = const Value.absent(),
   });
@@ -6180,24 +3571,13 @@ class DataOptionSetsCompanion extends UpdateCompanion<DataOptionSet> {
     required String id,
     this.lastModifiedDate = const Value.absent(),
     this.createdDate = const Value.absent(),
-    this.displayName = const Value.absent(),
-    this.label = const Value.absent(),
-    this.translations = const Value.absent(),
-    required String name,
-    this.code = const Value.absent(),
     this.deletedAt = const Value.absent(),
     this.rowid = const Value.absent(),
-  })  : id = Value(id),
-        name = Value(name);
+  }) : id = Value(id);
   static Insertable<DataOptionSet> custom({
     Expression<String>? id,
     Expression<DateTime>? lastModifiedDate,
     Expression<DateTime>? createdDate,
-    Expression<String>? displayName,
-    Expression<String>? label,
-    Expression<String>? translations,
-    Expression<String>? name,
-    Expression<String>? code,
     Expression<DateTime>? deletedAt,
     Expression<int>? rowid,
   }) {
@@ -6205,11 +3585,6 @@ class DataOptionSetsCompanion extends UpdateCompanion<DataOptionSet> {
       if (id != null) 'id': id,
       if (lastModifiedDate != null) 'last_modified_date': lastModifiedDate,
       if (createdDate != null) 'created_date': createdDate,
-      if (displayName != null) 'display_name': displayName,
-      if (label != null) 'label': label,
-      if (translations != null) 'translations': translations,
-      if (name != null) 'name': name,
-      if (code != null) 'code': code,
       if (deletedAt != null) 'deleted_at': deletedAt,
       if (rowid != null) 'rowid': rowid,
     });
@@ -6219,22 +3594,12 @@ class DataOptionSetsCompanion extends UpdateCompanion<DataOptionSet> {
       {Value<String>? id,
       Value<DateTime?>? lastModifiedDate,
       Value<DateTime?>? createdDate,
-      Value<String?>? displayName,
-      Value<Map<String, dynamic>?>? label,
-      Value<List<Translation>>? translations,
-      Value<String>? name,
-      Value<String?>? code,
       Value<DateTime?>? deletedAt,
       Value<int>? rowid}) {
     return DataOptionSetsCompanion(
       id: id ?? this.id,
       lastModifiedDate: lastModifiedDate ?? this.lastModifiedDate,
       createdDate: createdDate ?? this.createdDate,
-      displayName: displayName ?? this.displayName,
-      label: label ?? this.label,
-      translations: translations ?? this.translations,
-      name: name ?? this.name,
-      code: code ?? this.code,
       deletedAt: deletedAt ?? this.deletedAt,
       rowid: rowid ?? this.rowid,
     );
@@ -6252,24 +3617,6 @@ class DataOptionSetsCompanion extends UpdateCompanion<DataOptionSet> {
     if (createdDate.present) {
       map['created_date'] = Variable<DateTime>(createdDate.value);
     }
-    if (displayName.present) {
-      map['display_name'] = Variable<String>(displayName.value);
-    }
-    if (label.present) {
-      map['label'] = Variable<String>(
-          $DataOptionSetsTable.$converterlabel.toSql(label.value));
-    }
-    if (translations.present) {
-      map['translations'] = Variable<String>($DataOptionSetsTable
-          .$convertertranslations
-          .toSql(translations.value));
-    }
-    if (name.present) {
-      map['name'] = Variable<String>(name.value);
-    }
-    if (code.present) {
-      map['code'] = Variable<String>(code.value);
-    }
     if (deletedAt.present) {
       map['deleted_at'] = Variable<DateTime>(deletedAt.value);
     }
@@ -6285,11 +3632,6 @@ class DataOptionSetsCompanion extends UpdateCompanion<DataOptionSet> {
           ..write('id: $id, ')
           ..write('lastModifiedDate: $lastModifiedDate, ')
           ..write('createdDate: $createdDate, ')
-          ..write('displayName: $displayName, ')
-          ..write('label: $label, ')
-          ..write('translations: $translations, ')
-          ..write('name: $name, ')
-          ..write('code: $code, ')
           ..write('deletedAt: $deletedAt, ')
           ..write('rowid: $rowid')
           ..write(')'))
@@ -6324,12 +3666,6 @@ class $DataOptionsTable extends DataOptions
       type: DriftSqlType.dateTime,
       requiredDuringInsert: false,
       clientDefault: () => DateTime.now().toUtc());
-  static const VerificationMeta _displayNameMeta =
-      const VerificationMeta('displayName');
-  @override
-  late final GeneratedColumn<String> displayName = GeneratedColumn<String>(
-      'display_name', aliasedName, true,
-      type: DriftSqlType.string, requiredDuringInsert: false);
   @override
   late final GeneratedColumnWithTypeConverter<Map<String, dynamic>?, String>
       label = GeneratedColumn<String>('label', aliasedName, true,
@@ -6338,14 +3674,6 @@ class $DataOptionsTable extends DataOptions
               clientDefault: () => '{}')
           .withConverter<Map<String, dynamic>?>(
               $DataOptionsTable.$converterlabel);
-  @override
-  late final GeneratedColumnWithTypeConverter<List<Translation>, String>
-      translations = GeneratedColumn<String>('translations', aliasedName, false,
-              type: DriftSqlType.string,
-              requiredDuringInsert: false,
-              clientDefault: () => '[]')
-          .withConverter<List<Translation>>(
-              $DataOptionsTable.$convertertranslations);
   static const VerificationMeta _nameMeta = const VerificationMeta('name');
   @override
   late final GeneratedColumn<String> name = GeneratedColumn<String>(
@@ -6383,9 +3711,7 @@ class $DataOptionsTable extends DataOptions
         id,
         lastModifiedDate,
         createdDate,
-        displayName,
         label,
-        translations,
         name,
         code,
         optionSet,
@@ -6418,12 +3744,6 @@ class $DataOptionsTable extends DataOptions
           _createdDateMeta,
           createdDate.isAcceptableOrUnknown(
               data['created_date']!, _createdDateMeta));
-    }
-    if (data.containsKey('display_name')) {
-      context.handle(
-          _displayNameMeta,
-          displayName.isAcceptableOrUnknown(
-              data['display_name']!, _displayNameMeta));
     }
     if (data.containsKey('name')) {
       context.handle(
@@ -6471,14 +3791,9 @@ class $DataOptionsTable extends DataOptions
           DriftSqlType.dateTime, data['${effectivePrefix}last_modified_date']),
       createdDate: attachedDatabase.typeMapping
           .read(DriftSqlType.dateTime, data['${effectivePrefix}created_date']),
-      displayName: attachedDatabase.typeMapping
-          .read(DriftSqlType.string, data['${effectivePrefix}display_name']),
       label: $DataOptionsTable.$converterlabel.fromSql(attachedDatabase
           .typeMapping
           .read(DriftSqlType.string, data['${effectivePrefix}label'])),
-      translations: $DataOptionsTable.$convertertranslations.fromSql(
-          attachedDatabase.typeMapping.read(
-              DriftSqlType.string, data['${effectivePrefix}translations'])!),
       name: attachedDatabase.typeMapping
           .read(DriftSqlType.string, data['${effectivePrefix}name'])!,
       code: attachedDatabase.typeMapping
@@ -6499,17 +3814,15 @@ class $DataOptionsTable extends DataOptions
 
   static TypeConverter<Map<String, dynamic>?, String?> $converterlabel =
       const NullAwareMapConverter();
-  static TypeConverter<List<Translation>, String> $convertertranslations =
-      const TranslationConverter();
 }
 
 class DataOption extends DataClass implements Insertable<DataOption> {
   final String id;
   final DateTime? lastModifiedDate;
   final DateTime? createdDate;
-  final String? displayName;
+
+  /// The option's label by locale; [name] when a locale has none.
   final Map<String, dynamic>? label;
-  final List<Translation> translations;
   final String name;
   final String code;
   final String optionSet;
@@ -6519,9 +3832,7 @@ class DataOption extends DataClass implements Insertable<DataOption> {
       {required this.id,
       this.lastModifiedDate,
       this.createdDate,
-      this.displayName,
       this.label,
-      required this.translations,
       required this.name,
       required this.code,
       required this.optionSet,
@@ -6537,16 +3848,9 @@ class DataOption extends DataClass implements Insertable<DataOption> {
     if (!nullToAbsent || createdDate != null) {
       map['created_date'] = Variable<DateTime>(createdDate);
     }
-    if (!nullToAbsent || displayName != null) {
-      map['display_name'] = Variable<String>(displayName);
-    }
     if (!nullToAbsent || label != null) {
       map['label'] =
           Variable<String>($DataOptionsTable.$converterlabel.toSql(label));
-    }
-    {
-      map['translations'] = Variable<String>(
-          $DataOptionsTable.$convertertranslations.toSql(translations));
     }
     map['name'] = Variable<String>(name);
     map['code'] = Variable<String>(code);
@@ -6567,12 +3871,8 @@ class DataOption extends DataClass implements Insertable<DataOption> {
       createdDate: createdDate == null && nullToAbsent
           ? const Value.absent()
           : Value(createdDate),
-      displayName: displayName == null && nullToAbsent
-          ? const Value.absent()
-          : Value(displayName),
       label:
           label == null && nullToAbsent ? const Value.absent() : Value(label),
-      translations: Value(translations),
       name: Value(name),
       code: Value(code),
       optionSet: Value(optionSet),
@@ -6591,10 +3891,7 @@ class DataOption extends DataClass implements Insertable<DataOption> {
       lastModifiedDate:
           serializer.fromJson<DateTime?>(json['lastModifiedDate']),
       createdDate: serializer.fromJson<DateTime?>(json['createdDate']),
-      displayName: serializer.fromJson<String?>(json['displayName']),
       label: serializer.fromJson<Map<String, dynamic>?>(json['label']),
-      translations:
-          serializer.fromJson<List<Translation>>(json['translations']),
       name: serializer.fromJson<String>(json['name']),
       code: serializer.fromJson<String>(json['code']),
       optionSet: serializer.fromJson<String>(json['optionSet']),
@@ -6609,9 +3906,7 @@ class DataOption extends DataClass implements Insertable<DataOption> {
       'id': serializer.toJson<String>(id),
       'lastModifiedDate': serializer.toJson<DateTime?>(lastModifiedDate),
       'createdDate': serializer.toJson<DateTime?>(createdDate),
-      'displayName': serializer.toJson<String?>(displayName),
       'label': serializer.toJson<Map<String, dynamic>?>(label),
-      'translations': serializer.toJson<List<Translation>>(translations),
       'name': serializer.toJson<String>(name),
       'code': serializer.toJson<String>(code),
       'optionSet': serializer.toJson<String>(optionSet),
@@ -6624,9 +3919,7 @@ class DataOption extends DataClass implements Insertable<DataOption> {
           {String? id,
           Value<DateTime?> lastModifiedDate = const Value.absent(),
           Value<DateTime?> createdDate = const Value.absent(),
-          Value<String?> displayName = const Value.absent(),
           Value<Map<String, dynamic>?> label = const Value.absent(),
-          List<Translation>? translations,
           String? name,
           String? code,
           String? optionSet,
@@ -6638,9 +3931,7 @@ class DataOption extends DataClass implements Insertable<DataOption> {
             ? lastModifiedDate.value
             : this.lastModifiedDate,
         createdDate: createdDate.present ? createdDate.value : this.createdDate,
-        displayName: displayName.present ? displayName.value : this.displayName,
         label: label.present ? label.value : this.label,
-        translations: translations ?? this.translations,
         name: name ?? this.name,
         code: code ?? this.code,
         optionSet: optionSet ?? this.optionSet,
@@ -6655,12 +3946,7 @@ class DataOption extends DataClass implements Insertable<DataOption> {
           : this.lastModifiedDate,
       createdDate:
           data.createdDate.present ? data.createdDate.value : this.createdDate,
-      displayName:
-          data.displayName.present ? data.displayName.value : this.displayName,
       label: data.label.present ? data.label.value : this.label,
-      translations: data.translations.present
-          ? data.translations.value
-          : this.translations,
       name: data.name.present ? data.name.value : this.name,
       code: data.code.present ? data.code.value : this.code,
       optionSet: data.optionSet.present ? data.optionSet.value : this.optionSet,
@@ -6675,9 +3961,7 @@ class DataOption extends DataClass implements Insertable<DataOption> {
           ..write('id: $id, ')
           ..write('lastModifiedDate: $lastModifiedDate, ')
           ..write('createdDate: $createdDate, ')
-          ..write('displayName: $displayName, ')
           ..write('label: $label, ')
-          ..write('translations: $translations, ')
           ..write('name: $name, ')
           ..write('code: $code, ')
           ..write('optionSet: $optionSet, ')
@@ -6688,18 +3972,8 @@ class DataOption extends DataClass implements Insertable<DataOption> {
   }
 
   @override
-  int get hashCode => Object.hash(
-      id,
-      lastModifiedDate,
-      createdDate,
-      displayName,
-      label,
-      translations,
-      name,
-      code,
-      optionSet,
-      order,
-      deletedAt);
+  int get hashCode => Object.hash(id, lastModifiedDate, createdDate, label,
+      name, code, optionSet, order, deletedAt);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -6707,9 +3981,7 @@ class DataOption extends DataClass implements Insertable<DataOption> {
           other.id == this.id &&
           other.lastModifiedDate == this.lastModifiedDate &&
           other.createdDate == this.createdDate &&
-          other.displayName == this.displayName &&
           other.label == this.label &&
-          other.translations == this.translations &&
           other.name == this.name &&
           other.code == this.code &&
           other.optionSet == this.optionSet &&
@@ -6721,9 +3993,7 @@ class DataOptionsCompanion extends UpdateCompanion<DataOption> {
   final Value<String> id;
   final Value<DateTime?> lastModifiedDate;
   final Value<DateTime?> createdDate;
-  final Value<String?> displayName;
   final Value<Map<String, dynamic>?> label;
-  final Value<List<Translation>> translations;
   final Value<String> name;
   final Value<String> code;
   final Value<String> optionSet;
@@ -6734,9 +4004,7 @@ class DataOptionsCompanion extends UpdateCompanion<DataOption> {
     this.id = const Value.absent(),
     this.lastModifiedDate = const Value.absent(),
     this.createdDate = const Value.absent(),
-    this.displayName = const Value.absent(),
     this.label = const Value.absent(),
-    this.translations = const Value.absent(),
     this.name = const Value.absent(),
     this.code = const Value.absent(),
     this.optionSet = const Value.absent(),
@@ -6748,9 +4016,7 @@ class DataOptionsCompanion extends UpdateCompanion<DataOption> {
     required String id,
     this.lastModifiedDate = const Value.absent(),
     this.createdDate = const Value.absent(),
-    this.displayName = const Value.absent(),
     this.label = const Value.absent(),
-    this.translations = const Value.absent(),
     required String name,
     required String code,
     required String optionSet,
@@ -6765,9 +4031,7 @@ class DataOptionsCompanion extends UpdateCompanion<DataOption> {
     Expression<String>? id,
     Expression<DateTime>? lastModifiedDate,
     Expression<DateTime>? createdDate,
-    Expression<String>? displayName,
     Expression<String>? label,
-    Expression<String>? translations,
     Expression<String>? name,
     Expression<String>? code,
     Expression<String>? optionSet,
@@ -6779,9 +4043,7 @@ class DataOptionsCompanion extends UpdateCompanion<DataOption> {
       if (id != null) 'id': id,
       if (lastModifiedDate != null) 'last_modified_date': lastModifiedDate,
       if (createdDate != null) 'created_date': createdDate,
-      if (displayName != null) 'display_name': displayName,
       if (label != null) 'label': label,
-      if (translations != null) 'translations': translations,
       if (name != null) 'name': name,
       if (code != null) 'code': code,
       if (optionSet != null) 'option_set': optionSet,
@@ -6795,9 +4057,7 @@ class DataOptionsCompanion extends UpdateCompanion<DataOption> {
       {Value<String>? id,
       Value<DateTime?>? lastModifiedDate,
       Value<DateTime?>? createdDate,
-      Value<String?>? displayName,
       Value<Map<String, dynamic>?>? label,
-      Value<List<Translation>>? translations,
       Value<String>? name,
       Value<String>? code,
       Value<String>? optionSet,
@@ -6808,9 +4068,7 @@ class DataOptionsCompanion extends UpdateCompanion<DataOption> {
       id: id ?? this.id,
       lastModifiedDate: lastModifiedDate ?? this.lastModifiedDate,
       createdDate: createdDate ?? this.createdDate,
-      displayName: displayName ?? this.displayName,
       label: label ?? this.label,
-      translations: translations ?? this.translations,
       name: name ?? this.name,
       code: code ?? this.code,
       optionSet: optionSet ?? this.optionSet,
@@ -6832,16 +4090,9 @@ class DataOptionsCompanion extends UpdateCompanion<DataOption> {
     if (createdDate.present) {
       map['created_date'] = Variable<DateTime>(createdDate.value);
     }
-    if (displayName.present) {
-      map['display_name'] = Variable<String>(displayName.value);
-    }
     if (label.present) {
       map['label'] = Variable<String>(
           $DataOptionsTable.$converterlabel.toSql(label.value));
-    }
-    if (translations.present) {
-      map['translations'] = Variable<String>(
-          $DataOptionsTable.$convertertranslations.toSql(translations.value));
     }
     if (name.present) {
       map['name'] = Variable<String>(name.value);
@@ -6870,9 +4121,7 @@ class DataOptionsCompanion extends UpdateCompanion<DataOption> {
           ..write('id: $id, ')
           ..write('lastModifiedDate: $lastModifiedDate, ')
           ..write('createdDate: $createdDate, ')
-          ..write('displayName: $displayName, ')
           ..write('label: $label, ')
-          ..write('translations: $translations, ')
           ..write('name: $name, ')
           ..write('code: $code, ')
           ..write('optionSet: $optionSet, ')
@@ -7720,329 +4969,6 @@ class DataInstancesCompanion extends UpdateCompanion<DataInstance> {
   }
 }
 
-class $UserFormPermissionsTable extends UserFormPermissions
-    with TableInfo<$UserFormPermissionsTable, UserFormPermission> {
-  @override
-  final GeneratedDatabase attachedDatabase;
-  final String? _alias;
-  $UserFormPermissionsTable(this.attachedDatabase, [this._alias]);
-  static const VerificationMeta _teamMeta = const VerificationMeta('team');
-  @override
-  late final GeneratedColumn<String> team = GeneratedColumn<String>(
-      'team', aliasedName, false,
-      type: DriftSqlType.string,
-      requiredDuringInsert: true,
-      defaultConstraints:
-          GeneratedColumn.constraintIsAlways('REFERENCES teams (id)'));
-  static const VerificationMeta _formMeta = const VerificationMeta('form');
-  @override
-  late final GeneratedColumn<String> form = GeneratedColumn<String>(
-      'form', aliasedName, false,
-      type: DriftSqlType.string,
-      requiredDuringInsert: true,
-      defaultConstraints:
-          GeneratedColumn.constraintIsAlways('REFERENCES form_templates (id)'));
-  static const VerificationMeta _validFromMeta =
-      const VerificationMeta('validFrom');
-  @override
-  late final GeneratedColumn<DateTime> validFrom = GeneratedColumn<DateTime>(
-      'valid_from', aliasedName, true,
-      type: DriftSqlType.dateTime, requiredDuringInsert: false);
-  static const VerificationMeta _validToMeta =
-      const VerificationMeta('validTo');
-  @override
-  late final GeneratedColumn<DateTime> validTo = GeneratedColumn<DateTime>(
-      'valid_to', aliasedName, true,
-      type: DriftSqlType.dateTime, requiredDuringInsert: false);
-  @override
-  late final GeneratedColumnWithTypeConverter<List<FormPermission>, String>
-      permissions = GeneratedColumn<String>('permissions', aliasedName, false,
-              type: DriftSqlType.string, requiredDuringInsert: true)
-          .withConverter<List<FormPermission>>(
-              $UserFormPermissionsTable.$converterpermissions);
-  @override
-  List<GeneratedColumn> get $columns =>
-      [team, form, validFrom, validTo, permissions];
-  @override
-  String get aliasedName => _alias ?? actualTableName;
-  @override
-  String get actualTableName => $name;
-  static const String $name = 'user_form_permissions';
-  @override
-  VerificationContext validateIntegrity(Insertable<UserFormPermission> instance,
-      {bool isInserting = false}) {
-    final context = VerificationContext();
-    final data = instance.toColumns(true);
-    if (data.containsKey('team')) {
-      context.handle(
-          _teamMeta, team.isAcceptableOrUnknown(data['team']!, _teamMeta));
-    } else if (isInserting) {
-      context.missing(_teamMeta);
-    }
-    if (data.containsKey('form')) {
-      context.handle(
-          _formMeta, form.isAcceptableOrUnknown(data['form']!, _formMeta));
-    } else if (isInserting) {
-      context.missing(_formMeta);
-    }
-    if (data.containsKey('valid_from')) {
-      context.handle(_validFromMeta,
-          validFrom.isAcceptableOrUnknown(data['valid_from']!, _validFromMeta));
-    }
-    if (data.containsKey('valid_to')) {
-      context.handle(_validToMeta,
-          validTo.isAcceptableOrUnknown(data['valid_to']!, _validToMeta));
-    }
-    return context;
-  }
-
-  @override
-  Set<GeneratedColumn> get $primaryKey => {team, form};
-  @override
-  UserFormPermission map(Map<String, dynamic> data, {String? tablePrefix}) {
-    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
-    return UserFormPermission(
-      team: attachedDatabase.typeMapping
-          .read(DriftSqlType.string, data['${effectivePrefix}team'])!,
-      form: attachedDatabase.typeMapping
-          .read(DriftSqlType.string, data['${effectivePrefix}form'])!,
-      validFrom: attachedDatabase.typeMapping
-          .read(DriftSqlType.dateTime, data['${effectivePrefix}valid_from']),
-      validTo: attachedDatabase.typeMapping
-          .read(DriftSqlType.dateTime, data['${effectivePrefix}valid_to']),
-      permissions: $UserFormPermissionsTable.$converterpermissions.fromSql(
-          attachedDatabase.typeMapping.read(
-              DriftSqlType.string, data['${effectivePrefix}permissions'])!),
-    );
-  }
-
-  @override
-  $UserFormPermissionsTable createAlias(String alias) {
-    return $UserFormPermissionsTable(attachedDatabase, alias);
-  }
-
-  static TypeConverter<List<FormPermission>, String> $converterpermissions =
-      const FormPermissionsConverter();
-}
-
-class UserFormPermission extends DataClass
-    implements Insertable<UserFormPermission> {
-  final String team;
-  final String form;
-  final DateTime? validFrom;
-  final DateTime? validTo;
-  final List<FormPermission> permissions;
-  const UserFormPermission(
-      {required this.team,
-      required this.form,
-      this.validFrom,
-      this.validTo,
-      required this.permissions});
-  @override
-  Map<String, Expression> toColumns(bool nullToAbsent) {
-    final map = <String, Expression>{};
-    map['team'] = Variable<String>(team);
-    map['form'] = Variable<String>(form);
-    if (!nullToAbsent || validFrom != null) {
-      map['valid_from'] = Variable<DateTime>(validFrom);
-    }
-    if (!nullToAbsent || validTo != null) {
-      map['valid_to'] = Variable<DateTime>(validTo);
-    }
-    {
-      map['permissions'] = Variable<String>(
-          $UserFormPermissionsTable.$converterpermissions.toSql(permissions));
-    }
-    return map;
-  }
-
-  UserFormPermissionsCompanion toCompanion(bool nullToAbsent) {
-    return UserFormPermissionsCompanion(
-      team: Value(team),
-      form: Value(form),
-      validFrom: validFrom == null && nullToAbsent
-          ? const Value.absent()
-          : Value(validFrom),
-      validTo: validTo == null && nullToAbsent
-          ? const Value.absent()
-          : Value(validTo),
-      permissions: Value(permissions),
-    );
-  }
-
-  factory UserFormPermission.fromJson(Map<String, dynamic> json,
-      {ValueSerializer? serializer}) {
-    serializer ??= driftRuntimeOptions.defaultSerializer;
-    return UserFormPermission(
-      team: serializer.fromJson<String>(json['team']),
-      form: serializer.fromJson<String>(json['form']),
-      validFrom: serializer.fromJson<DateTime?>(json['validFrom']),
-      validTo: serializer.fromJson<DateTime?>(json['validTo']),
-      permissions:
-          serializer.fromJson<List<FormPermission>>(json['permissions']),
-    );
-  }
-  @override
-  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
-    serializer ??= driftRuntimeOptions.defaultSerializer;
-    return <String, dynamic>{
-      'team': serializer.toJson<String>(team),
-      'form': serializer.toJson<String>(form),
-      'validFrom': serializer.toJson<DateTime?>(validFrom),
-      'validTo': serializer.toJson<DateTime?>(validTo),
-      'permissions': serializer.toJson<List<FormPermission>>(permissions),
-    };
-  }
-
-  UserFormPermission copyWith(
-          {String? team,
-          String? form,
-          Value<DateTime?> validFrom = const Value.absent(),
-          Value<DateTime?> validTo = const Value.absent(),
-          List<FormPermission>? permissions}) =>
-      UserFormPermission(
-        team: team ?? this.team,
-        form: form ?? this.form,
-        validFrom: validFrom.present ? validFrom.value : this.validFrom,
-        validTo: validTo.present ? validTo.value : this.validTo,
-        permissions: permissions ?? this.permissions,
-      );
-  UserFormPermission copyWithCompanion(UserFormPermissionsCompanion data) {
-    return UserFormPermission(
-      team: data.team.present ? data.team.value : this.team,
-      form: data.form.present ? data.form.value : this.form,
-      validFrom: data.validFrom.present ? data.validFrom.value : this.validFrom,
-      validTo: data.validTo.present ? data.validTo.value : this.validTo,
-      permissions:
-          data.permissions.present ? data.permissions.value : this.permissions,
-    );
-  }
-
-  @override
-  String toString() {
-    return (StringBuffer('UserFormPermission(')
-          ..write('team: $team, ')
-          ..write('form: $form, ')
-          ..write('validFrom: $validFrom, ')
-          ..write('validTo: $validTo, ')
-          ..write('permissions: $permissions')
-          ..write(')'))
-        .toString();
-  }
-
-  @override
-  int get hashCode => Object.hash(team, form, validFrom, validTo, permissions);
-  @override
-  bool operator ==(Object other) =>
-      identical(this, other) ||
-      (other is UserFormPermission &&
-          other.team == this.team &&
-          other.form == this.form &&
-          other.validFrom == this.validFrom &&
-          other.validTo == this.validTo &&
-          other.permissions == this.permissions);
-}
-
-class UserFormPermissionsCompanion extends UpdateCompanion<UserFormPermission> {
-  final Value<String> team;
-  final Value<String> form;
-  final Value<DateTime?> validFrom;
-  final Value<DateTime?> validTo;
-  final Value<List<FormPermission>> permissions;
-  final Value<int> rowid;
-  const UserFormPermissionsCompanion({
-    this.team = const Value.absent(),
-    this.form = const Value.absent(),
-    this.validFrom = const Value.absent(),
-    this.validTo = const Value.absent(),
-    this.permissions = const Value.absent(),
-    this.rowid = const Value.absent(),
-  });
-  UserFormPermissionsCompanion.insert({
-    required String team,
-    required String form,
-    this.validFrom = const Value.absent(),
-    this.validTo = const Value.absent(),
-    required List<FormPermission> permissions,
-    this.rowid = const Value.absent(),
-  })  : team = Value(team),
-        form = Value(form),
-        permissions = Value(permissions);
-  static Insertable<UserFormPermission> custom({
-    Expression<String>? team,
-    Expression<String>? form,
-    Expression<DateTime>? validFrom,
-    Expression<DateTime>? validTo,
-    Expression<String>? permissions,
-    Expression<int>? rowid,
-  }) {
-    return RawValuesInsertable({
-      if (team != null) 'team': team,
-      if (form != null) 'form': form,
-      if (validFrom != null) 'valid_from': validFrom,
-      if (validTo != null) 'valid_to': validTo,
-      if (permissions != null) 'permissions': permissions,
-      if (rowid != null) 'rowid': rowid,
-    });
-  }
-
-  UserFormPermissionsCompanion copyWith(
-      {Value<String>? team,
-      Value<String>? form,
-      Value<DateTime?>? validFrom,
-      Value<DateTime?>? validTo,
-      Value<List<FormPermission>>? permissions,
-      Value<int>? rowid}) {
-    return UserFormPermissionsCompanion(
-      team: team ?? this.team,
-      form: form ?? this.form,
-      validFrom: validFrom ?? this.validFrom,
-      validTo: validTo ?? this.validTo,
-      permissions: permissions ?? this.permissions,
-      rowid: rowid ?? this.rowid,
-    );
-  }
-
-  @override
-  Map<String, Expression> toColumns(bool nullToAbsent) {
-    final map = <String, Expression>{};
-    if (team.present) {
-      map['team'] = Variable<String>(team.value);
-    }
-    if (form.present) {
-      map['form'] = Variable<String>(form.value);
-    }
-    if (validFrom.present) {
-      map['valid_from'] = Variable<DateTime>(validFrom.value);
-    }
-    if (validTo.present) {
-      map['valid_to'] = Variable<DateTime>(validTo.value);
-    }
-    if (permissions.present) {
-      map['permissions'] = Variable<String>($UserFormPermissionsTable
-          .$converterpermissions
-          .toSql(permissions.value));
-    }
-    if (rowid.present) {
-      map['rowid'] = Variable<int>(rowid.value);
-    }
-    return map;
-  }
-
-  @override
-  String toString() {
-    return (StringBuffer('UserFormPermissionsCompanion(')
-          ..write('team: $team, ')
-          ..write('form: $form, ')
-          ..write('validFrom: $validFrom, ')
-          ..write('validTo: $validTo, ')
-          ..write('permissions: $permissions, ')
-          ..write('rowid: $rowid')
-          ..write(')'))
-        .toString();
-  }
-}
-
 class $SyncSummariesTable extends SyncSummaries
     with TableInfo<$SyncSummariesTable, SyncSummary> {
   @override
@@ -8446,8 +5372,24 @@ class $ReferenceEntriesTable extends ReferenceEntries
   late final GeneratedColumn<String> displayName = GeneratedColumn<String>(
       'display_name', aliasedName, false,
       type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _addedOnPhoneMeta =
+      const VerificationMeta('addedOnPhone');
   @override
-  List<GeneratedColumn> get $columns => [uid, orgUnitUid, displayName];
+  late final GeneratedColumn<bool> addedOnPhone = GeneratedColumn<bool>(
+      'added_on_phone', aliasedName, true,
+      type: DriftSqlType.bool,
+      requiredDuringInsert: false,
+      defaultConstraints: GeneratedColumn.constraintIsAlways(
+          'CHECK ("added_on_phone" IN (0, 1))'));
+  static const VerificationMeta _definitionSentDateMeta =
+      const VerificationMeta('definitionSentDate');
+  @override
+  late final GeneratedColumn<DateTime> definitionSentDate =
+      GeneratedColumn<DateTime>('definition_sent_date', aliasedName, true,
+          type: DriftSqlType.dateTime, requiredDuringInsert: false);
+  @override
+  List<GeneratedColumn> get $columns =>
+      [uid, orgUnitUid, displayName, addedOnPhone, definitionSentDate];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
@@ -8480,6 +5422,18 @@ class $ReferenceEntriesTable extends ReferenceEntries
     } else if (isInserting) {
       context.missing(_displayNameMeta);
     }
+    if (data.containsKey('added_on_phone')) {
+      context.handle(
+          _addedOnPhoneMeta,
+          addedOnPhone.isAcceptableOrUnknown(
+              data['added_on_phone']!, _addedOnPhoneMeta));
+    }
+    if (data.containsKey('definition_sent_date')) {
+      context.handle(
+          _definitionSentDateMeta,
+          definitionSentDate.isAcceptableOrUnknown(
+              data['definition_sent_date']!, _definitionSentDateMeta));
+    }
     return context;
   }
 
@@ -8495,6 +5449,11 @@ class $ReferenceEntriesTable extends ReferenceEntries
           .read(DriftSqlType.string, data['${effectivePrefix}org_unit_uid'])!,
       displayName: attachedDatabase.typeMapping
           .read(DriftSqlType.string, data['${effectivePrefix}display_name'])!,
+      addedOnPhone: attachedDatabase.typeMapping
+          .read(DriftSqlType.bool, data['${effectivePrefix}added_on_phone']),
+      definitionSentDate: attachedDatabase.typeMapping.read(
+          DriftSqlType.dateTime,
+          data['${effectivePrefix}definition_sent_date']),
     );
   }
 
@@ -8508,14 +5467,39 @@ class ReferenceEntry extends DataClass implements Insertable<ReferenceEntry> {
   final String uid;
   final String orgUnitUid;
   final String displayName;
+
+  /// True for an entry added on this phone (the list field's add) that no
+  /// list from the server has included yet; null once a server list for its
+  /// place includes it, and for every entry stored before schema 9, which
+  /// counts as the server's.
+  final bool? addedOnPhone;
+
+  /// When a send from this phone first carried, or may have carried, this
+  /// entry's definition: from then on the server may hold the entry, in the
+  /// place that send was from. Set once, never cleared; a fact of its own,
+  /// apart from [addedOnPhone], which a list sync clears. Null for an entry
+  /// whose definition never left the phone, as far as it can tell: schema 10
+  /// sets it for the entries stored before it only when a record still on
+  /// the phone, dated by a send, holds them (`AppDatabase.migration`).
+  final DateTime? definitionSentDate;
   const ReferenceEntry(
-      {required this.uid, required this.orgUnitUid, required this.displayName});
+      {required this.uid,
+      required this.orgUnitUid,
+      required this.displayName,
+      this.addedOnPhone,
+      this.definitionSentDate});
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
     map['uid'] = Variable<String>(uid);
     map['org_unit_uid'] = Variable<String>(orgUnitUid);
     map['display_name'] = Variable<String>(displayName);
+    if (!nullToAbsent || addedOnPhone != null) {
+      map['added_on_phone'] = Variable<bool>(addedOnPhone);
+    }
+    if (!nullToAbsent || definitionSentDate != null) {
+      map['definition_sent_date'] = Variable<DateTime>(definitionSentDate);
+    }
     return map;
   }
 
@@ -8524,6 +5508,12 @@ class ReferenceEntry extends DataClass implements Insertable<ReferenceEntry> {
       uid: Value(uid),
       orgUnitUid: Value(orgUnitUid),
       displayName: Value(displayName),
+      addedOnPhone: addedOnPhone == null && nullToAbsent
+          ? const Value.absent()
+          : Value(addedOnPhone),
+      definitionSentDate: definitionSentDate == null && nullToAbsent
+          ? const Value.absent()
+          : Value(definitionSentDate),
     );
   }
 
@@ -8534,6 +5524,9 @@ class ReferenceEntry extends DataClass implements Insertable<ReferenceEntry> {
       uid: serializer.fromJson<String>(json['uid']),
       orgUnitUid: serializer.fromJson<String>(json['orgUnitUid']),
       displayName: serializer.fromJson<String>(json['displayName']),
+      addedOnPhone: serializer.fromJson<bool?>(json['addedOnPhone']),
+      definitionSentDate:
+          serializer.fromJson<DateTime?>(json['definitionSentDate']),
     );
   }
   @override
@@ -8543,15 +5536,26 @@ class ReferenceEntry extends DataClass implements Insertable<ReferenceEntry> {
       'uid': serializer.toJson<String>(uid),
       'orgUnitUid': serializer.toJson<String>(orgUnitUid),
       'displayName': serializer.toJson<String>(displayName),
+      'addedOnPhone': serializer.toJson<bool?>(addedOnPhone),
+      'definitionSentDate': serializer.toJson<DateTime?>(definitionSentDate),
     };
   }
 
   ReferenceEntry copyWith(
-          {String? uid, String? orgUnitUid, String? displayName}) =>
+          {String? uid,
+          String? orgUnitUid,
+          String? displayName,
+          Value<bool?> addedOnPhone = const Value.absent(),
+          Value<DateTime?> definitionSentDate = const Value.absent()}) =>
       ReferenceEntry(
         uid: uid ?? this.uid,
         orgUnitUid: orgUnitUid ?? this.orgUnitUid,
         displayName: displayName ?? this.displayName,
+        addedOnPhone:
+            addedOnPhone.present ? addedOnPhone.value : this.addedOnPhone,
+        definitionSentDate: definitionSentDate.present
+            ? definitionSentDate.value
+            : this.definitionSentDate,
       );
   ReferenceEntry copyWithCompanion(ReferenceEntriesCompanion data) {
     return ReferenceEntry(
@@ -8560,6 +5564,12 @@ class ReferenceEntry extends DataClass implements Insertable<ReferenceEntry> {
           data.orgUnitUid.present ? data.orgUnitUid.value : this.orgUnitUid,
       displayName:
           data.displayName.present ? data.displayName.value : this.displayName,
+      addedOnPhone: data.addedOnPhone.present
+          ? data.addedOnPhone.value
+          : this.addedOnPhone,
+      definitionSentDate: data.definitionSentDate.present
+          ? data.definitionSentDate.value
+          : this.definitionSentDate,
     );
   }
 
@@ -8568,37 +5578,48 @@ class ReferenceEntry extends DataClass implements Insertable<ReferenceEntry> {
     return (StringBuffer('ReferenceEntry(')
           ..write('uid: $uid, ')
           ..write('orgUnitUid: $orgUnitUid, ')
-          ..write('displayName: $displayName')
+          ..write('displayName: $displayName, ')
+          ..write('addedOnPhone: $addedOnPhone, ')
+          ..write('definitionSentDate: $definitionSentDate')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(uid, orgUnitUid, displayName);
+  int get hashCode => Object.hash(
+      uid, orgUnitUid, displayName, addedOnPhone, definitionSentDate);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       (other is ReferenceEntry &&
           other.uid == this.uid &&
           other.orgUnitUid == this.orgUnitUid &&
-          other.displayName == this.displayName);
+          other.displayName == this.displayName &&
+          other.addedOnPhone == this.addedOnPhone &&
+          other.definitionSentDate == this.definitionSentDate);
 }
 
 class ReferenceEntriesCompanion extends UpdateCompanion<ReferenceEntry> {
   final Value<String> uid;
   final Value<String> orgUnitUid;
   final Value<String> displayName;
+  final Value<bool?> addedOnPhone;
+  final Value<DateTime?> definitionSentDate;
   final Value<int> rowid;
   const ReferenceEntriesCompanion({
     this.uid = const Value.absent(),
     this.orgUnitUid = const Value.absent(),
     this.displayName = const Value.absent(),
+    this.addedOnPhone = const Value.absent(),
+    this.definitionSentDate = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   ReferenceEntriesCompanion.insert({
     required String uid,
     required String orgUnitUid,
     required String displayName,
+    this.addedOnPhone = const Value.absent(),
+    this.definitionSentDate = const Value.absent(),
     this.rowid = const Value.absent(),
   })  : uid = Value(uid),
         orgUnitUid = Value(orgUnitUid),
@@ -8607,12 +5628,17 @@ class ReferenceEntriesCompanion extends UpdateCompanion<ReferenceEntry> {
     Expression<String>? uid,
     Expression<String>? orgUnitUid,
     Expression<String>? displayName,
+    Expression<bool>? addedOnPhone,
+    Expression<DateTime>? definitionSentDate,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
       if (uid != null) 'uid': uid,
       if (orgUnitUid != null) 'org_unit_uid': orgUnitUid,
       if (displayName != null) 'display_name': displayName,
+      if (addedOnPhone != null) 'added_on_phone': addedOnPhone,
+      if (definitionSentDate != null)
+        'definition_sent_date': definitionSentDate,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -8621,11 +5647,15 @@ class ReferenceEntriesCompanion extends UpdateCompanion<ReferenceEntry> {
       {Value<String>? uid,
       Value<String>? orgUnitUid,
       Value<String>? displayName,
+      Value<bool?>? addedOnPhone,
+      Value<DateTime?>? definitionSentDate,
       Value<int>? rowid}) {
     return ReferenceEntriesCompanion(
       uid: uid ?? this.uid,
       orgUnitUid: orgUnitUid ?? this.orgUnitUid,
       displayName: displayName ?? this.displayName,
+      addedOnPhone: addedOnPhone ?? this.addedOnPhone,
+      definitionSentDate: definitionSentDate ?? this.definitionSentDate,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -8642,6 +5672,13 @@ class ReferenceEntriesCompanion extends UpdateCompanion<ReferenceEntry> {
     if (displayName.present) {
       map['display_name'] = Variable<String>(displayName.value);
     }
+    if (addedOnPhone.present) {
+      map['added_on_phone'] = Variable<bool>(addedOnPhone.value);
+    }
+    if (definitionSentDate.present) {
+      map['definition_sent_date'] =
+          Variable<DateTime>(definitionSentDate.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -8654,6 +5691,8 @@ class ReferenceEntriesCompanion extends UpdateCompanion<ReferenceEntry> {
           ..write('uid: $uid, ')
           ..write('orgUnitUid: $orgUnitUid, ')
           ..write('displayName: $displayName, ')
+          ..write('addedOnPhone: $addedOnPhone, ')
+          ..write('definitionSentDate: $definitionSentDate, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -8663,10 +5702,7 @@ class ReferenceEntriesCompanion extends UpdateCompanion<ReferenceEntry> {
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
-  late final $UsersTable users = $UsersTable(this);
   late final $OrgUnitsTable orgUnits = $OrgUnitsTable(this);
-  late final $OuLevelsTable ouLevels = $OuLevelsTable(this);
-  late final $ProjectsTable projects = $ProjectsTable(this);
   late final $ActivitiesTable activities = $ActivitiesTable(this);
   late final $TeamsTable teams = $TeamsTable(this);
   late final $ManagedTeamsTable managedTeams = $ManagedTeamsTable(this);
@@ -8679,8 +5715,6 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $DataOptionSetsTable dataOptionSets = $DataOptionSetsTable(this);
   late final $DataOptionsTable dataOptions = $DataOptionsTable(this);
   late final $DataInstancesTable dataInstances = $DataInstancesTable(this);
-  late final $UserFormPermissionsTable userFormPermissions =
-      $UserFormPermissionsTable(this);
   late final $SyncSummariesTable syncSummaries = $SyncSummariesTable(this);
   late final $ReferenceEntriesTable referenceEntries =
       $ReferenceEntriesTable(this);
@@ -8692,8 +5726,6 @@ abstract class _$AppDatabase extends GeneratedDatabase {
       'org_path_idx', 'CREATE UNIQUE INDEX org_path_idx ON org_units (path)');
   late final Index orgLevelIdx =
       Index('org_level_idx', 'CREATE INDEX org_level_idx ON org_units (level)');
-  late final Index levelNameIdx = Index(
-      'level_name_idx', 'CREATE INDEX level_name_idx ON ou_levels (name)');
   late final Index activityDisabledIdx = Index('activity_disabled_idx',
       'CREATE INDEX activity_disabled_idx ON activities (disabled)');
   late final Index teamCodIdx =
@@ -8702,26 +5734,18 @@ abstract class _$AppDatabase extends GeneratedDatabase {
       'CREATE INDEX team_disabled_idx ON teams (disabled)');
   late final Index managedTeamCodIdx = Index('managed_team_cod_idx',
       'CREATE INDEX managed_team_cod_idx ON managed_teams (code)');
-  late final Index assignmentStatusIdx = Index('assignment_status_idx',
-      'CREATE INDEX assignment_status_idx ON assignments (status)');
   late final Index templateVersionNumberIdx = Index(
       'template_version_number_idx',
       'CREATE INDEX template_version_number_idx ON form_template_versions (version_number)');
   late final Index templateVersionTemplateIdx = Index(
       'template_version_template_idx',
       'CREATE INDEX template_version_template_idx ON form_template_versions (template)');
-  late final Index optionSetNameIdx = Index('option_set_name_idx',
-      'CREATE INDEX option_set_name_idx ON data_option_sets (name)');
-  late final Index optionSetCodeIdx = Index('option_set_code_idx',
-      'CREATE INDEX option_set_code_idx ON data_option_sets (code)');
   late final Index optionNameIdx = Index(
       'option_name_idx', 'CREATE INDEX option_name_idx ON data_options (name)');
   late final Index optionCodeIdx = Index(
       'option_code_idx', 'CREATE INDEX option_code_idx ON data_options (code)');
   late final Index dataInstanceStatusIdx = Index('data_instance_status_idx',
       'CREATE INDEX data_instance_status_idx ON data_instances (sync_state)');
-  late final Index formPermissionFormIdx = Index('form_permission_form_idx',
-      'CREATE INDEX form_permission_form_idx ON user_form_permissions (team, form)');
   late final Index referenceEntryScopeNameIdx = Index(
       'reference_entry_scope_name_idx',
       'CREATE INDEX reference_entry_scope_name_idx ON reference_entries (org_unit_uid, display_name)');
@@ -8738,10 +5762,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
   @override
   List<DatabaseSchemaEntity> get allSchemaEntities => [
-        users,
         orgUnits,
-        ouLevels,
-        projects,
         activities,
         teams,
         managedTeams,
@@ -8752,27 +5773,21 @@ abstract class _$AppDatabase extends GeneratedDatabase {
         dataOptionSets,
         dataOptions,
         dataInstances,
-        userFormPermissions,
         syncSummaries,
         referenceEntries,
         orgNameIdx,
         orgCodeIdx,
         orgPathIdx,
         orgLevelIdx,
-        levelNameIdx,
         activityDisabledIdx,
         teamCodIdx,
         teamDisabledIdx,
         managedTeamCodIdx,
-        assignmentStatusIdx,
         templateVersionNumberIdx,
         templateVersionTemplateIdx,
-        optionSetNameIdx,
-        optionSetCodeIdx,
         optionNameIdx,
         optionCodeIdx,
         dataInstanceStatusIdx,
-        formPermissionFormIdx,
         referenceEntryScopeNameIdx
       ];
   @override
@@ -8806,432 +5821,12 @@ abstract class _$AppDatabase extends GeneratedDatabase {
       const DriftDatabaseOptions(storeDateTimeAsText: true);
 }
 
-typedef $$UsersTableCreateCompanionBuilder = UsersCompanion Function({
-  required String id,
-  Value<DateTime?> lastModifiedDate,
-  Value<DateTime?> createdDate,
-  required String username,
-  Value<String?> firstName,
-  Value<String?> lastName,
-  Value<String?> mobile,
-  Value<String?> email,
-  Value<String?> langKey,
-  Value<bool> activated,
-  Value<String?> imageUrl,
-  required List<String> authorities,
-  Value<int?> submissionCount,
-  Value<int?> assignmentCount,
-  Value<int?> orgUnitCount,
-  required List<String> activityUIDs,
-  required List<String> userTeamsUIDs,
-  required List<String> managedTeamsUIDs,
-  required List<String> userGroupsUIDs,
-  required List<String> userFormsUIDs,
-  Value<int> rowid,
-});
-typedef $$UsersTableUpdateCompanionBuilder = UsersCompanion Function({
-  Value<String> id,
-  Value<DateTime?> lastModifiedDate,
-  Value<DateTime?> createdDate,
-  Value<String> username,
-  Value<String?> firstName,
-  Value<String?> lastName,
-  Value<String?> mobile,
-  Value<String?> email,
-  Value<String?> langKey,
-  Value<bool> activated,
-  Value<String?> imageUrl,
-  Value<List<String>> authorities,
-  Value<int?> submissionCount,
-  Value<int?> assignmentCount,
-  Value<int?> orgUnitCount,
-  Value<List<String>> activityUIDs,
-  Value<List<String>> userTeamsUIDs,
-  Value<List<String>> managedTeamsUIDs,
-  Value<List<String>> userGroupsUIDs,
-  Value<List<String>> userFormsUIDs,
-  Value<int> rowid,
-});
-
-class $$UsersTableFilterComposer extends Composer<_$AppDatabase, $UsersTable> {
-  $$UsersTableFilterComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  ColumnFilters<String> get id => $composableBuilder(
-      column: $table.id, builder: (column) => ColumnFilters(column));
-
-  ColumnFilters<DateTime> get lastModifiedDate => $composableBuilder(
-      column: $table.lastModifiedDate,
-      builder: (column) => ColumnFilters(column));
-
-  ColumnFilters<DateTime> get createdDate => $composableBuilder(
-      column: $table.createdDate, builder: (column) => ColumnFilters(column));
-
-  ColumnFilters<String> get username => $composableBuilder(
-      column: $table.username, builder: (column) => ColumnFilters(column));
-
-  ColumnFilters<String> get firstName => $composableBuilder(
-      column: $table.firstName, builder: (column) => ColumnFilters(column));
-
-  ColumnFilters<String> get lastName => $composableBuilder(
-      column: $table.lastName, builder: (column) => ColumnFilters(column));
-
-  ColumnFilters<String> get mobile => $composableBuilder(
-      column: $table.mobile, builder: (column) => ColumnFilters(column));
-
-  ColumnFilters<String> get email => $composableBuilder(
-      column: $table.email, builder: (column) => ColumnFilters(column));
-
-  ColumnFilters<String> get langKey => $composableBuilder(
-      column: $table.langKey, builder: (column) => ColumnFilters(column));
-
-  ColumnFilters<bool> get activated => $composableBuilder(
-      column: $table.activated, builder: (column) => ColumnFilters(column));
-
-  ColumnFilters<String> get imageUrl => $composableBuilder(
-      column: $table.imageUrl, builder: (column) => ColumnFilters(column));
-
-  ColumnWithTypeConverterFilters<List<String>, List<String>, String>
-      get authorities => $composableBuilder(
-          column: $table.authorities,
-          builder: (column) => ColumnWithTypeConverterFilters(column));
-
-  ColumnFilters<int> get submissionCount => $composableBuilder(
-      column: $table.submissionCount,
-      builder: (column) => ColumnFilters(column));
-
-  ColumnFilters<int> get assignmentCount => $composableBuilder(
-      column: $table.assignmentCount,
-      builder: (column) => ColumnFilters(column));
-
-  ColumnFilters<int> get orgUnitCount => $composableBuilder(
-      column: $table.orgUnitCount, builder: (column) => ColumnFilters(column));
-
-  ColumnWithTypeConverterFilters<List<String>, List<String>, String>
-      get activityUIDs => $composableBuilder(
-          column: $table.activityUIDs,
-          builder: (column) => ColumnWithTypeConverterFilters(column));
-
-  ColumnWithTypeConverterFilters<List<String>, List<String>, String>
-      get userTeamsUIDs => $composableBuilder(
-          column: $table.userTeamsUIDs,
-          builder: (column) => ColumnWithTypeConverterFilters(column));
-
-  ColumnWithTypeConverterFilters<List<String>, List<String>, String>
-      get managedTeamsUIDs => $composableBuilder(
-          column: $table.managedTeamsUIDs,
-          builder: (column) => ColumnWithTypeConverterFilters(column));
-
-  ColumnWithTypeConverterFilters<List<String>, List<String>, String>
-      get userGroupsUIDs => $composableBuilder(
-          column: $table.userGroupsUIDs,
-          builder: (column) => ColumnWithTypeConverterFilters(column));
-
-  ColumnWithTypeConverterFilters<List<String>, List<String>, String>
-      get userFormsUIDs => $composableBuilder(
-          column: $table.userFormsUIDs,
-          builder: (column) => ColumnWithTypeConverterFilters(column));
-}
-
-class $$UsersTableOrderingComposer
-    extends Composer<_$AppDatabase, $UsersTable> {
-  $$UsersTableOrderingComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  ColumnOrderings<String> get id => $composableBuilder(
-      column: $table.id, builder: (column) => ColumnOrderings(column));
-
-  ColumnOrderings<DateTime> get lastModifiedDate => $composableBuilder(
-      column: $table.lastModifiedDate,
-      builder: (column) => ColumnOrderings(column));
-
-  ColumnOrderings<DateTime> get createdDate => $composableBuilder(
-      column: $table.createdDate, builder: (column) => ColumnOrderings(column));
-
-  ColumnOrderings<String> get username => $composableBuilder(
-      column: $table.username, builder: (column) => ColumnOrderings(column));
-
-  ColumnOrderings<String> get firstName => $composableBuilder(
-      column: $table.firstName, builder: (column) => ColumnOrderings(column));
-
-  ColumnOrderings<String> get lastName => $composableBuilder(
-      column: $table.lastName, builder: (column) => ColumnOrderings(column));
-
-  ColumnOrderings<String> get mobile => $composableBuilder(
-      column: $table.mobile, builder: (column) => ColumnOrderings(column));
-
-  ColumnOrderings<String> get email => $composableBuilder(
-      column: $table.email, builder: (column) => ColumnOrderings(column));
-
-  ColumnOrderings<String> get langKey => $composableBuilder(
-      column: $table.langKey, builder: (column) => ColumnOrderings(column));
-
-  ColumnOrderings<bool> get activated => $composableBuilder(
-      column: $table.activated, builder: (column) => ColumnOrderings(column));
-
-  ColumnOrderings<String> get imageUrl => $composableBuilder(
-      column: $table.imageUrl, builder: (column) => ColumnOrderings(column));
-
-  ColumnOrderings<String> get authorities => $composableBuilder(
-      column: $table.authorities, builder: (column) => ColumnOrderings(column));
-
-  ColumnOrderings<int> get submissionCount => $composableBuilder(
-      column: $table.submissionCount,
-      builder: (column) => ColumnOrderings(column));
-
-  ColumnOrderings<int> get assignmentCount => $composableBuilder(
-      column: $table.assignmentCount,
-      builder: (column) => ColumnOrderings(column));
-
-  ColumnOrderings<int> get orgUnitCount => $composableBuilder(
-      column: $table.orgUnitCount,
-      builder: (column) => ColumnOrderings(column));
-
-  ColumnOrderings<String> get activityUIDs => $composableBuilder(
-      column: $table.activityUIDs,
-      builder: (column) => ColumnOrderings(column));
-
-  ColumnOrderings<String> get userTeamsUIDs => $composableBuilder(
-      column: $table.userTeamsUIDs,
-      builder: (column) => ColumnOrderings(column));
-
-  ColumnOrderings<String> get managedTeamsUIDs => $composableBuilder(
-      column: $table.managedTeamsUIDs,
-      builder: (column) => ColumnOrderings(column));
-
-  ColumnOrderings<String> get userGroupsUIDs => $composableBuilder(
-      column: $table.userGroupsUIDs,
-      builder: (column) => ColumnOrderings(column));
-
-  ColumnOrderings<String> get userFormsUIDs => $composableBuilder(
-      column: $table.userFormsUIDs,
-      builder: (column) => ColumnOrderings(column));
-}
-
-class $$UsersTableAnnotationComposer
-    extends Composer<_$AppDatabase, $UsersTable> {
-  $$UsersTableAnnotationComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  GeneratedColumn<String> get id =>
-      $composableBuilder(column: $table.id, builder: (column) => column);
-
-  GeneratedColumn<DateTime> get lastModifiedDate => $composableBuilder(
-      column: $table.lastModifiedDate, builder: (column) => column);
-
-  GeneratedColumn<DateTime> get createdDate => $composableBuilder(
-      column: $table.createdDate, builder: (column) => column);
-
-  GeneratedColumn<String> get username =>
-      $composableBuilder(column: $table.username, builder: (column) => column);
-
-  GeneratedColumn<String> get firstName =>
-      $composableBuilder(column: $table.firstName, builder: (column) => column);
-
-  GeneratedColumn<String> get lastName =>
-      $composableBuilder(column: $table.lastName, builder: (column) => column);
-
-  GeneratedColumn<String> get mobile =>
-      $composableBuilder(column: $table.mobile, builder: (column) => column);
-
-  GeneratedColumn<String> get email =>
-      $composableBuilder(column: $table.email, builder: (column) => column);
-
-  GeneratedColumn<String> get langKey =>
-      $composableBuilder(column: $table.langKey, builder: (column) => column);
-
-  GeneratedColumn<bool> get activated =>
-      $composableBuilder(column: $table.activated, builder: (column) => column);
-
-  GeneratedColumn<String> get imageUrl =>
-      $composableBuilder(column: $table.imageUrl, builder: (column) => column);
-
-  GeneratedColumnWithTypeConverter<List<String>, String> get authorities =>
-      $composableBuilder(
-          column: $table.authorities, builder: (column) => column);
-
-  GeneratedColumn<int> get submissionCount => $composableBuilder(
-      column: $table.submissionCount, builder: (column) => column);
-
-  GeneratedColumn<int> get assignmentCount => $composableBuilder(
-      column: $table.assignmentCount, builder: (column) => column);
-
-  GeneratedColumn<int> get orgUnitCount => $composableBuilder(
-      column: $table.orgUnitCount, builder: (column) => column);
-
-  GeneratedColumnWithTypeConverter<List<String>, String> get activityUIDs =>
-      $composableBuilder(
-          column: $table.activityUIDs, builder: (column) => column);
-
-  GeneratedColumnWithTypeConverter<List<String>, String> get userTeamsUIDs =>
-      $composableBuilder(
-          column: $table.userTeamsUIDs, builder: (column) => column);
-
-  GeneratedColumnWithTypeConverter<List<String>, String> get managedTeamsUIDs =>
-      $composableBuilder(
-          column: $table.managedTeamsUIDs, builder: (column) => column);
-
-  GeneratedColumnWithTypeConverter<List<String>, String> get userGroupsUIDs =>
-      $composableBuilder(
-          column: $table.userGroupsUIDs, builder: (column) => column);
-
-  GeneratedColumnWithTypeConverter<List<String>, String> get userFormsUIDs =>
-      $composableBuilder(
-          column: $table.userFormsUIDs, builder: (column) => column);
-}
-
-class $$UsersTableTableManager extends RootTableManager<
-    _$AppDatabase,
-    $UsersTable,
-    User,
-    $$UsersTableFilterComposer,
-    $$UsersTableOrderingComposer,
-    $$UsersTableAnnotationComposer,
-    $$UsersTableCreateCompanionBuilder,
-    $$UsersTableUpdateCompanionBuilder,
-    (User, BaseReferences<_$AppDatabase, $UsersTable, User>),
-    User,
-    PrefetchHooks Function()> {
-  $$UsersTableTableManager(_$AppDatabase db, $UsersTable table)
-      : super(TableManagerState(
-          db: db,
-          table: table,
-          createFilteringComposer: () =>
-              $$UsersTableFilterComposer($db: db, $table: table),
-          createOrderingComposer: () =>
-              $$UsersTableOrderingComposer($db: db, $table: table),
-          createComputedFieldComposer: () =>
-              $$UsersTableAnnotationComposer($db: db, $table: table),
-          updateCompanionCallback: ({
-            Value<String> id = const Value.absent(),
-            Value<DateTime?> lastModifiedDate = const Value.absent(),
-            Value<DateTime?> createdDate = const Value.absent(),
-            Value<String> username = const Value.absent(),
-            Value<String?> firstName = const Value.absent(),
-            Value<String?> lastName = const Value.absent(),
-            Value<String?> mobile = const Value.absent(),
-            Value<String?> email = const Value.absent(),
-            Value<String?> langKey = const Value.absent(),
-            Value<bool> activated = const Value.absent(),
-            Value<String?> imageUrl = const Value.absent(),
-            Value<List<String>> authorities = const Value.absent(),
-            Value<int?> submissionCount = const Value.absent(),
-            Value<int?> assignmentCount = const Value.absent(),
-            Value<int?> orgUnitCount = const Value.absent(),
-            Value<List<String>> activityUIDs = const Value.absent(),
-            Value<List<String>> userTeamsUIDs = const Value.absent(),
-            Value<List<String>> managedTeamsUIDs = const Value.absent(),
-            Value<List<String>> userGroupsUIDs = const Value.absent(),
-            Value<List<String>> userFormsUIDs = const Value.absent(),
-            Value<int> rowid = const Value.absent(),
-          }) =>
-              UsersCompanion(
-            id: id,
-            lastModifiedDate: lastModifiedDate,
-            createdDate: createdDate,
-            username: username,
-            firstName: firstName,
-            lastName: lastName,
-            mobile: mobile,
-            email: email,
-            langKey: langKey,
-            activated: activated,
-            imageUrl: imageUrl,
-            authorities: authorities,
-            submissionCount: submissionCount,
-            assignmentCount: assignmentCount,
-            orgUnitCount: orgUnitCount,
-            activityUIDs: activityUIDs,
-            userTeamsUIDs: userTeamsUIDs,
-            managedTeamsUIDs: managedTeamsUIDs,
-            userGroupsUIDs: userGroupsUIDs,
-            userFormsUIDs: userFormsUIDs,
-            rowid: rowid,
-          ),
-          createCompanionCallback: ({
-            required String id,
-            Value<DateTime?> lastModifiedDate = const Value.absent(),
-            Value<DateTime?> createdDate = const Value.absent(),
-            required String username,
-            Value<String?> firstName = const Value.absent(),
-            Value<String?> lastName = const Value.absent(),
-            Value<String?> mobile = const Value.absent(),
-            Value<String?> email = const Value.absent(),
-            Value<String?> langKey = const Value.absent(),
-            Value<bool> activated = const Value.absent(),
-            Value<String?> imageUrl = const Value.absent(),
-            required List<String> authorities,
-            Value<int?> submissionCount = const Value.absent(),
-            Value<int?> assignmentCount = const Value.absent(),
-            Value<int?> orgUnitCount = const Value.absent(),
-            required List<String> activityUIDs,
-            required List<String> userTeamsUIDs,
-            required List<String> managedTeamsUIDs,
-            required List<String> userGroupsUIDs,
-            required List<String> userFormsUIDs,
-            Value<int> rowid = const Value.absent(),
-          }) =>
-              UsersCompanion.insert(
-            id: id,
-            lastModifiedDate: lastModifiedDate,
-            createdDate: createdDate,
-            username: username,
-            firstName: firstName,
-            lastName: lastName,
-            mobile: mobile,
-            email: email,
-            langKey: langKey,
-            activated: activated,
-            imageUrl: imageUrl,
-            authorities: authorities,
-            submissionCount: submissionCount,
-            assignmentCount: assignmentCount,
-            orgUnitCount: orgUnitCount,
-            activityUIDs: activityUIDs,
-            userTeamsUIDs: userTeamsUIDs,
-            managedTeamsUIDs: managedTeamsUIDs,
-            userGroupsUIDs: userGroupsUIDs,
-            userFormsUIDs: userFormsUIDs,
-            rowid: rowid,
-          ),
-          withReferenceMapper: (p0) => p0
-              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
-              .toList(),
-          prefetchHooksCallback: null,
-        ));
-}
-
-typedef $$UsersTableProcessedTableManager = ProcessedTableManager<
-    _$AppDatabase,
-    $UsersTable,
-    User,
-    $$UsersTableFilterComposer,
-    $$UsersTableOrderingComposer,
-    $$UsersTableAnnotationComposer,
-    $$UsersTableCreateCompanionBuilder,
-    $$UsersTableUpdateCompanionBuilder,
-    (User, BaseReferences<_$AppDatabase, $UsersTable, User>),
-    User,
-    PrefetchHooks Function()>;
 typedef $$OrgUnitsTableCreateCompanionBuilder = OrgUnitsCompanion Function({
   required String id,
   Value<DateTime?> lastModifiedDate,
   Value<DateTime?> createdDate,
   Value<String?> displayName,
   Value<Map<String, dynamic>?> label,
-  Value<List<Translation>> translations,
   required String name,
   Value<String?> code,
   required String path,
@@ -9245,7 +5840,6 @@ typedef $$OrgUnitsTableUpdateCompanionBuilder = OrgUnitsCompanion Function({
   Value<DateTime?> createdDate,
   Value<String?> displayName,
   Value<Map<String, dynamic>?> label,
-  Value<List<Translation>> translations,
   Value<String> name,
   Value<String?> code,
   Value<String> path,
@@ -9314,11 +5908,6 @@ class $$OrgUnitsTableFilterComposer
           String>
       get label => $composableBuilder(
           column: $table.label,
-          builder: (column) => ColumnWithTypeConverterFilters(column));
-
-  ColumnWithTypeConverterFilters<List<Translation>, List<Translation>, String>
-      get translations => $composableBuilder(
-          column: $table.translations,
           builder: (column) => ColumnWithTypeConverterFilters(column));
 
   ColumnFilters<String> get name => $composableBuilder(
@@ -9400,10 +5989,6 @@ class $$OrgUnitsTableOrderingComposer
   ColumnOrderings<String> get label => $composableBuilder(
       column: $table.label, builder: (column) => ColumnOrderings(column));
 
-  ColumnOrderings<String> get translations => $composableBuilder(
-      column: $table.translations,
-      builder: (column) => ColumnOrderings(column));
-
   ColumnOrderings<String> get name => $composableBuilder(
       column: $table.name, builder: (column) => ColumnOrderings(column));
 
@@ -9460,10 +6045,6 @@ class $$OrgUnitsTableAnnotationComposer
 
   GeneratedColumnWithTypeConverter<Map<String, dynamic>?, String> get label =>
       $composableBuilder(column: $table.label, builder: (column) => column);
-
-  GeneratedColumnWithTypeConverter<List<Translation>, String>
-      get translations => $composableBuilder(
-          column: $table.translations, builder: (column) => column);
 
   GeneratedColumn<String> get name =>
       $composableBuilder(column: $table.name, builder: (column) => column);
@@ -9547,7 +6128,6 @@ class $$OrgUnitsTableTableManager extends RootTableManager<
             Value<DateTime?> createdDate = const Value.absent(),
             Value<String?> displayName = const Value.absent(),
             Value<Map<String, dynamic>?> label = const Value.absent(),
-            Value<List<Translation>> translations = const Value.absent(),
             Value<String> name = const Value.absent(),
             Value<String?> code = const Value.absent(),
             Value<String> path = const Value.absent(),
@@ -9561,7 +6141,6 @@ class $$OrgUnitsTableTableManager extends RootTableManager<
             createdDate: createdDate,
             displayName: displayName,
             label: label,
-            translations: translations,
             name: name,
             code: code,
             path: path,
@@ -9575,7 +6154,6 @@ class $$OrgUnitsTableTableManager extends RootTableManager<
             Value<DateTime?> createdDate = const Value.absent(),
             Value<String?> displayName = const Value.absent(),
             Value<Map<String, dynamic>?> label = const Value.absent(),
-            Value<List<Translation>> translations = const Value.absent(),
             required String name,
             Value<String?> code = const Value.absent(),
             required String path,
@@ -9589,7 +6167,6 @@ class $$OrgUnitsTableTableManager extends RootTableManager<
             createdDate: createdDate,
             displayName: displayName,
             label: label,
-            translations: translations,
             name: name,
             code: code,
             path: path,
@@ -9664,586 +6241,14 @@ typedef $$OrgUnitsTableProcessedTableManager = ProcessedTableManager<
     (OrgUnit, $$OrgUnitsTableReferences),
     OrgUnit,
     PrefetchHooks Function({bool parent, bool ouAssignments})>;
-typedef $$OuLevelsTableCreateCompanionBuilder = OuLevelsCompanion Function({
-  required String id,
-  Value<DateTime?> lastModifiedDate,
-  Value<DateTime?> createdDate,
-  Value<String?> displayName,
-  Value<Map<String, dynamic>?> label,
-  Value<List<Translation>> translations,
-  required String name,
-  Value<String?> code,
-  required int level,
-  Value<int?> offlineLevels,
-  Value<int> rowid,
-});
-typedef $$OuLevelsTableUpdateCompanionBuilder = OuLevelsCompanion Function({
-  Value<String> id,
-  Value<DateTime?> lastModifiedDate,
-  Value<DateTime?> createdDate,
-  Value<String?> displayName,
-  Value<Map<String, dynamic>?> label,
-  Value<List<Translation>> translations,
-  Value<String> name,
-  Value<String?> code,
-  Value<int> level,
-  Value<int?> offlineLevels,
-  Value<int> rowid,
-});
-
-class $$OuLevelsTableFilterComposer
-    extends Composer<_$AppDatabase, $OuLevelsTable> {
-  $$OuLevelsTableFilterComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  ColumnFilters<String> get id => $composableBuilder(
-      column: $table.id, builder: (column) => ColumnFilters(column));
-
-  ColumnFilters<DateTime> get lastModifiedDate => $composableBuilder(
-      column: $table.lastModifiedDate,
-      builder: (column) => ColumnFilters(column));
-
-  ColumnFilters<DateTime> get createdDate => $composableBuilder(
-      column: $table.createdDate, builder: (column) => ColumnFilters(column));
-
-  ColumnFilters<String> get displayName => $composableBuilder(
-      column: $table.displayName, builder: (column) => ColumnFilters(column));
-
-  ColumnWithTypeConverterFilters<Map<String, dynamic>?, Map<String, dynamic>,
-          String>
-      get label => $composableBuilder(
-          column: $table.label,
-          builder: (column) => ColumnWithTypeConverterFilters(column));
-
-  ColumnWithTypeConverterFilters<List<Translation>, List<Translation>, String>
-      get translations => $composableBuilder(
-          column: $table.translations,
-          builder: (column) => ColumnWithTypeConverterFilters(column));
-
-  ColumnFilters<String> get name => $composableBuilder(
-      column: $table.name, builder: (column) => ColumnFilters(column));
-
-  ColumnFilters<String> get code => $composableBuilder(
-      column: $table.code, builder: (column) => ColumnFilters(column));
-
-  ColumnFilters<int> get level => $composableBuilder(
-      column: $table.level, builder: (column) => ColumnFilters(column));
-
-  ColumnFilters<int> get offlineLevels => $composableBuilder(
-      column: $table.offlineLevels, builder: (column) => ColumnFilters(column));
-}
-
-class $$OuLevelsTableOrderingComposer
-    extends Composer<_$AppDatabase, $OuLevelsTable> {
-  $$OuLevelsTableOrderingComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  ColumnOrderings<String> get id => $composableBuilder(
-      column: $table.id, builder: (column) => ColumnOrderings(column));
-
-  ColumnOrderings<DateTime> get lastModifiedDate => $composableBuilder(
-      column: $table.lastModifiedDate,
-      builder: (column) => ColumnOrderings(column));
-
-  ColumnOrderings<DateTime> get createdDate => $composableBuilder(
-      column: $table.createdDate, builder: (column) => ColumnOrderings(column));
-
-  ColumnOrderings<String> get displayName => $composableBuilder(
-      column: $table.displayName, builder: (column) => ColumnOrderings(column));
-
-  ColumnOrderings<String> get label => $composableBuilder(
-      column: $table.label, builder: (column) => ColumnOrderings(column));
-
-  ColumnOrderings<String> get translations => $composableBuilder(
-      column: $table.translations,
-      builder: (column) => ColumnOrderings(column));
-
-  ColumnOrderings<String> get name => $composableBuilder(
-      column: $table.name, builder: (column) => ColumnOrderings(column));
-
-  ColumnOrderings<String> get code => $composableBuilder(
-      column: $table.code, builder: (column) => ColumnOrderings(column));
-
-  ColumnOrderings<int> get level => $composableBuilder(
-      column: $table.level, builder: (column) => ColumnOrderings(column));
-
-  ColumnOrderings<int> get offlineLevels => $composableBuilder(
-      column: $table.offlineLevels,
-      builder: (column) => ColumnOrderings(column));
-}
-
-class $$OuLevelsTableAnnotationComposer
-    extends Composer<_$AppDatabase, $OuLevelsTable> {
-  $$OuLevelsTableAnnotationComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  GeneratedColumn<String> get id =>
-      $composableBuilder(column: $table.id, builder: (column) => column);
-
-  GeneratedColumn<DateTime> get lastModifiedDate => $composableBuilder(
-      column: $table.lastModifiedDate, builder: (column) => column);
-
-  GeneratedColumn<DateTime> get createdDate => $composableBuilder(
-      column: $table.createdDate, builder: (column) => column);
-
-  GeneratedColumn<String> get displayName => $composableBuilder(
-      column: $table.displayName, builder: (column) => column);
-
-  GeneratedColumnWithTypeConverter<Map<String, dynamic>?, String> get label =>
-      $composableBuilder(column: $table.label, builder: (column) => column);
-
-  GeneratedColumnWithTypeConverter<List<Translation>, String>
-      get translations => $composableBuilder(
-          column: $table.translations, builder: (column) => column);
-
-  GeneratedColumn<String> get name =>
-      $composableBuilder(column: $table.name, builder: (column) => column);
-
-  GeneratedColumn<String> get code =>
-      $composableBuilder(column: $table.code, builder: (column) => column);
-
-  GeneratedColumn<int> get level =>
-      $composableBuilder(column: $table.level, builder: (column) => column);
-
-  GeneratedColumn<int> get offlineLevels => $composableBuilder(
-      column: $table.offlineLevels, builder: (column) => column);
-}
-
-class $$OuLevelsTableTableManager extends RootTableManager<
-    _$AppDatabase,
-    $OuLevelsTable,
-    OuLevel,
-    $$OuLevelsTableFilterComposer,
-    $$OuLevelsTableOrderingComposer,
-    $$OuLevelsTableAnnotationComposer,
-    $$OuLevelsTableCreateCompanionBuilder,
-    $$OuLevelsTableUpdateCompanionBuilder,
-    (OuLevel, BaseReferences<_$AppDatabase, $OuLevelsTable, OuLevel>),
-    OuLevel,
-    PrefetchHooks Function()> {
-  $$OuLevelsTableTableManager(_$AppDatabase db, $OuLevelsTable table)
-      : super(TableManagerState(
-          db: db,
-          table: table,
-          createFilteringComposer: () =>
-              $$OuLevelsTableFilterComposer($db: db, $table: table),
-          createOrderingComposer: () =>
-              $$OuLevelsTableOrderingComposer($db: db, $table: table),
-          createComputedFieldComposer: () =>
-              $$OuLevelsTableAnnotationComposer($db: db, $table: table),
-          updateCompanionCallback: ({
-            Value<String> id = const Value.absent(),
-            Value<DateTime?> lastModifiedDate = const Value.absent(),
-            Value<DateTime?> createdDate = const Value.absent(),
-            Value<String?> displayName = const Value.absent(),
-            Value<Map<String, dynamic>?> label = const Value.absent(),
-            Value<List<Translation>> translations = const Value.absent(),
-            Value<String> name = const Value.absent(),
-            Value<String?> code = const Value.absent(),
-            Value<int> level = const Value.absent(),
-            Value<int?> offlineLevels = const Value.absent(),
-            Value<int> rowid = const Value.absent(),
-          }) =>
-              OuLevelsCompanion(
-            id: id,
-            lastModifiedDate: lastModifiedDate,
-            createdDate: createdDate,
-            displayName: displayName,
-            label: label,
-            translations: translations,
-            name: name,
-            code: code,
-            level: level,
-            offlineLevels: offlineLevels,
-            rowid: rowid,
-          ),
-          createCompanionCallback: ({
-            required String id,
-            Value<DateTime?> lastModifiedDate = const Value.absent(),
-            Value<DateTime?> createdDate = const Value.absent(),
-            Value<String?> displayName = const Value.absent(),
-            Value<Map<String, dynamic>?> label = const Value.absent(),
-            Value<List<Translation>> translations = const Value.absent(),
-            required String name,
-            Value<String?> code = const Value.absent(),
-            required int level,
-            Value<int?> offlineLevels = const Value.absent(),
-            Value<int> rowid = const Value.absent(),
-          }) =>
-              OuLevelsCompanion.insert(
-            id: id,
-            lastModifiedDate: lastModifiedDate,
-            createdDate: createdDate,
-            displayName: displayName,
-            label: label,
-            translations: translations,
-            name: name,
-            code: code,
-            level: level,
-            offlineLevels: offlineLevels,
-            rowid: rowid,
-          ),
-          withReferenceMapper: (p0) => p0
-              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
-              .toList(),
-          prefetchHooksCallback: null,
-        ));
-}
-
-typedef $$OuLevelsTableProcessedTableManager = ProcessedTableManager<
-    _$AppDatabase,
-    $OuLevelsTable,
-    OuLevel,
-    $$OuLevelsTableFilterComposer,
-    $$OuLevelsTableOrderingComposer,
-    $$OuLevelsTableAnnotationComposer,
-    $$OuLevelsTableCreateCompanionBuilder,
-    $$OuLevelsTableUpdateCompanionBuilder,
-    (OuLevel, BaseReferences<_$AppDatabase, $OuLevelsTable, OuLevel>),
-    OuLevel,
-    PrefetchHooks Function()>;
-typedef $$ProjectsTableCreateCompanionBuilder = ProjectsCompanion Function({
-  required String id,
-  Value<DateTime?> lastModifiedDate,
-  Value<DateTime?> createdDate,
-  Value<String?> displayName,
-  Value<Map<String, dynamic>?> label,
-  Value<List<Translation>> translations,
-  required String name,
-  Value<String?> code,
-  Value<bool?> disabled,
-  Value<int> rowid,
-});
-typedef $$ProjectsTableUpdateCompanionBuilder = ProjectsCompanion Function({
-  Value<String> id,
-  Value<DateTime?> lastModifiedDate,
-  Value<DateTime?> createdDate,
-  Value<String?> displayName,
-  Value<Map<String, dynamic>?> label,
-  Value<List<Translation>> translations,
-  Value<String> name,
-  Value<String?> code,
-  Value<bool?> disabled,
-  Value<int> rowid,
-});
-
-final class $$ProjectsTableReferences
-    extends BaseReferences<_$AppDatabase, $ProjectsTable, Project> {
-  $$ProjectsTableReferences(super.$_db, super.$_table, super.$_typedResult);
-
-  static MultiTypedResultKey<$ActivitiesTable, List<Activity>>
-      _activitiesRefsTable(_$AppDatabase db) =>
-          MultiTypedResultKey.fromTable(db.activities,
-              aliasName:
-                  $_aliasNameGenerator(db.projects.id, db.activities.project));
-
-  $$ActivitiesTableProcessedTableManager get activitiesRefs {
-    final manager = $$ActivitiesTableTableManager($_db, $_db.activities)
-        .filter((f) => f.project.id.sqlEquals($_itemColumn<String>('id')!));
-
-    final cache = $_typedResult.readTableOrNull(_activitiesRefsTable($_db));
-    return ProcessedTableManager(
-        manager.$state.copyWith(prefetchedData: cache));
-  }
-}
-
-class $$ProjectsTableFilterComposer
-    extends Composer<_$AppDatabase, $ProjectsTable> {
-  $$ProjectsTableFilterComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  ColumnFilters<String> get id => $composableBuilder(
-      column: $table.id, builder: (column) => ColumnFilters(column));
-
-  ColumnFilters<DateTime> get lastModifiedDate => $composableBuilder(
-      column: $table.lastModifiedDate,
-      builder: (column) => ColumnFilters(column));
-
-  ColumnFilters<DateTime> get createdDate => $composableBuilder(
-      column: $table.createdDate, builder: (column) => ColumnFilters(column));
-
-  ColumnFilters<String> get displayName => $composableBuilder(
-      column: $table.displayName, builder: (column) => ColumnFilters(column));
-
-  ColumnWithTypeConverterFilters<Map<String, dynamic>?, Map<String, dynamic>,
-          String>
-      get label => $composableBuilder(
-          column: $table.label,
-          builder: (column) => ColumnWithTypeConverterFilters(column));
-
-  ColumnWithTypeConverterFilters<List<Translation>, List<Translation>, String>
-      get translations => $composableBuilder(
-          column: $table.translations,
-          builder: (column) => ColumnWithTypeConverterFilters(column));
-
-  ColumnFilters<String> get name => $composableBuilder(
-      column: $table.name, builder: (column) => ColumnFilters(column));
-
-  ColumnFilters<String> get code => $composableBuilder(
-      column: $table.code, builder: (column) => ColumnFilters(column));
-
-  ColumnFilters<bool> get disabled => $composableBuilder(
-      column: $table.disabled, builder: (column) => ColumnFilters(column));
-
-  Expression<bool> activitiesRefs(
-      Expression<bool> Function($$ActivitiesTableFilterComposer f) f) {
-    final $$ActivitiesTableFilterComposer composer = $composerBuilder(
-        composer: this,
-        getCurrentColumn: (t) => t.id,
-        referencedTable: $db.activities,
-        getReferencedColumn: (t) => t.project,
-        builder: (joinBuilder,
-                {$addJoinBuilderToRootComposer,
-                $removeJoinBuilderFromRootComposer}) =>
-            $$ActivitiesTableFilterComposer(
-              $db: $db,
-              $table: $db.activities,
-              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-              joinBuilder: joinBuilder,
-              $removeJoinBuilderFromRootComposer:
-                  $removeJoinBuilderFromRootComposer,
-            ));
-    return f(composer);
-  }
-}
-
-class $$ProjectsTableOrderingComposer
-    extends Composer<_$AppDatabase, $ProjectsTable> {
-  $$ProjectsTableOrderingComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  ColumnOrderings<String> get id => $composableBuilder(
-      column: $table.id, builder: (column) => ColumnOrderings(column));
-
-  ColumnOrderings<DateTime> get lastModifiedDate => $composableBuilder(
-      column: $table.lastModifiedDate,
-      builder: (column) => ColumnOrderings(column));
-
-  ColumnOrderings<DateTime> get createdDate => $composableBuilder(
-      column: $table.createdDate, builder: (column) => ColumnOrderings(column));
-
-  ColumnOrderings<String> get displayName => $composableBuilder(
-      column: $table.displayName, builder: (column) => ColumnOrderings(column));
-
-  ColumnOrderings<String> get label => $composableBuilder(
-      column: $table.label, builder: (column) => ColumnOrderings(column));
-
-  ColumnOrderings<String> get translations => $composableBuilder(
-      column: $table.translations,
-      builder: (column) => ColumnOrderings(column));
-
-  ColumnOrderings<String> get name => $composableBuilder(
-      column: $table.name, builder: (column) => ColumnOrderings(column));
-
-  ColumnOrderings<String> get code => $composableBuilder(
-      column: $table.code, builder: (column) => ColumnOrderings(column));
-
-  ColumnOrderings<bool> get disabled => $composableBuilder(
-      column: $table.disabled, builder: (column) => ColumnOrderings(column));
-}
-
-class $$ProjectsTableAnnotationComposer
-    extends Composer<_$AppDatabase, $ProjectsTable> {
-  $$ProjectsTableAnnotationComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  GeneratedColumn<String> get id =>
-      $composableBuilder(column: $table.id, builder: (column) => column);
-
-  GeneratedColumn<DateTime> get lastModifiedDate => $composableBuilder(
-      column: $table.lastModifiedDate, builder: (column) => column);
-
-  GeneratedColumn<DateTime> get createdDate => $composableBuilder(
-      column: $table.createdDate, builder: (column) => column);
-
-  GeneratedColumn<String> get displayName => $composableBuilder(
-      column: $table.displayName, builder: (column) => column);
-
-  GeneratedColumnWithTypeConverter<Map<String, dynamic>?, String> get label =>
-      $composableBuilder(column: $table.label, builder: (column) => column);
-
-  GeneratedColumnWithTypeConverter<List<Translation>, String>
-      get translations => $composableBuilder(
-          column: $table.translations, builder: (column) => column);
-
-  GeneratedColumn<String> get name =>
-      $composableBuilder(column: $table.name, builder: (column) => column);
-
-  GeneratedColumn<String> get code =>
-      $composableBuilder(column: $table.code, builder: (column) => column);
-
-  GeneratedColumn<bool> get disabled =>
-      $composableBuilder(column: $table.disabled, builder: (column) => column);
-
-  Expression<T> activitiesRefs<T extends Object>(
-      Expression<T> Function($$ActivitiesTableAnnotationComposer a) f) {
-    final $$ActivitiesTableAnnotationComposer composer = $composerBuilder(
-        composer: this,
-        getCurrentColumn: (t) => t.id,
-        referencedTable: $db.activities,
-        getReferencedColumn: (t) => t.project,
-        builder: (joinBuilder,
-                {$addJoinBuilderToRootComposer,
-                $removeJoinBuilderFromRootComposer}) =>
-            $$ActivitiesTableAnnotationComposer(
-              $db: $db,
-              $table: $db.activities,
-              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-              joinBuilder: joinBuilder,
-              $removeJoinBuilderFromRootComposer:
-                  $removeJoinBuilderFromRootComposer,
-            ));
-    return f(composer);
-  }
-}
-
-class $$ProjectsTableTableManager extends RootTableManager<
-    _$AppDatabase,
-    $ProjectsTable,
-    Project,
-    $$ProjectsTableFilterComposer,
-    $$ProjectsTableOrderingComposer,
-    $$ProjectsTableAnnotationComposer,
-    $$ProjectsTableCreateCompanionBuilder,
-    $$ProjectsTableUpdateCompanionBuilder,
-    (Project, $$ProjectsTableReferences),
-    Project,
-    PrefetchHooks Function({bool activitiesRefs})> {
-  $$ProjectsTableTableManager(_$AppDatabase db, $ProjectsTable table)
-      : super(TableManagerState(
-          db: db,
-          table: table,
-          createFilteringComposer: () =>
-              $$ProjectsTableFilterComposer($db: db, $table: table),
-          createOrderingComposer: () =>
-              $$ProjectsTableOrderingComposer($db: db, $table: table),
-          createComputedFieldComposer: () =>
-              $$ProjectsTableAnnotationComposer($db: db, $table: table),
-          updateCompanionCallback: ({
-            Value<String> id = const Value.absent(),
-            Value<DateTime?> lastModifiedDate = const Value.absent(),
-            Value<DateTime?> createdDate = const Value.absent(),
-            Value<String?> displayName = const Value.absent(),
-            Value<Map<String, dynamic>?> label = const Value.absent(),
-            Value<List<Translation>> translations = const Value.absent(),
-            Value<String> name = const Value.absent(),
-            Value<String?> code = const Value.absent(),
-            Value<bool?> disabled = const Value.absent(),
-            Value<int> rowid = const Value.absent(),
-          }) =>
-              ProjectsCompanion(
-            id: id,
-            lastModifiedDate: lastModifiedDate,
-            createdDate: createdDate,
-            displayName: displayName,
-            label: label,
-            translations: translations,
-            name: name,
-            code: code,
-            disabled: disabled,
-            rowid: rowid,
-          ),
-          createCompanionCallback: ({
-            required String id,
-            Value<DateTime?> lastModifiedDate = const Value.absent(),
-            Value<DateTime?> createdDate = const Value.absent(),
-            Value<String?> displayName = const Value.absent(),
-            Value<Map<String, dynamic>?> label = const Value.absent(),
-            Value<List<Translation>> translations = const Value.absent(),
-            required String name,
-            Value<String?> code = const Value.absent(),
-            Value<bool?> disabled = const Value.absent(),
-            Value<int> rowid = const Value.absent(),
-          }) =>
-              ProjectsCompanion.insert(
-            id: id,
-            lastModifiedDate: lastModifiedDate,
-            createdDate: createdDate,
-            displayName: displayName,
-            label: label,
-            translations: translations,
-            name: name,
-            code: code,
-            disabled: disabled,
-            rowid: rowid,
-          ),
-          withReferenceMapper: (p0) => p0
-              .map((e) =>
-                  (e.readTable(table), $$ProjectsTableReferences(db, table, e)))
-              .toList(),
-          prefetchHooksCallback: ({activitiesRefs = false}) {
-            return PrefetchHooks(
-              db: db,
-              explicitlyWatchedTables: [if (activitiesRefs) db.activities],
-              addJoins: null,
-              getPrefetchedDataCallback: (items) async {
-                return [
-                  if (activitiesRefs)
-                    await $_getPrefetchedData<Project, $ProjectsTable,
-                            Activity>(
-                        currentTable: table,
-                        referencedTable:
-                            $$ProjectsTableReferences._activitiesRefsTable(db),
-                        managerFromTypedResult: (p0) =>
-                            $$ProjectsTableReferences(db, table, p0)
-                                .activitiesRefs,
-                        referencedItemsForCurrentItem: (item,
-                                referencedItems) =>
-                            referencedItems.where((e) => e.project == item.id),
-                        typedResults: items)
-                ];
-              },
-            );
-          },
-        ));
-}
-
-typedef $$ProjectsTableProcessedTableManager = ProcessedTableManager<
-    _$AppDatabase,
-    $ProjectsTable,
-    Project,
-    $$ProjectsTableFilterComposer,
-    $$ProjectsTableOrderingComposer,
-    $$ProjectsTableAnnotationComposer,
-    $$ProjectsTableCreateCompanionBuilder,
-    $$ProjectsTableUpdateCompanionBuilder,
-    (Project, $$ProjectsTableReferences),
-    Project,
-    PrefetchHooks Function({bool activitiesRefs})>;
 typedef $$ActivitiesTableCreateCompanionBuilder = ActivitiesCompanion Function({
   required String id,
   Value<DateTime?> lastModifiedDate,
   Value<DateTime?> createdDate,
   Value<String?> displayName,
   Value<Map<String, dynamic>?> label,
-  Value<List<Translation>> translations,
   required String name,
   Value<String?> code,
-  required String project,
   Value<bool?> disabled,
   Value<DateTime?> startDate,
   Value<DateTime?> endDate,
@@ -10256,10 +6261,8 @@ typedef $$ActivitiesTableUpdateCompanionBuilder = ActivitiesCompanion Function({
   Value<DateTime?> createdDate,
   Value<String?> displayName,
   Value<Map<String, dynamic>?> label,
-  Value<List<Translation>> translations,
   Value<String> name,
   Value<String?> code,
-  Value<String> project,
   Value<bool?> disabled,
   Value<DateTime?> startDate,
   Value<DateTime?> endDate,
@@ -10270,20 +6273,6 @@ typedef $$ActivitiesTableUpdateCompanionBuilder = ActivitiesCompanion Function({
 final class $$ActivitiesTableReferences
     extends BaseReferences<_$AppDatabase, $ActivitiesTable, Activity> {
   $$ActivitiesTableReferences(super.$_db, super.$_table, super.$_typedResult);
-
-  static $ProjectsTable _projectTable(_$AppDatabase db) => db.projects
-      .createAlias($_aliasNameGenerator(db.activities.project, db.projects.id));
-
-  $$ProjectsTableProcessedTableManager get project {
-    final $_column = $_itemColumn<String>('project')!;
-
-    final manager = $$ProjectsTableTableManager($_db, $_db.projects)
-        .filter((f) => f.id.sqlEquals($_column));
-    final item = $_typedResult.readTableOrNull(_projectTable($_db));
-    if (item == null) return manager;
-    return ProcessedTableManager(
-        manager.$state.copyWith(prefetchedData: [item]));
-  }
 
   static MultiTypedResultKey<$TeamsTable, List<Team>> _assignedTeamsTable(
           _$AppDatabase db) =>
@@ -10360,11 +6349,6 @@ class $$ActivitiesTableFilterComposer
           column: $table.label,
           builder: (column) => ColumnWithTypeConverterFilters(column));
 
-  ColumnWithTypeConverterFilters<List<Translation>, List<Translation>, String>
-      get translations => $composableBuilder(
-          column: $table.translations,
-          builder: (column) => ColumnWithTypeConverterFilters(column));
-
   ColumnFilters<String> get name => $composableBuilder(
       column: $table.name, builder: (column) => ColumnFilters(column));
 
@@ -10382,26 +6366,6 @@ class $$ActivitiesTableFilterComposer
 
   ColumnFilters<String> get description => $composableBuilder(
       column: $table.description, builder: (column) => ColumnFilters(column));
-
-  $$ProjectsTableFilterComposer get project {
-    final $$ProjectsTableFilterComposer composer = $composerBuilder(
-        composer: this,
-        getCurrentColumn: (t) => t.project,
-        referencedTable: $db.projects,
-        getReferencedColumn: (t) => t.id,
-        builder: (joinBuilder,
-                {$addJoinBuilderToRootComposer,
-                $removeJoinBuilderFromRootComposer}) =>
-            $$ProjectsTableFilterComposer(
-              $db: $db,
-              $table: $db.projects,
-              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-              joinBuilder: joinBuilder,
-              $removeJoinBuilderFromRootComposer:
-                  $removeJoinBuilderFromRootComposer,
-            ));
-    return composer;
-  }
 
   Expression<bool> assignedTeams(
       Expression<bool> Function($$TeamsTableFilterComposer f) f) {
@@ -10492,10 +6456,6 @@ class $$ActivitiesTableOrderingComposer
   ColumnOrderings<String> get label => $composableBuilder(
       column: $table.label, builder: (column) => ColumnOrderings(column));
 
-  ColumnOrderings<String> get translations => $composableBuilder(
-      column: $table.translations,
-      builder: (column) => ColumnOrderings(column));
-
   ColumnOrderings<String> get name => $composableBuilder(
       column: $table.name, builder: (column) => ColumnOrderings(column));
 
@@ -10513,26 +6473,6 @@ class $$ActivitiesTableOrderingComposer
 
   ColumnOrderings<String> get description => $composableBuilder(
       column: $table.description, builder: (column) => ColumnOrderings(column));
-
-  $$ProjectsTableOrderingComposer get project {
-    final $$ProjectsTableOrderingComposer composer = $composerBuilder(
-        composer: this,
-        getCurrentColumn: (t) => t.project,
-        referencedTable: $db.projects,
-        getReferencedColumn: (t) => t.id,
-        builder: (joinBuilder,
-                {$addJoinBuilderToRootComposer,
-                $removeJoinBuilderFromRootComposer}) =>
-            $$ProjectsTableOrderingComposer(
-              $db: $db,
-              $table: $db.projects,
-              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-              joinBuilder: joinBuilder,
-              $removeJoinBuilderFromRootComposer:
-                  $removeJoinBuilderFromRootComposer,
-            ));
-    return composer;
-  }
 }
 
 class $$ActivitiesTableAnnotationComposer
@@ -10559,10 +6499,6 @@ class $$ActivitiesTableAnnotationComposer
   GeneratedColumnWithTypeConverter<Map<String, dynamic>?, String> get label =>
       $composableBuilder(column: $table.label, builder: (column) => column);
 
-  GeneratedColumnWithTypeConverter<List<Translation>, String>
-      get translations => $composableBuilder(
-          column: $table.translations, builder: (column) => column);
-
   GeneratedColumn<String> get name =>
       $composableBuilder(column: $table.name, builder: (column) => column);
 
@@ -10580,26 +6516,6 @@ class $$ActivitiesTableAnnotationComposer
 
   GeneratedColumn<String> get description => $composableBuilder(
       column: $table.description, builder: (column) => column);
-
-  $$ProjectsTableAnnotationComposer get project {
-    final $$ProjectsTableAnnotationComposer composer = $composerBuilder(
-        composer: this,
-        getCurrentColumn: (t) => t.project,
-        referencedTable: $db.projects,
-        getReferencedColumn: (t) => t.id,
-        builder: (joinBuilder,
-                {$addJoinBuilderToRootComposer,
-                $removeJoinBuilderFromRootComposer}) =>
-            $$ProjectsTableAnnotationComposer(
-              $db: $db,
-              $table: $db.projects,
-              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-              joinBuilder: joinBuilder,
-              $removeJoinBuilderFromRootComposer:
-                  $removeJoinBuilderFromRootComposer,
-            ));
-    return composer;
-  }
 
   Expression<T> assignedTeams<T extends Object>(
       Expression<T> Function($$TeamsTableAnnotationComposer a) f) {
@@ -10677,8 +6593,7 @@ class $$ActivitiesTableTableManager extends RootTableManager<
     (Activity, $$ActivitiesTableReferences),
     Activity,
     PrefetchHooks Function(
-        {bool project,
-        bool assignedTeams,
+        {bool assignedTeams,
         bool activityManagedTeams,
         bool activityAssignments})> {
   $$ActivitiesTableTableManager(_$AppDatabase db, $ActivitiesTable table)
@@ -10697,10 +6612,8 @@ class $$ActivitiesTableTableManager extends RootTableManager<
             Value<DateTime?> createdDate = const Value.absent(),
             Value<String?> displayName = const Value.absent(),
             Value<Map<String, dynamic>?> label = const Value.absent(),
-            Value<List<Translation>> translations = const Value.absent(),
             Value<String> name = const Value.absent(),
             Value<String?> code = const Value.absent(),
-            Value<String> project = const Value.absent(),
             Value<bool?> disabled = const Value.absent(),
             Value<DateTime?> startDate = const Value.absent(),
             Value<DateTime?> endDate = const Value.absent(),
@@ -10713,10 +6626,8 @@ class $$ActivitiesTableTableManager extends RootTableManager<
             createdDate: createdDate,
             displayName: displayName,
             label: label,
-            translations: translations,
             name: name,
             code: code,
-            project: project,
             disabled: disabled,
             startDate: startDate,
             endDate: endDate,
@@ -10729,10 +6640,8 @@ class $$ActivitiesTableTableManager extends RootTableManager<
             Value<DateTime?> createdDate = const Value.absent(),
             Value<String?> displayName = const Value.absent(),
             Value<Map<String, dynamic>?> label = const Value.absent(),
-            Value<List<Translation>> translations = const Value.absent(),
             required String name,
             Value<String?> code = const Value.absent(),
-            required String project,
             Value<bool?> disabled = const Value.absent(),
             Value<DateTime?> startDate = const Value.absent(),
             Value<DateTime?> endDate = const Value.absent(),
@@ -10745,10 +6654,8 @@ class $$ActivitiesTableTableManager extends RootTableManager<
             createdDate: createdDate,
             displayName: displayName,
             label: label,
-            translations: translations,
             name: name,
             code: code,
-            project: project,
             disabled: disabled,
             startDate: startDate,
             endDate: endDate,
@@ -10762,8 +6669,7 @@ class $$ActivitiesTableTableManager extends RootTableManager<
                   ))
               .toList(),
           prefetchHooksCallback: (
-              {project = false,
-              assignedTeams = false,
+              {assignedTeams = false,
               activityManagedTeams = false,
               activityAssignments = false}) {
             return PrefetchHooks(
@@ -10773,32 +6679,7 @@ class $$ActivitiesTableTableManager extends RootTableManager<
                 if (activityManagedTeams) db.managedTeams,
                 if (activityAssignments) db.assignments
               ],
-              addJoins: <
-                  T extends TableManagerState<
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic>>(state) {
-                if (project) {
-                  state = state.withJoin(
-                    currentTable: table,
-                    currentColumn: table.project,
-                    referencedTable:
-                        $$ActivitiesTableReferences._projectTable(db),
-                    referencedColumn:
-                        $$ActivitiesTableReferences._projectTable(db).id,
-                  ) as T;
-                }
-
-                return state;
-              },
+              addJoins: null,
               getPrefetchedDataCallback: (items) async {
                 return [
                   if (assignedTeams)
@@ -10858,8 +6739,7 @@ typedef $$ActivitiesTableProcessedTableManager = ProcessedTableManager<
     (Activity, $$ActivitiesTableReferences),
     Activity,
     PrefetchHooks Function(
-        {bool project,
-        bool assignedTeams,
+        {bool assignedTeams,
         bool activityManagedTeams,
         bool activityAssignments})>;
 typedef $$TeamsTableCreateCompanionBuilder = TeamsCompanion Function({
@@ -10924,24 +6804,6 @@ final class $$TeamsTableReferences
         .filter((f) => f.team.id.sqlEquals($_itemColumn<String>('id')!));
 
     final cache = $_typedResult.readTableOrNull(_teamAssignmentsTable($_db));
-    return ProcessedTableManager(
-        manager.$state.copyWith(prefetchedData: cache));
-  }
-
-  static MultiTypedResultKey<$UserFormPermissionsTable,
-      List<UserFormPermission>> _teamFormPermissionsTable(
-          _$AppDatabase db) =>
-      MultiTypedResultKey.fromTable(db.userFormPermissions,
-          aliasName:
-              $_aliasNameGenerator(db.teams.id, db.userFormPermissions.team));
-
-  $$UserFormPermissionsTableProcessedTableManager get teamFormPermissions {
-    final manager =
-        $$UserFormPermissionsTableTableManager($_db, $_db.userFormPermissions)
-            .filter((f) => f.team.id.sqlEquals($_itemColumn<String>('id')!));
-
-    final cache =
-        $_typedResult.readTableOrNull(_teamFormPermissionsTable($_db));
     return ProcessedTableManager(
         manager.$state.copyWith(prefetchedData: cache));
   }
@@ -11025,27 +6887,6 @@ class $$TeamsTableFilterComposer extends Composer<_$AppDatabase, $TeamsTable> {
             $$AssignmentsTableFilterComposer(
               $db: $db,
               $table: $db.assignments,
-              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-              joinBuilder: joinBuilder,
-              $removeJoinBuilderFromRootComposer:
-                  $removeJoinBuilderFromRootComposer,
-            ));
-    return f(composer);
-  }
-
-  Expression<bool> teamFormPermissions(
-      Expression<bool> Function($$UserFormPermissionsTableFilterComposer f) f) {
-    final $$UserFormPermissionsTableFilterComposer composer = $composerBuilder(
-        composer: this,
-        getCurrentColumn: (t) => t.id,
-        referencedTable: $db.userFormPermissions,
-        getReferencedColumn: (t) => t.team,
-        builder: (joinBuilder,
-                {$addJoinBuilderToRootComposer,
-                $removeJoinBuilderFromRootComposer}) =>
-            $$UserFormPermissionsTableFilterComposer(
-              $db: $db,
-              $table: $db.userFormPermissions,
               $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
               joinBuilder: joinBuilder,
               $removeJoinBuilderFromRootComposer:
@@ -11186,29 +7027,6 @@ class $$TeamsTableAnnotationComposer
             ));
     return f(composer);
   }
-
-  Expression<T> teamFormPermissions<T extends Object>(
-      Expression<T> Function($$UserFormPermissionsTableAnnotationComposer a)
-          f) {
-    final $$UserFormPermissionsTableAnnotationComposer composer =
-        $composerBuilder(
-            composer: this,
-            getCurrentColumn: (t) => t.id,
-            referencedTable: $db.userFormPermissions,
-            getReferencedColumn: (t) => t.team,
-            builder: (joinBuilder,
-                    {$addJoinBuilderToRootComposer,
-                    $removeJoinBuilderFromRootComposer}) =>
-                $$UserFormPermissionsTableAnnotationComposer(
-                  $db: $db,
-                  $table: $db.userFormPermissions,
-                  $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-                  joinBuilder: joinBuilder,
-                  $removeJoinBuilderFromRootComposer:
-                      $removeJoinBuilderFromRootComposer,
-                ));
-    return f(composer);
-  }
 }
 
 class $$TeamsTableTableManager extends RootTableManager<
@@ -11223,10 +7041,7 @@ class $$TeamsTableTableManager extends RootTableManager<
     (Team, $$TeamsTableReferences),
     Team,
     PrefetchHooks Function(
-        {bool activity,
-        bool managedTeams,
-        bool teamAssignments,
-        bool teamFormPermissions})> {
+        {bool activity, bool managedTeams, bool teamAssignments})> {
   $$TeamsTableTableManager(_$AppDatabase db, $TeamsTable table)
       : super(TableManagerState(
           db: db,
@@ -11280,14 +7095,12 @@ class $$TeamsTableTableManager extends RootTableManager<
           prefetchHooksCallback: (
               {activity = false,
               managedTeams = false,
-              teamAssignments = false,
-              teamFormPermissions = false}) {
+              teamAssignments = false}) {
             return PrefetchHooks(
               db: db,
               explicitlyWatchedTables: [
                 if (managedTeams) db.managedTeams,
-                if (teamAssignments) db.assignments,
-                if (teamFormPermissions) db.userFormPermissions
+                if (teamAssignments) db.assignments
               ],
               addJoins: <
                   T extends TableManagerState<
@@ -11338,19 +7151,6 @@ class $$TeamsTableTableManager extends RootTableManager<
                         referencedItemsForCurrentItem:
                             (item, referencedItems) =>
                                 referencedItems.where((e) => e.team == item.id),
-                        typedResults: items),
-                  if (teamFormPermissions)
-                    await $_getPrefetchedData<Team, $TeamsTable,
-                            UserFormPermission>(
-                        currentTable: table,
-                        referencedTable: $$TeamsTableReferences
-                            ._teamFormPermissionsTable(db),
-                        managerFromTypedResult: (p0) =>
-                            $$TeamsTableReferences(db, table, p0)
-                                .teamFormPermissions,
-                        referencedItemsForCurrentItem:
-                            (item, referencedItems) =>
-                                referencedItems.where((e) => e.team == item.id),
                         typedResults: items)
                 ];
               },
@@ -11371,10 +7171,7 @@ typedef $$TeamsTableProcessedTableManager = ProcessedTableManager<
     (Team, $$TeamsTableReferences),
     Team,
     PrefetchHooks Function(
-        {bool activity,
-        bool managedTeams,
-        bool teamAssignments,
-        bool teamFormPermissions})>;
+        {bool activity, bool managedTeams, bool teamAssignments})>;
 typedef $$ManagedTeamsTableCreateCompanionBuilder = ManagedTeamsCompanion
     Function({
   required String id,
@@ -11383,6 +7180,7 @@ typedef $$ManagedTeamsTableCreateCompanionBuilder = ManagedTeamsCompanion
   Value<String?> code,
   required String activity,
   required String managedBy,
+  Value<String?> uid,
   Value<int> rowid,
 });
 typedef $$ManagedTeamsTableUpdateCompanionBuilder = ManagedTeamsCompanion
@@ -11393,6 +7191,7 @@ typedef $$ManagedTeamsTableUpdateCompanionBuilder = ManagedTeamsCompanion
   Value<String?> code,
   Value<String> activity,
   Value<String> managedBy,
+  Value<String?> uid,
   Value<int> rowid,
 });
 
@@ -11451,6 +7250,9 @@ class $$ManagedTeamsTableFilterComposer
 
   ColumnFilters<String> get code => $composableBuilder(
       column: $table.code, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get uid => $composableBuilder(
+      column: $table.uid, builder: (column) => ColumnFilters(column));
 
   $$ActivitiesTableFilterComposer get activity {
     final $$ActivitiesTableFilterComposer composer = $composerBuilder(
@@ -11515,6 +7317,9 @@ class $$ManagedTeamsTableOrderingComposer
   ColumnOrderings<String> get code => $composableBuilder(
       column: $table.code, builder: (column) => ColumnOrderings(column));
 
+  ColumnOrderings<String> get uid => $composableBuilder(
+      column: $table.uid, builder: (column) => ColumnOrderings(column));
+
   $$ActivitiesTableOrderingComposer get activity {
     final $$ActivitiesTableOrderingComposer composer = $composerBuilder(
         composer: this,
@@ -11576,6 +7381,9 @@ class $$ManagedTeamsTableAnnotationComposer
 
   GeneratedColumn<String> get code =>
       $composableBuilder(column: $table.code, builder: (column) => column);
+
+  GeneratedColumn<String> get uid =>
+      $composableBuilder(column: $table.uid, builder: (column) => column);
 
   $$ActivitiesTableAnnotationComposer get activity {
     final $$ActivitiesTableAnnotationComposer composer = $composerBuilder(
@@ -11647,6 +7455,7 @@ class $$ManagedTeamsTableTableManager extends RootTableManager<
             Value<String?> code = const Value.absent(),
             Value<String> activity = const Value.absent(),
             Value<String> managedBy = const Value.absent(),
+            Value<String?> uid = const Value.absent(),
             Value<int> rowid = const Value.absent(),
           }) =>
               ManagedTeamsCompanion(
@@ -11656,6 +7465,7 @@ class $$ManagedTeamsTableTableManager extends RootTableManager<
             code: code,
             activity: activity,
             managedBy: managedBy,
+            uid: uid,
             rowid: rowid,
           ),
           createCompanionCallback: ({
@@ -11665,6 +7475,7 @@ class $$ManagedTeamsTableTableManager extends RootTableManager<
             Value<String?> code = const Value.absent(),
             required String activity,
             required String managedBy,
+            Value<String?> uid = const Value.absent(),
             Value<int> rowid = const Value.absent(),
           }) =>
               ManagedTeamsCompanion.insert(
@@ -11674,6 +7485,7 @@ class $$ManagedTeamsTableTableManager extends RootTableManager<
             code: code,
             activity: activity,
             managedBy: managedBy,
+            uid: uid,
             rowid: rowid,
           ),
           withReferenceMapper: (p0) => p0
@@ -11750,11 +7562,6 @@ typedef $$AssignmentsTableCreateCompanionBuilder = AssignmentsCompanion
   required String activity,
   required String team,
   required String orgUnit,
-  Value<DateTime?> instanceDate,
-  required InstanceSyncStatus syncState,
-  Value<AssignmentStatus?> status,
-  Value<DateTime?> completedDate,
-  Value<DateTime?> updatedAtClient,
   Value<bool?> disabled,
   Value<int> rowid,
 });
@@ -11766,11 +7573,6 @@ typedef $$AssignmentsTableUpdateCompanionBuilder = AssignmentsCompanion
   Value<String> activity,
   Value<String> team,
   Value<String> orgUnit,
-  Value<DateTime?> instanceDate,
-  Value<InstanceSyncStatus> syncState,
-  Value<AssignmentStatus?> status,
-  Value<DateTime?> completedDate,
-  Value<DateTime?> updatedAtClient,
   Value<bool?> disabled,
   Value<int> rowid,
 });
@@ -11874,26 +7676,6 @@ class $$AssignmentsTableFilterComposer
 
   ColumnFilters<DateTime> get createdDate => $composableBuilder(
       column: $table.createdDate, builder: (column) => ColumnFilters(column));
-
-  ColumnFilters<DateTime> get instanceDate => $composableBuilder(
-      column: $table.instanceDate, builder: (column) => ColumnFilters(column));
-
-  ColumnWithTypeConverterFilters<InstanceSyncStatus, InstanceSyncStatus, String>
-      get syncState => $composableBuilder(
-          column: $table.syncState,
-          builder: (column) => ColumnWithTypeConverterFilters(column));
-
-  ColumnWithTypeConverterFilters<AssignmentStatus?, AssignmentStatus, String>
-      get status => $composableBuilder(
-          column: $table.status,
-          builder: (column) => ColumnWithTypeConverterFilters(column));
-
-  ColumnFilters<DateTime> get completedDate => $composableBuilder(
-      column: $table.completedDate, builder: (column) => ColumnFilters(column));
-
-  ColumnFilters<DateTime> get updatedAtClient => $composableBuilder(
-      column: $table.updatedAtClient,
-      builder: (column) => ColumnFilters(column));
 
   ColumnFilters<bool> get disabled => $composableBuilder(
       column: $table.disabled, builder: (column) => ColumnFilters(column));
@@ -12020,24 +7802,6 @@ class $$AssignmentsTableOrderingComposer
   ColumnOrderings<DateTime> get createdDate => $composableBuilder(
       column: $table.createdDate, builder: (column) => ColumnOrderings(column));
 
-  ColumnOrderings<DateTime> get instanceDate => $composableBuilder(
-      column: $table.instanceDate,
-      builder: (column) => ColumnOrderings(column));
-
-  ColumnOrderings<String> get syncState => $composableBuilder(
-      column: $table.syncState, builder: (column) => ColumnOrderings(column));
-
-  ColumnOrderings<String> get status => $composableBuilder(
-      column: $table.status, builder: (column) => ColumnOrderings(column));
-
-  ColumnOrderings<DateTime> get completedDate => $composableBuilder(
-      column: $table.completedDate,
-      builder: (column) => ColumnOrderings(column));
-
-  ColumnOrderings<DateTime> get updatedAtClient => $composableBuilder(
-      column: $table.updatedAtClient,
-      builder: (column) => ColumnOrderings(column));
-
   ColumnOrderings<bool> get disabled => $composableBuilder(
       column: $table.disabled, builder: (column) => ColumnOrderings(column));
 
@@ -12119,21 +7883,6 @@ class $$AssignmentsTableAnnotationComposer
 
   GeneratedColumn<DateTime> get createdDate => $composableBuilder(
       column: $table.createdDate, builder: (column) => column);
-
-  GeneratedColumn<DateTime> get instanceDate => $composableBuilder(
-      column: $table.instanceDate, builder: (column) => column);
-
-  GeneratedColumnWithTypeConverter<InstanceSyncStatus, String> get syncState =>
-      $composableBuilder(column: $table.syncState, builder: (column) => column);
-
-  GeneratedColumnWithTypeConverter<AssignmentStatus?, String> get status =>
-      $composableBuilder(column: $table.status, builder: (column) => column);
-
-  GeneratedColumn<DateTime> get completedDate => $composableBuilder(
-      column: $table.completedDate, builder: (column) => column);
-
-  GeneratedColumn<DateTime> get updatedAtClient => $composableBuilder(
-      column: $table.updatedAtClient, builder: (column) => column);
 
   GeneratedColumn<bool> get disabled =>
       $composableBuilder(column: $table.disabled, builder: (column) => column);
@@ -12275,11 +8024,6 @@ class $$AssignmentsTableTableManager extends RootTableManager<
             Value<String> activity = const Value.absent(),
             Value<String> team = const Value.absent(),
             Value<String> orgUnit = const Value.absent(),
-            Value<DateTime?> instanceDate = const Value.absent(),
-            Value<InstanceSyncStatus> syncState = const Value.absent(),
-            Value<AssignmentStatus?> status = const Value.absent(),
-            Value<DateTime?> completedDate = const Value.absent(),
-            Value<DateTime?> updatedAtClient = const Value.absent(),
             Value<bool?> disabled = const Value.absent(),
             Value<int> rowid = const Value.absent(),
           }) =>
@@ -12290,11 +8034,6 @@ class $$AssignmentsTableTableManager extends RootTableManager<
             activity: activity,
             team: team,
             orgUnit: orgUnit,
-            instanceDate: instanceDate,
-            syncState: syncState,
-            status: status,
-            completedDate: completedDate,
-            updatedAtClient: updatedAtClient,
             disabled: disabled,
             rowid: rowid,
           ),
@@ -12305,11 +8044,6 @@ class $$AssignmentsTableTableManager extends RootTableManager<
             required String activity,
             required String team,
             required String orgUnit,
-            Value<DateTime?> instanceDate = const Value.absent(),
-            required InstanceSyncStatus syncState,
-            Value<AssignmentStatus?> status = const Value.absent(),
-            Value<DateTime?> completedDate = const Value.absent(),
-            Value<DateTime?> updatedAtClient = const Value.absent(),
             Value<bool?> disabled = const Value.absent(),
             Value<int> rowid = const Value.absent(),
           }) =>
@@ -12320,11 +8054,6 @@ class $$AssignmentsTableTableManager extends RootTableManager<
             activity: activity,
             team: team,
             orgUnit: orgUnit,
-            instanceDate: instanceDate,
-            syncState: syncState,
-            status: status,
-            completedDate: completedDate,
-            updatedAtClient: updatedAtClient,
             disabled: disabled,
             rowid: rowid,
           ),
@@ -12446,8 +8175,6 @@ typedef $$AssignmentsTableProcessedTableManager = ProcessedTableManager<
 typedef $$FormTemplatesTableCreateCompanionBuilder = FormTemplatesCompanion
     Function({
   required String id,
-  required String versionUid,
-  required int versionNumber,
   required String name,
   Value<Map<String, dynamic>?> label,
   Value<String?> description,
@@ -12457,8 +8184,6 @@ typedef $$FormTemplatesTableCreateCompanionBuilder = FormTemplatesCompanion
 typedef $$FormTemplatesTableUpdateCompanionBuilder = FormTemplatesCompanion
     Function({
   Value<String> id,
-  Value<String> versionUid,
-  Value<int> versionNumber,
   Value<String> name,
   Value<Map<String, dynamic>?> label,
   Value<String?> description,
@@ -12520,23 +8245,6 @@ final class $$FormTemplatesTableReferences
     return ProcessedTableManager(
         manager.$state.copyWith(prefetchedData: cache));
   }
-
-  static MultiTypedResultKey<$UserFormPermissionsTable,
-      List<UserFormPermission>> _formPermissionsTable(
-          _$AppDatabase db) =>
-      MultiTypedResultKey.fromTable(db.userFormPermissions,
-          aliasName: $_aliasNameGenerator(
-              db.formTemplates.id, db.userFormPermissions.form));
-
-  $$UserFormPermissionsTableProcessedTableManager get formPermissions {
-    final manager =
-        $$UserFormPermissionsTableTableManager($_db, $_db.userFormPermissions)
-            .filter((f) => f.form.id.sqlEquals($_itemColumn<String>('id')!));
-
-    final cache = $_typedResult.readTableOrNull(_formPermissionsTable($_db));
-    return ProcessedTableManager(
-        manager.$state.copyWith(prefetchedData: cache));
-  }
 }
 
 class $$FormTemplatesTableFilterComposer
@@ -12550,12 +8258,6 @@ class $$FormTemplatesTableFilterComposer
   });
   ColumnFilters<String> get id => $composableBuilder(
       column: $table.id, builder: (column) => ColumnFilters(column));
-
-  ColumnFilters<String> get versionUid => $composableBuilder(
-      column: $table.versionUid, builder: (column) => ColumnFilters(column));
-
-  ColumnFilters<int> get versionNumber => $composableBuilder(
-      column: $table.versionNumber, builder: (column) => ColumnFilters(column));
 
   ColumnFilters<String> get name => $composableBuilder(
       column: $table.name, builder: (column) => ColumnFilters(column));
@@ -12635,27 +8337,6 @@ class $$FormTemplatesTableFilterComposer
             ));
     return f(composer);
   }
-
-  Expression<bool> formPermissions(
-      Expression<bool> Function($$UserFormPermissionsTableFilterComposer f) f) {
-    final $$UserFormPermissionsTableFilterComposer composer = $composerBuilder(
-        composer: this,
-        getCurrentColumn: (t) => t.id,
-        referencedTable: $db.userFormPermissions,
-        getReferencedColumn: (t) => t.form,
-        builder: (joinBuilder,
-                {$addJoinBuilderToRootComposer,
-                $removeJoinBuilderFromRootComposer}) =>
-            $$UserFormPermissionsTableFilterComposer(
-              $db: $db,
-              $table: $db.userFormPermissions,
-              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-              joinBuilder: joinBuilder,
-              $removeJoinBuilderFromRootComposer:
-                  $removeJoinBuilderFromRootComposer,
-            ));
-    return f(composer);
-  }
 }
 
 class $$FormTemplatesTableOrderingComposer
@@ -12669,13 +8350,6 @@ class $$FormTemplatesTableOrderingComposer
   });
   ColumnOrderings<String> get id => $composableBuilder(
       column: $table.id, builder: (column) => ColumnOrderings(column));
-
-  ColumnOrderings<String> get versionUid => $composableBuilder(
-      column: $table.versionUid, builder: (column) => ColumnOrderings(column));
-
-  ColumnOrderings<int> get versionNumber => $composableBuilder(
-      column: $table.versionNumber,
-      builder: (column) => ColumnOrderings(column));
 
   ColumnOrderings<String> get name => $composableBuilder(
       column: $table.name, builder: (column) => ColumnOrderings(column));
@@ -12701,12 +8375,6 @@ class $$FormTemplatesTableAnnotationComposer
   });
   GeneratedColumn<String> get id =>
       $composableBuilder(column: $table.id, builder: (column) => column);
-
-  GeneratedColumn<String> get versionUid => $composableBuilder(
-      column: $table.versionUid, builder: (column) => column);
-
-  GeneratedColumn<int> get versionNumber => $composableBuilder(
-      column: $table.versionNumber, builder: (column) => column);
 
   GeneratedColumn<String> get name =>
       $composableBuilder(column: $table.name, builder: (column) => column);
@@ -12784,29 +8452,6 @@ class $$FormTemplatesTableAnnotationComposer
             ));
     return f(composer);
   }
-
-  Expression<T> formPermissions<T extends Object>(
-      Expression<T> Function($$UserFormPermissionsTableAnnotationComposer a)
-          f) {
-    final $$UserFormPermissionsTableAnnotationComposer composer =
-        $composerBuilder(
-            composer: this,
-            getCurrentColumn: (t) => t.id,
-            referencedTable: $db.userFormPermissions,
-            getReferencedColumn: (t) => t.form,
-            builder: (joinBuilder,
-                    {$addJoinBuilderToRootComposer,
-                    $removeJoinBuilderFromRootComposer}) =>
-                $$UserFormPermissionsTableAnnotationComposer(
-                  $db: $db,
-                  $table: $db.userFormPermissions,
-                  $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-                  joinBuilder: joinBuilder,
-                  $removeJoinBuilderFromRootComposer:
-                      $removeJoinBuilderFromRootComposer,
-                ));
-    return f(composer);
-  }
 }
 
 class $$FormTemplatesTableTableManager extends RootTableManager<
@@ -12821,10 +8466,7 @@ class $$FormTemplatesTableTableManager extends RootTableManager<
     (FormTemplate, $$FormTemplatesTableReferences),
     FormTemplate,
     PrefetchHooks Function(
-        {bool assignments,
-        bool versions,
-        bool templateDataInstances,
-        bool formPermissions})> {
+        {bool assignments, bool versions, bool templateDataInstances})> {
   $$FormTemplatesTableTableManager(_$AppDatabase db, $FormTemplatesTable table)
       : super(TableManagerState(
           db: db,
@@ -12837,8 +8479,6 @@ class $$FormTemplatesTableTableManager extends RootTableManager<
               $$FormTemplatesTableAnnotationComposer($db: db, $table: table),
           updateCompanionCallback: ({
             Value<String> id = const Value.absent(),
-            Value<String> versionUid = const Value.absent(),
-            Value<int> versionNumber = const Value.absent(),
             Value<String> name = const Value.absent(),
             Value<Map<String, dynamic>?> label = const Value.absent(),
             Value<String?> description = const Value.absent(),
@@ -12847,8 +8487,6 @@ class $$FormTemplatesTableTableManager extends RootTableManager<
           }) =>
               FormTemplatesCompanion(
             id: id,
-            versionUid: versionUid,
-            versionNumber: versionNumber,
             name: name,
             label: label,
             description: description,
@@ -12857,8 +8495,6 @@ class $$FormTemplatesTableTableManager extends RootTableManager<
           ),
           createCompanionCallback: ({
             required String id,
-            required String versionUid,
-            required int versionNumber,
             required String name,
             Value<Map<String, dynamic>?> label = const Value.absent(),
             Value<String?> description = const Value.absent(),
@@ -12867,8 +8503,6 @@ class $$FormTemplatesTableTableManager extends RootTableManager<
           }) =>
               FormTemplatesCompanion.insert(
             id: id,
-            versionUid: versionUid,
-            versionNumber: versionNumber,
             name: name,
             label: label,
             description: description,
@@ -12884,15 +8518,13 @@ class $$FormTemplatesTableTableManager extends RootTableManager<
           prefetchHooksCallback: (
               {assignments = false,
               versions = false,
-              templateDataInstances = false,
-              formPermissions = false}) {
+              templateDataInstances = false}) {
             return PrefetchHooks(
               db: db,
               explicitlyWatchedTables: [
                 if (assignments) db.assignmentForms,
                 if (versions) db.formTemplateVersions,
-                if (templateDataInstances) db.dataInstances,
-                if (formPermissions) db.userFormPermissions
+                if (templateDataInstances) db.dataInstances
               ],
               addJoins: null,
               getPrefetchedDataCallback: (items) async {
@@ -12935,19 +8567,6 @@ class $$FormTemplatesTableTableManager extends RootTableManager<
                         referencedItemsForCurrentItem:
                             (item, referencedItems) => referencedItems
                                 .where((e) => e.formTemplate == item.id),
-                        typedResults: items),
-                  if (formPermissions)
-                    await $_getPrefetchedData<FormTemplate, $FormTemplatesTable,
-                            UserFormPermission>(
-                        currentTable: table,
-                        referencedTable: $$FormTemplatesTableReferences
-                            ._formPermissionsTable(db),
-                        managerFromTypedResult: (p0) =>
-                            $$FormTemplatesTableReferences(db, table, p0)
-                                .formPermissions,
-                        referencedItemsForCurrentItem:
-                            (item, referencedItems) =>
-                                referencedItems.where((e) => e.form == item.id),
                         typedResults: items)
                 ];
               },
@@ -12968,10 +8587,7 @@ typedef $$FormTemplatesTableProcessedTableManager = ProcessedTableManager<
     (FormTemplate, $$FormTemplatesTableReferences),
     FormTemplate,
     PrefetchHooks Function(
-        {bool assignments,
-        bool versions,
-        bool templateDataInstances,
-        bool formPermissions})>;
+        {bool assignments, bool versions, bool templateDataInstances})>;
 typedef $$AssignmentFormsTableCreateCompanionBuilder = AssignmentFormsCompanion
     Function({
   required String assignment,
@@ -13356,7 +8972,6 @@ typedef $$FormTemplateVersionsTableCreateCompanionBuilder
   required int versionNumber,
   required List<Template> fields,
   required List<Template> sections,
-  Value<List<FormOption>?> options,
   Value<int> rowid,
 });
 typedef $$FormTemplateVersionsTableUpdateCompanionBuilder
@@ -13366,7 +8981,6 @@ typedef $$FormTemplateVersionsTableUpdateCompanionBuilder
   Value<int> versionNumber,
   Value<List<Template>> fields,
   Value<List<Template>> sections,
-  Value<List<FormOption>?> options,
   Value<int> rowid,
 });
 
@@ -13433,11 +9047,6 @@ class $$FormTemplateVersionsTableFilterComposer
           column: $table.sections,
           builder: (column) => ColumnWithTypeConverterFilters(column));
 
-  ColumnWithTypeConverterFilters<List<FormOption>?, List<FormOption>, String>
-      get options => $composableBuilder(
-          column: $table.options,
-          builder: (column) => ColumnWithTypeConverterFilters(column));
-
   $$FormTemplatesTableFilterComposer get template {
     final $$FormTemplatesTableFilterComposer composer = $composerBuilder(
         composer: this,
@@ -13502,9 +9111,6 @@ class $$FormTemplateVersionsTableOrderingComposer
   ColumnOrderings<String> get sections => $composableBuilder(
       column: $table.sections, builder: (column) => ColumnOrderings(column));
 
-  ColumnOrderings<String> get options => $composableBuilder(
-      column: $table.options, builder: (column) => ColumnOrderings(column));
-
   $$FormTemplatesTableOrderingComposer get template {
     final $$FormTemplatesTableOrderingComposer composer = $composerBuilder(
         composer: this,
@@ -13546,9 +9152,6 @@ class $$FormTemplateVersionsTableAnnotationComposer
 
   GeneratedColumnWithTypeConverter<List<Template>, String> get sections =>
       $composableBuilder(column: $table.sections, builder: (column) => column);
-
-  GeneratedColumnWithTypeConverter<List<FormOption>?, String> get options =>
-      $composableBuilder(column: $table.options, builder: (column) => column);
 
   $$FormTemplatesTableAnnotationComposer get template {
     final $$FormTemplatesTableAnnotationComposer composer = $composerBuilder(
@@ -13623,7 +9226,6 @@ class $$FormTemplateVersionsTableTableManager extends RootTableManager<
             Value<int> versionNumber = const Value.absent(),
             Value<List<Template>> fields = const Value.absent(),
             Value<List<Template>> sections = const Value.absent(),
-            Value<List<FormOption>?> options = const Value.absent(),
             Value<int> rowid = const Value.absent(),
           }) =>
               FormTemplateVersionsCompanion(
@@ -13632,7 +9234,6 @@ class $$FormTemplateVersionsTableTableManager extends RootTableManager<
             versionNumber: versionNumber,
             fields: fields,
             sections: sections,
-            options: options,
             rowid: rowid,
           ),
           createCompanionCallback: ({
@@ -13641,7 +9242,6 @@ class $$FormTemplateVersionsTableTableManager extends RootTableManager<
             required int versionNumber,
             required List<Template> fields,
             required List<Template> sections,
-            Value<List<FormOption>?> options = const Value.absent(),
             Value<int> rowid = const Value.absent(),
           }) =>
               FormTemplateVersionsCompanion.insert(
@@ -13650,7 +9250,6 @@ class $$FormTemplateVersionsTableTableManager extends RootTableManager<
             versionNumber: versionNumber,
             fields: fields,
             sections: sections,
-            options: options,
             rowid: rowid,
           ),
           withReferenceMapper: (p0) => p0
@@ -13733,11 +9332,6 @@ typedef $$DataOptionSetsTableCreateCompanionBuilder = DataOptionSetsCompanion
   required String id,
   Value<DateTime?> lastModifiedDate,
   Value<DateTime?> createdDate,
-  Value<String?> displayName,
-  Value<Map<String, dynamic>?> label,
-  Value<List<Translation>> translations,
-  required String name,
-  Value<String?> code,
   Value<DateTime?> deletedAt,
   Value<int> rowid,
 });
@@ -13746,11 +9340,6 @@ typedef $$DataOptionSetsTableUpdateCompanionBuilder = DataOptionSetsCompanion
   Value<String> id,
   Value<DateTime?> lastModifiedDate,
   Value<DateTime?> createdDate,
-  Value<String?> displayName,
-  Value<Map<String, dynamic>?> label,
-  Value<List<Translation>> translations,
-  Value<String> name,
-  Value<String?> code,
   Value<DateTime?> deletedAt,
   Value<int> rowid,
 });
@@ -13794,26 +9383,6 @@ class $$DataOptionSetsTableFilterComposer
 
   ColumnFilters<DateTime> get createdDate => $composableBuilder(
       column: $table.createdDate, builder: (column) => ColumnFilters(column));
-
-  ColumnFilters<String> get displayName => $composableBuilder(
-      column: $table.displayName, builder: (column) => ColumnFilters(column));
-
-  ColumnWithTypeConverterFilters<Map<String, dynamic>?, Map<String, dynamic>,
-          String>
-      get label => $composableBuilder(
-          column: $table.label,
-          builder: (column) => ColumnWithTypeConverterFilters(column));
-
-  ColumnWithTypeConverterFilters<List<Translation>, List<Translation>, String>
-      get translations => $composableBuilder(
-          column: $table.translations,
-          builder: (column) => ColumnWithTypeConverterFilters(column));
-
-  ColumnFilters<String> get name => $composableBuilder(
-      column: $table.name, builder: (column) => ColumnFilters(column));
-
-  ColumnFilters<String> get code => $composableBuilder(
-      column: $table.code, builder: (column) => ColumnFilters(column));
 
   ColumnFilters<DateTime> get deletedAt => $composableBuilder(
       column: $table.deletedAt, builder: (column) => ColumnFilters(column));
@@ -13859,22 +9428,6 @@ class $$DataOptionSetsTableOrderingComposer
   ColumnOrderings<DateTime> get createdDate => $composableBuilder(
       column: $table.createdDate, builder: (column) => ColumnOrderings(column));
 
-  ColumnOrderings<String> get displayName => $composableBuilder(
-      column: $table.displayName, builder: (column) => ColumnOrderings(column));
-
-  ColumnOrderings<String> get label => $composableBuilder(
-      column: $table.label, builder: (column) => ColumnOrderings(column));
-
-  ColumnOrderings<String> get translations => $composableBuilder(
-      column: $table.translations,
-      builder: (column) => ColumnOrderings(column));
-
-  ColumnOrderings<String> get name => $composableBuilder(
-      column: $table.name, builder: (column) => ColumnOrderings(column));
-
-  ColumnOrderings<String> get code => $composableBuilder(
-      column: $table.code, builder: (column) => ColumnOrderings(column));
-
   ColumnOrderings<DateTime> get deletedAt => $composableBuilder(
       column: $table.deletedAt, builder: (column) => ColumnOrderings(column));
 }
@@ -13896,22 +9449,6 @@ class $$DataOptionSetsTableAnnotationComposer
 
   GeneratedColumn<DateTime> get createdDate => $composableBuilder(
       column: $table.createdDate, builder: (column) => column);
-
-  GeneratedColumn<String> get displayName => $composableBuilder(
-      column: $table.displayName, builder: (column) => column);
-
-  GeneratedColumnWithTypeConverter<Map<String, dynamic>?, String> get label =>
-      $composableBuilder(column: $table.label, builder: (column) => column);
-
-  GeneratedColumnWithTypeConverter<List<Translation>, String>
-      get translations => $composableBuilder(
-          column: $table.translations, builder: (column) => column);
-
-  GeneratedColumn<String> get name =>
-      $composableBuilder(column: $table.name, builder: (column) => column);
-
-  GeneratedColumn<String> get code =>
-      $composableBuilder(column: $table.code, builder: (column) => column);
 
   GeneratedColumn<DateTime> get deletedAt =>
       $composableBuilder(column: $table.deletedAt, builder: (column) => column);
@@ -13965,11 +9502,6 @@ class $$DataOptionSetsTableTableManager extends RootTableManager<
             Value<String> id = const Value.absent(),
             Value<DateTime?> lastModifiedDate = const Value.absent(),
             Value<DateTime?> createdDate = const Value.absent(),
-            Value<String?> displayName = const Value.absent(),
-            Value<Map<String, dynamic>?> label = const Value.absent(),
-            Value<List<Translation>> translations = const Value.absent(),
-            Value<String> name = const Value.absent(),
-            Value<String?> code = const Value.absent(),
             Value<DateTime?> deletedAt = const Value.absent(),
             Value<int> rowid = const Value.absent(),
           }) =>
@@ -13977,11 +9509,6 @@ class $$DataOptionSetsTableTableManager extends RootTableManager<
             id: id,
             lastModifiedDate: lastModifiedDate,
             createdDate: createdDate,
-            displayName: displayName,
-            label: label,
-            translations: translations,
-            name: name,
-            code: code,
             deletedAt: deletedAt,
             rowid: rowid,
           ),
@@ -13989,11 +9516,6 @@ class $$DataOptionSetsTableTableManager extends RootTableManager<
             required String id,
             Value<DateTime?> lastModifiedDate = const Value.absent(),
             Value<DateTime?> createdDate = const Value.absent(),
-            Value<String?> displayName = const Value.absent(),
-            Value<Map<String, dynamic>?> label = const Value.absent(),
-            Value<List<Translation>> translations = const Value.absent(),
-            required String name,
-            Value<String?> code = const Value.absent(),
             Value<DateTime?> deletedAt = const Value.absent(),
             Value<int> rowid = const Value.absent(),
           }) =>
@@ -14001,11 +9523,6 @@ class $$DataOptionSetsTableTableManager extends RootTableManager<
             id: id,
             lastModifiedDate: lastModifiedDate,
             createdDate: createdDate,
-            displayName: displayName,
-            label: label,
-            translations: translations,
-            name: name,
-            code: code,
             deletedAt: deletedAt,
             rowid: rowid,
           ),
@@ -14059,9 +9576,7 @@ typedef $$DataOptionsTableCreateCompanionBuilder = DataOptionsCompanion
   required String id,
   Value<DateTime?> lastModifiedDate,
   Value<DateTime?> createdDate,
-  Value<String?> displayName,
   Value<Map<String, dynamic>?> label,
-  Value<List<Translation>> translations,
   required String name,
   required String code,
   required String optionSet,
@@ -14074,9 +9589,7 @@ typedef $$DataOptionsTableUpdateCompanionBuilder = DataOptionsCompanion
   Value<String> id,
   Value<DateTime?> lastModifiedDate,
   Value<DateTime?> createdDate,
-  Value<String?> displayName,
   Value<Map<String, dynamic>?> label,
-  Value<List<Translation>> translations,
   Value<String> name,
   Value<String> code,
   Value<String> optionSet,
@@ -14124,18 +9637,10 @@ class $$DataOptionsTableFilterComposer
   ColumnFilters<DateTime> get createdDate => $composableBuilder(
       column: $table.createdDate, builder: (column) => ColumnFilters(column));
 
-  ColumnFilters<String> get displayName => $composableBuilder(
-      column: $table.displayName, builder: (column) => ColumnFilters(column));
-
   ColumnWithTypeConverterFilters<Map<String, dynamic>?, Map<String, dynamic>,
           String>
       get label => $composableBuilder(
           column: $table.label,
-          builder: (column) => ColumnWithTypeConverterFilters(column));
-
-  ColumnWithTypeConverterFilters<List<Translation>, List<Translation>, String>
-      get translations => $composableBuilder(
-          column: $table.translations,
           builder: (column) => ColumnWithTypeConverterFilters(column));
 
   ColumnFilters<String> get name => $composableBuilder(
@@ -14190,15 +9695,8 @@ class $$DataOptionsTableOrderingComposer
   ColumnOrderings<DateTime> get createdDate => $composableBuilder(
       column: $table.createdDate, builder: (column) => ColumnOrderings(column));
 
-  ColumnOrderings<String> get displayName => $composableBuilder(
-      column: $table.displayName, builder: (column) => ColumnOrderings(column));
-
   ColumnOrderings<String> get label => $composableBuilder(
       column: $table.label, builder: (column) => ColumnOrderings(column));
-
-  ColumnOrderings<String> get translations => $composableBuilder(
-      column: $table.translations,
-      builder: (column) => ColumnOrderings(column));
 
   ColumnOrderings<String> get name => $composableBuilder(
       column: $table.name, builder: (column) => ColumnOrderings(column));
@@ -14251,15 +9749,8 @@ class $$DataOptionsTableAnnotationComposer
   GeneratedColumn<DateTime> get createdDate => $composableBuilder(
       column: $table.createdDate, builder: (column) => column);
 
-  GeneratedColumn<String> get displayName => $composableBuilder(
-      column: $table.displayName, builder: (column) => column);
-
   GeneratedColumnWithTypeConverter<Map<String, dynamic>?, String> get label =>
       $composableBuilder(column: $table.label, builder: (column) => column);
-
-  GeneratedColumnWithTypeConverter<List<Translation>, String>
-      get translations => $composableBuilder(
-          column: $table.translations, builder: (column) => column);
 
   GeneratedColumn<String> get name =>
       $composableBuilder(column: $table.name, builder: (column) => column);
@@ -14320,9 +9811,7 @@ class $$DataOptionsTableTableManager extends RootTableManager<
             Value<String> id = const Value.absent(),
             Value<DateTime?> lastModifiedDate = const Value.absent(),
             Value<DateTime?> createdDate = const Value.absent(),
-            Value<String?> displayName = const Value.absent(),
             Value<Map<String, dynamic>?> label = const Value.absent(),
-            Value<List<Translation>> translations = const Value.absent(),
             Value<String> name = const Value.absent(),
             Value<String> code = const Value.absent(),
             Value<String> optionSet = const Value.absent(),
@@ -14334,9 +9823,7 @@ class $$DataOptionsTableTableManager extends RootTableManager<
             id: id,
             lastModifiedDate: lastModifiedDate,
             createdDate: createdDate,
-            displayName: displayName,
             label: label,
-            translations: translations,
             name: name,
             code: code,
             optionSet: optionSet,
@@ -14348,9 +9835,7 @@ class $$DataOptionsTableTableManager extends RootTableManager<
             required String id,
             Value<DateTime?> lastModifiedDate = const Value.absent(),
             Value<DateTime?> createdDate = const Value.absent(),
-            Value<String?> displayName = const Value.absent(),
             Value<Map<String, dynamic>?> label = const Value.absent(),
-            Value<List<Translation>> translations = const Value.absent(),
             required String name,
             required String code,
             required String optionSet,
@@ -14362,9 +9847,7 @@ class $$DataOptionsTableTableManager extends RootTableManager<
             id: id,
             lastModifiedDate: lastModifiedDate,
             createdDate: createdDate,
-            displayName: displayName,
             label: label,
-            translations: translations,
             name: name,
             code: code,
             optionSet: optionSet,
@@ -15048,364 +10531,6 @@ typedef $$DataInstancesTableProcessedTableManager = ProcessedTableManager<
     DataInstance,
     PrefetchHooks Function(
         {bool formTemplate, bool templateVersion, bool assignment})>;
-typedef $$UserFormPermissionsTableCreateCompanionBuilder
-    = UserFormPermissionsCompanion Function({
-  required String team,
-  required String form,
-  Value<DateTime?> validFrom,
-  Value<DateTime?> validTo,
-  required List<FormPermission> permissions,
-  Value<int> rowid,
-});
-typedef $$UserFormPermissionsTableUpdateCompanionBuilder
-    = UserFormPermissionsCompanion Function({
-  Value<String> team,
-  Value<String> form,
-  Value<DateTime?> validFrom,
-  Value<DateTime?> validTo,
-  Value<List<FormPermission>> permissions,
-  Value<int> rowid,
-});
-
-final class $$UserFormPermissionsTableReferences extends BaseReferences<
-    _$AppDatabase, $UserFormPermissionsTable, UserFormPermission> {
-  $$UserFormPermissionsTableReferences(
-      super.$_db, super.$_table, super.$_typedResult);
-
-  static $TeamsTable _teamTable(_$AppDatabase db) => db.teams.createAlias(
-      $_aliasNameGenerator(db.userFormPermissions.team, db.teams.id));
-
-  $$TeamsTableProcessedTableManager get team {
-    final $_column = $_itemColumn<String>('team')!;
-
-    final manager = $$TeamsTableTableManager($_db, $_db.teams)
-        .filter((f) => f.id.sqlEquals($_column));
-    final item = $_typedResult.readTableOrNull(_teamTable($_db));
-    if (item == null) return manager;
-    return ProcessedTableManager(
-        manager.$state.copyWith(prefetchedData: [item]));
-  }
-
-  static $FormTemplatesTable _formTable(_$AppDatabase db) =>
-      db.formTemplates.createAlias($_aliasNameGenerator(
-          db.userFormPermissions.form, db.formTemplates.id));
-
-  $$FormTemplatesTableProcessedTableManager get form {
-    final $_column = $_itemColumn<String>('form')!;
-
-    final manager = $$FormTemplatesTableTableManager($_db, $_db.formTemplates)
-        .filter((f) => f.id.sqlEquals($_column));
-    final item = $_typedResult.readTableOrNull(_formTable($_db));
-    if (item == null) return manager;
-    return ProcessedTableManager(
-        manager.$state.copyWith(prefetchedData: [item]));
-  }
-}
-
-class $$UserFormPermissionsTableFilterComposer
-    extends Composer<_$AppDatabase, $UserFormPermissionsTable> {
-  $$UserFormPermissionsTableFilterComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  ColumnFilters<DateTime> get validFrom => $composableBuilder(
-      column: $table.validFrom, builder: (column) => ColumnFilters(column));
-
-  ColumnFilters<DateTime> get validTo => $composableBuilder(
-      column: $table.validTo, builder: (column) => ColumnFilters(column));
-
-  ColumnWithTypeConverterFilters<List<FormPermission>, List<FormPermission>,
-          String>
-      get permissions => $composableBuilder(
-          column: $table.permissions,
-          builder: (column) => ColumnWithTypeConverterFilters(column));
-
-  $$TeamsTableFilterComposer get team {
-    final $$TeamsTableFilterComposer composer = $composerBuilder(
-        composer: this,
-        getCurrentColumn: (t) => t.team,
-        referencedTable: $db.teams,
-        getReferencedColumn: (t) => t.id,
-        builder: (joinBuilder,
-                {$addJoinBuilderToRootComposer,
-                $removeJoinBuilderFromRootComposer}) =>
-            $$TeamsTableFilterComposer(
-              $db: $db,
-              $table: $db.teams,
-              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-              joinBuilder: joinBuilder,
-              $removeJoinBuilderFromRootComposer:
-                  $removeJoinBuilderFromRootComposer,
-            ));
-    return composer;
-  }
-
-  $$FormTemplatesTableFilterComposer get form {
-    final $$FormTemplatesTableFilterComposer composer = $composerBuilder(
-        composer: this,
-        getCurrentColumn: (t) => t.form,
-        referencedTable: $db.formTemplates,
-        getReferencedColumn: (t) => t.id,
-        builder: (joinBuilder,
-                {$addJoinBuilderToRootComposer,
-                $removeJoinBuilderFromRootComposer}) =>
-            $$FormTemplatesTableFilterComposer(
-              $db: $db,
-              $table: $db.formTemplates,
-              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-              joinBuilder: joinBuilder,
-              $removeJoinBuilderFromRootComposer:
-                  $removeJoinBuilderFromRootComposer,
-            ));
-    return composer;
-  }
-}
-
-class $$UserFormPermissionsTableOrderingComposer
-    extends Composer<_$AppDatabase, $UserFormPermissionsTable> {
-  $$UserFormPermissionsTableOrderingComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  ColumnOrderings<DateTime> get validFrom => $composableBuilder(
-      column: $table.validFrom, builder: (column) => ColumnOrderings(column));
-
-  ColumnOrderings<DateTime> get validTo => $composableBuilder(
-      column: $table.validTo, builder: (column) => ColumnOrderings(column));
-
-  ColumnOrderings<String> get permissions => $composableBuilder(
-      column: $table.permissions, builder: (column) => ColumnOrderings(column));
-
-  $$TeamsTableOrderingComposer get team {
-    final $$TeamsTableOrderingComposer composer = $composerBuilder(
-        composer: this,
-        getCurrentColumn: (t) => t.team,
-        referencedTable: $db.teams,
-        getReferencedColumn: (t) => t.id,
-        builder: (joinBuilder,
-                {$addJoinBuilderToRootComposer,
-                $removeJoinBuilderFromRootComposer}) =>
-            $$TeamsTableOrderingComposer(
-              $db: $db,
-              $table: $db.teams,
-              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-              joinBuilder: joinBuilder,
-              $removeJoinBuilderFromRootComposer:
-                  $removeJoinBuilderFromRootComposer,
-            ));
-    return composer;
-  }
-
-  $$FormTemplatesTableOrderingComposer get form {
-    final $$FormTemplatesTableOrderingComposer composer = $composerBuilder(
-        composer: this,
-        getCurrentColumn: (t) => t.form,
-        referencedTable: $db.formTemplates,
-        getReferencedColumn: (t) => t.id,
-        builder: (joinBuilder,
-                {$addJoinBuilderToRootComposer,
-                $removeJoinBuilderFromRootComposer}) =>
-            $$FormTemplatesTableOrderingComposer(
-              $db: $db,
-              $table: $db.formTemplates,
-              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-              joinBuilder: joinBuilder,
-              $removeJoinBuilderFromRootComposer:
-                  $removeJoinBuilderFromRootComposer,
-            ));
-    return composer;
-  }
-}
-
-class $$UserFormPermissionsTableAnnotationComposer
-    extends Composer<_$AppDatabase, $UserFormPermissionsTable> {
-  $$UserFormPermissionsTableAnnotationComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  GeneratedColumn<DateTime> get validFrom =>
-      $composableBuilder(column: $table.validFrom, builder: (column) => column);
-
-  GeneratedColumn<DateTime> get validTo =>
-      $composableBuilder(column: $table.validTo, builder: (column) => column);
-
-  GeneratedColumnWithTypeConverter<List<FormPermission>, String>
-      get permissions => $composableBuilder(
-          column: $table.permissions, builder: (column) => column);
-
-  $$TeamsTableAnnotationComposer get team {
-    final $$TeamsTableAnnotationComposer composer = $composerBuilder(
-        composer: this,
-        getCurrentColumn: (t) => t.team,
-        referencedTable: $db.teams,
-        getReferencedColumn: (t) => t.id,
-        builder: (joinBuilder,
-                {$addJoinBuilderToRootComposer,
-                $removeJoinBuilderFromRootComposer}) =>
-            $$TeamsTableAnnotationComposer(
-              $db: $db,
-              $table: $db.teams,
-              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-              joinBuilder: joinBuilder,
-              $removeJoinBuilderFromRootComposer:
-                  $removeJoinBuilderFromRootComposer,
-            ));
-    return composer;
-  }
-
-  $$FormTemplatesTableAnnotationComposer get form {
-    final $$FormTemplatesTableAnnotationComposer composer = $composerBuilder(
-        composer: this,
-        getCurrentColumn: (t) => t.form,
-        referencedTable: $db.formTemplates,
-        getReferencedColumn: (t) => t.id,
-        builder: (joinBuilder,
-                {$addJoinBuilderToRootComposer,
-                $removeJoinBuilderFromRootComposer}) =>
-            $$FormTemplatesTableAnnotationComposer(
-              $db: $db,
-              $table: $db.formTemplates,
-              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-              joinBuilder: joinBuilder,
-              $removeJoinBuilderFromRootComposer:
-                  $removeJoinBuilderFromRootComposer,
-            ));
-    return composer;
-  }
-}
-
-class $$UserFormPermissionsTableTableManager extends RootTableManager<
-    _$AppDatabase,
-    $UserFormPermissionsTable,
-    UserFormPermission,
-    $$UserFormPermissionsTableFilterComposer,
-    $$UserFormPermissionsTableOrderingComposer,
-    $$UserFormPermissionsTableAnnotationComposer,
-    $$UserFormPermissionsTableCreateCompanionBuilder,
-    $$UserFormPermissionsTableUpdateCompanionBuilder,
-    (UserFormPermission, $$UserFormPermissionsTableReferences),
-    UserFormPermission,
-    PrefetchHooks Function({bool team, bool form})> {
-  $$UserFormPermissionsTableTableManager(
-      _$AppDatabase db, $UserFormPermissionsTable table)
-      : super(TableManagerState(
-          db: db,
-          table: table,
-          createFilteringComposer: () =>
-              $$UserFormPermissionsTableFilterComposer($db: db, $table: table),
-          createOrderingComposer: () =>
-              $$UserFormPermissionsTableOrderingComposer(
-                  $db: db, $table: table),
-          createComputedFieldComposer: () =>
-              $$UserFormPermissionsTableAnnotationComposer(
-                  $db: db, $table: table),
-          updateCompanionCallback: ({
-            Value<String> team = const Value.absent(),
-            Value<String> form = const Value.absent(),
-            Value<DateTime?> validFrom = const Value.absent(),
-            Value<DateTime?> validTo = const Value.absent(),
-            Value<List<FormPermission>> permissions = const Value.absent(),
-            Value<int> rowid = const Value.absent(),
-          }) =>
-              UserFormPermissionsCompanion(
-            team: team,
-            form: form,
-            validFrom: validFrom,
-            validTo: validTo,
-            permissions: permissions,
-            rowid: rowid,
-          ),
-          createCompanionCallback: ({
-            required String team,
-            required String form,
-            Value<DateTime?> validFrom = const Value.absent(),
-            Value<DateTime?> validTo = const Value.absent(),
-            required List<FormPermission> permissions,
-            Value<int> rowid = const Value.absent(),
-          }) =>
-              UserFormPermissionsCompanion.insert(
-            team: team,
-            form: form,
-            validFrom: validFrom,
-            validTo: validTo,
-            permissions: permissions,
-            rowid: rowid,
-          ),
-          withReferenceMapper: (p0) => p0
-              .map((e) => (
-                    e.readTable(table),
-                    $$UserFormPermissionsTableReferences(db, table, e)
-                  ))
-              .toList(),
-          prefetchHooksCallback: ({team = false, form = false}) {
-            return PrefetchHooks(
-              db: db,
-              explicitlyWatchedTables: [],
-              addJoins: <
-                  T extends TableManagerState<
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic>>(state) {
-                if (team) {
-                  state = state.withJoin(
-                    currentTable: table,
-                    currentColumn: table.team,
-                    referencedTable:
-                        $$UserFormPermissionsTableReferences._teamTable(db),
-                    referencedColumn:
-                        $$UserFormPermissionsTableReferences._teamTable(db).id,
-                  ) as T;
-                }
-                if (form) {
-                  state = state.withJoin(
-                    currentTable: table,
-                    currentColumn: table.form,
-                    referencedTable:
-                        $$UserFormPermissionsTableReferences._formTable(db),
-                    referencedColumn:
-                        $$UserFormPermissionsTableReferences._formTable(db).id,
-                  ) as T;
-                }
-
-                return state;
-              },
-              getPrefetchedDataCallback: (items) async {
-                return [];
-              },
-            );
-          },
-        ));
-}
-
-typedef $$UserFormPermissionsTableProcessedTableManager = ProcessedTableManager<
-    _$AppDatabase,
-    $UserFormPermissionsTable,
-    UserFormPermission,
-    $$UserFormPermissionsTableFilterComposer,
-    $$UserFormPermissionsTableOrderingComposer,
-    $$UserFormPermissionsTableAnnotationComposer,
-    $$UserFormPermissionsTableCreateCompanionBuilder,
-    $$UserFormPermissionsTableUpdateCompanionBuilder,
-    (UserFormPermission, $$UserFormPermissionsTableReferences),
-    UserFormPermission,
-    PrefetchHooks Function({bool team, bool form})>;
 typedef $$SyncSummariesTableCreateCompanionBuilder = SyncSummariesCompanion
     Function({
   required String entity,
@@ -15605,6 +10730,8 @@ typedef $$ReferenceEntriesTableCreateCompanionBuilder
   required String uid,
   required String orgUnitUid,
   required String displayName,
+  Value<bool?> addedOnPhone,
+  Value<DateTime?> definitionSentDate,
   Value<int> rowid,
 });
 typedef $$ReferenceEntriesTableUpdateCompanionBuilder
@@ -15612,6 +10739,8 @@ typedef $$ReferenceEntriesTableUpdateCompanionBuilder
   Value<String> uid,
   Value<String> orgUnitUid,
   Value<String> displayName,
+  Value<bool?> addedOnPhone,
+  Value<DateTime?> definitionSentDate,
   Value<int> rowid,
 });
 
@@ -15632,6 +10761,13 @@ class $$ReferenceEntriesTableFilterComposer
 
   ColumnFilters<String> get displayName => $composableBuilder(
       column: $table.displayName, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<bool> get addedOnPhone => $composableBuilder(
+      column: $table.addedOnPhone, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<DateTime> get definitionSentDate => $composableBuilder(
+      column: $table.definitionSentDate,
+      builder: (column) => ColumnFilters(column));
 }
 
 class $$ReferenceEntriesTableOrderingComposer
@@ -15651,6 +10787,14 @@ class $$ReferenceEntriesTableOrderingComposer
 
   ColumnOrderings<String> get displayName => $composableBuilder(
       column: $table.displayName, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<bool> get addedOnPhone => $composableBuilder(
+      column: $table.addedOnPhone,
+      builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<DateTime> get definitionSentDate => $composableBuilder(
+      column: $table.definitionSentDate,
+      builder: (column) => ColumnOrderings(column));
 }
 
 class $$ReferenceEntriesTableAnnotationComposer
@@ -15670,6 +10814,12 @@ class $$ReferenceEntriesTableAnnotationComposer
 
   GeneratedColumn<String> get displayName => $composableBuilder(
       column: $table.displayName, builder: (column) => column);
+
+  GeneratedColumn<bool> get addedOnPhone => $composableBuilder(
+      column: $table.addedOnPhone, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get definitionSentDate => $composableBuilder(
+      column: $table.definitionSentDate, builder: (column) => column);
 }
 
 class $$ReferenceEntriesTableTableManager extends RootTableManager<
@@ -15702,24 +10852,32 @@ class $$ReferenceEntriesTableTableManager extends RootTableManager<
             Value<String> uid = const Value.absent(),
             Value<String> orgUnitUid = const Value.absent(),
             Value<String> displayName = const Value.absent(),
+            Value<bool?> addedOnPhone = const Value.absent(),
+            Value<DateTime?> definitionSentDate = const Value.absent(),
             Value<int> rowid = const Value.absent(),
           }) =>
               ReferenceEntriesCompanion(
             uid: uid,
             orgUnitUid: orgUnitUid,
             displayName: displayName,
+            addedOnPhone: addedOnPhone,
+            definitionSentDate: definitionSentDate,
             rowid: rowid,
           ),
           createCompanionCallback: ({
             required String uid,
             required String orgUnitUid,
             required String displayName,
+            Value<bool?> addedOnPhone = const Value.absent(),
+            Value<DateTime?> definitionSentDate = const Value.absent(),
             Value<int> rowid = const Value.absent(),
           }) =>
               ReferenceEntriesCompanion.insert(
             uid: uid,
             orgUnitUid: orgUnitUid,
             displayName: displayName,
+            addedOnPhone: addedOnPhone,
+            definitionSentDate: definitionSentDate,
             rowid: rowid,
           ),
           withReferenceMapper: (p0) => p0
@@ -15748,14 +10906,8 @@ typedef $$ReferenceEntriesTableProcessedTableManager = ProcessedTableManager<
 class $AppDatabaseManager {
   final _$AppDatabase _db;
   $AppDatabaseManager(this._db);
-  $$UsersTableTableManager get users =>
-      $$UsersTableTableManager(_db, _db.users);
   $$OrgUnitsTableTableManager get orgUnits =>
       $$OrgUnitsTableTableManager(_db, _db.orgUnits);
-  $$OuLevelsTableTableManager get ouLevels =>
-      $$OuLevelsTableTableManager(_db, _db.ouLevels);
-  $$ProjectsTableTableManager get projects =>
-      $$ProjectsTableTableManager(_db, _db.projects);
   $$ActivitiesTableTableManager get activities =>
       $$ActivitiesTableTableManager(_db, _db.activities);
   $$TeamsTableTableManager get teams =>
@@ -15776,8 +10928,6 @@ class $AppDatabaseManager {
       $$DataOptionsTableTableManager(_db, _db.dataOptions);
   $$DataInstancesTableTableManager get dataInstances =>
       $$DataInstancesTableTableManager(_db, _db.dataInstances);
-  $$UserFormPermissionsTableTableManager get userFormPermissions =>
-      $$UserFormPermissionsTableTableManager(_db, _db.userFormPermissions);
   $$SyncSummariesTableTableManager get syncSummaries =>
       $$SyncSummariesTableTableManager(_db, _db.syncSummaries);
   $$ReferenceEntriesTableTableManager get referenceEntries =>

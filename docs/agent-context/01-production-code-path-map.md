@@ -21,8 +21,9 @@ Use the strict comment-out classification in `05-classification-reconciliation.m
 - `lib/main.dart` sets `Routes.splashView` as the initial route.
 - `lib/app/stacked/app.dart` registers current Stacked routes: `HomeWrapperPage`, `LoginView`, `SplashView`, `SettingsView`, `SyncResourcesView`, `FormSubmissionScreen`, `FormFlowBootstrapper`, and `TableScreen`. Repeat row editing is opened directly from the active table and is not a generated route.
 - `lib/features/startup/application/startup_coordinator.dart` routes authenticated users to sync or home, and unauthenticated users to login.
-- `lib/features/home/presentation/home_wrapper_page.dart` shows `ActivityListView` as the home body.
-- `lib/features/activity/presentation/activity_list_view.dart` opens `AssignmentScreen` from an activity card through a direct Flutter `MaterialPageRoute`; it is active but not in the generated Stacked route list.
+- `lib/features/home/presentation/home_wrapper_page.dart` is the home: the current activity's forms (`lib/features/activity_forms/presentation/activity_forms_view.dart`), the activity switched from the bar's title. A form card opens `FormSummaryScreen` and its "+" the form flow (`start_new_record.dart`). Since 6.1.3 there is no activity list screen.
+- `lib/features/activity_forms/presentation/places_list_button.dart` (temporary, 6.1.3 only) opens `AssignmentScreen` through a direct Flutter `MaterialPageRoute`; it is not in the generated Stacked route list.
+- `lib/features/assignment/presentation/assignment_screen.dart` opens a form's summary through `openFormSummary` (`lib/features/form_summary/presentation/summary_form_chooser.dart`) on a direct `MaterialPageRoute`. `FormSummaryScreen` opens `TableScreen` on a summary row's records the same way, with `recordIds`, `title` and `showVillage`; the assignment detail page still opens `TableScreen` for one village through `navigateToTableScreen`.
 
 Obsolete-looking or inactive:
 
@@ -66,9 +67,8 @@ Active evidence:
 - `lib/features/form_submission/application/form_flow_bootstrapper_controller.dart` pushes a GetIt scope for the submission and registers `FormTemplateRepository` plus `FormInstance`.
 - `lib/features/form_submission/application/form_flow_bootstrapper_controller.dart` loads template data through `FormTemplateRepository.create(versionUid: dataInstance.templateVersion)`.
 - `lib/data/form_template_repository.dart` loads `FormTemplateModel`, options, and option sets.
-- `lib/data/form_template_list_service.dart` fetches form templates through `formTemplateVersionsDao.selectFormTemplatesWithRefs(...)`.
-- `lib/data/form_template_list_service.dart` loads a specific/latest `FormTemplateVersion` with `fields`, `sections`, and merged options.
-- `lib/database/tables/form_template_versions.table.dart` stores `fields`, `sections`, and `options` as converted text columns. This is the active "form JSON all at once" source.
+- `lib/data/form_template_list_service.dart` (`getTemplateByVersionOrLatest`) loads a specific or the latest `FormTemplateVersion`, with its form, through drift's managers; it is the only reader that opens a form. (`FormTemplateVersionsDao.selectFormTemplatesWithRefs` had no caller since `2eceade4` and its SQL failed, `no such column: lv.c1`, review C2; removed.)
+- `lib/database/tables/form_template_versions.table.dart` stores `fields` and `sections` as converted text columns (a version's own `options` column went in schema 11). This is the active "form JSON all at once" source.
 - `lib/features/form_submission/application/form_flow_bootstrapper_controller.dart` builds the root `FormGroup`.
 - `lib/core/form/builder/form_element_control_builder.dart` creates repeat sections as `FormArray` instances with one map control per stored row, not an eager field-control subtree per row.
 - `lib/features/form_submission/application/form_flow_bootstrapper_controller.dart` builds all form element instances.
@@ -92,7 +92,7 @@ Active:
 - `lib/features/form_submission/application/element/form_instance.dart` reduces `formSection.value` into a full nested map.
 - `lib/features/form_submission/application/element/form_instance.dart` merges the full form value into `formSubmission.formData`.
 - `lib/features/form_submission/application/element/form_instance.dart` writes through `_db.dataInstancesDao.updateData(...)`.
-- `lib/database/dao/data_submissions_dao.dart` overwrites `formData`, sets sync state to draft, and updates timestamps.
+- `lib/database/dao/data_submissions_dao.dart` overwrites `formData`, sets sync state to draft, and updates timestamps, through the record writer (`writeRecord`).
 - `lib/database/tables/data_submissions.table.dart` stores `formData` as a nullable JSON text column through `NullAwareMapConverter`.
 - `lib/database/converters/null_aware_map.converter.dart` converts the whole map to/from JSON.
 - `lib/features/form_submission/application/element/form_instance.dart` marks a submission final through `dataInstancesDao.markFinal`.
@@ -111,7 +111,7 @@ Active render path:
 - `lib/features/form_submission/presentation/section/section.widget.dart` recursively renders nested `Section`, `RepeatSection`, and `FieldInstance`.
 - `lib/features/form_submission/presentation/section/repeat_table_sliver.dart` wraps a `RepeatTable` in a sliver/sticky header.
 - `lib/features/form_submission/presentation/section/repeat_table.widget.dart` defines active `RepeatTable`.
-- `lib/features/form_submission/presentation/section/repeat_table.widget.dart` uses `PaginatedDataTable`.
+- `lib/features/form_submission/presentation/section/repeat_table.widget.dart` shows a page of rows in a `LazyTable` (`lib/commons/custom_widgets/lazy_table.dart`, on two_dimensional_scrollables), a page high, with the app's pager, `TablePagerView`.
 - `lib/features/form_submission/presentation/section/repeat_table_rows_source.dart` provides rows from in-memory `RepeatItemInstance` objects.
 
 Active add/edit/delete path:
@@ -140,7 +140,7 @@ Active:
   - The generated Stacked router and navigation/dialog services remain active.
   - No hand-written active screen now extends `StackedView` or a Stacked viewmodel; routed widgets remain registered through the generated router.
 - Configuration sync presentation:
-  - `lib/features/sync/application/sync_resources.controller.dart` subscribes to `SyncManager.progressStream`, projects per-resource/global status through an auto-dispose Riverpod notifier, records completion metadata, and navigates home.
+  - `lib/features/sync/application/sync_resources.controller.dart` observes the session's `SyncManager` (its progress and state), projects per-resource/global status through an auto-dispose Riverpod notifier, and navigates home; the manager records completion, and a run goes on when the screen goes.
 - GetIt/Stacked locator:
   - `lib/app/di/injection.dart` sets `appLocator`.
   - `lib/core/auth/auth_manager.dart` manages per-user database scope.
@@ -173,7 +173,7 @@ Inactive or incomplete-looking:
 - `data_elements`: obsolete and removed in schema 6 after its write-only datasource was removed. Form rendering parses field metadata from cached template JSON; no runtime table read was found outside generated Drift code.
 - `repeat_instances` and `data_values`: obsolete normalized persistence tables, DAOs, datasources, and callers were removed. Schema migration 5 drops populated legacy tables while preserving active `data_instances.formData`; schema 3 and 4 upgrade fixtures cover the transition.
 - `metadata_submissions` table/datasource artifacts were removed. `lib/data/metadata_submission_update.provider.dart` remains reachable from reference-field UI but returns `[]`; classify that UI/data path as incomplete until a production form proves the field type is used.
-- The alternate `FormTemplateVersionDatasource` was removed. Versions are loaded through `DataFormTemplateDatasource.extractExtraEntities`.
+- The alternate `FormTemplateVersionDatasource` was removed. Versions are loaded through `DataFormTemplateDatasource.readChildren`.
 
 ## 8. Candidate duplicated services/functions
 
@@ -183,6 +183,7 @@ Closed observations:
 - Form instance construction now has one active owner in `FormFlowBootstrapperController`.
 - Generated-only/obsolete form-list and template services were removed; `FormTemplateListService` remains the active cached template/version lookup.
 - Submission table behavior now has one active owner: user-scoped `SubmissionTableService` fetches/counts paginated rows, resolves selected/syncable rows, deletes selected rows through `DataInstancesDao`, and delegates upload to `SubmissionUploadService`. The misleading `FormInstanceService` and duplicate `TableRepository`/`DriftTableRepository` abstractions were removed without changing DAO or upload behavior.
+- The form summary reads a form's records through its own lean path, not the paged table query: `readSummaryInput` (raw JSON and the versions it uses) -> `runSummaryPass` (another isolate; each number gets the table's own value: `FormDataUtil.valueOf`, or, for a number split by a choice, `FormDataUtil.splitSums` over the record's `RecordRows`, whose section paths also count each repeat's rows) -> `readSummaryLabels` -> `SummarySource` (grouping, filters, totals, sorting in memory). The records table and the summary both reload after drift's table-update notice for `data_instances` (`SubmissionTableService.watchRecordChanges`); the count stream that deduplicated a save keeping the count was removed.
 - `submissionEditStatusProvider` has the narrow form-edit-access responsibility; table filters, selection, delete, and sync commands are owned by the scoped `TableController`. These are no longer competing submission-list stores.
 - Repeat row editing uses `EditRowScreen`; the unreachable dialog/panel path was removed.
 - Value/display mapping has multiple layers:
@@ -210,7 +211,7 @@ High risk:
 Medium risk:
 
 - Repeat table UI:
-  - `PaginatedDataTable` displays pages, but `RepeatTableDataSource` still holds all row instances in memory.
+  - `LazyTable` builds a page's rows and the columns in view, but `RepeatTableDataSource` still holds all row instances in memory.
   - Wide repeat sections render one column per immediate child field, which can create very wide tables.
 - Dependency evaluation:
   - Dependency resolution walks parent sections and can fall back to walking the full tree.
@@ -270,6 +271,13 @@ Treat these as high-risk files until the active paths above are fully understood
 - `lib/features/data_instance/application/submission_table_service.dart`
 - `lib/features/data_instance/presentation/table_screen.dart`
 - `lib/features/data_instance/presentation/table_widget.dart`
+- `lib/features/form_summary/application/summary_layout.dart`
+- `lib/features/form_summary/application/summary_reader.dart`
+- `lib/features/form_summary/application/summary_pass.dart`
+- `lib/features/form_summary/application/summary_labels.dart`
+- `lib/features/form_summary/application/form_summary.dart`
+- `lib/features/form_summary/presentation/form_summary_screen.dart`
+- `lib/features/form_summary/presentation/summary_form_chooser.dart`
 
 Also do not delete `lib/core/element_instance/display_value_lookup.dart` until its active display-only consumers are understood.
 

@@ -71,7 +71,9 @@ void main() {
     final errors = root.errors;
     expect(errors['required'], contains(ValidationMessage.required));
     expect(errors, isNot(contains('optional')));
-    expect(errors['email'], contains(ValidationMessage.email));
+    // An Email field has no input in this app (it is shown as unsupported):
+    // its stored value is not validated, so it never blocks completion.
+    expect(errors, isNot(contains('email')));
     expect(errors['positive'], contains(ValidationMessage.min));
 
     required.updateValue('filled', emitEvent: false);

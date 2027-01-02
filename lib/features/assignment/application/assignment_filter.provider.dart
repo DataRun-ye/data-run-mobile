@@ -1,5 +1,3 @@
-import 'dart:io';
-
 import 'package:datarunmobile/database/shared/assignment_model.dart';
 import 'package:datarunmobile/data/teams.provider.dart';
 import 'package:datarunmobile/features/assignment/application/assignment_model.provider.dart';
@@ -18,7 +16,7 @@ Future<List<AssignmentModel>> filterAssignments(
   final query = ref.watch(filterQueryProvider);
   final teamsAsync = await ref.watch(teamsProvider().future);
   final lowerCaseQuery = query.searchQuery.toLowerCase();
-  assignments.sort((a, b) => (a.startDay ?? 11).compareTo((b.startDay ?? 11)));
+  // In the database's order: filtering only leaves assignments out.
   final filteredAssignments = assignments.where((assignment) {
     for (var entry in query.filters.entries) {
       final key = entry.key;
@@ -137,17 +135,6 @@ class FilterQuery extends _$FilterQuery {
     state = state.copyWith(searchQuery: searchQuery);
   }
 
-  // Remove a specific filter
-  void removeFilter(String filterKey) {
-    final updatedFilters = Map.of(state.filters)..remove(filterKey);
-    state = state.copyWith(filters: updatedFilters);
-  }
-
-  // Clear all filters
-  void clearAllFilters() {
-    state = state.copyWith(filters: {}, sortBy: null, ascending: true);
-  }
-
   // Toggle card/table view
   void toggleCardTableView([bool? isCardView]) {
     state = state.copyWith(
@@ -166,14 +153,16 @@ class AssignmentFilterQuery with EquatableMixin {
     Map<String, dynamic>? filters,
     this.sortBy,
     this.ascending = true,
-    bool? isCardView,
-  })  : filters = filters ?? {},
-        this.isCardView = isCardView ?? Platform.isAndroid;
+    this.isCardView = false,
+  }) : filters = filters ?? {};
 
   final String searchQuery;
   final Map<String, dynamic> filters;
   final String? sortBy; // Sorting field, e.g., "dueDate"
   final bool ascending; // Sorting order
+
+  /// Cards instead of the table. The table is the default on every screen,
+  /// phones included; the person's switch lasts while the list is open.
   final bool isCardView;
 
   bool get hasFilters => filters.isNotEmpty || searchQuery.isNotEmpty;

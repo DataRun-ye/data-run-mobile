@@ -23,10 +23,12 @@ import 'package:datarunmobile/features/startup/presentation/splash_view.dart'
     as _i4;
 import 'package:datarunmobile/features/sync/presentation/sync_resources_view.dart'
     as _i6;
+import 'package:fast_immutable_collections/fast_immutable_collections.dart'
+    as _i12;
 import 'package:flutter/material.dart' as _i10;
 import 'package:flutter/material.dart';
 import 'package:stacked/stacked.dart' as _i1;
-import 'package:stacked_services/stacked_services.dart' as _i12;
+import 'package:stacked_services/stacked_services.dart' as _i13;
 
 class Routes {
   static const homeWrapperPage = '/home-wrapper-page';
@@ -145,8 +147,7 @@ class StackedRouter extends _i1.RouterBase {
             submissionId: args.submissionId,
             formId: args.formId,
             versionId: args.versionId,
-            assignmentId: args.assignmentId,
-            currentPageIndex: args.currentPageIndex),
+            assignmentId: args.assignmentId),
         settings: data,
       );
     },
@@ -160,7 +161,8 @@ class StackedRouter extends _i1.RouterBase {
             submissionId: args.submissionId,
             formId: args.formId,
             versionId: args.versionId,
-            assignmentId: args.assignmentId),
+            assignmentId: args.assignmentId,
+            placePicked: args.placePicked),
         settings: data,
       );
     },
@@ -170,7 +172,12 @@ class StackedRouter extends _i1.RouterBase {
         builder: (context) => _i9.TableScreen(
             key: args.key,
             formId: args.formId,
-            assignmentId: args.assignmentId),
+            assignmentId: args.assignmentId,
+            recordIds: args.recordIds,
+            title: args.title,
+            titlePlace: args.titlePlace,
+            showOrgUnit: args.showOrgUnit,
+            onAdd: args.onAdd),
         settings: data,
       );
     },
@@ -286,7 +293,6 @@ class FormSubmissionScreenArguments {
     required this.formId,
     required this.versionId,
     this.assignmentId,
-    this.currentPageIndex = 0,
   });
 
   final _i10.Key? key;
@@ -299,61 +305,13 @@ class FormSubmissionScreenArguments {
 
   final String? assignmentId;
 
-  final int currentPageIndex;
-
-  @override
-  String toString() {
-    return '{"key": "$key", "submissionId": "$submissionId", "formId": "$formId", "versionId": "$versionId", "assignmentId": "$assignmentId", "currentPageIndex": "$currentPageIndex"}';
-  }
-
-  @override
-  bool operator ==(covariant FormSubmissionScreenArguments other) {
-    if (identical(this, other)) return true;
-    return other.key == key &&
-        other.submissionId == submissionId &&
-        other.formId == formId &&
-        other.versionId == versionId &&
-        other.assignmentId == assignmentId &&
-        other.currentPageIndex == currentPageIndex;
-  }
-
-  @override
-  int get hashCode {
-    return key.hashCode ^
-        submissionId.hashCode ^
-        formId.hashCode ^
-        versionId.hashCode ^
-        assignmentId.hashCode ^
-        currentPageIndex.hashCode;
-  }
-}
-
-class FormFlowBootstrapperArguments {
-  const FormFlowBootstrapperArguments({
-    this.key,
-    this.submissionId,
-    this.formId,
-    this.versionId,
-    this.assignmentId,
-  });
-
-  final _i10.Key? key;
-
-  final String? submissionId;
-
-  final String? formId;
-
-  final String? versionId;
-
-  final String? assignmentId;
-
   @override
   String toString() {
     return '{"key": "$key", "submissionId": "$submissionId", "formId": "$formId", "versionId": "$versionId", "assignmentId": "$assignmentId"}';
   }
 
   @override
-  bool operator ==(covariant FormFlowBootstrapperArguments other) {
+  bool operator ==(covariant FormSubmissionScreenArguments other) {
     if (identical(this, other)) return true;
     return other.key == key &&
         other.submissionId == submissionId &&
@@ -372,11 +330,65 @@ class FormFlowBootstrapperArguments {
   }
 }
 
+class FormFlowBootstrapperArguments {
+  const FormFlowBootstrapperArguments({
+    this.key,
+    this.submissionId,
+    this.formId,
+    this.versionId,
+    this.assignmentId,
+    this.placePicked = false,
+  });
+
+  final _i10.Key? key;
+
+  final String? submissionId;
+
+  final String? formId;
+
+  final String? versionId;
+
+  final String? assignmentId;
+
+  final bool placePicked;
+
+  @override
+  String toString() {
+    return '{"key": "$key", "submissionId": "$submissionId", "formId": "$formId", "versionId": "$versionId", "assignmentId": "$assignmentId", "placePicked": "$placePicked"}';
+  }
+
+  @override
+  bool operator ==(covariant FormFlowBootstrapperArguments other) {
+    if (identical(this, other)) return true;
+    return other.key == key &&
+        other.submissionId == submissionId &&
+        other.formId == formId &&
+        other.versionId == versionId &&
+        other.assignmentId == assignmentId &&
+        other.placePicked == placePicked;
+  }
+
+  @override
+  int get hashCode {
+    return key.hashCode ^
+        submissionId.hashCode ^
+        formId.hashCode ^
+        versionId.hashCode ^
+        assignmentId.hashCode ^
+        placePicked.hashCode;
+  }
+}
+
 class TableScreenArguments {
   const TableScreenArguments({
     this.key,
     required this.formId,
     this.assignmentId,
+    this.recordIds,
+    this.title,
+    this.titlePlace,
+    this.showOrgUnit = false,
+    this.onAdd,
   });
 
   final _i10.Key? key;
@@ -385,9 +397,19 @@ class TableScreenArguments {
 
   final String? assignmentId;
 
+  final _i12.ISet<String>? recordIds;
+
+  final String? title;
+
+  final String? titlePlace;
+
+  final bool showOrgUnit;
+
+  final void Function(_i10.BuildContext)? onAdd;
+
   @override
   String toString() {
-    return '{"key": "$key", "formId": "$formId", "assignmentId": "$assignmentId"}';
+    return '{"key": "$key", "formId": "$formId", "assignmentId": "$assignmentId", "recordIds": "$recordIds", "title": "$title", "titlePlace": "$titlePlace", "showOrgUnit": "$showOrgUnit", "onAdd": "$onAdd"}';
   }
 
   @override
@@ -395,16 +417,28 @@ class TableScreenArguments {
     if (identical(this, other)) return true;
     return other.key == key &&
         other.formId == formId &&
-        other.assignmentId == assignmentId;
+        other.assignmentId == assignmentId &&
+        other.recordIds == recordIds &&
+        other.title == title &&
+        other.titlePlace == titlePlace &&
+        other.showOrgUnit == showOrgUnit &&
+        other.onAdd == onAdd;
   }
 
   @override
   int get hashCode {
-    return key.hashCode ^ formId.hashCode ^ assignmentId.hashCode;
+    return key.hashCode ^
+        formId.hashCode ^
+        assignmentId.hashCode ^
+        recordIds.hashCode ^
+        title.hashCode ^
+        titlePlace.hashCode ^
+        showOrgUnit.hashCode ^
+        onAdd.hashCode;
   }
 }
 
-extension NavigatorStateExtension on _i12.NavigationService {
+extension NavigatorStateExtension on _i13.NavigationService {
   Future<dynamic> navigateToHomeWrapperPage({
     _i10.Key? key,
     int? routerId,
@@ -493,7 +527,6 @@ extension NavigatorStateExtension on _i12.NavigationService {
     required String formId,
     required String versionId,
     String? assignmentId,
-    int currentPageIndex = 0,
     int? routerId,
     bool preventDuplicates = true,
     Map<String, String>? parameters,
@@ -506,8 +539,7 @@ extension NavigatorStateExtension on _i12.NavigationService {
             submissionId: submissionId,
             formId: formId,
             versionId: versionId,
-            assignmentId: assignmentId,
-            currentPageIndex: currentPageIndex),
+            assignmentId: assignmentId),
         id: routerId,
         preventDuplicates: preventDuplicates,
         parameters: parameters,
@@ -520,6 +552,7 @@ extension NavigatorStateExtension on _i12.NavigationService {
     String? formId,
     String? versionId,
     String? assignmentId,
+    bool placePicked = false,
     int? routerId,
     bool preventDuplicates = true,
     Map<String, String>? parameters,
@@ -532,7 +565,8 @@ extension NavigatorStateExtension on _i12.NavigationService {
             submissionId: submissionId,
             formId: formId,
             versionId: versionId,
-            assignmentId: assignmentId),
+            assignmentId: assignmentId,
+            placePicked: placePicked),
         id: routerId,
         preventDuplicates: preventDuplicates,
         parameters: parameters,
@@ -543,6 +577,11 @@ extension NavigatorStateExtension on _i12.NavigationService {
     _i10.Key? key,
     required String formId,
     String? assignmentId,
+    _i12.ISet<String>? recordIds,
+    String? title,
+    String? titlePlace,
+    bool showOrgUnit = false,
+    void Function(_i10.BuildContext)? onAdd,
     int? routerId,
     bool preventDuplicates = true,
     Map<String, String>? parameters,
@@ -551,7 +590,14 @@ extension NavigatorStateExtension on _i12.NavigationService {
   }) async {
     return navigateTo<dynamic>(Routes.tableScreen,
         arguments: TableScreenArguments(
-            key: key, formId: formId, assignmentId: assignmentId),
+            key: key,
+            formId: formId,
+            assignmentId: assignmentId,
+            recordIds: recordIds,
+            title: title,
+            titlePlace: titlePlace,
+            showOrgUnit: showOrgUnit,
+            onAdd: onAdd),
         id: routerId,
         preventDuplicates: preventDuplicates,
         parameters: parameters,
@@ -646,7 +692,6 @@ extension NavigatorStateExtension on _i12.NavigationService {
     required String formId,
     required String versionId,
     String? assignmentId,
-    int currentPageIndex = 0,
     int? routerId,
     bool preventDuplicates = true,
     Map<String, String>? parameters,
@@ -659,8 +704,7 @@ extension NavigatorStateExtension on _i12.NavigationService {
             submissionId: submissionId,
             formId: formId,
             versionId: versionId,
-            assignmentId: assignmentId,
-            currentPageIndex: currentPageIndex),
+            assignmentId: assignmentId),
         id: routerId,
         preventDuplicates: preventDuplicates,
         parameters: parameters,
@@ -673,6 +717,7 @@ extension NavigatorStateExtension on _i12.NavigationService {
     String? formId,
     String? versionId,
     String? assignmentId,
+    bool placePicked = false,
     int? routerId,
     bool preventDuplicates = true,
     Map<String, String>? parameters,
@@ -685,7 +730,8 @@ extension NavigatorStateExtension on _i12.NavigationService {
             submissionId: submissionId,
             formId: formId,
             versionId: versionId,
-            assignmentId: assignmentId),
+            assignmentId: assignmentId,
+            placePicked: placePicked),
         id: routerId,
         preventDuplicates: preventDuplicates,
         parameters: parameters,
@@ -696,6 +742,11 @@ extension NavigatorStateExtension on _i12.NavigationService {
     _i10.Key? key,
     required String formId,
     String? assignmentId,
+    _i12.ISet<String>? recordIds,
+    String? title,
+    String? titlePlace,
+    bool showOrgUnit = false,
+    void Function(_i10.BuildContext)? onAdd,
     int? routerId,
     bool preventDuplicates = true,
     Map<String, String>? parameters,
@@ -704,7 +755,14 @@ extension NavigatorStateExtension on _i12.NavigationService {
   }) async {
     return replaceWith<dynamic>(Routes.tableScreen,
         arguments: TableScreenArguments(
-            key: key, formId: formId, assignmentId: assignmentId),
+            key: key,
+            formId: formId,
+            assignmentId: assignmentId,
+            recordIds: recordIds,
+            title: title,
+            titlePlace: titlePlace,
+            showOrgUnit: showOrgUnit,
+            onAdd: onAdd),
         id: routerId,
         preventDuplicates: preventDuplicates,
         parameters: parameters,

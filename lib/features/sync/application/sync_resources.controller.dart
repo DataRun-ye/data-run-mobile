@@ -15,109 +15,131 @@ final syncResourcesControllerProvider =
   SyncResourcesController.new,
 );
 
+/// What the sync screen shows: the session's sync as it is now.
 class SyncResourcesState {
   const SyncResourcesState({
     this.globalState,
     this.resourceStates = const {},
+    this.runOn = false,
+    this.outcome,
   });
+
+  /// The session's sync now: its current run, or its last; nothing before
+  /// its first.
+  factory SyncResourcesState.of(SyncManager sync) => SyncResourcesState(
+        globalState: sync.hasRun ? sync.globalState : null,
+        resourceStates: sync.resourceStates,
+        runOn: sync.isRunning,
+        // Recorded once the run has ended: until then, none.
+        outcome: sync.hasRun && !sync.isRunning ? sync.lastRunOutcome : null,
+      );
 
   final SyncProgressGlobalState? globalState;
   final Map<String, SyncResourceStatus> resourceStates;
 
-  SyncResourcesState start({required int totalResources}) {
-    return SyncResourcesState(
-      globalState:
-          SyncProgressGlobalState.initial(totalResources: totalResources),
-      resourceStates: resourceStates,
-    );
-  }
+  /// A run is on: its outcome is not recorded yet, though its last
+  /// resource may have ended.
+  final bool runOn;
 
-  SyncResourcesState apply(
-    SyncProgressEvent event,
-    SyncProgressGlobalState globalState,
-  ) {
-    return SyncResourcesState(
-      globalState: globalState,
-      resourceStates: Map.unmodifiable({
-        ...resourceStates,
-        event.resourceName: SyncResourceStatus.fromEvent(event),
-      }),
-    );
-  }
+  /// How the last run ended, once it has ([SyncRunOutcome]): the person
+  /// stopped it, or it completed or not.
+  final SyncRunOutcome? outcome;
+
+  /// The person stopped the last run («إيقاف»).
+  bool get stopped => outcome == SyncRunOutcome.stopped;
 }
 
+/// The sync screen's view of the session's one sync ([SyncManager]), which
+/// it observes and does not own: the screen starts a run when none is on,
+/// and joins one that is (a run behind the home); leaving the screen leaves
+/// the run on. Only «إيقاف» stops it ([cancelSync]).
 class SyncResourcesController extends Notifier<SyncResourcesState> {
   late final SyncManager _manager;
-  late final SyncMetadataRepository _metadataRepository;
-  late final NavigationService _navigationService;
+
+  /// Read when the screen leaves, not before: the details over the home
+  /// leave through the screen's own navigator.
+  NavigationService get _navigationService => appLocator<NavigationService>();
   StreamSubscription<SyncProgressEvent>? _progressSubscription;
   Timer? _completionNavigation;
   bool _completionHandled = false;
 
+  /// The screen shows the sync's details over the home (opened from its
+  /// line or the drawer's status), not the blocking first sync: the
+  /// person closes it, nothing leaves it for them.
+  bool details = false;
+
   @override
   SyncResourcesState build() {
     _manager = appLocator<SyncManager>();
-    _metadataRepository = appLocator<SyncMetadataRepository>();
-    _navigationService = appLocator<NavigationService>();
     _progressSubscription = _manager.progressStream.listen(_onProgress);
+    // A run's outcome is recorded after its last progress: shown once the
+    // run is no longer on.
+    _manager.running.addListener(_onRunning);
 
     ref.onDispose(() {
       _completionNavigation?.cancel();
+      _manager.running.removeListener(_onRunning);
       unawaited(_progressSubscription?.cancel());
-      _manager.cancel();
-      unawaited(_manager.onDispose());
     });
 
-    return const SyncResourcesState();
+    return SyncResourcesState.of(_manager);
   }
 
+  /// Starts a run of every resource, or joins the one on.
   Future<void> triggerSync() async {
     _completionHandled = false;
-    state = state.start(totalResources: _manager.totalResources);
+    final run = _manager.syncAll();
+    state = SyncResourcesState.of(_manager);
     try {
-      await _manager.syncAll();
+      await run;
     } catch (_) {
       // Individual resource failures are reported through the progress stream.
     }
   }
 
   Future<void> retryFailed() async {
-    final totalResources = _manager.retryableResourceCount;
-    if (totalResources == 0) return;
+    if (_manager.retryableResourceCount == 0) return;
     _completionHandled = false;
-    state = state.start(totalResources: totalResources);
+    final run = _manager.retryFailed();
+    state = SyncResourcesState.of(_manager);
     try {
-      await _manager.retryFailed();
+      await run;
     } catch (_) {
       // Resource failures are projected through the progress stream.
     }
   }
 
+  /// Home, the run left on.
   void leaveSync() {
-    _manager.cancel();
     _navigationService.clearStackAndShow(Routes.homeWrapperPage);
   }
 
-  void _onProgress(SyncProgressEvent event) {
-    final globalState = _manager.globalState;
-    state = state.apply(event, globalState);
+  /// Stops the run at once (the person's «إيقاف»), then home.
+  void cancelSync() {
+    stopSync();
+    leaveSync();
+  }
 
-    if (!globalState.completed ||
+  /// Stops the run at once (the person's «إيقاف»): it ends as stopped.
+  void stopSync() => _manager.cancel();
+
+  void _onRunning() {
+    if (ref.mounted) state = SyncResourcesState.of(_manager);
+  }
+
+  void _onProgress(SyncProgressEvent event) {
+    final shown = SyncResourcesState.of(_manager);
+    state = shown;
+    final globalState = shown.globalState;
+
+    if (details ||
+        globalState == null ||
+        !globalState.completed ||
         !globalState.overallState.isSuccess ||
         _completionHandled) {
       return;
     }
     _completionHandled = true;
-
-    unawaited(_completeSuccessfulSync());
-  }
-
-  Future<void> _completeSuccessfulSync() async {
-    await Future.wait([
-      _metadataRepository.updateInitialSyncDone(true),
-      _metadataRepository.updateLastSync(),
-    ]);
-    if (!ref.mounted) return;
     _completionNavigation = Timer(const Duration(seconds: 2), () {
       if (ref.mounted) leaveSync();
     });

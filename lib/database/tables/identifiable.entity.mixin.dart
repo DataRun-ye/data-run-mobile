@@ -10,7 +10,4 @@ mixin IdentifiableMixin on BaseTableMixin {
       .map(const NullAwareMapConverter())
       .nullable()
       .clientDefault(() => '{}')();
-
-  TextColumn get translations =>
-      text().map(const TranslationConverter()).clientDefault(() => '[]')();
 }

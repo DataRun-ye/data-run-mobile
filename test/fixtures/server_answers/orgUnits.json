@@ -1,0 +1,108 @@
+{
+  "_derivedFrom": [
+    "data-run-api v6.5.12 (.claude/worktrees/v1-safety, read 2026-12-21): src/main/java/org/nmcpye/datarun/web/rest/postgres/orgunit/OrgUnitResource.java:28-49",
+    "src/main/java/org/nmcpye/datarun/jpa/orgunit/OrgUnit.java:44-319 (path computed \",root,...,own\", level = commas in path, parent omitted for a root, ancestors root first; lazy collections written null)",
+    "src/main/java/org/nmcpye/datarun/web/rest/common/PagedResponse.java:8-121 and DynamicFieldSerializer.java:20-36 (the wrapper; paged=false: page 0, totalPages 1, size n)",
+    "src/main/java/org/nmcpye/datarun/jpa/common/JpaIdentifiableObject.java:34-66 (id ULID, audit fields), TranslatableIdentifiable.java:34-151 (translations, displayName, label {ar,en} omitted when translations are empty); config/JacksonConfiguration.java:23 (nulls omitted)"
+  ],
+  "paged": false,
+  "page": 0,
+  "totalPages": 1,
+  "totalElements": 2,
+  "size": 2,
+  "orgUnits": [
+    {
+      "id": "01JF00000000000000000OU001",
+      "uid": "Ou00000000r",
+      "code": "40",
+      "name": "District 40",
+      "path": ",Ou00000000r",
+      "level": 1,
+      "displayName": "District 40",
+      "createdBy": "admin",
+      "createdDate": "2026-11-20T05:00:00Z",
+      "lastModifiedBy": "admin",
+      "lastModifiedDate": "2026-11-21T06:30:00.123456Z",
+      "ancestors": [],
+      "assignments": null,
+      "orgUnitGroups": null,
+      "children": null,
+      "translations": [
+        {
+          "locale": "ar",
+          "property": "name",
+          "value": "مديرية ٤٠"
+        },
+        {
+          "locale": "en",
+          "property": "name",
+          "value": "District 40"
+        }
+      ],
+      "label": {
+        "ar": "مديرية ٤٠",
+        "en": "District 40"
+      }
+    },
+    {
+      "id": "01JF00000000000000000OU002",
+      "uid": "Ou00000001a",
+      "code": "4001",
+      "name": "Place 4001",
+      "path": ",Ou00000000r,Ou00000001a",
+      "level": 2,
+      "parent": {
+        "id": "01JF00000000000000000OU001",
+        "uid": "Ou00000000r",
+        "code": "40",
+        "name": "District 40",
+        "path": ",Ou00000000r",
+        "level": 1,
+        "displayName": "District 40",
+        "createdBy": "admin",
+        "createdDate": "2026-11-20T05:00:00Z",
+        "lastModifiedBy": "admin",
+        "lastModifiedDate": "2026-11-21T06:30:00.123456Z"
+      },
+      "ancestors": [
+        {
+          "id": "01JF00000000000000000OU001",
+          "uid": "Ou00000000r",
+          "code": "40",
+          "name": "District 40",
+          "path": ",Ou00000000r",
+          "level": 1,
+          "displayName": "District 40",
+          "translations": []
+        }
+      ],
+      "assignments": null,
+      "orgUnitGroups": null,
+      "children": null,
+      "properties": {
+        "households": 41
+      },
+      "translations": [
+        {
+          "locale": "ar",
+          "property": "name",
+          "value": "قرية ٤٠٠١"
+        },
+        {
+          "locale": "en",
+          "property": "name",
+          "value": "Place 4001"
+        }
+      ],
+      "label": {
+        "ar": "قرية ٤٠٠١",
+        "en": "Place 4001"
+      },
+      "displayName": "Place 4001",
+      "createdBy": "admin",
+      "createdDate": "2026-11-20T05:00:00Z",
+      "lastModifiedBy": "admin",
+      "lastModifiedDate": "2026-11-21T06:30:00.123456Z"
+    }
+  ]
+}

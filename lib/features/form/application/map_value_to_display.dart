@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:datarunmobile/core/data_instance/field_value.dart';
+import 'package:datarunmobile/core/util/date_helper.dart';
 import 'package:datarunmobile/core/util/string_extension.dart';
 import 'package:datarunmobile/database/shared/value_type.dart';
 import 'package:datarunmobile/core/element_instance/display_value_lookup.dart';
@@ -16,7 +17,9 @@ class MapValueToDisplay {
 
   final DisplayValueLookup lookup;
 
-  FutureOr<String?> map(ValueType type, dynamic value) {
+  /// [optionSet] is a select field's own option set, the only one its
+  /// labels are looked up in.
+  FutureOr<String?> map(ValueType type, dynamic value, {String? optionSet}) {
     return switch (type) {
       ValueType.Boolean ||
       ValueType.TrueOnly ||
@@ -31,11 +34,12 @@ class MapValueToDisplay {
           : value.toString(),
       ValueType.Team => value is String && value.isNotNullOrEmpty
           ? lookup.getTeamById(value)
-          : value.toString(),
+          : value?.toString(),
       ValueType.SelectOne || ValueType.SelectMulti => value is String
-          ? lookup.getOptionsByIds(value.split(','))
+          ? lookup.getOptionLabels(value.split(','), optionSet: optionSet)
           : (value is List
-              ? lookup.getOptionsByIds(value.cast<String>())
+              ? lookup.getOptionLabels(value.cast<String>(),
+                  optionSet: optionSet)
               : value?.toString()),
       _ => value,
     };
@@ -67,13 +71,17 @@ class MapValueToDisplay {
           when valueType == ValueType.Date &&
               (field.properties.values.contains('week') ||
                   field.appearance.contains('week')) =>
-        '${date.year}, ${S.current.week(CustomDatePickers.getWeekNumber(date).toString().padLeft(2, '0'))}',
+        S.current.weekOfYear('${date.year}',
+            CustomDatePickers.getWeekNumber(date).toString().padLeft(2, '0')),
       //
       FieldValue(:final valueType)
           when valueType == ValueType.Date &&
               (field.properties.values.contains('year') ||
                   field.appearance.contains('year')) =>
         DateFormat.y().format(date),
+      // A date-only field shows the date alone, as the form's date field does.
+      FieldValue(:final valueType) when valueType == ValueType.Date =>
+        DateHelper.uiDateFormat().format(date.toLocal()),
       _ => DateFormat.yMMMMEEEEd().add_jm().format(date.toLocal()),
     };
   }

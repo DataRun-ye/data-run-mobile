@@ -265,7 +265,6 @@ void main() {
       assignmentId: 'assignment-1',
     ),
     fieldKeysRegistery: FieldContextRegistry(),
-    initialValue: value,
   );
   return (instance: instance, root: root);
 }

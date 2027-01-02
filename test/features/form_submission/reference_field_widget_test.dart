@@ -97,7 +97,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Select a reference'));
+    await tester.tap(find.text('Choose from the list'));
     await tester.pumpAndSettle();
     await tester.enterText(
       find.byType(TextField),
@@ -105,7 +105,7 @@ void main() {
     );
     await tester.pump(const Duration(milliseconds: 300));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Add New'));
+    await tester.tap(find.text('Add new entry'));
     await tester.pumpAndSettle();
 
     final uid = referenceField.retainedValue;
@@ -139,7 +139,7 @@ void main() {
       FloatingLabelBehavior.always,
     );
     expect(find.text('Catalog entry *'), findsOneWidget);
-    expect(find.text('Select a reference'), findsOneWidget);
+    expect(find.text('Choose from the list'), findsOneWidget);
   });
 
   testWidgets('keeps the create action above the keyboard', (tester) async {
@@ -149,7 +149,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Select a reference'));
+    await tester.tap(find.text('Choose from the list'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField), 'New Person Name Here');
     await tester.pumpAndSettle();
@@ -159,13 +159,13 @@ void main() {
     await tester.pumpAndSettle();
 
     final keyboardInset =
-        MediaQuery.viewInsetsOf(tester.element(find.text('Add New'))).bottom;
+        MediaQuery.viewInsetsOf(tester.element(find.text('Add new entry'))).bottom;
     expect(keyboardInset, greaterThan(0));
     final keyboardTop =
         tester.view.physicalSize.height / tester.view.devicePixelRatio -
             keyboardInset;
     expect(
-      tester.getBottomRight(find.text('Add New')).dy,
+      tester.getBottomRight(find.text('Add new entry')).dy,
       lessThan(keyboardTop),
     );
   });
@@ -186,7 +186,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Select a reference'));
+    await tester.tap(find.text('Choose from the list'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Existing Person Name Here'));
     await tester.pumpAndSettle();
@@ -200,6 +200,42 @@ void main() {
 
     expect(find.byIcon(Icons.check_circle), findsOneWidget);
     expect(find.text('Existing Person Name Here'), findsNWidgets(2));
+  });
+
+  testWidgets(
+      'the clear buttons say what they clear: the choice, or the search',
+      (tester) async {
+    await database.into(database.referenceEntries).insert(
+          const ReferenceEntry(
+            uid: 'a1234567890',
+            orgUnitUid: 'org-1',
+            displayName: 'Existing Person Name Here',
+          ),
+        );
+    await _pumpLocalized(
+      tester,
+      QReferenceDropDownSearchField(element: referenceField),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Choose from the list'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'Existing');
+    await tester.pumpAndSettle();
+    expect(find.byTooltip(S.current.clearSearch), findsOneWidget);
+    expect(find.byTooltip('Clear'), findsNothing);
+    await tester.tap(find.text('Existing Person Name Here'));
+    await tester.pumpAndSettle();
+
+    expect(find.byTooltip(S.current.referenceClearChoice), findsOneWidget);
+    await tester.tap(find.byTooltip(S.current.referenceClearChoice));
+    await tester.pumpAndSettle();
+    expect(referenceField.retainedValue, isNull);
+    // In Arabic too, neither says it removes filters.
+    expect(S.current.referenceClearChoice, 'Remove the choice');
+    await S.load(const Locale('ar'));
+    expect(S.current.referenceClearChoice, 'إزالة الاختيار');
+    expect(S.current.clearSearch, 'إفراغ البحث');
+    await S.load(const Locale('en'));
   });
 
   testWidgets('Reference selection settles with the production value listener',
@@ -224,7 +260,7 @@ void main() {
       QReferenceDropDownSearchField(element: referenceField),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Select a reference'));
+    await tester.tap(find.text('Choose from the list'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Existing Person Name Here'));
     await tester.pumpAndSettle();
@@ -292,17 +328,15 @@ Future<void> _pumpLocalized(WidgetTester tester, Widget child) {
 
 Future<void> _insertAssignment(AppDatabase database) async {
   await database.customStatement('''
-    INSERT INTO org_units (id, translations, name, path, level)
-    VALUES ('org-1', '{}', 'Org unit', '/org-1', 1);
-    INSERT INTO projects (id, translations, name)
-    VALUES ('project-1', '{}', 'Project');
-    INSERT INTO activities (id, translations, name, project)
-    VALUES ('activity-1', '{}', 'Activity', 'project-1');
+    INSERT INTO org_units (id, name, path, level)
+    VALUES ('org-1', 'Org unit', '/org-1', 1);
+    INSERT INTO activities (id, name)
+    VALUES ('activity-1', 'Activity');
     INSERT INTO teams (id, activity)
     VALUES ('team-1', 'activity-1');
     INSERT INTO assignments
-      (id, activity, team, org_unit, sync_state, disabled)
+      (id, activity, team, org_unit, disabled)
     VALUES
-      ('assignment-1', 'activity-1', 'team-1', 'org-1', 'synced', 0);
+      ('assignment-1', 'activity-1', 'team-1', 'org-1', 0);
   ''');
 }

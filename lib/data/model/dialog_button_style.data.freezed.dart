@@ -16,8 +16,6 @@ T _$identity<T>(T value) => value;
 mixin _$DialogButtonStyle {
   String get text;
   IconData? get iconData;
-  Color get color;
-  Color get backgroundColor;
 
   /// Create a copy of DialogButtonStyle
   /// with the given fields replaced by the non-null parameter values.
@@ -34,19 +32,15 @@ mixin _$DialogButtonStyle {
             other is DialogButtonStyle &&
             (identical(other.text, text) || other.text == text) &&
             (identical(other.iconData, iconData) ||
-                other.iconData == iconData) &&
-            (identical(other.color, color) || other.color == color) &&
-            (identical(other.backgroundColor, backgroundColor) ||
-                other.backgroundColor == backgroundColor));
+                other.iconData == iconData));
   }
 
   @override
-  int get hashCode =>
-      Object.hash(runtimeType, text, iconData, color, backgroundColor);
+  int get hashCode => Object.hash(runtimeType, text, iconData);
 
   @override
   String toString() {
-    return 'DialogButtonStyle(text: $text, iconData: $iconData, color: $color, backgroundColor: $backgroundColor)';
+    return 'DialogButtonStyle(text: $text, iconData: $iconData)';
   }
 }
 
@@ -56,8 +50,7 @@ abstract mixin class $DialogButtonStyleCopyWith<$Res> {
           DialogButtonStyle value, $Res Function(DialogButtonStyle) _then) =
       _$DialogButtonStyleCopyWithImpl;
   @useResult
-  $Res call(
-      {String text, IconData? iconData, Color color, Color backgroundColor});
+  $Res call({String text, IconData? iconData});
 }
 
 /// @nodoc
@@ -75,8 +68,6 @@ class _$DialogButtonStyleCopyWithImpl<$Res>
   $Res call({
     Object? text = null,
     Object? iconData = freezed,
-    Object? color = null,
-    Object? backgroundColor = null,
   }) {
     return _then(_self.copyWith(
       text: null == text
@@ -87,14 +78,6 @@ class _$DialogButtonStyleCopyWithImpl<$Res>
           ? _self.iconData
           : iconData // ignore: cast_nullable_to_non_nullable
               as IconData?,
-      color: null == color
-          ? _self.color
-          : color // ignore: cast_nullable_to_non_nullable
-              as Color,
-      backgroundColor: null == backgroundColor
-          ? _self.backgroundColor
-          : backgroundColor // ignore: cast_nullable_to_non_nullable
-              as Color,
     ));
   }
 }
@@ -201,22 +184,16 @@ extension DialogButtonStylePatterns on DialogButtonStyle {
 
   @optionalTypeArgs
   TResult maybeWhen<TResult extends Object?>({
-    TResult Function(String text, IconData? iconData, Color color,
-            Color backgroundColor)?
-        mainButton,
-    TResult Function(String text, Color color, IconData? iconData,
-            Color backgroundColor)?
-        secondaryButton,
+    TResult Function(String text, IconData? iconData)? mainButton,
+    TResult Function(String text, IconData? iconData)? secondaryButton,
     required TResult orElse(),
   }) {
     final _that = this;
     switch (_that) {
       case MainButton() when mainButton != null:
-        return mainButton(
-            _that.text, _that.iconData, _that.color, _that.backgroundColor);
+        return mainButton(_that.text, _that.iconData);
       case SecondaryButton() when secondaryButton != null:
-        return secondaryButton(
-            _that.text, _that.color, _that.iconData, _that.backgroundColor);
+        return secondaryButton(_that.text, _that.iconData);
       case _:
         return orElse();
     }
@@ -237,21 +214,15 @@ extension DialogButtonStylePatterns on DialogButtonStyle {
 
   @optionalTypeArgs
   TResult when<TResult extends Object?>({
-    required TResult Function(
-            String text, IconData? iconData, Color color, Color backgroundColor)
-        mainButton,
-    required TResult Function(
-            String text, Color color, IconData? iconData, Color backgroundColor)
-        secondaryButton,
+    required TResult Function(String text, IconData? iconData) mainButton,
+    required TResult Function(String text, IconData? iconData) secondaryButton,
   }) {
     final _that = this;
     switch (_that) {
       case MainButton():
-        return mainButton(
-            _that.text, _that.iconData, _that.color, _that.backgroundColor);
+        return mainButton(_that.text, _that.iconData);
       case SecondaryButton():
-        return secondaryButton(
-            _that.text, _that.color, _that.iconData, _that.backgroundColor);
+        return secondaryButton(_that.text, _that.iconData);
       case _:
         throw StateError('Unexpected subclass');
     }
@@ -271,21 +242,15 @@ extension DialogButtonStylePatterns on DialogButtonStyle {
 
   @optionalTypeArgs
   TResult? whenOrNull<TResult extends Object?>({
-    TResult? Function(String text, IconData? iconData, Color color,
-            Color backgroundColor)?
-        mainButton,
-    TResult? Function(String text, Color color, IconData? iconData,
-            Color backgroundColor)?
-        secondaryButton,
+    TResult? Function(String text, IconData? iconData)? mainButton,
+    TResult? Function(String text, IconData? iconData)? secondaryButton,
   }) {
     final _that = this;
     switch (_that) {
       case MainButton() when mainButton != null:
-        return mainButton(
-            _that.text, _that.iconData, _that.color, _that.backgroundColor);
+        return mainButton(_that.text, _that.iconData);
       case SecondaryButton() when secondaryButton != null:
-        return secondaryButton(
-            _that.text, _that.color, _that.iconData, _that.backgroundColor);
+        return secondaryButton(_that.text, _that.iconData);
       case _:
         return null;
     }
@@ -295,22 +260,12 @@ extension DialogButtonStylePatterns on DialogButtonStyle {
 /// @nodoc
 
 class MainButton implements DialogButtonStyle {
-  const MainButton(
-      {required this.text,
-      this.iconData,
-      this.color = Colors.white,
-      this.backgroundColor = Colors.blueAccent});
+  const MainButton({required this.text, this.iconData});
 
   @override
   final String text;
   @override
   final IconData? iconData;
-  @override
-  @JsonKey()
-  final Color color;
-  @override
-  @JsonKey()
-  final Color backgroundColor;
 
   /// Create a copy of DialogButtonStyle
   /// with the given fields replaced by the non-null parameter values.
@@ -327,19 +282,15 @@ class MainButton implements DialogButtonStyle {
             other is MainButton &&
             (identical(other.text, text) || other.text == text) &&
             (identical(other.iconData, iconData) ||
-                other.iconData == iconData) &&
-            (identical(other.color, color) || other.color == color) &&
-            (identical(other.backgroundColor, backgroundColor) ||
-                other.backgroundColor == backgroundColor));
+                other.iconData == iconData));
   }
 
   @override
-  int get hashCode =>
-      Object.hash(runtimeType, text, iconData, color, backgroundColor);
+  int get hashCode => Object.hash(runtimeType, text, iconData);
 
   @override
   String toString() {
-    return 'DialogButtonStyle.mainButton(text: $text, iconData: $iconData, color: $color, backgroundColor: $backgroundColor)';
+    return 'DialogButtonStyle.mainButton(text: $text, iconData: $iconData)';
   }
 }
 
@@ -351,8 +302,7 @@ abstract mixin class $MainButtonCopyWith<$Res>
       _$MainButtonCopyWithImpl;
   @override
   @useResult
-  $Res call(
-      {String text, IconData? iconData, Color color, Color backgroundColor});
+  $Res call({String text, IconData? iconData});
 }
 
 /// @nodoc
@@ -369,8 +319,6 @@ class _$MainButtonCopyWithImpl<$Res> implements $MainButtonCopyWith<$Res> {
   $Res call({
     Object? text = null,
     Object? iconData = freezed,
-    Object? color = null,
-    Object? backgroundColor = null,
   }) {
     return _then(MainButton(
       text: null == text
@@ -381,14 +329,6 @@ class _$MainButtonCopyWithImpl<$Res> implements $MainButtonCopyWith<$Res> {
           ? _self.iconData
           : iconData // ignore: cast_nullable_to_non_nullable
               as IconData?,
-      color: null == color
-          ? _self.color
-          : color // ignore: cast_nullable_to_non_nullable
-              as Color,
-      backgroundColor: null == backgroundColor
-          ? _self.backgroundColor
-          : backgroundColor // ignore: cast_nullable_to_non_nullable
-              as Color,
     ));
   }
 }
@@ -396,22 +336,12 @@ class _$MainButtonCopyWithImpl<$Res> implements $MainButtonCopyWith<$Res> {
 /// @nodoc
 
 class SecondaryButton implements DialogButtonStyle {
-  const SecondaryButton(
-      {required this.text,
-      this.color = Colors.white,
-      this.iconData,
-      this.backgroundColor = Colors.grey});
+  const SecondaryButton({required this.text, this.iconData});
 
   @override
   final String text;
   @override
-  @JsonKey()
-  final Color color;
-  @override
   final IconData? iconData;
-  @override
-  @JsonKey()
-  final Color backgroundColor;
 
   /// Create a copy of DialogButtonStyle
   /// with the given fields replaced by the non-null parameter values.
@@ -427,20 +357,16 @@ class SecondaryButton implements DialogButtonStyle {
         (other.runtimeType == runtimeType &&
             other is SecondaryButton &&
             (identical(other.text, text) || other.text == text) &&
-            (identical(other.color, color) || other.color == color) &&
             (identical(other.iconData, iconData) ||
-                other.iconData == iconData) &&
-            (identical(other.backgroundColor, backgroundColor) ||
-                other.backgroundColor == backgroundColor));
+                other.iconData == iconData));
   }
 
   @override
-  int get hashCode =>
-      Object.hash(runtimeType, text, color, iconData, backgroundColor);
+  int get hashCode => Object.hash(runtimeType, text, iconData);
 
   @override
   String toString() {
-    return 'DialogButtonStyle.secondaryButton(text: $text, color: $color, iconData: $iconData, backgroundColor: $backgroundColor)';
+    return 'DialogButtonStyle.secondaryButton(text: $text, iconData: $iconData)';
   }
 }
 
@@ -452,8 +378,7 @@ abstract mixin class $SecondaryButtonCopyWith<$Res>
       _$SecondaryButtonCopyWithImpl;
   @override
   @useResult
-  $Res call(
-      {String text, Color color, IconData? iconData, Color backgroundColor});
+  $Res call({String text, IconData? iconData});
 }
 
 /// @nodoc
@@ -470,27 +395,17 @@ class _$SecondaryButtonCopyWithImpl<$Res>
   @pragma('vm:prefer-inline')
   $Res call({
     Object? text = null,
-    Object? color = null,
     Object? iconData = freezed,
-    Object? backgroundColor = null,
   }) {
     return _then(SecondaryButton(
       text: null == text
           ? _self.text
           : text // ignore: cast_nullable_to_non_nullable
               as String,
-      color: null == color
-          ? _self.color
-          : color // ignore: cast_nullable_to_non_nullable
-              as Color,
       iconData: freezed == iconData
           ? _self.iconData
           : iconData // ignore: cast_nullable_to_non_nullable
               as IconData?,
-      backgroundColor: null == backgroundColor
-          ? _self.backgroundColor
-          : backgroundColor // ignore: cast_nullable_to_non_nullable
-              as Color,
     ));
   }
 }

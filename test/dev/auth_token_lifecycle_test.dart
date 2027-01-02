@@ -1,3 +1,6 @@
+import 'package:datarunmobile/database/app_database.dart';
+import 'package:datarunmobile/database/shared/submission_status.dart';
+import 'dart:io';
 import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
@@ -14,21 +17,34 @@ import 'package:datarunmobile/core/auth/auth_storage.dart';
 import 'package:datarunmobile/core/auth/token_refresher.dart';
 import 'package:datarunmobile/core/auth/token_storage.dart';
 import 'package:datarunmobile/core/exception/http_errors.dart';
+import 'package:datarunmobile/core/form/element_template/field_template.entity.dart';
 import 'package:datarunmobile/core/http/default_http_adapter.dart';
+import 'package:datarunmobile/core/http/http_client.dart';
 import 'package:datarunmobile/core/network/reactive_connectivity_service.dart';
 import 'package:datarunmobile/core/secure_storage/storage_service.dart';
+import 'package:datarunmobile/core/settings/app_settings.dart';
+import 'package:datarunmobile/core/sync/sync_metadata_repository.dart';
+import 'package:datarunmobile/core/sync_manager/sync_manager.dart';
 import 'package:datarunmobile/core/user/cache_keys.dart';
 import 'package:datarunmobile/core/user_session/session_storage.dart';
 import 'package:datarunmobile/core/user_session/user_session.dart';
 import 'package:datarunmobile/database/db_factory/database_factory.dart';
+import 'package:datarunmobile/database/shared/value_type.dart';
+import 'package:datarunmobile/features/data_instance/application/submission_table_service.dart';
+import 'package:datarunmobile/features/form_submission/application/field_context_registry.dart';
+import 'package:datarunmobile/features/form_submission/application/form_scope.dart';
 import 'package:dio/dio.dart';
-import 'package:drift/drift.dart' show QueryExecutor;
+import 'package:drift/drift.dart' show QueryExecutor, Value;
 import 'package:drift/native.dart';
+import 'package:flutter/services.dart' show MethodChannel;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:stacked_services/stacked_services.dart';
 
 void main() {
+  // The test binding, for the phone's files directory in the practice
+  // test (a channel the test answers).
+  TestWidgetsFlutterBinding.ensureInitialized();
   late SharedPreferences preferences;
   late _MemoryStorageService storage;
   late TokenStorage tokenStorage;
@@ -162,6 +178,30 @@ void main() {
     expect(sessionStorage.readSession('test-user')?.id, _userSession.id);
   });
 
+  test(
+      'a session\'s sync built while a form is open has every resource of '
+      'the session', () async {
+    appLocator
+      ..registerSingleton<DatabaseFactory>(
+        _TestDatabaseFactory(),
+        dispose: (factory) => factory.close(),
+      )
+      ..registerSingleton<HttpClient<dynamic>>(_HeldUploadClient())
+      ..registerSingleton<AppSettingsReader>(AppSettingsReader(
+          _HeldUploadClient(), AppSettingsStore(preferences)))
+      ..registerSingleton<SyncMetadataRepository>(
+          SyncMetadataRepository(preferences));
+    final authManager = createAuthManager(authApi: _LoginAuthApi());
+    await authManager.login(username: 'test-user', password: 'password');
+    await openFormScope('submission-1', (_) async {});
+    addTearDown(() => closeFormScope('submission-1'));
+
+    expect(appLocator<SyncManager>().totalResources, 7);
+
+    await closeFormScope('submission-1');
+    await authManager.logout();
+  });
+
   test('concurrent refresh calls rotate and persist one token pair', () async {
     await tokenStorage.saveTokens('test-user', _oldTokens);
     final releaseRefresh = Completer<void>();
@@ -218,6 +258,218 @@ void main() {
     expect(preferences.getString(CacheKeys.activeUserKey), 'test-user');
     expect(await tokenStorage.getTokens('test-user'), expiredTokens);
 
+    await authManager.logout();
+  });
+
+  test('a practice session from an earlier day ends at startup', () async {
+    final databaseFactory = _TestDatabaseFactory();
+    appLocator.registerSingleton<DatabaseFactory>(
+      databaseFactory,
+      dispose: (factory) => factory.close(),
+    );
+    final yesterday = DateTime.now().subtract(const Duration(days: 1));
+    await authStorage.persistAuthenticatedSession(
+      _userSession.asPractice(yesterday),
+      _loginTokens,
+    );
+    final authManager = createAuthManager(isOnline: false);
+
+    await authManager.initialize();
+
+    expect(authManager.status, AuthStatus.unauthenticated);
+    expect(authManager.practiceDayEnded, isTrue);
+    expect(databaseFactory.openCalls, 0);
+    expect(preferences.getString(CacheKeys.activeUserKey), isNull);
+    expect(await tokenStorage.getTokens('test-user__practice'), isNull);
+    expect(sessionStorage.readSession('test-user__practice')?.practice, isTrue,
+        reason: 'practice data stays on the phone until Leave practice');
+    expect(navigationService.routes, isEmpty,
+        reason: 'startup shows the login screen by itself');
+  });
+
+  test(
+      'leaving practice while a sync is in flight, then a practice login at '
+      'once: the new practice database opens only after the old practice '
+      'files are deleted', () async {
+    final files = await Directory.systemTemp.createTemp('practice-files');
+    addTearDown(() => files.delete(recursive: true));
+    // The phone's files directory answers when the test says: the old
+    // practice files are being deleted until then.
+    final deletionMayGo = Completer<void>();
+    const pathProvider = MethodChannel('plugins.flutter.io/path_provider');
+    final messenger =
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(pathProvider, (call) async {
+      await deletionMayGo.future;
+      return files.path;
+    });
+    addTearDown(() => messenger.setMockMethodCallHandler(pathProvider, null));
+    final practiceFiles =
+        Directory('${files.path}/user_data/test-user__practice');
+    final databaseFactory = _TestDatabaseFactory();
+    final filesAtOpen = <bool>[];
+    databaseFactory.onOpen = (_) => filesAtOpen.add(practiceFiles.existsSync());
+    appLocator.registerSingleton<DatabaseFactory>(
+      databaseFactory,
+      dispose: (factory) => factory.close(),
+    );
+    final authManager = createAuthManager(authApi: _LoginAuthApi());
+    await authManager.login(
+        username: 'test-user', password: 'password', practice: true);
+    await practiceFiles.create(recursive: true);
+
+    // A sync's request in flight.
+    final inFlight = Completer<void>();
+    final sync = operationTracker.track(() => inFlight.future);
+    final left = authManager.leavePractice();
+    final again = authManager.login(
+        username: 'test-user', password: 'password', practice: true);
+    await Future<void>.delayed(Duration.zero);
+    inFlight.complete();
+    await sync;
+    await Future<void>.delayed(const Duration(milliseconds: 200));
+    deletionMayGo.complete();
+    await Future.wait([left, again]);
+
+    expect(filesAtOpen, [false, false],
+        reason: 'the second practice opens on no old files');
+    expect(await practiceFiles.exists(), isFalse);
+    expect(authManager.activeUserSession?.localId, 'test-user__practice');
+  });
+
+  test('a practice session ends when the app returns on a later day', () async {
+    final databaseFactory = _TestDatabaseFactory();
+    appLocator.registerSingleton<DatabaseFactory>(
+      databaseFactory,
+      dispose: (factory) => factory.close(),
+    );
+    final authManager = createAuthManager(authApi: _LoginAuthApi());
+    await authManager.login(
+      username: 'test-user',
+      password: 'password',
+      practice: true,
+    );
+
+    await authManager.endPracticeIfDayIsOver(DateTime.now());
+    expect(authManager.status, AuthStatus.authenticated,
+        reason: 'practice lasts the whole day it began');
+
+    await authManager.endPracticeIfDayIsOver(
+      DateTime.now().add(const Duration(days: 1)),
+    );
+
+    expect(authManager.status, AuthStatus.unauthenticated);
+    expect(authManager.practiceDayEnded, isTrue);
+    expect(navigationService.routes, [Routes.loginView]);
+    expect(await tokenStorage.getTokens('test-user__practice'), isNull);
+    await _waitFor(() => !appLocator.hasScope('test-user__practice'));
+    expect(sessionStorage.readSession('test-user__practice')?.practice, isTrue,
+        reason: 'practice data stays on the phone until Leave practice');
+
+    await authManager.login(username: 'test-user', password: 'password');
+    expect(authManager.practiceDayEnded, isFalse);
+    expect(authManager.activeUserSession?.practice, isFalse);
+    await authManager.logout();
+  });
+
+  test('ending a session leaves an open form to close its own objects',
+      () async {
+    final databaseFactory = _TestDatabaseFactory();
+    appLocator.registerSingleton<DatabaseFactory>(
+      databaseFactory,
+      dispose: (factory) => factory.close(),
+    );
+    final authManager = createAuthManager(authApi: _LoginAuthApi());
+    await authManager.login(
+      username: 'test-user',
+      password: 'password',
+      practice: true,
+    );
+    await openFormScope('submission-1', (getIt) async {
+      getIt.registerSingleton<FieldContextRegistry>(FieldContextRegistry());
+    });
+    final token = formScopeToken('submission-1');
+
+    await authManager.endPracticeIfDayIsOver(
+      DateTime.now().add(const Duration(days: 1)),
+    );
+    await _waitFor(() => !appLocator.hasScope('test-user__practice'));
+
+    // The form screen is still on screen while the login screen slides in,
+    // and rebuilds from its scope: it must still be there until the screen
+    // goes and closes it (GlitchTip: FieldContextRegistry not registered).
+    expect(appLocator.hasScope('submission-1'), isTrue);
+    expect(appLocator.isRegistered<FieldContextRegistry>(), isTrue);
+
+    await closeFormScope('submission-1', token: token);
+    expect(appLocator.hasScope('submission-1'), isFalse);
+  });
+
+  test('opening a session queues uploads cut off by the app stopping',
+      () async {
+    final directory = await Directory.systemTemp.createTemp('requeue-');
+    addTearDown(() => directory.delete(recursive: true));
+    final file = File('${directory.path}/test-user.db');
+    final seed = AppDatabase(executor: NativeDatabase(file), userId: 'seed');
+    await seed.into(seed.dataInstances).insert(
+          DataInstancesCompanion.insert(
+            id: 'cut-off',
+            formTemplate: 'form-1',
+            templateVersion: 'form-1-v1',
+            syncState: InstanceSyncStatus.uploading,
+            isToUpdate: false,
+          ),
+        );
+    await seed.close();
+    appLocator.registerSingleton<DatabaseFactory>(_FileDatabaseFactory(file));
+    await authStorage.persistAuthenticatedSession(_userSession, _loginTokens);
+    final authManager = createAuthManager(isOnline: false);
+
+    await authManager.initialize();
+
+    final database = appLocator<AppDatabase>();
+    expect(
+      (await database.dataInstancesDao.getById('cut-off'))!.syncState,
+      InstanceSyncStatus.finalized,
+    );
+    await authManager.logout();
+  });
+
+  test('every table screen of a session sends one upload at a time',
+      () async {
+    appLocator.registerSingleton<DatabaseFactory>(
+      _TestDatabaseFactory(),
+      dispose: (factory) => factory.close(),
+    );
+    await authStorage.persistAuthenticatedSession(_userSession, _loginTokens);
+    final authManager = createAuthManager(isOnline: false);
+    await authManager.initialize();
+    final uploads = _HeldUploadClient();
+    appLocator.registerSingleton<HttpClient<dynamic>>(uploads);
+    final database = appLocator<AppDatabase>();
+    await _insertSendable(database, ['first000001', 'second00001']);
+
+    final first = appLocator<SubmissionTableService>().sync(['first000001']);
+    await _waitFor(() => uploads.replies.length == 1);
+    final second = appLocator<SubmissionTableService>().sync(['second00001']);
+    for (var turn = 0; turn < 50; turn++) {
+      await Future<void>.delayed(Duration.zero);
+    }
+    expect(uploads.replies, hasLength(1),
+        reason: 'a send from another table screen waits for the first');
+
+    uploads.replies[0].complete(_answer({
+      'created': ['first000001'],
+    }));
+    await _waitFor(() => uploads.replies.length == 2);
+    expect(
+      (await database.dataInstancesDao.getById('first000001'))!.syncState,
+      InstanceSyncStatus.synced,
+    );
+    uploads.replies[1].complete(_answer({
+      'created': ['second00001'],
+    }));
+    await Future.wait([first, second]);
     await authManager.logout();
   });
 
@@ -528,13 +780,7 @@ const _loginTokens = (
 const _userSession = UserSession(
   id: 'user-id',
   username: 'test-user',
-  activated: true,
-  authorities: [],
-  activityUIDs: [],
   userTeamsUIDs: [],
-  managedTeamsUIDs: [],
-  userGroupsUIDs: [],
-  userFormsUIDs: [],
 );
 
 String _jwtExpiringAt(DateTime expiration) {
@@ -630,6 +876,26 @@ class _MemoryStorageService implements StorageService {
   }
 }
 
+class _FileDatabaseFactory extends DatabaseFactory {
+  _FileDatabaseFactory(this.file);
+
+  final File file;
+  QueryExecutor? _executor;
+
+  @override
+  Future<QueryExecutor> openForUser(String userId) async =>
+      _executor = NativeDatabase(file);
+
+  @override
+  Future<void> closeForUser(String userId) => close();
+
+  @override
+  Future<void> close() async {
+    await _executor?.close();
+    _executor = null;
+  }
+}
+
 class _TestDatabaseFactory extends DatabaseFactory {
   _TestDatabaseFactory({this.failOpen = false});
 
@@ -638,9 +904,13 @@ class _TestDatabaseFactory extends DatabaseFactory {
   var openCalls = 0;
   var closeForUserCalls = 0;
 
+  /// Told of each database the app opens, as it opens.
+  void Function(String userId)? onOpen;
+
   @override
   Future<QueryExecutor> openForUser(String userId) async {
     openCalls++;
+    onOpen?.call(userId);
     if (failOpen) {
       throw StateError('Database open failed: $userId');
     }
@@ -731,4 +1001,57 @@ Future<void> _waitFor(bool Function() condition) async {
     await Future<void>.delayed(Duration.zero);
   }
   fail('Condition did not become true');
+}
+
+Future<void> _insertSendable(AppDatabase database, List<String> ids) async {
+  await database.customStatement('''
+    INSERT INTO form_templates (id, name)
+    VALUES ('form-1', 'Session upload form');
+  ''');
+  await database.into(database.formTemplateVersions).insert(
+        FormTemplateVersion(
+          id: 'version-1',
+          template: 'form-1',
+          versionNumber: 1,
+          fields: [
+            FieldTemplate(id: 'text', name: 'textField', type: ValueType.Text),
+          ],
+          sections: const [],
+        ),
+      );
+  for (final id in ids) {
+    await database.into(database.dataInstances).insert(
+          DataInstancesCompanion.insert(
+            id: id,
+            formTemplate: 'form-1',
+            templateVersion: 'version-1',
+            syncState: InstanceSyncStatus.finalized,
+            isToUpdate: false,
+            formData: const Value({'textField': 'value'}),
+          ),
+        );
+  }
+}
+
+Response<dynamic> _answer(Map<String, dynamic> summary) => Response<dynamic>(
+      data: summary,
+      requestOptions: RequestOptions(path: 'dataSubmission/bulk'),
+    );
+
+/// Holds every upload request until the test answers it.
+class _HeldUploadClient extends HttpClient<dynamic> {
+  final List<Completer<Response<dynamic>>> replies = [];
+
+  @override
+  Future<Response<dynamic>> request({
+    required String resourceName,
+    String? path,
+    required String method,
+    Object? data,
+    Map<String, dynamic>? headers,
+  }) {
+    final reply = Completer<Response<dynamic>>();
+    replies.add(reply);
+    return reply.future;
+  }
 }

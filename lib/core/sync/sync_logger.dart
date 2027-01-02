@@ -3,10 +3,6 @@ import 'package:datarunmobile/core/sync/model/sync_progress_event.dart';
 typedef ProgressCallback = void Function(SyncProgressEvent event);
 
 class SyncLogger {
-  final ProgressCallback? progressCallback;
-  SyncProgressEvent _syncProgressEvent;
-  final String resourceName;
-
   SyncLogger(
       {this.progressCallback,
       required this.resourceName,
@@ -16,6 +12,10 @@ class SyncLogger {
             syncProgressState: SyncProgressState.ENQUEUED,
             message: 'Started',
             percentage: 0);
+
+  final ProgressCallback? progressCallback;
+  SyncProgressEvent _syncProgressEvent;
+  final String resourceName;
 
   call(
       {SyncProgressState syncProgressState = SyncProgressState.RUNNING,

@@ -24,6 +24,17 @@ final class ServerFailure {
   bool get isEmpty =>
       code == null && arguments.isEmpty && detail == null && traceId == null;
 
+  /// The server's code for this failure (`E4122`), in upper case: the code
+  /// of a structured answer, else the code that starts its text, which is how
+  /// the server answers each refused item of an upload
+  /// (`SubmissionUploads.failureMessage` in data-run-api:
+  /// "E4122: You may not submit form ..."). Null when it names none.
+  String? get serverCode =>
+      code?.trim().toUpperCase() ??
+      _leadingCode.firstMatch(detail ?? '')?.group(1);
+
+  static final RegExp _leadingCode = RegExp(r'^\s*(E\d{4})\s*:');
+
   Map<String, Object?> toJson() => {
         if (code != null) 'code': code,
         if (arguments.isNotEmpty) 'args': arguments,

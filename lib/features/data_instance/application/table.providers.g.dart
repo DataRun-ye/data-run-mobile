@@ -19,6 +19,7 @@ final class DataInstanceFilterProvider
       required ({
         String formId,
         String? assignmentId,
+        ISet<String>? recordIds,
       })
           super.argument})
       : super(
@@ -63,7 +64,7 @@ final class DataInstanceFilterProvider
 }
 
 String _$dataInstanceFilterHash() =>
-    r'7fc3baca83c1cae827095a967d644d722c32785e';
+    r'592869e0428bb17117d4c4811b174b5b7022785b';
 
 final class DataInstanceFilterFamily extends $Family
     with
@@ -75,6 +76,7 @@ final class DataInstanceFilterFamily extends $Family
             ({
               String formId,
               String? assignmentId,
+              ISet<String>? recordIds,
             })> {
   DataInstanceFilterFamily._()
       : super(
@@ -88,10 +90,12 @@ final class DataInstanceFilterFamily extends $Family
   DataInstanceFilterProvider call({
     required String formId,
     String? assignmentId,
+    ISet<String>? recordIds,
   }) =>
       DataInstanceFilterProvider._(argument: (
         formId: formId,
         assignmentId: assignmentId,
+        recordIds: recordIds,
       ), from: this);
 
   @override
@@ -102,13 +106,16 @@ abstract class _$DataInstanceFilter extends $Notifier<SubmissionsFilter> {
   late final _$args = ref.$arg as ({
     String formId,
     String? assignmentId,
+    ISet<String>? recordIds,
   });
   String get formId => _$args.formId;
   String? get assignmentId => _$args.assignmentId;
+  ISet<String>? get recordIds => _$args.recordIds;
 
   SubmissionsFilter build({
     required String formId,
     String? assignmentId,
+    ISet<String>? recordIds,
   });
   @$mustCallSuper
   @override
@@ -124,82 +131,9 @@ abstract class _$DataInstanceFilter extends $Notifier<SubmissionsFilter> {
         () => build(
               formId: _$args.formId,
               assignmentId: _$args.assignmentId,
+              recordIds: _$args.recordIds,
             ));
   }
-}
-
-@ProviderFor(totalItemsStream)
-final totalItemsStreamProvider = TotalItemsStreamFamily._();
-
-final class TotalItemsStreamProvider
-    extends $FunctionalProvider<AsyncValue<int>, int, Stream<int>>
-    with $FutureModifier<int>, $StreamProvider<int> {
-  TotalItemsStreamProvider._(
-      {required TotalItemsStreamFamily super.from,
-      required SubmissionsFilter super.argument})
-      : super(
-          retry: null,
-          name: r'totalItemsStreamProvider',
-          isAutoDispose: true,
-          dependencies: null,
-          $allTransitiveDependencies: null,
-        );
-
-  @override
-  String debugGetCreateSourceHash() => _$totalItemsStreamHash();
-
-  @override
-  String toString() {
-    return r'totalItemsStreamProvider'
-        ''
-        '($argument)';
-  }
-
-  @$internal
-  @override
-  $StreamProviderElement<int> $createElement($ProviderPointer pointer) =>
-      $StreamProviderElement(pointer);
-
-  @override
-  Stream<int> create(Ref ref) {
-    final argument = this.argument as SubmissionsFilter;
-    return totalItemsStream(
-      ref,
-      templateFilter: argument,
-    );
-  }
-
-  @override
-  bool operator ==(Object other) {
-    return other is TotalItemsStreamProvider && other.argument == argument;
-  }
-
-  @override
-  int get hashCode {
-    return argument.hashCode;
-  }
-}
-
-String _$totalItemsStreamHash() => r'61d818a9cd3d3c64ed658b6bee517b9736c758d5';
-
-final class TotalItemsStreamFamily extends $Family
-    with $FunctionalFamilyOverride<Stream<int>, SubmissionsFilter> {
-  TotalItemsStreamFamily._()
-      : super(
-          retry: null,
-          name: r'totalItemsStreamProvider',
-          dependencies: null,
-          $allTransitiveDependencies: null,
-          isAutoDispose: true,
-        );
-
-  TotalItemsStreamProvider call({
-    required SubmissionsFilter templateFilter,
-  }) =>
-      TotalItemsStreamProvider._(argument: templateFilter, from: this);
-
-  @override
-  String toString() => r'totalItemsStreamProvider';
 }
 
 @ProviderFor(TableAppearanceController)

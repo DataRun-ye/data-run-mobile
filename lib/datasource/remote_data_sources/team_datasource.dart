@@ -1,7 +1,9 @@
 import 'package:datarunmobile/database/app_database.dart';
-import 'package:datarunmobile/database/converters/converters.dart';
 import 'package:datarunmobile/datasource/base_datasource.dart';
 import 'package:datarunmobile/datasource/metadata_datasource.dart';
+import 'package:datarunmobile/datasource/readers/read_log.dart';
+import 'package:datarunmobile/datasource/readers/row_reader.dart';
+import 'package:datarunmobile/datasource/readers/teams_reader.dart';
 import 'package:drift/drift.dart';
 
 class TeamDatasource extends BaseDataSource<$TeamsTable, Team>
@@ -9,35 +11,18 @@ class TeamDatasource extends BaseDataSource<$TeamsTable, Team>
   @override
   String get resourceName => 'teams';
 
-  /// Step 2: pull out ManagedTeam companions
+  /// The managed teams, read by [TeamsReader.managedTeams], replaced by
+  /// managing team.
   @override
-  Future<List<CompanionInsert>> extractExtraEntities(
-      List<Map<String, dynamic>> raw) async {
-    final inserts = <CompanionInsert>[];
-    for (var item in raw) {
-      final managed = (item['managedTeams'] as List? ?? []).map((t) {
-        final json = {
-          ...t as Map<String, dynamic>,
-          'managedBy': item['uid'],
-          'activity': item['activity']['uid'],
-        };
-        return ManagedTeam.fromJson(json, serializer: CustomSerializer());
-      });
-      for (var m in managed) {
-        inserts.add(CompanionInsert(db.managedTeams, m));
-      }
-    }
-    return inserts;
-  }
+  Future<ChildReplace<ManagedTeam>> readChildren(
+          List<Map<String, dynamic>> raw, ReadLog log) async =>
+      ChildReplace(
+          TeamsReader.managedTeams(raw, log),
+          (managed) => replaceChildren(
+              db.managedTeams, (team) => team.managedBy, managed));
 
   @override
-  Team mapRemoteItem(Map<String, dynamic> json) {
-    final base = super.mapRemoteItem(json);
-    final disabledActivity = (json['activity']['disabled'] ?? false) == true;
-    return base.copyWith(
-      disabled: Value(disabledActivity || base.disabled == true),
-    );
-  }
+  TeamsCompanion readRow(RowReader row) => TeamsReader.read(row);
 
   @override
   Future<void> disableStale(List<Object> liveIds) async {
@@ -49,72 +34,5 @@ class TeamDatasource extends BaseDataSource<$TeamsTable, Team>
   }
 
   @override
-  Team fromApiJson(Map<String, dynamic> data, {ValueSerializer? serializer}) {
-    final activity = data['activity']['uid'];
-    final disabled =
-        data['activity']['disabled'] == true || data['disabled'] == true;
-    return Team.fromJson({
-      ...data,
-      'activity': activity,
-      'disabled': disabled,
-    }, serializer: serializer);
-  }
-
-  @override
   $TeamsTable get table => db.teams;
 }
-// @override
-// String get resourceName => 'teams';
-//
-// @override
-// Future<List<Team>> syncWithRemote(
-//     {SyncConfig? options, ProgressCallback? progressCallback,}) async {
-//   final resourcePath = '$resourceName$pathPostfix';
-//   final response =
-//       await apiClient.request(resourceName: resourcePath, method: 'get');
-//
-//   final raw = response.data;
-//
-//   /// expecting paged list ({ apiResourceName: [...] }),
-//   List dataItems = raw?[resourceName]?.toList() ?? [];
-//
-//   List<ManagedTeam> managedTeams = [];
-//   for (final item in dataItems) {
-//     final managedTeamsJsonList = item['managedTeams'] as List?;
-//     if (!managedTeams.isNullOrEmpty) {
-//       managedTeams.addAll(managedTeamsJsonList!
-//           .map<ManagedTeam>((t) => ManagedTeam.fromJson({
-//                 ...t,
-//                 'managedBy': item['uid'],
-//                 'activity': item['activity']['uid']
-//               }))
-//           .toList());
-//     }
-//   }
-//
-//   final teams = dataItems.map((item) {
-//     return fromApiJson({
-//       ...item,
-//       'id': item['uid']!,
-//       'translations': (item['translations'] as List?) ?? [],
-//     }, serializer: CustomSerializer());
-//   }).toList();
-//
-//   progressCallback?.call(60);
-//
-//   if (teams.isNotEmpty) {
-//     db.transaction(() async {
-//       await db.batch((b) {
-//         b.insertAllOnConflictUpdate(table, teams);
-//       });
-//       if (managedTeams.isNotEmpty) {
-//         await db.batch((b) {
-//           b.insertAllOnConflictUpdate(db.managedTeams, managedTeams);
-//         });
-//       }
-//     });
-//   }
-//   progressCallback?.call(100);
-//   return teams;
-// }
-//

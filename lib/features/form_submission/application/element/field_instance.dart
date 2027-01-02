@@ -7,6 +7,8 @@ class FieldInstance<T> extends FormElementInstance<T> {
     required super.template,
     T? initialValue,
     this.choiceFilter,
+    this.sentCodes = SentCodes.none,
+    this.scanSettingsRefused = false,
     Map<String, ValidationMessageFunction> validationMessages = const {},
   })  : _retainedValue = initialValue,
         super(elementState: elementProperties) {
@@ -15,7 +17,20 @@ class FieldInstance<T> extends FormElementInstance<T> {
 
   final ChoiceFilter? choiceFilter;
 
+  /// The record's codes as the form opened it that the server holds
+  /// already, which a scanned-code field does not judge: in a row not open
+  /// (its value checked by [_validateDormantValue]) as in its control.
+  final SentCodes sentCodes;
+
+  /// Whether this scanned-code field's scan settings are refused on this
+  /// phone (ScanFillTargets): it judges no stored code then
+  /// (FieldValidators.getValidators), in a row not open as in its control.
+  final bool scanSettingsRefused;
+
   FieldTemplate get template => _template as FieldTemplate;
+
+  @override
+  bool get unsupported => !template.type.isSupportedField;
 
   @override
   Iterable<RuleAction> get elementRuleActions => template.validationRule == null
@@ -38,7 +53,6 @@ class FieldInstance<T> extends FormElementInstance<T> {
   T? _retainedValue;
   Map<String, dynamic>? _dormantValidationErrors;
 
-  String? get listName => template.listName;
 
   dynamic get defaultValue => template.defaultValue;
 
@@ -50,6 +64,11 @@ class FieldInstance<T> extends FormElementInstance<T> {
   Object? _lastNotifiedControlValue = _uninitializedControlValue;
   static final Object _uninitializedControlValue = Object();
 
+  /// Called after each new value this field takes, by an entry, a rule or
+  /// a fill: the record's codes of a repeat (RowCodes) follow a scanned-code
+  /// field in a row so. One listener at a time.
+  VoidCallback? valueListener;
+
   @override
   T? reduceValue() => mountedControl?.value ?? _retainedValue;
 
@@ -58,7 +77,10 @@ class FieldInstance<T> extends FormElementInstance<T> {
 
   @override
   Map<String, dynamic> _collectErrors(_FormValidationPass validationPass) {
-    if (hidden) {
+    // An unsupported field's stored value is not validated either: in a
+    // repeat's row not open for editing, its type's own validator (an
+    // email's) would otherwise give it an error the person cannot mend.
+    if (hidden || unsupported) {
       return const {};
     }
 
@@ -76,6 +98,10 @@ class FieldInstance<T> extends FormElementInstance<T> {
   @override
   FormControl<T> get elementControl =>
       mountedControl ?? (throw FormControlNotFoundException());
+
+  /// Whether [value] is one [updateValue] takes: none, or one of the
+  /// field's own type.
+  bool canHold(Object? value) => value == null || value is T;
 
   @override
   void updateValue(T? value,
@@ -106,6 +132,7 @@ class FieldInstance<T> extends FormElementInstance<T> {
     }
 
     _lastNotifiedControlValue = value is List ? List.of(value) : value;
+    valueListener?.call();
     notifySubscribers(emitEvent: emitEvent);
   }
 
@@ -145,6 +172,8 @@ class FieldInstance<T> extends FormElementInstance<T> {
       template,
       _retainedValue,
       mandatory: mandatory,
+      sent: sentCodes,
+      scanSettingsRefused: scanSettingsRefused,
     );
   }
 
@@ -411,6 +440,225 @@ class _ReferenceDuplicateValidator extends Validator<String> {
   }
 }
 
+/// A scanned-code field. In a repeat's row, the record judges its code by
+/// R6 ([judgeDuplicates], scan-flow design 2.5): a code another row holds
+/// is an error of both rows' fields ([DuplicateCodeValidator]), in a row
+/// open for editing (its control's validator) as in a row not open, and
+/// the record cannot be made final while one remains. Whatever wrote the
+/// code: a scan, typed entry, an undo, a discarded edit, a draft stored
+/// with it.
+class ScannedCodeFieldInstance extends FieldInstance<String> {
+  ScannedCodeFieldInstance({
+    required super.elementProperties,
+    required super.form,
+    required super.template,
+    super.initialValue,
+    super.sentCodes,
+    super.scanSettingsRefused,
+    this.countFieldId,
+  });
+
+  /// The id of the field beside it that its scans fill with a count
+  /// (`fills.count`); null when they fill none. Its code bounds that count
+  /// ([ScannedCountFieldInstance]), which is judged again as this field's
+  /// code, or whether a rule hides it, changes.
+  final String? countFieldId;
+
+  /// The row, by its number, other than this field's, that holds the label
+  /// of a value; null when none does, or the record judges none here.
+  int? Function(String value)? _rowHolding;
+
+  /// The control the duplicate validator was given to, while the row is
+  /// open.
+  FormControl<String>? _judgedControl;
+
+  late final Validator<dynamic> _duplicateValidator =
+      DuplicateCodeValidator((value) => _rowHolding?.call(value));
+
+  /// The row, by its number, other than this field's, that holds this
+  /// field's label (R6); null for none, for a field a rule hides, or where
+  /// the record judges none.
+  int? get duplicateRow {
+    final rowHolding = _rowHolding;
+    final value = _judgedControl?.value ?? _retainedValue;
+    if (rowHolding == null || hidden || value == null || value.isEmpty) {
+      return null;
+    }
+    return rowHolding(value);
+  }
+
+  /// The record judges this field's codes by R6, as [rowHolding] finds the
+  /// other row that holds a label. Its control, once its row is open, is
+  /// given the validator ([bindControlReferences]).
+  void judgeDuplicates(int? Function(String value) rowHolding) {
+    _rowHolding = rowHolding;
+  }
+
+  /// The rows that hold this field's label changed: its open control is
+  /// validated again. A row not open is judged as its errors are read.
+  void judgeDuplicateAgain() => _judgedControl?.updateValueAndValidity();
+
+  @override
+  Map<String, dynamic> _collectErrors(_FormValidationPass validationPass) {
+    final errors = super._collectErrors(validationPass);
+    final row = duplicateRow;
+    if (row == null && !errors.containsKey(DuplicateCodeValidator.errorKey)) {
+      return errors;
+    }
+    // As the rows hold the codes now, whatever the control last judged.
+    return {
+      for (final MapEntry(:key, :value) in errors.entries)
+        if (key != DuplicateCodeValidator.errorKey) key: value,
+      if (row != null) DuplicateCodeValidator.errorKey: row,
+    };
+  }
+
+  @override
+  void bindControlReferences() {
+    super.bindControlReferences();
+    if (_rowHolding == null) return;
+    final control = mountedControl;
+    if (control != null && !identical(control, _judgedControl)) {
+      _judgedControl = control;
+      control.setValidators(
+        [...control.validators, _duplicateValidator],
+        autoValidate: true,
+        updateParent: false,
+        emitEvent: false,
+      );
+    }
+  }
+
+  @override
+  void releaseControlReferences() {
+    _judgedControl = null;
+    super.releaseControlReferences();
+  }
+
+  @override
+  void _notifyControlValueChanged(String? value, {bool emitEvent = true}) {
+    final changed = !_sameValue(value, _lastNotifiedControlValue);
+    super._notifyControlValueChanged(value, emitEvent: emitEvent);
+    if (changed) _judgeCountAgain();
+  }
+
+  @override
+  void onValidationStateChanged() {
+    super.onValidationStateChanged();
+    _judgeCountAgain();
+  }
+
+  /// Has the count beside this field judged again by the code it holds now.
+  void _judgeCountAgain() {
+    final id = countFieldId;
+    if (id == null) return;
+    final scope = ScanFillScope.of(this);
+    if (scope == null) return;
+    if (ScanFillScope.field(scope, id)
+        case final ScannedCountFieldInstance count) {
+      count.judgeLabelAgain();
+    }
+  }
+}
+
+/// A count a scan fills (`fills.count`), beside the scanned-code field of
+/// id [codeFieldId]: in its row, or in the record when that field does not
+/// repeat. The field's code bounds it (scan-flow design 2.2) by the count
+/// its label gives ([countOverLabel]): a bale's `(37)`, a net's 1. A count
+/// over it is an error of this field ([LabelCountValidator]), in a row open
+/// for editing (its control's validator) as in a row not open, and the
+/// record cannot be made final while one remains. Whatever wrote the
+/// count: the row sheet, the row editor, a draft stored with it. A bale's
+/// code without `(37)`, or a code a rule hides, bounds nothing.
+class ScannedCountFieldInstance extends FieldInstance<int> {
+  ScannedCountFieldInstance({
+    required super.elementProperties,
+    required super.form,
+    required super.template,
+    super.initialValue,
+    required this.codeFieldId,
+  });
+
+  /// The id of the scanned-code field whose scans fill this count.
+  final String codeFieldId;
+
+  static final _reader = ScannedCodeReader();
+
+  /// The code last read, with the value it was read from.
+  (String, NormalizedCode?)? _read;
+
+  /// The control the bound's validator was given to, while the row is
+  /// open.
+  FormControl<int>? _judgedControl;
+
+  late final Validator<dynamic> _labelValidator =
+      LabelCountValidator(() => _label);
+
+  /// The code beside this count, read; null when the field holds none, a
+  /// rule hides it, or its value reads as no code.
+  NormalizedCode? get _label {
+    final scope = ScanFillScope.of(this);
+    final field =
+        scope == null ? null : ScanFillScope.field(scope, codeFieldId);
+    final value = field?.value;
+    if (field == null || field.hidden || value is! String || value.isEmpty) {
+      return null;
+    }
+    if (_read case (final read, final code) when read == value) return code;
+    final code = switch (_reader.readStored(value)) {
+      CodeRead(:final code) => code,
+      _ => null,
+    };
+    _read = (value, code);
+    return code;
+  }
+
+  /// The bound's error of this count, as the code beside it reads now;
+  /// null for none, or for a field a rule hides.
+  Map<String, int>? get _overLabel =>
+      hidden ? null : LabelCountValidator.errorOf(_label, value);
+
+  /// The code beside this count, or whether a rule hides it, changed: its
+  /// open control is validated again. A row not open is judged as its
+  /// errors are read.
+  void judgeLabelAgain() => _judgedControl?.updateValueAndValidity();
+
+  @override
+  Map<String, dynamic> _collectErrors(_FormValidationPass validationPass) {
+    final errors = super._collectErrors(validationPass);
+    final over = _overLabel;
+    const keys = LabelCountValidator.errorKeys;
+    if (over == null && !errors.keys.any(keys.contains)) return errors;
+    // As the code beside it reads now, whatever the control last judged.
+    return {
+      for (final MapEntry(:key, :value) in errors.entries)
+        if (!keys.contains(key)) key: value,
+      ...?over,
+    };
+  }
+
+  @override
+  void bindControlReferences() {
+    super.bindControlReferences();
+    final control = mountedControl;
+    if (control != null && !identical(control, _judgedControl)) {
+      _judgedControl = control;
+      control.setValidators(
+        [...control.validators, _labelValidator],
+        autoValidate: true,
+        updateParent: false,
+        emitEvent: false,
+      );
+    }
+  }
+
+  @override
+  void releaseControlReferences() {
+    _judgedControl = null;
+    super.releaseControlReferences();
+  }
+}
+
 class CalculatedFieldInstance<T> extends FieldInstance<T> {
   CalculatedFieldInstance({
     required super.elementProperties,
@@ -472,6 +720,28 @@ extension FormFieldModelExtensions<T> on FieldInstance<T> {
       _ => TextInputType.text
     };
   }
+
+  /// What the box keeps as the person types or pastes; Arabic digits become
+  /// 0-9. The keyboard alone lets other characters through, so an integer's
+  /// box keeps digits only, and a leading minus when signed, as the
+  /// platform's number field does; and refuses a number too large to hold.
+  /// A decimal's box keeps one decimal point too, which the Arabic decimal
+  /// separator or a typed comma becomes; and refuses a number past the
+  /// largest decimal, or a 16th digit, past what a decimal holds as typed.
+  /// In a paste, spaces, line breaks, invisible formatting characters, a
+  /// comma and the Arabic thousands separator are dropped, and a paste the
+  /// box would have to change otherwise is refused whole
+  /// (NumberFieldInputFormatter). Any other box keeps all.
+  List<TextInputFormatter> get inputFormatters => switch (type) {
+        ValueType.IntegerPositive || ValueType.IntegerZeroOrPositive => [
+            NumberFieldInputFormatter.unsigned
+          ],
+        ValueType.Integer || ValueType.IntegerNegative => [
+            NumberFieldInputFormatter.signed
+          ],
+        ValueType.Number => [NumberFieldInputFormatter.decimal],
+        _ => const [LatinDigitsInputFormatter()],
+      };
 
   TextInputAction? get inputAction {
     return TextInputAction.none;

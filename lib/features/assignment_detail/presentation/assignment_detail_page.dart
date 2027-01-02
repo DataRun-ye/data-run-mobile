@@ -4,6 +4,8 @@ import 'package:datarunmobile/app/stacked/app.router.dart';
 import 'package:datarunmobile/commons/custom_widgets/highlighted_by_value_label.dart';
 import 'package:datarunmobile/commons/custom_widgets/highlighted_label_with_icon.dart';
 import 'package:datarunmobile/commons/errors_management/d_error_localization.dart';
+import 'package:datarunmobile/data/assignment_form_grants.dart';
+import 'package:datarunmobile/data/teams.provider.dart';
 import 'package:datarunmobile/features/assignment/presentation/assignments_table/form_display.dart';
 import 'package:datarunmobile/features/assignment/presentation/assignments_table/form_prefix_version_badge.dart';
 import 'package:datarunmobile/features/assignment/presentation/assignments_table/team_display.dart';
@@ -22,6 +24,13 @@ class AssignmentDetailPage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final cs = Theme.of(context).colorScheme;
+    // The assignment's own forms, read for it alone: the list does not carry
+    // every assignment's forms.
+    final userForms =
+        ref.watch(userAvailableFormsProvider(assignment: assignment.id)).value ??
+            const <AssignmentFormAvailability>[];
+    final availableForms =
+        userForms.where((form) => form.isAvailableLocally).toList();
 
     return Scaffold(
       appBar: AppBar(
@@ -44,10 +53,9 @@ class AssignmentDetailPage extends ConsumerWidget {
               const SizedBox(height: 32.0),
               HighlightedLabelWithIcon(
                   Icons.document_scanner,
-                  assignment.availableForms.length ==
-                          assignment.userForms.length
-                      ? '(${S.of(context).form(assignment.availableForms.length)})'
-                      : '(${assignment.availableForms.length}/${S.of(context).form(assignment.userForms.length)})',
+                  availableForms.length == userForms.length
+                      ? '(${S.of(context).form(availableForms.length)})'
+                      : '(${availableForms.length}/${S.of(context).form(userForms.length)})',
                   ''),
               // Form Submissions Section
               const SizedBox(height: 20.0),
@@ -63,9 +71,9 @@ class AssignmentDetailPage extends ConsumerWidget {
                       indent: 16,
                       endIndent: 16,
                     ),
-                    itemCount: assignment.availableForms.length,
+                    itemCount: availableForms.length,
                     itemBuilder: (BuildContext context, int index) {
-                      final form = assignment.availableForms[index].first;
+                      final form = availableForms[index].assignmentForm;
 
                       return ListTile(
                         leading: FormPrefixVersionBadge(form: form.form),
@@ -93,8 +101,11 @@ class AssignmentDetailPage extends ConsumerWidget {
           ),
         ),
       ),
+      // Every stored form is listed for its records; add only where the
+      // grant lets the person make one.
       floatingActionButton: FloatingActionButton(
-        onPressed: assignment.availableForms.length > 0
+        onPressed: availableForms
+                .any((form) => grantAllowsAdding(form.assignmentForm))
             ? () async {
                 await showFormSelectionBottomSheet(context, assignment.id);
               }
@@ -154,7 +165,7 @@ Future<void> showFormSelectionBottomSheet(
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(
-          '${S.of(context).errorOpeningForm}: ${ErrorMessage.getMessage(e)}',
+          S.of(context).errorOpeningForm(ErrorMessage.getMessage(e)),
         ),
         duration: const Duration(seconds: 2),
       ),

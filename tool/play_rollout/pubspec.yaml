@@ -1,0 +1,13 @@
+name: play_rollout
+description: Rolls out an uploaded DataRun release on Google Play with an in-app update priority.
+publish_to: none
+
+environment:
+  sdk: ">=3.6.0 <4.0.0"
+
+dependencies:
+  googleapis: ^14.0.0
+  googleapis_auth: ^2.0.0
+
+dev_dependencies:
+  test: ^1.26.3

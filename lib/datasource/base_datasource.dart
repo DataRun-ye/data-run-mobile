@@ -1,14 +1,17 @@
+import 'package:collection/collection.dart';
 import 'package:datarunmobile/core/exception/http_errors.dart';
 import 'package:datarunmobile/core/http/http_client.dart';
 import 'package:datarunmobile/core/logging/new_app_logging.dart';
 import 'package:datarunmobile/core/sync/model/sync_config.dart';
 import 'package:datarunmobile/core/sync/model/sync_progress_event.dart';
 import 'package:datarunmobile/core/sync/sync_logger.dart';
+import 'package:datarunmobile/core/sync/sync_slices.dart';
 import 'package:datarunmobile/database/app_database.dart';
-import 'package:datarunmobile/database/converters/custom_serializer.dart';
 import 'package:datarunmobile/database/dao/sync_summaries_dao.dart';
 import 'package:datarunmobile/database/shared/sync_error.dart';
 import 'package:datarunmobile/datasource/abstract_datasource.dart';
+import 'package:datarunmobile/datasource/readers/read_log.dart';
+import 'package:datarunmobile/datasource/readers/row_reader.dart';
 import 'package:datarunmobile/di/injection.dart';
 import 'package:dio/dio.dart' hide ProgressCallback;
 import 'package:drift/drift.dart';
@@ -28,25 +31,49 @@ abstract class BaseDataSource<T extends TableInfo<T, D>,
   SyncSummariesDao get _summariesDao => db.syncSummariesDao;
 
   /// The master “template” method we’ll never need to override.
+  ///
+  /// One request per resource, so [isCancelled] is left to the sync manager,
+  /// which checks it before the next resource.
   @override
-  Future<List<D>> syncWithRemote({
+  Future<List<Insertable<D>>> syncWithRemote({
     SyncConfig? options,
     ProgressCallback? progressCallback,
+    bool Function()? isCancelled,
   }) async {
     final SyncLogger logger = SyncLogger(
         progressCallback: progressCallback, resourceName: resourceName);
+    // What the reader drops is reported once: at the run's end when the run
+    // keeps the log, else at this resource's end.
+    final readLog = options?.readLog ?? ReadLog();
     final syncErrors = <SyncError>[];
+    final skipped = <SyncError>[];
+    // A row skipped without an id may be any stored row: nothing is
+    // disabled this run.
+    var skippedWithoutId = false;
     RevokeTokenException? sessionExpired;
     NetworkHttpError? connectivityFailure;
     var fetchFailed = false;
     var databaseWriteFailed = false;
-    var extraFetchSucceeded = false;
+    // The rows the answer listed, objects or not.
+    var answeredRows = 0;
     List<Map<String, dynamic>> rawJson = [];
     // 1) Fetch
     try {
-      // Fetch raw JSON
-      rawJson = await getOnlineRaw(options: options);
-      logger(percentage: 20, message: 'fetched ${rawJson.length} items');
+      // Fetch the answer's list; an item that is no object is skipped.
+      final items = await getOnlineRaw(options: options);
+      answeredRows = items.length;
+      for (final item in items) {
+        if (item is Map) {
+          rawJson.add(item.cast<String, dynamic>());
+        } else {
+          skippedWithoutId = true;
+          readLog.skippedRow(resourceName,
+              reason: '${describeValue(item)}, not an object');
+          skipped.add(SyncError(
+              type: SyncStage.mapping, message: 'An item is no object'));
+        }
+      }
+      logger(percentage: 20, message: 'fetched ${items.length} items');
     } on RevokeTokenException catch (e) {
       sessionExpired = e;
       fetchFailed = true;
@@ -96,79 +123,121 @@ abstract class BaseDataSource<T extends TableInfo<T, D>,
       rawJson = [];
     }
 
-    logger(message: 'fetching extra');
+    logger(message: 'identifiers');
 
-    // 2) Extract extras
-    List<CompanionInsert> extra = [];
-    if (!fetchFailed && (rawJson.isNotEmpty || fetchExtraWhenPrimaryEmpty)) {
+    // 2) Read each row, and collect the server’s “live” IDs, in slices, the
+    // screen let draw between them; one progress event once all are read.
+    // A row the reader skips is reported, and its stored copy kept: its id
+    // counts as live, so nothing disables it, and its children stay as
+    // stored. It fails nothing: the rest of the answer is stored and the
+    // resource succeeds.
+    final mapped = <Insertable<D>>[];
+    final liveIds = <String>[];
+    final skippedIds = <String>{};
+    for (var index = 0; index < rawJson.length; index++) {
+      if (index > 0 && index % syncSliceSize == 0) await yieldToScreen();
+      final item = rawJson[index];
+      final id = idOf(item);
       try {
-        // A hook, let subclass extract any “auxiliary” entities
-        extra = await extractExtraEntities(rawJson);
-        extraFetchSucceeded = true;
-        logger(percentage: 40, message: extra.length.toString());
+        final entity = readRow(RowReader(resourceName, item, readLog));
+        mapped.add(entity);
+        liveIds.add(id!);
+      } catch (e) {
+        final reason = e is SkippedRow ? e.reason : '$e';
+        readLog.skippedRow(resourceName, id: id, reason: reason);
+        skipped.add(SyncError(
+            type: SyncStage.mapping,
+            message: 'Skipped ${id ?? 'a row without an id'}: $reason',
+            extra: {'uid': id}));
+        if (id == null) {
+          skippedWithoutId = true;
+        } else {
+          liveIds.add(id);
+          skippedIds.add(id);
+        }
+      }
+    }
+    logger(percentage: 40, message: '${liveIds.length} mapped');
+
+    // An answer that listed rows none of which could be read is a broken
+    // answer (a key renamed, a lazy proxy, a reader's bug), not a list to
+    // store: like a failed fetch, it changes nothing stored (no row, no
+    // child, nothing disabled), and the resource fails, so it is retried and
+    // shows.
+    final unreadable = answeredRows > 0 && mapped.isEmpty;
+    if (unreadable) {
+      syncErrors.add(SyncError(
+          type: SyncStage.mapping,
+          message: 'None of the answer\'s $answeredRows rows could be read'));
+    }
+
+    logger(message: 'reading the children');
+
+    // 3) Read the children: what replaces them exists only once they are
+    // read, so a step that failed replaces none. A skipped row's children
+    // stay as stored.
+    ChildReplace<Object?>? children;
+    if (!fetchFailed &&
+        !unreadable &&
+        (rawJson.isNotEmpty || readChildrenWhenAnswerEmpty)) {
+      try {
+        children = await readChildren(rawJson, readLog);
+        // Children that were there, none of which could be read: the same
+        // broken answer, one level down; the step fails, replacing none.
+        if (children != null && children.children.noneRead) {
+          throw FormatException('None of the '
+              '${children.children.skippedChildren} child rows could be read');
+        }
+        children?.children
+            .keepChildrenOfSkipped(skippedIds, withoutId: skippedWithoutId);
+        logger(
+            percentage: 60,
+            message: '${children?.children.rows.length ?? 0} children');
       } on RevokeTokenException {
         rethrow;
       } catch (e) {
-        logError('Extract extra entities error: `$resourcePath`', source: e);
+        logError('Reading the children failed: `$resourcePath`', source: e);
         syncErrors.add(SyncError(
             type: SyncStage.fetchExtra,
-            message: 'Extract extra entities error: $e'));
+            message: 'Reading the children failed: $e'));
         logger(
           syncProgressState: SyncProgressState.PARTIAL_ERROR,
-          message: 'Extract extra entities error: $e',
+          message: 'Reading the children failed: $e',
           completed: false,
         );
-        extra = [];
+        children = null;
       }
     }
 
-    logger(message: 'identifiers');
-
-    // 3) Map & collect IDs
-    // Map JSON → your D objects, and collect the server’s “live” IDs
-    final mapped = <D>[];
-    final liveIds = <String>[];
-    for (var item in rawJson) {
-      try {
-        final entity = mapRemoteItem(item);
-        mapped.add(entity);
-        liveIds.add(extractId(item) as String);
-        logger(percentage: 60, message: liveIds.length.toString());
-      } catch (e) {
-        logError('Mapping error: `$resourcePath`, for uid=`${item['uid']}`',
-            source: e);
-        syncErrors.add(SyncError(
-            type: SyncStage.mapping,
-            message: 'Mapping error for uid=${item['uid']}: $e',
-            extra: {'uid': item['uid']}));
-        logger(
-          syncProgressState: SyncProgressState.PARTIAL_ERROR,
-          message: 'Mapping error for uid=${item['uid']}: $e',
-          completed: false,
-        );
-      }
-    }
-
-    // Transaction (upserts + disable)
+    // Transaction (upserts + disable), the rows handed to the database in
+    // batches of [syncSliceSize], one transaction still.
     try {
       await db.transaction(() async {
+        if (unreadable) return;
         if (mapped.isNotEmpty) {
           logger(message: 'persisting $resourceName');
-          await db.batch((b) => b.insertAllOnConflictUpdate(table, mapped));
+          for (final slice in mapped.slices(syncSliceSize)) {
+            await db.batch((b) => b.insertAllOnConflictUpdate(table, slice));
+          }
         }
 
-        // let subclass write any extra tables it successfully fetched
-        if (extraFetchSucceeded) {
-          logger(message: 'persisting extra');
-          await persistExtraEntities(extra);
+        if (children != null) {
+          logger(message: 'replacing the children');
+          await children.run();
         }
 
         logger(percentage: 80, message: rawJson.length.toString());
 
-        // to not disable all in case of fetch error empty list
-        if (liveIds.isNotEmpty &&
-            syncErrors.where((e) => e.type == SyncStage.fetch).isEmpty) {
-          logger(message: 'disable ${liveIds} Stale items');
+        // Only an answer that arrived disables anything: a failed fetch
+        // leaves every row as it was. An empty answer disables every row
+        // only where it means "none" ([emptyAnswerMeansNone]). A row skipped
+        // without an id may be any stored row: then nothing is disabled.
+        final answered =
+            syncErrors.where((e) => e.type == SyncStage.fetch).isEmpty;
+        if (answered &&
+            !skippedWithoutId &&
+            (liveIds.isNotEmpty || (rawJson.isEmpty && emptyAnswerMeansNone))) {
+          logger(message: 'disable stale items (${liveIds.length} live)');
 
           // disable anything not in liveIds only if no errors
           await disableStale(liveIds);
@@ -188,7 +257,7 @@ abstract class BaseDataSource<T extends TableInfo<T, D>,
       );
     }
 
-    final finalState = fetchFailed || databaseWriteFailed
+    final finalState = fetchFailed || databaseWriteFailed || unreadable
         ? SyncProgressState.FAILED
         : syncErrors.isEmpty
             ? SyncProgressState.SUCCEEDED
@@ -197,9 +266,10 @@ abstract class BaseDataSource<T extends TableInfo<T, D>,
       entity: resourceName,
       lastSync: DateTime.now(),
       successCount: mapped.length,
-      failureCount: syncErrors.length,
-      errors: syncErrors,
+      failureCount: syncErrors.length + skipped.length,
+      errors: [...syncErrors, ...skipped],
     ));
+    if (options?.readLog == null) readLog.report();
 
     logger(
       percentage: 100,
@@ -221,9 +291,10 @@ abstract class BaseDataSource<T extends TableInfo<T, D>,
     return mapped;
   }
 
-  /// Step 1: fetch the raw JSON list—subclasses only override if they must page, add headers, etc.
+  /// Step 1: fetch the answer's list ([answerList]): an answer without it
+  /// fails the fetch, which changes nothing.
   @protected
-  Future<List<Map<String, dynamic>>> getOnlineRaw({
+  Future<List<Object?>> getOnlineRaw({
     SyncConfig? options,
     Map<String, dynamic>? params,
   }) async {
@@ -231,48 +302,61 @@ abstract class BaseDataSource<T extends TableInfo<T, D>,
       resourceName: resourcePath,
       method: 'get',
     );
-    final raw = response.data?[resourceName] as List? ?? [];
-    return raw.cast<Map<String, dynamic>>();
+    return answerList(response.data, resourceName);
   }
 
-  /// Step 2: subclasses can override to return extra companion objects for other tables.
-  /// Hook2: subclasses override to pull out extra tables’ inserts.
-  /// E.g. TeamDS would pull out its `ManagedTeam` inserts here.
-  /// Now async
+  /// Whether a successful answer with no items means the user now has none,
+  /// so [disableStale] disables every stored row. Every answer must carry
+  /// its list ([answerList]): one without it never reads as "none".
   @protected
-  Future<List<CompanionInsert>> extractExtraEntities(
-      List<Map<String, dynamic>> raw) async {
-    return [];
+  bool get emptyAnswerMeansNone => false;
+
+  /// Step 2: the answer's child rows (a set's options, a team's managed
+  /// teams, an assignment's grants, a form's versions), read through their
+  /// reader from [raw] or from a route of their own, and how they replace
+  /// the stored ones ([replaceChildren]); none for a datasource without
+  /// children. The replace runs in the run's transaction; a read that
+  /// throws fails the step, and nothing replaces the stored children.
+  @protected
+  Future<ChildReplace<Object?>?> readChildren(
+          List<Map<String, dynamic>> raw, ReadLog log) async =>
+      null;
+
+  /// Whether the children are read when the answer's list is empty.
+  @protected
+  bool get readChildrenWhenAnswerEmpty => false;
+
+  /// Replaces the rows of the child [table] with [children]' rows, inside
+  /// the caller's transaction, but for the stored children of the parents
+  /// [children] keeps ([parent] names a child's parent), and the answer's
+  /// children of a skipped parent: the delete, then the rows in batches of
+  /// [syncSliceSize].
+  @protected
+  Future<void> replaceChildren<C extends Table, R extends Insertable<R>>(
+    TableInfo<C, R> table,
+    Expression<String> Function(C child) parent,
+    ChildRows<R> children,
+  ) async {
+    if (!children.keepAll) {
+      final keep = children.keep;
+      await (db.delete(table)
+            ..where((child) => keep.isEmpty
+                ? const Constant(true)
+                : parent(child).isNotIn(keep)))
+          .go();
+    }
+    for (final slice in children.written.slices(syncSliceSize)) {
+      await db.batch((batch) => batch.insertAllOnConflictUpdate(table, slice));
+    }
   }
 
+  /// Reads one row of the answer through [row], or throws (a [SkippedRow],
+  /// or any error) for a row it cannot read: the row is then skipped and
+  /// its stored copy kept. A data class writes its null values as nothing
+  /// (drift); a companion writes what it holds, so an optional value the
+  /// server cleared is cleared ([RowReader.column]).
   @protected
-  bool get fetchExtraWhenPrimaryEmpty => false;
-
-  @protected
-  Future<void> persistExtraEntities(List<CompanionInsert> extra) async {
-    if (extra.isEmpty) return;
-    await db.batch((batch) {
-      batch.deleteAll(extra.first.table);
-      for (final item in extra) {
-        batch.insertAllOnConflictUpdate(item.table, [item.entity]);
-      }
-    });
-  }
-
-  /// Step 3a: map one JSON item → to Drift entity.
-  @protected
-  D mapRemoteItem(Map<String, dynamic> json) {
-    // default just calls your existing fromApiJson
-    final withFlags = {
-      ...json,
-      'id': extractId(json),
-      'dirty': false,
-      'isToUpdate': true,
-      'label': json['label'] ?? <String, dynamic>{},
-      'translations': (json['translations'] as List?) ?? [],
-    };
-    return fromApiJson(withFlags, serializer: CustomSerializer());
-  }
+  Insertable<D> readRow(RowReader row);
 
   /// Hook4: disable (soft‑delete) any rows not in [liveIds].
   /// disables any authoritative enabled items, if they are no longer in current sync scope
@@ -283,21 +367,24 @@ abstract class BaseDataSource<T extends TableInfo<T, D>,
     // override in entities with disabling requirements
   }
 
-  /// extract item ID (must match the PK column).
+  /// The id of one item of the answer (it matches the PK column), or null
+  /// when it has none: then a skipped item names no stored row.
   @protected
-  dynamic extractId(Map<String, dynamic> json) => json['uid'];
-
-  D fromApiJson(
-    Map<String, dynamic> data, {
-    ValueSerializer? serializer,
-  });
+  String? idOf(Map<String, dynamic> json) =>
+      json['uid'] is String ? json['uid'] as String : null;
 }
 
-/// Helper for “extra” batch inserts
-@protected
-class CompanionInsert<T extends Table, D extends DataClass> {
-  CompanionInsert(this.table, this.entity);
+/// The replace of one child table by the child rows one answer gave
+/// ([BaseDataSource.readChildren]). It exists only once they are read, so
+/// no replace runs on children that were not read.
+class ChildReplace<R> {
+  ChildReplace(this.children, this._replace);
 
-  final TableInfo<T, D> table;
-  final Insertable<D> entity;
+  /// The child rows read, and the parents whose stored children stay.
+  final ChildRows<R> children;
+
+  final Future<void> Function(ChildRows<R> children) _replace;
+
+  /// Replaces the stored children, in the caller's transaction.
+  Future<void> run() => _replace(children);
 }

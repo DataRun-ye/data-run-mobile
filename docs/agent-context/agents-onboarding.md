@@ -35,6 +35,7 @@ Then read only the focused map for the boundary being changed:
 - `07-repeat-uid-contract.md`: implemented repeat identity and metadata
   contract.
 - `08-validation-baseline.md`: current executable checks and limits.
+- [`14-test-strategy.md`](14-test-strategy.md): how the app is tested: levels, configurations, determinism, the CI gate, and what exists today.
 
 Focused maps own technical detail. Do not duplicate their tables into `09`; update the owner document when evidence changes.
 
@@ -92,7 +93,7 @@ The following are not alternative active form stores:
 - submission pulling is excluded and its datasource was removed;
 - `lib/data/metadata_submission_update.provider.dart` remains reachable from reference fields but currently returns no records;
 - calculated fields parse but do not calculate and are unsupported/incomplete;
-- `user_form_permissions` is fetched and stored, but active authorization reads are not proven; `assignment_forms` is the proven access source.
+- `assignment_forms` is the proven access source; the unread `user_form_permissions` sync and table went in schema 11 (C2).
 
 Do not recreate a removed path because its former table or class name sounds appropriate.
 

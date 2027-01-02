@@ -33,7 +33,6 @@ extension DataInstancesDaoExpressionExtension on DataInstancesDao {
       versionNumber: templateVersion.versionNumber,
       fields: templateVersion.fields.build(),
       sections: templateVersion.sections.build(),
-      options: (templateVersion.options ?? []).build(),
     );
   }
 }

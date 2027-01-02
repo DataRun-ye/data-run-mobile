@@ -1,6 +1,7 @@
 import 'package:datarunmobile/database/shared/d_identifiable_model.dart';
 import 'package:datarunmobile/app/di/injection.dart';
 import 'package:datarunmobile/commons/custom_widgets/async_value.widget.dart';
+import 'package:datarunmobile/core/util/team_label.dart';
 import 'package:datarunmobile/data/teams.provider.dart';
 import 'package:datarunmobile/features/form_submission/application/element/form_element.dart';
 import 'package:datarunmobile/features/form_submission/application/element/form_element_validator/form_element_validator.dart';
@@ -50,7 +51,10 @@ class QReactiveTeamSelectChip extends ConsumerWidget {
               child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                   // mainAxisSize: MainAxisSize.min,
-                  children: <Widget>[const Icon(Icons.group), Text(team.name)]),
+                  children: <Widget>[
+                    const Icon(Icons.group),
+                    Text(teamLabelOf(team.code)),
+                  ]),
             ))
         .toList();
   }

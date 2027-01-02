@@ -1,7 +1,8 @@
-import 'package:datarunmobile/di/app_environment.dart';
 import 'package:datarunmobile/commons/custom_widgets/connectivity_builder.dart';
 import 'package:datarunmobile/commons/custom_widgets/exception_indicators/no_connection_indicator.dart';
-import 'package:datarunmobile/generated/l10n.dart';
+import 'package:datarunmobile/core/app_identity.dart';
+import 'package:datarunmobile/features/login/presentation/login_view.dart'
+    show LoginSpacing;
 import 'package:flutter/material.dart';
 
 class LoginViewHeader extends StatelessWidget {
@@ -13,48 +14,31 @@ class LoginViewHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     return ConnectivityBuilder(
-      onlineBuilder: (BuildContext, WidgetRef) => Container(
-        padding: const EdgeInsets.only(top: 20, bottom: 20),
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-            gradient: LinearGradient(
-                begin: Alignment.topRight,
-                end: Alignment.bottomLeft,
-                colors: [
-                  cs.onPrimaryContainer,
-                  cs.onPrimaryContainer,
-                ]),
-            boxShadow: const [
-              BoxShadow(
-                  offset: Offset.zero,
-                  spreadRadius: 0,
-                  blurRadius: .5,
-                  color: Colors.black)
-            ],
-            borderRadius: const BorderRadius.only(
-                bottomLeft: Radius.circular(30),
-                bottomRight: Radius.circular(30))),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.start,
-          children: [
-            Image.asset(
-              'assets/launcher_icon/header_logo_white.png',
-              height: 80,
-              width: 80,
-            ),
-            Text(
-              AppEnvironment.isDev
-                  ? S.of(context).datarun
-                  : S.of(context).nmcpYemen,
-              style: TextStyle(
-                fontSize: 16,
-                fontWeight: FontWeight.bold,
-                color: cs.primary.withValues(alpha: 0.9),
-              ),
-            ),
-            const SizedBox(height: 16),
-          ],
-        ),
+      // The brand: the system's mark over its name, «Datarun» in every
+      // language, straight on the page, both in the page's paired colour
+      // (the white mark tinted with it), as the launcher icon draws the
+      // mark in one colour.
+      onlineBuilder: (BuildContext, WidgetRef) => Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Image.asset(
+            appMarkAsset,
+            key: const ValueKey('login-mark'),
+            height: LoginSpacing.mark,
+            color: cs.onSurface,
+            colorBlendMode: BlendMode.srcIn,
+            // The name under it says it.
+            excludeFromSemantics: true,
+          ),
+          const SizedBox(height: LoginSpacing.markToName),
+          Text(
+            appName,
+            style: Theme.of(context).textTheme.headlineMedium?.copyWith(
+                  fontWeight: FontWeight.w600,
+                  color: cs.onSurface,
+                ),
+          ),
+        ],
       ),
       offlineBuilder: (BuildContext, WidgetRef) => NoConnectionIndicator(),
     );

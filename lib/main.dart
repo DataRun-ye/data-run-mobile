@@ -8,6 +8,8 @@ import 'package:datarunmobile/core/telemetry/app_telemetry.dart';
 import 'package:datarunmobile/core/user_session/app_locale_policy.dart';
 import 'package:datarunmobile/core/user_session/preference.provider.dart';
 import 'package:datarunmobile/features/common_ui_element/common/app_colors.dart';
+import 'package:datarunmobile/features/home/presentation/practice_bar.dart';
+import 'package:datarunmobile/features/sync/presentation/sync_when_resumed.dart';
 import 'package:datarunmobile/generated/l10n.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart'
@@ -73,12 +75,9 @@ class App extends ConsumerWidget {
       debugShowCheckedModeBanner: false,
       themeMode: themeMode,
       theme: buildTheme(
-          colorSeed: colorSeed,
-          base: ThemeData.light(useMaterial3: true),
-          platform: Theme.of(context).platform),
+          colorSeed: colorSeed, platform: Theme.of(context).platform),
       darkTheme: buildTheme(
           colorSeed: colorSeed,
-          base: ThemeData.dark(useMaterial3: true),
           platform: Theme.of(context).platform,
           brightness: Brightness.dark),
       locale: AppLocalePolicy.explicitLocale(language, supportedLocales),
@@ -98,6 +97,10 @@ class App extends ConsumerWidget {
       ],
       //
       initialRoute: Routes.splashView,
+      builder: (context, child) => PracticeBar(
+        navigatorKey: StackedService.navigatorKey,
+        child: SyncWhenResumed(child: child ?? const SizedBox.shrink()),
+      ),
     );
   }
 
@@ -113,9 +116,15 @@ class App extends ConsumerWidget {
     GlobalWidgetsLocalizations.delegate,
   ];
 
+  /// The app's theme in [brightness], on [colorSeed]'s scheme.
+  ///
+  /// The theme is built from the scheme, so every colour Flutter derives
+  /// (the page, the canvas, cards, the selected table header) is the
+  /// scheme's; only then come the app's overrides. Copying a stock theme
+  /// with the scheme swapped in keeps the colours it derived from Material's
+  /// purple baseline.
   ThemeData buildTheme(
       {required ColorSeed colorSeed,
-      required ThemeData base,
       required TargetPlatform platform,
       Brightness brightness = Brightness.light}) {
     final cs = ColorScheme.fromSeed(
@@ -126,34 +135,60 @@ class App extends ConsumerWidget {
     final barBg = isDark ? cs.surface : cs.primary;
     final barFg = isDark ? cs.onSurface : cs.onPrimary;
 
-    return base.copyWith(
-      iconTheme: base.iconTheme.copyWith(color: cs.outlineVariant),
+    final base = ThemeData(
+      useMaterial3: true,
       colorScheme: cs,
-      visualDensity: VisualDensity.adaptivePlatformDensity,
       typography: Typography.material2021(platform: platform, colorScheme: cs),
+      // The selected records' header in a paginated table.
+      secondaryHeaderColor: cs.surfaceContainerHighest,
+    );
+
+    return base.copyWith(
+      // Icons outside a component: the scheme's colour for icons on its
+      // surfaces.
+      iconTheme: base.iconTheme.copyWith(color: cs.onSurfaceVariant),
+      // An icon button paints its icon in the icon theme's colour, over its
+      // own variant's, whenever that colour is not Flutter's default
+      // (IconButton.themeStyleOf): a filled or tonal button's icon took the
+      // icon theme's and read 1.0:1 to 2.3:1 on its fill. A theme colour
+      // that resolves to none hands each variant back its own: onPrimary
+      // on a filled button, onSecondaryContainer on a tonal one,
+      // onSurfaceVariant on a plain one. A bar still sets its own.
+      iconButtonTheme: const IconButtonThemeData(
+        style: ButtonStyle(
+          foregroundColor: WidgetStatePropertyAll<Color?>(null),
+          iconColor: WidgetStatePropertyAll<Color?>(null),
+          overlayColor: WidgetStatePropertyAll<Color?>(null),
+        ),
+      ),
+      visualDensity: VisualDensity.adaptivePlatformDensity,
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
           foregroundColor: cs.primary,
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
         ),
       ),
+      // On the bar: a tab not selected reads 4.5:1 or more (at 0.5 it read
+      // 4.2:1), and the selected one's indicator 3:1 or more (the scheme's
+      // primary vanished on the light theme's primary bar).
       tabBarTheme: base.tabBarTheme.copyWith(
-        labelColor: barFg.withValues(alpha: 0.8),
-        unselectedLabelColor: barFg.withValues(alpha: 0.5),
+        labelColor: barFg,
+        unselectedLabelColor: barFg.withValues(alpha: 0.7),
+        indicatorColor: barFg,
       ),
       appBarTheme: base.appBarTheme.copyWith(
         backgroundColor: barBg,
         foregroundColor: barFg,
         centerTitle: true,
-        iconTheme: IconThemeData(color: barFg.withValues(alpha: 0.6)),
+        // The drawer and back icons as the actions: one weight on one bar.
+        iconTheme: IconThemeData(color: barFg),
         actionsIconTheme: IconThemeData(color: barFg),
         surfaceTintColor: barBg,
-        systemOverlayStyle: SystemUiOverlayStyle(
-          statusBarBrightness: isDark ? Brightness.dark : Brightness.light,
-          statusBarIconBrightness: isDark ? Brightness.light : Brightness.dark,
-          systemNavigationBarIconBrightness:
-              isDark ? Brightness.light : Brightness.dark,
-        ),
+        // The app is drawn edge to edge: the bar runs under the status
+        // bar, whose icons take the brightness that reads on the bar's own
+        // colour (light on the light theme's dark bar), and the navigation
+        // bar's icons the one that reads on the page.
+        systemOverlayStyle: _overlayStyleOn(barBg, page: cs.surface),
       ),
       cardTheme: CardThemeData(
         color: cs.surfaceContainerLow,
@@ -211,9 +246,12 @@ class App extends ConsumerWidget {
           padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
         ),
       ),
+      // The tonal pair of the home card's "+": every floating button (the
+      // summary's and the records table's "+", the form's save) is the
+      // same button.
       floatingActionButtonTheme: FloatingActionButtonThemeData(
-        backgroundColor: cs.secondary,
-        foregroundColor: cs.onSecondary,
+        backgroundColor: cs.secondaryContainer,
+        foregroundColor: cs.onSecondaryContainer,
         elevation: 4,
       ),
       actionIconTheme: ActionIconThemeData(
@@ -242,6 +280,59 @@ class App extends ConsumerWidget {
           ),
         ),
       ),
+      // Every state's colour from the scheme, as Material 3's defaults
+      // give them, for every checkbox: those of the records' and a repeat's
+      // tables (LazyTable) included.
+      checkboxTheme: CheckboxThemeData(
+        fillColor: WidgetStateProperty.resolveWith((states) {
+          if (!states.contains(WidgetState.selected)) return Colors.transparent;
+          if (states.contains(WidgetState.disabled)) {
+            return cs.onSurface.withValues(alpha: 0.38);
+          }
+          if (states.contains(WidgetState.error)) return cs.error;
+          return cs.primary;
+        }),
+        checkColor: WidgetStateProperty.resolveWith((states) {
+          if (!states.contains(WidgetState.selected)) return Colors.transparent;
+          if (states.contains(WidgetState.disabled)) return cs.surface;
+          if (states.contains(WidgetState.error)) return cs.onError;
+          return cs.onPrimary;
+        }),
+        side: WidgetStateBorderSide.resolveWith((states) {
+          if (states.contains(WidgetState.selected)) {
+            return const BorderSide(width: 0, color: Colors.transparent);
+          }
+          if (states.contains(WidgetState.disabled)) {
+            return BorderSide(
+                width: 2, color: cs.onSurface.withValues(alpha: 0.38));
+          }
+          if (states.contains(WidgetState.error)) {
+            return BorderSide(width: 2, color: cs.error);
+          }
+          if (states.contains(WidgetState.pressed) ||
+              states.contains(WidgetState.hovered) ||
+              states.contains(WidgetState.focused)) {
+            return BorderSide(width: 2, color: cs.onSurface);
+          }
+          return BorderSide(width: 2, color: cs.onSurfaceVariant);
+        }),
+        overlayColor: WidgetStateProperty.resolveWith((states) {
+          final selected = states.contains(WidgetState.selected);
+          if (states.contains(WidgetState.pressed)) {
+            return (selected ? cs.onSurface : cs.primary)
+                .withValues(alpha: 0.1);
+          }
+          if (states.contains(WidgetState.hovered)) {
+            return (selected ? cs.primary : cs.onSurface)
+                .withValues(alpha: 0.08);
+          }
+          if (states.contains(WidgetState.focused)) {
+            return (selected ? cs.primary : cs.onSurface)
+                .withValues(alpha: 0.1);
+          }
+          return Colors.transparent;
+        }),
+      ),
       radioTheme: RadioThemeData(
         fillColor: WidgetStateProperty.resolveWith((states) {
           if (states.contains(WidgetState.selected)) return cs.primary;
@@ -251,7 +342,10 @@ class App extends ConsumerWidget {
       textTheme: _buildShrineTextTheme(base.textTheme),
       chipTheme: base.chipTheme.copyWith(
         secondarySelectedColor: cs.primaryFixedDim,
-        checkmarkColor: DColors.Orange600,
+        // A selected chip's own "on" colour, the one its label takes, on a
+        // choice chip's selected colour and a filter chip's alike: an
+        // orange read 1.3:1 to 2.2:1 there.
+        checkmarkColor: cs.onSecondaryContainer,
         elevation: 2,
         pressElevation: 2,
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
@@ -261,6 +355,22 @@ class App extends ConsumerWidget {
         ),
       ),
       splashColor: cs.primary.withValues(alpha: 0.08),
+    );
+  }
+
+  /// The system bars' icons over [bar] (the status bar) and [page] (the
+  /// navigation bar): light on a dark colour, dark on a light one. iOS
+  /// names the status bar by its background's brightness instead.
+  static SystemUiOverlayStyle _overlayStyleOn(Color bar,
+      {required Color page}) {
+    Brightness iconsOn(Color color) =>
+        ThemeData.estimateBrightnessForColor(color) == Brightness.dark
+            ? Brightness.light
+            : Brightness.dark;
+    return SystemUiOverlayStyle(
+      statusBarBrightness: ThemeData.estimateBrightnessForColor(bar),
+      statusBarIconBrightness: iconsOn(bar),
+      systemNavigationBarIconBrightness: iconsOn(page),
     );
   }
 

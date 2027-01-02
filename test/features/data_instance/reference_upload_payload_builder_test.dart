@@ -1,3 +1,5 @@
+import 'package:datarunmobile/core/exception/d_error_code.dart';
+import 'package:datarunmobile/core/exception/upload_not_built.dart';
 import 'package:datarunmobile/core/form/element_template/field_template.entity.dart';
 import 'package:datarunmobile/core/form/element_template/section_template.entity.dart';
 import 'package:datarunmobile/database/app_database.dart';
@@ -7,6 +9,7 @@ import 'package:datarunmobile/database/shared/value_type.dart';
 import 'package:datarunmobile/data/reference_entry_repository.dart';
 import 'package:datarunmobile/features/data_instance/application/reference_upload_payload_builder.dart';
 import 'package:datarunmobile/features/data_instance/application/reference_value_extractor.dart';
+import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -33,7 +36,8 @@ void main() {
 
   test('adds deduplicated definitions for ordinary and nested References',
       () async {
-    await repository.upsertRemotePage(
+    await repository.replaceScope(
+      droppable: const {},
       orgUnitUid: 'org-1',
       entries: const [
         ReferenceEntry(
@@ -62,7 +66,7 @@ void main() {
       },
     );
 
-    final payload = (await builder.build([submission])).single;
+    final payload = (await builder.build([submission])).payloads.values.single;
 
     expect(
       payload['referenceDefinitions'],
@@ -80,14 +84,15 @@ void main() {
       formData: {'topReference': 'a1234567890'},
     );
 
-    final payload = (await builder.build([submission])).single;
+    final payload = (await builder.build([submission])).payloads.values.single;
 
     expect(payload, isNot(contains('referenceDefinitions')));
     expect(payload['formData'], {'topReference': 'a1234567890'});
   });
 
   test('does not define a UID cached under another org unit', () async {
-    await repository.upsertRemotePage(
+    await repository.replaceScope(
+      droppable: const {},
       orgUnitUid: 'org-2',
       entries: const [
         ReferenceEntry(
@@ -101,18 +106,58 @@ void main() {
     final payload = (await builder.build([
       _submission(formData: {'topReference': 'a1234567890'}),
     ]))
+        .payloads
+        .values
         .single;
 
     expect(payload, isNot(contains('referenceDefinitions')));
     expect(payload['formData'], {'topReference': 'a1234567890'});
   });
 
-  test('rejects malformed Reference UIDs before the network request', () {
+  test('reports a malformed Reference UID before the network request',
+      () async {
     final submission = _submission(
       formData: {'topReference': 'not-a-uid'},
     );
 
-    expect(() => builder.build([submission]), throwsFormatException);
+    final built = await builder.build([submission]);
+
+    expect(built.payloads, isEmpty);
+    expect(
+        built.failures[submission.id],
+        isA<UploadNotBuilt>().having((e) => e.errorCode, 'errorCode',
+            DRunErrorCode.uploadInvalidHousehold));
+  });
+
+  test(
+      'names why a record cannot be built: its version not on the phone, '
+      'its household record without an assignment or with one not on the '
+      'phone (N4, N2)', () async {
+    final noVersion = _submission(id: 'no-version', formData: const {})
+        .copyWith(templateVersion: 'version-missing');
+    final noAssignment = _submission(
+      id: 'no-assignment',
+      formData: {'topReference': 'a1234567890'},
+    ).copyWith(assignment: const Value(null));
+    final unknownAssignment = _submission(
+      id: 'unknown-assignment',
+      formData: {'topReference': 'a1234567890'},
+    ).copyWith(assignment: const Value('assignment-not-here'));
+
+    final built =
+        await builder.build([noVersion, noAssignment, unknownAssignment]);
+
+    expect(built.payloads, isEmpty);
+    expect({
+      for (final MapEntry(key: id, value: error) in built.failures.entries)
+        id: (error as UploadNotBuilt).errorCode,
+    }, {
+      'no-version': DRunErrorCode.uploadFormVersionMissing,
+      // Syncing cannot give a record an assignment; syncing can bring one
+      // that is missing.
+      'no-assignment': DRunErrorCode.uploadNoAssignment,
+      'unknown-assignment': DRunErrorCode.uploadAssignmentMissing,
+    });
   });
 
   test('resolves 250 repeat References in one bounded catalog lookup',
@@ -125,7 +170,8 @@ void main() {
         displayName: 'Reference Person Name $index',
       ),
     );
-    await repository.upsertRemotePage(
+    await repository.replaceScope(
+      droppable: const {},
       orgUnitUid: 'org-1',
       entries: entries,
     );
@@ -137,7 +183,7 @@ void main() {
       },
     );
 
-    final payload = (await builder.build([submission])).single;
+    final payload = (await builder.build([submission])).payloads.values.single;
 
     expect(payload['referenceDefinitions'], hasLength(250));
     expect(repository.lookupCalls, 1);
@@ -200,8 +246,8 @@ class _RecordingReferenceValueExtractor extends ReferenceValueExtractor {
 Future<void> _insertTemplate(AppDatabase database) async {
   await database.customStatement('''
     INSERT INTO form_templates
-      (id, version_uid, version_number, name)
-    VALUES ('form-1', 'version-1', 1, 'Reference form');
+      (id, name)
+    VALUES ('form-1', 'Reference form');
   ''');
   await database.into(database.formTemplateVersions).insert(
         FormTemplateVersion(
@@ -242,27 +288,24 @@ Future<void> _insertTemplate(AppDatabase database) async {
               repeatable: true,
             ),
           ],
-          options: const [],
         ),
       );
 }
 
 Future<void> _insertAssignment(AppDatabase database) async {
   await database.customStatement('''
-    INSERT INTO org_units (id, translations, name, path, level)
+    INSERT INTO org_units (id, name, path, level)
     VALUES
-      ('org-1', '{}', 'Org one', '/org-1', 1),
-      ('org-2', '{}', 'Org two', '/org-2', 1);
-    INSERT INTO projects (id, translations, name)
-    VALUES ('project-1', '{}', 'Project');
-    INSERT INTO activities (id, translations, name, project)
-    VALUES ('activity-1', '{}', 'Activity', 'project-1');
+      ('org-1', 'Org one', '/org-1', 1),
+      ('org-2', 'Org two', '/org-2', 1);
+    INSERT INTO activities (id, name)
+    VALUES ('activity-1', 'Activity');
     INSERT INTO teams (id, activity)
     VALUES ('team-1', 'activity-1');
     INSERT INTO assignments
-      (id, activity, team, org_unit, sync_state, disabled)
+      (id, activity, team, org_unit, disabled)
     VALUES
-      ('assignment-1', 'activity-1', 'team-1', 'org-1', 'synced', 0);
+      ('assignment-1', 'activity-1', 'team-1', 'org-1', 0);
   ''');
 }
 

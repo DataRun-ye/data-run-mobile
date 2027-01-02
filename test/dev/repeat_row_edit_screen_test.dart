@@ -3,7 +3,6 @@ import 'package:datarunmobile/app/di/injection.dart';
 import 'package:datarunmobile/core/form/element_template/section_template.entity.dart';
 import 'package:datarunmobile/core/form/element_template/template.dart';
 import 'package:datarunmobile/database/app_database.dart';
-import 'package:datarunmobile/database/shared/form_option.dart';
 import 'package:datarunmobile/database/shared/form_template_model.dart';
 import 'package:datarunmobile/data/form_template_repository.dart';
 import 'package:datarunmobile/features/form_submission/application/element/form_element.dart';
@@ -75,13 +74,13 @@ void main() {
     expect(find.text('Unsaved changes'), findsOneWidget);
     expect(find.text('Save'), findsNothing);
 
-    await tester.tap(find.text('Cancel'));
+    await tester.tap(find.text('Keep editing'));
     await tester.pumpAndSettle();
     expect(find.byType(EditRowScreen), findsOneWidget);
 
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Discard'));
+    await tester.tap(find.text('Leave without saving'));
     await tester.pumpAndSettle();
 
     expect(harness.result, RepeatRowEditResult.discarded);
@@ -103,6 +102,32 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(harness.saveCount, 1);
+    expect(harness.result, RepeatRowEditResult.saved);
+    expect(find.text('Open editor'), findsOneWidget);
+  });
+
+  testWidgets(
+      'a save the person stops (asked about content a rule hides) leaves '
+      'the row editor open, and a later one closes it', (tester) async {
+    harness.session
+      ..action = RepeatRowBackAction.confirm
+      ..saveable = true;
+    harness.saves = false;
+    await _pumpHost(tester, harness);
+
+    await tester.tap(find.text('Open editor'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Save'));
+    await tester.pumpAndSettle();
+
+    expect(harness.saveCount, 1);
+    expect(find.byType(EditRowScreen), findsOneWidget);
+    expect(harness.result, isNull);
+
+    harness.saves = true;
+    await tester.tap(find.byTooltip('Save'));
+    await tester.pumpAndSettle();
+    expect(harness.saveCount, 2);
     expect(harness.result, RepeatRowEditResult.saved);
     expect(find.text('Open editor'), findsOneWidget);
   });
@@ -194,6 +219,7 @@ Future<void> _pumpHost(WidgetTester tester, _EditHarness harness) {
                             if (error != null) {
                               throw error;
                             }
+                            return harness.saves;
                           },
                           onSaveError: (error, stackTrace) {
                             harness.reportedError = error;
@@ -228,7 +254,6 @@ _EditHarness _buildHarness() {
       versionNumber: 1,
       fields: BuiltList<Template>(),
       sections: BuiltList<Template>([repeatTemplate]),
-      options: BuiltList<FormOption>(),
     ),
   );
   final form = FormGroup({
@@ -301,6 +326,10 @@ class _EditHarness {
   final _TestEditSession session;
   RepeatRowEditResult? result;
   int saveCount = 0;
+
+  /// What the save answers: false when the person stopped it (asked first
+  /// about content a rule hides) and nothing was saved.
+  bool saves = true;
   Object? saveError;
   Object? reportedError;
 }

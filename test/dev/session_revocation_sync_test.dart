@@ -1,25 +1,21 @@
 import 'dart:async';
 
-import 'package:datarunmobile/app/di/injection.dart';
 import 'package:datarunmobile/core/auth/session_operation_tracker.dart';
 import 'package:datarunmobile/core/exception/http_errors.dart';
+import 'package:datarunmobile/core/http/http_client.dart';
 import 'package:datarunmobile/core/sync/model/sync_config.dart';
 import 'package:datarunmobile/core/sync/model/sync_progress_event.dart';
 import 'package:datarunmobile/core/sync/sync_logger.dart';
+import 'package:datarunmobile/core/settings/app_settings.dart';
+import 'package:datarunmobile/core/sync/sync_metadata_repository.dart';
 import 'package:datarunmobile/core/sync_manager/sync_manager.dart';
 import 'package:datarunmobile/datasource/abstract_datasource.dart';
 import 'package:dio/dio.dart' hide ProgressCallback;
 import 'package:drift/drift.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
-  setUp(() async {
-    await appLocator.reset();
-    appLocator.enableRegisteringMultipleInstancesOfOneType();
-  });
-
-  tearDown(appLocator.reset);
-
   test('configuration sync stops and drains after session revocation',
       () async {
     final operationTracker = SessionOperationTracker();
@@ -34,10 +30,12 @@ void main() {
       },
     );
     final later = _FakeDatasource(resourceName: 'later');
-    appLocator
-      ..registerFactory<AbstractDatasource<dynamic>>(() => rejected)
-      ..registerFactory<AbstractDatasource<dynamic>>(() => later);
-    final manager = SyncManager(operationTracker);
+    final manager = SyncManager(
+      operationTracker: operationTracker,
+      metadata: _NoRecord(),
+      settings: _NoSettings(),
+      resources: [rejected, later],
+    );
     addTearDown(() async {
       await manager.onDispose();
     });
@@ -47,6 +45,28 @@ void main() {
 
     expect(rejected.syncCalls, 1);
     expect(later.syncCalls, 0);
+  });
+
+  test(
+      'a revocation found by the settings read, the run\'s first request, '
+      'stops the run before any resource', () async {
+    SharedPreferences.setMockInitialValues({});
+    final prefs = await SharedPreferences.getInstance();
+    final first = _FakeDatasource(resourceName: 'first');
+    final second = _FakeDatasource(resourceName: 'second');
+    final manager = SyncManager(
+      operationTracker: SessionOperationTracker(),
+      metadata: _NoRecord(),
+      settings: AppSettingsReader(
+          _RevokingServer(), AppSettingsStore.forSession(prefs, () => null)),
+      resources: [first, second],
+    );
+    addTearDown(manager.onDispose);
+
+    await manager.syncAll();
+
+    expect(first.syncCalls + second.syncCalls, 0,
+        reason: 'no resource is asked for once the session is revoked');
   });
 
   test('global sync completes only after the final resource finishes',
@@ -74,10 +94,12 @@ void main() {
         progress?.call(_succeeded('final'));
       },
     );
-    appLocator
-      ..registerFactory<AbstractDatasource<dynamic>>(() => first)
-      ..registerFactory<AbstractDatasource<dynamic>>(() => finalResource);
-    final manager = SyncManager(operationTracker);
+    final manager = SyncManager(
+      operationTracker: operationTracker,
+      metadata: _NoRecord(),
+      settings: _NoSettings(),
+      resources: [first, finalResource],
+    );
     addTearDown(manager.onDispose);
 
     final sync = manager.syncAll();
@@ -118,10 +140,12 @@ void main() {
         progress?.call(_succeeded('succeeded'));
       },
     );
-    appLocator
-      ..registerFactory<AbstractDatasource<dynamic>>(() => failed)
-      ..registerFactory<AbstractDatasource<dynamic>>(() => succeeded);
-    final manager = SyncManager(operationTracker);
+    final manager = SyncManager(
+      operationTracker: operationTracker,
+      metadata: _NoRecord(),
+      settings: _NoSettings(),
+      resources: [failed, succeeded],
+    );
     addTearDown(manager.onDispose);
 
     await manager.syncAll();
@@ -165,10 +189,12 @@ void main() {
         progress?.call(_succeeded('alwaysSucceeds'));
       },
     );
-    appLocator
-      ..registerFactory<AbstractDatasource<dynamic>>(() => failsOnce)
-      ..registerFactory<AbstractDatasource<dynamic>>(() => alwaysSucceeds);
-    final manager = SyncManager(operationTracker);
+    final manager = SyncManager(
+      operationTracker: operationTracker,
+      metadata: _NoRecord(),
+      settings: _NoSettings(),
+      resources: [failsOnce, alwaysSucceeds],
+    );
     addTearDown(manager.onDispose);
 
     await manager.syncAll();
@@ -199,10 +225,12 @@ void main() {
       },
     );
     final later = _FakeDatasource(resourceName: 'later');
-    appLocator
-      ..registerFactory<AbstractDatasource<dynamic>>(() => first)
-      ..registerFactory<AbstractDatasource<dynamic>>(() => later);
-    final manager = SyncManager(operationTracker);
+    final manager = SyncManager(
+      operationTracker: operationTracker,
+      metadata: _NoRecord(),
+      settings: _NoSettings(),
+      resources: [first, later],
+    );
     addTearDown(manager.onDispose);
 
     final sync = manager.syncAll();
@@ -225,10 +253,12 @@ void main() {
       onSync: (_) => throw _connectionFailure(),
     );
     final later = _FakeDatasource(resourceName: 'later');
-    appLocator
-      ..registerFactory<AbstractDatasource<dynamic>>(() => unavailable)
-      ..registerFactory<AbstractDatasource<dynamic>>(() => later);
-    final manager = SyncManager(operationTracker);
+    final manager = SyncManager(
+      operationTracker: operationTracker,
+      metadata: _NoRecord(),
+      settings: _NoSettings(),
+      resources: [unavailable, later],
+    );
     addTearDown(manager.onDispose);
 
     await manager.syncAll();
@@ -276,11 +306,59 @@ class _FakeDatasource implements AbstractDatasource<dynamic> {
   Future<List<Insertable<dynamic>>> syncWithRemote({
     SyncConfig? options,
     ProgressCallback? progressCallback,
+    bool Function()? isCancelled,
   }) async {
     syncCalls++;
     await onSync?.call(progressCallback);
     return const [];
   }
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+/// A server that has revoked the session: the interceptor ends it and
+/// throws, whatever is asked.
+class _RevokingServer extends HttpClient<dynamic> {
+  @override
+  Future<Response<dynamic>> request({
+    required String resourceName,
+    String? path,
+    required String method,
+    Object? data,
+    Map<String, dynamic>? headers,
+  }) async =>
+      throw RevokeTokenException(
+          requestOptions: RequestOptions(path: '/api/v1/$resourceName'));
+}
+
+/// A run whose outcome is recorded nowhere: that is not what this tests.
+class _NoRecord implements SyncMetadataRepository {
+  @override
+  Future<void> recordAttempt() async {}
+
+  @override
+  Future<void> recordRunEnd(SyncRunOutcome outcome) async {}
+
+  @override
+  Future<bool> recordResources({
+    required Iterable<String> all,
+    required Iterable<String> ran,
+    required Set<String> succeeded,
+  }) async =>
+      false;
+
+  @override
+  Set<String> get resourcesToRetry => const {};
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+/// A run without the server's settings: they are not what this tests.
+class _NoSettings implements AppSettingsReader {
+  @override
+  Future<void> refresh() async {}
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);

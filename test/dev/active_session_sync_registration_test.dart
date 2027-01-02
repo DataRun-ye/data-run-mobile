@@ -43,14 +43,11 @@ void main() {
     expect(
       resourceNames.toSet(),
       unorderedEquals({
-        'projects',
         'activities',
-        'ouLevels',
         'orgUnits',
         'optionSets',
         'formTemplates',
         'teams',
-        'formPermissions',
         'assignments',
         'referenceEntries',
       }),

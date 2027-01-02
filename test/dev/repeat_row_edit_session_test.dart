@@ -74,6 +74,127 @@ void main() {
     graph.instance.dispose();
   });
 
+  // An edit not saved never goes without a question, whichever way the
+  // person leaves the row editor and whatever opened it: back asks
+  // («تغييرات غير محفوظة»); «حذف الصف» asks the opener's own confirm where
+  // it has one, the one question, else asks itself where an edit would go,
+  // for the opener's undo puts back the row as the record holds it, not
+  // the edit. With nothing unsaved, back closes, and an opener without a
+  // confirm deletes at once: its undo puts back all that went.
+  group('leaving a row the record holds, the session decides what to ask',
+      () {
+    for (final (exit, edited, openerConfirms, asks) in [
+      ('back', false, null, RepeatRowBackAction.close),
+      ('back', true, null, RepeatRowBackAction.confirm),
+      ('«حذف الصف»', false, false, RepeatRowDeleteAction.now),
+      ('«حذف الصف»', false, true, RepeatRowDeleteAction.openerConfirm),
+      ('«حذف الصف»', true, false, RepeatRowDeleteAction.confirmDiscard),
+      ('«حذف الصف»', true, true, RepeatRowDeleteAction.openerConfirm),
+    ]) {
+      final opener = switch (openerConfirms) {
+        null => '',
+        true => ', from an opener that confirms its delete',
+        false => ', from an opener whose delete is undone instead',
+      };
+      test('$exit, ${edited ? 'an edit not saved' : 'nothing changed'}'
+          '$opener: $asks', () {
+        final graph = _buildFormInstance(
+          repository,
+          initialValue: _initialPatients(),
+        );
+        addTearDown(graph.instance.dispose);
+        final patients = graph.root.element('patients') as RepeatSection;
+        final patient = patients.elements.single;
+        graph.instance.materializeRepeatItem(patient);
+        final session = RepeatRowEditSession(
+          formInstance: graph.instance,
+          parent: patients,
+          item: patient,
+          isNew: false,
+        );
+        if (edited) {
+          (patient.element('PatientName') as FieldInstance<String>)
+              .updateValue('Changed name', emitEvent: false);
+        }
+
+        expect(
+          openerConfirms == null
+              ? session.backAction
+              : session.deleteAction(openerConfirms: openerConfirms),
+          asks,
+        );
+      });
+    }
+  });
+
+  group('the row «حذف الصف» deletes', () {
+    late ({FormInstance instance, Section root}) graph;
+    late RepeatSection patients;
+    late RepeatItemInstance patient;
+    late RepeatRowEditSession session;
+
+    setUp(() {
+      graph = _buildFormInstance(
+        repository,
+        initialValue: _initialPatients(),
+      );
+      patients = graph.root.element('patients') as RepeatSection;
+      patient = patients.elements.single;
+      graph.instance.materializeRepeatItem(patient);
+      session = RepeatRowEditSession(
+        formInstance: graph.instance,
+        parent: patients,
+        item: patient,
+        isNew: false,
+      );
+    });
+
+    tearDown(() => graph.instance.dispose());
+
+    String? nameOf(RepeatItemInstance row) =>
+        (row.element('PatientName') as FieldInstance<String>).value;
+
+    test(
+        'is the row as the record holds it: an edit not saved is discarded '
+        'first, the form as it was before the edit', () {
+      (patient.element('PatientName') as FieldInstance<String>)
+          .updateValue('Changed name', emitEvent: false);
+
+      final row = session.rowToDelete();
+
+      expect(row, isNot(same(patient)));
+      expect(patients.elements.single, same(row));
+      expect(nameOf(row), 'Original name');
+      expect(row.uid, '01K0PATIENT00000000000000');
+      expect(patients.elementControl.controls.single, isNot(isA<FormGroup>()),
+          reason: 'put away, as the editor leaves it');
+      expect(graph.instance.form.pristine, isTrue);
+    });
+
+    test('with nothing changed, is the row itself, put away as the editor '
+        'leaves it', () {
+      final row = session.rowToDelete();
+
+      expect(row, same(patient));
+      expect(patients.elements.single, same(patient));
+      expect(row.retainedValue['PatientName'], 'Original name');
+      expect(patients.elementControl.controls.single, isNot(isA<FormGroup>()));
+    });
+
+    test('a row just added has none: back takes it away', () {
+      final added = graph.instance.appendRow(patients);
+      graph.instance.materializeRepeatItem(added);
+      final adding = RepeatRowEditSession(
+        formInstance: graph.instance,
+        parent: patients,
+        item: added,
+        isNew: true,
+      );
+
+      expect(adding.rowToDelete, throwsStateError);
+    });
+  });
+
   test('discard restores an existing row and its nested collection exactly',
       () {
     final graph = _buildFormInstance(
@@ -97,7 +218,7 @@ void main() {
 
     patientName.updateValue('Changed name', emitEvent: false);
     graph.instance.onRemoveRepeatedItem(0, investigations);
-    graph.instance.onAddRepeatedItem(investigations);
+    graph.instance.appendRow(investigations);
 
     final restored = session.discard()!;
     final restoredInvestigations =
@@ -231,7 +352,7 @@ void main() {
       isNew: false,
     );
     final investigations = patient.element('investigations') as RepeatSection;
-    final newInvestigation = graph.instance.onAddRepeatedItem(investigations);
+    final newInvestigation = graph.instance.appendRow(investigations);
     graph.instance.materializeRepeatItem(newInvestigation);
     final newSession = RepeatRowEditSession(
       formInstance: graph.instance,
@@ -268,7 +389,7 @@ void main() {
     final patients = graph.root.element('patients') as RepeatSection;
     final formWasDirty = graph.instance.form.dirty;
     final formWasTouched = graph.instance.form.touched;
-    final provisional = graph.instance.onAddRepeatedItem(patients);
+    final provisional = graph.instance.appendRow(patients);
     graph.instance.materializeRepeatItem(provisional);
     final session = RepeatRowEditSession(
       formInstance: graph.instance,
@@ -278,7 +399,7 @@ void main() {
       formWasDirtyBeforeEdit: formWasDirty,
       formWasTouchedBeforeEdit: formWasTouched,
     );
-    final laterRow = graph.instance.onAddRepeatedItem(patients);
+    final laterRow = graph.instance.appendRow(patients);
 
     expect(session.isNew, isTrue);
     expect(session.hasChanges, isFalse);
@@ -327,16 +448,18 @@ void main() {
     expect(tableSource.selectedItems, [second]);
     expect(selectionChanges, 2);
 
-    tableSource.getRow(0)!.onSelectChanged!(false);
+    tableSource.setSelected(0, false);
 
     expect(tableSource.selectedRowCount, 0);
     expect(selectionChanges, 3);
 
+    // A read-only record's rows offer no edit or delete to a screen
+    // reader, as their table shows none (and no checkbox).
     final readOnlySource = RepeatTableDataSource(
       elements: [second],
       editable: false,
     );
-    expect(readOnlySource.getRow(0)!.onSelectChanged, isNull);
+    expect(readOnlySource.actionsOf(0), isEmpty);
 
     tableSource.dispose();
     readOnlySource.dispose();
@@ -377,7 +500,7 @@ void main() {
     await Future<void>.delayed(Duration.zero);
     expect(collectionEvents, 1);
 
-    final newRow = graph.instance.onAddRepeatedItem(patients);
+    final newRow = graph.instance.appendRow(patients);
     final normalized = RepeatMetadataNormalizer.normalizeFormData(
       Map<String, dynamic>.from(graph.root.value),
       submissionUid: 'submission-1',
@@ -517,7 +640,6 @@ Map<String, Object?> _initialPatients() => <String, Object?>{
       versionUid: 'version-1',
     ),
     fieldKeysRegistery: FieldContextRegistry(),
-    initialValue: initialValue,
   );
   return (instance: instance, root: root);
 }

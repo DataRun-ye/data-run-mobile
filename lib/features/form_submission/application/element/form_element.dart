@@ -12,6 +12,8 @@ import 'package:datarunmobile/core/form/rule/choice_filter.dart';
 import 'package:datarunmobile/core/form/rule/rule_action.dart';
 import 'package:datarunmobile/core/form/rule/rule_parse_extension.dart';
 import 'package:datarunmobile/core/logging/new_app_logging.dart';
+import 'package:datarunmobile/core/util/latin_digits_input_formatter.dart';
+import 'package:datarunmobile/core/util/number_field_input_formatter.dart';
 import 'package:datarunmobile/database/shared/form_option.dart';
 import 'package:datarunmobile/database/shared/value_type.dart';
 import 'package:datarunmobile/data/reference_uid.dart';
@@ -20,16 +22,19 @@ import 'package:datarunmobile/features/form_submission/application/element/form_
 import 'package:datarunmobile/features/form_submission/application/element/form_element_validator/form_element_validator.dart';
 import 'package:datarunmobile/features/form_submission/application/element/rule.extension.dart';
 import 'package:datarunmobile/features/form_submission/presentation/field/custom_reactive_widget/age/age_value.dart';
-import 'package:equatable/equatable.dart';
+import 'package:datarunmobile/features/scanned_code/application/duplicate_code_validator.dart';
+import 'package:datarunmobile/features/scanned_code/application/label_count_validator.dart';
+import 'package:datarunmobile/features/scanned_code/application/scan_fills.dart';
+import 'package:datarunmobile/features/scanned_code/application/sent_codes.dart';
 import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/material.dart';
-import 'package:gs1_barcode_parser/gs1_barcode_parser.dart';
+import 'package:flutter/services.dart' show TextInputFormatter;
 import 'package:reactive_forms/reactive_forms.dart';
 import 'package:rxdart/rxdart.dart';
+import 'package:scanned_code/scanned_code.dart';
 
 part 'element_dependency.extension.dart';
 part 'field_instance.dart';
-part 'gs1_scanned_item.dart';
 part 'repeat_section.dart';
 part 'repeat_item_instance.dart';
 part 'section_element.dart';
@@ -119,6 +124,13 @@ sealed class FormElementInstance<T> {
   bool get visible => !hidden;
 
   bool get mandatory => _elementState.mandatory;
+
+  /// A field this app cannot show ([FieldInstance], of a type the form does
+  /// not build): the person cannot give it a value, so neither its template
+  /// nor a rule (Show, Mandatory, Error, its validation rule) makes it
+  /// mandatory or gives it an error, and it never blocks completion. Its
+  /// value is kept as it is.
+  bool get unsupported => false;
 
   String? get elementPath => name == null ? null : pathBuilder(name!);
 
@@ -242,7 +254,7 @@ sealed class FormElementInstance<T> {
       return;
     }
 
-    final templateMandatory = _template.mandatory;
+    final templateMandatory = _template.mandatory && !unsupported;
     updateStatus(
         _elementState.copyWith(hidden: false, mandatory: templateMandatory),
         emitEvent: emitEvent);
@@ -262,6 +274,10 @@ sealed class FormElementInstance<T> {
 
   void markAsMandatory({bool updateParent = true, bool emitEvent = true}) {
     logDebug('1.${elementPath}, markAsMandatory: ${_getDebugState()}.');
+    if (unsupported) {
+      logDebug('_.${elementPath}, markAsMandatory, return: unsupported.');
+      return;
+    }
     if (mandatory && _hasRequiredValidator) {
       logDebug('_.${elementPath}, markAsMandatory, return: already mandatory.');
       return;
@@ -329,7 +345,7 @@ sealed class FormElementInstance<T> {
     bool updateParent = true,
     bool emitEvent = true,
   }) {
-    if (ruleErrors[key] == value) {
+    if (unsupported || ruleErrors[key] == value) {
       return;
     }
     _updateRuleErrors(
@@ -535,8 +551,11 @@ final class _FormValidationPass {
     FieldTemplate template,
     Object? value, {
     required bool mandatory,
+    SentCodes sent = SentCodes.none,
+    bool scanSettingsRefused = false,
   }) {
-    final validators = FieldValidators.getValidators(template)
+    final validators = FieldValidators.getValidators(template,
+            sent: sent, scanSettingsRefused: scanSettingsRefused)
         .where((validator) => validator is! RequiredValidator)
         .toList();
     if (mandatory) {

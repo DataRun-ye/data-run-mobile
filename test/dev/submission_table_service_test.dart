@@ -185,15 +185,12 @@ Future<void> _seedSubmissionTable(AppDatabase db) async {
         activity: 'activity-1',
         team: 'team-1',
         orgUnit: 'org-unit-1',
-        syncState: InstanceSyncStatus.synced,
       ),
     );
     batch.insert(
       db.formTemplates,
       FormTemplatesCompanion.insert(
         id: 'form-1',
-        versionUid: 'version-1',
-        versionNumber: 1,
         name: 'Form',
       ),
     );

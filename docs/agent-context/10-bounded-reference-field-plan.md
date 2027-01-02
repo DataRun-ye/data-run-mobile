@@ -55,10 +55,56 @@ orgUnitUid
 displayName
 ```
 
+Since 6.1.3 (schema 9) the row also carries `addedOnPhone`, nullable: true
+for an entry the field added on this phone (`insertLocal`) until a list from
+the server for its place includes it (`replaceScope` writes it null); null
+for every entry stored before schema 9, which counts as the server's. The
+owner's go of 2026-12-21 asked for it: a record's move or split must know
+which entries it may take along, and a new record's place check which
+places have a list from the server. It is no sync state: nothing is sent or
+retried by it.
+
+Since 6.1.3 (schema 10) the row also carries `definitionSentDate`, nullable:
+when a send from this phone first carried, or may have carried, the entry's
+definition. A send writes it with its records' own date (`lastSyncDate`), in
+the transaction that marks them uploading, before the request
+(`DataInstancesDao.prepareUpload`, `RecordPlacement.dateDefinitionsSent`),
+for every entry of a record's own place that the record's data holds, read
+as the keep rule reads a record's use: every entry an upload defines, and at
+most a uid another field holds, or the entries of a record whose upload
+cannot be built. Nothing clears it: not an answer, a lost one, a list sync
+(which clears only `addedOnPhone`) or a move. It is a fact apart from
+`addedOnPhone`, whose meaning the keep rule relies on, and no sync state
+either. Only a change of place reads it: an added entry moves with a record
+only while it is null (09, "A Record's Place"). Schema 10 dates, best effort,
+the entries stored before it: an entry added on the phone that a record
+dated by a send holds takes the earliest such date. It reads the sent
+records' data only when such an entry is left to date; a phone from 6.1.2
+has none, and reads no record. It cannot know an entry
+whose sending record was deleted, or edited away from it, before then, nor
+one a build before it moved: those stay null.
+
+Residual (verification V-L8, 2026-12-21; named, not changed): a send dates
+the entries of a record whose upload then cannot be built (its form version
+missing, an invalid list value), which is not sent. Once that record no
+longer uses such an entry, a record never sent that picks it is blocked
+from changing place as a pick from the old place's list
+(`placementListEntries`), whose advice, to choose the matching entry from
+the new place's list, cannot be followed: the server never got it. It is
+rare and safe: it blocks, and never corrupts. The person can remove the
+entry from the record, or add it again in the new place.
+
+Accepted (data review L6, 2026-12-21): an entry a phone added before
+schema 9 (6.1.2 or earlier) carries no marker either, so it counts as the
+server's although the server may not list it. The direction is safe: it
+blocks and never corrupts. A record that uses one cannot move or split it
+to another place (the block names the entry), and its place counts as one
+with a list, so the new-record place question is not asked there. No
+migration can tell such an entry from the server's: 6.1.2 stored no origin.
+
 The mobile must not add:
 
 - `source`;
-- `pendingCreate`;
 - `available`;
 - `lastSeenSyncRun`;
 - a synchronization-state enum;
@@ -300,14 +346,70 @@ It must not extend `BaseDataSource`. It:
    template contains `Reference`;
 2. groups them by local org unit;
 3. requests every page through one authorized assignment per group;
-4. upserts each page in a bounded transaction;
+4. once a village's pages have all arrived, replaces the phone's copy of that
+   village in one transaction (`ReferenceEntryRepository.replaceScope`);
 5. records one retryable sync-resource outcome;
-6. restarts from the first page on retry, relying on UID-idempotent upsert.
+6. restarts from the first page on retry.
 
-Each successful page is retained if a later page fails. Existing rows are not
-deleted merely because one fetch omitted them. A known UID's server name
-refreshes the local display name. A local row unknown to the server remains
-available for a later submission upload.
+Since 6.1.3, a village's successful list is the phone's list for that
+village: a known UID's server name refreshes the local display name, new
+entries are added, and entries the server no longer lists are dropped. A
+successful empty list means the village has none. A village whose fetch fails
+keeps its copy as it was, earlier pages included. Before 6.1.3 the sync only
+added and updated.
+
+No entry that work on the phone uses, or could use, is dropped. Each
+village's replace decides inside its own transaction, and the phone's one
+database connection runs nothing else until it ends. It drops an entry only
+when all of these hold:
+
+- the entry was on the phone when the sync began (`findUidsByScope`), so a
+  household added during the sync stays;
+- no record not yet sent (draft, finalized, failed, refused or uploading)
+  uses it at that moment (`findUidsUsedByUnsentRecords`, read in the same
+  transaction);
+- no form is open (`anyFormOpen` in `form_scope.dart`): a pick or an added
+  household lives only in the form until it is saved;
+- the run is not cancelled: by the sync screen's «إيقاف والمزامنة
+  لاحقًا», or by the session's end (a logout, a practice day's end, a
+  session revoked or expired). A cancel stops the run: no village starts after it, and no
+  village's list is replaced.
+
+A run nobody cancels, as a sync behind the home is while the person
+works, drops under the first three alone (decision D1 (a), 2026-12-21):
+they carry the safety
+(`test/data/list_sync_nobody_cancels_test.dart`: a household added, a
+draft saved, a form open, a record sent, a record moved and a record
+split, each while the run is on). One case keeps nothing: a record made
+while the run is on, with an entry the server no longer lists, sent and
+accepted before that place's replace. The entry is dropped on the phone
+while that sent record names it; it comes back when the server's list
+names it again. It is pinned by the same test. It needs no server
+deletion: an entry added on the phone and left unused (its form
+discarded) drops the same way when a record made during the run picks
+it and is sent and accepted between the server building that place's
+list and the phone's replace (a window under a second); the next sync
+brings it back.
+
+Households added on the phone therefore stay available for their record's
+upload. The marker agrees: a listed entry loses it; one not listed that an
+unsent record uses keeps it; one nothing uses goes. An entry added on the
+phone that the server lists under another place takes the server's place
+instead of failing the sync; an unmarked one in another place still fails
+it. Under the move's rule (09) neither a moved record's own send nor any
+other send carried the entries it takes along (`definitionSentDate`), so
+only what schema 10 could not date leads here: an entry a build before it
+moved, or one whose sending record was deleted, or edited away from it,
+before it. A record that uses the entry elsewhere is then refused E4119
+until it moves back to the entry's place, which the move allows: an entry
+already in the target place neither blocks nor moves.
+
+A record that never left the phone (no `lastSyncDate`, see 09, "A
+Record's Place") may move or split to another place with the entries added
+on the phone that only it uses and whose definition no send carried. The
+marker says only that no list sync has listed an entry yet, not that the
+server lacks it; the date says that a send carried, or may have carried,
+its definition, and stays.
 
 An incoming UID already cached under another org unit is a typed
 synchronization conflict. The mobile preserves its existing row and fails that
@@ -318,7 +420,13 @@ convention. Do not add a second cursor protocol or depend on an unbounded
 `paged=false` response.
 
 This rule deliberately avoids an `available` column, run markers, staging
-tables, and interpreting a network failure as deletion.
+tables, and interpreting a network failure as deletion. On a laptop, a sync
+of 300 villages of 400 names (3,000 records, 600 unsent) took 4.6 s when the
+server dropped a tenth of the entries and 2.9 s unchanged, against 2.6 s and
+2.3 s before the replace. The unsent-record lookup is one 3 ms pass at the
+start, and again inside each village's transaction only when that village
+still has something to drop
+(`test/dev/reference_list_replace_measurement_test.dart`).
 
 Assignment access controls whether the form workflow is reachable. Removing
 assignment access does not erase catalog identity or saved form values.
@@ -618,7 +726,10 @@ No runtime behavior changes in this slice.
 - Shared outer answers are entered once.
 - Existing repeat `Save and add another` remains the rapid-entry flow.
 - The field stores only a UID, never a name or object.
-- The mobile catalog stores only UID, org unit, and display name.
+- The mobile catalog stores only UID, org unit, and display name; since
+  6.1.3, besides, the two local facts a change of place reads
+  (`addedOnPhone`, schema 9; `definitionSentDate`, schema 10), neither a
+  sync state.
 - No domain name appears in implementation ownership.
 - No source, pending, availability, run-marker, or workflow state is added.
 - New names follow the agreed four-part contract; imported names remain usable.

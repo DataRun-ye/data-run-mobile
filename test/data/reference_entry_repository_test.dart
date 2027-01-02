@@ -1,5 +1,6 @@
 import 'package:datarunmobile/core/form/element_template/field_template.entity.dart';
 import 'package:datarunmobile/database/app_database.dart';
+import 'package:datarunmobile/database/shared/submission_status.dart';
 import 'package:datarunmobile/database/shared/value_type.dart';
 import 'package:datarunmobile/data/reference_entry_repository.dart';
 import 'package:drift/drift.dart' show Value;
@@ -25,9 +26,9 @@ void main() {
       () async {
     await database.customStatement('''
       INSERT INTO assignments
-        (id, activity, team, org_unit, sync_state, disabled)
+        (id, activity, team, org_unit, disabled)
       VALUES
-        ('assignment-2', 'activity-1', 'team-1', 'org-1', 'synced', 0);
+        ('assignment-2', 'activity-1', 'team-1', 'org-1', 0);
       INSERT INTO assignment_forms
         (assignment, form, can_add_submissions)
       VALUES ('assignment-2', 'form-1', 1);
@@ -41,6 +42,25 @@ void main() {
       {'assignment-1', 'assignment-2'},
       contains(scopes.single.assignmentUid),
     );
+  });
+
+  test(
+      'the newest stored version decides, the one new records use, '
+      'whatever the form\'s row names', () async {
+    await database.into(database.formTemplateVersions).insert(
+          FormTemplateVersion(
+            id: 'version-2',
+            template: 'form-1',
+            versionNumber: 2,
+            fields: [
+              FieldTemplate(
+                  id: 'text-field', name: 'textField', type: ValueType.Text),
+            ],
+            sections: const [],
+          ),
+        );
+
+    expect(await repository.findSyncScopes(), isEmpty);
   });
 
   test('does not discover ordinary, read-only, or disabled assignment work',
@@ -89,9 +109,8 @@ void main() {
     expect(await repository.findSyncScopes(), isEmpty);
   });
 
-  test('upsert refreshes names but retains rows omitted by a server page',
-      () async {
-    await repository.upsertRemotePage(
+  test("a village's list sync drops what the server no longer lists", () async {
+    await repository.replaceScope(
       orgUnitUid: 'org-1',
       entries: const [
         ReferenceEntry(
@@ -102,12 +121,24 @@ void main() {
         ReferenceEntry(
           uid: 'b1234567890',
           orgUnitUid: 'org-1',
-          displayName: 'Local Name Stays Here',
+          displayName: 'Duplicate Name Here',
         ),
       ],
+      droppable: const {},
+    );
+    await repository.replaceScope(
+      orgUnitUid: 'org-2',
+      entries: const [
+        ReferenceEntry(
+          uid: 'c1234567890',
+          orgUnitUid: 'org-2',
+          displayName: 'Other Village Name',
+        ),
+      ],
+      droppable: const {},
     );
 
-    await repository.upsertRemotePage(
+    final dropped = await repository.replaceScope(
       orgUnitUid: 'org-1',
       entries: const [
         ReferenceEntry(
@@ -115,28 +146,314 @@ void main() {
           orgUnitUid: 'org-1',
           displayName: 'New Canonical Name Here',
         ),
+        ReferenceEntry(
+          uid: 'd1234567890',
+          orgUnitUid: 'org-1',
+          displayName: 'New Household Here',
+        ),
       ],
+      droppable: await _onPhone(repository, 'org-1'),
     );
 
-    expect(
-      (await repository.findInScope(
-        uid: 'a1234567890',
-        orgUnitUid: 'org-1',
-      ))
-          ?.displayName,
-      'New Canonical Name Here',
+    expect(dropped, 1);
+    expect(await _names(database), {
+      'a1234567890': 'New Canonical Name Here',
+      'c1234567890': 'Other Village Name',
+      'd1234567890': 'New Household Here',
+    });
+  });
+
+  test('a list refreshed once drops are no longer allowed drops nothing',
+      () async {
+    await repository.replaceScope(
+      orgUnitUid: 'org-1',
+      entries: const [
+        ReferenceEntry(
+          uid: 'a1234567890',
+          orgUnitUid: 'org-1',
+          displayName: 'Old Canonical Name Here',
+        ),
+        ReferenceEntry(
+          uid: 'b1234567890',
+          orgUnitUid: 'org-1',
+          displayName: 'Not Listed Any More',
+        ),
+      ],
+      droppable: const {},
     );
-    expect(
-      await repository.findInScope(
-        uid: 'b1234567890',
-        orgUnitUid: 'org-1',
-      ),
-      isNotNull,
+    var asked = 0;
+
+    final dropped = await repository.replaceScope(
+      orgUnitUid: 'org-1',
+      entries: const [
+        ReferenceEntry(
+          uid: 'a1234567890',
+          orgUnitUid: 'org-1',
+          displayName: 'New Canonical Name Here',
+        ),
+        ReferenceEntry(
+          uid: 'c1234567890',
+          orgUnitUid: 'org-1',
+          displayName: 'New Household Here',
+        ),
+      ],
+      droppable: await _onPhone(repository, 'org-1'),
+      mayDrop: () {
+        asked++;
+        return false;
+      },
     );
+
+    expect(asked, 1);
+    expect(dropped, 0);
+    expect(await _names(database), {
+      'a1234567890': 'New Canonical Name Here',
+      'b1234567890': 'Not Listed Any More',
+      'c1234567890': 'New Household Here',
+    });
+  });
+
+  test('an entry a record not yet sent uses stays after the server drops it',
+      () async {
+    await repository.replaceScope(
+      orgUnitUid: 'org-1',
+      entries: const [
+        ReferenceEntry(
+          uid: 'a1234567890',
+          orgUnitUid: 'org-1',
+          displayName: 'Listed Name Here',
+        ),
+        ReferenceEntry(
+          uid: 'b1234567890',
+          orgUnitUid: 'org-1',
+          displayName: 'Added On The Phone',
+        ),
+      ],
+      droppable: const {},
+    );
+    await _record(
+        database, 'draft000001', InstanceSyncStatus.draft, 'b1234567890');
+
+    final dropped = await repository.replaceScope(
+      orgUnitUid: 'org-1',
+      entries: const [],
+      droppable: await _onPhone(repository, 'org-1'),
+    );
+
+    expect(dropped, 1, reason: 'an empty list means the village has none');
+    expect(await _names(database), {'b1234567890': 'Added On The Phone'});
+  });
+
+  test('an entry added after the sync began is never dropped by it', () async {
+    await repository.replaceScope(
+      orgUnitUid: 'org-1',
+      entries: const [
+        ReferenceEntry(
+          uid: 'a1234567890',
+          orgUnitUid: 'org-1',
+          displayName: 'Listed Name Here',
+        ),
+        ReferenceEntry(
+          uid: 'b1234567890',
+          orgUnitUid: 'org-1',
+          displayName: 'Not Listed Any More',
+        ),
+      ],
+      droppable: const {},
+    );
+    final atStart = await repository.findUidsByScope({'org-1', 'org-2'});
+    expect(atStart, {
+      'org-1': {'a1234567890', 'b1234567890'},
+      'org-2': <String>{},
+    });
+    await repository.insertLocal(const ReferenceEntry(
+      uid: 'c1234567890',
+      orgUnitUid: 'org-1',
+      displayName: 'Added While The Lists Sync',
+    ));
+
+    final dropped = await repository.replaceScope(
+      orgUnitUid: 'org-1',
+      entries: const [
+        ReferenceEntry(
+          uid: 'a1234567890',
+          orgUnitUid: 'org-1',
+          displayName: 'Listed Name Here',
+        ),
+      ],
+      droppable: atStart['org-1']!,
+    );
+
+    expect(dropped, 1);
+    expect(await _names(database), {
+      'a1234567890': 'Listed Name Here',
+      'c1234567890': 'Added While The Lists Sync',
+    });
+  });
+
+  test('finds the entries used by records not yet sent, at any depth',
+      () async {
+    Future<void> record(
+      String id,
+      InstanceSyncStatus state,
+      Map<String, dynamic> formData,
+    ) =>
+        database.into(database.dataInstances).insert(
+              DataInstancesCompanion.insert(
+                id: id,
+                formTemplate: 'form-1',
+                templateVersion: 'version-1',
+                formData: Value(formData),
+                syncState: state,
+                isToUpdate: state == InstanceSyncStatus.synced,
+              ),
+            );
+
+    await record('draft000001', InstanceSyncStatus.draft, {
+      'household': 'a1234567890',
+    });
+    await record('final000001', InstanceSyncStatus.finalized, {
+      'section': {
+        'rows': [
+          {'_id': 'row-1', 'household': 'b1234567890'},
+        ],
+      },
+    });
+    await record('failed00001', InstanceSyncStatus.syncFailed, {
+      'household': 'c1234567890',
+    });
+    await record('upload00001', InstanceSyncStatus.uploading, {
+      'household': 'd1234567890',
+    });
+    await record('synced00001', InstanceSyncStatus.synced, {
+      'household': 'e1234567890',
+    });
+    await record('refused0001', InstanceSyncStatus.refused, {
+      'household': 'f1234567890',
+    });
+
+    final used = await repository.findUidsUsedByUnsentRecords();
+
+    expect(
+      used,
+      containsAll([
+        'a1234567890',
+        'b1234567890',
+        'c1234567890',
+        'd1234567890',
+        'f1234567890',
+      ]),
+    );
+    expect(used, isNot(contains('e1234567890')),
+        reason: 'a sent record no longer needs its entry on the phone');
+  });
+
+  test('an entry added on the phone is marked until a server list includes '
+      'it', () async {
+    await repository.replaceScope(
+      orgUnitUid: 'org-1',
+      entries: const [
+        ReferenceEntry(
+          uid: 'a1234567890',
+          orgUnitUid: 'org-1',
+          displayName: 'Listed Name Here',
+        ),
+      ],
+      droppable: const {},
+    );
+    await repository.insertLocal(const ReferenceEntry(
+      uid: 'b1234567890',
+      orgUnitUid: 'org-1',
+      displayName: 'Added On The Phone',
+    ));
+    await repository.insertLocal(const ReferenceEntry(
+      uid: 'c1234567890',
+      orgUnitUid: 'org-1',
+      displayName: 'Added On The Phone Too',
+    ));
+    // A record not yet sent keeps the one the server does not list yet.
+    await _record(
+        database, 'draft000001', InstanceSyncStatus.draft, 'c1234567890');
+    expect(await _markers(database), {
+      'a1234567890': null,
+      'b1234567890': true,
+      'c1234567890': true,
+    });
+
+    await repository.replaceScope(
+      orgUnitUid: 'org-1',
+      entries: const [
+        ReferenceEntry(
+          uid: 'a1234567890',
+          orgUnitUid: 'org-1',
+          displayName: 'Listed Name Here',
+        ),
+        ReferenceEntry(
+          uid: 'b1234567890',
+          orgUnitUid: 'org-1',
+          displayName: 'Added On The Phone',
+        ),
+      ],
+      droppable: await _onPhone(repository, 'org-1'),
+    );
+
+    expect(await _markers(database), {
+      'a1234567890': null,
+      'b1234567890': null,
+      'c1234567890': true,
+    }, reason: 'listed: confirmed; not listed and used: kept, still marked');
+  });
+
+  test('an entry added on the phone that nothing uses goes with the list',
+      () async {
+    await repository.insertLocal(const ReferenceEntry(
+      uid: 'b1234567890',
+      orgUnitUid: 'org-1',
+      displayName: 'Added On The Phone',
+    ));
+
+    final dropped = await repository.replaceScope(
+      orgUnitUid: 'org-1',
+      entries: const [],
+      droppable: await _onPhone(repository, 'org-1'),
+    );
+
+    expect(dropped, 1, reason: 'no record keeps it: no orphan stays');
+    expect(await _markers(database), isEmpty);
+  });
+
+  // Only a moved record's entry can be in another place than the server's:
+  // when the server had it already (a send's answer lost), the server's
+  // place wins, and the list sync does not fail on it for ever.
+  test(
+      'an entry added on the phone and listed by the server in another '
+      "place takes the server's place", () async {
+    await repository.insertLocal(const ReferenceEntry(
+      uid: 'b1234567890',
+      orgUnitUid: 'org-2',
+      displayName: 'Added On The Phone',
+    ));
+
+    await repository.replaceScope(
+      orgUnitUid: 'org-1',
+      entries: const [
+        ReferenceEntry(
+          uid: 'b1234567890',
+          orgUnitUid: 'org-1',
+          displayName: 'Added On The Phone',
+        ),
+      ],
+      droppable: await _onPhone(repository, 'org-1'),
+    );
+
+    final entry = await database.select(database.referenceEntries).getSingle();
+    expect(entry.orgUnitUid, 'org-1');
+    expect(entry.addedOnPhone, isNull);
   });
 
   test('cross-org UID conflict preserves the existing row', () async {
-    await repository.upsertRemotePage(
+    await repository.replaceScope(
+      droppable: const {},
       orgUnitUid: 'org-1',
       entries: const [
         ReferenceEntry(
@@ -148,7 +465,8 @@ void main() {
     );
 
     await expectLater(
-      repository.upsertRemotePage(
+      repository.replaceScope(
+        droppable: const {},
         orgUnitUid: 'org-2',
         entries: const [
           ReferenceEntry(
@@ -177,12 +495,11 @@ void main() {
         displayName: 'Person ${index.toString().padLeft(4, '0')} Name Here',
       ),
     );
-    for (var offset = 0; offset < entries.length; offset += 500) {
-      await repository.upsertRemotePage(
-        orgUnitUid: 'org-1',
-        entries: entries.sublist(offset, offset + 500),
-      );
-    }
+    await repository.replaceScope(
+      droppable: const {},
+      orgUnitUid: 'org-1',
+      entries: entries,
+    );
 
     final result = await repository.search(
       orgUnitUid: 'org-1',
@@ -203,29 +520,125 @@ void main() {
     );
   });
 
-  test('rejects an oversized remote page before writing', () async {
-    final oversizedPage = List.generate(
-      ReferenceEntryRepository.maxRemotePageSize + 1,
+  test('finds an entry with the same name once spelling is ignored', () async {
+    await repository
+        .replaceScope(orgUnitUid: 'org-1', droppable: const {}, entries: [
+      ReferenceEntry(
+        uid: _referenceUid(1),
+        orgUnitUid: 'org-1',
+        displayName: 'أحمد علي صالح عبد الله',
+      ),
+      ReferenceEntry(
+        uid: _referenceUid(2),
+        orgUnitUid: 'org-1',
+        displayName: 'فاطمة محمد حسن علي',
+      ),
+    ]);
+    await repository
+        .replaceScope(orgUnitUid: 'org-2', droppable: const {}, entries: [
+      ReferenceEntry(
+        uid: _referenceUid(3),
+        orgUnitUid: 'org-2',
+        displayName: 'احمد علي صالح عبدالله',
+      ),
+    ]);
+
+    final same = await repository.findSameName(
+      orgUnitUid: 'org-1',
+      displayName: ' احمد علي  صالح عبدالله ',
+    );
+    expect(same?.uid, _referenceUid(1));
+    expect(
+      await repository.findSameName(
+        orgUnitUid: 'org-1',
+        displayName: 'فاطمه محمد حسن علي',
+      ),
+      isNotNull,
+    );
+    expect(
+      await repository.findSameName(
+        orgUnitUid: 'org-1',
+        displayName: 'أحمد علي صالح',
+      ),
+      isNull,
+      reason: 'a shorter name is a different name',
+    );
+    expect(
+      await repository.findSameName(orgUnitUid: 'org-3', displayName: 'احمد'),
+      isNull,
+    );
+  });
+
+  test('search matches spelling variants and words in any order', () async {
+    await repository
+        .replaceScope(orgUnitUid: 'org-1', droppable: const {}, entries: [
+      ReferenceEntry(
+        uid: _referenceUid(1),
+        orgUnitUid: 'org-1',
+        displayName: 'أحمد علي صالح',
+      ),
+      ReferenceEntry(
+        uid: _referenceUid(2),
+        orgUnitUid: 'org-1',
+        displayName: 'فاطمة عبد الله',
+      ),
+      ReferenceEntry(
+        uid: _referenceUid(3),
+        orgUnitUid: 'org-1',
+        displayName: 'محمد حسن',
+      ),
+    ]);
+    await repository
+        .replaceScope(orgUnitUid: 'org-2', droppable: const {}, entries: [
+      ReferenceEntry(
+        uid: _referenceUid(4),
+        orgUnitUid: 'org-2',
+        displayName: 'احمد صالح',
+      ),
+    ]);
+
+    Future<List<String>> found(String query) async =>
+        (await repository.search(orgUnitUid: 'org-1', query: query))
+            .map((entry) => entry.uid)
+            .toList();
+
+    expect(await found('احمد صالح'), [_referenceUid(1)]);
+    expect(await found('صالح إحمد'), [_referenceUid(1)]);
+    expect(await found('فاطمه عبدالله'), [_referenceUid(2)]);
+    expect(await found('محمد احمد'), isEmpty);
+    expect(await found('  '), hasLength(3));
+  });
+
+  test('search limit applies to the matching names', () async {
+    final entries = List.generate(
+      120,
       (index) => ReferenceEntry(
         uid: _referenceUid(index),
         orgUnitUid: 'org-1',
-        displayName: 'Person Name Number Here',
+        displayName: index.isEven
+            ? 'بيت ${index.toString().padLeft(3, '0')}'
+            : 'منزل ${index.toString().padLeft(3, '0')}',
       ),
+    );
+    await repository.replaceScope(
+        orgUnitUid: 'org-1', entries: entries, droppable: const {});
+
+    final result = await repository.search(
+      orgUnitUid: 'org-1',
+      query: 'منزل',
+      limit: 10,
     );
 
-    await expectLater(
-      repository.upsertRemotePage(
-        orgUnitUid: 'org-1',
-        entries: oversizedPage,
-      ),
-      throwsArgumentError,
-    );
-    expect(await database.select(database.referenceEntries).get(), isEmpty);
+    expect(result, hasLength(10));
+    expect(
+        result.every((entry) => entry.displayName.startsWith('منزل')), isTrue);
+    expect(result.first.uid, _referenceUid(1));
   });
 
   test('rejects a malformed UID before writing', () async {
     await expectLater(
-      repository.upsertRemotePage(
+      repository.replaceScope(
+        droppable: const {},
         orgUnitUid: 'org-1',
         entries: const [
           ReferenceEntry(
@@ -243,21 +656,19 @@ void main() {
 
 Future<void> _seedReferenceAssignment(AppDatabase database) async {
   await database.customStatement('''
-    INSERT INTO org_units (id, translations, name, path, level)
-    VALUES ('org-1', '{}', 'Org unit', '/org-1', 1);
-    INSERT INTO projects (id, translations, name)
-    VALUES ('project-1', '{}', 'Project');
-    INSERT INTO activities (id, translations, name, project)
-    VALUES ('activity-1', '{}', 'Activity', 'project-1');
+    INSERT INTO org_units (id, name, path, level)
+    VALUES ('org-1', 'Org unit', '/org-1', 1);
+    INSERT INTO activities (id, name)
+    VALUES ('activity-1', 'Activity');
     INSERT INTO teams (id, activity)
     VALUES ('team-1', 'activity-1');
     INSERT INTO assignments
-      (id, activity, team, org_unit, sync_state, disabled)
+      (id, activity, team, org_unit, disabled)
     VALUES
-      ('assignment-1', 'activity-1', 'team-1', 'org-1', 'synced', 0);
+      ('assignment-1', 'activity-1', 'team-1', 'org-1', 0);
     INSERT INTO form_templates
-      (id, version_uid, version_number, name)
-    VALUES ('form-1', 'version-1', 1, 'Reference form');
+      (id, name)
+    VALUES ('form-1', 'Reference form');
   ''');
   await database.into(database.formTemplateVersions).insert(
         FormTemplateVersion(
@@ -272,7 +683,6 @@ Future<void> _seedReferenceAssignment(AppDatabase database) async {
             ),
           ],
           sections: const [],
-          options: const [],
         ),
       );
   await database.customStatement('''
@@ -283,3 +693,37 @@ Future<void> _seedReferenceAssignment(AppDatabase database) async {
 }
 
 String _referenceUid(int index) => 'r${index.toString().padLeft(10, '0')}';
+
+Future<Map<String, String>> _names(AppDatabase database) async {
+  final entries = await database.select(database.referenceEntries).get();
+  return {for (final entry in entries) entry.uid: entry.displayName};
+}
+
+Future<Map<String, bool?>> _markers(AppDatabase database) async {
+  final entries = await database.select(database.referenceEntries).get();
+  return {for (final entry in entries) entry.uid: entry.addedOnPhone};
+}
+
+/// The village's entries now, as a list sync takes them when it begins.
+Future<Set<String>> _onPhone(
+  ReferenceEntryRepository repository,
+  String orgUnitUid,
+) async =>
+    (await repository.findUidsByScope({orgUnitUid}))[orgUnitUid]!;
+
+Future<void> _record(
+  AppDatabase database,
+  String id,
+  InstanceSyncStatus state,
+  String household,
+) =>
+    database.into(database.dataInstances).insert(
+          DataInstancesCompanion.insert(
+            id: id,
+            formTemplate: 'form-1',
+            templateVersion: 'version-1',
+            formData: Value({'household': household}),
+            syncState: state,
+            isToUpdate: state == InstanceSyncStatus.synced,
+          ),
+        );

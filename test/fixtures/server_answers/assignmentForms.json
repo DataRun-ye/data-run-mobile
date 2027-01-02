@@ -1,0 +1,51 @@
+{
+  "_derivedFrom": [
+    "data-run-api v6.5.12 (.claude/worktrees/v1-safety, read 2026-12-21): src/main/java/org/nmcpye/datarun/web/rest/postgres/assignment/AssignmentResource.java:61-79 (assignments/forms; referenceVersion=2 behaves as 1, ReferenceAssignmentFormGate.java:33)",
+    "src/main/java/org/nmcpye/datarun/jpa/assignment/dto/AssignmentWithAccessDto.java:21-27, mapper/AssignmentWithAccessMapper.java:17-43 (id is the uid; activity, team, orgUnit plain uids; progressStatus defaults to PLANNED)",
+    "src/main/java/org/nmcpye/datarun/jpa/assignment/dto/AssignmentFormDto.java:14-18 (no canViewSubmissions)",
+    "src/test/resources/golden/a2/R3.json (recorded: the same shape)",
+    "src/main/java/org/nmcpye/datarun/web/rest/common/PagedResponse.java:8-121 and DynamicFieldSerializer.java:20-36 (the wrapper; paged=false: page 0, totalPages 1, size n)"
+  ],
+  "assignments": [
+    {
+      "id": "Asg0000001a",
+      "code": "ASG-1",
+      "activity": "Act0000001a",
+      "team": "Tm00000012b",
+      "orgUnit": "Ou00000001a",
+      "progressStatus": "PLANNED",
+      "accessibleForms": [
+        {
+          "assignment": "Asg0000001a",
+          "form": "Frm0000001a",
+          "canAddSubmissions": true,
+          "canEditSubmissions": true,
+          "canDeleteSubmissions": false
+        }
+      ]
+    },
+    {
+      "id": "Asg0000002b",
+      "activity": "Act0000001a",
+      "team": "Tm00000012b",
+      "orgUnit": "Ou00000002b",
+      "progressStatus": "IN_PROGRESS",
+      "accessibleForms": [
+        {
+          "assignment": "Asg0000002b",
+          "form": "Frm0000001a",
+          "canAddSubmissions": false,
+          "canEditSubmissions": true,
+          "canDeleteSubmissions": false
+        },
+        {
+          "assignment": "Asg0000002b",
+          "form": "Frm0000002b",
+          "canAddSubmissions": true,
+          "canEditSubmissions": false,
+          "canDeleteSubmissions": true
+        }
+      ]
+    }
+  ]
+}

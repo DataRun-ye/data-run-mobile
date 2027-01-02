@@ -18,19 +18,34 @@ class ConfigureFormCompletionDialog {
     final FormCompletionButton secondaryButton = _getSecondaryButton(hasErrors);
 
     final DialogContentModel bottomSheetDialogUiModel = DialogContentModel(
-        title:
-            hasErrors ? S.current.formContainsSomeErrors : S.current.finalData,
-        subtitle: hasErrors
-            ? S.current.fieldsWithErrorInfo
-            : S.current.markAsFinalData,
+        title: hasErrors
+            ? S.current.formContainsSomeErrors
+            : S.current.finalDataSheetTitle,
         icon: hasErrors ? Icons.error : Icons.check_circle,
         body: _getBody(rootSection, hasErrors));
 
     return FormCompletionDialog(
         bottomSheetContentModel: bottomSheetDialogUiModel,
         mainButton: mainButton,
-        secondaryButton: secondaryButton);
+        secondaryButton: secondaryButton,
+        emptyRepeats: hasErrors ? const [] : _emptyRepeats(rootSection));
   }
+
+  /// The labels of the repeats that show and hold no row, outside any
+  /// repeat's rows, in the form's order: a soft warning before the record
+  /// is marked final, which it never blocks. TEMPORARY: generic for every
+  /// form until a form can declare a repeat's minimum (a property of the
+  /// form, on the server); then the minimum decides, and this goes.
+  List<String> _emptyRepeats(Section section) => [
+        for (final element in section.elements.values)
+          if (!element.hidden)
+            ...switch (element) {
+              RepeatSection() when element.elements.isEmpty => [element.label],
+              RepeatSection() => const <String>[],
+              Section() => _emptyRepeats(element),
+              _ => const <String>[],
+            },
+      ];
 
   FormCompletionButton _getMainButton(bool hasErrors) {
     if (hasErrors) {
@@ -64,7 +79,6 @@ class ConfigureFormCompletionDialog {
     // final elementErrors =rootSection.elementState.errors;
     return hasErrors
         ? BottomSheetBodyModel.errorsBody(
-            message: S.current.fieldsWithErrorInfo,
             fieldsWithIssues: _getFieldsWithIssues(rootSection))
         : BottomSheetBodyModel.messageBody(
             message: S.current.makeFormFinalOrSaveBody);

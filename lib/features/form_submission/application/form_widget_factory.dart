@@ -2,17 +2,19 @@ import 'package:datarunmobile/database/shared/value_type.dart';
 import 'package:datarunmobile/features/form_submission/application/element/form_element.dart';
 import 'package:datarunmobile/features/form_submission/presentation/field/field.widget.dart';
 import 'package:datarunmobile/features/form_submission/presentation/field/q_age_field.widget.dart';
-import 'package:datarunmobile/features/form_submission/presentation/field/q_barcode_reader_field.dart';
+import 'package:datarunmobile/features/scanned_code/presentation/scanned_code_field.dart';
 import 'package:datarunmobile/features/form_submission/presentation/field/q_drop_down_with_search_field.widget.dart';
 import 'package:datarunmobile/features/form_submission/presentation/field/q_reactive_date_time_field.widget.dart';
 import 'package:datarunmobile/features/form_submission/presentation/field/q_reactive_multi_select_field.widget.dart';
 import 'package:datarunmobile/features/form_submission/presentation/field/q_reactive_single_select_field.widget.dart';
+import 'package:datarunmobile/features/form_submission/presentation/field/q_read_only_choice_field.widget.dart';
 import 'package:datarunmobile/features/form_submission/presentation/field/q_switch_field.widget.dart';
 import 'package:datarunmobile/features/form_submission/presentation/field/q_text_type_field.widget.dart';
 import 'package:datarunmobile/features/form_submission/presentation/field/reactive_progress_select_chip.widget.dart';
 import 'package:datarunmobile/features/form_submission/presentation/field/reactive_team_select_chip.widget.dart';
 import 'package:datarunmobile/features/form_submission/presentation/field/reactive_yes_no_choice_chips.widget.dart';
 import 'package:datarunmobile/features/form_submission/presentation/field/reference_search/q_reference_drop_down_search_field.widget.dart';
+import 'package:datarunmobile/features/form_submission/presentation/field/unsupported_field.widget.dart';
 import 'package:flutter/material.dart';
 //
 // /// Factory that instantiate form input fields based on a dynamic element tree
@@ -39,6 +41,10 @@ import 'package:flutter/material.dart';
 /// a Factory that is called by the [FieldWidget] to create the input widget based on ValueType of element
 class FieldFactory {
   static Widget fromType<T>(FieldInstance<T> element) {
+    // Built as unsupported (FormElementBuilder): no input, its value kept.
+    if (element.type?.isSupportedField != true) {
+      return UnsupportedField(label: element.label);
+    }
     switch (element.type) {
       case ValueType.Text:
       case ValueType.LongText:
@@ -76,6 +82,11 @@ class FieldFactory {
         return QReactiveTeamSelectChip(
             element: element as FieldInstance<String>);
       case ValueType.SelectOne:
+        // A choice the form records itself shows its option, offering none.
+        if (element.elementState.readOnly) {
+          return QReadOnlyChoiceField(
+              element: element as FieldInstance<String>);
+        }
         if ((element.choiceFilter?.options ?? element.visibleOption).length <=
             8) {
           return QReactiveSingleSelectField(
@@ -90,12 +101,14 @@ class FieldFactory {
             element: element as FieldInstance<List<String>>);
       case ValueType.ScannedCode:
         // return QTextTypeField(element: element);
-        return QBarcodeReaderField(element: element as FieldInstance<String>);
+        return ScannedCodeField(element: element as FieldInstance<String>);
       case ValueType.Reference:
         return QReferenceDropDownSearchField(
             element: element as ReferenceFieldInstance);
       default:
-        return Text('Unsupported element type: ${element.type}');
+        // A type the form has no input for, or one this app does not know:
+        // shown as unsupported, its value kept.
+        return UnsupportedField(label: element.label);
     }
   }
 }

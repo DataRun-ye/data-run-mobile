@@ -1,32 +1,36 @@
 import 'dart:math' as math;
 
+import 'package:datarunmobile/commons/custom_widgets/day_band_label.dart';
+import 'package:datarunmobile/commons/custom_widgets/status_badge.dart';
 import 'package:datarunmobile/database/shared/submission_status.dart';
 import 'package:datarunmobile/database/shared/submissions_filter.dart';
 import 'package:datarunmobile/features/data_instance/application/table.providers.dart';
-import 'package:datarunmobile/features/form/presentation/sync_status_icon.dart';
 import 'package:datarunmobile/generated/l10n.dart';
+import 'package:fast_immutable_collections/fast_immutable_collections.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
 
 class FilterDrawer extends ConsumerWidget {
   const FilterDrawer({
     super.key,
     required this.formId,
     this.assignmentId,
+    this.recordIds,
   });
 
   final String formId;
   final String? assignmentId;
+  final ISet<String>? recordIds;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
     final filter = ref.watch(dataInstanceFilterProvider(
-      formId: formId,
-      assignmentId: assignmentId,
-    ));
+          formId: formId,
+          assignmentId: assignmentId,
+          recordIds: recordIds,
+        ));
     final tableAppearance = ref.watch(tableAppearanceControllerProvider);
 
     final drawerWidth =
@@ -112,23 +116,6 @@ class FilterDrawer extends ConsumerWidget {
                       controlAffinity: ListTileControlAffinity.leading,
                       visualDensity: VisualDensity.compact,
                     ),
-                    const Divider(height: 1),
-                    CheckboxListTile(
-                      contentPadding: const EdgeInsets.symmetric(
-                          horizontal: 8, vertical: 4),
-                      dense: true,
-                      title: Text(
-                          S.of(context).hiddenSpeedDialIssueChangeDirection),
-                      value: tableAppearance.upwardDirectionOfSpeedDial,
-                      onChanged: (value) {
-                        ref
-                            .read(tableAppearanceControllerProvider.notifier)
-                            .toggleDirectionOfSpeedDial(value);
-                        // Navigator.pop(context);
-                      },
-                      controlAffinity: ListTileControlAffinity.leading,
-                      visualDensity: VisualDensity.compact,
-                    ),
                   ],
                 ),
               ),
@@ -188,16 +175,25 @@ class FilterDrawer extends ConsumerWidget {
                                     v.name.toLowerCase() == 'synced'))
                             .map((status) {
                           final isSelected = filter.syncStates.contains(status);
+                          // The state by its icon and its word, as every
+                          // screen shows it; chosen, on the scheme's tonal
+                          // pair.
                           return FilterChip(
                             showCheckmark: false,
                             materialTapTargetSize:
                                 MaterialTapTargetSize.shrinkWrap,
-                            tooltip: Intl.message(status.name),
                             labelPadding: const EdgeInsets.symmetric(
                                 horizontal: 5, vertical: 8),
-                            label: buildStatusIcon(status),
+                            label: StatusBadge(
+                              state: status,
+                              showWord: true,
+                              tooltip: false,
+                              background: isSelected
+                                  ? colorScheme.secondaryContainer
+                                  : colorScheme.surface,
+                            ),
                             selected: isSelected,
-                            selectedColor: Colors.orange[200],
+                            selectedColor: colorScheme.secondaryContainer,
                             backgroundColor: colorScheme.surface,
                             side: isSelected
                                 ? BorderSide(
@@ -205,14 +201,16 @@ class FilterDrawer extends ConsumerWidget {
                                 : BorderSide(color: colorScheme.outline),
                             labelStyle: theme.textTheme.bodySmall?.copyWith(
                                 color: isSelected
-                                    ? colorScheme.onPrimaryContainer
+                                    ? colorScheme.onSecondaryContainer
                                     : colorScheme.onSurface),
                             onSelected: (value) {
                               // toggle membership in the set
                               ref
                                   .read(dataInstanceFilterProvider(
-                                          formId: formId,
-                                          assignmentId: assignmentId)
+          formId: formId,
+          assignmentId: assignmentId,
+          recordIds: recordIds,
+        )
                                       .notifier)
                                   .toggleSyncStatus(status);
                               // Navigator.pop(context);
@@ -235,7 +233,10 @@ class FilterDrawer extends ConsumerWidget {
                     onPressed: () {
                       ref
                           .read(dataInstanceFilterProvider(
-                                  formId: formId, assignmentId: assignmentId)
+          formId: formId,
+          assignmentId: assignmentId,
+          recordIds: recordIds,
+        )
                               .notifier)
                           .clear();
                       Navigator.pop(context);
@@ -244,7 +245,8 @@ class FilterDrawer extends ConsumerWidget {
                       foregroundColor: colorScheme.primary,
                       textStyle: theme.textTheme.labelLarge,
                     ),
-                    child: Text(S.of(context).clear),
+                    // Every filter back, in the summary's word.
+                    child: Text(S.of(context).reset),
                   ),
                 ],
               ),
@@ -261,7 +263,7 @@ class FilterDrawer extends ConsumerWidget {
     final colorScheme = theme.colorScheme;
     return DropdownButtonFormField<DateFilterBand?>(
       decoration: InputDecoration(
-        labelText: S.of(context).dateRange,
+        labelText: S.of(context).entryDay,
         isDense: true,
         filled: false,
         border: OutlineInputBorder(
@@ -271,14 +273,17 @@ class FilterDrawer extends ConsumerWidget {
       ),
       initialValue: filter.dateFilterBand,
       items: [
-        DropdownMenuItem(value: null, child: Text(S.of(context).allDates)),
-        ...DateFilterBand.values.map((band) => DropdownMenuItem(
-            value: band, child: Text(Intl.message(band.name)))),
+        DropdownMenuItem(value: null, child: Text(dayBandLabel(null))),
+        ...DateFilterBand.values.map((band) =>
+            DropdownMenuItem(value: band, child: Text(dayBandLabel(band)))),
       ],
       onChanged: (value) {
         ref
             .read(dataInstanceFilterProvider(
-                    formId: formId, assignmentId: assignmentId)
+          formId: formId,
+          assignmentId: assignmentId,
+          recordIds: recordIds,
+        )
                 .notifier)
             .toggleDateBand(value);
         // Navigator.pop(context);

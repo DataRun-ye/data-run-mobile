@@ -1,0 +1,969 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>نموذج المسح المتواصل: استلام البنادل والناموسيات</title>
+<meta name="claude:search" content="A clickable phone prototype, in Arabic, of a continuous barcode scanning screen for receiving bales and nets: scan labels one after another, see refusals, duplicates and hints under the camera frame, type a code by hand, and watch the running totals. It looks like an Android Material 3 app screen at phone width. Also a scan-to-list, warehouse receiving or stock count mock-up.">
+<!--
+  Clickable prototype of concept C1 (continuous scan above the list) from ../design.md.
+  Self-contained: no network resources. Every value is invented.
+  Colours are the app's scheme: ColorScheme.fromSeed(Colors.blue, contrastLevel: 0.5), light and dark.
+  The app's font is Rubik; this file uses the phone's own sans-serif font.
+  For screenshots, ?demo=<state>&theme=dark&ts=2 opens a state directly (see DEMOS at the end of the script).
+-->
+<style>
+:root {
+  --primary:#003862; --onPrimary:#FFFFFF; --primaryContainer:#46709E; --onPrimaryContainer:#FFFFFF;
+  --secondaryContainer:#616E7F; --onSecondaryContainer:#FFFFFF;
+  --tertiary:#412F4E; --tertiaryContainer:#7A6587; --onTertiaryContainer:#FFFFFF;
+  --error:#740006; --errorContainer:#CF2C27; --onErrorContainer:#FFFFFF;
+  --surface:#F8F9FF; --surfaceLow:#F2F3FA; --surfaceC:#E6E8EE; --surfaceHigh:#DBDDE3; --surfaceHighest:#D0D1D7;
+  --onSurface:#0E1116; --onSurfaceVariant:#32363D; --outline:#4E535A; --outlineVariant:#696D75;
+  --inverseSurface:#2E3135; --inverseOnSurface:#EFF0F7; --inversePrimary:#A0CAFD;
+  --barBg:var(--primary); --barFg:var(--onPrimary);
+  --ts:1;
+  --font: "Rubik", "Noto Sans Arabic", "Segoe UI", Roboto, system-ui, sans-serif;
+  --mono: "Roboto Mono", "Noto Sans Mono", ui-monospace, monospace;
+}
+[data-theme="dark"] {
+  --primary:#C6DEFF; --onPrimary:#002746; --primaryContainer:#6A94C4; --onPrimaryContainer:#000000;
+  --secondaryContainer:#8592A4; --onSecondaryContainer:#000000;
+  --tertiary:#EDD3FB; --tertiaryContainer:#9F89AD; --onTertiaryContainer:#000000;
+  --error:#FFD2CC; --errorContainer:#FF5449; --onErrorContainer:#000000;
+  --surface:#111418; --surfaceLow:#1B1E22; --surfaceC:#25282D; --surfaceHigh:#303337; --surfaceHighest:#3B3E43;
+  --onSurface:#FFFFFF; --onSurfaceVariant:#D9DCE5; --outline:#AEB2BA; --outlineVariant:#8C9098;
+  --inverseSurface:#E1E2E8; --inverseOnSurface:#272A2F; --inversePrimary:#1B4A76;
+  --barBg:var(--surface); --barFg:var(--onSurface);
+}
+* { box-sizing: border-box; }
+html, body { margin:0; height:100%; }
+body { font-family: var(--font); background:#5b5f66; color:#111; -webkit-tap-highlight-color: transparent; }
+button { font-family: inherit; cursor: pointer; }
+bdi.code, .ltr { direction:ltr; unicode-bidi:isolate; }
+bdi.code { white-space:nowrap; }
+.mono { font-family: var(--mono); }
+
+/* type scale (sp at text 1.0, multiplied by --ts) */
+.t-titleLarge { font-size:calc(22px*var(--ts)); line-height:1.27; font-weight:400; }
+.t-titleMedium { font-size:calc(16px*var(--ts)); line-height:1.5; font-weight:500; }
+.t-titleSmall { font-size:calc(14px*var(--ts)); line-height:1.43; font-weight:500; }
+.t-bodyLarge { font-size:calc(16px*var(--ts)); line-height:1.5; }
+.t-bodyMedium { font-size:calc(14px*var(--ts)); line-height:1.43; }
+.t-labelLarge { font-size:calc(14px*var(--ts)); line-height:1.43; font-weight:500; }
+.t-labelMedium { font-size:calc(12px*var(--ts)); line-height:1.33; font-weight:500; }
+.t-headlineSmall { font-size:calc(24px*var(--ts)); line-height:1.33; font-weight:500; }
+
+.stage { display:flex; gap:24px; align-items:flex-start; justify-content:center; padding:24px; min-height:100%; }
+.phone { position:relative; width:360px; height:min(780px, calc(100vh - 48px)); min-height:600px; overflow:hidden;
+  background:var(--surface); color:var(--onSurface); border-radius:18px; box-shadow:0 10px 40px rgba(0,0,0,.45); }
+@media (max-width: 760px) {
+  .stage { display:block; padding:0; }
+  .phone { width:100vw; height:100vh; height:100dvh; min-height:0; border-radius:0; box-shadow:none; }
+  .sim { margin:0; border-radius:0; max-width:none; }
+}
+.screen { position:absolute; inset:0; display:flex; flex-direction:column; background:var(--surface); }
+.screen[hidden] { display:none; }
+
+/* app bar */
+.appbar { flex:none; min-height:56px; display:flex; align-items:center; gap:4px; padding:0 4px; background:var(--barBg); color:var(--barFg); }
+.appbar h1 { flex:1; margin:0; text-align:center; font-weight:400; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+/* as the app's bars: the title's text scale is clamped at 1.34 */
+.appbar h1.t-titleLarge { font-size:calc(22px * min(var(--ts), 1.34)); }
+.icon-btn { width:48px; height:48px; border:0; background:transparent; color:inherit; border-radius:24px; display:grid; place-items:center; flex:none; }
+.icon-btn:active { background:rgba(127,127,127,.2); }
+svg.i { width:24px; height:24px; fill:currentColor; flex:none; }
+.mirror { transform:scaleX(-1); }
+.appbar .spacer { width:48px; flex:none; }
+
+/* record screen */
+.context { background:var(--surfaceHighest); color:var(--onSurface); padding:8px 16px; }
+.context .muted { color:var(--onSurfaceVariant); }
+.scroll { flex:1; overflow:auto; padding:8px 8px 96px; }
+.card { background:var(--surfaceLow); border-radius:12px; margin:8px 0; padding:12px 16px; box-shadow:0 1px 2px rgba(0,0,0,.18); }
+.card h2 { margin:0 0 8px; color:var(--onSurface); }
+.pairs { display:grid; grid-template-columns:1fr 1fr; gap:12px 16px; }
+.pair .lab { color:var(--onSurfaceVariant); }
+.pair .val { color:var(--onSurface); }
+.actions { display:flex; flex-wrap:wrap; gap:8px; justify-content:flex-end; margin:4px 0 8px; }
+.btn { min-height:48px; border-radius:10px; padding:0 20px; display:inline-flex; align-items:center; gap:8px; border:0; }
+.btn-filled { background:var(--primary); color:var(--onPrimary); }
+.btn-outlined { background:transparent; color:var(--primary); border:1px solid var(--outline); border-radius:12px; padding:0 16px; }
+.btn-text { background:transparent; color:var(--primary); padding:0 12px; }
+.btn-danger { background:transparent; color:var(--error); padding:0 12px; }
+.btn:active { filter:brightness(1.15); }
+.totals { color:var(--onSurfaceVariant); margin:0 0 8px; }
+.totals b { color:var(--onSurface); font-weight:500; }
+.totals .short { color:var(--tertiary); }
+table.rt { width:100%; border-collapse:collapse; }
+table.rt th { text-align:right; color:var(--onSurface); font-weight:600; padding:10px 8px; background:color-mix(in srgb, var(--primary) 8%, transparent); border-bottom:1px solid var(--outline); }
+table.rt td { padding:10px 8px; border-bottom:.5px solid var(--outlineVariant); color:var(--onSurface); vertical-align:middle; }
+table.rt td.num, table.rt th.num { text-align:left; }
+.cellcode { display:flex; align-items:center; gap:6px; }
+.cellcode svg { color:var(--onSurfaceVariant); width:20px; height:20px; }
+.empty { color:var(--onSurfaceVariant); padding:12px 0; }
+.fab { position:absolute; bottom:20px; left:50%; transform:translateX(-50%); width:56px; height:56px; border-radius:16px; border:0;
+  background:var(--secondaryContainer); color:var(--onSecondaryContainer); display:grid; place-items:center; box-shadow:0 3px 8px rgba(0,0,0,.35); }
+
+/* scan screen */
+.band { position:relative; flex:none; height:224px; z-index:5; }
+.cam { position:absolute; inset:0; overflow:hidden; cursor:pointer; background:
+  radial-gradient(120% 90% at 30% 20%, #6d665b 0%, #3f3a33 45%, #23211e 100%); }
+.cam .grain { position:absolute; inset:0; background:repeating-linear-gradient(115deg, rgba(255,255,255,.03) 0 6px, rgba(0,0,0,.04) 6px 12px); }
+.frame { position:absolute; top:12px; left:16px; right:16px; height:150px; border-radius:6px;
+  box-shadow:0 0 0 999px rgba(0,0,0,.6); border:3px solid #fff; transition:border-color .15s; z-index:3; pointer-events:none; }
+.frame .c { position:absolute; width:24px; height:24px; border:0 solid #fff; }
+.frame .c.tr { top:-6px; right:-6px; border-width:6px 6px 0 0; border-top-right-radius:8px; }
+.frame .c.tl { top:-6px; left:-6px; border-width:6px 0 0 6px; border-top-left-radius:8px; }
+.frame .c.br { bottom:-6px; right:-6px; border-width:0 6px 6px 0; border-bottom-right-radius:8px; }
+.frame .c.bl { bottom:-6px; left:-6px; border-width:0 0 6px 6px; border-bottom-left-radius:8px; }
+.frame.flash-ok .c { border-color:#A0CAFD; } .frame.flash-dup .c { border-color:#D9C2E8; } .frame.flash-bad .c { border-color:#FF8A80; }
+.frame.flash-ok { border-color:#A0CAFD; }
+.frame.flash-dup { border-color:#D9C2E8; }
+.frame.flash-bad { border-color:#FF8A80; }
+.badge { position:absolute; top:59px; left:50%; width:56px; height:56px; margin-left:-28px; border-radius:28px; display:grid; place-items:center; z-index:4; opacity:0; transform:scale(.6); transition:opacity .15s, transform .15s; }
+.badge.show { opacity:1; transform:scale(1); }
+.badge svg { width:32px; height:32px; }
+.labelwrap { position:absolute; top:12px; left:16px; right:16px; height:150px; z-index:2; display:grid; place-items:center; pointer-events:none; }
+.lbl { background:#f7f3ea; border-radius:3px; box-shadow:0 2px 6px rgba(0,0,0,.5); transition:transform .25s ease-out, opacity .25s; transform:translateY(240px); opacity:0; position:relative; }
+.lbl.in { opacity:1; }
+.bars { height:100%; background-image:var(--bars); }
+.hri { font:7px/1 var(--mono); color:#222; direction:ltr; text-align:center; margin-top:2px; white-space:nowrap; }
+.stain { position:absolute; inset:10% 18% 15% 25%; background:radial-gradient(circle at 40% 50%, rgba(110,70,30,.85), rgba(110,70,30,.55) 45%, transparent 70%); border-radius:40%; }
+
+.pill, .strip { position:absolute; left:16px; right:16px; top:170px; z-index:6; border-radius:12px; }
+.pill { background:var(--inverseSurface); color:var(--inverseOnSurface); padding:8px 16px; text-align:center; width:max-content; max-width:calc(100% - 32px); margin:0 auto; }
+.strip { display:flex; align-items:flex-start; gap:12px; padding:12px 16px; box-shadow:0 2px 6px rgba(0,0,0,.35); }
+.strip .txt { flex:1; min-width:0; }
+.strip .ttl { margin:0; }
+.strip .bdy { margin:2px 0 0; }
+.strip .act { flex:none; min-height:48px; margin-block:-12px; margin-inline-end:-8px; padding:0 12px; border:0; background:transparent; color:inherit; font-weight:600; text-decoration:underline; text-underline-offset:3px; }
+.strip.ok { background:var(--primaryContainer); color:var(--onPrimaryContainer); }
+.strip.dup { background:var(--tertiaryContainer); color:var(--onTertiaryContainer); }
+.strip.bad { background:var(--errorContainer); color:var(--onErrorContainer); }
+.strip.neutral { background:var(--inverseSurface); color:var(--inverseOnSurface); }
+.overlay { position:absolute; inset:0; z-index:8; overflow:hidden; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:12px; padding:16px 24px; text-align:center; }
+.overlay.dim { background:rgba(0,0,0,.72); color:#fff; }
+.overlay.panel { background:var(--surfaceHighest); color:var(--onSurface); }
+.overlay p { margin:0; }
+.overlay .row-btns { display:flex; flex-wrap:wrap; gap:8px; justify-content:center; }
+.btn-onDark { background:#fff; color:#111; }
+
+.counter { flex:none; display:flex; flex-wrap:wrap; gap:8px; padding:8px 12px; background:var(--surfaceLow); border-bottom:1px solid var(--outlineVariant); }
+.tile { flex:1 1 90px; min-width:90px; padding:4px 8px; }
+.tile .lab { color:var(--onSurfaceVariant); display:block; }
+.tile .n { color:var(--onSurface); }
+.tile .of { color:var(--onSurfaceVariant); font-weight:400; }
+.tile .of.short { color:var(--tertiary); }
+.list { flex:1; overflow:auto; margin:0; padding:0 0 8px; list-style:none; }
+.list .empty { padding:24px 16px; text-align:center; }
+.row { display:flex; align-items:center; gap:16px; min-height:72px; padding:12px 16px; border-bottom:.5px solid var(--outlineVariant); background:var(--surface); transition:background-color .6s; cursor:pointer; }
+.row:active { background:var(--surfaceC); }
+.row.tint { background:color-mix(in srgb, var(--primaryContainer) 28%, var(--surface)); transition:none; }
+.row.tint-dup { background:color-mix(in srgb, var(--tertiaryContainer) 35%, var(--surface)); transition:none; }
+.row .num { flex:none; min-width:40px; min-height:40px; padding:0 6px; border-radius:999px; background:var(--surfaceHighest); color:var(--onSurface); display:grid; place-items:center; }
+.row .txt { flex:1; min-width:0; }
+.row .hl { color:var(--onSurface); display:block; }
+.row .sup { color:var(--onSurfaceVariant); display:block; }
+.row .sup .diff { color:var(--tertiary); }
+.row .cnt { flex:none; color:var(--onSurface); min-width:40px; text-align:left; }
+.row .cnt.diff { color:var(--tertiary); }
+.row .sup svg { width:16px; height:16px; vertical-align:-3px; }
+.bottombar { flex:none; display:flex; flex-wrap:wrap; align-items:center; gap:8px; padding:8px 12px calc(8px + env(safe-area-inset-bottom)); min-height:72px; background:var(--surfaceC); border-top:1px solid var(--outlineVariant); }
+.appbar #torch[aria-pressed="true"] { background:rgba(255,255,255,.22); }
+.bottombar .grow { flex:1; }
+.snack { position:absolute; left:8px; right:8px; bottom:84px; z-index:20; background:var(--inverseSurface); color:var(--inverseOnSurface); border-radius:8px; padding:4px 8px 4px 16px; display:flex; align-items:center; gap:8px; min-height:48px; box-shadow:0 3px 10px rgba(0,0,0,.4); }
+.snack .grow { flex:1; padding:10px 0; }
+.snack button { min-height:48px; border:0; background:transparent; color:var(--inversePrimary); font-weight:600; padding:0 12px; }
+[data-theme="dark"] .snack button { color:#1B4A76; }
+
+/* sheet and dialog */
+.scrim { position:absolute; inset:0; background:rgba(0,0,0,.42); z-index:30; }
+.sheet { position:absolute; left:0; right:0; bottom:0; z-index:31; max-height:88%; overflow:auto; background:var(--surfaceLow); color:var(--onSurface); border-radius:28px 28px 0 0; padding:8px 16px 16px; box-shadow:0 -2px 12px rgba(0,0,0,.3); }
+.handle { width:32px; height:4px; border-radius:2px; background:var(--outlineVariant); margin:8px auto 12px; }
+.sheet-head { display:flex; align-items:center; gap:8px; }
+.sheet-head h2 { flex:1; margin:0; }
+.sheet .pairs { margin:12px 0 16px; }
+.field { margin:12px 0; }
+.field label { display:block; color:var(--onSurfaceVariant); margin-bottom:4px; }
+.field input { width:100%; min-height:56px; border-radius:10px; border:1px solid var(--outline); background:var(--surface); color:var(--onSurface); padding:12px 16px; font-size:calc(18px*var(--ts)); }
+.field input:focus { outline:2px solid var(--primary); outline-offset:-1px; }
+.field input.ltr { direction:ltr; text-align:left; font-family:var(--mono); letter-spacing:.04em; }
+.field .help { color:var(--onSurfaceVariant); margin-top:4px; display:flex; gap:8px; justify-content:space-between; }
+.field .msg { margin-top:4px; min-height:0; }
+.field .msg.ok { color:var(--primary); }
+.field .msg.err { color:var(--error); }
+.field.invalid input { border:2px solid var(--error); }
+.sheet-actions { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-top:8px; }
+.sheet-actions .grow { flex:1; }
+.code-full { font:calc(12px*var(--ts))/1.5 var(--mono); color:var(--onSurfaceVariant); direction:ltr; text-align:left; overflow-wrap:anywhere; }
+.dialog { position:absolute; inset:0; z-index:40; background:var(--surface); display:flex; flex-direction:column; }
+.dialog .appbar { background:var(--surface); color:var(--onSurface); border-bottom:1px solid var(--outlineVariant); }
+.dialog .appbar h1 { text-align:right; padding:0 4px; }
+.dialog .appbar .btn { margin-left:8px; }
+.dialog .body { flex:1; overflow:auto; padding:8px 16px 32px; }
+.seg { display:flex; border:1px solid var(--outline); border-radius:24px; overflow:hidden; margin:8px 0 4px; }
+.seg button { flex:1; min-height:48px; border:0; background:transparent; color:var(--onSurface); }
+.seg button + button { border-right:1px solid var(--outline); }
+.seg button[aria-pressed="true"] { background:var(--secondaryContainer); color:var(--onSecondaryContainer); }
+.onlabel { margin:12px 0 4px; padding:8px 12px; border-radius:8px; background:var(--surfaceC); color:var(--onSurfaceVariant); }
+.onlabel .ltr { font-family:var(--mono); color:var(--onSurfaceVariant); }
+.onlabel mark { background:transparent; color:var(--onSurface); font-weight:700; text-decoration:underline; }
+
+/* simulator panel (not part of the app) */
+.sim { width:340px; max-width:100%; background:#f4f4f0; color:#1d1d1d; border-radius:14px; padding:16px; font-size:14px; line-height:1.5; }
+.sim h2 { margin:0 0 4px; font-size:17px; }
+.sim h3 { margin:16px 0 6px; font-size:14px; color:#444; }
+.sim p { margin:4px 0; color:#333; }
+.sim .grid { display:grid; grid-template-columns:1fr 1fr; gap:6px; }
+.sim button { min-height:40px; border:1px dashed #777; background:#fff; border-radius:8px; padding:6px 8px; font-size:13px; color:#1d1d1d; text-align:right; }
+.sim .tour-text { background:#fff; border:1px solid #1d1d1d; border-radius:8px; padding:8px 10px; min-height:6em; }
+.sim button.on { background:#1d1d1d; color:#fff; border-style:solid; }
+.sim .opts { display:flex; flex-wrap:wrap; gap:6px; }
+.sim ol { margin:4px 0; padding-right:20px; }
+.sim li { margin:2px 0; }
+.sim .note { font-size:12px; color:#555; }
+.sim .status { margin-top:8px; font-size:12px; color:#555; min-height:18px; }
+</style>
+</head>
+<body>
+<div class="stage">
+<div class="phone" id="phone" data-theme="light">
+
+  <!-- Record -->
+  <section class="screen" id="scr-record" aria-label="السجل">
+    <header class="appbar">
+      <button class="icon-btn" aria-label="رجوع"><svg class="i mirror" viewBox="0 0 24 24"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></svg></button>
+      <h1 class="t-titleLarge">استلام الناموسيات</h1>
+      <span class="spacer"></span>
+    </header>
+    <div class="context">
+      <div class="t-titleSmall">مخزن المديرية الشرقية</div>
+      <div class="t-bodyMedium muted">اليوم 3</div>
+    </div>
+    <div class="scroll">
+      <div class="card">
+        <h2 class="t-titleMedium">الاستلام</h2>
+        <div class="pairs">
+          <div class="pair"><div class="lab t-labelMedium">نوع الحركة</div><div class="val t-titleMedium">استلام</div></div>
+          <div class="pair"><div class="lab t-labelMedium">رقم سند التسليم</div><div class="val t-titleMedium"><bdi class="code">0457</bdi></div></div>
+          <div class="pair"><div class="lab t-labelMedium">العدد المتوقع</div><div class="val t-titleMedium"><bdi class="code">607</bdi></div></div>
+        </div>
+      </div>
+      <div class="card">
+        <h2 class="t-titleMedium">قراءات الباركود</h2>
+        <div class="actions">
+          <button class="btn btn-outlined t-labelLarge" id="btn-new" type="button"><svg class="i" viewBox="0 0 24 24"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg>جديد</button>
+          <button class="btn btn-filled t-labelLarge" id="btn-scan" type="button"><svg class="i" viewBox="0 0 24 24"><path id="p-scan" d="M9.5 6.5v3h-3v-3h3M11 5H5v6h6V5zm-1.5 9.5v3h-3v-3h3M11 13H5v6h6v-6zm6.5-6.5v3h-3v-3h3M19 5h-6v6h6V5zm-6 8h1.5v1.5H13V13zm1.5 1.5H16V16h-1.5v-1.5zM16 13h1.5v1.5H16V13zm-3 3h1.5v1.5H13V16zm1.5 1.5H16V19h-1.5v-1.5zM16 16h1.5v1.5H16V16zm1.5-1.5H19V16h-1.5v-1.5zm0 3H19V19h-1.5v-1.5zM22 7h-2V4h-3V2h5v5zm0 15v-5h-2v3h-3v2h5zM2 22h5v-2H4v-3H2v5zM2 2v5h2V4h3V2H2z"/></svg>مسح الباركود</button>
+        </div>
+        <p class="totals t-bodyMedium" id="rec-totals" hidden></p>
+        <div id="rec-table"></div>
+      </div>
+    </div>
+    <button class="fab" aria-label="حفظ السجل" type="button"><svg class="i" viewBox="0 0 24 24"><path d="M17 3H5c-1.11 0-2 .9-2 2v14c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V7l-4-4zm-5 16c-1.66 0-3-1.34-3-3s1.34-3 3-3 3 1.34 3 3-1.34 3-3 3zm3-10H5V5h10v4z"/></svg></button>
+  </section>
+
+  <!-- Scan -->
+  <section class="screen" id="scr-scan" hidden aria-label="المسح">
+    <header class="appbar">
+      <button class="icon-btn" id="scan-back" aria-label="رجوع إلى السجل"><svg class="i mirror" viewBox="0 0 24 24"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></svg></button>
+      <h1 class="t-titleLarge">قراءات الباركود</h1>
+      <button class="icon-btn" id="torch" aria-pressed="false" type="button" aria-label="الإضاءة" title="الإضاءة"><svg class="i" viewBox="0 0 24 24" id="torch-icon"></svg></button>
+    </header>
+    <div class="band">
+      <div class="cam" id="band" role="img" aria-label="الكاميرا. في النموذج: اضغط لتوجيهها إلى الملصق التالي">
+        <div class="grain"></div>
+        <div class="labelwrap" id="labelwrap"></div>
+        <div class="frame" id="frame"><span class="c tr"></span><span class="c tl"></span><span class="c br"></span><span class="c bl"></span></div>
+        <div class="badge" id="badge"></div>
+      </div>
+      <div id="band-msg" aria-live="polite"></div>
+      <div id="band-over"></div>
+    </div>
+    <div class="counter" id="counter"></div>
+    <ul class="list" id="list" aria-label="الصفوف"></ul>
+    <div class="bottombar">
+      <button class="btn btn-outlined t-labelLarge" id="btn-type" type="button"><svg class="i" viewBox="0 0 24 24"><path id="p-kbd" d="M20 5H4c-1.1 0-1.99.9-1.99 2L2 17c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm-9 3h2v2h-2V8zm0 3h2v2h-2v-2zM8 8h2v2H8V8zm0 3h2v2H8v-2zm-1 2H5v-2h2v2zm0-3H5V8h2v2zm9 7H8v-2h8v2zm0-4h-2v-2h2v2zm0-3h-2V8h2v2zm3 3h-2v-2h2v2zm0-3h-2V8h2v2z"/></svg>كتابة الرمز</button>
+      <span class="grow"></span>
+      <button class="btn btn-filled t-labelLarge" id="btn-done" type="button">إنهاء</button>
+    </div>
+  </section>
+
+  <div id="layer"></div>
+</div>
+
+<aside class="sim" aria-label="محاكاة">
+  <h2>محاكاة الكاميرا (ليست من التطبيق)</h2>
+  <p>لا كاميرا في هذا النموذج. في شاشة المسح، اضغط على الكاميرا لتوجيهها إلى الملصق التالي في الكومة (12 بندلًا ثم 7 ناموسيات منفردة)، أو اختر حالة:</p>
+  <h3>جولة: استلام كامل خطوة بخطوة</h3>
+  <p class="tour-text" id="tour-text">اضغط «التالي» لترى استلامًا كاملًا من البداية: 12 بندل و7 ناموسيات منفردة.</p>
+  <div class="grid"><button id="tour-prev">السابق</button><button id="tour-next">التالي</button></div>
+  <h3>أو جرّب بنفسك</h3>
+  <div class="grid" id="sim-events">
+    <button data-ev="next">الملصق التالي في الكومة</button>
+    <button data-ev="dupBale">البندل الأخير مرة أخرى</button>
+    <button data-ev="contentOnly">باركود العدد وحده</button>
+    <button data-ev="ssccOnly">رقم البندل وحده</button>
+    <button data-ev="twoLabels">ملصقان في الإطار</button>
+    <button data-ev="wrongProduct">صنف آخر</button>
+    <button data-ev="notOurs">باركود شركة الشحن</button>
+    <button data-ev="misread">قراءة ناقصة</button>
+    <button data-ev="damaged">ملصق تالف لا يُقرأ</button>
+    <button data-ev="idle">30 ثانية دون قراءة</button>
+    <button data-ev="fail" id="sim-fail">القارئ لا يعمل</button>
+    <button data-ev="reset">البدء من جديد</button>
+  </div>
+  <div class="status" id="sim-status"></div>
+  <h3>العرض</h3>
+  <div class="opts" id="sim-view">
+    <button data-theme="light" class="on">فاتح</button><button data-theme="dark">داكن</button>
+    <button data-ts="1" class="on">نص 1.0</button><button data-ts="1.3">نص 1.3</button><button data-ts="2">نص 2.0</button>
+    <button data-mute="1">هاتف صامت</button>
+    <button data-exp="1" class="on">العدد المتوقع من الاستمارة</button>
+  </div>
+  <h3>مهام التجربة (الخطوة 7)</h3>
+  <ol>
+    <li>استلم 12 بندلًا و7 ناموسيات منفردة.</li>
+    <li>البندل 9 مفتوح وفيه 46 ناموسية: سجّل 46.</li>
+    <li>امسح البندل نفسه مرة ثانية.</li>
+    <li>ملصق ملطّخ: أدخل رقم البندل كتابةً، مثلًا <bdi class="ltr mono">062999900010082856</bdi> (بندل غير مضاف).</li>
+    <li>صنف آخر في الكومة.</li>
+    <li>قارن العدد بسند التسليم (607) قبل المغادرة.</li>
+    <li>احذف صفًا أُضيف خطأً، ثم تراجع.</li>
+  </ol>
+  <p class="note">لكل مهمة: الوقت، وعدد الضغطات، والأخطاء. الأهداف في design.md، القسم 2.1. الأصوات والاهتزاز تعمل بعد أول ضغطة.</p>
+</aside>
+</div>
+
+<script>
+'use strict';
+// ---------- invented data ----------
+const GTIN = '06299990012344';        // the campaign's net product (invented, valid check digit)
+const OTHER_GTIN = '06299990098768';  // another product (invented)
+const PRODUCTS = [GTIN];
+const BATCH = 'AB24117';
+const PDATE = '250900';               // day 00: the month, 09/2025
+const LABEL_COUNT = 50;
+const EXPECTED = 607;
+let SHOW_EXPECTED = true; // design Q2: does the header carry the waybill's expected count?
+const SERIALS = ['7Q2K91F', '3HX8M2C', 'K4P0Z7D', '9TR5B1E', 'M2W8N6A', '5JD3V0H', 'Q8L1C4S'];
+
+function checkDigit(body) {
+  let sum = 0;
+  for (let i = 0; i < body.length; i++) {
+    const d = +body[body.length - 1 - i];
+    sum += i % 2 === 0 ? d * 3 : d;
+  }
+  return String((10 - (sum % 10)) % 10);
+}
+function validMod10(s) { return /^\d+$/.test(s) && checkDigit(s.slice(0, -1)) === s.slice(-1); }
+function sscc(n) { const b = '0' + '62999900010' + String(n).padStart(5, '0'); return b + checkDigit(b); }
+const STACK = [];
+for (let i = 0; i < 12; i++) STACK.push({ kind: 'bale', sscc: sscc(8270 + i) });
+SERIALS.forEach(s => STACK.push({ kind: 'net', serial: s }));
+
+// ---------- state ----------
+const S = {
+  rows: [], stack: 0, lastAccepted: null, failed: false, paused: false, torch: false, muted: false,
+  overlayOpen: false, stripTimer: 0, hintTimer: 0, idleTimer: 0, pauseTimer: 0, labelTimer: 0, snackTimer: 0,
+  nextId: 1,
+};
+const $ = id => document.getElementById(id);
+const phone = $('phone');
+
+// ---------- words ----------
+const W = { bale: 'بندل', net: 'ناموسية' };
+function plural(n, one, two, few, many) {
+  if (n === 1) return one; if (n === 2) return two;
+  const r = n % 100;
+  return (r >= 3 && r <= 10) ? `${n} ${few}` : `${n} ${many}`;
+}
+const bales = n => plural(n, 'بندل واحد', 'بندلان', 'بنادل', 'بندلًا');
+const nets = n => plural(n, 'ناموسية واحدة', 'ناموسيتان', 'ناموسيات', 'ناموسية');
+const lnets = n => plural(n, 'ناموسية منفردة واحدة', 'ناموسيتان منفردتان', 'ناموسيات منفردة', 'ناموسية منفردة');
+const month = d => (d && /^\d{6}$/.test(d)) ? (d.slice(4) === '00' ? `${d.slice(2, 4)}/20${d.slice(0, 2)}` : `${d.slice(4)}/${d.slice(2, 4)}/20${d.slice(0, 2)}`) : '';
+const code = s => `<bdi class="code">${s}</bdi>`;
+
+function identity(r) { return r.kind === 'bale' ? 'S' + r.sscc : 'G' + r.gtin + '|' + r.serial; }
+function fullTail(r) { return r.kind === 'bale' ? r.sscc : r.serial; }
+function tailOf(r) {
+  const base = r.kind === 'bale' ? 4 : 5;
+  let n = base;
+  const mine = fullTail(r);
+  for (const o of S.rows) {
+    if (o === r || o.kind !== r.kind) continue;
+    const other = fullTail(o);
+    while (n < mine.length && mine.slice(-n) === other.slice(-n)) n++;
+  }
+  return '…' + mine.slice(-n);
+}
+function normalized(r) {
+  if (r.kind === 'bale') {
+    return r.labelCount == null ? `(00)${r.sscc}` : `(00)${r.sscc}(02)${GTIN}(10)${BATCH}(11)${PDATE}(37)${r.labelCount}`;
+  }
+  let s = `(01)${r.gtin}`;
+  if (r.batch) s += `(10)${r.batch}`;
+  if (r.date) s += `(11)${r.date}`;
+  return s + `(21)${r.serial}`;
+}
+const rowNo = r => S.rows.indexOf(r) + 1;
+const headline = r => `${W[r.kind]} ${code(tailOf(r))}`;
+
+// ---------- icons ----------
+const P = {
+  check: 'M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z',
+  dup: 'M7 7h10v3l4-4-4-4v3H5v6h2V7zm10 10H7v-3l-4 4 4 4v-3h12v-6h-2v4z',
+  bad: 'M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z',
+  info: 'M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z',
+  close: 'M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z',
+  flashOn: 'M7 2v11h3v9l7-12h-4l4-8z',
+  flashOff: 'M3.27 3L2 4.27l5 5V13h3v9l3.58-6.14L17.73 20 19 18.73 3.27 3zM17 10h-4l4-8H7v2.18l8.46 8.46L17 10z',
+  play: 'M8 5v14l11-7z',
+  cam: 'M12 15.2a3.2 3.2 0 100-6.4 3.2 3.2 0 000 6.4zM9 2L7.17 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2h-3.17L15 2H9z',
+};
+const svg = (d, cls = 'i') => `<svg class="${cls}" viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
+const scanIcon = () => svg(document.getElementById('p-scan').getAttribute('d'));
+const kbdIcon = () => svg(document.getElementById('p-kbd').getAttribute('d'));
+
+// ---------- feedback ----------
+let audio = null;
+function tone(freq, ms, at = 0) {
+  if (S.muted) return;
+  try {
+    audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+    const t = audio.currentTime + at / 1000;
+    const o = audio.createOscillator(), g = audio.createGain();
+    o.type = 'square'; o.frequency.value = freq;
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.18, t + 0.01);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + ms / 1000);
+    o.connect(g).connect(audio.destination); o.start(t); o.stop(t + ms / 1000 + 0.02);
+  } catch (e) { /* no audio */ }
+}
+function buzz(p) { if (!S.muted && navigator.vibrate) navigator.vibrate(p); }
+function signal(kind) {
+  if (kind === 'ok') { tone(1500, 80); buzz(30); }
+  if (kind === 'dup') { tone(440, 70); tone(440, 70, 130); buzz([40, 60, 40]); }
+  if (kind === 'bad') { tone(300, 250); buzz(200); }
+  const f = $('frame'), b = $('badge');
+  f.className = 'frame flash-' + kind;
+  const bg = { ok: 'var(--primaryContainer)', dup: 'var(--tertiaryContainer)', bad: 'var(--errorContainer)' }[kind];
+  const fg = { ok: 'var(--onPrimaryContainer)', dup: 'var(--onTertiaryContainer)', bad: 'var(--onErrorContainer)' }[kind];
+  b.style.background = bg; b.style.color = fg; b.innerHTML = svg(P[kind]); b.classList.add('show');
+  setTimeout(() => { f.className = 'frame'; b.classList.remove('show'); }, 450);
+}
+
+// ---------- band messages ----------
+function clearBand() { clearTimeout(S.stripTimer); clearTimeout(S.hintTimer); $('band-msg').innerHTML = ''; }
+function showHint(text) {
+  clearTimeout(S.stripTimer);
+  $('band-msg').innerHTML = `<div class="pill t-bodyMedium">${text}</div>`;
+}
+function showStrip(kind, title, body, action, ms = 3000) {
+  clearTimeout(S.stripTimer); clearTimeout(S.hintTimer);
+  const icon = { ok: P.check, dup: P.dup, bad: P.bad, neutral: P.info }[kind];
+  $('band-msg').innerHTML = `<div class="strip ${kind}" role="status">${svg(icon)}<div class="txt"><p class="ttl t-titleSmall">${title}</p>${body ? `<p class="bdy t-bodyMedium">${body}</p>` : ''}</div>${action ? `<button class="act t-labelLarge" id="strip-act" type="button">${action.label}</button>` : ''}</div>`;
+  if (action) $('strip-act').onclick = e => { e.stopPropagation(); action.run(); };
+  if (ms) S.stripTimer = setTimeout(idleHint, ms);
+}
+function idleHint() { if (!S.failed && !S.paused) showHint('وجّه الكاميرا إلى الملصق'); }
+
+// ---------- the simulated label in the frame ----------
+function barsCss(seed, n) {
+  let x = seed, stops = [], pos = 0;
+  for (let i = 0; i < n; i++) {
+    x = (x * 9301 + 49297) % 233280;
+    const w = 1 + (x % 4);
+    stops.push(`${i % 2 ? 'transparent' : '#111'} ${pos}px ${pos + w}px`);
+    pos += w;
+  }
+  return `linear-gradient(90deg, ${stops.join(',')})`;
+}
+function matrixSvg(seed) {
+  let x = seed, cells = '';
+  for (let r = 0; r < 14; r++) for (let c = 0; c < 14; c++) {
+    x = (x * 9301 + 49297) % 233280;
+    const edge = c === 0 || r === 13 || (r === 0 && c % 2 === 0) || (c === 13 && r % 2 === 1);
+    if (edge || x % 2) cells += `<rect x="${c}" y="${r}" width="1" height="1"/>`;
+  }
+  return `<svg viewBox="0 0 14 14" width="64" height="64" shape-rendering="crispEdges">${cells}</svg>`;
+}
+function baleLabelHtml(item, opts = {}) {
+  const s = item.sscc || sscc(8299);
+  const top = opts.title || 'LONG LASTING INSECTICIDAL NET';
+  return `<div class="lbl" style="width:${opts.w || 290}px;height:${opts.h || 132}px;padding:6px 10px;${opts.style || ''}">
+    <div class="hri" style="text-align:left;font-size:6px;margin-bottom:3px">${top}</div>
+    <div class="bars" style="height:44px;--bars:${barsCss(7, 150)}"></div>
+    <div class="hri">(02) ${opts.gtin || GTIN} (11) ${PDATE} (10) ${BATCH} (37) ${LABEL_COUNT}</div>
+    <div class="bars" style="height:40px;width:58%;margin:6px auto 0;--bars:${barsCss(+s.slice(-4), 80)}"></div>
+    <div class="hri">(00) ${s}</div>${opts.stain ? '<div class="stain"></div>' : ''}</div>`;
+}
+function netLabelHtml(item) {
+  return `<div class="lbl" style="width:180px;height:96px;padding:8px;display:flex;gap:8px;align-items:center">
+    ${matrixSvg(item.serial.charCodeAt(0) * 7 + item.serial.charCodeAt(3))}
+    <div class="hri" style="text-align:left;line-height:1.6;font-size:7px">(01) ${GTIN}<br>(11) ${PDATE}<br>(10) ${BATCH}<br>(21) ${item.serial}</div></div>`;
+}
+function present(html, shiftY = 0) {
+  clearTimeout(S.labelTimer);
+  const w = $('labelwrap');
+  w.innerHTML = html;
+  const el = w.firstElementChild;
+  requestAnimationFrame(() => requestAnimationFrame(() => { el.classList.add('in'); el.style.transform = `translateY(${shiftY}px)`; }));
+}
+function withdraw(after = 900) {
+  clearTimeout(S.labelTimer);
+  S.labelTimer = setTimeout(() => {
+    const el = $('labelwrap').firstElementChild;
+    if (el) { el.style.transform = 'translateY(-260px)'; el.style.opacity = '0'; }
+  }, after);
+}
+
+// ---------- reading ----------
+function busy() { return S.overlayOpen || S.failed || S.paused; }
+function touchIdle() {
+  clearTimeout(S.idleTimer); clearTimeout(S.pauseTimer);
+  S.idleTimer = setTimeout(() => {
+    if (!busy()) showHint('لا يُقرأ الملصق؟ جرّب الإضاءة، أو اكتب الرمز.');
+  }, 8000);
+  S.pauseTimer = setTimeout(pause, 30000);
+}
+function read(fn, delay = 380) { touchIdle(); setTimeout(() => { if (!busy()) fn(); }, delay); }
+
+function findDup(item) { return S.rows.find(r => identity(r) === identity(item)); }
+
+function accept(item, how = 'scan') {
+  const dup = findDup(item);
+  if (dup) return duplicate(dup);
+  const row = Object.assign({ id: S.nextId++, entry: how }, item);
+  S.rows.push(row);
+  S.lastAccepted = row;
+  if (row.kind === 'bale') S.lastBale = row;
+  signal('ok');
+  render({ tint: row });
+  const extra = row.entry === 'typed' ? ' · مكتوب' : '';
+  showStrip('ok', `أُضيف: ${headline(row)} · ${code(row.count)}${extra}`, '', {
+    label: 'تراجع', run: () => { removeRow(row, false); clearBand(); idleHint(); }
+  }, 5000);
+}
+function duplicate(row) {
+  signal('dup');
+  showStrip('dup', `مكرر: مُضاف من قبل في الصف ${code(rowNo(row))}`, '', null, 3000);
+  render({ tintDup: row });
+}
+function refuse(title, body, action) { signal('bad'); showStrip('bad', title, body, action, 3500); }
+
+const EV = {
+  next() {
+    if (S.stack >= STACK.length) { simStatus('انتهت الملصقات في الكومة. اختر حالة من القائمة.'); return; }
+    const it = STACK[S.stack++];
+    if (it.kind === 'bale') {
+      present(baleLabelHtml(it));
+      read(() => { accept({ kind: 'bale', sscc: it.sscc, gtin: GTIN, batch: BATCH, date: PDATE, labelCount: LABEL_COUNT, count: LABEL_COUNT }); withdraw(); });
+    } else {
+      present(netLabelHtml(it));
+      read(() => { accept({ kind: 'net', gtin: GTIN, serial: it.serial, batch: BATCH, date: PDATE, labelCount: 1, count: 1 }); withdraw(); });
+    }
+  },
+  dupBale() {
+    const b = S.lastBale;
+    if (!b) { simStatus('امسح بندلًا أولًا.'); return; }
+    present(baleLabelHtml(b));
+    read(() => { duplicate(b); withdraw(1200); });
+  },
+  contentOnly() {
+    present(baleLabelHtml({ sscc: sscc(8290) }), 78);
+    read(() => {
+      showHint('اجعل الباركودين معًا داخل الإطار');
+      S.hintTimer = setTimeout(() => {
+        if (busy()) return;
+        showStrip('neutral', 'لم يُقرأ رقم البندل', 'اجعل الباركودين معًا داخل الإطار، أو اكتب الرمز.', { label: 'كتابة الرمز', run: () => openTyped() }, 0);
+      }, 3000);
+    });
+  },
+  ssccOnly() {
+    const it = { sscc: sscc(8290) };
+    present(baleLabelHtml(it), -62);
+    read(() => {
+      showHint('اجعل الباركودين معًا داخل الإطار');
+      S.hintTimer = setTimeout(() => {
+        if (busy()) return;
+        showStrip('neutral', 'لم يُقرأ عدد البندل', 'اجعل الباركودين معًا داخل الإطار، أو اكتب العدد.', { label: 'كتابة العدد', run: () => openTyped({ sscc: it.sscc, fromScan: true }) }, 0);
+      }, 3000);
+    });
+  },
+  twoLabels() {
+    present(`<div class="lbl" style="background:transparent;box-shadow:none;display:flex;gap:6px">${baleLabelHtml({ sscc: sscc(8291) }, { w: 158, h: 120, style: 'transform:none;opacity:1' })}${baleLabelHtml({ sscc: sscc(8292) }, { w: 158, h: 120, style: 'transform:none;opacity:1' })}</div>`);
+    read(() => showHint('يظهر أكثر من ملصق. قرّب الكاميرا من ملصق واحد.'));
+  },
+  wrongProduct() {
+    present(baleLabelHtml({ sscc: sscc(9001) }, { gtin: OTHER_GTIN, title: 'OTHER PRODUCT' }));
+    read(() => { refuse('صنف آخر', 'ليس من أصناف هذه الاستمارة. ضعه جانبًا.'); withdraw(1600); });
+  },
+  notOurs() {
+    present(`<div class="lbl" style="width:230px;height:90px;padding:8px;background:#e8d9bd"><div class="hri" style="font-size:9px;text-align:left">SHIPPING · SHP-77310-YE</div><div class="bars" style="height:46px;margin-top:6px;--bars:${barsCss(3, 90)}"></div></div>`);
+    read(() => { refuse('ليس ملصق بندل أو ناموسية', 'وجّه الكاميرا إلى ملصق البندل أو الناموسية.'); withdraw(1600); }, 2000);
+  },
+  misread() {
+    present(baleLabelHtml({ sscc: sscc(8293) }));
+    read(() => { refuse('تعذّرت قراءة الملصق', 'جرّب مرة أخرى، أو اكتب الرمز.', { label: 'كتابة الرمز', run: () => openTyped() }); withdraw(1600); });
+  },
+  damaged() {
+    present(baleLabelHtml({ sscc: sscc(8294) }, { stain: true }));
+    simStatus('لا شيء يُقرأ. بعد 8 ثوانٍ يظهر التلميح. استعمل «كتابة الرمز».');
+    touchIdle();
+  },
+  idle() { pause(); },
+  fail() { S.failed = !S.failed; $('sim-fail').classList.toggle('on', S.failed); renderBandOver(); },
+  reset() { location.href = location.pathname; },
+};
+function simStatus(t) { $('sim-status').textContent = t; clearTimeout(simStatus.t); simStatus.t = setTimeout(() => $('sim-status').textContent = '', 5000); }
+
+function pause() {
+  if (S.failed) return;
+  S.paused = true; clearBand(); renderBandOver();
+}
+function resume() { S.paused = false; renderBandOver(); idleHint(); touchIdle(); }
+
+function renderBandOver() {
+  const o = $('band-over');
+  $('torch').hidden = S.failed;
+  if (S.failed) {
+    clearBand();
+    o.innerHTML = `<div class="overlay panel"><p class="t-titleMedium">تعذّر تشغيل القارئ</p><p class="t-bodyMedium">اكتب الرمز المطبوع تحت الباركود.</p><div class="row-btns"><button class="btn btn-filled t-labelLarge" id="fail-type" type="button">${kbdIcon()}كتابة الرمز</button></div></div>`;
+    $('fail-type').onclick = e => { e.stopPropagation(); openTyped(); };
+  } else if (S.paused) {
+    o.innerHTML = `<div class="overlay dim"><p class="t-bodyLarge">المسح متوقف لتوفير البطارية.</p><div class="row-btns"><button class="btn btn-onDark t-labelLarge" id="resume" type="button">${svg(P.play)}متابعة المسح</button></div></div>`;
+    $('resume').onclick = e => { e.stopPropagation(); resume(); };
+  } else {
+    o.innerHTML = '';
+  }
+}
+
+// ---------- rows ----------
+function removeRow(row, withSnack = true) {
+  const i = S.rows.indexOf(row);
+  if (i < 0) return;
+  const label = headline(row);
+  S.rows.splice(i, 1);
+  render();
+  if (withSnack) snack(`حُذف ${label}`, () => { S.rows.splice(i, 0, row); render({ tint: row }); });
+}
+function snack(text, undo) {
+  clearTimeout(S.snackTimer);
+  const l = $('snack-slot') || (() => { const d = document.createElement('div'); d.id = 'snack-slot'; phone.appendChild(d); return d; })();
+  l.innerHTML = `<div class="snack" role="status"><span class="grow t-bodyMedium">${text}</span><button class="t-labelLarge" id="snack-undo" type="button">تراجع</button></div>`;
+  $('snack-undo').onclick = () => { l.innerHTML = ''; undo(); };
+  S.snackTimer = setTimeout(() => l.innerHTML = '', 6000);
+}
+
+function totals() {
+  const b = S.rows.filter(r => r.kind === 'bale').length;
+  const n = S.rows.filter(r => r.kind === 'net').length;
+  const sum = S.rows.reduce((a, r) => a + (+r.count || 0), 0);
+  return { b, n, sum };
+}
+function render(opts = {}) {
+  const { b, n, sum } = totals();
+  const short = SHOW_EXPECTED && sum !== EXPECTED;
+  $('counter').innerHTML = `
+    <div class="tile"><span class="lab t-labelMedium">${W.bale}</span><span class="n t-headlineSmall">${code(b)}</span></div>
+    <div class="tile"><span class="lab t-labelMedium">${W.net}</span><span class="n t-headlineSmall">${code(n)}</span></div>
+    <div class="tile"><span class="lab t-labelMedium">المجموع</span><span class="n t-headlineSmall">${code(sum)}</span>${SHOW_EXPECTED ? ` <span class="of t-bodyMedium ${short ? 'short' : ''}">من ${code(EXPECTED)}</span>` : ''}</div>`;
+  const list = $('list');
+  if (!S.rows.length) {
+    list.innerHTML = `<li class="empty t-bodyMedium">لم يُضف شيء بعد.</li>`;
+  } else {
+    list.innerHTML = S.rows.slice().reverse().map(r => {
+      const diff = r.kind === 'bale' && r.labelCount != null && +r.count !== +r.labelCount;
+      const parts = [];
+      if (r.batch) parts.push(`تشغيلة ${code(r.batch)}`);
+      if (r.entry === 'typed') parts.push(`${kbdIcon().replace('class="i"', 'class="i" style="width:16px;height:16px;vertical-align:-3px"')} مكتوب`);
+      if (diff) parts.push(`<span class="diff">على الملصق ${code(r.labelCount)}</span>`);
+      const spoken = `الصف ${rowNo(r)}، ${W[r.kind]} ينتهي بـ ${tailOf(r).slice(1)}، العدد ${r.count}${r.entry === 'typed' ? '، مكتوب' : '، ممسوح'}`;
+      return `<li class="row" data-id="${r.id}" tabindex="0" role="button" aria-label="${spoken}">
+        <span class="num t-labelLarge">${code(rowNo(r))}</span>
+        <span class="txt"><span class="hl t-titleMedium">${headline(r)}</span><span class="sup t-bodyMedium">${parts.join(' · ') || '&nbsp;'}</span></span>
+        <span class="cnt t-titleLarge ${diff ? 'diff' : ''}">${code(r.count)}</span></li>`;
+    }).join('');
+    list.querySelectorAll('.row').forEach(li => {
+      const r = S.rows.find(x => x.id === +li.dataset.id);
+      li.onclick = () => openSheet(r);
+      li.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openSheet(r); } };
+    });
+    const t = opts.tint || opts.tintDup;
+    if (t) {
+      const li = list.querySelector(`[data-id="${t.id}"]`);
+      if (li) {
+        li.classList.add(opts.tint ? 'tint' : 'tint-dup');
+        li.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+        setTimeout(() => li.classList.remove('tint', 'tint-dup'), 1000);
+      }
+    }
+  }
+  renderRecord();
+}
+
+function renderRecord() {
+  const { b, n, sum } = totals();
+  const tot = $('rec-totals');
+  if (!S.rows.length) {
+    tot.hidden = true;
+    $('rec-table').innerHTML = `<p class="empty t-bodyMedium">لا صفوف بعد. اضغط «مسح الباركود».</p>`;
+    return;
+  }
+  tot.hidden = false;
+  const diff = SHOW_EXPECTED ? EXPECTED - sum : 0;
+  tot.innerHTML = `${W.bale}: <b>${code(b)}</b> · ${W.net}: <b>${code(n)}</b> · المجموع: <b>${code(sum)}</b>${SHOW_EXPECTED ? ` من ${code(EXPECTED)} متوقعة` : ''}${diff ? ` · <span class="short">${diff > 0 ? 'ينقص' : 'يزيد'} ${code(Math.abs(diff))}</span>` : ''}`;
+  $('rec-table').innerHTML = `<table class="rt t-bodyMedium"><thead><tr><th class="t-titleSmall">#</th><th class="t-titleSmall">الباركود</th><th class="t-titleSmall num">العدد</th><th class="t-titleSmall">الإدخال</th></tr></thead><tbody>${
+    S.rows.map(r => `<tr><td>${code(rowNo(r))}</td><td><span class="cellcode">${r.entry === 'typed' ? kbdIcon() : scanIcon()}<span>${headline(r)}</span></span></td><td class="num">${code(r.count)}</td><td>${r.entry === 'typed' ? 'مكتوب' : 'ممسوح'}</td></tr>`).join('')
+  }</tbody></table>`;
+}
+
+// ---------- row sheet ----------
+function stopIdle() { clearTimeout(S.idleTimer); clearTimeout(S.pauseTimer); }
+function closeLayer() { $('layer').innerHTML = ''; S.overlayOpen = false; touchIdle(); idleHint(); }
+function openSheet(r) {
+  S.overlayOpen = true; clearBand(); stopIdle();
+  const isBale = r.kind === 'bale';
+  const pairs = [
+    r.batch ? ['التشغيلة', code(r.batch)] : null,
+    r.date ? ['تاريخ الإنتاج', code(month(r.date))] : null,
+    isBale ? ['على الملصق', r.labelCount == null ? 'لم يُقرأ' : code(r.labelCount)] : null,
+    ['الإدخال', r.entry === 'typed' ? 'مكتوب' : 'ممسوح'],
+  ].filter(Boolean);
+  $('layer').innerHTML = `<div class="scrim" id="scrim"></div>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sh-title">
+    <div class="handle"></div>
+    <div class="sheet-head"><h2 class="t-titleLarge" id="sh-title">${headline(r)}</h2><button class="icon-btn" id="sh-close" aria-label="إغلاق" type="button">${svg(P.close)}</button></div>
+    <div class="pairs">${pairs.map(([l, v]) => `<div class="pair"><div class="lab t-labelMedium">${l}</div><div class="val t-titleMedium">${v}</div></div>`).join('')}</div>
+    <div class="t-labelMedium" style="color:var(--onSurfaceVariant)">الرمز</div>
+    <div class="code-full">${normalized(r).replace(/\(/g, '<wbr>(')}</div>
+    ${isBale ? `<div class="field" id="f-count"><label class="t-labelMedium" for="in-count">العدد الموجود</label>
+      <input id="in-count" class="ltr" inputmode="numeric" pattern="[0-9]*" value="${r.count}" autocomplete="off">
+      <div class="help t-bodyMedium"><span>${r.labelCount == null ? 'لم يُقرأ عدد من الملصق' : `على الملصق: ${code(r.labelCount)}`}</span></div>
+      <div class="msg t-bodyMedium" id="m-count"></div></div>` : ''}
+    <div class="sheet-actions">
+      <button class="btn btn-danger t-labelLarge" id="sh-del" type="button">حذف الصف</button>
+      <span class="grow"></span>
+      ${isBale ? '<button class="btn btn-filled t-labelLarge" id="sh-save" type="button">حفظ</button>' : ''}
+    </div>
+  </div>`;
+  $('scrim').onclick = closeLayer; $('sh-close').onclick = closeLayer;
+  $('sh-del').onclick = () => { closeLayer(); removeRow(r); };
+  if (isBale) {
+    const inp = $('in-count');
+    inp.oninput = () => {
+      inp.value = inp.value.replace(/\D/g, '').slice(0, 3);
+      const v = +inp.value;
+      $('m-count').className = 'msg t-bodyMedium';
+      $('m-count').textContent = inp.value && r.labelCount != null && v > r.labelCount ? `أكثر مما على الملصق (${r.labelCount}). تأكد من العدد.` : '';
+    };
+    $('sh-save').onclick = () => {
+      if (inp.value === '') { $('f-count').classList.add('invalid'); $('m-count').className = 'msg err t-bodyMedium'; $('m-count').textContent = 'اكتب عدد الناموسيات الموجودة.'; inp.focus(); return; }
+      r.count = +inp.value; closeLayer(); render({ tint: r });
+    };
+  }
+}
+
+// ---------- typed entry ----------
+function openTyped(pre = {}) {
+  S.overlayOpen = true; clearBand(); stopIdle();
+  let kind = pre.sscc ? 'bale' : (S.lastAccepted ? S.lastAccepted.kind : 'bale');
+  $('layer').innerHTML = `<div class="dialog" role="dialog" aria-modal="true" aria-labelledby="ty-title">
+    <header class="appbar"><button class="icon-btn" id="ty-close" aria-label="إغلاق دون إضافة" type="button">${svg(P.close)}</button>
+      <h1 class="t-titleLarge" id="ty-title">كتابة الرمز</h1>
+      <button class="btn btn-filled t-labelLarge" id="ty-add" type="button">إضافة</button></header>
+    <div class="body">
+      <div class="seg" role="group" aria-label="نوع الملصق"><button type="button" data-k="bale" class="t-labelLarge">بندل</button><button type="button" data-k="net" class="t-labelLarge">ناموسية</button></div>
+      <div id="ty-fields"></div>
+    </div></div>`;
+  const drawFields = () => {
+    document.querySelectorAll('.seg button').forEach(b => b.setAttribute('aria-pressed', b.dataset.k === kind));
+    $('ty-fields').innerHTML = kind === 'bale' ? `
+      <div class="onlabel t-bodyMedium">على الملصق، تحت الباركود القصير:<div class="ltr" style="white-space:nowrap">(00) <mark>0 62999 9000100827 0 2</mark></div></div>
+      ${fieldHtml('sscc', 'رقم البندل', 'الأرقام بعد (00)، 18 رقمًا', 18, true)}
+      ${fieldHtml('cnt', 'عدد الناموسيات', 'المطبوع بعد (37)، أو ما عددته', 3, true)}` : `
+      <div class="onlabel t-bodyMedium">على ملصق الناموسية، بجانب المربع:<div class="ltr" style="white-space:nowrap">(01) <mark>0629…</mark> &nbsp;(21) <mark>7Q2…</mark></div></div>
+      ${fieldHtml('gtin', 'رقم الصنف', 'الأرقام بعد (01)، 14 رقمًا', 14, true)}
+      ${fieldHtml('serial', 'الرقم التسلسلي', 'بعد (21)', 20, false)}
+      ${fieldHtml('batch', 'التشغيلة', 'بعد (10)، اختياري', 20, false)}
+      ${fieldHtml('pdate', 'تاريخ الإنتاج', 'بعد (11)، 6 أرقام، اختياري', 6, true)}`;
+    wire();
+    if (kind === 'bale' && pre.sscc) { $('in-sscc').value = pre.sscc; check('sscc'); $('in-cnt').focus(); }
+    else { const first = $('ty-fields').querySelector('input'); first && first.focus(); }
+  };
+  document.querySelectorAll('.seg button').forEach(b => b.onclick = () => { kind = b.dataset.k; pre = {}; drawFields(); });
+  $('ty-close').onclick = closeLayer;
+  $('ty-add').onclick = () => submit();
+  drawFields();
+
+  function fieldHtml(id, label, help, max, numeric) {
+    const counter = (id === 'sscc' || id === 'gtin') ? `<span id="c-${id}">${code(0)} من ${code(max)}</span>` : '';
+    return `<div class="field" id="f-${id}"><label class="t-labelMedium" for="in-${id}">${label}</label>
+      <input id="in-${id}" class="ltr" ${numeric ? 'inputmode="numeric" pattern="[0-9]*"' : 'autocapitalize="characters"'} maxlength="${max}" autocomplete="off" spellcheck="false">
+      <div class="help t-bodyMedium"><span>${help}</span>${counter}</div><div class="msg t-bodyMedium" id="m-${id}" aria-live="polite"></div></div>`;
+  }
+  function wire() {
+    ['sscc', 'cnt', 'gtin', 'pdate'].forEach(id => { const i = $('in-' + id); if (i) i.oninput = () => { i.value = i.value.replace(/\D/g, ''); check(id); }; });
+    ['serial', 'batch'].forEach(id => { const i = $('in-' + id); if (i) i.oninput = () => { i.value = i.value.toUpperCase().replace(/[^0-9A-Z]/g, ''); check(id); }; });
+  }
+  function setMsg(id, cls, text) {
+    const m = $('m-' + id); if (!m) return;
+    m.className = 'msg t-bodyMedium' + (cls ? ' ' + cls : ''); m.innerHTML = text || '';
+    $('f-' + id).classList.toggle('invalid', cls === 'err');
+  }
+  function check(id, final = false) {
+    const v = ($('in-' + id) || {}).value || '';
+    if (id === 'sscc' || id === 'gtin') {
+      const max = id === 'sscc' ? 18 : 14;
+      $('c-' + id).innerHTML = `${code(v.length)} من ${code(max)}`;
+      if (v.length < max) { setMsg(id, final ? 'err' : '', final ? (v.length ? `ناقص: كُتب ${code(v.length)} من ${code(max)} رقمًا.` : 'هذا مطلوب.') : ''); return false; }
+      if (!validMod10(v)) { setMsg(id, 'err', 'في الرقم خطأ. قارنه بالمطبوع رقمًا رقمًا.'); return false; }
+      if (id === 'gtin' && !PRODUCTS.includes(v)) { setMsg(id, 'err', 'صنف آخر: ليس من أصناف هذه الاستمارة. ضعه جانبًا.'); return false; }
+      if (id === 'sscc') {
+        const d = S.rows.find(r => r.kind === 'bale' && r.sscc === v);
+        if (d) { setMsg(id, 'err', `مكرر: هذا الملصق مُضاف من قبل في الصف ${code(rowNo(d))}.`); return false; }
+      }
+      setMsg(id, 'ok', `${svg(P.check).replace('class="i"', 'class="i" style="width:18px;height:18px;vertical-align:-4px"')} الرقم سليم`);
+      return true;
+    }
+    if (id === 'cnt') {
+      if (!v) { setMsg(id, final ? 'err' : '', final ? 'اكتب عدد الناموسيات.' : ''); return false; }
+      setMsg(id, '', ''); return true;
+    }
+    if (id === 'serial') {
+      if (!v) { setMsg(id, final ? 'err' : '', final ? 'هذا مطلوب.' : ''); return false; }
+      const g = ($('in-gtin') || {}).value;
+      const d = S.rows.find(r => r.kind === 'net' && r.serial === v && r.gtin === g);
+      if (d) { setMsg(id, 'err', `مكرر: هذا الملصق مُضاف من قبل في الصف ${code(rowNo(d))}.`); return false; }
+      setMsg(id, '', ''); return true;
+    }
+    if (id === 'pdate') {
+      if (!v) { setMsg(id, '', ''); return true; }
+      const mm = +v.slice(2, 4), dd = +v.slice(4, 6);
+      if (v.length < 6) { setMsg(id, final ? 'err' : '', final ? 'التاريخ 6 أرقام كما هو مطبوع.' : ''); return !final; }
+      if (mm < 1 || mm > 12 || dd > 31) { setMsg(id, 'err', 'تاريخ غير ممكن. قارنه بالمطبوع.'); return false; }
+      setMsg(id, 'ok', `أي ${code(month(v))}`); return true;
+    }
+    return true;
+  }
+  function submit() {
+    const ids = kind === 'bale' ? ['sscc', 'cnt'] : ['gtin', 'serial', 'pdate'];
+    for (const id of ids) { if (!check(id, true)) { $('in-' + id).focus(); return; } }
+    let item;
+    if (kind === 'bale') {
+      const s = $('in-sscc').value;
+      // A typed bale carries (00) only, and so does a bale whose count barcode was not read: the label's count is unknown.
+      item = { kind: 'bale', sscc: s, gtin: GTIN, labelCount: null, count: +$('in-cnt').value };
+    } else {
+      item = { kind: 'net', gtin: $('in-gtin').value, serial: $('in-serial').value, batch: $('in-batch').value || '', date: $('in-pdate').value || '', labelCount: 1, count: 1 };
+    }
+    const how = pre.fromScan ? 'scan' : 'typed';
+    closeLayer();
+    accept(item, how);
+  }
+}
+
+// ---------- navigation ----------
+function show(id) { ['scr-record', 'scr-scan'].forEach(s => $(s).hidden = s !== id); }
+function openScan() {
+  show('scr-scan'); render(); clearBand();
+  $('band-over').innerHTML = `<div class="overlay dim"><p class="t-bodyLarge">جارٍ تشغيل الكاميرا…</p></div>`;
+  setTimeout(() => { renderBandOver(); idleHint(); touchIdle(); }, 700);
+}
+function done() {
+  clearTimeout(S.idleTimer); clearTimeout(S.pauseTimer); clearBand();
+  S.paused = false; $('band-over').innerHTML = '';
+  show('scr-record'); renderRecord();
+}
+$('btn-scan').onclick = openScan;
+$('btn-new').onclick = () => simStatus('«جديد» يفتح محرر الصف كما اليوم. ليس جزءًا من هذا النموذج.');
+$('btn-done').onclick = done;
+$('scan-back').onclick = done;
+$('btn-type').onclick = () => openTyped();
+$('band').onclick = () => { if (busy()) return; EV.next(); };
+function drawTorch() {
+  $('torch').setAttribute('aria-pressed', S.torch);
+  $('torch-icon').innerHTML = `<path d="${S.torch ? P.flashOn : P.flashOff}"/>`;
+}
+$('torch').onclick = () => { S.torch = !S.torch; drawTorch(); };
+drawTorch();
+
+// ---------- simulator ----------
+document.querySelectorAll('#sim-events button').forEach(b => b.onclick = () => {
+  const ev = b.dataset.ev;
+  if (ev !== 'reset' && ev !== 'fail' && $('scr-scan').hidden) { simStatus('افتح شاشة المسح أولًا: «مسح الباركود».'); return; }
+  if (S.overlayOpen && ev !== 'reset') { simStatus('الكاميرا متوقفة ما دامت نافذة مفتوحة.'); return; }
+  if (S.paused && !['reset', 'fail'].includes(ev)) { simStatus('المسح متوقف: اضغط «متابعة المسح».'); return; }
+  EV[ev]();
+});
+function setTheme(t) { phone.dataset.theme = t; document.querySelectorAll('#sim-view [data-theme]').forEach(b => b.classList.toggle('on', b.dataset.theme === t)); }
+function setTs(v) { phone.style.setProperty('--ts', v); document.querySelectorAll('#sim-view [data-ts]').forEach(b => b.classList.toggle('on', b.dataset.ts === String(v))); }
+document.querySelectorAll('#sim-view button').forEach(b => b.onclick = () => {
+  if (b.dataset.theme) setTheme(b.dataset.theme);
+  if (b.dataset.ts) setTs(b.dataset.ts);
+  if (b.dataset.mute) { S.muted = !S.muted; b.classList.toggle('on', S.muted); }
+  if (b.dataset.exp) { SHOW_EXPECTED = !SHOW_EXPECTED; b.classList.toggle('on', SHOW_EXPECTED); render(); }
+});
+
+// ---------- demos for screenshots (?demo=...) ----------
+function seed(nBales, nNets) {
+  for (let i = 0; i < nBales; i++) { const it = STACK[i]; S.rows.push({ id: S.nextId++, entry: 'scan', kind: 'bale', sscc: it.sscc, gtin: GTIN, batch: BATCH, date: PDATE, labelCount: LABEL_COUNT, count: LABEL_COUNT }); }
+  for (let i = 0; i < nNets; i++) { const it = STACK[12 + i]; S.rows.push({ id: S.nextId++, entry: 'scan', kind: 'net', gtin: GTIN, serial: it.serial, batch: BATCH, date: PDATE, labelCount: 1, count: 1 }); }
+  S.stack = nBales === 12 ? 12 + nNets : nBales;
+  S.lastBale = S.rows.filter(r => r.kind === 'bale').pop(); S.lastAccepted = S.rows[S.rows.length - 1];
+}
+function typedRow(r) { Object.assign(r, { entry: 'typed', batch: '', date: '', labelCount: null }); }
+const DEMOS = {
+  'record-empty': () => {},
+  'scan-idle': () => { openScan(); },
+  'scan-accepted': () => { seed(4, 0); openScan(); setTimeout(() => EV.next(), 800); },
+  'scan-duplicate': () => { seed(6, 0); openScan(); setTimeout(() => { S.lastBale = S.rows[2]; EV.dupBale(); }, 800); },
+  'scan-refused': () => { seed(6, 0); openScan(); setTimeout(() => EV.wrongProduct(), 800); },
+  'scan-hint': () => { seed(3, 0); openScan(); setTimeout(() => EV.contentOnly(), 800); },
+  'scan-incomplete': () => { seed(3, 0); openScan(); setTimeout(() => EV.ssccOnly(), 800); },
+  'scan-paused': () => { seed(5, 0); openScan(); setTimeout(() => pause(), 800); },
+  'scan-failed': () => { seed(2, 0); openScan(); setTimeout(() => EV.fail(), 800); },
+  'typed': () => { seed(7, 0); openScan(); setTimeout(() => { openTyped(); $('in-sscc').value = '062999900010082856'; $('in-sscc').oninput(); $('in-cnt').value = '50'; }, 800); },
+  'typed-error': () => { seed(7, 0); openScan(); setTimeout(() => { openTyped(); $('in-sscc').value = '062999900010082803'; $('in-sscc').oninput(); }, 800); },
+  'sheet': () => { seed(12, 3); openScan(); setTimeout(() => { const r = S.rows[8]; openSheet(r); $('in-count').value = '46'; }, 800); },
+  'scan-full': () => { seed(12, 7); typedRow(S.rows[3]); S.rows[8].count = 46; openScan(); },
+  'record-done': () => { seed(12, 7); typedRow(S.rows[3]); S.rows[8].count = 46; renderRecord(); },
+};
+
+// ---------- guided tour: one whole receipt, step by step ----------
+const TOUR = [
+  ['record-empty', 'رئيس الفريق يفتح استمارة الاستلام. في الرأس: رقم سند التسليم، والعدد المتوقع كما في السند: 607 ناموسية، أي 12 بندل × 50، و7 ناموسيات منفردة × 1.'],
+  ['scan-idle', 'يضغط «مسح الباركود». تفتح الكاميرا فوق قائمة الصفوف. يوجّهها إلى ملصق البندل الأول، والباركودان (رقم البندل وعدده) معًا داخل الإطار العريض، دون إمالة الهاتف.'],
+  ['scan-accepted', 'كل ملصق سليم يُضاف صفًّا بنفسه، دون ضغطة: «بندل …» والعدد 50 مقروءًا من الملصق. الكاميرا تبقى مفتوحة للملصق التالي.'],
+  ['scan-duplicate', 'إن مُسح البندل نفسه مرة ثانية: «مكرر، مُضاف من قبل في الصف 3»، ولا يُضاف صف جديد.'],
+  ['scan-refused', 'ملصق صنف آخر في الكومة: يُرفض مع السبب «صنف آخر»، فيضعه جانبًا. المسح لا يتوقف.'],
+  ['scan-incomplete', 'إن قُرئ رقم البندل وحده دون باركود العدد: تلميح بجمع الباركودين في الإطار، ثم زر «كتابة العدد» إن تعذّر.'],
+  ['typed', 'ملصق ملطّخ لا يُقرأ: «كتابة الرمز»، فيكتب رقم البندل المطبوع بعد (00)، والعدد. يُعلَّم الصف «مكتوب» بأيقونة لوحة المفاتيح.'],
+  ['sheet', 'البندل التاسع وُجد مفتوحًا، وعدّ فيه 46: يضغط صفه ويغيّر العدد إلى 46. يبقى «على الملصق 50» ظاهرًا بجانبه، فيُعرف أين النقص.'],
+  ['scan-full', 'بعد الـ12 بندل، يمسح الناموسيات المنفردة السبع واحدة واحدة: لكل ناموسية ملصقها المربّع (رقم الصنف ورقمها التسلسلي)، وعدد كل صف 1.'],
+  ['record-done', 'يضغط «إنهاء». المجموع 603 = 11 بندل × 50 (550) + 46 من البندل المفتوح + 7 ناموسيات منفردة. السند يقول 607، فيظهر «ينقص 4»، وهو نقص البندل المفتوح.'],
+];
+let tourI = -1;
+function softReset() {
+  ['stripTimer', 'hintTimer', 'idleTimer', 'pauseTimer', 'labelTimer', 'snackTimer'].forEach(k => clearTimeout(S[k]));
+  Object.assign(S, { rows: [], stack: 0, lastAccepted: null, lastBale: null, failed: false, paused: false, overlayOpen: false, nextId: 1 });
+  $('layer').innerHTML = ''; clearBand(); show('scr-record'); render();
+}
+function tourGo(i) {
+  tourI = Math.max(0, Math.min(TOUR.length - 1, i));
+  softReset();
+  DEMOS[TOUR[tourI][0]]();
+  $('tour-text').textContent = `${tourI + 1} من ${TOUR.length}: ${TOUR[tourI][1]}`;
+  $('tour-prev').disabled = tourI === 0;
+  $('tour-next').textContent = tourI === TOUR.length - 1 ? 'من البداية' : 'التالي';
+}
+$('tour-next').onclick = () => tourGo(tourI === TOUR.length - 1 ? 0 : tourI + 1);
+$('tour-prev').onclick = () => tourGo(tourI - 1);
+const q = new URLSearchParams(location.search);
+if (q.get('theme')) setTheme(q.get('theme'));
+if (q.get('ts')) setTs(q.get('ts'));
+render();
+if (q.get('demo') && DEMOS[q.get('demo')]) DEMOS[q.get('demo')]();
+</script>
+</body>
+</html>

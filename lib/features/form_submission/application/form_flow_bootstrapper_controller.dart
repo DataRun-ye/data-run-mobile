@@ -6,14 +6,15 @@ import 'package:datarunmobile/core/form/builder/form_element_control_builder.dar
 import 'package:datarunmobile/core/form/element_iterator/form_element_iterator.dart';
 import 'package:datarunmobile/core/logging/new_app_logging.dart';
 import 'package:datarunmobile/data/form_template_repository.dart';
+import 'package:datarunmobile/data/record_placement.dart';
 import 'package:datarunmobile/database/app_database.dart';
 import 'package:datarunmobile/features/form_submission/application/element/form_element.dart';
 import 'package:datarunmobile/features/form_submission/application/element/form_instance.dart';
 import 'package:datarunmobile/features/form_submission/application/element/form_metadata.dart';
 import 'package:datarunmobile/features/form_submission/application/field_context_registry.dart';
-import 'package:datarunmobile/features/form_submission/application/form_metadata_service.dart';
 import 'package:datarunmobile/features/form_submission/application/form_scope.dart';
 import 'package:datarunmobile/features/form_submission/application/submission_edit_access.dart';
+import 'package:datarunmobile/features/scanned_code/application/sent_codes.dart';
 import 'package:flutter/foundation.dart';
 import 'package:reactive_forms/reactive_forms.dart';
 import 'package:stacked_services/stacked_services.dart';
@@ -55,12 +56,9 @@ class FormFlowBootstrapperController {
         }
       }
 
-      if (appLocator.currentScopeName == dataInstance.id) {
-        await closeFormScope(dataInstance.id);
-      }
-      await appLocator.pushNewScopeAsync(
-        scopeName: dataInstance.id,
-        init: (getIt) async {
+      await openFormScope(
+        dataInstance.id,
+        (getIt) async {
           final fieldContextRegistry =
               getIt.registerSingleton<FieldContextRegistry>(
             FieldContextRegistry(),
@@ -81,6 +79,14 @@ class FormFlowBootstrapperController {
             ),
             dispose: (instance) => instance.dispose(),
           );
+
+          // The record's place, read while the form is built, so the form
+          // screen shows it on its first frame (RecordPlaceBar).
+          if (dataInstance.assignment case final assignment?) {
+            final line = await RecordPlacement(_db)
+                .placeLineOf(assignmentId: assignment);
+            if (line != null) getIt.registerSingleton<PlaceLine>(line);
+          }
         },
       );
 
@@ -89,7 +95,6 @@ class FormFlowBootstrapperController {
         formId: dataInstance.formTemplate,
         versionId: dataInstance.templateVersion,
         assignmentId: dataInstance.assignment,
-        currentPageIndex: assignmentId != null ? 1 : 0,
       );
     } catch (_) {
       if (dataInstance?.id != null &&
@@ -114,14 +119,15 @@ class FormFlowBootstrapperController {
       submission: instance.id,
       assignmentId: instance.assignment,
     );
-    final formMetadataService =
-        appLocator<FormMetadataService>(param1: formMetadata);
-
+    // The codes the server holds already, as the record opens: the form
+    // does not judge them, as the upload does not.
+    final sentCodes = SentCodes.ofRecord(templateRepository, instance);
     final controlWatch = Stopwatch()..start();
     final form = FormGroup(
       FormElementControlBuilder.formDataControls(
         templateRepository,
         initialFormValue,
+        sent: sentCodes,
       ),
     );
     controlWatch.stop();
@@ -130,6 +136,7 @@ class FormFlowBootstrapperController {
       form,
       templateRepository,
       initialFormValue: initialFormValue,
+      sent: sentCodes,
     );
     elementsWatch.stop();
 
@@ -144,9 +151,6 @@ class FormFlowBootstrapperController {
       ..evaluate(emitEvent: false);
     evaluateWatch.stop();
 
-    final attributeMap = await formMetadataService.formAttributesControls(
-      initialFormValue ?? {},
-    );
     final editStatus = await canEditSubmission(
       _db,
       submissionId: instance.id,
@@ -181,7 +185,8 @@ class FormFlowBootstrapperController {
       submissionId: instance.id,
       entryStarted: instance.startEntryTime.toLocal(),
       enabled: editStatus,
-      initialValue: {...?initialFormValue, ...attributeMap},
+      sentCodes: sentCodes,
+      neverSaved: instance.formData == null,
       formMetadata: formMetadata,
       fieldKeysRegistery: fieldContextRegistry,
       form: form,

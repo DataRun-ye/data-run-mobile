@@ -7,8 +7,6 @@ class Activities extends Table with BaseTableMixin, IdentifiableMixin {
 
   TextColumn get code => text().nullable()();
 
-  TextColumn get project => text().references(Projects, #id)();
-
   BoolColumn get disabled => boolean().nullable()();
 
   DateTimeColumn get startDate => dateTime().nullable()();

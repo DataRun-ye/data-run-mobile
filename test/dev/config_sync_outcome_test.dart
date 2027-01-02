@@ -5,8 +5,9 @@ import 'package:datarunmobile/core/exception/http_errors.dart';
 import 'package:datarunmobile/database/app_database.dart';
 import 'package:datarunmobile/database/shared/sync_error.dart';
 import 'package:datarunmobile/datasource/base_datasource.dart';
+import 'package:datarunmobile/datasource/readers/activities_reader.dart';
+import 'package:datarunmobile/datasource/readers/row_reader.dart';
 import 'package:dio/dio.dart';
-import 'package:drift/drift.dart';
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -56,25 +57,53 @@ void main() {
     expect(summary.errors?.single.type, SyncStage.fetch);
   });
 
-  test('mapping errors finish as partial instead of successful', () async {
+  test(
+      'a row the reader cannot read is skipped and recorded, and fails '
+      'nothing (readers/row_reader.dart)', () async {
     final events = <SyncProgressEvent>[];
     final datasource = _OutcomeDatasource(
       fetch: () async => [
-        {'uid': 'broken-project'}
+        {'uid': 'broken-activity', 'name': 'Broken'},
+        {'uid': 'other-activity', 'name': 'Other'},
       ],
       failMapping: true,
     );
 
     await datasource.syncWithRemote(progressCallback: events.add);
 
-    expect(events.last.syncProgressState, SyncProgressState.PARTIAL_ERROR);
+    expect(events.last.syncProgressState, SyncProgressState.SUCCEEDED);
+    expect(events.last.completed, isTrue);
+    final summary = await (database.select(database.syncSummaries)
+          ..where((row) => row.entity.equals('outcomes')))
+        .getSingle();
+    expect(summary.successCount, 1);
+    expect(summary.failureCount, 1);
+    expect(summary.errors?.single.type, SyncStage.mapping);
+  });
+
+  test(
+      'an answer none of whose rows can be read fails, and stores nothing '
+      '(base_datasource.dart)', () async {
+    final events = <SyncProgressEvent>[];
+    final datasource = _OutcomeDatasource(
+      fetch: () async => [
+        {'uid': 'broken-activity', 'name': 'Broken'},
+        'not an object',
+      ],
+      failMapping: true,
+    );
+
+    await datasource.syncWithRemote(progressCallback: events.add);
+
+    expect(events.last.syncProgressState, SyncProgressState.FAILED);
     expect(events.last.completed, isTrue);
     final summary = await (database.select(database.syncSummaries)
           ..where((row) => row.entity.equals('outcomes')))
         .getSingle();
     expect(summary.successCount, 0);
-    expect(summary.failureCount, 1);
-    expect(summary.errors?.single.type, SyncStage.mapping);
+    expect([for (final error in summary.errors!) error.type],
+        [SyncStage.mapping, SyncStage.mapping, SyncStage.mapping]);
+    expect(await database.select(database.activities).get(), isEmpty);
   });
 
   test('connection failures persist their outcome before stopping the queue',
@@ -107,40 +136,35 @@ void main() {
   });
 }
 
-class _OutcomeDatasource extends BaseDataSource<$ProjectsTable, Project> {
+class _OutcomeDatasource extends BaseDataSource<$ActivitiesTable, Activity> {
   _OutcomeDatasource({
     required this.fetch,
     this.failMapping = false,
   });
 
-  final Future<List<Map<String, dynamic>>> Function() fetch;
+  final Future<List<Object?>> Function() fetch;
   final bool failMapping;
 
   @override
   String get resourceName => 'outcomes';
 
   @override
-  $ProjectsTable get table => db.projects;
+  $ActivitiesTable get table => db.activities;
 
   @override
-  Future<List<Map<String, dynamic>>> getOnlineRaw({
+  Future<List<Object?>> getOnlineRaw({
     SyncConfig? options,
     Map<String, dynamic>? params,
   }) {
     return fetch();
   }
 
+  /// With [failMapping], the reader cannot read `broken-activity`.
   @override
-  Project mapRemoteItem(Map<String, dynamic> json) {
-    if (failMapping) throw FormatException('invalid project', json);
-    return super.mapRemoteItem(json);
-  }
-
-  @override
-  Project fromApiJson(
-    Map<String, dynamic> data, {
-    ValueSerializer? serializer,
-  }) {
-    return Project.fromJson(data, serializer: serializer);
+  ActivitiesCompanion readRow(RowReader row) {
+    if (failMapping && row.id == 'broken-activity') {
+      throw FormatException('invalid activity', row.json);
+    }
+    return ActivitiesReader.read(row);
   }
 }

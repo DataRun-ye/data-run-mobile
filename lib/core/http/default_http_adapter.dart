@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:datarunmobile/core/exception/http_errors.dart';
 import 'package:datarunmobile/core/http/http_client.dart';
+import 'package:datarunmobile/core/http/request_cancellation.dart';
 import 'package:datarunmobile/di/app_environment.dart';
 import 'package:dio/dio.dart';
 import 'package:injectable/injectable.dart';
@@ -31,6 +32,8 @@ class DefaultHttpAdapter extends HttpClient<dynamic> {
     Response<dynamic> response = noResponse(
         url: resourcePath, method: method, data: data, headers: defaultHeaders);
     Future<Response<dynamic>>? futureResponse;
+    // The work this request belongs to may cancel it (the sync's run).
+    final cancelToken = RequestCancellation.current;
     try {
       if (method == 'post') {
         // dioClient.options.copyWith(
@@ -39,18 +42,22 @@ class DefaultHttpAdapter extends HttpClient<dynamic> {
 
         futureResponse = dioClient.post(resourcePath,
             data: data,
+            cancelToken: cancelToken,
             options: Options(
                 sendTimeout: dioClient.options.sendTimeout,
                 receiveTimeout: const Duration(milliseconds: 100000),
                 headers: defaultHeaders));
       } else if (method == 'get') {
         futureResponse = dioClient.get(resourcePath,
+            cancelToken: cancelToken,
             options: Options(headers: defaultHeaders));
       } else if (method == 'put') {
         futureResponse = data == null
-            ? dioClient.put(resourcePath)
+            ? dioClient.put(resourcePath, cancelToken: cancelToken)
             : dioClient.put(resourcePath,
-                data: data, options: Options(headers: defaultHeaders));
+                data: data,
+                cancelToken: cancelToken,
+                options: Options(headers: defaultHeaders));
       }
 
       if (futureResponse != null) {

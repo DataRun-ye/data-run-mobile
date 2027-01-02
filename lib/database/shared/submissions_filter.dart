@@ -1,5 +1,6 @@
 import 'package:datarunmobile/database/shared/submission_status.dart';
 import 'package:equatable/equatable.dart';
+import 'package:fast_immutable_collections/fast_immutable_collections.dart';
 
 enum DateFilterBand {
   today,
@@ -11,6 +12,17 @@ enum DateFilterBand {
 }
 
 class SubmissionsFilter with EquatableMixin {
+  const SubmissionsFilter({
+    required this.formId,
+    this.assignmentId,
+    this.searchTerm,
+    this.includeDeleted = false,
+    this.dateFilterBand,
+    this.syncStates = const {},
+    this.recordIds,
+    this.addedSince,
+  });
+
   /// current sort column
   final String formId;
   final String? assignmentId;
@@ -21,14 +33,12 @@ class SubmissionsFilter with EquatableMixin {
   final bool includeDeleted;
   final DateFilterBand? dateFilterBand;
 
-  const SubmissionsFilter({
-    required this.formId,
-    this.assignmentId,
-    this.searchTerm,
-    this.includeDeleted = false,
-    this.dateFilterBand,
-    this.syncStates = const {},
-  });
+  /// Only these records, when given: the records behind a summary row.
+  final ISet<String>? recordIds;
+
+  /// With [recordIds], also the records made from this instant on: those
+  /// added from the table of the given records.
+  final DateTime? addedSince;
 
   SubmissionsFilter toggleDateBand(DateFilterBand? band) {
     return SubmissionsFilter(
@@ -38,6 +48,8 @@ class SubmissionsFilter with EquatableMixin {
       syncStates: syncStates,
       dateFilterBand: band,
       includeDeleted: includeDeleted,
+      recordIds: recordIds,
+      addedSince: addedSince,
     );
   }
 
@@ -57,6 +69,7 @@ class SubmissionsFilter with EquatableMixin {
     Set<InstanceSyncStatus>? syncStates,
     DateFilterBand? dateFilterBand,
     bool? includeDeleted,
+    DateTime? addedSince,
   }) {
     return SubmissionsFilter(
       formId: formId ?? this.formId,
@@ -65,6 +78,8 @@ class SubmissionsFilter with EquatableMixin {
       syncStates: syncStates ?? this.syncStates,
       includeDeleted: includeDeleted ?? this.includeDeleted,
       dateFilterBand: dateFilterBand ?? this.dateFilterBand,
+      recordIds: recordIds,
+      addedSince: addedSince ?? this.addedSince,
     );
   }
 
@@ -76,5 +91,7 @@ class SubmissionsFilter with EquatableMixin {
         syncStates,
         dateFilterBand,
         includeDeleted,
+        recordIds,
+        addedSince,
       ];
 }

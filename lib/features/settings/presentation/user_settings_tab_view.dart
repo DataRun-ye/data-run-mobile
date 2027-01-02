@@ -24,7 +24,7 @@ class UserSettingsTabView extends ConsumerWidget {
         Card(
           child: ListTile(
             leading: const Icon(Icons.account_circle),
-            title: Text(S.of(context).loginUsername),
+            title: Text(S.of(context).username),
             subtitle: Text(currentAuthUser?.username ?? '-'),
           ),
         ),
@@ -137,13 +137,15 @@ class _SettingsLanguageItem extends ConsumerWidget {
                   .update(newValue);
             }
           },
-          items: <String>['ar', 'en']
-              .map<DropdownMenuItem<String>>((String value) {
-            return DropdownMenuItem<String>(
-              value: value,
-              child: Text(value),
-            );
-          }).toList(),
+          // Each language by its own name, readable to whoever needs it
+          // whatever the app's language now: never its code.
+          items: [
+            for (final (code, name) in const [
+              ('ar', 'العربية'),
+              ('en', 'English'),
+            ])
+              DropdownMenuItem<String>(value: code, child: Text(name)),
+          ],
         ),
         // trailing:
       ),

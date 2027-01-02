@@ -4,6 +4,7 @@ import 'package:datarunmobile/core/exception/d_error.dart';
 import 'package:datarunmobile/core/exception/d_error_code.dart';
 import 'package:datarunmobile/core/exception/http_errors.dart';
 import 'package:datarunmobile/core/exception/server_failure.dart';
+import 'package:datarunmobile/core/exception/upload_not_built.dart';
 import 'package:dio/dio.dart';
 
 final class FailureSnapshot {
@@ -14,6 +15,9 @@ final class FailureSnapshot {
   });
 
   factory FailureSnapshot.fromError(Object error) {
+    if (error is UploadNotBuilt) {
+      return FailureSnapshot(errorCode: error.errorCode);
+    }
     if (error is RevokeTokenException) {
       return const FailureSnapshot(
         errorCode: DRunErrorCode.sessionExpired,
